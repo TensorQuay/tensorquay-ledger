@@ -15,7 +15,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 M=migrations/0035_hot_path.sql
 J=crates/ledger-gate/src/jobs.rs
-files="$M $J"
+# kernel.write_entry is replaced by 0055 (M8, task 2a): its breaks point at the definition in force
+D=migrations/0055_documents.sql
+files="$M $J $D"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -42,11 +44,11 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "a journal answers with no balances" $M \
+breaks "a journal answers with no balances" $D \
   "    'balances', touched);" "    'balances', '[]'::jsonb);"
-breaks "a journal answers with every balance of its accounts" $M \
+breaks "a journal answers with every balance of its accounts" $D \
   "             and coalesce(k.variant_id, '00000000-0000-0000-0000-000000000000'::uuid) = coalesce(l.variant_id, '00000000-0000-0000-0000-000000000000'::uuid)" "             and true"
-breaks "a sale's balance is found by reading its account's balances" $M \
+breaks "a sale's balance is found by reading its account's balances" $D \
   "        and coalesce(k.variant_id, '00000000-0000-0000-0000-000000000000'::uuid) = coalesce(bal.variant_id, '00000000-0000-0000-0000-000000000000'::uuid)" "        and k.variant_id is not distinct from bal.variant_id"
 breaks "the balances have no index of their whole key" $M \
   'create index balance_lookup on kernel.balance (business_id, account_id,' 'create index balance_lookup on kernel.balance (business_id, currency,'

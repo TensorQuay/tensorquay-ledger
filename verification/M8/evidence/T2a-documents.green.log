@@ -1,0 +1,29 @@
+# evidence: T2a-documents (green)
+# command: scripts/capped cargo test -p ledger-kernel --test documents
+# when: 2026-12-17T08:54:45Z
+# commit: 1652678 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.85s
+     Running tests/documents.rs (target/debug/build/ledger-kernel/f08fda24b6e79029/out/documents-f08fda24b6e79029)
+
+running 13 tests
+test links_follow_their_kinds_and_start_in_their_own_event ... ok
+test lines_belong_to_their_documents_own_event_and_come_once ... ok
+test sal_005_an_entry_pointed_at_an_earlier_events_document_is_refused ... ok
+test lines_that_do_not_add_up_are_refused ... ok
+test an_outside_reference_is_taken_once_per_source ... ok
+test the_service_cannot_make_bare_documents ... ok
+test a_sale_number_then_a_refund_number_is_refused ... ok
+test post_entry_strips_a_document_id ... ok
+test a_document_with_totals_and_no_lines_does_not_commit ... ok
+test a_link_is_unchangeable ... ok
+test an_entry_goes_under_a_document_of_its_own_event ... ok
+test an_outside_reference_taken_twice_at_once_is_refused ... ok
+test sal_008_numbers_have_no_gap_and_no_twin_under_load ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+
+# ----
+# exit code: 0

@@ -1,0 +1,36 @@
+CAUGHT   write_entry takes a document of any event: 1 test(s) fail
+           sal_005_an_entry_pointed_at_an_earlier_events_document_is_refused
+CAUGHT   post_entry does not strip document_id: 1 test(s) fail
+           post_entry_strips_a_document_id
+CAUGHT   the type-order check dropped: 1 test(s) fail
+           a_sale_number_then_a_refund_number_is_refused
+CAUGHT   the counter's lock dropped: 2 test(s) fail
+           ker_011_two_kernel_callers_at_once_take_the_next_number_not_the_same_one
+           sal_008_numbers_have_no_gap_and_no_twin_under_load
+CAUGHT   the outside reference's index not unique: 2 test(s) fail
+           an_outside_reference_is_taken_once_per_source
+           an_outside_reference_taken_twice_at_once_is_refused
+CAUGHT   the lines' sums unchecked: 1 test(s) fail
+           lines_that_do_not_add_up_are_refused
+CAUGHT   the lines' tax unchecked: 1 test(s) fail
+           lines_that_do_not_add_up_are_refused
+CAUGHT   lines written for a document of any event: 1 test(s) fail
+           lines_belong_to_their_documents_own_event_and_come_once
+CAUGHT   lines written twice: 1 test(s) fail
+           lines_belong_to_their_documents_own_event_and_come_once
+CAUGHT   a document with totals and no lines commits: 1 test(s) fail
+           a_document_with_totals_and_no_lines_does_not_commit
+CAUGHT   the link kind unchecked: 1 test(s) fail
+           links_follow_their_kinds_and_start_in_their_own_event
+CAUGHT   a link from a document of any event: 1 test(s) fail
+           links_follow_their_kinds_and_start_in_their_own_event
+CAUGHT   a document linked to itself: 1 test(s) fail
+           links_follow_their_kinds_and_start_in_their_own_event
+CAUGHT   a link changed: 1 test(s) fail
+           a_link_is_unchangeable
+CAUGHT   make_document granted to ledger_app: 1 test(s) fail
+           the_service_cannot_make_bare_documents
+CAUGHT   source without outside reference accepted: 1 test(s) fail
+           an_outside_reference_is_taken_once_per_source
+caught 16, missed 0
+exit 1

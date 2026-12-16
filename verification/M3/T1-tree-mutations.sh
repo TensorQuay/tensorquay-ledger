@@ -9,7 +9,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0011_org_units.sql migrations/0012_dimensions.sql"
+files="migrations/0011_org_units.sql migrations/0012_dimensions.sql migrations/0055_documents.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -50,7 +50,9 @@ breaks "a unit with open documents may close" $M \
   '  if open_documents > 0 then' '  if false then'
 breaks "a unit with open units under it may close" $M \
   '  if open_children > 0 then' '  if false then'
-breaks "a closed unit takes a new document" $M \
+# M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
+L0055=migrations/0055_documents.sql
+breaks "a closed unit takes a new document" $L0055 \
   "  if the_unit.status = 'closed' then" '  if false then'
 breaks "a location of a closed unit takes a new document" $M \
   "    if loc.status = 'closed' then" '    if false then'

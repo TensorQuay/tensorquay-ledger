@@ -11,7 +11,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0008_documents.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/journal.rs migrations/0011_org_units.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql"
+files="migrations/0008_documents.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/journal.rs migrations/0011_org_units.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -46,9 +46,11 @@ L0011=migrations/0011_org_units.sql
 L0035=migrations/0035_hot_path.sql
 # the definitions of kernel.resolve_hold and kernel.reverse_event in force: M7's task 5d replaced them, with a day for the entry
 L0044=migrations/0044_dated_postings.sql
-breaks "the counter does not move" $L0011 \
+# M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
+L0055=migrations/0055_documents.sql
+breaks "the counter does not move" $L0055 \
   'update kernel.numbering n set next_no = n.next_no + 1 where n.business_id = b and n.doc_type = doc_type;' 'perform 1;'
-breaks "the counter is read without its lock" $L0011 \
+breaks "the counter is read without its lock" $L0055 \
   'select * into counter from kernel.numbering n where n.business_id = b and n.doc_type = doc_type for update;' 'select * into counter from kernel.numbering n where n.business_id = b and n.doc_type = doc_type;'
 breaks "any move is allowed" $M \
   'if not exists (select 1 from kernel.workflow_move m' 'if false and not exists (select 1 from kernel.workflow_move m'
@@ -56,7 +58,7 @@ breaks "a person may make the kernel's moves" $M \
   'and m.to_status = to_status and m.by_kernel = by_kernel) then' 'and m.to_status = to_status) then'
 breaks "the history keeps the old status" $M \
   'select b, doc_id, pg_catalog.max(s.seq) + 1, to_status, ev from kernel.document_status s' 'select b, doc_id, pg_catalog.max(s.seq) + 1, d.status, ev from kernel.document_status s'
-breaks "the post of a hold opens a document of its own" $L0035 \
+breaks "the post of a hold opens a document of its own" $L0055 \
   "  elsif resolves is null then" "  elsif true then"
 breaks "a posted hold's document stays pending" $L0044 \
   "doc_number := kernel.move_document(h.document_id, 'posted', true);" 'doc_number := null;'

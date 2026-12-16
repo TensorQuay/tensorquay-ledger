@@ -1,0 +1,69 @@
+CAUGHT   an entry need not balance for an item: 2 test(s) fail
+           ker_003_an_unbalanced_entry_is_refused_and_changes_nothing
+           ker_007_an_entry_must_balance_for_each_item
+CAUGHT   an entry need not balance in a currency: 1 test(s) fail
+           ker_006_an_entry_must_balance_in_each_currency_and_the_refusal_names_it
+CAUGHT   an account may go below zero whatever it allows: 1 test(s) fail
+           ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked
+CAUGHT   a balance moves by the opposite of its lines: 5 test(s) fail
+           a_transaction_that_writes_an_entry_but_no_event_cannot_commit
+           ker_001_a_balanced_quantity_entry_moves_exactly_its_lines
+           ker_003_an_unbalanced_entry_is_refused_and_changes_nothing
+           ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked
+           ker_008_a_boundary_may_go_below_zero
+CAUGHT   a refusal leaves without its facts: 7 test(s) fail
+           an_outside_reference_is_taken_once_per_source
+           an_outside_reference_taken_twice_at_once_is_refused
+           ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked
+           ker_006_an_entry_must_balance_in_each_currency_and_the_refusal_names_it
+           lines_that_do_not_add_up_are_refused
+           links_follow_their_kinds_and_start_in_their_own_event
+           sal_005_an_entry_pointed_at_an_earlier_events_document_is_refused
+CAUGHT   a transaction may write two events: 2 test(s) fail
+           byp_002_a_transaction_that_writes_two_events_is_refused
+           evt_001_one_event_written_last_numbered_and_linked
+CAUGHT   a used key may be used again: 1 test(s) fail
+           a_used_idempotency_key_is_refused
+CAUGHT   an event does not carry the hash of the one before: 21 test(s) fail
+           a_document_with_totals_and_no_lines_does_not_commit
+           a_link_is_unchangeable
+           an_entry_goes_under_a_document_of_its_own_event
+           an_outside_reference_is_taken_once_per_source
+           an_outside_reference_taken_twice_at_once_is_refused
+           a_transaction_that_writes_an_entry_but_no_event_cannot_commit
+           byp_002_a_transaction_that_writes_two_events_is_refused
+           evt_001_one_event_written_last_numbered_and_linked
+           ker_001_a_balanced_quantity_entry_moves_exactly_its_lines
+           ker_002_a_balanced_money_entry_moves_both_accounts_exactly
+           ker_003_an_unbalanced_entry_is_refused_and_changes_nothing
+           ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked
+           ker_007_an_entry_must_balance_for_each_item
+           ker_008_a_boundary_may_go_below_zero
+           ker_011_two_kernel_callers_at_once_take_the_next_number_not_the_same_one
+           lines_belong_to_their_documents_own_event_and_come_once
+           links_follow_their_kinds_and_start_in_their_own_event
+           post_entry_strips_a_document_id
+           sal_005_an_entry_pointed_at_an_earlier_events_document_is_refused
+           sal_008_numbers_have_no_gap_and_no_twin_under_load
+           the_service_cannot_make_bare_documents
+CAUGHT   a code may be used twice: 1 test(s) fail
+           add_record_refuses_a_used_code_a_money_account_without_currency_and_an_item_without_variant
+CAUGHT   a record the table refuses comes back as a raw database error: 1 test(s) fail
+           add_record_refuses_a_used_code_a_money_account_without_currency_and_an_item_without_variant
+CAUGHT   an unknown account is not named: 1 test(s) fail
+           an_account_or_a_sku_that_does_not_exist_is_invalid_input_and_named
+CAUGHT   the service role may not call the functions: 11 test(s) fail
+           an_account_or_a_sku_that_does_not_exist_is_invalid_input_and_named
+           a_transaction_that_writes_an_entry_but_no_event_cannot_commit
+           evt_001_one_event_written_last_numbered_and_linked
+           ker_001_a_balanced_quantity_entry_moves_exactly_its_lines
+           ker_002_a_balanced_money_entry_moves_both_accounts_exactly
+           ker_003_an_unbalanced_entry_is_refused_and_changes_nothing
+           ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked
+           ker_006_an_entry_must_balance_in_each_currency_and_the_refusal_names_it
+           ker_007_an_entry_must_balance_for_each_item
+           ker_008_a_boundary_may_go_below_zero
+           ker_011_two_kernel_callers_at_once_take_the_next_number_not_the_same_one
+restored: the tests pass again on the code as it is
+breaks caught: 12; missed: 0
+exit 1

@@ -11,7 +11,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0010_redact_merge.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/privacy.rs migrations/0012_dimensions.sql migrations/0035_hot_path.sql"
+files="migrations/0010_redact_merge.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/privacy.rs migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -49,7 +49,9 @@ breaks "anyone may blank a version" $M \
   "  if pg_catalog.current_setting('ledger.redacting', true) = 'yes'" '  if true'
 breaks "a merge moves no money" $M \
   '  if m_lines is not null then' '  if false then'
-breaks "a merged code does not lead to the survivor" $L0035 \
+# M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
+L0055=migrations/0055_documents.sql
+breaks "a merged code does not lead to the survivor" $L0055 \
   '      select coalesce(p.merged_into_id, p.id) into pid from kernel.party p' '      select p.id into pid from kernel.party p'
 breaks "a party may be merged twice" $M \
   '  if d.merged_into_id is not null then' '  if false then'
