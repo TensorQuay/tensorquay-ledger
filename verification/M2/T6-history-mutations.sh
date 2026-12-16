@@ -9,7 +9,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0009_history.sql migrations/0023_hash_alg.sql migrations/0044_dated_postings.sql"
+files="migrations/0009_history.sql migrations/0023_hash_alg.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -56,8 +56,10 @@ breaks "a second reversal is not refused by its rule" $L0044 \
   'select v.idempotency_key into done from kernel.entry r join kernel.event v on v.business_id = r.business_id and v.id = r.event_id' 'select null into done from kernel.entry r join kernel.event v on v.business_id = r.business_id and v.id = r.event_id'
 breaks "a reversal repeats the lines instead of negating them" $L0044 \
   "'quantity', (-l.quantity)::text, 'amount_minor', -l.amount_minor)) order by l.line_no)" "'quantity', l.quantity::text, 'amount_minor', l.amount_minor)) order by l.line_no)"
-breaks "the service role may write a reversing entry" $M \
-  "return kernel.write_entry(entry - 'reverses_entry_id', null);" 'return kernel.write_entry(entry, null);'
+# M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
+L0055=migrations/0055_documents.sql
+breaks "the service role may write a reversing entry" $L0055 \
+  "return kernel.write_entry(entry - 'reverses_entry_id' - 'document_id', null);" "return kernel.write_entry(entry - 'document_id', null);"
 breaks "the reversed document stays posted" $L0044 \
   "doc_number := kernel.move_document(o.document_id, 'reversed', true);" 'doc_number := null;'
 breaks "the reversal does not point to the first event" $L0044 \

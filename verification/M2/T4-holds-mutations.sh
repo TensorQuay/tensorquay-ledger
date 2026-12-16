@@ -11,7 +11,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0007_holds.sql crates/ledger-gate/src/lib.rs crates/ledger-sim/src/answer.rs crates/ledger-gate/src/handlers/journal.rs migrations/0008_documents.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql"
+files="migrations/0007_holds.sql crates/ledger-gate/src/lib.rs crates/ledger-sim/src/answer.rs crates/ledger-gate/src/handlers/journal.rs migrations/0008_documents.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -46,13 +46,15 @@ L0012=migrations/0012_dimensions.sql
 L0035=migrations/0035_hot_path.sql
 # the definitions of kernel.resolve_hold and kernel.reverse_event in force: M7's task 5d replaced them, with a day for the entry
 L0044=migrations/0044_dated_postings.sql
-breaks "a hold may reserve more than is available" $L0035 \
+# M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
+L0055=migrations/0055_documents.sql
+breaks "a hold may reserve more than is available" $L0055 \
   'short := old_q - old_pq - bal.out_q < 0 or old_m - old_pm - bal.out_m < 0;' 'short := false;'
-breaks "a posted entry may take what a hold reserved" $L0035 \
+breaks "a posted entry may take what a hold reserved" $L0055 \
   'short := old_q + bal.dq - old_pq < 0 or old_m + bal.dm - old_pm < 0;' 'short := old_q + bal.dq < 0 or old_m + bal.dm < 0;'
-breaks "a hold reserves nothing" $L0035 \
+breaks "a hold reserves nothing" $L0055 \
   'quantity_pending_out = k.quantity_pending_out + case when is_pending then bal.out_q else 0 end,' 'quantity_pending_out = k.quantity_pending_out,'
-breaks "a hold posts at once" $L0035 \
+breaks "a hold posts at once" $L0055 \
   'quantity_posted = k.quantity_posted + case when is_pending then 0 else bal.dq end,' 'quantity_posted = k.quantity_posted + bal.dq,'
 breaks "resolving a hold releases nothing" $L0044 \
   'set quantity_pending_out = k.quantity_pending_out - r.out_q,' 'set quantity_pending_out = k.quantity_pending_out,'
