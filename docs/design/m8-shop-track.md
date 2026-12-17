@@ -21,7 +21,8 @@ retail pack, proven on a complete shop world and on a simulated online shop run 
 | 5 | P1-04 Customers | P1-01 | Written (section 6): contacts (not "follow-ups"), consent append-only and checked twice, merge and erasure rules |
 | 6 | P1-05 The Singapore pack | P1-03 | Written (section 7): five new manifest sections, registered and not, F5, rounding, invoices |
 | 7 | P1-06 The fashion retail pack, with measures that carry their own filter and window | P1-02, P1-04, P1-07 | Written (section 8): pack data; decision 0017 (a measure's own filter and window) |
-| 8 | P1-14 Our own books, the simulated shop's two weeks in shadow mode, the exit | all | Written (section 9): own books on a real install, shadow run, exit; the date depends on the accountant |
+| 8 | P1-15 The Agent as the face (added 17 December 2026) | P1-11, P1-12 | Decided (decision 0019); its tasks in section 12 (T14), each detailed before its tests |
+| 9 | P1-14 Our own books, the simulated shop's two weeks in shadow mode, the exit | all | Written (section 9): own books on a real install, shadow run, exit; the date depends on the accountant |
 
 **Exit test** (phase 1's, as the founder settled it on 12 December 2026):
 
@@ -62,6 +63,11 @@ shadow mode" becomes the simulated shop above. A real shop is the next step afte
 - **0018 Modules plug into the gate.** Stock, Sales and Customers are crates that implement the gate's `Module` trait, with
   their own schemas and domain packs. `ledgerd` wires them, the catalogue is built per gate, and no module uses another
   (section 13).
+- **0019 TensorQuay Agent is the Ledger's face** (the founder's direction, 17 December 2026). The Ledger is the Agent's
+  business plugin; tools on demand through a compact MCP and a generated reference; the owner bound at install; each
+  person collects their own agent's key; a requester reads their own request (task T14).
+- **0020 How a business function plugs in:** building blocks, modules, packs, country adapters. It changes nothing in
+  M8's packages; M9 and M12 follow from it (`DEV-PLAN.md`).
 
 **Waiting, none of which blocks the design or the build:**
 - **The accountant:** who it is and the cost (over US$50, or anything recurring, is the founder's call). Their answers on
@@ -69,6 +75,8 @@ shadow mode" becomes the simulated shop above. A real shop is the next step afte
 - **TensorQuay's entity name and start date, and who keeps paper originals,** for our own books.
 - **A one-person business and a rule that asks for approval** (found by M7's hand check). The recommendation is a rule
   that asks the agent's principal to *confirm*. It sits in M8 if the founder agrees; about two days.
+- **TLS for the Agent (decision 0019, point 6):** whether the proxy also accepts X25519 beside the hybrid. Until then the
+  Agent reaches the Ledger by MCP over http on the machine's own network only.
 - **Checking numbers against Singapore's Do Not Call Registry.** This is an outside service with its own account and fees, so it
   is a connector for later and the founder's call (section 6).
 
@@ -1075,10 +1083,17 @@ verification report; one pull request.
 | T10b | `ledger-sim export` and `ledger-sim shadow`, three seeds | Section 9.2 |
 | T11 | **If the founder agrees:** the "confirm" rule for a one-person business (section 2) | With its design |
 | T12 | Our own books: the install, the opening, a month, the accountant's review closed | Section 9.1 |
+| T14a | The compact MCP at `/mcp/compact`: `ledger_commands`, `ledger_describe`, `ledger_run`, through the same gate and envelope (decision 0019) | With its detail |
+| T14b | The reference generator: `reference/<area>.md` from `describe`, written again when a pack or a module changes | With its detail |
+| T14c | `scripts/agent-plugin` through the Agent's admin API (a dry run against a recorded copy of it); the static `tql` and the environment image | With its detail |
+| T14d | The owner bound at install from their Agent account; "Connect my agent" on the approval page | With its detail |
+| T14e | A person and their agent read the requests they made (`approval.get`); the TLS change if the founder agrees | With its detail |
+| T14f | The joint test with TensorQuay Agent: owner and clerk, each case judged from what the Ledger recorded | With its detail |
 | T13 | Exit: DEP-003 (each module alone), the summary, the hand-check sheet rehearsed, the re-estimate | DEP-003 |
 
 **The founder's part:**
 - T11 waits for his answer on the confirm rule.
+- T14e's TLS part waits for his answer on X25519 (decision 0019, point 6).
 - T12 waits for the accountant: who it is and the cost (his call); TensorQuay's name, start date and who keeps the
   paper originals.
 - Nothing else in M8 waits for a decision.

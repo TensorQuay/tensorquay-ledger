@@ -285,6 +285,13 @@ outside its sandbox (F-AG-8); and it cannot approve (F-AG-6).
   It never has more access than that person, and every change it makes records both the agent and the person. Must.
 - F-AG-8. The agent's credential for Ledger never enters the agent's sandbox. The agent's gateway attaches it to
   each call on the way out, and states which person the conversation belongs to. Must.
+- F-AG-9. TensorQuay Agent is the Ledger's face: its install sets up the model, and people use the Ledger by talking
+  to it. The Ledger is installed into the Agent as a business plugin in one step (decision 0019). Must.
+- F-AG-10. The agent looks up the commands it needs instead of carrying them all: a compact MCP (list, describe, run)
+  and a reference generated from the installed Ledger, written again when a pack or a module changes. Must.
+- F-AG-11. The person who installs the Ledger from their Agent account is its owner. Each person's agent has its own
+  key, which only that person collects and holds; nobody can hand out or read another person's key. A person and
+  their agent may read the approval requests they made. Must.
 
 ### 7.10 Verification
 - F-VE-1. A seeded business simulator, whose first world is a shop, generates a whole business over time, in the forms a real shop has (till sales,
@@ -317,7 +324,14 @@ trade.
 - F-PE-3. Hours are recorded on timesheets whose lines carry dimensions, so hours by project are a report. Must.
 - F-PE-4. Payroll for a country: a pay run computed from rate tables and calculations of that country's pack,
   approved by a person, posted as entries, with a payslip per employee. No business relies on it before a payroll
-  professional has reviewed the pack. Later.
+  professional has reviewed the pack. Later (M12, Singapore first).
+- F-PE-5. Calendars: a weekly pattern, public holidays from the country pack and the business's own closures; leave
+  and due dates count working days. Must.
+- F-PE-6. Time and attendance: shift types, rosters, clock records and attendance policies (breaks, lateness,
+  overtime) set as rules and rate tables, without code. Later (M12).
+- F-PE-7. Government filings through country adapters: a file first, sending through a government's API later; each
+  filing approved by a person and kept as a document. Any country, by its pack and its adapters. Later (M12 for
+  Singapore's IR8A and CPF files).
 
 ## 8. Non-functional requirements
 
