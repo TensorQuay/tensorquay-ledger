@@ -46,7 +46,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.1";
+pub const REGISTRY_VERSION: &str = "m8.2";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -183,6 +183,20 @@ pub enum PageView {
     /// The person is not among those the request names: its approvers, its proposer, the person an agent acted for.
     NotAmong,
     Unknown,
+}
+
+/// The scope of a page session on the connect page (M8, task T14d): never a request's number (`APR-` and six digits),
+/// so a session of one page opens nothing on the other.
+pub const CONNECT: &str = "connect";
+
+/// What a key asked for on the connect page gave.
+pub enum PageConnect {
+    /// The gate's own answer to `credential.connect`, run as the session's person: the key shown once, or a refusal.
+    Done(Box<Reply>),
+    /// No live session of the connect page.
+    NoSession,
+    /// The form did not carry the session's own form token.
+    BadForm,
 }
 
 /// What a decision sent from the page gave.
@@ -965,6 +979,70 @@ impl Gate {
     /// A decision sent from the page: `approval.approve` or `approval.reject` through the gate as the session's person,
     /// with the key of the session, so that the same decision sent again is answered as the first. A session decides
     /// once: another decision is refused.
+    /// The active agents that work for a person, by code, for the connect page to name.
+    pub async fn page_agents(&self, person: &str) -> Result<Vec<String>, ErrorBody> {
+        let mut tx = self.unsigned().await?;
+        let agents: Vec<String> = sqlx::query_scalar(
+            "select g.code from foundation.actor g \
+               join foundation.actor p on p.business_id = g.business_id and p.id = g.principal_id \
+              where g.business_id = $1::uuid and p.code = $2 and p.kind = 'person' \
+                and g.kind = 'agent' and g.status = 'active' \
+              order by g.code",
+        )
+        .bind(&self.business)
+        .bind(person)
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(database)?;
+        tx.rollback().await.map_err(database)?;
+        Ok(agents)
+    }
+
+    /// A key for the session's person's own agent, asked for on the connect page: `credential.connect` through the
+    /// gate, as that person, under a key of its own, so each press makes a new key (M8, task T14d).
+    pub async fn connect_on_page(
+        &self,
+        token: &str,
+        form: &str,
+        agent: Option<&str>,
+    ) -> Result<PageConnect, ErrorBody> {
+        let session = match self.page_session(token, CONNECT, Some(form)).await? {
+            Some(session) if session.form_ok => session,
+            Some(_) => return Ok(PageConnect::BadForm),
+            None => return Ok(PageConnect::NoSession),
+        };
+        // the agent named, or the only one that works for the person, so that the record names it
+        let agent = match agent.map(str::trim).filter(|agent| !agent.is_empty()) {
+            Some(agent) => Some(agent.to_string()),
+            None => match self.page_agents(&session.principal.actor).await?.as_slice() {
+                [only] => Some(only.clone()),
+                _ => None,
+            },
+        };
+        let mut inputs = Map::new();
+        if let Some(agent) = agent {
+            inputs.insert("agent".to_string(), json!(agent));
+        }
+        inputs.insert("label".to_string(), json!("Connected on the page"));
+        let asked = CommandRequest {
+            inputs,
+            reason: None,
+            source: None,
+            state_token: None,
+        };
+        let key = format!("connect-{}", &ledger_control::signin::token()[..32]);
+        Ok(PageConnect::Done(Box::new(
+            self.run_as(
+                &session.principal,
+                "credential.connect",
+                &asked,
+                Some(&key),
+                false,
+            )
+            .await,
+        )))
+    }
+
     pub async fn decide_on_page(
         &self,
         token: &str,

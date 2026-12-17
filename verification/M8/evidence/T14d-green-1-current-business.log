@@ -1,0 +1,39 @@
+== green run 2026-12-17 15:07:43 +0800, with T14d:  8 files changed, 789 insertions(+), 2 deletions(-)
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test the_database_keeps_its_own_guards ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test without_a_key_no_one_is_enrolled ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... FAILED
+test an_approval_from_the_page_is_the_gates_own ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... FAILED
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test a_code_works_once ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... FAILED
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test a_browsers_own_forms_are_taken ... ok
+thread 'a_connect_sign_in_serves_the_connect_page_only' (1881331) panicked at crates/ledgerd/tests/approval_page.rs:1758:5:
+assertion `left == right` failed: <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Something went wrong - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Something went wrong</h1><p>The ledger could not answer this.</p></body></html>
+  left: 500
+ right: 200
+thread 'a_person_makes_a_key_for_their_own_agent_shown_once' (1881334) panicked at crates/ledgerd/tests/approval_page.rs:1758:5:
+assertion `left == right` failed: <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Something went wrong - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Something went wrong</h1><p>The ledger could not answer this.</p></body></html>
+  left: 500
+ right: 200
+thread 'only_a_person_makes_a_key_and_only_for_their_own_agent' (1881346) panicked at crates/ledgerd/tests/approval_page.rs:1858:9:
+assertion `left == right` failed: an agent is refused: {"ok":false,"type":"error","schema_version":1,"correlation_id":"credential.connect-18f1f8c9b589f542","error":{"code":"error","message":"the record could not be read or written","facts":{},"retry":true}}
+  left: 1
+ right: 5
+test result: FAILED. 19 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+test the_registry_s_version_changes_with_its_commands ... FAILED
+thread 'the_registry_s_version_changes_with_its_commands' (1887334) panicked at crates/ledger-gate/tests/registry_version.rs:20:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

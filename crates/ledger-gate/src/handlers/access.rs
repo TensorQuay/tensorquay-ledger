@@ -43,6 +43,123 @@ impl Handler for IssueCredential {
     }
 }
 
+/// `credential.connect` (M8, task T14d; decision 0019, point 8): a person makes a key for an agent that works for
+/// them, shown once, in the reply of the commit, as `credential.issue` shows it. It is the person's own act, so it
+/// stands in the group `self`: no one makes a key this way for another person's agent, and an agent never makes one,
+/// for itself or for any other.
+pub(super) struct ConnectAgent;
+
+/// The group of what an actor does about themselves.
+const SELF: &str = "self";
+
+impl Handler for ConnectAgent {
+    fn info(&self) -> CommandInfo {
+        info_credential_connect()
+    }
+
+    fn group(&self) -> &'static str {
+        SELF
+    }
+
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async move {
+            // who asks, and the active agents that work for them, read in the command's own transaction
+            let asker: Option<(String, String, Value)> = sqlx::query_as(
+                "select a.code, a.kind, \
+                        (select coalesce(pg_catalog.jsonb_agg(g.code order by g.code), '[]'::jsonb) \
+                           from foundation.actor g \
+                          where g.business_id = a.business_id and g.principal_id = a.id \
+                            and g.kind = 'agent' and g.status = 'active') \
+                   from foundation.actor a \
+                  where a.business_id = $1::uuid \
+                    and a.id::text = coalesce(pg_catalog.current_setting('ledger.actor_id', true), '')",
+            )
+            .bind(step.business)
+            .fetch_optional(&mut **step.tx)
+            .await
+            .map_err(database)?;
+            let Some((who, kind, agents)) = asker else {
+                return Err(ErrorBody::new(
+                    ledger_api::ErrorCode::Forbidden,
+                    "no one is signed in to connect an agent",
+                )
+                .with_rule("credential.connect-own", "access"));
+            };
+            if kind != "person" {
+                return Err(ErrorBody::new(
+                    ledger_api::ErrorCode::Forbidden,
+                    format!(
+                        "{who} is not a person: only a person connects an agent, and an agent never makes a key"
+                    ),
+                )
+                .with_rule("credential.connect-own", "access"));
+            }
+            let mine: Vec<String> = agents
+                .as_array()
+                .map(|rows| {
+                    rows.iter()
+                        .filter_map(|row| row.as_str().map(str::to_string))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let named = inputs
+                .get("agent")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|agent| !agent.is_empty());
+            let agent = match named {
+                Some(agent) if mine.iter().any(|own| own == agent) => agent.to_string(),
+                Some(agent) => {
+                    return Err(ErrorBody::new(
+                        ledger_api::ErrorCode::Forbidden,
+                        format!("{agent} does not work for {who}: a person connects only an agent of their own"),
+                    )
+                    .with_rule("credential.connect-own", "access"));
+                }
+                None => match mine.as_slice() {
+                    [one] => one.clone(),
+                    [] => {
+                        return Err(ErrorBody::new(
+                            ledger_api::ErrorCode::Invalid,
+                            format!(
+                                "no agent works for {who}: the owner adds one first (actor add --kind agent --for {who})"
+                            ),
+                        ));
+                    }
+                    many => {
+                        return Err(ErrorBody::new(
+                            ledger_api::ErrorCode::Invalid,
+                            format!("name the agent: {}", many.join(", ")),
+                        ));
+                    }
+                },
+            };
+            let label = inputs
+                .get("label")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|label| !label.is_empty())
+                .map_or_else(|| format!("Connected by {who}"), str::to_string);
+            let random = ledger_control::new_secret();
+            let issued = kernel_call(
+                step.tx,
+                "select kernel.issue_credential($1)",
+                json!({"actor": agent, "label": label, "secret": random}),
+            )
+            .await?;
+            // the agent's key, made of the row's id and the secret: shown once, in the reply of the commit
+            let key = ledger_control::credential(
+                issued["credential_id"].as_str().unwrap_or_default(),
+                &random,
+            );
+            Ok(Done {
+                result: issued,
+                shown_once: Some(("credential", key)),
+            })
+        })
+    }
+}
+
 pub(super) fn credential_revoke() -> Call {
     Call::new(
         info_credential_revoke,
@@ -230,6 +347,23 @@ fn info_credential_issue() -> CommandInfo {
             code("actor", true, "Who it signs in"),
             text("label", false, "What it is for, such as the shop's till"),
             InputSpec::new("expires_at", InputKind::Time, false, "When it stops working; never when not given"),
+        ],
+    }
+}
+
+fn info_credential_connect() -> CommandInfo {
+    CommandInfo {
+        name: "credential.connect".into(),
+        summary: "Make a key for your own agent: only a person, only for an agent that works for them; shown once, \
+                  in this reply, and kept nowhere"
+            .into(),
+        inputs: vec![
+            code(
+                "agent",
+                false,
+                "Which of your agents; not needed when one agent works for you",
+            ),
+            text("label", false, "What it is for, such as the agent's name"),
         ],
     }
 }

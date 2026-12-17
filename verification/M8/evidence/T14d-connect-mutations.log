@@ -1,0 +1,26 @@
+CAUGHT   an agent makes a key (the asker's kind is not looked at): 1 test(s) fail
+           only_a_person_makes_a_key_and_only_for_their_own_agent
+CAUGHT   a person makes a key for any agent, another person's too: 1 test(s) fail
+           only_a_person_makes_a_key_and_only_for_their_own_agent
+CAUGHT   the key is made for the person, not for their agent: 2 test(s) fail
+           a_person_makes_a_key_for_their_own_agent_shown_once
+           only_a_person_makes_a_key_and_only_for_their_own_agent
+CAUGHT   the page takes another session's form token: 1 test(s) fail
+           a_connect_sign_in_serves_the_connect_page_only
+CAUGHT   every press sends the same key, so the second makes no new key: 1 test(s) fail
+           a_person_makes_a_key_for_their_own_agent_shown_once
+CAUGHT   a connect sign-in opens a request's page: 3 test(s) fail
+           a_connect_sign_in_serves_the_connect_page_only
+           a_person_makes_a_key_for_their_own_agent_shown_once
+           only_a_person_makes_a_key_and_only_for_their_own_agent
+CAUGHT   a request's session opens the connect page: 3 test(s) fail
+           a_connect_sign_in_serves_the_connect_page_only
+           a_person_makes_a_key_for_their_own_agent_shown_once
+           only_a_person_makes_a_key_and_only_for_their_own_agent
+CAUGHT   the connect cookie goes to every path of the ledger: 3 test(s) fail
+           a_connect_sign_in_serves_the_connect_page_only
+           a_person_makes_a_key_for_their_own_agent_shown_once
+           only_a_person_makes_a_key_and_only_for_their_own_agent
+CAUGHT   a key form from another site is taken: 1 test(s) fail
+           a_connect_sign_in_serves_the_connect_page_only
+caught 9, missed 0

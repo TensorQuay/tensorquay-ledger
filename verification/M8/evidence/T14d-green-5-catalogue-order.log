@@ -1,0 +1,26 @@
+== green run 2026-12-17 16:11:38 +0800, with T14d: 
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test without_a_key_no_one_is_enrolled ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test the_database_keeps_its_own_guards ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test a_browsers_own_forms_are_taken ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test a_code_works_once ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... ok
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+test the_registry_s_version_changes_with_its_commands ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

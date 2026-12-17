@@ -14,7 +14,9 @@ use axum::extract::{Path, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use ledger_gate::handlers::NO_PAGE_KEY;
-use ledger_gate::{Confirmation, Enrolment, PageDecision, PageSignIn, PageView, page_form_of};
+use ledger_gate::{
+    CONNECT, Confirmation, Enrolment, PageConnect, PageDecision, PageSignIn, PageView, page_form_of,
+};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::sync::OnceLock;
@@ -682,6 +684,206 @@ pub(crate) async fn decision_post(
             StatusCode::FORBIDDEN,
             "Refused",
             "This form is not the page's own: nothing was decided.",
+        ),
+        Err(problem) => trouble(&problem.message),
+    }
+}
+
+// "Connect my agent" (M8, task T14d; decision 0019, point 8): a person signs in here as on a request's page, and makes
+// a key for an agent that works for them, shown once on the page and kept nowhere. The page's session is for this page
+// only (`CONNECT`), never for a request, and a request's session never opens it.
+
+fn connect_sign_in_form(note: Option<&str>) -> String {
+    let note = note.map_or(String::new(), |text| {
+        format!("<p><b>{}</b></p>", escaped(text))
+    });
+    format!(
+        "<p>Connect your agent: sign in, then make a key for an agent that works for you, to paste into the agent's \
+         settings.</p>{note}\
+         <form method=\"post\" action=\"/connect\">\
+         <label for=\"actor\">Your sign-in name</label><input id=\"actor\" name=\"actor\" autocomplete=\"username\" \
+         autocapitalize=\"none\" required>\
+         <label for=\"code\">The code your app shows now</label><input id=\"code\" name=\"code\" inputmode=\"numeric\" \
+         autocomplete=\"one-time-code\" maxlength=\"9\" required><br><button type=\"submit\">Sign in</button></form>"
+    )
+}
+
+/// `GET /connect`: the sign-in form; with a session, the person's agents and the button that makes a key.
+pub(crate) async fn connect_get(State(service): State<Shared>, headers: HeaderMap) -> Response {
+    let session = match session_cookie(&headers) {
+        Some(token) => match service.gate.page_session(&token, CONNECT, None).await {
+            Ok(Some(session)) => Some((token, session)),
+            Ok(None) => None,
+            Err(problem) => return trouble(&problem.message),
+        },
+        None => None,
+    };
+    let Some((token, session)) = session else {
+        return page(
+            StatusCode::OK,
+            "Connect your agent",
+            &connect_sign_in_form(None),
+        );
+    };
+    let person = session.principal.actor.clone();
+    let agents = match service.gate.page_agents(&person).await {
+        Ok(agents) => agents,
+        Err(problem) => return trouble(&problem.message),
+    };
+    let body = if agents.is_empty() {
+        format!(
+            "<p>Signed in as <b>{person}</b>.</p><p>No agent works for you yet. Ask the owner to add one for you; \
+             then come back here.</p>",
+            person = escaped(&person),
+        )
+    } else {
+        let named: Vec<String> = agents
+            .iter()
+            .map(|agent| format!("<code>{}</code>", escaped(agent)))
+            .collect();
+        let which = if agents.len() == 1 {
+            format!(
+                "<input type=\"hidden\" name=\"agent\" value=\"{}\">",
+                escaped(&agents[0])
+            )
+        } else {
+            "<label for=\"agent\">Which agent</label><input id=\"agent\" name=\"agent\" autocapitalize=\"none\" \
+             required>"
+                .to_string()
+        };
+        format!(
+            "<p>Signed in as <b>{person}</b>. The agents that work for you: {named}.</p>\
+             <p>A key lets your agent work in this ledger as itself, for you, with no more than you may do. It is shown \
+             once, on the next page: paste it straight into the agent's settings, and send it to no one.</p>\
+             <form method=\"post\" action=\"/connect/key\"><input type=\"hidden\" name=\"form\" value=\"{form}\">\
+             {which}<br><button type=\"submit\">Make a key for my agent</button></form>",
+            person = escaped(&person),
+            named = named.join(", "),
+            form = page_form_of(&token),
+        )
+    };
+    page(StatusCode::OK, "Connect your agent", &body)
+}
+
+/// `POST /connect`: sign in with a name and a code, for this page only.
+pub(crate) async fn connect_post(
+    State(service): State<Shared>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if from_elsewhere(&headers) {
+        return words(
+            StatusCode::FORBIDDEN,
+            "Refused",
+            "A form from another site is refused.",
+        );
+    }
+    let actor = field(&body, "actor").unwrap_or_default();
+    let code = field(&body, "code").unwrap_or_default();
+    match service
+        .gate
+        .sign_in_on_page(actor.trim(), &code, CONNECT)
+        .await
+    {
+        Ok(PageSignIn::Session { token }) => {
+            let mut response = StatusCode::SEE_OTHER.into_response();
+            let headers = response.headers_mut();
+            headers.insert(header::LOCATION, HeaderValue::from_static("/connect"));
+            if let Ok(cookie) = HeaderValue::from_str(&format!(
+                "ledger_page={token}; Path=/connect; HttpOnly; Secure; SameSite=Strict; Max-Age=600"
+            )) {
+                headers.insert(header::SET_COOKIE, cookie);
+            }
+            guarded(response)
+        }
+        Ok(PageSignIn::Refused) => page(
+            StatusCode::UNAUTHORIZED,
+            "Connect your agent",
+            &connect_sign_in_form(Some(REFUSED)),
+        ),
+        Ok(PageSignIn::NoKey) => words(StatusCode::SERVICE_UNAVAILABLE, "Not ready", NO_PAGE_KEY),
+        Err(problem) => trouble(&problem.message),
+    }
+}
+
+/// `POST /connect/key`: make a key for the session's person's own agent, through the gate, and show it once.
+pub(crate) async fn connect_key_post(
+    State(service): State<Shared>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    // a form from another site, or one without a form token, makes nothing, whatever cookie it carries
+    let form = field(&body, "form").filter(|form| !form.is_empty());
+    let (false, Some(form)) = (from_elsewhere(&headers), form) else {
+        return words(
+            StatusCode::FORBIDDEN,
+            "Refused",
+            "This form is not the page's own: no key was made.",
+        );
+    };
+    let Some(token) = session_cookie(&headers) else {
+        return page(
+            StatusCode::UNAUTHORIZED,
+            "Connect your agent",
+            &connect_sign_in_form(Some("Sign in to make a key.")),
+        );
+    };
+    let agent = field(&body, "agent");
+    match service
+        .gate
+        .connect_on_page(&token, &form, agent.as_deref())
+        .await
+    {
+        Ok(PageConnect::Done(reply)) => {
+            if reply.is_ok() {
+                let result = reply.result_value().cloned().unwrap_or(Value::Null);
+                let key = result["credential"].as_str().unwrap_or_default();
+                let agent = result["actor"].as_str().unwrap_or_default();
+                page(
+                    StatusCode::OK,
+                    "Your agent's key",
+                    &format!(
+                        "<p>The key of <b>{agent}</b>, shown this once:</p><p><code>{key}</code></p>\
+                         <p>Paste it now into your agent's settings: in TensorQuay Agent, your Keys, for the connector \
+                         of this ledger. It is not shown again, and the ledger keeps only its digest. If it is lost, \
+                         make a new one here and ask the owner to revoke the old one.</p>\
+                         <p class=\"note\">Send it to no one, and never paste it into a chat.</p>",
+                        agent = escaped(agent),
+                        key = escaped(key),
+                    ),
+                )
+            } else {
+                let (status, message) = reply.error_body().map_or(
+                    (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        String::from("The ledger could not make a key."),
+                    ),
+                    |error| {
+                        let status = match error.code {
+                            ledger_api::ErrorCode::Forbidden => StatusCode::FORBIDDEN,
+                            ledger_api::ErrorCode::Invalid => StatusCode::BAD_REQUEST,
+                            ledger_api::ErrorCode::Error => StatusCode::INTERNAL_SERVER_ERROR,
+                            _ => StatusCode::CONFLICT,
+                        };
+                        (status, error.message.clone())
+                    },
+                );
+                words(
+                    status,
+                    "No key made",
+                    &format!("No key was made: {message}"),
+                )
+            }
+        }
+        Ok(PageConnect::NoSession) => page(
+            StatusCode::UNAUTHORIZED,
+            "Connect your agent",
+            &connect_sign_in_form(Some("Your sign-in has ended: sign in again.")),
+        ),
+        Ok(PageConnect::BadForm) => words(
+            StatusCode::FORBIDDEN,
+            "Refused",
+            "This form is not the page's own: no key was made.",
         ),
         Err(problem) => trouble(&problem.message),
     }

@@ -225,6 +225,8 @@ impl Catalogue {
             // the approval page's sign-in (M7, task 10b)
             Box::new(access::EnrolSignIn),
             Box::new(access::signin_revoke()),
+            // a person makes a key for their own agent (M8, task T14d)
+            Box::new(access::ConnectAgent),
         ];
         let reads: Vec<Box<dyn ReadHandler>> = vec![
             Box::new(reads::dimension_list()),

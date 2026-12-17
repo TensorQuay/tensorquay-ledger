@@ -1775,3 +1775,304 @@ async fn a_public_address_with_more_than_https_and_a_host_stops_the_service() {
         "{reply}"
     );
 }
+
+// "Connect my agent" (M8, task T14d; decision 0019, point 8). A person signs in on the page at `/connect` with their
+// name and a code, as on a request's page, and makes a key for an agent that works for them: shown once, on the page,
+// never in the event. Only a person makes a key this way, and only for their own agent. Written before the code.
+
+/// Sign in on the connect page.
+fn connect_sign_in(service: &Service, actor: &str, code: &str) -> Answer {
+    http_with(
+        service,
+        "POST",
+        "/connect",
+        &[],
+        Some(&format!("actor={actor}&code={code}")),
+    )
+}
+
+/// The connect page's session cookie, as the page set it, and the form's token from the page it leads to.
+fn connect_session(service: &Service, actor: &str, code: &str) -> (String, String, Answer) {
+    let signed = connect_sign_in(service, actor, code);
+    assert_eq!(signed.status, 303, "{actor} signs in: {}", signed.text);
+    assert_eq!(
+        signed.headers.get("location").map(String::as_str),
+        Some("/connect")
+    );
+    let set = signed
+        .headers
+        .get("set-cookie")
+        .cloned()
+        .unwrap_or_default();
+    for part in [
+        "Path=/connect",
+        "HttpOnly",
+        "Secure",
+        "SameSite=Strict",
+        "Max-Age=600",
+    ] {
+        assert!(set.contains(part), "the cookie has {part}: {set}");
+    }
+    let cookie = set.split(';').next().unwrap_or_default().to_string();
+    assert!(cookie.starts_with("ledger_page="), "{set}");
+    let page = http_with(service, "GET", "/connect", &[("Cookie", &cookie)], None);
+    assert_eq!(page.status, 200, "{}", page.text);
+    assert_a_page(&page, "the connect page, signed in");
+    let start = page
+        .text
+        .find("name=\"form\" value=\"")
+        .map(|i| i + 19)
+        .unwrap_or(0);
+    let form: String = page.text[start..]
+        .chars()
+        .take_while(|c| c.is_ascii_hexdigit())
+        .collect();
+    (cookie, form, page)
+}
+
+fn connect_key(service: &Service, cookie: &str, form: &str, agent: &str) -> Answer {
+    http_with(
+        service,
+        "POST",
+        "/connect/key",
+        &[("Cookie", cookie)],
+        Some(&format!("form={form}&agent={agent}")),
+    )
+}
+
+/// The key a page shows, if it shows one.
+fn key_on(page: &str) -> Option<String> {
+    let start = page.find("tqk1_")?;
+    let key: String = page[start..]
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+        .collect();
+    ledger_control::parse(&key).map(|_| key.clone())
+}
+
+async fn credentials(db: &TestDb) -> i64 {
+    count(db, "select count(*) from foundation.credential").await
+}
+
+#[tokio::test]
+async fn a_person_makes_a_key_for_their_own_agent_shown_once() {
+    // CON-001
+    let (db, service, owner, seeds, _folder) = shop_with_request().await;
+    let before = credentials(&db).await;
+    let (cookie, form, page) = connect_session(&service, "mei", &next_code(&seeds["mei"]));
+    assert!(
+        page.text.contains("mei-agent"),
+        "the page names the agent that works for mei: {}",
+        page.text
+    );
+    assert!(
+        key_on(&page.text).is_none(),
+        "no key before it is asked for"
+    );
+    let shown = connect_key(&service, &cookie, &form, "");
+    assert_eq!(shown.status, 200, "{}", shown.text);
+    assert_a_page(&shown, "the key, shown once");
+    let key = key_on(&shown.text).expect("the page shows the agent's key");
+    assert_eq!(credentials(&db).await, before + 1, "one credential made");
+    // the key is the agent's: it acts as mei-agent, for mei
+    let (code, me, text) = tql(&service, &key, &["actor", "me"]);
+    assert_eq!(code, 0, "{text}");
+    assert_eq!(me["result"]["actor"], "mei-agent", "{me}");
+    assert_eq!(me["result"]["for"], "mei", "{me}");
+    // the record names the person who made it and the agent, never the key
+    let event = last_event(&service, &owner);
+    assert_eq!(event["command"], "credential.connect", "{event}");
+    assert_eq!(event["actor"], "mei", "{event}");
+    assert_eq!(event["inputs"]["agent"], "mei-agent", "{event}");
+    let (_, secret) = ledger_control::parse(&key).unwrap();
+    let (_, _, everything) = tql(&service, &owner, &["event", "list", "--limit", "1000"]);
+    assert!(
+        !everything.contains(secret),
+        "the key's secret is in no event"
+    );
+    // shown once: the page again shows no key
+    let again = http_with(&service, "GET", "/connect", &[("Cookie", &cookie)], None);
+    assert_eq!(again.status, 200, "{}", again.text);
+    assert!(key_on(&again.text).is_none(), "{}", again.text);
+    // asked again, a new key, and the first still works until the owner revokes it
+    let second = connect_key(&service, &cookie, &form, "mei-agent");
+    assert_eq!(second.status, 200, "{}", second.text);
+    let key2 = key_on(&second.text).expect("a second key");
+    assert_ne!(key, key2);
+    assert_eq!(credentials(&db).await, before + 2);
+    assert_eq!(tql(&service, &key, &["actor", "me"]).0, 0);
+    assert_eq!(tql(&service, &key2, &["actor", "me"]).0, 0);
+}
+
+#[tokio::test]
+async fn only_a_person_makes_a_key_and_only_for_their_own_agent() {
+    // CON-002
+    let (db, service, owner, seeds, _folder) = shop_with_request().await;
+    // an agent never makes a key, through tql or MCP, for itself or another
+    let agent = db.credential("mei-agent").await;
+    // counted after the agent's own test key, which the test writes itself
+    let before = credentials(&db).await;
+    for asked in [
+        vec!["credential", "connect"],
+        vec!["credential", "connect", "--agent", "mei-agent"],
+    ] {
+        let (code, reply, text) = tql(&service, &agent, &asked);
+        assert_eq!(code, 5, "an agent is refused: {text}");
+        assert_eq!(reply["error"]["code"], "forbidden", "{reply}");
+    }
+    let tool = mcp_call(
+        &service,
+        &agent,
+        "credential_connect",
+        serde_json::json!({}),
+    );
+    assert_eq!(tool["result"]["isError"], true, "{tool}");
+    assert_eq!(credentials(&db).await, before, "nothing made by the agent");
+    // a person with no role makes no key: connecting is in the group `self`, which a role gives
+    let (cookie, form, _) = connect_session(&service, "kim", &next_code(&seeds["kim"]));
+    // no agent works for kim, so the page offers no form; a post made by hand still carries the session's own token
+    assert!(form.is_empty(), "a page with no agent has no form");
+    let form = ledger_gate::page_form_of(cookie.trim_start_matches("ledger_page="));
+    let no_role = connect_key(&service, &cookie, &form, "");
+    assert_eq!(no_role.status, 403, "{}", no_role.text);
+    assert!(
+        !no_role.text.contains("not the page's own"),
+        "refused by the gate, not by the form: {}",
+        no_role.text
+    );
+    assert!(key_on(&no_role.text).is_none());
+    let (code, _, text) = tql(
+        &service,
+        &owner,
+        &[
+            "role", "grant", "--actor", "kim", "--role", "staff", "--units", "ROOT", "--key", "k0",
+        ],
+    );
+    assert_eq!(code, 0, "{text}");
+    // a person with no agent: told so, nothing made
+    let page = http_with(&service, "GET", "/connect", &[("Cookie", &cookie)], None);
+    assert!(
+        page.text.contains("No agent works for you"),
+        "{}",
+        page.text
+    );
+    let none = connect_key(&service, &cookie, &form, "");
+    assert_eq!(none.status, 400, "{}", none.text);
+    assert!(key_on(&none.text).is_none());
+    assert_eq!(credentials(&db).await, before);
+    // another person's agent: refused, nothing made
+    let (code, _, text) = tql(
+        &service,
+        &owner,
+        &[
+            "actor",
+            "add",
+            "--code",
+            "kim-agent",
+            "--kind",
+            "agent",
+            "--for",
+            "kim",
+            "--key",
+            "k1",
+        ],
+    );
+    assert_eq!(code, 0, "{text}");
+    let (code, _, text) = tql(
+        &service,
+        &owner,
+        &[
+            "role",
+            "grant",
+            "--actor",
+            "kim-agent",
+            "--role",
+            "assistant-agent",
+            "--units",
+            "ROOT",
+            "--key",
+            "k2",
+        ],
+    );
+    assert_eq!(code, 0, "{text}");
+    let (mei_cookie, mei_form, _) = connect_session(&service, "mei", &next_code(&seeds["mei"]));
+    let other = connect_key(&service, &mei_cookie, &mei_form, "kim-agent");
+    assert_eq!(other.status, 403, "{}", other.text);
+    assert!(key_on(&other.text).is_none());
+    assert_eq!(credentials(&db).await, before);
+    // kim, now with an agent, makes its key
+    let mine = connect_key(&service, &cookie, &form, "kim-agent");
+    assert_eq!(mine.status, 200, "{}", mine.text);
+    let key = key_on(&mine.text).expect("kim's agent's key");
+    let (code, me, _) = tql(&service, &key, &["actor", "me"]);
+    assert_eq!(code, 0);
+    assert_eq!(me["result"]["actor"], "kim-agent", "{me}");
+    assert_eq!(credentials(&db).await, before + 1);
+}
+
+#[tokio::test]
+async fn a_connect_sign_in_serves_the_connect_page_only() {
+    // CON-003
+    let (db, service, _owner, seeds, _folder) = shop_with_request().await;
+    let before = credentials(&db).await;
+    let mei = &seeds["mei"];
+    // a wrong code: the same refusal as the request's page, nothing made
+    let wrong = connect_sign_in(&service, "mei", &wrong_code(mei));
+    assert_eq!(wrong.status, 401, "{}", wrong.text);
+    assert!(wrong.text.contains(REFUSED), "{}", wrong.text);
+    // a request's session (the owner's) does not open the connect page, nor make a key
+    let (request_cookie, request_form, _) =
+        session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    let page = http_with(
+        &service,
+        "GET",
+        "/connect",
+        &[("Cookie", &request_cookie)],
+        None,
+    );
+    assert!(
+        page.text.contains("name=\"code\"") && !page.text.contains("Signed in as"),
+        "a request's session shows the sign-in form here: {}",
+        page.text
+    );
+    let made = connect_key(&service, &request_cookie, &request_form, "");
+    assert_eq!(made.status, 401, "{}", made.text);
+    // the connect session does not open a request
+    let (cookie, form, _) = connect_session(&service, "mei", &next_code(mei));
+    let request = http_with(
+        &service,
+        "GET",
+        "/approve/APR-000001",
+        &[("Cookie", &cookie)],
+        None,
+    );
+    assert!(
+        !request.text.contains("/decision\"") && request.text.contains("name=\"code\""),
+        "the connect session shows a request's sign-in form, not its decision: {}",
+        request.text
+    );
+    // without the form's token, or from another site: refused
+    let no_form = http_with(
+        &service,
+        "POST",
+        "/connect/key",
+        &[("Cookie", &cookie)],
+        Some("agent="),
+    );
+    assert_eq!(no_form.status, 403, "{}", no_form.text);
+    let not_its_own = connect_key(&service, &cookie, &request_form, "");
+    assert_eq!(
+        not_its_own.status, 403,
+        "another session's form token: {}",
+        not_its_own.text
+    );
+    let elsewhere = http_with(
+        &service,
+        "POST",
+        "/connect/key",
+        &[("Cookie", &cookie), ("Origin", "https://elsewhere.example")],
+        Some(&format!("form={form}&agent=")),
+    );
+    assert_eq!(elsewhere.status, 403, "{}", elsewhere.text);
+    assert_eq!(credentials(&db).await, before, "nothing made");
+}
