@@ -452,6 +452,12 @@ fn router(service: Shared) -> Router {
             "/approve/{request}/decision",
             post(crate::page::decision_post),
         )
+        // the connect page (M8, task T14d): a person makes a key for their own agent
+        .route(
+            "/connect",
+            get(crate::page::connect_get).post(crate::page::connect_post),
+        )
+        .route("/connect/key", post(crate::page::connect_key_post))
         .layer(DefaultBodyLimit::max(MAX_BODY))
         .fallback(nowhere)
         .method_not_allowed_fallback(wrong_method)

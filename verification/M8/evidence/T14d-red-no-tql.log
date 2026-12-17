@@ -1,0 +1,9 @@
+== red run 2026-12-17 15:00:15 +0800, code without T14d: 
+test a_connect_sign_in_serves_the_connect_page_only ... FAILED
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... FAILED
+test a_person_makes_a_key_for_their_own_agent_shown_once ... FAILED
+thread 'a_connect_sign_in_serves_the_connect_page_only' (1592509) panicked at crates/ledgerd/tests/approval_page.rs:111:5:
+thread 'only_a_person_makes_a_key_and_only_for_their_own_agent' (1592511) panicked at crates/ledgerd/tests/approval_page.rs:111:5:
+thread 'a_person_makes_a_key_for_their_own_agent_shown_once' (1592510) panicked at crates/ledgerd/tests/approval_page.rs:111:5:
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.45s
+code put back:  5 files changed, 421 insertions(+), 2 deletions(-)

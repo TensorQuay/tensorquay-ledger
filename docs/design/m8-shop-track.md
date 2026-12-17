@@ -1320,3 +1320,68 @@ outside reference's index not unique; the lines' sums unchecked; the link kind u
 
 **Size:** about 1.5 of the 2 days section 5.8 gives the documents' kernel change and `record_sale`; `record_sale`
 itself is task 5a. It holds.
+
+## 15. Task T14d in detail, part 1: "Connect my agent"
+
+Decision 0019, point 8: a person gives their own agent its key from a page of the ledger, with no terminal and no
+message. The joint test with TensorQuay Agent needs it: a key is never sent in a message or a file, and never shown in
+a terminal, so it goes from the ledger's page straight into the agent's settings. Part 2 (the owner bound at install
+from their Agent account) waits for the Agent's admin API and stays in T14d's estimate.
+
+### 15.1 What exists
+
+- **The page's sign-in** (M7, task 10b): a name and a code from the person's authenticator app open a page session of
+  10 minutes, kept as the SHA-512 digests of its token and of its form's token (`foundation.page_session`, migration
+  0054). A session names one scope, the request's number, and `page_session_of` matches it exactly.
+- **`credential.issue`** (M3, task 3): the owner's command. The secret is made in the handler, kept only as its
+  digest, and shown once, in the reply of the commit.
+- **An agent works for one person**: `foundation.actor.principal_id` (M3, task 3); its permissions are its role's
+  within its person's (M3, task 4).
+
+### 15.2 The change (no migration)
+
+- **A command, `credential.connect`**, in the group `self`, so a role gives it to people and agents alike, and the
+  handler decides the rest: the asker must be a person; the agent named, or the only one, must be an active agent that
+  works for that person. Otherwise it is refused, `credential.connect-own`, exit 5. It then does what
+  `credential.issue` does for that agent: the key shown once, the event naming the person and the agent, never the
+  key. Through `tql` and `/mcp` an agent asking is refused like any other.
+- **A page at `/connect`**: the sign-in form; with a session, the person's agents and one button. The session's scope
+  is `connect`, which is never a request's number (`APR-` and six digits): a request's session does not open this
+  page, and this session opens no request. The cookie's path is `/connect`.
+- **`POST /connect/key`** runs `credential.connect` through the gate as the session's person, under a key of its own
+  per press, so each press makes a new key; the old one works until the owner revokes it. A form from another site,
+  or without the session's own form token, makes nothing (403).
+- **The registry's version** moves to `m8.2` (`m8.1` is task H1's).
+
+```mermaid
+sequenceDiagram
+  participant P as Person (browser)
+  participant L as ledgerd /connect
+  participant G as Gate
+  participant K as Kernel
+  P->>L: POST /connect (name, code)
+  L->>G: sign_in_on_page(name, code, "connect")
+  G-->>L: session token (10 minutes)
+  L-->>P: 303, cookie (Path=/connect)
+  P->>L: GET /connect
+  L->>G: page_session(token, "connect"), page_agents(person)
+  L-->>P: the agents, a button with the form's token
+  P->>L: POST /connect/key (form token)
+  L->>G: connect_on_page: credential.connect as the person
+  G->>K: issue_credential(agent, secret)
+  K-->>G: the credential's id; the event (no secret)
+  G-->>L: the key, shown once
+  L-->>P: the key, to paste into the agent's settings
+```
+
+### 15.3 What it must do (the task's tests, level 2)
+
+Cases CON-001 to CON-003 (`docs/design/test-cases/phase-1-first-shop.md`, section 8), in
+`crates/ledgerd/tests/approval_page.rs`, through the real service, `tql` and `/mcp`.
+
+**Breaks** (each must be caught; `verification/M8/T14d-connect-mutations.sh`): an agent makes a key; a person makes a
+key for another person's agent; the key is made for the person instead of the agent; another session's form token is
+taken; every press sends the same key; a connect sign-in opens a request; a request's session opens the connect page;
+the cookie goes to every path; a key form from another site is taken.
+
+**Size:** about half a day of T14d's day and a half; part 2 keeps the rest.

@@ -1,0 +1,18 @@
+== red run 2026-12-17 15:07:02 +0800, code without T14d: 
+test a_connect_sign_in_serves_the_connect_page_only ... FAILED
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... FAILED
+test a_person_makes_a_key_for_their_own_agent_shown_once ... FAILED
+thread 'a_connect_sign_in_serves_the_connect_page_only' (1868888) panicked at crates/ledgerd/tests/approval_page.rs:1951:5:
+assertion `left == right` failed: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18f1f8c087c78527-51","error":{"code":"invalid","message":"there is nothing at POST /connect","facts":{},"retry":false}}
+  left: 404
+ right: 401
+thread 'only_a_person_makes_a_key_and_only_for_their_own_agent' (1868890) panicked at crates/ledgerd/tests/approval_page.rs:1858:9:
+assertion `left == right` failed: an agent is refused: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18f1f8c087b8f0f5-1c8671","error":{"code":"invalid","message":"there is no command or read \"credential connect\" (registry m7.20); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, entry list, export entries, account list, record list, export records, document render, report render, signin list, business describe","facts":{},"retry":false}}
+  left: 4
+ right: 5
+thread 'a_person_makes_a_key_for_their_own_agent_shown_once' (1868889) panicked at crates/ledgerd/tests/approval_page.rs:1736:5:
+assertion `left == right` failed: mei signs in: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18f1f8c087fccdb1-51","error":{"code":"invalid","message":"there is nothing at POST /connect","facts":{},"retry":false}}
+  left: 404
+ right: 303
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.84s
+code put back:  5 files changed, 421 insertions(+), 2 deletions(-)

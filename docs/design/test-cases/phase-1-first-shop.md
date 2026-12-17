@@ -182,6 +182,17 @@ Level 2 through `ledgerd`'s HTTP and `tql`, level 0 for the code itself.
 | APR-015 | The page answers through the proxy | An install with `--https` | The page opened over https, trusting `tls-root.crt` | The sign-in form, with the page's headers | 2 | P |
 | APR-016 | A browser's own forms are taken | The shop with a request; a new person to enrol | Enrolment, sign-in and decision sent with the `Origin` a browser sends under the page's `Referrer-Policy` (found by M7's hand check: `no-referrer` made it `null`) | Each is taken (200, 303, 200); `Origin` of another site, or `null`, is refused (403) | 1 | P |
 
+**Connect my agent (M8, task T14d; decision 0019, point 8).** A person signs in at `/connect` as on a request's
+page, and makes a key for an agent that works for them, shown once. It is how a person gives their agent its key
+with no terminal and no message: the key goes from the page straight into the agent's settings. The fixtures are the
+same; `kim` is a person with no role and, at first, no agent.
+
+| Id | Case | Given | When | Then | L | T |
+|---|---|---|---|---|---|---|
+| CON-001 | A person makes a key for their own agent, shown once | `mei` signed in at `/connect` | "Make a key for my agent", then the page again, then once more | The page names `mei-agent`; a key shown once, that signs in as `mei-agent` for `mei`; the event `credential.connect` by `mei` names the agent and never the key; the page again shows no key; a second press makes a second key, and both work until the owner revokes one | 2 | P |
+| CON-002 | Only a person makes a key, and only for their own agent | The same; `kim` with no role, then `staff`; `kim-agent` added for `kim` | `mei-agent` asks by `tql` and by `/mcp`; `kim` asks with no role, then with no agent; `mei` asks for `kim-agent`; `kim` asks for `kim-agent` | Exit 5 for the agent, by both ways; 403 with no role; 400 "no agent works for you"; 403 for another's agent; nothing made until `kim`'s own, which signs in as `kim-agent` | 2 | S |
+| CON-003 | A connect sign-in serves the connect page only | The same | A wrong code; a request's session sent to `/connect`; the connect session sent to a request; a key asked with no form token, with another session's, and from another site | 401 with the page's refusal; the sign-in form, and 401 for a key; the request's sign-in form, no decision; 403 three times; nothing made | 2 | S |
+
 Every page's answer is also checked silently:
 - no script, and nothing from another site;
 - `Content-Security-Policy` with no frames;

@@ -326,7 +326,8 @@ async fn the_registry_is_served() {
             "import.cancel",
             "profile.apply",
             "signin.enrol",
-            "signin.revoke"
+            "signin.revoke",
+            "credential.connect"
         ]
     );
     service.stop();
