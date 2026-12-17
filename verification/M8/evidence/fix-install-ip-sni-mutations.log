@@ -1,0 +1,12 @@
+CAUGHT   an IP address gets no default server name: 4 test(s) fail
+           a client that names no server gets the hybrid key exchange
+           and so is the classic key exchange alone
+           and TLS 1.2 is still refused to it
+           with --https an IP address, tql reaches the service by that address (install: tql over https://127.0.0.1:25997 failed: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18f1f8cefd2f9372-1ceef5","error":{"code":"error","message":"the service at https://127.0.0.1:25997 and tql could not agree a secure connection (tql speaks TLS 1.3 only): received fatal alert: InternalError","facts":{},"retry":false}})
+CAUGHT   the default server name is a name, not the address: 4 test(s) fail
+           a client that names no server gets the hybrid key exchange
+           and so is the classic key exchange alone
+           and TLS 1.2 is still refused to it
+           with --https an IP address, tql reaches the service by that address (install: tql over https://127.0.0.1:32113 failed: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18f1f8d45149002b-1d268e","error":{"code":"error","message":"the service at https://127.0.0.1:32113 and tql could not agree a secure connection (tql speaks TLS 1.3 only): received fatal alert: InternalError","facts":{},"retry":false}})
+restored: the tests pass again on the code as it is
+breaks: 2 caught, 0 missed or not run

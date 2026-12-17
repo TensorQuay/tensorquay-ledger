@@ -235,6 +235,28 @@ check "with --https again, the proxy answers with the same authority" \
 [ "$(https_status "$folder/tls-root.crt" 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin)['result']['schema_version'])" 2>/dev/null)" = "$last_migration" ] &&
   ok "  and tql reaches the service through it" || no "  and tql reaches the service through it"
 
+# an install reached by an IP address: a client sends no server name (SNI) for an address, and the proxy still answers
+install --https 127.0.0.1 > "$work/https-ip.out" 2>&1
+[ "$( ( set -a; . "$folder/tql.env"; set +a; LEDGER_URL="https://127.0.0.1:$hport" SSL_CERT_FILE="$folder/tls-root.crt" \
+  "$bin/tql" status --json ) 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin)['result']['schema_version'])" 2>/dev/null)" = "$last_migration" ] &&
+  ok "with --https an IP address, tql reaches the service by that address" \
+  || no "with --https an IP address, tql reaches the service by that address ($(tail -1 "$work/https-ip.out"))"
+no_name() { # a client that names no server: openssl's own options follow
+  echo | timeout 30 docker run --rm -i --pull never --network "$network" -v "$folder/tls-root.crt:/root.crt:ro" \
+    --entrypoint openssl "$pg_image" s_client -connect "$tls:8443" -noservername -CAfile /root.crt -verify_return_error "$@" 2>&1
+}
+no_name -tls1_3 -groups X25519MLKEM768 | grep -q 'group: X25519MLKEM768' &&
+  ok "  a client that names no server gets the hybrid key exchange" \
+  || no "  a client that names no server gets the hybrid key exchange"
+no_name -tls1_2 | grep -q 'alert protocol version' && ok "  and TLS 1.2 is still refused to it" \
+  || no "  and TLS 1.2 is still refused to it"
+no_name -tls1_3 -groups X25519 | grep -q 'alert handshake failure' && ok "  and so is the classic key exchange alone" \
+  || no "  and so is the classic key exchange alone"
+install > "$work/https-name.out" 2>&1
+[ "$(https_status "$folder/tls-root.crt" 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin)['result']['schema_version'])" 2>/dev/null)" = "$last_migration" ] &&
+  ok "  installed again with a name, tql reaches the service by the name" \
+  || no "  installed again with a name, tql reaches the service by the name"
+
 # this machine's other addresses
 outward="$(python3 -c "import socket; s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(('192.0.2.1', 9)); print(s.getsockname()[0])")"
 check "it answers at 127.0.0.1" answers_at 127.0.0.1 "$port"
