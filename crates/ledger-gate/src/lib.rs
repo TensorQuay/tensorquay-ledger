@@ -46,7 +46,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m7.20";
+pub const REGISTRY_VERSION: &str = "m8.1";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -1650,7 +1650,15 @@ impl Gate {
         };
         let info = handler.info();
         if let Err(error) = self.authorize(principal, name, inputs).await {
-            return Reply::error(&correlation, error);
+            // without the permission, one may still read what is one's own (GAT-029); any other fault stands
+            if error.code != ErrorCode::Forbidden {
+                return Reply::error(&correlation, error);
+            }
+            match handler.own(self, principal, inputs).await {
+                Ok(true) => {}
+                Ok(false) => return Reply::error(&correlation, error),
+                Err(fault) => return Reply::error(&correlation, fault),
+            }
         }
         if let Err(message) = validate(&info.inputs, inputs, "") {
             return invalid(&correlation, message);
@@ -2454,17 +2462,44 @@ impl Gate {
         }
     }
 
-    /// A request for approval, as it stands (M4, task 5).
+    /// Whether the principal made this request (GAT-029): it proposed it, for the same person if it is an agent; or
+    /// it is the person an agent proposed it for. A request that does not exist is no one's: the refusal is the same.
+    async fn made_request(&self, principal: &Principal, number: &str) -> Result<bool, ErrorBody> {
+        let row = sqlx::query(
+            "select a.code, x.code from control.pending_command p \
+               join foundation.actor a on a.business_id = p.business_id and a.id = p.proposed_by \
+               left join foundation.actor x on x.business_id = p.business_id and x.id = p.on_behalf_of \
+              where p.business_id = $1::uuid and p.number = $2",
+        )
+        .bind(&self.business)
+        .bind(number)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(database)?;
+        Ok(row.is_some_and(|row| {
+            let (proposer, person): (String, Option<String>) = (row.get(0), row.get(1));
+            let proposed = principal.actor == proposer;
+            let for_the_same = principal.on_behalf_of == person;
+            let made_for = person.as_ref() == Some(&principal.actor);
+            (proposed && for_the_same) || made_for
+        }))
+    }
+
+    /// A request for approval, as it stands (M4, task 5), with the event that decided it, named as `event.list` and
+    /// `event.reverse` name an event: an approval's is the held command's own.
     async fn request(&self, number: String) -> Result<Value, ErrorBody> {
         let found: Option<Value> = sqlx::query_scalar(
             "select jsonb_build_object('request', p.number, 'status', p.status, 'command', p.command, \
                     'inputs', p.inputs, 'proposed_by', a.code, 'on_behalf_of', x.code, 'rule', p.rule_code, \
                     'approvers', p.approvers, 'decided_by', d.code, 'reason', p.reason, \
-                    'expires_at', p.expires_at, 'decided_at', p.decided_at) \
+                    'expires_at', p.expires_at, 'decided_at', p.decided_at, \
+                    'event', case when v.id is not null then \
+                       jsonb_build_object('seq', v.seq, 'command', v.command, 'key', v.idempotency_key) end) \
                from control.pending_command p \
                join foundation.actor a on a.business_id = p.business_id and a.id = p.proposed_by \
                left join foundation.actor x on x.business_id = p.business_id and x.id = p.on_behalf_of \
                left join foundation.actor d on d.business_id = p.business_id and d.id = p.decided_by \
+               left join kernel.event v on v.business_id = p.business_id and v.id = p.decided_event_id \
               where p.business_id = $1::uuid and p.number = $2",
         )
         .bind(&self.business)

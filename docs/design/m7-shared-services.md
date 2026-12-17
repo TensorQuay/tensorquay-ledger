@@ -3173,7 +3173,8 @@ So it stays small enough for a small model's context, and it never goes stale wi
 - **A folder, `agent/ledger/`, with `SKILL.md`:** YAML front matter (`name`, `description`), then Markdown. This is
   the common form for an agent's skills. TensorQuay Agent says it takes skills, not in which form, so the form is
   confirmed at T9e (listed above). If it takes only text, the same file is pasted into a task's instructions.
-- **At most 900 words,** about 1,200 tokens: a test holds it.
+- **At most 950 words,** about 1,300 tokens: a test holds it. (900 until M8: the paragraph on reading one's own request,
+  GAT-029, stops an agent sending a held command again as a second request, which costs more than its 48 words.)
 - **Shipped with the release** beside `tql` (decision 0010's bundle), and named in `docs/OPERATING.md`.
 
 ### What it says
@@ -3212,7 +3213,7 @@ So it stays small enough for a small model's context, and it never goes stale wi
 
 ### Tests first
 
-- **Its form:** the front matter has `name` and `description`; the body is at most 900 words.
+- **Its form:** the front matter has `name` and `description`; the body is at most 950 words (900 until M8).
 - **Every example runs:** each `tql ...` line in a code block of the skill is run, as the owner, against a small shop
   set up by the test (with `--dry-run` added to a command that has none). Each must be answered by the service: its
   correlation id names the command. Never a refusal of `tql`'s own, such as an unknown word or a flag that is not an

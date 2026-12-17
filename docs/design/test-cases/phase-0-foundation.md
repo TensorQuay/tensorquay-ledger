@@ -280,6 +280,7 @@ and 10.
 | GAT-026 | The envelope | | Every reply of every case | `ok`, `type`, `schema_version`, `correlation_id`; then a result or an error | 2 | P |
 | GAT-027 | A repeat across the switch | A journal committed before the migration | The same key and inputs after it; then the same key with other inputs | The stored result, marked as replayed; then exit 6, as EVT-003 | 2 | B |
 | GAT-028 | A token from before the switch | A preview token without its algorithm | The commit with it | Exit 6, a stale preview, as GAT-011; a new preview's token carries `sha512` | 2 | N |
+| GAT-029 | One's own request may be read | A clerk with no approval right; their agent's journal is held | The agent and the clerk read it while it waits, and after it is approved, rejected, refused, expired; others read it | Exit 0 for both, with the status and the event that decided it; exit 5 for anyone else without the right, in the same words as for a number that does not exist | 2 | S |
 
 ### 6.2 Command line (P0-10)
 
