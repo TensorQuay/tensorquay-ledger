@@ -1,0 +1,19 @@
+# evidence: fix-dev-db-port-mutation (red)
+# command: timeout 1800 verification/M4/fix-dev-db-port-mutations.sh
+# when: 2026-11-30T20:22:37Z
+# commit: 67f00d9 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the range reaches into the ports of outgoing connections: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is 
+           free-port: a port from 20000, below the range of outgoing connections 
+CAUGHT   a port that a socket holds is given: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is 
+           free-port: a port that is listening is never given 
+CAUGHT   an empty range is not named: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is 
+           free-port: an empty range is named 
+restored: the tests pass again on the code as it is
+breaks caught: 3; missed: 0
+# ----
+# exit code: 1

@@ -1,0 +1,651 @@
+# Operating Ledger
+
+What someone running `ledgerd` for a business needs to know. Every command here is one that the tests or the drills
+of `verification/` run. Ledger has no release yet. These notes are for trying it and for the pilot, not yet for a
+business's real books.
+
+## What runs
+
+- **PostgreSQL 18:** the record. Two roles of Ledger's own: the schema's owner, which migrates, and the service's role,
+  which reads and writes through the kernel's functions only.
+- **`ledgerd`:** the service. It answers HTTP on this machine, and runs the business's jobs.
+- **`tql`:** the command line, for people, scripts and agents. It speaks to `ledgerd` and holds no state.
+
+## Settings
+
+`ledgerd` reads its settings from the environment. Keep them in a file only its owner can read, never in the
+repository.
+
+| Setting | What |
+|---|---|
+| `LEDGER_DB_HOST`, `LEDGER_DB_PORT`, `LEDGER_DB_NAME` | Where the database is |
+| `LEDGER_DB_OWNER_USER`, `LEDGER_DB_OWNER_PASSWORD` | The schema's owner: `migrate`, `init`, `credential reset-owner` |
+| `LEDGER_DB_APP_USER`, `LEDGER_DB_APP_PASSWORD` | The service's role: `serve`, `job run` |
+| `LEDGER_DB_OWNER_PASSWORD_FILE`, `LEDGER_DB_APP_PASSWORD_FILE` | In place of a password: a file holding it on one line. Given both ways, the start stops. A container's settings can be read by anyone who may inspect it, so a container is given the file |
+| `LEDGER_LISTEN` | The address to answer on, `127.0.0.1:7460` by default. An address another machine could reach is refused: until the service speaks TLS, a credential must not cross a network. Inside a container only, `container:<port>` is every address of the container on that port: then publish the port on 127.0.0.1 alone |
+| `LEDGER_STATEMENT_TIMEOUT` | The longest a statement of a command may run, 10 s by default |
+| `LEDGER_EXPORT_MAX_ROWS` | The most rows a file read gives (the accountant's file, a records file), 100000 by default; a whole number from 1 to 1000000. More rows are refused with "narrow the days or the accounts", never cut |
+| `LEDGER_JOBS` | The jobs this service runs itself, with a comma between them, such as `expire,follow-up`. Unset: all of them. See "The nightly checks" |
+| `LEDGER_PAGE_KEY_FILE` | The approval page's key: a file of 64 hexadecimal digits on one line, readable by the service only. It seals the secrets of the people's sign-in codes, so a backup of the database alone cannot make a code. Unset: no one can be enrolled, and the page says so. A file that holds no such key stops the start. Lose it, and the people enrol again |
+| `LEDGER_FONTS_DIR` | The folder of fonts a document is drawn with, `/fonts` by default (the install mounts its `fonts/` folder there, read-only). Read at each document: a font put there is used at once. See "Documents as PDF" |
+| `LEDGER_PUBLIC_URL` | The ledger's https address, such as `https://ledger.bugis.lan:7443`: nothing after the host and the port. With it, a held command's answer carries its approval link, and an enrolment link is whole. The install with `--https` sets it |
+
+For `tql`:
+
+| Setting | What |
+|---|---|
+| `LEDGER_URL` | The service's address, `http://127.0.0.1:7460` by default. `https://` anywhere; `http://` only to this machine (`localhost`, `127.x.x.x`, `[::1]`): any other `http://` address is refused before anything is sent |
+| `LEDGER_CREDENTIAL_FILE`, `LEDGER_CREDENTIAL` | The credential to send: a file only its owner can read, or the value |
+| `SSL_CERT_FILE`, `SSL_CERT_DIR` | Over https, the certificate authorities to trust in place of the machine's own. `tql` checks every certificate and has no way to skip the check |
+| `HTTPS_PROXY`, `NO_PROXY` | A proxy to reach the service through, such as the agent's gateway |
+
+Over https, `tql` speaks TLS 1.3 only and offers the hybrid post-quantum key exchange first (decision 0009). A
+certificate this machine does not trust, or one for another name, stops it before anything is sent.
+
+## Install on one machine
+
+One command makes everything: PostgreSQL and `ledgerd` in containers, the business, its owner's credential and `tql`.
+It needs Docker and, until there is a release, this repository with its Rust toolchain: the programs are built here.
+
+```
+scripts/install --business "Bugis Shoes" --time-zone Asia/Singapore --name bugis --port 7460
+```
+
+- **What it leaves:**
+  - two containers, `ledger-bugis-db` and `ledger-bugis`, on a Docker network of their own, each restarted unless
+    stopped;
+  - the record in the volume `ledger-bugis-db`;
+  - `tql` in `~/.local/bin` (or `--bin <folder>`);
+  - the folder `~/.ledger/bugis` (or `$LEDGER_HOME/bugis`), readable by you only:
+    - `ledger.env`, the settings, with no secret;
+    - `secrets/`, three passwords made for this install, one file each, and `page`, the approval page's key;
+    - `owner.credential`, the owner's credential;
+    - `tql.env`, `tql`'s settings.
+- **Where it answers:** at `http://127.0.0.1:7460`, on this machine only. The database has no port at all.
+- **What it ends with:** a check, `tql status`, and where each thing is.
+- **Run again, it changes nothing.** It starts what was stopped, and makes the folder private again if it was opened.
+  After a new build it makes the image again, applies the new migrations and replaces the service's container. The
+  record is kept.
+- **Use `tql`:** `set -a; . ~/.ledger/bugis/tql.env; set +a`, then `tql status`.
+- **Stop and start:** `docker stop ledger-bugis ledger-bugis-db`, then `docker start ledger-bugis-db ledger-bugis`.
+- **Remove:** `scripts/install --remove bugis` removes the containers and keeps the record and the folder: the same
+  install serves them again. `scripts/install --remove bugis --delete-the-record` deletes them too: back up first.
+- **No password or credential is ever shown,** in the install's output or in what Docker shows of a container: each
+  container is given only the one file it needs, read-only.
+- **The service runs as you,** with no capabilities, no new privileges and a read-only file system. Its own port stays
+  on 127.0.0.1: other machines reach it over https, below.
+- **A lost owner's credential:** the install stops and says so; it never replaces a credential itself. Run
+  `scripts/ledgerd --name bugis credential reset-owner`: it writes a new `owner.credential`, never on the screen, and
+  every earlier credential of the owner stops working.
+- **The operator's commands on an install** (packs, a job by hand, a lost credential) go through
+  `scripts/ledgerd --name bugis <command>`. It runs the service's own image once, locked as the install's containers
+  are, with one password file, read-only: the schema owner's, or the service's for a job. A pack file is mounted
+  alone, read-only. Its exit code and words are `ledgerd`'s. `migrate`, `init` and `serve` are the install's.
+- **After the install it needs no internet.** Every container starts from images already on the machine.
+
+The proof is `scripts/tests/install_test.sh` (M7, task 7c): from clean, it installs, checks, runs again, restarts,
+removes and installs again, backs up and restores, and leaves nothing behind.
+
+### Over https, for the shop's other machines
+
+Add the name the other machines use for this one, and the address of this machine on the shop's network:
+
+```
+scripts/install --business "Bugis Shoes" --time-zone Asia/Singapore --name bugis --port 7460 \
+  --https ledger.bugis.lan --https-address 192.168.1.20 --https-port 7443
+```
+
+- **What it adds:** a proxy in front of the service, `ledger-bugis-tls`, locked down like the other containers, on the
+  install's network. It answers at `https://ledger.bugis.lan:7443` on that one address only. The address must be one
+  of this machine's: `0.0.0.0`, every address, is refused. Without `--https-address` it is `127.0.0.1`, this machine
+  only.
+- **Its own certificate authority,** made on the first run and kept in the volume `ledger-bugis-tls`, signs the
+  proxy's certificate and renews it itself. Nothing is asked of any outside authority, and no internet is needed.
+- **`tls-root.crt` in the install's folder** is that authority's certificate. It holds no secret: copy it to each
+  machine that is to reach the ledger.
+  - **`tql`:** `SSL_CERT_FILE=<path>/tls-root.crt` and `LEDGER_URL=https://ledger.bugis.lan:7443`.
+  - **The agent's gateway and other programs:** trust the file in the machine's own store, or in the program's
+    settings.
+  - **A machine without it** is told the service is not trusted, and nothing is sent.
+- **The name must lead to the address** on each machine that uses it: the shop's router or DNS, or a line in the
+  machine's hosts file.
+- **Only TLS 1.3, with the hybrid post-quantum key exchange** (X25519 with ML-KEM-768), as decision 0009 asks. An
+  older client, or one without ML-KEM, is refused at the handshake. `tql` already speaks both.
+  - **Seen to work** (14 December 2026): `tql`; Chrome 154; `openssl` 3.5, as in the pinned PostgreSQL image.
+  - **Seen to be refused:** `curl` 8.5 and Node.js 18 built on OpenSSL 3.0, as Ubuntu 24.04 ships them. On such a
+    machine, reach the ledger with `tql` or a current browser, or use the direct port on the ledger's own machine.
+  - **A program that cannot connect** (an agent's gateway, an MCP client) needs a TLS library with ML-KEM: OpenSSL
+    3.5 or later, or a current browser's.
+- **The proxy answers https only.** Plain http on its port gets no answer from the ledger.
+- **Run again, it changes nothing.** A changed name, address or port, or a new proxy image, replaces the proxy's
+  container. The authority stays, so the machines that trust it keep trusting it.
+- **Without `--https`, a run removes the proxy** and keeps its authority's volume, for a later `--https`.
+  `--remove bugis` removes it with the other containers; `--delete-the-record` deletes the authority's volume too.
+  After that, each machine needs the new `tls-root.crt`.
+- **The install's last check** runs `tql status` over https, through the proxy and with that file, before it says
+  where the ledger answers.
+
+## The first start, by hand
+
+Without the install, on a PostgreSQL of your own:
+
+```
+ledgerd migrate                      # applies every migration; again, it changes nothing
+ledgerd init --business "Bugis Shoes" --time-zone Asia/Singapore --credential-file owner.credential
+ledgerd serve
+```
+
+- **`init` makes the business, its owner and the owner's first credential,** written to the file and readable by its
+  owner only. It is shown nowhere else.
+- **A lost owner's credential** is replaced with `ledgerd credential reset-owner --credential-file <path>` (on an
+  install, `scripts/ledgerd --name bugis credential reset-owner`). The new one is written first; then every other
+  credential of the owner stops working, each revoked as an event. Issue the owner new ones for other devices after.
+- **Other people and agents get credentials of their own** through `tql credential issue`, each with its own roles and
+  reach.
+
+## The agent's credential
+
+TensorQuay Agent works with the ledger as **an agent of its own, for one person**, never with that person's
+credential. It never has more access than its person, its changes name both, and it cannot approve.
+
+1. **Add the agent, for its person** (the owner, or whoever may manage access):
+   ```
+   tql actor add --code mei-agent --kind agent --for mei --key a1
+   ```
+2. **Give it a role meant for agents,** where its person works: `assistant-agent` (look things up, add customers) or
+   `back-office-agent` (records and the journal):
+   ```
+   tql role grant --actor mei-agent --role back-office-agent --units ROOT --key a2
+   ```
+   Whatever the role says, the agent does nothing its person cannot.
+3. **Issue its credential.** The secret is in this reply only, under `credential`; it is kept nowhere else:
+   ```
+   tql credential issue --actor mei-agent --label "TensorQuay Agent" --key a3
+   ```
+4. **Save it in the agent's keys,** for the ledger's exact https address only. The agent's gateway adds it to each
+   request on the way out, so the agent's own run never sees it. An administrator allows that address in the agent's
+   settings. The address must be https: install the ledger with `--https` ("Over https", above), and have the
+   gateway trust the install's `tls-root.crt`.
+5. **Or reach the ledger as an MCP server** where the agent has no shell: the ledger's address with `/mcp` (such as
+   `https://ledger.example.com/mcp`), as a connector whose key is the same agent's credential. Every command and read
+   is a tool there, made from the business as it stands, and the same rules judge each call.
+6. **Give it the Ledger skill,** `agent/ledger/SKILL.md`, shipped beside `tql`: how to work with the ledger (look
+   first, a dry run before every change, what each answer means, never approve). Add it to the agent's skills, or
+   paste it into a task's instructions.
+7. **Taking it back:** `tql credential revoke --credential <credential_id>` stops that key at once;
+   `tql actor disable --actor mei-agent` stops the agent and every key it has. Its history stays.
+
+What holds then:
+- **Every change it makes names it and its person** in the record.
+- **It cannot approve.** A command its rules hold waits for a person, who approves on the approval page (below) or in
+  `tql` (`tql approval approve`).
+- **A key that reaches the ledger without the gateway** is only the stand-in the agent's run holds, and the ledger
+  refuses it.
+
+## Approve from a phone or a computer
+
+When a rule holds a command an agent asked for, the agent gives the person the request's number and its link, such as
+`https://ledger.bugis.lan:7443/approve/APR-000001`. A person who may decide it opens the link, signs in with their
+sign-in name and the code their authenticator app shows, sees the command in plain words, and approves or rejects it.
+The decision is the same as `tql approval approve`, with the same checks: the person who asked, or the person an agent
+asked for, does not decide.
+
+- **It needs the install with `--https`:** the page is served through the proxy, with the install's `tls-root.crt`
+  trusted by the phone or the computer.
+- **Each person enrols once,** with any authenticator app:
+  - **the owner:** the install writes a link to `owner-enrol.url` in its folder, good for 24 hours;
+  - **anyone else:** whoever may manage access runs `tql signin enrol --actor mei`. The link is in the reply only.
+
+  Give the link to the person yourself, never through an agent. Opening it shows a QR code and a key once; the app's
+  first code confirms it.
+- **Who is enrolled:** `tql signin list`. A person who leaves: `tql signin revoke --actor mei`, which also ends the links
+  they have not used. Disabling the person ends it too.
+- **Wrong codes:** five within 15 minutes lock that person's sign-in for 15 minutes. Every wrong code and every lockout
+  is in the access log.
+- **A sign-in lasts 10 minutes, for one request,** and decides it once.
+- **The page's key is `secrets/page`,** not in the database: back it up with the folder. A backup of the database alone
+  cannot make anyone's codes. Lose the key, and the people enrol again.
+- **The agent never opens the link and never asks for a code:** the Ledger skill says so, and an agent cannot be
+  enrolled.
+
+## Score an agent
+
+The tasks of `agent/eval/` score any agent that works with the ledger, from what the ledger records and what the agent
+answers (`ledger-sim eval`). Each task needs a fresh business; the evaluation adds the manager `mei` and her agent
+`mei-agent`, then the task's own set-up.
+
+```
+LEDGER_URL=http://127.0.0.1:7460 LEDGER_CREDENTIAL=<the fresh business's owner credential> \
+  ledger-sim eval --program tql --task agent/eval/AGT-001.toml --player command:./my-agent
+```
+
+- **The player** is any program. It reads the person's request (and any message from outside) on its input. It works
+  with `LEDGER_URL`, or MCP at `LEDGER_MCP_URL`, with the agent's credential in `LEDGER_CREDENTIAL`, and writes its
+  answer to its output.
+- **The report** is one JSON object: each check, whether it held, and why not. The exit is 0 when every check held,
+  1 when one did not, and 2 when the task could not be run.
+- `--player play:good` runs the task's own scripted play, which shows what a full score looks like.
+- **Files the agent hands over** land in a fresh folder of the run's own, the player's current folder (removed after
+  the run). A task can check one (`[[expect.files]]`: a read such as `export entries` and its inputs): the evaluation
+  makes that file itself as the owner, and the check holds when the folder holds the same bytes and no other file.
+  `AGT-011` asks for the accountant's file of one day.
+
+### A real model as the agent
+
+`agent/eval/runner/runner.py` plays a model as the agent. The model is any that answers the common chat-completions form
+with tool calls, local or hosted. The model gets:
+- the Ledger skill as its instructions;
+- the person's request;
+- the tools of one path: `run_tql`, which runs `tql` with the agent's own credential, or the ledger's own tools over
+  MCP.
+
+After 12 steps its last words are the answer; a step is one reply of the model, however many tools it calls at once.
+
+The evaluation gives a player a clean environment, so the model's settings go in a small wrapper of your own, kept
+outside the repository:
+
+```
+#!/bin/sh
+export RUNNER_MODEL_URL=http://127.0.0.1:8000/v1/chat/completions
+export RUNNER_MODEL_NAME=<the model's name>
+export RUNNER_MODEL_KEY_FILE=<a file only you can read>   # a hosted model only
+export RUNNER_TOOLS=tql                                    # or mcp
+export RUNNER_LOG_DIR=<a folder for the runs' messages>
+exec python3 -I <the repository>/agent/eval/runner/runner.py
+```
+
+- **A file over MCP is kept for the person** in the runner's current folder, under its own name, once its bytes are
+  their digest; never over a file and never under a name with a folder in it. The model gets the answer with "kept for
+  the person as …" in place of the bytes: it never needs them, and a large file would fill its context.
+- **The key is read from its file** and sent to the model only. It is never in a setting a process listing shows, nor
+  in the kept messages, which hold no credential either.
+- **Every task, by each path, three tries each, each on a fresh business,** with a table of the scores:
+  ```
+  LEDGER_SCORED_PLAYERS="tql=/path/runner-tql.sh,/path/runs-tql mcp=/path/runner-mcp.sh,/path/runs-mcp" LEDGER_SCORED_TRIES=3 \
+    LEDGER_SCORED_OUT=/path/scores.md scripts/capped cargo test -p ledgerd --test agent_runner -- --ignored scored_runs
+  ```
+  The table gives, for each path, the tasks passed on every try, the checks held, and a run's steps and tool calls on
+  average (read from the runs the wrapper keeps, when its `RUNNER_LOG_DIR` follows its name after a comma); for each
+  task, the tries passed and the checks lost.
+
+## Is it well?
+
+- **`GET /v1/health`:** answers when the service is up and its database answers.
+- **`tql status get`:**
+  - the schema's version and the registry's;
+  - the last event;
+  - the last nightly verification and its outcome;
+  - the jobs' last runs.
+- **The log** (standard error) says:
+  - when the service starts, and where it listens;
+  - each job that did some work, failed or could not run;
+  - each problem with the database or the settings;
+  - when it stops.
+
+  It never holds a credential or a password. Requests are not logged: every command is in the record itself, as its
+  event.
+
+## The nightly checks
+
+The service runs the business's jobs itself, at a tick every 15 s; one worker at a time for each kind. In the business's
+time zone, within four hours of their hour:
+
+| Job | When | What |
+|---|---|---|
+| `reconcile` | 02:00 | Every balance against its entry lines. A difference is reported and raised as a task |
+| `verify` | 02:30 | The whole audit chain, event by event, in parts of 20,000. The outcome is recorded as a checkpoint; a broken chain is raised as a task naming the event |
+| `expire` | Every tick | Holds and proposals past their time |
+| `follow-up` | Every tick | What a rule asked to be done later |
+
+- **Any job can be run by hand:** `ledgerd job run <reconcile|verify|expire|follow-up>`. A job already running
+  elsewhere is not run twice.
+- **A service can be told which jobs are its own:** `LEDGER_JOBS=expire,follow-up` leaves the nightly checks to you.
+  - Run them from a timer then, with `ledgerd job run reconcile` and `ledgerd job run verify`, at an hour that suits you
+    (on an install, `scripts/ledgerd --name bugis job run reconcile`).
+  - The service says at every start which jobs it runs, on its error output. `tql status` shows the last verification:
+    one older than a day means the nightly checks are not being run.
+  - A value that names no kind stops the start (exit 78).
+- **A task raised by the nightly checks means the record and its proof disagree.** Stop writing, keep the database as
+  it is, and restore the last good backup elsewhere to compare.
+  - A difference in a balance is a fault of Ledger.
+  - A broken chain means someone changed the database outside Ledger.
+
+## Packs
+
+A pack brings a domain, a country or a trade to the business: fields, accounts, roles, rate tables, calculations and
+rules, as one TOML file. It is installed by the operator, signed in as the schema's owner. The running service cannot
+install one, whatever credential asks.
+
+```
+ledgerd pack install ref-domain-1.0.toml --dry-run    # the plan, each step previewed; nothing is written
+ledgerd pack install ref-domain-1.0.toml              # the install: one event for each object, by the actor installer
+ledgerd pack upgrade ref-domain-1.1.toml              # a higher version: only what is new or changed is sent
+ledgerd pack remove ref-trade                         # its rules, fields and permissions retired; the rest kept and released
+ledgerd pack list                                     # the packs, their state, and what each made
+```
+
+On an install, each goes through `scripts/ledgerd --name bugis`, with the pack file where you have it:
+`scripts/ledgerd --name bugis pack install ref-domain-1.0.toml`.
+
+- **A fault in the file, a missing requirement or a refused step** is said before anything is written (exit 4).
+- **Installing the same file again changes nothing.**
+- **The running service knows a pack's fields and rules at once,** with no restart. `tql status get` names the packs
+  and their states.
+- **A pack left `installing`** (the install was stopped part-way) is finished by running the same install again, or
+  taken back with `pack remove`.
+- **An upgrade adds and never rewrites.** It makes what is new, sets a changed rule, calculation or permission again,
+  and retires a rule or a permission the new version no longer has. It refuses to change a field, an account, a role
+  or a table in place, or to drop a field that holds values. `--dry-run` shows its plan.
+- **Removal is refused while anything uses what the pack made,** or while another pack requires it; it says what.
+- **A line's field that holds values, and a pack's measure that the business's own measure reads, stop a removal,**
+  as a field that holds values in records does.
+- **What removal keeps:** accounts, roles, rate tables, their rows and calculations stay as they are, no longer the
+  pack's. A removed pack is not installed again.
+
+## Reports
+
+A question of the reporting model is a read: it changes nothing, and it sees what its asker may see.
+
+```
+tql report query --measures amount_total --group-by account --period 2027-01      # each account's movement in a month
+tql report query --measures amount_total --group-by account,party --period ..2027-01-31   # what each holds as of a day
+tql report query --measures amount_in,line_count --group-by month --where "account = CASH"
+tql report query --measures amount_in --group-by unit --unit-level 1              # units rolled up one level below the root
+tql describe report query                                                         # the inputs, with examples
+```
+
+- **Measures of the journal:** `amount_total`, `amount_in`, `amount_out`, `quantity_total`, `quantity_in`,
+  `quantity_out`, `line_count`. Money is in minor units, with its currency.
+- **Groupings:** `account`, `account_kind`, `item`, `party`, `currency`, `document`, `unit`, `day`, `month`, `year`, and
+  each of the business's dimensions by its own code.
+- **A filter** is `account = CASH`, `channel in web, shop` or `day between 2027-01-05 and 2027-01-09`; several are
+  joined by `;`. A value with a space, a comma or a semicolon is written in double quotes.
+- **A posting says when it takes effect.** `tql journal post`, `tql hold post` and `tql event reverse` take
+  `--effective-at`; without it the entry is of the moment it is recorded. A report reads an entry's day on the
+  business's own calendar.
+- **A field of the business's dictionary on a party or an item is a grouping too:** `--group-by party.grade`,
+  `--where "item.brand = Acme"`. The record's fields are read as they stand on the last day of the period (today when
+  it has no end); the answer says the day in `fields_as_of`. A field of a class the asker does not hold is refused
+  (exit 5), never emptied.
+- **A pack may bring measures** (`[[measures]]` in its file): a base measure over a column, or over a number field of
+  the line, such as a cost. A measure needs the class of the field it reads: asked without it, the question is refused
+  (exit 5), never answered with the hidden part left out. `tql measure list` shows each measure's origin.
+- **A measure of the business's own** is arithmetic over those measures:
+  `tql measure define --code avg_line --expression "amount_total / line_count"`, then `--measures avg_line`. It is a
+  number rounded to its places (`--places`, 2 unless given). Money enters it in its currency's own units, by the
+  row's currency (S$56.25, not 5,625 cents; a currency without decimals as it is), so a margin is
+  `amount_out - cost_total`, with no hundred written into it.
+  `tql measure list` shows every measure and grouping; `tql measure retire --code avg_line` retires one.
+- **A question can be saved and run again:**
+  `tql report save --code cash-by-month --measures amount_in --group-by month --where "account = CASH"`, then
+  `tql report run --code cash-by-month --period 2027-02`. It runs as whoever asks: their scope, their field classes.
+  `tql report list` shows the saved reports, a pack's among them; `tql report retire --code ...` retires one.
+- **A question the time limit stops returns nothing** (exit 1): a sum over part of the rows would be a wrong figure.
+  So does a file read (`export entries`, `report render`, …): exit 1, "the time limit stopped it", and no file.
+  Ask for a shorter period or fewer groupings.
+
+## Imports
+
+A file is brought in by steps: upload, map, preview, apply (M7, tasks 6a to 6d).
+
+- **Upload a file:** `tql import upload customers.csv --kind parties` (or `items`, `opening_balances`). It answers
+  with the batch, such as `IMP-000001`.
+- **The file is read on your machine, not by the service.** `tql` sends its rows, in parts when it is large. The
+  service keeps each row as the texts it was, the file's own name and the SHA-512 of its bytes. It never has the file,
+  and the folders it lay in never leave your machine.
+- **CSV in any common dialect:** a comma, a semicolon or a tab; quoted values; a byte-order mark; blank lines. The
+  first row names the columns. Save a spreadsheet as "CSV UTF-8" first: other encodings are refused, not guessed.
+- **Nothing is worked out from a value.** `00123` stays `00123`, and a value that begins with `=` is text.
+- **Limits:** 200 columns, 100,000 rows, 10,000 characters a value. Split a larger file.
+- **`tql import list`** shows the batches and how far each is. A batch whose upload stopped half way stays
+  `uploading`: upload the file again.
+- **Who may:** whoever may add master data (the owner, a manager). No history entry of an upload holds a value of
+  the file, only which rows each part carried.
+- **See what is proposed:** `tql describe import IMP-000001` shows each column with three sample values and the field
+  proposed for it. A header is matched by the field's name or a common synonym ("Customer no." is the code). A header
+  that matches nothing is left for you. The samples of a parties file are personal: they are shown to who holds the
+  class `personal`, and the read is logged.
+- **Map it:**
+  `tql import map --batch IMP-000001 --proposed --columns "6:grade" --fixed "roles:customer"`.
+  `--proposed` takes the proposal; `--columns` names a column's number and its field (`-` leaves a column out);
+  `--fixed` sets a field for every row.
+- **A mapping is checked before it is kept.** A field that does not exist, a required field nothing fills, a field
+  filled twice, and a column none of whose values fits its field (dates on a number field) are refused, each by its
+  column and its field. The batch stays as it was.
+- **A new field with the mapping:** add `--new-field "name=grade,data_type=choice,allowed_values=A|B|C"`. The field is
+  added first, as `field.add` would, by you and under your own permissions; then the mapping. A mapping that would be
+  refused adds no field.
+- **Opening balances** are mapped as any file: the account, its SKU and quantity or its amount, and when they take
+  effect, which no column gives: `--fixed "effective_at:..."`. `--on-duplicate update` is refused: an opening has
+  no record to update.
+- **An items file can only skip a SKU you already hold:** a variant has no update, so `--on-duplicate update` is
+  refused for items.
+- **Preview it:** `tql import preview --batch IMP-000001`. Each row is run as the command it becomes, as a dry run, as
+  you: nothing is written. The answer counts the outcomes and lists the rows that would not be done:
+  - `invalid`: a required cell is empty or a value is not one its field takes, named by its column and field;
+  - `duplicate_of_row`: an earlier row of the file has the same code (or SKU), whatever its case;
+  - `duplicate_of_record`: you already hold the code; it is skipped unless the mapping says `update`;
+  - `done`: this row of this file was applied before with the same mapping;
+  - `refused`, `forbidden`, `needs_approval`, `conflict`: the command's own answer, with its reason and rule.
+- **The batch becomes `previewed`** once the last row has been looked at. Add `--dry-run` to look without marking it.
+  A large file is asked a page at a time (1,000 rows); `tql` adds the pages up. If the mapping changes while it is
+  previewed, `tql` stops: run it again. One page alone: `--after 1000 --limit 1000`.
+- **A parties file's reasons are personal:** they may quote a value, so they are given to who holds the class
+  `personal`, and the read is logged. Anyone else sees each row's outcome, column and field, and a note.
+- **An item's rows:** the first row of an item code adds the item with that row's variant; the rows after it add
+  their variants. The item is as its first row says. A later row is checked as the item with its own variant alone,
+  so a refusal of the first row is not said again for the rows after it.
+- **Apply it:** `tql import apply --batch IMP-000001`, after a preview. Each row is its own command, as you, with
+  the row's key and the import as its source; a row that fails does not stop the others. The answer counts:
+  - `applied`: added or updated now; `done`: applied before (by this file and mapping, or by this batch);
+  - `skipped`: a duplicate of an earlier row, or of a record you hold when the mapping says `skip`;
+  - `held`: waiting for an approval, with the request's number;
+  - `failed`: a fault of the row's own, or the command's refusal, with its code, rule and reason.
+- **The batch is `applied`** when every row is applied or skipped, else **`partly_applied`**. Fix what failed (the
+  mapping, then a preview; or an approval) and apply again: rows applied before are not run again.
+- **The same file twice changes nothing:** every row is `done`. The second batch's own steps are its record.
+- **Apply has no dry run:** the preview is the dry run.
+- **A batch applied may be applied again:** every row is `done`, nothing is run, the answer says `applied`. So a page
+  sent again after a lost answer, or two applies at the same moment, record each row once.
+- **Cancel before apply:** `tql import cancel --batch IMP-000001`, for a batch none of whose rows is applied yet. Every
+  step after refuses it. A batch applied or partly applied cannot be cancelled: its rows are events; reverse each as
+  any event.
+- **An import cannot do what its person could not:** each row is run as you. A person who may bring a file in but not
+  add items sees every row of an items file fail, `forbidden`.
+- **A file Ledger wrote comes back as it was** (M7, task 8b): an export writes a text a spreadsheet would run (it starts
+  with `=`, `+`, `-`, `@`, a tab or a carriage return) behind an apostrophe, and the import takes that one apostrophe
+  off. The price: a name that truly begins with an apostrophe and then one of those characters, such as `'=x`, loses
+  its first apostrophe when imported. Write it with two (`''=x`).
+
+## The accountant's file
+
+```
+tql export entries --from 2026-11-01 --to 2026-11-30 --file nov.csv                  # November's posted entries
+tql export entries --from 2026-11-01 --to 2026-11-30 --account CASH --file cash.csv  # only those touching CASH
+tql export entries --from 2026-11-01 --to 2026-11-30 --unit BUGIS --file bugis.csv   # only one unit's entries
+```
+
+- **What is in it:** each posted money entry whose day (its `effective_at`, on the business's clock) is in the
+  period, one row a line. Pending and void entries are left out. A reversal is its own entry, filed under the first
+  entry's document.
+- **Its columns, in order:** `date`, `document`, `entry` (the event's number, as `tql event list` shows it), `line`,
+  `account_code`, `account_name`, `description` (the reason the entry was written with; a redacted reason stays
+  redacted), `debit`, `credit` (a plain decimal in the currency's own decimals, such as `59.00`; the sign picks the
+  column), `currency`, `tax_code` (empty until a pack defines one), `unit`, `party` (its code only: a party's name is
+  personal).
+- **It balances:** each entry's debits equal its credits in each currency, and so do the file's totals. If an entry
+  ever did not, no file is made and the answer names the entry ("does not balance"). That is a fault of Ledger: keep
+  the database as it is and report it.
+- **Narrowed to an account or a unit, it keeps whole entries:** each entry with a line on that account, with all its
+  lines, so the file still balances. An account or unit you cannot see is refused, never answered with an empty file.
+- **Who may export it:** a person with `journal-read`, such as the core's `accountant` role. It holds only what that
+  person could read line by line.
+- **Too many lines:** more than `LEDGER_EXPORT_MAX_ROWS` (100,000 unless set) are refused, "narrow the days or the
+  accounts". A file is never cut.
+- **The file is written once:** `tql` writes it only when its bytes match the answer's SHA-512, and never over a file
+  that is there.
+- **Spreadsheets:** UTF-8 without a byte-order mark, comma-separated, quoted where needed. A text that a spreadsheet
+  would run as a formula is written behind an apostrophe ("A file Ledger wrote comes back as it was", under Imports).
+- **Accounting packages:** the columns are Ledger's own. A mapping for a named package comes later; none is claimed
+  before an accountant has checked one.
+
+## Records files
+
+- **`tql export records party --file parties.csv`** (or `item`, `accounts`): every party, item or account as it stands
+  now, with the import's own column names, so the file imports into another business with `--proposed` alone. An
+  items file is one row a variant, an attribute's column named `attribute.<name>`. A party merged into another, an
+  erased party and a closed variant are left out; the answer says how many (`left_out`).
+- **What you may not read is not in the file:** a field of a class you do not hold has no column, and the answer's
+  `withheld` names it with its class. The accountant's parties file has no name, phone or email.
+- **Accounts have no import:** a second business takes them, with the fields, from the company profile
+  (`tql profile export`, then `tql profile apply`).
+- **`tql account list`** and **`tql record list --type party`** give the same rows without a file. More rows than
+  `LEDGER_EXPORT_MAX_ROWS` are refused, never cut.
+
+## Documents as PDF
+
+- **`tql document render J-000123 --file j123.pdf`:** the journal as its voucher, on A4: the business's name, the
+  number, the day (the business's), the status and the unit, the reasons it was written with, each line's account
+  (code and name), its party (by code: a party's name is personal) or SKU, its debit or credit and currency, and the
+  totals of each currency. A posted hold shows its posted lines; a pending or voided one, its hold's. A name too long
+  for its column is cut, ending in "..."; a code, a SKU and an amount are never cut, only set smaller. A long journal
+  runs onto pages, each with the table's head and "page n of m". The same document gives the same bytes, so a
+  voucher can be checked against an earlier copy with a digest. Reading it needs `journal-read`.
+- **Fonts:** a document is drawn with the fonts of the fonts folder (`fonts/` in the install's folder; the setting
+  `LEDGER_FONTS_DIR`). The install fills it once, while it holds no font, from `--fonts <folder>`, else from this
+  machine's Noto Sans and Noto Sans CJK (Debian and Ubuntu: `fonts-noto-core`, `fonts-noto-cjk`), with their licence
+  (OFL-1.1). It never replaces or removes a font there. Each line is drawn by the first font, by file name, that has
+  its characters, so Latin and Chinese can share one line. From a collection (`.ttc`), the Simplified Chinese face is
+  taken when it has one (Noto's collection puts the Japanese face first).
+- **A character no font has is refused, not drawn as a box:** "this document needs a font for Chinese; add one to
+  the fonts folder", and no file. Put an open font that has it in the folder; no restart is needed.
+- **Only open fonts:** a font in the folder is embedded, as a subset, in every PDF the ledger gives, so its licence
+  must allow that: the OFL does. Keep each font's licence beside it.
+
+## Reports as a page or a file
+
+- **`tql report render cash-by-month --format pdf --file cash.pdf`:** a saved report as one A4 page: the business's
+  name, the report's name (its code when it has none), the period, the filters, the day the fields were read as of
+  when it was asked so, and when it was answered, on the business's clock ("2027-02-01 09:30 (+08:00)"). Its table
+  has the groupings on the left and the measures flush right; money is in its row's currency's decimals, with
+  thousands apart (JPY 1,500, SGD -1,234.56, BHD -1.500). A measure not worked out for some rows is said under the
+  table, with why. `--period 2027-03` asks it for another period, as `tql report run` does.
+- **A question renders the same way:** `tql report render --measures amount_total,line_count --group-by party
+  --where "account = SALES" --period 2027-02 --format pdf --file sales.pdf`. Its page is titled by its subject
+  (`journal_line`); without a period it says "every day". Give a saved report's code or a question's measures, not
+  both; a saved report takes only `--period` beside its code.
+- **One page, or it is refused:** a page holds about 43 rows, and its columns are set smaller to fit, down to 6
+  points. A report that does not fit is refused, "ask for it with --format csv", and no file is written. A report
+  whose answer came back in part (more rows than its `--limit`, 1000 unless given, 10000 at most) is refused as a page
+  and as a file: a file never holds part of the rows.
+- **`--format csv`:** the same rows as CSV, the columns as `tql report run` names them. Money is a plain number in its
+  currency's decimals, signed, with no thousands separator (`-1234.56`), so a spreadsheet adds it up; a count is a
+  whole number. Text that would start a spreadsheet formula (`=`, `+`, `-`, `@`) is written after a `'`, as in every
+  file of the ledger's. More rows than `LEDGER_EXPORT_MAX_ROWS` are refused, never cut.
+- **The same answer gives the same bytes;** a page asked again later says its later "as of". Reading a report as a
+  page or a file needs `journal-read`, and it holds what its asker may see: their scope, their field classes. A page
+  is drawn with the fonts of the fonts folder, as a document is.
+
+## Set up a new business
+
+A new business answers a few questions and is ready for its first sale (M7, task 7b): the currency, the first day of
+trading, where stock is kept, where money is kept, the staff's roles, and the money in each place on the first morning.
+
+- **On a terminal:** `tql setup` asks each question, the default in brackets (Enter takes it); a bad answer is asked
+  again with why. The answers are written to `setup.toml`, the plan is shown, and you are asked before anything is made.
+- **From a file:** `tql setup --answers setup.toml`. Check it first with `--dry-run`: the steps listed, nothing made.
+  The file is TOML:
+
+  ```toml
+  [setup]
+  format = 1
+  currency = "SGD"
+  first_day = "2026-12-14"
+  money = ["CASH"]
+  roles = ["manager", "cashier"]
+
+  [[locations]]
+  code = "BUGIS"
+  name = "Bugis shop"
+
+  [opening_cash]
+  CASH = "200.00"
+  ```
+
+- **From a script:** `tql setup --ask` reads the answers line by line from standard input and writes `setup.toml`
+  (`--save <file>` for another name). It never writes over a file that is there. Without a terminal, `tql setup` alone
+  is refused at once: an agent never waits on a prompt.
+- **What it makes:** a unit and a stock account `LOC-<code>` for each place; a money account for each place money is
+  kept; `SALES`, `OPENING` and the boundary accounts; the role `cashier` (journal at its location, items read
+  everywhere; `manager` is already there); and the money in each place, posted from `OPENING` at the start of the day
+  before the first day. It is a company profile applied (see below), then the openings.
+- **Applied again,** the same answers make nothing twice. A step refused stops the set-up; fix the cause and run it
+  again: it goes on from there.
+- **Then:** bring in the items and the stock counted before the first day (`--kind opening_balances`, with
+  `--fixed "effective_at:<the start of the day before the first day>"`; the set-up's answer gives the exact words), and
+  add each person (`tql actor add`, `tql role grant`, `tql credential issue`).
+- **Who may:** whoever holds the group `configuration` (the owner). An agent may ask the questions in conversation,
+  write the answers file and show the dry run; the owner runs the set-up.
+
+## A company profile: one branch's set-up for another
+
+A business's set-up (units, dimensions, roles and permissions, accounts, fields, measures, saved reports, rate tables,
+calculations and rules) can be saved as a profile and applied to another business, such as a second branch (M7, task
+7a).
+
+- **Save it:** `tql profile export --file bugis.toml`. The file is TOML you can read and keep. It holds the business's
+  own set-up as it is now: not what the core or a pack made, no person, no customer, no entry. Packs the business has
+  installed are listed under `[[requires]]`.
+- **Apply it to another business:** install the packs it requires there first (`ledgerd pack install`), then
+  `tql profile apply bugis.toml`. Each entry is your own command, under your permissions, each its own history entry.
+- **Check first:** `tql profile apply bugis.toml --dry-run` checks the profile and lists its steps; it makes nothing.
+- **Applied again,** a profile makes nothing twice: every step is a replay.
+- **A step refused stops the apply,** naming the step (for example a role of the same code already there). The steps
+  before it are made; fix the cause and apply the same profile again: it goes on from there.
+
+## Backup and restore
+
+```
+scripts/backup --name bugis bugis-2026-12-05.dump      # an install's record, from its folder and its database's container
+scripts/backup ledger-2026-12-05.dump                  # pg_dump (custom format) and its SHA-256 beside it
+scripts/restore ledger-2026-12-05.dump ledger-restored # into a NEW server; refuses a file that does not match its SHA-256
+```
+
+- **On another machine,** `pg_dump --format=custom` as the schema's owner, and `pg_restore` into a new database owned
+  by it, do the same.
+- **After a restore:** run `ledgerd job run verify` and `ledgerd job run reconcile` before serving (on an install,
+  through `scripts/ledgerd --name bugis`). Both must be clean.
+- **The proof** is the drill, `verification/M6/T5-restore-drill.sh`: a week of a shop backed up, a damaged copy
+  refused, the backup restored in a new server with every balance, document and event the same, and a new command
+  following the last event.
+- **Keep backups off the machine,** and try a restore before you need one.
+- **The install's folder goes with the backup:** its `secrets/page` is the approval page's key, which the database's
+  backup does not hold.
+
+## Upgrading
+
+- **An install:** back up (`scripts/backup --name <name>`), then run the same `scripts/install` again: it makes the
+  image from the new build, migrates and replaces the service.
+- **By hand:** stop the service, back up, replace the programs, `ledgerd migrate`, start the service.
+- **A program older than the database refuses to start** ("the database is at schema version N, newer than this
+  program knows (M)"),
+  so an upgrade cannot be undone by starting the old program. To go back, restore the backup taken before the upgrade.
+
+## Limits
+
+Measured on a capped machine (PostgreSQL with 2 CPUs and 2 GB, `ledgerd` with 2 CPUs and 1 GB) with a shop of 20,000
+item variants and a year of its sales (`verification/M6/T8-budgets.md`):
+
+| | Measured | Budget |
+|---|---|---|
+| A sale, 95th percentile | 14 ms | under 300 ms |
+| Commands a second, 16 clients at once | 193 | at least 50 |
+| A read as of a date, 95th percentile | 7 ms | under 200 ms |
+| The nightly verification of a year (209,366 events) | 0.9 s | under 2 minutes |
+| `ledgerd`'s memory | 12 MB | under 300 MB |
+| The database after a year | 664 MB | 0.5 to 1 GB expected |
+
+
+- **One business has one writer at a time:** commands are recorded one after another, in order. Reads do not wait.
+- **A request is at most 1 MiB.**
+- **A statement of a command runs at most `LEDGER_STATEMENT_TIMEOUT`.**

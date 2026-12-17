@@ -1,0 +1,133 @@
+# evidence: T10a-tls-mutations (red)
+# command: verification/M7/T10a-tls-mutations.sh
+# when: 2026-12-09T01:11:47Z
+# commit: 0bb0aa2 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a machine that trusts no authority is told only that the service is not trusted: 1 test(s) fail
+           a_machine_that_trusts_no_authority_is_told_so
+CAUGHT   TLS 1.2 is allowed: 1 test(s) fail
+           for its version
+CAUGHT   the classic key exchange is allowed: 2 test(s) fail
+           a client of the classic key exchange only is refused
+           the handshake works at all (the refusals above are not a closed port)
+CAUGHT   the proxy's admin endpoint is on: 2 test(s) fail
+           the proxy listens on its one port only
+           the proxy's admin endpoint is off
+CAUGHT   the proxy redirects plain http, on a port of its own: 1 test(s) fail
+           the proxy listens on its one port only
+CAUGHT   the proxy tries to put its root in the container's trust store: 1 test(s) fail
+           the proxy's log holds no error
+CAUGHT   the proxy saves a copy of its settings: 1 test(s) fail
+           the proxy's log holds no error
+CAUGHT   the proxy passes requests to another port: 5 test(s) fail
+           and tql reaches the service through it
+           run again, it ends well: install: building ledgerd and tql (cargo build --release)
+           the install ends well: install: made the business Install Test Shoes; its owner's credential is in <tmp>/tmp.qbSPyDewYd/installs/t7c3898730/owner.credential
+           the proxy's log holds no error
+           tql over https, trusting the root, reaches the same service
+CAUGHT   the proxy's settings are left readable to others: 2 test(s) fail
+           every file in it is its owner's only (0600)
+           run again: the folder made loose is its owner's only again
+CAUGHT   the proxy's port is published on every address: 7 test(s) fail
+           a business with no credential file stops the install, naming reset-owner (exit 1: install: the port 26981 of 127.0.0.1 is in use, or not an address of this machine; choose another with --https-port)
+           restarted, it answers with the record as it was
+           run again, it ends well: install: the port 26981 of 127.0.0.1 is in use, or not an address of this machine; choose another with --https-port
+           run again: nothing written to the record
+           run again: the folder made loose is its owner's only again
+           the proxy's port is published on the address given only
+           with --https again, the proxy answers with the same authority
+CAUGHT   the proxy keeps its capabilities: 1 test(s) fail
+           the proxy holds no capabilities
+CAUGHT   the proxy may gain privileges: 1 test(s) fail
+           the proxy gains no new privileges
+CAUGHT   the proxy's file system is writable: 1 test(s) fail
+           the proxy's file system is read-only
+CAUGHT   the proxy is not restarted: 1 test(s) fail
+           the proxy's container is restarted unless stopped
+CAUGHT   the authority is kept in the container, not its volume: 14 test(s) fail
+           and tql reaches the service through it
+           installed again, it serves the same record: install: building ledgerd and tql (cargo build --release)
+           installed again: the same authority
+           run again, it ends well: install: building ledgerd and tql (cargo build --release)
+           run again: nothing written to the record
+           the authority's root is in the folder
+           the business is the one named
+           the install ends well: install: building ledgerd and tql (cargo build --release)
+           tql is in the folder given
+           tql over https, trusting the root, reaches the same service
+           tql status: the registry is m7.13
+           tql status: the schema is at migration 52
+           with --https again, the proxy answers with the same authority
+           without the root, tql says it is not trusted
+CAUGHT   the proxy is made again on every run: 3 test(s) fail
+           and in the same containers
+           an https port in use stops the install before the proxy is touched (exit 1: install: the port 20287 of 127.0.0.1 is in use, or not an address of this machine; choose another with --https-port)
+           run again: the same proxy
+CAUGHT   a stopped proxy is not started: 2 test(s) fail
+           stopped, the install starts all three again, with the record as it was: install: Ledger t7c4052149 answers at http://127.0.0.1:30281 (schema 52), on this machine only
+           the proxy's admin endpoint is off
+CAUGHT   the authority's root is not copied: 14 test(s) fail
+           and tql reaches the service through it
+           installed again, it serves the same record: install: building ledgerd and tql (cargo build --release)
+           installed again: the same authority
+           run again, it ends well: install: building ledgerd and tql (cargo build --release)
+           run again: nothing written to the record
+           the authority's root is in the folder
+           the business is the one named
+           the install ends well: install: building ledgerd and tql (cargo build --release)
+           tql is in the folder given
+           tql over https, trusting the root, reaches the same service
+           tql status: the registry is m7.13
+           tql status: the schema is at migration 52
+           with --https again, the proxy answers with the same authority
+           without the root, tql says it is not trusted
+CAUGHT   the root is left readable to others: 2 test(s) fail
+           every file in it is its owner's only (0600)
+           run again: the folder made loose is its owner's only again
+CAUGHT   0.0.0.0 is taken: 1 test(s) fail
+           --https-address 0.0.0.0 is refused (exit 1: install: the port 24191 of 0.0.0.0 is in use, or not an address of this machine; choose another with --https-port)
+CAUGHT   an https port in use is taken: 2 test(s) fail
+           an https port in use stops the install before the proxy is touched (exit 1: install: the proxy's container did not start)
+           the proxy's admin endpoint is off
+CAUGHT   the proxy's own port counts as in use: 5 test(s) fail
+           a business with no credential file stops the install, naming reset-owner (exit 1: install: the port 21692 of 127.0.0.1 is in use, or not an address of this machine; choose another with --https-port)
+           restarted, it answers with the record as it was
+           run again, it ends well: install: the port 21692 of 127.0.0.1 is in use, or not an address of this machine; choose another with --https-port
+           run again: nothing written to the record
+           run again: the folder made loose is its owner's only again
+CAUGHT   without --https, the proxy stays: 1 test(s) fail
+           without --https, the proxy is removed
+CAUGHT   a removal leaves the proxy: 3 test(s) fail
+           removed: no container and no network of it (it existed: yes)
+           removed with the record: no authority's volume
+           removed with the record: no container and no network (it existed: yes)
+CAUGHT   a removal deletes the authority: 2 test(s) fail
+           installed again: the same authority
+           removed: the proxy's authority is kept
+CAUGHT   a removal with the record keeps the authority: 1 test(s) fail
+           removed with the record: no authority's volume
+CAUGHT   the image's binary keeps its file capability: 19 test(s) fail
+           and tql reaches the service through it
+           for its version
+           installed again, it serves the same record: install: building ledgerd and tql (cargo build --release)
+           installed again: the same authority
+           run again, it ends well: install: building ledgerd and tql (cargo build --release)
+           run again: nothing written to the record
+           the authority's root is in the folder
+           the business is the one named
+           the handshake works at all (the refusals above are not a closed port)
+           the install ends well: install: made the business Install Test Shoes; its owner's credential is in <tmp>/tmp.ZKQXSWs0SY/installs/t7c9896/owner.credential
+           the proxy listens on its one port only
+           the proxy's admin endpoint is off
+           the proxy's port is published on the address given only
+           tql is in the folder given
+           tql over https, trusting the root, reaches the same service
+           tql status: the registry is m7.13
+           tql status: the schema is at migration 52
+           with --https again, the proxy answers with the same authority
+           without the root, tql says it is not trusted
+restored: the tests pass again on the code as it is
+breaks: 27 caught, 0 missed or not run
+# ----
+# exit code: 1

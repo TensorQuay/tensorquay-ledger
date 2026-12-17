@@ -1,0 +1,17 @@
+# evidence: T9a-tls-words (green)
+# command: scripts/capped cargo test -p tql --test tql an_authoritys_own
+# when: 2026-12-08T01:36:03Z
+# commit: 53393ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.63s
+     Running tests/tql.rs (target/debug/build/tql/308c07308c0c6c4a/out/tql-308c07308c0c6c4a)
+
+running 1 test
+test an_authoritys_own_certificate_used_as_the_services_is_named_as_such ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.04s
+
+# ----
+# exit code: 0

@@ -1,0 +1,72 @@
+# evidence: T8a-rerun-M2-T3-owes (red)
+# command: verification/M2/T3-owes-mutations.sh
+# when: 2026-12-05T09:53:52Z
+# commit: 78833f7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a party that does not exist is let through: 1 test(s) fail
+           a_party_that_does_not_exist_is_named
+CAUGHT   a balance is updated for every party at once: 5 test(s) fail
+           ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor
+           ker_029_every_balance_is_the_sum_of_its_lines
+           ops_004_the_logs_of_both_worlds_hold_no_personal_data_or_credential
+           the_office_month_credits_leave_by_calculation_and_agrees_with_the_answer_key
+           w2_011_a_year_in_the_office
+CAUGHT   the line forgets its party: 7 test(s) fail
+           a_party_with_a_hold_is_not_merged_until_it_is_resolved
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+           ker_029_every_balance_is_the_sum_of_its_lines
+           ops_004_the_logs_of_both_worlds_hold_no_personal_data_or_credential
+           ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written
+           the_office_month_credits_leave_by_calculation_and_agrees_with_the_answer_key
+           w2_011_a_year_in_the_office
+CAUGHT   a refusal does not say for whom: 1 test(s) fail
+           no_party_may_go_below_zero_where_the_account_may_not
+CAUGHT   a new balance is opened for no party: 31 test(s) fail
+           a_join_date_corrected_before_a_scheduled_promotion_counts_in_every_part
+           a_journal_answers_with_the_balances_it_touched_only
+           an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now
+           a_party_is_merged_once_and_never_into_itself
+           a_party_with_a_hold_is_not_merged_until_it_is_resolved
+           a_row_taking_over_inside_the_period_adjusts_too
+           cal_003_the_entitlement_is_credited_through_tql_with_its_derivation
+           cal_003_the_entitlement_is_credited_with_where_it_came_from
+           cal_004_015_011_014_the_job_rechecks_and_explain_shows_the_chain
+           cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause
+           cal_005_keep_changes_nothing_in_the_past
+           cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing
+           cal_011_the_recheck_does_not_repeat_itself
+           cal_012_two_inputs_changed_by_one_command_give_one_adjustment
+           cal_013_a_new_version_takes_over_from_its_date_and_the_old_keeps_its_values
+           cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason
+           cal_015_a_corrected_join_date_adds_a_day_linked_to_the_correction
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+           ker_022_a_receivable_is_kept_for_the_party_who_owes_it
+           ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor
+           ker_029_every_balance_is_the_sum_of_its_lines
+           ker_030_days_of_leave_are_items_kept_for_each_employee
+           no_party_may_go_below_zero_where_the_account_may_not
+           ops_004_the_logs_of_both_worlds_hold_no_personal_data_or_credential
+           ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written
+           the_office_month_credits_leave_by_calculation_and_agrees_with_the_answer_key
+           the_value_is_rounded_half_to_even_at_its_scale
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+           two_rechecks_at_once_adjust_once
+           w1_010_and_w1_011_four_weeks_at_every_day_end_and_the_same_seed_gives_the_same_tables
+           w2_011_a_year_in_the_office
+CAUGHT   balance.list ignores the party asked for: 1 test(s) fail
+           ker_022_a_receivable_is_kept_for_the_party_who_owes_it
+CAUGHT   a balance does not show its party: 9 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+           ker_022_a_receivable_is_kept_for_the_party_who_owes_it
+           ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor
+           ops_004_the_logs_of_both_worlds_hold_no_personal_data_or_credential
+           ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written
+           the_office_month_credits_leave_by_calculation_and_agrees_with_the_answer_key
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+           w1_010_and_w1_011_four_weeks_at_every_day_end_and_the_same_seed_gives_the_same_tables
+           w2_011_a_year_in_the_office
+restored: the tests pass again on the code as it is
+breaks caught: 7; missed: 0
+# ----
+# exit code: 1

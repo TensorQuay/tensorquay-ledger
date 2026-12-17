@@ -1,0 +1,40 @@
+# evidence: T9f-describe (red)
+# command: scripts/capped cargo test --no-fail-fast -p ledger-gate --test business_describe
+# when: 2026-12-13T08:19:24Z
+# commit: 8e5b7cf with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 1m 21s
+     Running tests/business_describe.rs (target/debug/build/ledger-gate/362c18efb91a1995/out/business_describe-362c18efb91a1995)
+
+running 2 tests
+test set_024_business_describe_says_what_there_is_and_what_the_caller_may_do ... FAILED
+test an_agent_s_describe_is_what_it_and_its_person_may_both_do ... FAILED
+
+failures:
+
+---- set_024_business_describe_says_what_there_is_and_what_the_caller_may_do stdout ----
+
+thread 'set_024_business_describe_says_what_there_is_and_what_the_caller_may_do' (3926903) panicked at crates/ledger-gate/tests/business_describe.rs:166:5:
+staff: Reply { kind: Error, correlation_id: "business.describe-18f0c25ef7d0b5b7", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read business.describe", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_agent_s_describe_is_what_it_and_its_person_may_both_do stdout ----
+
+thread 'an_agent_s_describe_is_what_it_and_its_person_may_both_do' (3926902) panicked at crates/ledger-gate/tests/business_describe.rs:360:5:
+Reply { kind: Error, correlation_id: "business.describe-18f0c25ef94e1486", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read business.describe", facts: {}, retry: false }) }
+
+
+failures:
+    an_agent_s_describe_is_what_it_and_its_person_may_both_do
+    set_024_business_describe_says_what_there_is_and_what_the_caller_may_do
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+error: test failed, to rerun pass `-p ledger-gate --test business_describe`
+error: 1 target failed:
+    `-p ledger-gate --test business_describe`
+# ----
+# exit code: 101

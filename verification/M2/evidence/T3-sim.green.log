@@ -1,0 +1,63 @@
+# evidence: T3-sim (green)
+# command: scripts/capped cargo test -p ledger-sim --test replay -p ledgerd --test first_day -- --nocapture
+# when: 2026-11-29T05:55:28Z
+# commit: 300fc2b with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.22s
+     Running tests/replay.rs (target/debug/build/ledger-sim/7cc3a1391f98de1c/out/replay-7cc3a1391f98de1c)
+
+running 12 tests
+test a_movement_of_quantities_and_money_together_cannot_be_one_entry ... ok
+test a_line_kept_under_a_party_names_it ... ok
+test a_quantity_is_written_as_the_shortest_exact_decimal ... ok
+test the_first_command_of_day_one_is_the_example_of_the_design ... ok
+test the_setup_comes_first_through_the_same_commands ... ok
+test a_program_that_cannot_be_run_fails_the_replay_plainly ... ok
+test a_balance_that_differs_fails_the_replay_and_is_named ... ok
+test a_refusal_where_the_answer_key_records_fails_the_replay ... ok
+test a_balance_the_answer_key_does_not_have_fails_the_replay ... ok
+test the_replay_passes_when_every_outcome_and_the_record_agree_with_the_answer_key ... ok
+test sim_006_a_command_the_program_finds_invalid_fails_the_replay ... ok
+test a_planted_refusal_must_come_back_refused_by_its_own_rule ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/first_day.rs (target/debug/build/ledgerd/6867bc749c5b9514/out/first_day-6867bc749c5b9514)
+
+running 3 tests
+first run:
+replay: 19 steps run; 8 balances compared with the answer key
+not given in M1: 4 units (organisation comes in M2)
+not given in M1: the unit of 2 accounts
+replay: PASSED
+
+two days:
+replay: 23 steps run; 9 balances compared with the answer key
+not given in M1: 4 units (organisation comes in M2)
+not given in M1: the unit of 2 accounts
+replay: PASSED
+
+test the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too ... ok
+after one more sale by hand:
+replay: 19 steps run; 8 balances compared with the answer key
+not given in M1: 4 units (organisation comes in M2)
+not given in M1: the unit of 2 accounts
+PROBLEM BND-CUSTOMERS quantity SHOE-38-BLK -: the answer key holds 20000, the record 30000
+PROBLEM LOC-BUGIS quantity SHOE-38-BLK -: the answer key holds 30000, the record 20000
+replay: FAILED
+
+test w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key ... ok
+28 days:
+replay: 165 steps run; 12 balances compared with the answer key
+not given in M1: 4 units (organisation comes in M2)
+not given in M1: the unit of 2 accounts
+replay: PASSED
+
+test the_whole_month_of_the_shop_agrees_with_the_answer_key ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.51s
+
+# ----
+# exit code: 0

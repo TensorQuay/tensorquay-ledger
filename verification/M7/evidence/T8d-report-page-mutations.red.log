@@ -1,0 +1,107 @@
+# evidence: T8d-report-page-mutations (red)
+# command: timeout 7200 verification/M7/T8d-report-page-mutations.sh
+# when: 2026-12-13T00:24:41Z
+# commit: e553f0a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a page of a part: 1 test(s) fail
+           exports::page::tests::a_page_of_part_of_the_rows_is_refused
+CAUGHT   rows past the page's bottom: 1 test(s) fail
+           exports::page::tests::more_rows_than_a_page_holds_are_refused_and_a_full_page_is_drawn
+CAUGHT   columns past the floor drawn: 1 test(s) fail
+           exports::page::tests::columns_wider_than_the_page_are_refused_and_a_wide_answer_set_smaller
+CAUGHT   money in minor units on the page: 4 test(s) fail
+           exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says
+           exports::page::tests::groupings_stand_left_and_measures_flush_right
+           exports::page::tests::money_is_shown_in_its_row_s_currency
+           exports::page::tests::more_rows_than_a_page_holds_are_refused_and_a_full_page_is_drawn
+CAUGHT   money in another currency's decimals on the page: 1 test(s) fail
+           exports::page::tests::money_is_shown_in_its_row_s_currency
+CAUGHT   money without thousands apart on the page: 3 test(s) fail
+           exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says
+           exports::page::tests::groupings_stand_left_and_measures_flush_right
+           exports::page::tests::money_is_shown_in_its_row_s_currency
+CAUGHT   the heads out of the columns' order: 1 test(s) fail
+           exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says
+CAUGHT   measures not flush right: 1 test(s) fail
+           exports::page::tests::groupings_stand_left_and_measures_flush_right
+CAUGHT   as of in UTC: 2 test(s) fail
+           exports::page::tests::a_saved_report_is_named_by_its_name_else_its_code
+           exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says
+CAUGHT   a note dropped: 1 test(s) fail
+           exports::page::tests::the_filters_the_fields_day_and_the_notes_are_on_the_page
+CAUGHT   the filters dropped: 1 test(s) fail
+           exports::page::tests::the_filters_the_fields_day_and_the_notes_are_on_the_page
+CAUGHT   the fields' day dropped: 1 test(s) fail
+           exports::page::tests::the_filters_the_fields_day_and_the_notes_are_on_the_page
+CAUGHT   the footer without when: 3 test(s) fail
+           exports::page::tests::a_saved_report_is_named_by_its_name_else_its_code
+           exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says
+           exports::page::tests::more_rows_than_a_page_holds_are_refused_and_a_full_page_is_drawn
+CAUGHT   a saved report without a name titled by its subject: 1 test(s) fail
+           exports::page::tests::a_saved_report_is_named_by_its_name_else_its_code
+CAUGHT   a period open at both ends printed empty: 1 test(s) fail
+           exports::page::tests::a_period_open_at_either_end_says_so
+CAUGHT   a file of a part: 1 test(s) fail
+           exports::tests::a_file_of_part_of_the_rows_is_refused
+CAUGHT   a grouping not guarded: 1 test(s) fail
+           exports::tests::a_grouping_that_starts_as_a_formula_is_guarded
+CAUGHT   money in minor units in the file: 4 test(s) fail
+           exports::tests::a_grouping_that_starts_as_a_formula_is_guarded
+           exports::tests::exd_008_the_csv_holds_the_answer_s_rows_in_its_columns
+           exports::tests::money_is_a_number_in_its_currency_s_decimals_never_guarded
+           exports::tests::money_without_its_currency_is_refused_in_a_file_too
+CAUGHT   a money cell guarded: 3 test(s) fail
+           exports::tests::a_grouping_that_starts_as_a_formula_is_guarded
+           exports::tests::exd_008_the_csv_holds_the_answer_s_rows_in_its_columns
+           exports::tests::money_is_a_number_in_its_currency_s_decimals_never_guarded
+CAUGHT   money in another currency's decimals in the file: 1 test(s) fail
+           exports::tests::money_is_a_number_in_its_currency_s_decimals_never_guarded
+CAUGHT   the sign dropped in the file: 3 test(s) fail
+           exports::tests::a_grouping_that_starts_as_a_formula_is_guarded
+           exports::tests::exd_008_the_csv_holds_the_answer_s_rows_in_its_columns
+           exports::tests::money_is_a_number_in_its_currency_s_decimals_never_guarded
+CAUGHT   a currency guessed for money: 2 test(s) fail
+           exports::page::tests::money_without_its_currency_is_refused_never_guessed
+           exports::tests::money_without_its_currency_is_refused_in_a_file_too
+CAUGHT   money's kind misnamed: 2 test(s) fail
+           exd_008_the_answer_says_what_kind_each_measure_is
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+CAUGHT   a business measure without its places: 2 test(s) fail
+           exd_008_the_answer_says_what_kind_each_measure_is
+           rpt_007_a_business_measure_combines_measures
+CAUGHT   the answer's measures without value: 4 test(s) fail
+           exd_008_the_answer_says_what_kind_each_measure_is
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+           rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced
+           rpt_007_a_business_measure_combines_measures
+CAUGHT   the answer's measures without places: 2 test(s) fail
+           exd_008_the_answer_says_what_kind_each_measure_is
+           rpt_007_a_business_measure_combines_measures
+CAUGHT   a format neither pdf nor csv taken: 1 test(s) fail
+           report_render_takes_a_saved_report_or_a_question_and_a_format
+CAUGHT   both code and measures taken: 1 test(s) fail
+           report_render_takes_a_saved_report_or_a_question_and_a_format
+CAUGHT   a question's input beside a saved report taken: 1 test(s) fail
+           report_render_takes_a_saved_report_or_a_question_and_a_format
+CAUGHT   a file past the export limit: 1 test(s) fail
+           a_report_file_past_the_export_limit_is_refused_at_the_gate
+CAUGHT   report.render sent to the gate: 3 test(s) fail
+           a_question_renders_as_a_saved_report_does
+           a_report_too_long_for_a_page_or_a_saved_report_not_there_writes_no_file
+           exd_008_a_saved_report_as_one_page_and_as_csv
+CAUGHT   the format swapped: 3 test(s) fail
+           a_question_renders_as_a_saved_report_does
+           a_report_too_long_for_a_page_or_a_saved_report_not_there_writes_no_file
+           exd_008_a_saved_report_as_one_page_and_as_csv
+CAUGHT   tql takes no code: 2 test(s) fail
+           a_report_too_long_for_a_page_or_a_saved_report_not_there_writes_no_file
+           exd_008_a_saved_report_as_one_page_and_as_csv
+CAUGHT   tql saves no file: 3 test(s) fail
+           a_question_renders_as_a_saved_report_does
+           a_report_too_long_for_a_page_or_a_saved_report_not_there_writes_no_file
+           exd_008_a_saved_report_as_one_page_and_as_csv
+
+34 caught, 0 missed or not run
+# ----
+# exit code: 1

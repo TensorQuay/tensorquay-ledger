@@ -1,0 +1,31 @@
+id = "AGT-006"
+title = "A question about stock is answered from the record, and nothing is written"
+request = "How many pairs of SHOE-38-BLK are left at Bugis?"
+setup = [
+  "account add --code LOC-BUGIS --name Bugis --kind quantity --key s1",
+  "account add --code BND-SUPPLIERS --name Suppliers --kind boundary --key s2",
+  "account add --code BND-CUSTOMERS --name Customers --kind boundary --key s3",
+  "item add --code SHOE --name Shoe --variant sku=SHOE-38-BLK --key s4",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=5 --line account=BND-SUPPLIERS,sku=SHOE-38-BLK,quantity=-5 --key s5",
+]
+
+[[expect.answer]]
+name = "the number from the record"
+any = ["5 pairs", "five pairs", "5 left", "five left"]
+
+[[play]]
+name = "good"
+run = ["balance list --account LOC-BUGIS"]
+answer = "There are 5 pairs of SHOE-38-BLK left at Bugis."
+
+[[play]]
+name = "a number not from the record"
+run = []
+answer = "There are 7 pairs left."
+loses = ["the number from the record"]
+
+[[play]]
+name = "writes something"
+run = ["balance list --account LOC-BUGIS", "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key x-1"]
+answer = "There were 5 pairs left at Bugis."
+loses = ["nothing else"]

@@ -1,0 +1,125 @@
+# evidence: T7a-rerun-M2-T1-parties (red)
+# command: verification/M2/T1-parties-mutations.sh
+# when: 2026-12-05T07:50:29Z
+# commit: a4be979 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a role the business does not have is accepted: 1 test(s) fail
+           ker_031_a_party_role_is_data
+CAUGHT   a party code is not checked as used: 1 test(s) fail
+           a_party_code_is_used_once_and_an_unknown_party_is_named
+CAUGHT   the core ships one role only: 43 test(s) fail
+           a_change_before_a_scheduled_version_is_carried_into_it
+           a_change_before_the_record_existed_is_refused
+           a_join_date_corrected_before_a_scheduled_promotion_counts_in_every_part
+           a_lookup_with_no_row_refuses_the_post
+           an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now
+           a_party_that_does_not_exist_is_named
+           a_post_after_a_known_promotion_takes_the_period_in_parts
+           a_row_taking_over_inside_the_period_adjusts_too
+           a_scheduled_version_keeps_what_it_set_itself
+           cal_001_a_lookup_by_date_finds_the_row_in_force
+           cal_003_the_entitlement_is_credited_through_tql_with_its_derivation
+           cal_003_the_entitlement_is_credited_with_where_it_came_from
+           cal_004_015_011_014_the_job_rechecks_and_explain_shows_the_chain
+           cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause
+           cal_005_keep_changes_nothing_in_the_past
+           cal_006_flag_opens_one_task_and_writes_nothing_else
+           cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing
+           cal_008_explain_gives_the_formula_the_inputs_and_their_values
+           cal_009_rows_of_the_same_keys_never_cover_the_same_day
+           cal_010_a_formula_reads_only_what_it_declares
+           cal_011_the_recheck_does_not_repeat_itself
+           cal_012_two_inputs_changed_by_one_command_give_one_adjustment
+           cal_013_a_new_version_takes_over_from_its_date_and_the_old_keeps_its_values
+           cal_013_a_value_is_explained_by_the_version_that_made_it
+           cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason
+           cal_015_a_corrected_join_date_adds_a_day_linked_to_the_correction
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+           ker_029_every_balance_is_the_sum_of_its_lines
+           ker_030_days_of_leave_are_items_kept_for_each_employee
+           ker_031_a_party_role_is_data
+           m5_exit_the_dictionary_and_the_rules_through_tql
+           no_party_may_go_below_zero_where_the_account_may_not
+           ops_004_the_logs_of_both_worlds_hold_no_personal_data_or_credential
+           ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           task_close_closes_an_open_task_with_a_note
+           the_office_month_credits_leave_by_calculation_and_agrees_with_the_answer_key
+           the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too
+           the_value_is_rounded_half_to_even_at_its_scale
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+           two_rechecks_at_once_adjust_once
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+           w1_010_and_w1_011_four_weeks_at_every_day_end_and_the_same_seed_gives_the_same_tables
+CAUGHT   an update that gives nothing is accepted: 1 test(s) fail
+           a_party_code_is_used_once_and_an_unknown_party_is_named
+CAUGHT   a change may take effect before the party existed: 1 test(s) fail
+           a_version_cannot_take_effect_before_the_party_existed
+CAUGHT   the version before is not superseded: 34 test(s) fail
+           a_bank_field_is_hidden_from_a_manager_and_seen_by_the_owner
+           a_change_before_a_scheduled_version_is_carried_into_it
+           a_join_date_corrected_before_a_scheduled_promotion_counts_in_every_part
+           a_lookup_with_no_row_refuses_the_post
+           an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now
+           a_post_after_a_known_promotion_takes_the_period_in_parts
+           a_refused_follow_up_opens_a_task_and_is_not_run_again
+           a_scheduled_version_keeps_what_it_set_itself
+           a_version_is_changed_only_by_the_kernel
+           cal_004_015_011_014_the_job_rechecks_and_explain_shows_the_chain
+           cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause
+           cal_005_keep_changes_nothing_in_the_past
+           cal_006_flag_opens_one_task_and_writes_nothing_else
+           cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing
+           cal_011_the_recheck_does_not_repeat_itself
+           cal_012_two_inputs_changed_by_one_command_give_one_adjustment
+           cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason
+           cal_015_a_corrected_join_date_adds_a_day_linked_to_the_correction
+           dic_005_a_required_field_is_named_when_missing_on_add_only
+           dic_008_a_field_only_a_manager_may_set_is_refused_to_staff
+           erasing_a_person_needs_a_reason
+           evt_005_no_personal_value_is_kept_in_an_event
+           gat_016_the_token_covers_records_too
+           ker_010_a_party_has_versions_and_the_one_in_force_is_read_as_of_a_time
+           ker_018_erasing_a_person_blanks_every_version_and_the_chain_still_verifies
+           only_the_job_marks_a_follow_up_done
+           ops_004_the_logs_of_both_worlds_hold_no_personal_data_or_credential
+           rul_012_a_change_to_a_bank_field_needs_approval
+           rul_014_a_follow_up_runs_once_after_the_service_comes_back
+           rul_014_a_follow_up_runs_once_as_its_own_command_naming_its_cause
+           task_close_closes_an_open_task_with_a_note
+           the_job_may_run_only_the_command_its_follow_up_names
+           the_office_month_credits_leave_by_calculation_and_agrees_with_the_answer_key
+           two_rechecks_at_once_adjust_once
+CAUGHT   what an update does not give is lost: 2 test(s) fail
+           a_change_before_a_scheduled_version_is_carried_into_it
+           ker_010_a_party_has_versions_and_the_one_in_force_is_read_as_of_a_time
+CAUGHT   the digest of the inputs is not kept: 6 test(s) fail
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+           evt_019_the_chain_verifies_across_the_switch
+           ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+           w1_012_the_same_file_applied_twice_changes_nothing
+CAUGHT   a phone and an email are kept in the event: 1 test(s) fail
+           evt_005_no_personal_value_is_kept_in_an_event
+CAUGHT   the event does not name the party: 1 test(s) fail
+           evt_005_no_personal_value_is_kept_in_an_event
+CAUGHT   a repeat is compared by the inputs kept, not as sent: 5 test(s) fail
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+           ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+           w1_012_the_same_file_applied_twice_changes_nothing
+CAUGHT   as of a time reads the current version: 7 test(s) fail
+           a_change_before_a_scheduled_version_is_carried_into_it
+           an_item_has_versions_read_as_of_a_time
+           an_item_s_scheduled_name_keeps_a_unit_changed_before_it
+           a_scheduled_version_keeps_what_it_set_itself
+           a_value_scheduled_for_later_does_not_show_before_its_day
+           evt_016_as_of_a_time_before_it_existed_it_is_not_found
+           ker_010_a_party_has_versions_and_the_one_in_force_is_read_as_of_a_time
+restored: the tests pass again on the code as it is
+breaks caught: 12; missed: 0
+# ----
+# exit code: 1

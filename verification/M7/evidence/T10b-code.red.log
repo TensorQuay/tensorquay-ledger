@@ -1,0 +1,118 @@
+# evidence: T10b-code (red)
+# command: scripts/capped cargo test -p ledger-control --lib signin::
+# when: 2026-12-09T07:22:13Z
+# commit: 1b08868 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.20s
+     Running unittests src/lib.rs (target/debug/build/ledger-control/dc204af52e94a279/out/ledger_control-dc204af52e94a279)
+
+running 11 tests
+test signin::tests::a_code_is_typed_as_its_digits_only ... FAILED
+test signin::tests::a_code_is_right_for_its_step_or_one_either_side_and_works_once ... FAILED
+test signin::tests::a_key_is_64_hexadecimal_digits ... FAILED
+test signin::tests::a_secret_is_written_for_the_app_in_base32 ... FAILED
+test signin::tests::a_secret_sealed_opens_only_with_its_key_for_its_row ... FAILED
+test signin::tests::a_new_secret_is_as_long_as_its_hash_and_never_the_same ... FAILED
+test signin::tests::a_token_is_256_bits_kept_as_its_sha512_digest ... FAILED
+test signin::tests::six_digits_are_rfc_4226s_own_test_values ... FAILED
+test signin::tests::the_apps_link_names_the_business_the_person_and_how_codes_are_made ... FAILED
+test signin::tests::the_codes_are_rfc_6238s_own_test_values ... FAILED
+test signin::tests::the_hashes_are_named_as_kept ... FAILED
+
+failures:
+
+---- signin::tests::a_code_is_typed_as_its_digits_only stdout ----
+
+thread 'signin::tests::a_code_is_typed_as_its_digits_only' (2808059) panicked at crates/ledger-control/src/signin.rs:242:9:
+assertion `left == right` failed
+  left: None
+ right: Some("492117")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- signin::tests::a_code_is_right_for_its_step_or_one_either_side_and_works_once stdout ----
+
+thread 'signin::tests::a_code_is_right_for_its_step_or_one_either_side_and_works_once' (2808058) panicked at crates/ledger-control/src/signin.rs:198:9:
+assertion `left == right` failed
+  left: None
+ right: Some(0)
+
+---- signin::tests::a_key_is_64_hexadecimal_digits stdout ----
+
+thread 'signin::tests::a_key_is_64_hexadecimal_digits' (2808060) panicked at crates/ledger-control/src/signin.rs:360:9:
+assertion failed: Seal::from_hex(KEY).is_ok()
+
+---- signin::tests::a_secret_is_written_for_the_app_in_base32 stdout ----
+
+thread 'signin::tests::a_secret_is_written_for_the_app_in_base32' (2808062) panicked at crates/ledger-control/src/signin.rs:268:13:
+assertion `left == right` failed: "f"
+  left: ""
+ right: "MY"
+
+---- signin::tests::a_secret_sealed_opens_only_with_its_key_for_its_row stdout ----
+
+thread 'signin::tests::a_secret_sealed_opens_only_with_its_key_for_its_row' (2808063) panicked at crates/ledger-control/src/signin.rs:320:56:
+a key of 64 hexadecimal digits: "not built"
+
+---- signin::tests::a_new_secret_is_as_long_as_its_hash_and_never_the_same stdout ----
+
+thread 'signin::tests::a_new_secret_is_as_long_as_its_hash_and_never_the_same' (2808061) panicked at crates/ledger-control/src/signin.rs:310:9:
+assertion `left == right` failed
+  left: 0
+ right: 20
+
+---- signin::tests::a_token_is_256_bits_kept_as_its_sha512_digest stdout ----
+
+thread 'signin::tests::a_token_is_256_bits_kept_as_its_sha512_digest' (2808064) panicked at crates/ledger-control/src/signin.rs:374:9:
+assertion `left == right` failed
+  left: 0
+ right: 64
+
+---- signin::tests::six_digits_are_rfc_4226s_own_test_values stdout ----
+
+thread 'signin::tests::six_digits_are_rfc_4226s_own_test_values' (2808065) panicked at crates/ledger-control/src/signin.rs:181:13:
+assertion `left == right` failed: step 0
+  left: ""
+ right: "755224"
+
+---- signin::tests::the_apps_link_names_the_business_the_person_and_how_codes_are_made stdout ----
+
+thread 'signin::tests::the_apps_link_names_the_business_the_person_and_how_codes_are_made' (2808066) panicked at crates/ledger-control/src/signin.rs:275:9:
+assertion `left == right` failed
+  left: ""
+ right: "otpauth://totp/Bugis%20Shoes:mei?secret=MZXW6YQ&issuer=Bugis%20Shoes&algorithm=SHA1&digits=6&period=30"
+
+---- signin::tests::the_codes_are_rfc_6238s_own_test_values stdout ----
+
+thread 'signin::tests::the_codes_are_rfc_6238s_own_test_values' (2808067) panicked at crates/ledger-control/src/signin.rs:164:17:
+assertion `left == right` failed: Sha1 at 59
+  left: ""
+ right: "94287082"
+
+---- signin::tests::the_hashes_are_named_as_kept stdout ----
+
+thread 'signin::tests::the_hashes_are_named_as_kept' (2808068) panicked at crates/ledger-control/src/signin.rs:300:13:
+assertion `left == right` failed
+  left: None
+ right: Some(Sha1)
+
+
+failures:
+    signin::tests::a_code_is_right_for_its_step_or_one_either_side_and_works_once
+    signin::tests::a_code_is_typed_as_its_digits_only
+    signin::tests::a_key_is_64_hexadecimal_digits
+    signin::tests::a_new_secret_is_as_long_as_its_hash_and_never_the_same
+    signin::tests::a_secret_is_written_for_the_app_in_base32
+    signin::tests::a_secret_sealed_opens_only_with_its_key_for_its_row
+    signin::tests::a_token_is_256_bits_kept_as_its_sha512_digest
+    signin::tests::six_digits_are_rfc_4226s_own_test_values
+    signin::tests::the_apps_link_names_the_business_the_person_and_how_codes_are_made
+    signin::tests::the_codes_are_rfc_6238s_own_test_values
+    signin::tests::the_hashes_are_named_as_kept
+
+test result: FAILED. 0 passed; 11 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-control --lib`
+# ----
+# exit code: 101

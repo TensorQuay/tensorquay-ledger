@@ -1,0 +1,160 @@
+# evidence: T7-tql (red)
+# command: scripts/capped cargo test -p tql
+# when: 2026-11-28T05:56:58Z
+# commit: 512dfa2 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Updating crates.io index
+     Locking 4 packages to highest Rust 1.100 compatible versions
+      Adding base64 v0.23.1
+      Adding ureq v3.5.2
+      Adding ureq-proto v0.7.1
+      Adding utf8-zero v0.8.1
+ Downloading crates ...
+  Downloaded utf8-zero v0.8.1
+  Downloaded ureq-proto v0.7.1
+  Downloaded base64 v0.23.1
+  Downloaded ureq v3.5.2
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling httparse v1.10.1
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling http v1.5.0
+   Compiling base64 v0.23.1
+   Compiling memchr v2.8.3
+   Compiling syn v3.0.10
+   Compiling ureq-proto v0.7.1
+   Compiling utf8-zero v0.8.1
+   Compiling ureq v3.5.2
+   Compiling serde_derive v1.0.229
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.56s
+     Running unittests src/main.rs (target/debug/build/tql/83b0df6d108c909e/out/tql-83b0df6d108c909e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tql.rs (target/debug/build/tql/ea19f53b52e28130/out/tql-ea19f53b52e28130)
+
+running 13 tests
+test each_input_is_sent_as_its_kind ... FAILED
+test an_answer_that_is_not_an_envelope_is_exit_1_and_says_so ... FAILED
+test cli_015_a_replay_is_shown_as_the_service_sends_it_and_leaves_with_0 ... FAILED
+test cli_001_a_command_is_built_from_the_registry_and_its_reply_is_one_envelope ... FAILED
+test cli_002_a_refusal_leaves_with_exit_2_and_names_the_rule ... FAILED
+test cli_022_the_service_away_is_exit_1_with_an_error_that_may_be_retried ... FAILED
+test gat_004_a_command_that_does_not_exist_leaves_with_exit_4 ... FAILED
+test input_that_is_not_right_is_named_before_anything_is_sent ... FAILED
+test cli_004_a_missing_input_is_named_and_nothing_waits ... FAILED
+test without_a_key_tql_makes_one_and_shows_it_and_a_dry_run_sends_none ... FAILED
+test the_exit_code_follows_the_envelope_for_every_error ... FAILED
+test json_gives_all_the_inputs_at_once ... FAILED
+test a_read_is_a_get_with_its_inputs_in_the_query ... FAILED
+
+failures:
+
+---- each_input_is_sent_as_its_kind stdout ----
+
+thread 'each_input_is_sent_as_its_kind' (61001) panicked at crates/tql/tests/tql.rs:284:60:
+index out of bounds: the len is 0 but the index is 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_answer_that_is_not_an_envelope_is_exit_1_and_says_so stdout ----
+
+thread 'an_answer_that_is_not_an_envelope_is_exit_1_and_says_so' (60985) panicked at crates/tql/tests/tql.rs:623:5:
+assertion `left == right` failed
+  left: Some(0)
+ right: Some(1)
+
+---- cli_015_a_replay_is_shown_as_the_service_sends_it_and_leaves_with_0 stdout ----
+
+thread 'cli_015_a_replay_is_shown_as_the_service_sends_it_and_leaves_with_0' (60990) panicked at crates/tql/tests/tql.rs:206:29:
+standard output is not one JSON document: ""
+
+---- cli_001_a_command_is_built_from_the_registry_and_its_reply_is_one_envelope stdout ----
+
+thread 'cli_001_a_command_is_built_from_the_registry_and_its_reply_is_one_envelope' (60986) panicked at crates/tql/tests/tql.rs:206:29:
+standard output is not one JSON document: ""
+
+---- cli_002_a_refusal_leaves_with_exit_2_and_names_the_rule stdout ----
+
+thread 'cli_002_a_refusal_leaves_with_exit_2_and_names_the_rule' (60987) panicked at crates/tql/tests/tql.rs:356:5:
+assertion `left == right` failed
+  left: Some(0)
+ right: Some(2)
+
+---- cli_022_the_service_away_is_exit_1_with_an_error_that_may_be_retried stdout ----
+
+thread 'cli_022_the_service_away_is_exit_1_with_an_error_that_may_be_retried' (60997) panicked at crates/tql/tests/tql.rs:606:5:
+assertion `left == right` failed
+  left: Some(0)
+ right: Some(1)
+
+---- gat_004_a_command_that_does_not_exist_leaves_with_exit_4 stdout ----
+
+thread 'gat_004_a_command_that_does_not_exist_leaves_with_exit_4' (61002) panicked at crates/tql/tests/tql.rs:471:5:
+assertion `left == right` failed
+  left: Some(0)
+ right: Some(4)
+
+---- input_that_is_not_right_is_named_before_anything_is_sent stdout ----
+
+thread 'input_that_is_not_right_is_named_before_anything_is_sent' (61003) panicked at crates/tql/tests/tql.rs:460:9:
+assertion `left == right` failed: ["journal", "post", "--kind", "quantity", "--colour", "red", "--line", "account=A"]
+  left: Some(0)
+ right: Some(4)
+
+---- cli_004_a_missing_input_is_named_and_nothing_waits stdout ----
+
+thread 'cli_004_a_missing_input_is_named_and_nothing_waits' (60988) panicked at crates/tql/tests/tql.rs:396:5:
+assertion `left == right` failed
+  left: Some(0)
+ right: Some(4)
+
+---- without_a_key_tql_makes_one_and_shows_it_and_a_dry_run_sends_none stdout ----
+
+thread 'without_a_key_tql_makes_one_and_shows_it_and_a_dry_run_sends_none' (61012) panicked at crates/tql/tests/tql.rs:527:31:
+index out of bounds: the len is 0 but the index is 0
+
+---- the_exit_code_follows_the_envelope_for_every_error stdout ----
+
+thread 'the_exit_code_follows_the_envelope_for_every_error' (61008) panicked at crates/tql/tests/tql.rs:380:9:
+assertion `left == right` failed: Error
+  left: Some(0)
+ right: Some(1)
+
+---- json_gives_all_the_inputs_at_once stdout ----
+
+thread 'json_gives_all_the_inputs_at_once' (61005) panicked at crates/tql/tests/tql.rs:338:60:
+index out of bounds: the len is 0 but the index is 0
+
+---- a_read_is_a_get_with_its_inputs_in_the_query stdout ----
+
+thread 'a_read_is_a_get_with_its_inputs_in_the_query' (60984) panicked at crates/tql/tests/tql.rs:590:14:
+index out of bounds: the len is 0 but the index is 0
+
+
+failures:
+    a_read_is_a_get_with_its_inputs_in_the_query
+    an_answer_that_is_not_an_envelope_is_exit_1_and_says_so
+    cli_001_a_command_is_built_from_the_registry_and_its_reply_is_one_envelope
+    cli_002_a_refusal_leaves_with_exit_2_and_names_the_rule
+    cli_004_a_missing_input_is_named_and_nothing_waits
+    cli_015_a_replay_is_shown_as_the_service_sends_it_and_leaves_with_0
+    cli_022_the_service_away_is_exit_1_with_an_error_that_may_be_retried
+    each_input_is_sent_as_its_kind
+    gat_004_a_command_that_does_not_exist_leaves_with_exit_4
+    input_that_is_not_right_is_named_before_anything_is_sent
+    json_gives_all_the_inputs_at_once
+    the_exit_code_follows_the_envelope_for_every_error
+    without_a_key_tql_makes_one_and_shows_it_and_a_dry_run_sends_none
+
+test result: FAILED. 0 passed; 13 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p tql --test tql`
+# ----
+# exit code: 101

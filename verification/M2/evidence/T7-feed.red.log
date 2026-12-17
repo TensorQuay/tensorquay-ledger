@@ -1,0 +1,54 @@
+# evidence: T7-feed (red)
+# command: scripts/capped cargo test -p ledger-gate --test feed --no-fail-fast
+# when: 2026-11-29T12:15:32Z
+# commit: f79b2ae with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.16s
+     Running tests/feed.rs (target/debug/build/ledger-gate/34a010832252eb9c/out/feed-34a010832252eb9c)
+
+running 4 tests
+test evt_015_the_events_after_a_number_in_order ... FAILED
+test evt_012_a_hundred_commits_at_once_are_numbered_1_to_100 ... FAILED
+test a_wait_with_nothing_new_ends_at_its_time ... FAILED
+test evt_015_the_wait_returns_with_the_new_event ... FAILED
+
+failures:
+
+---- evt_015_the_events_after_a_number_in_order stdout ----
+
+thread 'evt_015_the_events_after_a_number_in_order' (3065410) panicked at crates/ledger-gate/tests/feed.rs:75:5:
+Reply { kind: Error, correlation_id: "event.list-18ec8321818e3e5d", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read event.list", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- evt_012_a_hundred_commits_at_once_are_numbered_1_to_100 stdout ----
+
+thread 'evt_012_a_hundred_commits_at_once_are_numbered_1_to_100' (3065409) panicked at crates/ledger-gate/tests/feed.rs:183:31:
+called `Option::unwrap()` on a `None` value
+
+---- a_wait_with_nothing_new_ends_at_its_time stdout ----
+
+thread 'a_wait_with_nothing_new_ends_at_its_time' (3065408) panicked at crates/ledger-gate/tests/feed.rs:142:5:
+Reply { kind: Error, correlation_id: "event.list-18ec832186a26e70", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read event.list", facts: {}, retry: false }) }
+
+---- evt_015_the_wait_returns_with_the_new_event stdout ----
+
+thread 'evt_015_the_wait_returns_with_the_new_event' (3065411) panicked at crates/ledger-gate/tests/feed.rs:59:26:
+called `Option::unwrap()` on a `None` value
+
+
+failures:
+    a_wait_with_nothing_new_ends_at_its_time
+    evt_012_a_hundred_commits_at_once_are_numbered_1_to_100
+    evt_015_the_events_after_a_number_in_order
+    evt_015_the_wait_returns_with_the_new_event
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.11s
+
+error: test failed, to rerun pass `-p ledger-gate --test feed`
+error: 1 target failed:
+    `-p ledger-gate --test feed`
+# ----
+# exit code: 101

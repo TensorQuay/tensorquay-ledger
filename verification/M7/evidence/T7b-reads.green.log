@@ -1,0 +1,23 @@
+# evidence: T7b-reads (green)
+# command: scripts/capped cargo test -p ledger-gate --test setup_reads --test registry_version
+# when: 2026-12-10T06:56:38Z
+# commit: 76fa546 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+     Running tests/registry_version.rs (target/debug/build/ledger-gate/e5039f18e81761d3/out/registry_version-e5039f18e81761d3)
+
+running 1 test
+test the_registry_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/setup_reads.rs (target/debug/build/ledger-gate/f3c6bdab11bd319e/out/setup_reads-f3c6bdab11bd319e)
+
+running 1 test
+test set_022_the_set_up_s_three_reads ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+# ----
+# exit code: 0

@@ -1,0 +1,97 @@
+# evidence: T5-scope (green)
+# command: scripts/capped cargo test -p ledger-gate --test scope --test roles --test holds -p ledger-kernel --test functions --test schema -p ledgerd --test migrate
+# when: 2026-11-30T03:41:54Z
+# commit: c7d2f32 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/holds.rs (target/debug/build/ledger-gate/60fbf0f235f4db7e/out/holds-60fbf0f235f4db7e)
+
+running 13 tests
+test the_service_role_may_call_exactly_the_kernel_doors ... ok
+test ker_015_two_callers_and_the_last_item ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test a_whole_post_posts_every_line_as_held_and_money_is_held_alike ... ok
+test a_dry_run_of_a_hold_post_writes_nothing ... ok
+test a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused ... ok
+test ker_019_a_hold_beyond_what_is_available_is_refused ... ok
+test ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish ... ok
+test ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.86s
+
+     Running tests/roles.rs (target/debug/build/ledger-gate/0a48788191a74158/out/roles-0a48788191a74158)
+
+running 10 tests
+test the_starter_roles_ship_with_every_business_and_the_owner_holds_owner ... ok
+test acc_016_a_role_of_the_business_own_is_granted_used_revoked ... ok
+test a_role_for_people_is_not_granted_to_an_agent_nor_the_reverse_and_the_owner_keeps_owner ... ok
+test acc_017_who_may_change_access ... ok
+test the_chain_covers_the_person_an_agent_acted_for ... ok
+test acc_020_a_grant_has_dates ... ok
+test every_change_to_roles_and_grants_raises_the_access_epoch ... ok
+test reads_are_permitted_too ... ok
+test acc_006_an_agent_has_no_more_than_its_person ... ok
+test gat_021_a_key_belongs_to_its_actor ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/scope.rs (target/debug/build/ledger-gate/e0c51d58751623b7/out/scope-e0c51d58751623b7)
+
+running 5 tests
+test acc_004_a_wrong_query_returns_only_what_the_actor_may_see ... ok
+test a_command_cannot_land_outside_its_grants ... ok
+test org_007_a_grant_follows_the_tree_as_it_is_now ... ok
+test org_001_a_grant_at_a_unit_reaches_everything_under_it_and_nothing_else ... ok
+test acc_019_own_records_only ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/functions.rs (target/debug/build/ledger-kernel/4c34efcfa43500a1/out/functions-4c34efcfa43500a1)
+
+running 12 tests
+test evt_001_one_event_written_last_numbered_and_linked ... ok
+test ker_007_an_entry_must_balance_for_each_item ... ok
+test add_record_refuses_a_used_code_a_money_account_without_currency_and_an_item_without_variant ... ok
+test an_account_or_a_sku_that_does_not_exist_is_invalid_input_and_named ... ok
+test a_used_idempotency_key_is_refused ... ok
+test a_transaction_that_writes_an_entry_but_no_event_cannot_commit ... ok
+test ker_008_a_boundary_may_go_below_zero ... ok
+test ker_002_a_balanced_money_entry_moves_both_accounts_exactly ... ok
+test ker_006_an_entry_must_balance_in_each_currency_and_the_refusal_names_it ... ok
+test ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked ... ok
+test ker_003_an_unbalanced_entry_is_refused_and_changes_nothing ... ok
+test ker_001_a_balanced_quantity_entry_moves_exactly_its_lines ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/schema.rs (target/debug/build/ledger-kernel/4ac6bb530c769b7b/out/schema-4ac6bb530c769b7b)
+
+running 9 tests
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test the_business_of_a_session_must_be_set ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... ok
+test each_test_has_a_database_of_its_own ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/migrate.rs (target/debug/build/ledgerd/eeea919eeecfc084/out/migrate-eeea919eeecfc084)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.18s
+
+# ----
+# exit code: 0

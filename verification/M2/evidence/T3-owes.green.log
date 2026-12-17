@@ -1,0 +1,22 @@
+# evidence: T3-owes (green)
+# command: scripts/capped cargo test -p ledger-gate --test owes
+# when: 2026-11-29T05:17:11Z
+# commit: 588f8c7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.25s
+     Running tests/owes.rs (target/debug/build/ledger-gate/8c7e7cb5a0a8713c/out/owes-8c7e7cb5a0a8713c)
+
+running 5 tests
+test ker_022_a_receivable_is_kept_for_the_party_who_owes_it ... ok
+test a_party_that_does_not_exist_is_named ... ok
+test ker_030_days_of_leave_are_items_kept_for_each_employee ... ok
+test no_party_may_go_below_zero_where_the_account_may_not ... ok
+test ker_029_every_balance_is_the_sum_of_its_lines ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+# ----
+# exit code: 0

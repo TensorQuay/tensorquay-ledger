@@ -1,0 +1,18 @@
+The tests' fonts. Each is a modified version of an OFL-1.1 font (OFL.txt), cut to the characters the
+tests use and renamed, as the OFL asks of a modified font, by scripts/make-test-fonts.
+
+LedgerTestSans-Regular.ttf: cut from Noto Sans, Version 2.004; ttfautohint (v1.8.3) -l 8 -r 50 -G 200 -x 14 -D latn -f none -a qsq -X "".
+Copyright 2015 Google LLC. All Rights Reserved.
+Noto is a trademark of Google LLC.
+
+LedgerTestCJK-Regular.otf: cut from Noto Sans CJK SC, Version 2.004;hotconv 1.0.118;makeotfexe 2.5.65603.
+© 2014-2021 Adobe (http://www.adobe.com/).
+Noto is a trademark of Google Inc.
+
+LedgerTestCJK.ttc (face 0): cut from Noto Sans CJK JP, Version 2.004;hotconv 1.0.118;makeotfexe 2.5.65603.
+© 2014-2021 Adobe (http://www.adobe.com/).
+Noto is a trademark of Google Inc.
+
+LedgerTestCJK.ttc (face 1): cut from Noto Sans CJK SC, Version 2.004;hotconv 1.0.118;makeotfexe 2.5.65603.
+© 2014-2021 Adobe (http://www.adobe.com/).
+Noto is a trademark of Google Inc.

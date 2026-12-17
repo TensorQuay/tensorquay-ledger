@@ -1,0 +1,17 @@
+# evidence: T9f-tasks (green)
+# command: scripts/capped cargo test --no-fail-fast -p ledgerd --test agent_eval
+# when: 2026-12-13T10:38:43Z
+# commit: 8a73a05 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized] target(s) in 0.07s
+     Running tests/agent_eval.rs (target/debug/build/ledgerd/2a566375833285f0/out/agent_eval-2a566375833285f0)
+
+running 2 tests
+test a_play_made_through_mcp_scores_as_one_made_through_tql ... ok
+test every_task_scores_as_its_plays_say ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.92s
+
+# ----
+# exit code: 0

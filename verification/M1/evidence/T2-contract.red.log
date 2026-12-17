@@ -1,0 +1,50 @@
+# evidence: T2-contract (red)
+# command: scripts/capped cargo test -p ledger-api
+# when: 2026-11-24T03:25:47Z
+# commit: 2765aff with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+error[E0432]: unresolved imports `ledger_api::CommandInfo`, `ledger_api::CommandRequest`, `ledger_api::ErrorBody`, `ledger_api::ErrorCode`, `ledger_api::IDEMPOTENCY_HEADER`, `ledger_api::InputKind`, `ledger_api::InputSpec`, `ledger_api::Registry`, `ledger_api::Reply`, `ledger_api::ReplyKind`, `ledger_api::SCHEMA_VERSION`, `ledger_api::Source`
+ --> crates/ledger-api/tests/contract.rs:5:5
+  |
+5 |     CommandInfo, CommandRequest, ErrorBody, ErrorCode, IDEMPOTENCY_HEADER, InputKind, InputSpec,
+  |     ^^^^^^^^^^^  ^^^^^^^^^^^^^^  ^^^^^^^^^  ^^^^^^^^^  ^^^^^^^^^^^^^^^^^^  ^^^^^^^^^  ^^^^^^^^^ no `InputSpec` in the root
+  |     |            |               |          |          |                   |
+  |     |            |               |          |          |                   no `InputKind` in the root
+  |     |            |               |          |          no `IDEMPOTENCY_HEADER` in the root
+  |     |            |               |          no `ErrorCode` in the root
+  |     |            |               no `ErrorBody` in the root
+  |     |            no `CommandRequest` in the root
+  |     no `CommandInfo` in the root
+6 |     Registry, Reply, ReplyKind, SCHEMA_VERSION, Source,
+  |     ^^^^^^^^  ^^^^^  ^^^^^^^^^  ^^^^^^^^^^^^^^  ^^^^^^
+  |     |         |      |
+  |     |         |      no `ReplyKind` in the root
+  |     |         no `Reply` in the root
+  |     no `Registry` in the root
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `ledger-api` (test "contract") due to 1 previous error
+warning: unused dependency `serde`
+  --> crates/ledger-api/Cargo.toml:15:1
+   |
+15 | serde = { version = "1.0.229", features = ["derive"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `serde`
+warning: unused dependency `serde_json`
+  --> crates/ledger-api/Cargo.toml:16:1
+   |
+16 | serde_json = "1.0.154"
+   | ^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `serde_json`
+help: to still use for development builds, move to `dev-dependencies`
+warning: `ledger-api` (manifest) generated 2 warnings
+# ----
+# exit code: 101

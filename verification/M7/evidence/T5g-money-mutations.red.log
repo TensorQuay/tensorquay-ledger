@@ -1,0 +1,34 @@
+# evidence: T5g-money-mutations (red)
+# command: timeout 7200 verification/M7/T5g-money-mutations.sh
+# when: 2026-12-13T13:18:26Z
+# commit: bdfef31 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   money enters a business measure as minor units: 5 test(s) fail
+           rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+           rpt_007_a_business_measure_combines_measures
+           rpt_007_a_business_measure_is_worked_out_from_the_base_measures_it_reads
+           rpt_015_a_business_measure_over_money_reads_in_its_currency
+CAUGHT   money converted by a fixed hundred: 1 test(s) fail
+           rpt_015_a_business_measure_over_money_reads_in_its_currency
+CAUGHT   a count divided as if money: 6 test(s) fail
+           rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced
+           rpt_006_a_measure_over_a_line_s_field_needs_the_field_s_class
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+           rpt_007_a_business_measure_combines_measures
+           rpt_007_a_business_measure_is_worked_out_from_the_base_measures_it_reads
+           rpt_015_a_business_measure_over_money_reads_in_its_currency
+CAUGHT   a row without its currency read at two places: 1 test(s) fail
+           rpt_015_a_business_measure_over_money_reads_in_its_currency
+CAUGHT   the base money measure converted too: 6 test(s) fail
+           a_row_a_measure_cannot_be_worked_out_for_is_empty_there_and_the_answer_says_so
+           rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced
+           rpt_007_a_business_measure_combines_measures
+           rpt_007_a_business_measure_is_worked_out_from_the_base_measures_it_reads
+           rpt_012_saved_reports_through_tql_and_a_pack
+           rpt_015_a_business_measure_over_money_reads_in_its_currency
+
+5 caught, 0 missed or not run
+# ----
+# exit code: 1

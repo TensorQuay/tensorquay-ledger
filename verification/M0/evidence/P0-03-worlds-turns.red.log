@@ -1,0 +1,32 @@
+# evidence: P0-03-worlds-turns (red)
+# command: scripts/capped cargo test --test world every_seed
+# when: 2026-11-24T02:52:39Z
+# commit: dcc1894 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.24s
+     Running tests/world.rs (target/debug/build/ledger-sim/5e58f4f5e20b4716/out/world-5e58f4f5e20b4716)
+
+running 1 test
+test every_seed_gives_a_sound_world ... FAILED
+
+failures:
+
+---- every_seed_gives_a_sound_world stdout ----
+
+thread 'every_seed_gives_a_sound_world' (868887) panicked at crates/ledger-sim/tests/world.rs:765:13:
+assertion `left == right` failed: shop-tiny, seed 3: {"last-unit": 2, "oversell": 4, "unbalanced": 3}
+  left: [2, 3, 4]
+ right: [3, 3, 3]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_seed_gives_a_sound_world
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test world`
+# ----
+# exit code: 101

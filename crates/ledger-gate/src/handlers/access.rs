@@ -1,0 +1,333 @@
+//! The commands of access (group `access`): actors, credentials, roles, permissions and grants (milestone M3, tasks 3
+//! and 4).
+
+use super::*;
+
+/// The group a permission may name instead of each command.
+const GROUP: &str = "access";
+
+pub(super) fn actor_add() -> Call {
+    Call::new(info_actor_add, GROUP, "select kernel.add_actor($1)")
+}
+
+pub(super) fn actor_disable() -> Call {
+    Call::new(info_actor_disable, GROUP, "select kernel.disable_actor($1)")
+}
+
+/// `credential.issue`: the secret is made here, kept by the database only as its digest, and shown once, in the
+/// reply of the commit: never in the event, a replay or a preview (M3, task 3).
+pub(super) struct IssueCredential;
+
+impl Handler for IssueCredential {
+    fn info(&self) -> CommandInfo {
+        info_credential_issue()
+    }
+
+    fn group(&self) -> &'static str {
+        GROUP
+    }
+
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async move {
+            let random = ledger_control::new_secret();
+            let mut asked = inputs.clone();
+            asked["secret"] = json!(random);
+            let issued = kernel_call(step.tx, "select kernel.issue_credential($1)", asked).await?;
+            let id = issued["credential_id"].as_str().unwrap_or_default();
+            let shown_once = Some(("credential", ledger_control::credential(id, &random)));
+            Ok(Done {
+                result: issued,
+                shown_once,
+            })
+        })
+    }
+}
+
+pub(super) fn credential_revoke() -> Call {
+    Call::new(
+        info_credential_revoke,
+        GROUP,
+        "select kernel.revoke_credential($1)",
+    )
+}
+
+/// `signin.enrol` (M7, task 10b): a one-time link for a person to enrol their authenticator app on the approval page.
+/// The token is made here, kept by the database only as its SHA-512 digest, and shown once, in the reply of the
+/// commit, as the page's path: never in the event, a replay or a preview.
+pub(super) struct EnrolSignIn;
+
+/// The words of a ledger with no key for the page: nothing can be enrolled, and no code checked.
+pub const NO_PAGE_KEY: &str = "the ledger has no key for the approval page: set LEDGER_PAGE_KEY_FILE to a file \
+     of 64 hexadecimal digits (the install with --https makes one)";
+
+impl Handler for EnrolSignIn {
+    fn info(&self) -> CommandInfo {
+        info_signin_enrol()
+    }
+
+    fn group(&self) -> &'static str {
+        GROUP
+    }
+
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async move {
+            if step.page.is_none() {
+                return Err(ErrorBody::new(ledger_api::ErrorCode::Invalid, NO_PAGE_KEY));
+            }
+            let token = ledger_control::signin::token();
+            let digest: String = ledger_control::signin::token_digest(&token)
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect();
+            let mut asked = inputs.clone();
+            asked["token_digest"] = json!(digest);
+            let made = kernel_call(step.tx, "select kernel.enrol_sign_in($1)", asked).await?;
+            Ok(Done {
+                result: made,
+                shown_once: Some((
+                    "link",
+                    format!("{}/approve/enrol/{token}", step.public.unwrap_or_default()),
+                )),
+            })
+        })
+    }
+}
+
+/// `signin.confirm`: the gate's own step after the page checked a code (`Gate::confirm_enrolment`), run as the link's
+/// person. It is in no catalogue: no one confirms an enrolment through the API.
+pub(crate) struct ConfirmSignIn;
+
+impl Handler for ConfirmSignIn {
+    fn info(&self) -> CommandInfo {
+        CommandInfo {
+            name: "signin.confirm".into(),
+            summary: "Confirm an enrolment with a code from the app: the approval page's own step"
+                .into(),
+            inputs: vec![
+                code("link", true, "The enrolment link's id"),
+                InputSpec::new(
+                    "step",
+                    InputKind::Integer,
+                    true,
+                    "The step of the confirming code",
+                ),
+            ],
+        }
+    }
+
+    fn group(&self) -> &'static str {
+        GROUP
+    }
+
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async move {
+            Ok(Done::of(
+                kernel_call(step.tx, "select kernel.confirm_sign_in($1)", inputs.clone()).await?,
+            ))
+        })
+    }
+
+    /// The link only: the step says nothing anyone needs, and the code was never sent here.
+    fn recorded(&self, inputs: &Value, _result: &Value) -> Value {
+        json!({"link": inputs["link"]})
+    }
+}
+
+pub(super) fn signin_revoke() -> Call {
+    Call::new(
+        info_signin_revoke,
+        GROUP,
+        "select kernel.revoke_sign_in($1)",
+    )
+}
+
+pub(super) fn signin_list() -> super::reads::Read {
+    super::reads::Read::new(info_signin_list, GROUP, |gate, principal, _| {
+        Box::pin(gate.sign_ins(principal))
+    })
+}
+
+fn info_signin_enrol() -> CommandInfo {
+    CommandInfo {
+        name: "signin.enrol".into(),
+        summary: "A one-time link, valid for 24 hours, for a person to enrol their authenticator app on the approval \
+                  page; shown once, in this reply. Give it to the person by hand, never through an agent"
+            .into(),
+        inputs: vec![code("actor", true, "The person")],
+    }
+}
+
+fn info_signin_revoke() -> CommandInfo {
+    CommandInfo {
+        name: "signin.revoke".into(),
+        summary: "End a person's enrolment on the approval page at once; their links not yet confirmed expire".into(),
+        inputs: vec![code("actor", true, "The person")],
+    }
+}
+
+fn info_signin_list() -> CommandInfo {
+    CommandInfo {
+        name: "signin.list".into(),
+        summary: "Who is enrolled on the approval page, by which hash, since when, and who is locked out; never a \
+                  secret"
+            .into(),
+        inputs: vec![],
+    }
+}
+
+pub(super) fn role_add() -> Call {
+    Call::new(info_role_add, GROUP, "select control.add_role($1)")
+}
+
+pub(super) fn permission_set() -> Call {
+    Call::new(
+        info_permission_set,
+        GROUP,
+        "select control.set_permission($1)",
+    )
+}
+
+pub(super) fn role_grant() -> Call {
+    Call::new(info_role_grant, GROUP, "select control.grant_role($1)")
+}
+
+pub(super) fn role_revoke() -> Call {
+    Call::new(info_role_revoke, GROUP, "select control.revoke_grant($1)")
+}
+
+fn info_actor_add() -> CommandInfo {
+    CommandInfo {
+        name: "actor.add".into(),
+        summary: "Add an actor: a person, or an agent that works for one person".into(),
+        inputs: vec![
+            code(
+                "code",
+                true,
+                "The actor's code: lower-case letters, digits and dashes",
+            ),
+            InputSpec::new("kind", InputKind::Choice, true, "A person, or an agent")
+                .choices(&["person", "agent"]),
+            text("display_name", false, "The name people know it by"),
+            code("for", false, "For an agent: the person it works for"),
+        ],
+    }
+}
+
+fn info_actor_disable() -> CommandInfo {
+    CommandInfo {
+        name: "actor.disable".into(),
+        summary: "Disable an actor: its credentials stop working; its history stays".into(),
+        inputs: vec![code("actor", true, "The actor's code")],
+    }
+}
+
+fn info_credential_issue() -> CommandInfo {
+    CommandInfo {
+        name: "credential.issue".into(),
+        summary: "Issue a credential to a person or an agent; it is shown once, in this reply, and kept nowhere"
+            .into(),
+        inputs: vec![
+            code("actor", true, "Who it signs in"),
+            text("label", false, "What it is for, such as the shop's till"),
+            InputSpec::new("expires_at", InputKind::Time, false, "When it stops working; never when not given"),
+        ],
+    }
+}
+
+fn info_credential_revoke() -> CommandInfo {
+    CommandInfo {
+        name: "credential.revoke".into(),
+        summary: "Revoke a credential: it stops working at once".into(),
+        inputs: vec![code(
+            "credential",
+            true,
+            "The credential's id, as credential.issue gave it",
+        )],
+    }
+}
+
+fn info_role_add() -> CommandInfo {
+    CommandInfo {
+        name: "role.add".into(),
+        summary: "Add a role of the business's own".into(),
+        inputs: vec![
+            code(
+                "code",
+                true,
+                "The role's code: lower-case letters, digits and dashes",
+            ),
+            text("name", true, "Its name"),
+            InputSpec::new(
+                "for_kind",
+                InputKind::Choice,
+                false,
+                "Who may hold it; any when not given",
+            )
+            .choices(&["person", "agent", "any"]),
+        ],
+    }
+}
+
+fn info_permission_set() -> CommandInfo {
+    CommandInfo {
+        name: "permission.set".into(),
+        summary: "Give a role a permission, or take it away; the built-in owner and job roles do not change".into(),
+        inputs: vec![
+            code("role", true, "The role's code"),
+            text("resource", true, "command:<name>, read:<name>, group:<name> or group:*"),
+            InputSpec::new("scope", InputKind::Choice, false, "Where it holds; all when not given")
+                .choices(&["all", "unit", "location", "own"]),
+            InputSpec::new("allowed_inputs", InputKind::Pairs, false, "Inputs it narrows, each to the words allowed, separated by commas"),
+            InputSpec::new(
+                "limits",
+                InputKind::Pairs,
+                false,
+                "amount_minor with currency, quantity, per_day: the most one command moves, and how many a day",
+            ),
+            InputSpec::new("remove", InputKind::Flag, false, "Take the permission away"),
+            InputSpec::new(
+                "propose",
+                InputKind::Flag,
+                false,
+                "It only proposes: what it allows is held for a person who may run it",
+            ),
+        ],
+    }
+}
+
+fn info_role_grant() -> CommandInfo {
+    CommandInfo {
+        name: "role.grant".into(),
+        summary: "Grant a role to an actor, at units, between two times".into(),
+        inputs: vec![
+            code("actor", true, "Who holds it"),
+            code("role", true, "The role"),
+            InputSpec::new(
+                "units",
+                InputKind::Codes,
+                false,
+                "The units it holds at; each covers everything under it",
+            ),
+            InputSpec::new(
+                "valid_from",
+                InputKind::Time,
+                false,
+                "From when; now when not given",
+            ),
+            InputSpec::new(
+                "valid_to",
+                InputKind::Time,
+                false,
+                "Until when; for good when not given",
+            ),
+        ],
+    }
+}
+
+fn info_role_revoke() -> CommandInfo {
+    CommandInfo {
+        name: "role.revoke".into(),
+        summary: "Revoke a grant; it stops at once. The built-in grants stay".into(),
+        inputs: vec![code("grant", true, "The grant's id, as role.grant gave it")],
+    }
+}

@@ -1,0 +1,94 @@
+# evidence: T8c-voucher (red)
+# command: scripts/capped cargo test -p ledger-services --lib exports::voucher
+# when: 2026-12-12T09:57:25Z
+# commit: 45938c5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized] target(s) in 2.57s
+     Running unittests src/lib.rs (target/debug/build/ledger-services/75cb30d76c7a022e/out/ledger_services-75cb30d76c7a022e)
+
+running 10 tests
+test exports::voucher::tests::amounts_in_the_currencys_decimals_thousands_apart ... FAILED
+test exports::voucher::tests::no_document_no_voucher ... FAILED
+test exports::voucher::tests::exd_012_chinese_reads_back_and_without_its_font_is_refused ... FAILED
+test exports::voucher::tests::a_text_too_long_for_its_column_is_cut ... FAILED
+test exports::voucher::tests::exd_006_the_voucher_reads_back_as_the_document_says ... FAILED
+test exports::voucher::tests::a_posted_hold_shows_its_posted_lines_and_a_pending_one_its_hold ... FAILED
+test exports::voucher::tests::a_party_by_its_code_and_a_quantity_journal_without_money_totals ... FAILED
+test exports::voucher::tests::exd_006_the_same_document_gives_the_same_bytes_and_another_other_bytes ... FAILED
+test exports::voucher::tests::exd_006_the_totals_are_the_lines_sum_for_each_currency ... FAILED
+test exports::voucher::tests::a_long_journal_runs_onto_pages_each_with_the_head_and_its_page ... FAILED
+
+failures:
+
+---- exports::voucher::tests::amounts_in_the_currencys_decimals_thousands_apart stdout ----
+
+thread 'exports::voucher::tests::amounts_in_the_currencys_decimals_thousands_apart' (3069124) panicked at crates/ledger-services/src/exports/voucher.rs:39:5:
+not yet implemented: voucher::shown
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- exports::voucher::tests::no_document_no_voucher stdout ----
+
+thread 'exports::voucher::tests::no_document_no_voucher' (3069129) panicked at crates/ledger-services/src/exports/voucher.rs:56:5:
+not yet implemented: voucher::voucher
+
+---- exports::voucher::tests::exd_012_chinese_reads_back_and_without_its_font_is_refused stdout ----
+
+thread 'exports::voucher::tests::exd_012_chinese_reads_back_and_without_its_font_is_refused' (3069128) panicked at crates/ledger-services/src/exports/voucher.rs:56:5:
+not yet implemented: voucher::voucher
+
+---- exports::voucher::tests::a_text_too_long_for_its_column_is_cut stdout ----
+
+thread 'exports::voucher::tests::a_text_too_long_for_its_column_is_cut' (3069123) panicked at crates/ledger-services/src/exports/voucher.rs:50:5:
+not yet implemented: voucher::layout
+
+---- exports::voucher::tests::exd_006_the_voucher_reads_back_as_the_document_says stdout ----
+
+thread 'exports::voucher::tests::exd_006_the_voucher_reads_back_as_the_document_says' (3069127) panicked at crates/ledger-services/src/exports/voucher.rs:56:5:
+not yet implemented: voucher::voucher
+
+---- exports::voucher::tests::a_posted_hold_shows_its_posted_lines_and_a_pending_one_its_hold stdout ----
+
+thread 'exports::voucher::tests::a_posted_hold_shows_its_posted_lines_and_a_pending_one_its_hold' (3069122) panicked at crates/ledger-services/src/exports/voucher.rs:56:5:
+not yet implemented: voucher::voucher
+
+---- exports::voucher::tests::a_party_by_its_code_and_a_quantity_journal_without_money_totals stdout ----
+
+thread 'exports::voucher::tests::a_party_by_its_code_and_a_quantity_journal_without_money_totals' (3069121) panicked at crates/ledger-services/src/exports/voucher.rs:56:5:
+not yet implemented: voucher::voucher
+
+---- exports::voucher::tests::exd_006_the_same_document_gives_the_same_bytes_and_another_other_bytes stdout ----
+
+thread 'exports::voucher::tests::exd_006_the_same_document_gives_the_same_bytes_and_another_other_bytes' (3069125) panicked at crates/ledger-services/src/exports/voucher.rs:56:5:
+not yet implemented: voucher::voucher
+
+---- exports::voucher::tests::exd_006_the_totals_are_the_lines_sum_for_each_currency stdout ----
+
+thread 'exports::voucher::tests::exd_006_the_totals_are_the_lines_sum_for_each_currency' (3069126) panicked at crates/ledger-services/src/exports/voucher.rs:56:5:
+not yet implemented: voucher::voucher
+
+---- exports::voucher::tests::a_long_journal_runs_onto_pages_each_with_the_head_and_its_page stdout ----
+
+thread 'exports::voucher::tests::a_long_journal_runs_onto_pages_each_with_the_head_and_its_page' (3069120) panicked at crates/ledger-services/src/exports/voucher.rs:56:5:
+not yet implemented: voucher::voucher
+
+
+failures:
+    exports::voucher::tests::a_long_journal_runs_onto_pages_each_with_the_head_and_its_page
+    exports::voucher::tests::a_party_by_its_code_and_a_quantity_journal_without_money_totals
+    exports::voucher::tests::a_posted_hold_shows_its_posted_lines_and_a_pending_one_its_hold
+    exports::voucher::tests::a_text_too_long_for_its_column_is_cut
+    exports::voucher::tests::amounts_in_the_currencys_decimals_thousands_apart
+    exports::voucher::tests::exd_006_the_same_document_gives_the_same_bytes_and_another_other_bytes
+    exports::voucher::tests::exd_006_the_totals_are_the_lines_sum_for_each_currency
+    exports::voucher::tests::exd_006_the_voucher_reads_back_as_the_document_says
+    exports::voucher::tests::exd_012_chinese_reads_back_and_without_its_font_is_refused
+    exports::voucher::tests::no_document_no_voucher
+
+test result: FAILED. 0 passed; 10 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-services --lib`
+# ----
+# exit code: 101

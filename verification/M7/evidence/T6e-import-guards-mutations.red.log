@@ -1,0 +1,30 @@
+# evidence: T6e-import-guards-mutations (red)
+# command: verification/M7/T6e-import-guards-mutations.sh
+# when: 2026-12-07T07:42:57Z
+# commit: 63927a4 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a batch applied is not planned for apply: 1 test(s) fail
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+CAUGHT   import.cancel does something else: 2 test(s) fail
+           imp_013_a_batch_is_cancelled_before_apply
+           imp_013_a_batch_is_cancelled_before_it_is_applied
+CAUGHT   a batch applied or partly applied is cancelled: 1 test(s) fail
+           imp_013_a_batch_is_cancelled_before_it_is_applied
+CAUGHT   a batch cancelled is not said to be cancelled already: 1 test(s) fail
+           imp_013_a_batch_is_cancelled_before_it_is_applied
+CAUGHT   a batch cancelled keeps its state: 2 test(s) fail
+           imp_013_a_batch_is_cancelled_before_apply
+           imp_013_a_batch_is_cancelled_before_it_is_applied
+CAUGHT   the answer does not say what the batch was: 2 test(s) fail
+           imp_013_a_batch_is_cancelled_before_apply
+           imp_013_a_batch_is_cancelled_before_it_is_applied
+CAUGHT   a batch applied is not recorded again: 2 test(s) fail
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+           imp_014_two_applies_of_one_batch_at_once
+CAUGHT   a row committed by another apply at the same moment is called applied: 1 test(s) fail
+           imp_014_two_applies_of_one_batch_at_once
+restored: the tests pass again on the code as it is
+breaks: 8 caught, 0 missed or not run
+# ----
+# exit code: 1

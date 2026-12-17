@@ -1,0 +1,35 @@
+# evidence: T7-classes-mutation (red)
+# command: timeout 2400 verification/M3/T7-classes-mutations.sh
+# when: 2026-11-30T04:39:31Z
+# commit: 58d4d87 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the view shows the phone to anyone: 4 test(s) fail
+           acc_021_sensitive_reads_are_logged
+           a_class_is_held_by_permission
+           a_wrong_query_cannot_read_a_personal_column
+           the_personal_fields_cells_of_the_table
+CAUGHT   every session holds every class: 4 test(s) fail
+           acc_021_sensitive_reads_are_logged
+           a_class_is_held_by_permission
+           a_wrong_query_cannot_read_a_personal_column
+           the_personal_fields_cells_of_the_table
+CAUGHT   the service role reads the personal columns: 1 test(s) fail
+           a_wrong_query_cannot_read_a_personal_column
+CAUGHT   a personal read is logged without who: 1 test(s) fail
+           acc_021_sensitive_reads_are_logged
+CAUGHT   an agent holds classes its person does not: 1 test(s) fail
+           the_personal_fields_cells_of_the_table
+CAUGHT   group:* holds no class: 1 test(s) fail
+           the_personal_fields_cells_of_the_table
+CAUGHT   the session holds no class: 4 test(s) fail
+           acc_021_sensitive_reads_are_logged
+           a_class_is_held_by_permission
+           a_wrong_query_cannot_read_a_personal_column
+           the_personal_fields_cells_of_the_table
+CAUGHT   a personal read is not logged: 1 test(s) fail
+           acc_021_sensitive_reads_are_logged
+restored: the tests pass again on the code as it is
+breaks caught: 8; missed: 0
+# ----
+# exit code: 1

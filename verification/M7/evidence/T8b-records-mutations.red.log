@@ -1,0 +1,64 @@
+# evidence: T8b-records-mutations (red)
+# command: verification/M7/T8b-records-mutations.sh
+# when: 2026-12-12T07:36:23Z
+# commit: 100bd2d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the import keeps the guard's apostrophe: 1 test(s) fail
+           imports::tests::exd_004_the_import_takes_the_export_s_guard_off
+CAUGHT   an attribute's column is not proposed: 1 test(s) fail
+           imports::tests::exd_005_an_attribute_s_column_is_proposed_by_its_name
+CAUGHT   the word attribute is taken in lower case only: 1 test(s) fail
+           imports::tests::exd_005_an_attribute_s_column_is_proposed_by_its_name
+CAUGHT   a merged party is in the file: 1 test(s) fail
+           exports::tests::exd_005_a_parties_file_has_the_import_s_columns
+CAUGHT   an erased party is in the file: 1 test(s) fail
+           exports::tests::exd_005_a_parties_file_has_the_import_s_columns
+CAUGHT   the roles are joined so the import cannot split them: 1 test(s) fail
+           exports::tests::exd_005_a_parties_file_has_the_import_s_columns
+CAUGHT   an attribute's column is dropped: 1 test(s) fail
+           exports::tests::exd_005_an_items_file_is_one_row_a_variant
+CAUGHT   a closed variant is in the file: 1 test(s) fail
+           exports::tests::exd_005_an_items_file_is_one_row_a_variant
+CAUGHT   a number is written as text, guarded: 1 test(s) fail
+           exports::tests::a_number_field_is_written_as_a_number
+CAUGHT   account.list without its empty accounts: 2 test(s) fail
+           acc_026_the_accounts_within_sight
+           a_list_longer_than_the_limit_is_refused_never_cut
+CAUGHT   a location is seen outside its unit: 1 test(s) fail
+           acc_026_the_accounts_within_sight
+CAUGHT   the whole business's accounts are hidden: 1 test(s) fail
+           acc_026_the_accounts_within_sight
+CAUGHT   the kind narrows nothing: 2 test(s) fail
+           acc_026_the_accounts_within_sight
+           a_list_longer_than_the_limit_is_refused_never_cut
+CAUGHT   the unit narrows nothing: 1 test(s) fail
+           acc_026_the_accounts_within_sight
+CAUGHT   a unit the business does not have is taken: 1 test(s) fail
+           acc_026_the_accounts_within_sight
+CAUGHT   a personal field is withheld from nobody: 1 test(s) fail
+           record_list_gives_parties_within_the_caller_s_classes
+CAUGHT   a withheld field is still in the row: 1 test(s) fail
+           record_list_gives_parties_within_the_caller_s_classes
+CAUGHT   a unit filter widens sight: 1 test(s) fail
+           acc_026_the_accounts_within_sight
+CAUGHT   withheld is empty: 2 test(s) fail
+           record_list_gives_items_with_their_variants
+           record_list_gives_parties_within_the_caller_s_classes
+CAUGHT   the names are read past the view that masks them: 2 test(s) fail
+           a_list_longer_than_the_limit_is_refused_never_cut
+           record_list_gives_parties_within_the_caller_s_classes
+CAUGHT   a personal read is not logged: 1 test(s) fail
+           record_list_gives_parties_within_the_caller_s_classes
+CAUGHT   a list longer than the limit is given: 1 test(s) fail
+           a_list_longer_than_the_limit_is_refused_never_cut
+CAUGHT   the records file is sent to the gate: 2 test(s) fail
+           exd_004_the_parties_file_is_safe_and_reads_back
+           exd_005_records_round_trip
+CAUGHT   tql takes no word for what the file holds: 2 test(s) fail
+           exd_004_the_parties_file_is_safe_and_reads_back
+           exd_005_records_round_trip
+
+24 caught, 0 missed or not run
+# ----
+# exit code: 1

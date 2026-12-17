@@ -1,0 +1,31 @@
+# evidence: T3-tql (red)
+# command: scripts/capped cargo test -p ledgerd --test access_table gat_011
+# when: 2026-11-30T08:41:28Z
+# commit: 03e221d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/access_table.rs (target/debug/build/ledgerd/5de2e171c34c8a40/out/access_table-5de2e171c34c8a40)
+
+running 1 test
+test gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit ... FAILED
+
+failures:
+
+---- gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit stdout ----
+
+thread 'gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit' (2187975) panicked at crates/ledgerd/tests/access_table.rs:656:5:
+assertion `left == right` failed: {"correlation_id":"tql-18ecc607e34773e6-216385","error":{"code":"invalid","facts":{},"message":"--state-token is not an input of journal.post; its inputs are --pending, --expires-at, --kind, --effective-at, --line, --unit","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 6
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.62s
+
+error: test failed, to rerun pass `-p ledgerd --test access_table`
+# ----
+# exit code: 101

@@ -1,0 +1,40 @@
+# evidence: T1-jobs (green)
+# command: bash -c scripts/capped cargo test -p ledger-gate --test jobs && scripts/capped cargo test -p ledgerd --test jobs && scripts/capped cargo test -p ledgerd --features fault-points --test jobs
+# when: 2026-12-05T02:55:03Z
+# commit: b2eac88 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.08s
+     Running tests/jobs.rs (target/debug/build/ledger-gate/67ff907d0f40127b/out/jobs-67ff907d0f40127b)
+
+running 5 tests
+test the_kinds_are_named ... ok
+test job_006_every_write_of_a_job_names_the_job ... ok
+test job_002_held_commands_and_holds_past_their_time_expire_as_events_of_the_job ... ok
+test job_004_a_run_left_running_by_a_dead_worker_is_abandoned_and_its_work_done_once ... ok
+test a_second_worker_finds_the_kind_busy_and_writes_nothing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.60s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/jobs.rs (target/debug/build/ledgerd/376aaafe260d3558/out/jobs-376aaafe260d3558)
+
+running 2 tests
+test an_unknown_kind_is_named ... ok
+test ledgerd_job_run_runs_a_kind_once_and_prints_the_run ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.68s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/jobs.rs (target/debug/build/ledgerd/72c520351e2e0f2d/out/jobs-72c520351e2e0f2d)
+
+running 3 tests
+test an_unknown_kind_is_named ... ok
+test ledgerd_job_run_runs_a_kind_once_and_prints_the_run ... ok
+test job_004_a_killed_worker_s_job_is_run_by_another_once ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.77s
+
+# ----
+# exit code: 0

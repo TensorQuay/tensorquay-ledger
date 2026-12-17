@@ -1,0 +1,35 @@
+# evidence: T7-tql (green)
+# command: scripts/capped cargo test -p tql
+# when: 2026-11-28T06:35:32Z
+# commit: 512dfa2 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/main.rs (target/debug/build/tql/83b0df6d108c909e/out/tql-83b0df6d108c909e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tql.rs (target/debug/build/tql/ea19f53b52e28130/out/tql-ea19f53b52e28130)
+
+running 14 tests
+test cli_004_a_missing_input_is_named_and_nothing_waits ... ok
+test cli_002_a_refusal_leaves_with_exit_2_and_names_the_rule ... ok
+test an_answer_that_is_not_an_envelope_is_exit_1_and_says_so ... ok
+test cli_022_the_service_away_is_exit_1_with_an_error_that_may_be_retried ... ok
+test cli_015_a_replay_is_shown_as_the_service_sends_it_and_leaves_with_0 ... ok
+test cli_001_a_command_is_built_from_the_registry_and_its_reply_is_one_envelope ... ok
+test json_gives_all_the_inputs_at_once ... ok
+test each_input_is_sent_as_its_kind ... ok
+test a_read_is_a_get_with_its_inputs_in_the_query ... ok
+test gat_004_a_command_that_does_not_exist_leaves_with_exit_4 ... ok
+test without_a_key_tql_makes_one_and_shows_it_and_a_dry_run_sends_none ... ok
+test what_does_not_belong_together_is_refused_before_anything_is_sent ... ok
+test input_that_is_not_right_is_named_before_anything_is_sent ... ok
+test the_exit_code_follows_the_envelope_for_every_error ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+# ----
+# exit code: 0

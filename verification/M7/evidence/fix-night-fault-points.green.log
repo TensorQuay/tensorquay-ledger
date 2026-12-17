@@ -1,0 +1,29 @@
+# evidence: fix-night-fault-points (green)
+# command: scripts/capped cargo test -p ledgerd --features fault-points --test crash --test jobs --no-fail-fast
+# when: 2026-12-06T20:17:30Z
+# commit: f48ba43 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/crash.rs (target/debug/build/ledgerd/c42751e5e5564c86/out/crash-c42751e5e5564c86)
+
+running 1 test
+test gat_014_the_service_dies_in_the_middle_nothing_is_half_written_and_the_key_commits_once ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests/jobs.rs (target/debug/build/ledgerd/5713e733136526b0/out/jobs-5713e733136526b0)
+
+running 7 tests
+test a_test_service_runs_the_jobs_of_every_tick_only ... ok
+test an_unknown_kind_is_named ... ok
+test ledgerd_job_run_runs_a_kind_once_and_prints_the_run ... ok
+test a_wrong_value_of_the_jobs_setting_is_refused_at_start ... ok
+test job_004_a_killed_worker_s_job_is_run_by_another_once ... ok
+test the_service_runs_the_jobs_it_is_told_and_no_other ... ok
+test without_the_setting_the_service_runs_every_kind_that_is_due ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.80s
+
+# ----
+# exit code: 0

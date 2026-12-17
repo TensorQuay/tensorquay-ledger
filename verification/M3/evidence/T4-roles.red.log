@@ -1,0 +1,61 @@
+# evidence: T4-roles (red)
+# command: scripts/capped cargo test -p ledger-gate --test roles
+# when: 2026-11-30T02:58:05Z
+# commit: 32dcfd6 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+error[E0599]: no method named `read_as` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/roles.rs:165:16
+    |
+165 |     let me = g.read_as(&person("owner"), "actor.me", &Map::new()).await;
+    |                ^^^^^^^
+    |
+help: there is a method `read` with a similar name, but with different arguments
+   --> crates/ledger-gate/src/lib.rs:214:5
+    |
+214 |     pub async fn read(&self, name: &str, inputs: &Map<String, Value>) -> Reply {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `read_as` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/roles.rs:422:21
+    |
+422 |     let refused = g.read_as(&person("staff"), "event.list", &Map::new()).await;
+    |                     ^^^^^^^
+    |
+help: there is a method `read` with a similar name, but with different arguments
+   --> crates/ledger-gate/src/lib.rs:214:5
+    |
+214 |     pub async fn read(&self, name: &str, inputs: &Map<String, Value>) -> Reply {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `read_as` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/roles.rs:425:11
+    |
+425 |         g.read_as(&person("acct"), "event.list", &Map::new())
+    |           ^^^^^^^
+    |
+help: there is a method `read` with a similar name, but with different arguments
+   --> crates/ledger-gate/src/lib.rs:214:5
+    |
+214 |     pub async fn read(&self, name: &str, inputs: &Map<String, Value>) -> Reply {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `read_as` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/roles.rs:431:11
+    |
+431 |         g.read_as(&person("staff"), "actor.me", &Map::new())
+    |           ^^^^^^^
+    |
+help: there is a method `read` with a similar name, but with different arguments
+   --> crates/ledger-gate/src/lib.rs:214:5
+    |
+214 |     pub async fn read(&self, name: &str, inputs: &Map<String, Value>) -> Reply {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ledger-gate` (test "roles") due to 4 previous errors
+# ----
+# exit code: 101

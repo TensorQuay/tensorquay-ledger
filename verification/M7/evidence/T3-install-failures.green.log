@@ -1,0 +1,69 @@
+# evidence: T3-install-failures (green)
+# command: bash -c scripts/capped cargo test -p ledgerd --test packs && scripts/capped cargo test -p ledgerd --features fault-points --test packs_interrupted --test jobs && scripts/capped cargo test -p ledger-gate --test keys_at_once --test calculations
+# when: 2026-12-06T04:38:38Z
+# commit: 9574e43 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/packs.rs (target/debug/build/ledgerd/61be9fcc36f3c080/out/packs-61be9fcc36f3c080)
+
+running 10 tests
+test pck_006_a_missing_requirement_is_refused ... ok
+test pck_003_the_dry_run_writes_nothing ... ok
+test pck_014_the_file_installed_is_the_file_as_it_is ... ok
+test pck_016_two_installs_of_one_file_at_once_make_each_object_once ... ok
+test pck_017_an_install_refused_part_way_stops_and_says_where ... ok
+test pck_008_the_service_cannot_install_a_pack ... ok
+test pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing ... ok
+test pck_018_the_business_s_own_rules_do_not_judge_the_installer ... ok
+test pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade ... ok
+test pck_007_a_trade_pack_cannot_loosen_a_country_rule ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.42s
+     Running tests/jobs.rs (target/debug/build/ledgerd/0c32bf3a9e5456c8/out/jobs-0c32bf3a9e5456c8)
+
+running 3 tests
+test an_unknown_kind_is_named ... ok
+test ledgerd_job_run_runs_a_kind_once_and_prints_the_run ... ok
+test job_004_a_killed_worker_s_job_is_run_by_another_once ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.78s
+
+     Running tests/packs_interrupted.rs (target/debug/build/ledgerd/c19f2a751f2a2ddb/out/packs_interrupted-c19f2a751f2a2ddb)
+
+running 1 test
+test pck_015_an_install_interrupted_is_finished_by_running_it_again ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/calculations.rs (target/debug/build/ledger-gate/044a20e3c8812687/out/calculations-044a20e3c8812687)
+
+running 9 tests
+test a_rate_row_gives_the_keys_and_values_its_table_names ... ok
+test cal_001_a_lookup_by_date_finds_the_row_in_force ... ok
+test an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now ... ok
+test cal_010_a_formula_reads_only_what_it_declares ... ok
+test cal_003_the_entitlement_is_credited_with_where_it_came_from ... ok
+test the_value_is_rounded_half_to_even_at_its_scale ... ok
+test cal_009_rows_of_the_same_keys_never_cover_the_same_day ... ok
+test cal_013_a_new_version_takes_over_from_its_date_and_the_old_keeps_its_values ... ok
+test a_lookup_with_no_row_refuses_the_post ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/keys_at_once.rs (target/debug/build/ledger-gate/e77af0f92bb84ad3/out/keys_at_once-e77af0f92bb84ad3)
+
+running 1 test
+test two_of_one_key_at_once_are_one_done_and_its_replay_whatever_the_command ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+# ----
+# exit code: 0

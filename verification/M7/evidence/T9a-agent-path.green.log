@@ -1,0 +1,20 @@
+# evidence: T9a-agent-path (green)
+# command: scripts/capped cargo test -p ledgerd --test agent_path
+# when: 2026-12-08T02:15:24Z
+# commit: 53393ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/agent_path.rs (target/debug/build/ledgerd/c8a732683e4eebc4/out/agent_path-c8a732683e4eebc4)
+
+running 5 tests
+test the_stand_in_is_worth_nothing_at_the_service ... ok
+test an_agent_through_its_gateway_acts_as_itself_for_its_person ... ok
+test an_agent_can_do_nothing_its_person_cannot ... ok
+test an_agent_cannot_approve_and_the_command_stays_held ... ok
+test a_revoked_key_and_a_disabled_agent_stop_at_once ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+
+# ----
+# exit code: 0

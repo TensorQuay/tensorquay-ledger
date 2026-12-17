@@ -1,0 +1,87 @@
+# evidence: T5-reporting-mutations (red)
+# command: verification/M7/T5-reporting-mutations.sh
+# when: 2026-12-06T06:47:49Z
+# commit: b8a215f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a hold is counted as posted: 1 test(s) fail
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+CAUGHT   a day is the server's, not the business's: 1 test(s) fail
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+CAUGHT   a session of one unit sees every unit's lines: 2 test(s) fail
+           rpt_005_a_scope_limits_the_rows
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a session sees the units it does not reach: 2 test(s) fail
+           rpt_005_a_scope_limits_the_rows
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a session that sees its own records sees none: 1 test(s) fail
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a session of another business sees these lines: 1 test(s) fail
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a unit's codes come from the unit up, not from the root down: 3 test(s) fail
+           rpt_003_a_unit_rolls_up_what_is_under_it
+           rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own
+           rpt_005_a_scope_limits_the_rows
+CAUGHT   a measure's column may be any text: 1 test(s) fail
+           the_model_comes_with_the_business_and_the_service_cannot_write_it
+CAUGHT   a new business gets no model: 11 test(s) fail
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+           rpt_001_the_shop_s_four_weeks_as_of_every_day_end_equal_the_answer_key
+           rpt_003_a_unit_rolls_up_what_is_under_it
+           rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own
+           rpt_005_a_scope_limits_the_rows
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+           rpt_009_a_filter_s_value_is_a_value
+           rpt_010_an_unknown_code_is_refused_and_named
+           rpt_011_a_slow_question_stops_at_its_limit_and_returns_nothing
+           rpt_013_nothing_a_report_does_is_kept
+           the_model_comes_with_the_business_and_the_service_cannot_write_it
+CAUGHT   a value is written into the statement: 2 test(s) fail
+           rpt_009_a_filter_s_value_is_a_value
+           rpt_009_every_value_is_a_bind_and_never_text_of_the_statement
+CAUGHT   a name that is not a plain word is taken: 1 test(s) fail
+           a_name_that_is_not_a_plain_word_never_reaches_the_statement
+CAUGHT   an unknown grouping is let through: 3 test(s) fail
+           rpt_001_the_shop_s_four_weeks_as_of_every_day_end_equal_the_answer_key
+           rpt_010_an_unknown_code_is_refused_and_named
+           rpt_010_every_unknown_code_is_named_at_once
+CAUGHT   a money measure comes without its currency: 8 test(s) fail
+           a_measure_is_its_aggregate_its_column_and_its_sign
+           a_question_is_one_statement_made_of_the_model_s_names
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+           rpt_001_the_shop_s_four_weeks_as_of_every_day_end_equal_the_answer_key
+           rpt_003_a_unit_rolls_up_what_is_under_it
+           rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own
+           rpt_005_a_scope_limits_the_rows
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   the period leaves out its last day: 2 test(s) fail
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+           rpt_001_the_shop_s_four_weeks_as_of_every_day_end_equal_the_answer_key
+CAUGHT   a unit's filter takes the unit alone: 2 test(s) fail
+           rpt_003_a_unit_rolls_up_what_is_under_it
+           units_roll_up_to_a_depth_and_a_unit_s_filter_takes_all_under_it
+CAUGHT   units roll up one level off: 3 test(s) fail
+           rpt_003_a_unit_rolls_up_what_is_under_it
+           rpt_005_a_scope_limits_the_rows
+           units_roll_up_to_a_depth_and_a_unit_s_filter_takes_all_under_it
+CAUGHT   the statement asks for more rows than the limit and one: 1 test(s) fail
+           a_question_is_one_statement_made_of_the_model_s_names
+CAUGHT   lines a measure says nothing of are in the answer: 2 test(s) fail
+           a_measure_is_its_aggregate_its_column_and_its_sign
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+CAUGHT   a sum below zero is given below zero: 2 test(s) fail
+           a_measure_is_its_aggregate_its_column_and_its_sign
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+CAUGHT   a report's transaction may write: 1 test(s) fail
+           rpt_013_nothing_a_report_does_is_kept
+CAUGHT   a question the limit stops is answered as any failure: 1 test(s) fail
+           rpt_011_a_slow_question_stops_at_its_limit_and_returns_nothing
+CAUGHT   an answer cut at the limit does not say so: 1 test(s) fail
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+CAUGHT   a report is run as the owner, whoever asks: 2 test(s) fail
+           rpt_005_a_scope_limits_the_rows
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+restored: the tests pass again on the code as it is
+breaks: 23 caught, 0 missed or not run
+# ----
+# exit code: 1

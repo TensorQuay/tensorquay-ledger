@@ -1,0 +1,22 @@
+# evidence: T9a-tls (green)
+# command: scripts/capped cargo test -p tql --test tql -- over_https a_certificate a_service_ a_gateway_ through_a_proxy
+# when: 2026-12-08T01:35:28Z
+# commit: 53393ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/tql.rs (target/debug/build/tql/308c07308c0c6c4a/out/tql-308c07308c0c6c4a)
+
+running 7 tests
+test a_service_that_speaks_tls_1_2_only_is_refused_at_the_handshake ... ok
+test a_certificate_this_machine_does_not_trust_stops_before_anything_is_sent ... ok
+test a_service_with_the_hybrid_key_exchange_only_answers ... ok
+test a_certificate_for_another_name_stops_before_anything_is_sent ... ok
+test over_https_a_service_this_machine_trusts_answers ... ok
+test through_a_proxy_the_tunnel_is_asked_for_the_ledgers_name ... ok
+test a_gateway_with_x25519_only_answers ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 44 filtered out; finished in 0.06s
+
+# ----
+# exit code: 0

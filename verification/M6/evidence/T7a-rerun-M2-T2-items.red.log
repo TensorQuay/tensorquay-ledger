@@ -1,0 +1,33 @@
+# evidence: T7a-rerun-M2-T2-items (red)
+# command: verification/M2/T2-items-mutations.sh
+# when: 2026-12-05T08:25:44Z
+# commit: a4be979 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a closed variant may still be named: 1 test(s) fail
+           ker_032_no_entry_may_name_a_closed_variant
+CAUGHT   a variant that holds stock may be closed: 1 test(s) fail
+           a_variant_that_still_holds_stock_cannot_be_closed
+CAUGHT   what the boundary holds blocks closing: 2 test(s) fail
+           a_variant_that_still_holds_stock_cannot_be_closed
+           ker_032_no_entry_may_name_a_closed_variant
+CAUGHT   a barcode used twice is not refused by a rule: 1 test(s) fail
+           a_variant_is_added_to_an_item_and_a_barcode_is_used_once
+CAUGHT   an outside id may map to another record: 1 test(s) fail
+           ker_028_an_outside_id_maps_to_one_record_once
+CAUGHT   the same mapping again is a conflict: 1 test(s) fail
+           ker_028_an_outside_id_maps_to_one_record_once
+CAUGHT   a conflict comes back as a refusal: 1 test(s) fail
+           ker_028_an_outside_id_maps_to_one_record_once
+CAUGHT   an item update loses the unit it does not give: 3 test(s) fail
+           an_item_has_versions_read_as_of_a_time
+           an_item_s_scheduled_name_keeps_a_unit_changed_before_it
+           a_value_scheduled_for_later_does_not_show_before_its_day
+CAUGHT   a kernel conflict is not read as a conflict: 1 test(s) fail
+           ker_028_an_outside_id_maps_to_one_record_once
+CAUGHT   attributes are not checked: 1 test(s) fail
+           attributes_are_named_texts
+restored: the tests pass again on the code as it is
+breaks caught: 10; missed: 0
+# ----
+# exit code: 1

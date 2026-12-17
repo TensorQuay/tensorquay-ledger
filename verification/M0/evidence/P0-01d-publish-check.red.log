@@ -1,0 +1,9 @@
+# evidence: P0-01d-publish-check (red)
+# command: scripts/scan-secrets --publish-check
+# when: 2026-11-24T02:24:28Z
+# commit: b5bd764 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+secret scan: 4 line(s) of the history hold a name on this machine's list
+# ----
+# exit code: 1

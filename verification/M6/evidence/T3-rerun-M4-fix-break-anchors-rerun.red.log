@@ -1,0 +1,96 @@
+# evidence: T3-rerun-M4-fix-break-anchors-rerun (red)
+# command: verification/M4/fix-break-anchors-rerun-mutations.sh
+# when: 2026-12-05T05:03:20Z
+# commit: b4adc09 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   M1 T5: a dry run commits instead of undoing: 14 test(s) fail
+           a_command_its_preview_and_a_read_over_http
+           a_credential_is_shown_once_and_never_kept
+           a_dry_run_of_a_hold_post_writes_nothing
+           a_preview_gives_a_token_and_a_commit_with_it_on_the_same_state_is_done
+           a_token_belongs_to_its_command_and_its_inputs
+           a_token_from_another_actors_preview_is_judged_the_same
+           cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing
+           gat_001_a_dry_run_writes_nothing
+           gat_011_a_stale_token_is_a_conflict_and_nothing_is_written
+           gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit
+           gat_015_a_commit_without_a_token_is_judged_on_the_state_as_it_is
+           gat_016_the_token_covers_records_too
+           gat_028_a_token_without_its_algorithm_is_a_stale_preview
+           ker_011_numbers_have_no_gap_whatever_is_refused_or_previewed
+CAUGHT   M1 T5: a key reused with other inputs is taken as a replay: 4 test(s) fail
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+           each_outcome_has_its_http_status
+           evt_003_a_key_reused_with_other_inputs_is_a_conflict_and_writes_nothing
+           gat_027_a_request_first_sent_before_the_switch_is_recognised_after_it
+CAUGHT   M1 T5: a key reused is not a conflict: 5 test(s) fail
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+           each_outcome_has_its_http_status
+           evt_003_a_key_reused_with_other_inputs_is_a_conflict_and_writes_nothing
+           gat_021_a_key_belongs_to_its_actor
+           gat_027_a_request_first_sent_before_the_switch_is_recognised_after_it
+CAUGHT   M1 T5: a refusal comes back without its facts: 12 test(s) fail
+           a_variant_is_added_to_an_item_and_a_barcode_is_used_once
+           a_variant_that_still_holds_stock_cannot_be_closed
+           evt_013_an_event_is_reversed_once
+           evt_014_a_reversal_that_would_break_an_invariant_is_refused
+           gat_005_a_dry_run_of_a_refusal_gives_the_same_refusal_as_the_commit
+           ker_012_only_a_move_the_workflow_lists
+           ker_015_a_posted_entry_may_not_take_what_a_hold_reserved
+           ker_019_a_hold_beyond_what_is_available_is_refused
+           ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged
+           ker_021_a_hold_is_resolved_once
+           ker_028_an_outside_id_maps_to_one_record_once
+           no_party_may_go_below_zero_where_the_account_may_not
+CAUGHT   M1 T5: a refusal of the kernel comes back as invalid input: 28 test(s) fail
+           a_business_is_born_with_its_root_and_units_build_a_tree
+           a_party_code_is_used_once_and_an_unknown_party_is_named
+           a_request_in_its_time_is_not_expired_by_hand
+           a_type_change_is_refused_while_values_are_stored
+           a_variant_is_added_to_an_item_and_a_barcode_is_used_once
+           a_variant_that_still_holds_stock_cannot_be_closed
+           cal_003_the_entitlement_is_credited_through_tql_with_its_derivation
+           cal_009_rows_of_the_same_keys_never_cover_the_same_day
+           dic_003_a_core_field_cannot_be_retired_renamed_or_retyped
+           each_outcome_has_its_http_status
+           evt_013_an_event_is_reversed_once
+           gat_005_a_dry_run_of_a_refusal_gives_the_same_refusal_as_the_commit
+           gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused
+           gat_015_a_commit_without_a_token_is_judged_on_the_state_as_it_is
+           gat_018_approved_but_no_longer_valid
+           ker_011_numbers_have_no_gap_whatever_is_refused_or_previewed
+           ker_012_only_a_move_the_workflow_lists
+           ker_015_two_callers_and_the_last_item
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+           ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish
+           no_party_may_go_below_zero_where_the_account_may_not
+           org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new
+           org_006_a_unit_cannot_move_under_itself_or_below
+           org_013_the_root_stays
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           the_office_month_credits_leave_by_calculation_and_agrees_with_the_answer_key
+           the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+CAUGHT   M2 T1: as of a time reads the current version: 3 test(s) fail
+           an_item_has_versions_read_as_of_a_time
+           evt_016_as_of_a_time_before_it_existed_it_is_not_found
+           ker_010_a_party_has_versions_and_the_one_in_force_is_read_as_of_a_time
+CAUGHT   M2 T2: a kernel conflict is not read as a conflict: 1 test(s) fail
+           ker_028_an_outside_id_maps_to_one_record_once
+CAUGHT   M3 T3: a command without a credential runs as the owner: 3 test(s) fail
+           acc_003_a_refused_sign_in_through_tql_is_exit_5_and_says_only_not_permitted
+           acc_009_without_a_credential_nothing_but_health_answers
+           byp_002_two_credentials_in_one_request_are_refused
+CAUGHT   M3 T4: an agent may do more than its person: 2 test(s) fail
+           acc_006_an_agent_has_no_more_than_its_person
+           propose_only_is_not_a_way_around_the_person
+CAUGHT   M3 T4: a grant before its start counts: 1 test(s) fail
+           acc_020_a_grant_has_dates
+CAUGHT   M3 T4: a revoked grant counts: 2 test(s) fail
+           acc_016_a_role_of_the_business_own_is_granted_used_revoked
+           a_changed_grant_and_a_moved_unit_are_seen_on_the_very_next_request
+restored: the tests pass again on the code as it is
+breaks caught: 11; missed: 0
+# ----
+# exit code: 1

@@ -1,0 +1,30 @@
+# evidence: T7b-openings (red)
+# command: cargo test -q -j 8 -p ledger-control --lib imports
+# when: 2026-12-10T01:38:19Z
+# commit: 76fa546 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+
+running 12 tests
+........ 8/12
+imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts --- FAILED
+...
+failures:
+
+---- imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts stdout ----
+
+thread 'imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts' (2272223) panicked at crates/ledger-control/src/imports.rs:1612:9:
+assertion `left == right` failed
+  left: None
+ right: Some(("journal.post", "opening"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts
+
+test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-control --lib`
+# ----
+# exit code: 101

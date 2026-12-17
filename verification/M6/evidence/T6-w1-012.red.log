@@ -1,0 +1,159 @@
+# evidence: T6-w1-012 (red)
+# command: scripts/capped cargo test -p ledgerd --test worlds w1_012
+# when: 2026-12-05T05:53:07Z
+# commit: e7b826c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.02s
+     Running tests/worlds.rs (target/debug/build/ledgerd/0543cc59ec44c587/out/worlds-0543cc59ec44c587)
+
+running 1 test
+test w1_012_the_same_file_applied_twice_changes_nothing ... FAILED
+
+failures:
+
+---- w1_012_the_same_file_applied_twice_changes_nothing stdout ----
+
+thread 'w1_012_the_same_file_applied_twice_changes_nothing' (2664479) panicked at crates/ledgerd/tests/worlds.rs:159:5:
+assertion `left == right` failed: nothing new the second time: [
+    Object {
+        "exit": Number(0),
+        "key": String("shop-tiny-7-00061"),
+        "line": Number(91),
+        "reply": Object {
+            "correlation_id": String("journal.post-18ee45beafcb38f8"),
+            "idempotency_key": String("shop-tiny-7-00061"),
+            "ok": Bool(true),
+            "result": Object {
+                "balances": Array [
+                    Object {
+                        "account": String("BND-CUSTOMERS"),
+                        "available": String("47.0000"),
+                        "pending_out": String("0.0000"),
+                        "quantity": String("47.0000"),
+                        "sku": String("SHOE-38-BLK"),
+                    },
+                    Object {
+                        "account": String("BND-CUSTOMERS"),
+                        "available": String("44.0000"),
+                        "pending_out": String("0.0000"),
+                        "quantity": String("44.0000"),
+                        "sku": String("SHOE-39-BLK"),
+                    },
+                    Object {
+                        "account": String("LOC-BUGIS"),
+                        "available": String("0.0000"),
+                        "pending_out": String("0.0000"),
+                        "quantity": String("0.0000"),
+                        "sku": String("SHOE-38-BLK"),
+                    },
+                    Object {
+                        "account": String("LOC-BUGIS"),
+                        "available": String("5.0000"),
+                        "pending_out": String("0.0000"),
+                        "quantity": String("5.0000"),
+                        "sku": String("SHOE-39-BLK"),
+                    },
+                ],
+                "document": String("J-000143"),
+                "entry_id": String("01a244c3-686a-7883-b99d-b6cb55946535"),
+                "unit": String("SHOP-BUGIS"),
+            },
+            "schema_version": Number(1),
+            "state_token": Null,
+            "type": String("result"),
+            "warnings": Array [],
+        },
+        "words": Array [
+            String("journal"),
+            String("post"),
+            String("--kind"),
+            String("quantity"),
+            String("--effective-at"),
+            String("2026-12-11T18:12:51+08:00"),
+            String("--line"),
+            String("account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1"),
+            String("--line"),
+            String("account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1"),
+            String("--key"),
+            String("shop-tiny-7-00061"),
+        ],
+    },
+    Object {
+        "exit": Number(0),
+        "key": String("shop-tiny-7-00115"),
+        "line": Number(147),
+        "reply": Object {
+            "correlation_id": String("journal.post-18ee45beb9a203d7"),
+            "idempotency_key": String("shop-tiny-7-00115"),
+            "ok": Bool(true),
+            "result": Object {
+                "balances": Array [
+                    Object {
+                        "account": String("BND-CUSTOMERS"),
+                        "available": String("47.0000"),
+                        "pending_out": String("0.0000"),
+                        "quantity": String("47.0000"),
+                        "sku": String("SHOE-38-BLK"),
+                    },
+                    Object {
+                        "account": String("BND-CUSTOMERS"),
+                        "available": String("45.0000"),
+                        "pending_out": String("0.0000"),
+                        "quantity": String("45.0000"),
+                        "sku": String("SHOE-39-BLK"),
+                    },
+                    Object {
+                        "account": String("LOC-BUGIS"),
+                        "available": String("0.0000"),
+                        "pending_out": String("0.0000"),
+                        "quantity": String("0.0000"),
+                        "sku": String("SHOE-38-BLK"),
+                    },
+                    Object {
+                        "account": String("LOC-BUGIS"),
+                        "available": String("4.0000"),
+                        "pending_out": String("0.0000"),
+                        "quantity": String("4.0000"),
+                        "sku": String("SHOE-39-BLK"),
+                    },
+                ],
+                "document": String("J-000144"),
+                "entry_id": String("01a244c3-6914-7a8f-a1f3-47e1c6134704"),
+                "unit": String("SHOP-BUGIS"),
+            },
+            "schema_version": Number(1),
+            "state_token": Null,
+            "type": String("result"),
+            "warnings": Array [],
+        },
+        "words": Array [
+            String("journal"),
+            String("post"),
+            String("--kind"),
+            String("quantity"),
+            String("--effective-at"),
+            String("2026-12-20T18:06:11+08:00"),
+            String("--line"),
+            String("account=LOC-BUGIS,sku=SHOE-39-BLK,quantity=-1"),
+            String("--line"),
+            String("account=BND-CUSTOMERS,sku=SHOE-39-BLK,quantity=1"),
+            String("--key"),
+            String("shop-tiny-7-00115"),
+        ],
+    },
+]
+  left: Number(2)
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    w1_012_the_same_file_applied_twice_changes_nothing
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 3.67s
+
+error: test failed, to rerun pass `-p ledgerd --test worlds`
+# ----
+# exit code: 101

@@ -1,0 +1,67 @@
+
+running 7 tests
+test gat_028_a_token_without_its_algorithm_is_a_stale_preview ... FAILED
+test acc_025_credentials_from_before_and_after_the_switch_both_sign_in ... FAILED
+test evt_020_a_relabelled_row_breaks_the_chain_there ... FAILED
+test gat_027_a_request_first_sent_before_the_switch_is_recognised_after_it ... ok
+test evt_020_a_step_back_to_the_older_algorithm_is_a_fault ... FAILED
+test evt_021_the_switch_changes_nothing_already_written ... FAILED
+test evt_019_the_chain_verifies_across_the_switch ... FAILED
+
+failures:
+
+---- gat_028_a_token_without_its_algorithm_is_a_stale_preview stdout ----
+
+thread 'gat_028_a_token_without_its_algorithm_is_a_stale_preview' (2316772) panicked at crates/ledger-gate/tests/crypto_agility.rs:355:5:
+assertion `left == right` failed: the token names its algorithm: {"c":"account.add","d":"a3e1d47c5ec8ddbd89245967a1dfc1d9","v":{}}
+  left: Null
+ right: "sha512"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- acc_025_credentials_from_before_and_after_the_switch_both_sign_in stdout ----
+
+thread 'acc_025_credentials_from_before_and_after_the_switch_both_sign_in' (2316766) panicked at crates/ledger-gate/tests/crypto_agility.rs:274:6:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42703", message: "column \"hash_alg\" does not exist", detail: None, hint: None, position: Some(Original(31)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_relation.c"), line: Some(3854), routine: Some("errorMissingColumn") })
+
+---- evt_020_a_relabelled_row_breaks_the_chain_there stdout ----
+
+thread 'evt_020_a_relabelled_row_breaks_the_chain_there' (2316768) panicked at crates/ledger-gate/tests/crypto_agility.rs:172:46:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42703", message: "column \"hash_alg\" of relation \"event\" does not exist", detail: None, hint: None, position: Some(Original(25)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("analyze.c"), line: Some(2595), routine: Some("transformUpdateTargetList") })
+
+---- evt_020_a_step_back_to_the_older_algorithm_is_a_fault stdout ----
+
+thread 'evt_020_a_step_back_to_the_older_algorithm_is_a_fault' (2316769) panicked at crates/ledger-gate/tests/crypto_agility.rs:172:46:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42703", message: "column \"hash_alg\" of relation \"event\" does not exist", detail: None, hint: None, position: Some(Original(27)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("analyze.c"), line: Some(2595), routine: Some("transformUpdateTargetList") })
+
+---- evt_021_the_switch_changes_nothing_already_written stdout ----
+
+thread 'evt_021_the_switch_changes_nothing_already_written' (2316770) panicked at crates/ledger-gate/tests/crypto_agility.rs:200:9:
+assertion `left == right` failed: row 1 is labelled with what made it
+  left: None
+ right: Some("sha256")
+
+---- evt_019_the_chain_verifies_across_the_switch stdout ----
+
+thread 'evt_019_the_chain_verifies_across_the_switch' (2316767) panicked at crates/ledger-gate/tests/crypto_agility.rs:210:5:
+assertion `left == right` failed: the latest hash is a SHA-512: {"events":5,"latest_hash":"8e651ce9ffb1c3133fdb3fbc323344bc201c4bfb7f932d5c94c2c28d882f4ad1","ok":true}
+  left: 64
+ right: 128
+
+
+failures:
+    acc_025_credentials_from_before_and_after_the_switch_both_sign_in
+    evt_019_the_chain_verifies_across_the_switch
+    evt_020_a_relabelled_row_breaks_the_chain_there
+    evt_020_a_step_back_to_the_older_algorithm_is_a_fault
+    evt_021_the_switch_changes_nothing_already_written
+    gat_028_a_token_without_its_algorithm_is_a_stale_preview
+
+test result: FAILED. 1 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+error: test failed, to rerun pass `-p ledger-gate --test crypto_agility`
+error: 1 target failed:
+    `-p ledger-gate --test crypto_agility`
+
+# ----
+# captured before scripts/verify was used for this task: the exit code below is the one the run printed when it ended (4 December 2026)
+# exit code: 101

@@ -1,0 +1,29 @@
+# evidence: T11-exit (red)
+# command: scripts/capped cargo test -p ledgerd --test m5_exit
+# when: 2026-12-04T23:03:15Z
+# commit: 43d4a76 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/m5_exit.rs (target/debug/build/ledgerd/e3edbfa3c585100c/out/m5_exit-e3edbfa3c585100c)
+
+running 1 test
+test m5_exit_the_dictionary_and_the_rules_through_tql ... FAILED
+
+failures:
+
+---- m5_exit_the_dictionary_and_the_rules_through_tql stdout ----
+
+thread 'm5_exit_the_dictionary_and_the_rules_through_tql' (4141329) panicked at crates/ledgerd/tests/m5_exit.rs:358:5:
+{"correlation_id":"tql-18ee2f6101c8bdb0-3f31bc","error":{"code":"invalid","facts":{},"message":"--season is not an input of item.add; its inputs are --code, --name, --kind, --variant, --unit, --effective-at, --collection, --launch, --price-note, --warranty-months","retry":false},"ok":false,"schema_version":1,"type":"error"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    m5_exit_the_dictionary_and_the_rules_through_tql
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+error: test failed, to rerun pass `-p ledgerd --test m5_exit`
+# ----
+# exit code: 101

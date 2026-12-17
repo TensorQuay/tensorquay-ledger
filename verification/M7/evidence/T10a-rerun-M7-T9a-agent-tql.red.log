@@ -1,0 +1,67 @@
+# evidence: T10a-rerun-M7-T9a-agent-tql (red)
+# command: verification/M7/T9a-agent-tql-mutations.sh
+# when: 2026-12-09T01:36:45Z
+# commit: 0bb0aa2 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   TLS 1.2 can be agreed: 1 test(s) fail
+           a_service_that_speaks_tls_1_2_only_is_refused_at_the_handshake
+CAUGHT   the hybrid key exchange is not offered: 1 test(s) fail
+           a_service_with_the_hybrid_key_exchange_only_answers
+CAUGHT   X25519 is not offered to a gateway without the hybrid one: 1 test(s) fail
+           a_gateway_with_x25519_only_answers
+CAUGHT   certificates are not checked: 4 test(s) fail
+           a_certificate_for_another_name_stops_before_anything_is_sent
+           a_certificate_this_machine_does_not_trust_stops_before_anything_is_sent
+           a_machine_that_trusts_no_authority_is_told_so
+           an_authoritys_own_certificate_used_as_the_services_is_named_as_such
+CAUGHT   a proxy named by the settings is not used: 6 test(s) fail
+           agent_path::an_agent_can_do_nothing_its_person_cannot
+           agent_path::an_agent_cannot_approve_and_the_command_stays_held
+           agent_path::an_agent_through_its_gateway_acts_as_itself_for_its_person
+           agent_path::a_revoked_key_and_a_disabled_agent_stop_at_once
+           agent_path::the_feed_names_the_person_an_agent_acted_for
+           through_a_proxy_the_tunnel_is_asked_for_the_ledgers_name
+CAUGHT   a certificate not trusted reads as a service that does not answer, worth retrying: 4 test(s) fail
+           a_certificate_for_another_name_stops_before_anything_is_sent
+           a_certificate_this_machine_does_not_trust_stops_before_anything_is_sent
+           a_machine_that_trusts_no_authority_is_told_so
+           an_authoritys_own_certificate_used_as_the_services_is_named_as_such
+CAUGHT   an authority's own certificate is not named as such: 1 test(s) fail
+           an_authoritys_own_certificate_used_as_the_services_is_named_as_such
+CAUGHT   the rule is not asked: 1 test(s) fail
+           http_to_another_machine_is_refused_before_connecting
+CAUGHT   http to any machine is taken: 3 test(s) fail
+           http_to_another_machine_is_refused_before_connecting
+           tests::http_to_another_machine_is_refused
+           tests::the_refusal_names_the_rule_and_the_https_form
+CAUGHT   a name that starts as localhost is taken: 1 test(s) fail
+           tests::http_to_another_machine_is_refused
+CAUGHT   every address of this machine is taken as this machine: 1 test(s) fail
+           tests::http_to_another_machine_is_refused
+CAUGHT   the part before an @ is taken as the host: 1 test(s) fail
+           tests::http_to_another_machine_is_refused
+CAUGHT   an address without its scheme is taken: 1 test(s) fail
+           tests::an_address_without_its_scheme_is_refused
+CAUGHT   https only to this machine: 7 test(s) fail
+           agent_path::an_agent_can_do_nothing_its_person_cannot
+           agent_path::an_agent_cannot_approve_and_the_command_stays_held
+           agent_path::an_agent_through_its_gateway_acts_as_itself_for_its_person
+           agent_path::a_revoked_key_and_a_disabled_agent_stop_at_once
+           agent_path::the_feed_names_the_person_an_agent_acted_for
+           tests::https_anywhere_and_http_on_this_machine_are_taken
+           through_a_proxy_the_tunnel_is_asked_for_the_ledgers_name
+CAUGHT   the scheme's case matters: 1 test(s) fail
+           tests::https_anywhere_and_http_on_this_machine_are_taken
+CAUGHT   tql sends no credential: 7 test(s) fail
+           agent_path::an_agent_can_do_nothing_its_person_cannot
+           agent_path::an_agent_cannot_approve_and_the_command_stays_held
+           agent_path::an_agent_through_its_gateway_acts_as_itself_for_its_person
+           agent_path::a_revoked_key_and_a_disabled_agent_stop_at_once
+           agent_path::the_feed_names_the_person_an_agent_acted_for
+           agent_path::the_stand_in_is_worth_nothing_at_the_service
+           the_credential_goes_with_every_request_and_is_never_printed
+restored: the tests pass again on the code as it is
+breaks: 16 caught, 0 missed or not run
+# ----
+# exit code: 1

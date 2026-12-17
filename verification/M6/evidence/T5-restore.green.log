@@ -1,0 +1,46 @@
+# evidence: T5-restore (green)
+# command: bash -c scripts/capped cargo test -p ledger-gate --test approvals a_held_command && scripts/capped cargo test -p ledgerd --test hard_stop && verification/M6/T5-restore-drill.sh
+# when: 2026-12-05T05:38:48Z
+# commit: 2bdc905 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/approvals.rs (target/debug/build/ledger-gate/038b4c0361c95584/out/approvals-038b4c0361c95584)
+
+running 1 test
+test a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.51s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/hard_stop.rs (target/debug/build/ledgerd/93fdbc246afb4040/out/hard_stop-93fdbc246afb4040)
+
+running 1 test
+kill: (2395717): No such process
+kill: (2396034): No such process
+kill: (2396370): No such process
+test ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.55s
+
+== a week of the shop, on the development database
+NOTICE:  database "ledger_drill" does not exist, skipping
+applied 32 migrations; the database is at version 32
+created the business Bugis Shoes (time zone Asia/Singapore) and its owner
+replay: 60 steps run; 10 balances compared with the answer key
+replay: PASSED
+before: digest 7965e3d72924cfadab36cb08a592a584; last event 59
+== back up
+backup: ledger_drill to <tmp>/tmp.xJh85QFZib/drill.dump (479593 bytes), its SHA-256 in <tmp>/tmp.xJh85QFZib/drill.dump.sha256
+== a damaged backup is refused
+restore: <tmp>/tmp.xJh85QFZib/damaged.dump does not match its SHA-256
+== restore into a new database server
+after:  digest 7965e3d72924cfadab36cb08a592a584
+== the restored chain and balances
+{"kind":"verify","outcome":{"events":59,"latest_hash":"6c9bec8a0aa5…","ok":true},"status":"done"}
+{"kind":"reconcile","outcome":{"count":0},"status":"done"}
+== a new command on the restored database
+the new command's event: 61 (the backup's last 59, then the checkpoint)
+restore drill: PASSED
+# ----
+# exit code: 0

@@ -1,0 +1,82 @@
+# evidence: T4b-upgrade (green)
+# command: bash -c scripts/capped cargo test -p ledger-services && scripts/capped cargo test -p ledgerd --test packs && scripts/capped cargo test -p ledgerd --features fault-points --test packs_interrupted && scripts/capped cargo test -p ledger-gate --test installer
+# when: 2026-12-06T05:23:47Z
+# commit: f8de77c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.98s
+     Running unittests src/lib.rs (target/debug/build/ledger-services/ed3e3efe50313829/out/ledger_services-ed3e3efe50313829)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/pack_plan.rs (target/debug/build/ledger-services/c26c3747db77d262/out/pack_plan-c26c3747db77d262)
+
+running 9 tests
+test pck_001_a_manifest_is_read_into_a_plan ... ok
+test a_reference_resolves_to_its_pack_a_required_pack_or_the_core ... ok
+test an_upgrade_is_the_difference_and_adds_under_the_new_version_s_keys ... ok
+test an_upgrade_drops_a_rule_a_permission_or_an_unused_field_and_nothing_else ... ok
+test every_reference_pack_plans_and_takes_the_layer_of_its_kind ... ok
+test an_upgrade_changes_a_rule_a_calculation_or_a_permission_and_nothing_else_in_place ... ok
+test an_upgrade_keeps_the_packs_that_require_it_satisfied ... ok
+test a_requirement_is_met_by_a_pack_installed_in_its_range ... ok
+test pck_002_a_faulty_manifest_is_named_not_half_read ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests ledger_services
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/packs.rs (target/debug/build/ledgerd/61be9fcc36f3c080/out/packs-61be9fcc36f3c080)
+
+running 17 tests
+test pck_006_a_missing_requirement_is_refused ... ok
+test pck_003_the_dry_run_writes_nothing ... ok
+test pck_014_the_file_installed_is_the_file_as_it_is ... ok
+test pck_019_an_upgrade_changes_a_rule_and_drops_one ... ok
+test pck_008_the_service_cannot_install_a_pack ... ok
+test pck_016_two_installs_of_one_file_at_once_make_each_object_once ... ok
+test pck_017_an_install_refused_part_way_stops_and_says_where ... ok
+test pck_022_an_upgrade_in_place_is_refused_before_anything_is_written ... ok
+test pck_018_the_business_s_own_rules_do_not_judge_the_installer ... ok
+test pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused ... ok
+test pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing ... ok
+test pck_020_what_has_no_retiring_command_is_kept_and_said_so ... ok
+test pck_011_removal_is_refused_while_used_or_required ... ok
+test pck_009_an_upgrade_adds_and_never_rewrites ... ok
+test pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade ... ok
+test pck_007_a_trade_pack_cannot_loosen_a_country_rule ... ok
+test pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/packs_interrupted.rs (target/debug/build/ledgerd/c19f2a751f2a2ddb/out/packs_interrupted-c19f2a751f2a2ddb)
+
+running 2 tests
+test pck_022_an_upgrade_interrupted_is_finished_by_running_it_again ... ok
+test pck_015_an_install_interrupted_is_finished_by_running_it_again ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/installer.rs (target/debug/build/ledger-gate/0a6f380319c9ba2d/out/installer-0a6f380319c9ba2d)
+
+running 4 tests
+test the_service_s_gate_refuses_the_installer_and_its_commands ... ok
+test the_installer_s_gate_runs_every_command_and_records_what_a_pack_made ... ok
+test the_installer_s_gate_upgrades_a_pack_to_a_higher_version ... ok
+test the_installer_s_gate_removes_a_pack_and_keeps_its_rules ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+# ----
+# exit code: 0

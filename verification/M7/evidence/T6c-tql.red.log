@@ -1,0 +1,31 @@
+# evidence: T6c-tql (red)
+# command: scripts/capped cargo test -p tql --test tql imp_005
+# when: 2026-12-07T00:13:24Z
+# commit: f04cd21 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running tests/tql.rs (target/debug/build/tql/eee3f9ce15675006/out/tql-eee3f9ce15675006)
+
+running 1 test
+test imp_005_tql_import_preview_pages_and_adds_up ... FAILED
+
+failures:
+
+---- imp_005_tql_import_preview_pages_and_adds_up stdout ----
+
+thread 'imp_005_tql_import_preview_pages_and_adds_up' (789783) panicked at crates/tql/tests/tql.rs:2247:5:
+assertion `left == right` failed
+  left: Array [String("IMP-000007"), String("parties"), String("mapped"), String("d1"), Number(40), Null, Null]
+ right: Array [String("IMP-000007"), String("parties"), String("previewed"), String("d1"), Number(40), Number(3), Null]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    imp_005_tql_import_preview_pages_and_adds_up
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 41 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p tql --test tql`
+# ----
+# exit code: 101

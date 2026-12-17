@@ -1,0 +1,13 @@
+[workspace]
+resolver = "3"
+members = ["crates/ledger-api", "crates/ledger-control", "crates/ledger-expr", "crates/ledger-gate", "crates/ledger-kernel", "crates/ledger-services", "crates/ledger-sim", "crates/ledgerd", "crates/tql"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+rust-version = "1.100"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

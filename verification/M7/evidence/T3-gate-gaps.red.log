@@ -1,0 +1,56 @@
+# evidence: T3-gate-gaps (red)
+# command: bash -c scripts/capped cargo test -p ledger-gate --test keys_at_once; a=$?; scripts/capped cargo test -p ledger-gate --test calculations a_rate_row_gives; b=$?; [ $a -eq 0 ] && [ $b -eq 0 ]
+# when: 2026-12-06T04:33:14Z
+# commit: 9574e43 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.76s
+     Running tests/keys_at_once.rs (target/debug/build/ledger-gate/e77af0f92bb84ad3/out/keys_at_once-e77af0f92bb84ad3)
+
+running 1 test
+test two_of_one_key_at_once_are_one_done_and_its_replay_whatever_the_command ... FAILED
+
+failures:
+
+---- two_of_one_key_at_once_are_one_done_and_its_replay_whatever_the_command stdout ----
+
+thread 'two_of_one_key_at_once_are_one_done_and_its_replay_whatever_the_command' (2365783) panicked at crates/ledger-gate/tests/keys_at_once.rs:61:9:
+pair 1: Reply { kind: Error, correlation_id: "account.add-18ee8ff756f311e6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Refused, rule: Some(RuleRef { id: "record.code-unique", layer: "kernel" }), message: "the code ACC-1 is already used by an account", facts: {"code": String("ACC-1"), "kind": String("account")}, retry: false }) } / Reply { kind: Result, correlation_id: "account.add-18ee8ff756f3d78c", idempotency_key: Some("k-1"), replayed: false, state_token: None, result: Some(Object {"code": String("ACC-1"), "id": String("01a249a0-a27e-7810-b7f0-29d912ee4c11"), "kind": String("account")}), warnings: [], error: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    two_of_one_key_at_once_are_one_done_and_its_replay_whatever_the_command
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+error: test failed, to rerun pass `-p ledger-gate --test keys_at_once`
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s
+     Running tests/calculations.rs (target/debug/build/ledger-gate/044a20e3c8812687/out/calculations-044a20e3c8812687)
+
+running 1 test
+test a_rate_row_gives_the_keys_and_values_its_table_names ... FAILED
+
+failures:
+
+---- a_rate_row_gives_the_keys_and_values_its_table_names stdout ----
+
+thread 'a_rate_row_gives_the_keys_and_values_its_table_names' (2366012) panicked at crates/ledger-gate/tests/calculations.rs:479:9:
+assertion `left == right` failed: {"keys":{"level":"G2"},"table":"days","valid_from":"2026-01-01","values":{"days":"14"}}: Reply { kind: Result, correlation_id: "raterow.set-18ee8ff78e1ee57c", idempotency_key: Some("grade"), replayed: false, state_token: None, result: Some(Object {"id": String("01a249a0-a618-7781-af48-1286ebf63e27"), "keys": Array [Null], "kind": String("rate_row"), "table": String("days"), "valid_from": String("2026-01-01")}), warnings: [], error: None }
+  left: 0
+ right: 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_rate_row_gives_the_keys_and_values_its_table_names
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.30s
+
+error: test failed, to rerun pass `-p ledger-gate --test calculations`
+# ----
+# exit code: 1

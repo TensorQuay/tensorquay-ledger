@@ -1,0 +1,54 @@
+# evidence: T4-counts (green)
+# command: scripts/capped cargo test -p ledgerd --test migrate --test serve -p ledger-kernel --test schema
+# when: 2026-11-30T03:04:55Z
+# commit: 32dcfd6 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.02s
+     Running tests/schema.rs (target/debug/build/ledger-kernel/4ac6bb530c769b7b/out/schema-4ac6bb530c769b7b)
+
+running 9 tests
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test the_business_of_a_session_must_be_set ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test each_test_has_a_database_of_its_own ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+     Running tests/migrate.rs (target/debug/build/ledgerd/eeea919eeecfc084/out/migrate-eeea919eeecfc084)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.17s
+
+     Running tests/serve.rs (target/debug/build/ledgerd/e0930b483906c174/out/serve-e0930b483906c174)
+
+running 11 tests
+test serve_without_its_settings_says_which_is_missing ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test the_registry_is_served ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+test each_outcome_has_its_http_status ... ok
+test acc_009_without_a_credential_nothing_but_health_answers ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+# ----
+# exit code: 0

@@ -1,0 +1,44 @@
+# evidence: T3-token-mutation (red)
+# command: timeout 3600 verification/M4/T3-token-mutations.sh
+# when: 2026-11-30T08:54:15Z
+# commit: 03e221d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a commit's token is not checked: 4 test(s) fail
+           a_token_belongs_to_its_command_and_its_inputs
+           gat_011_a_stale_token_is_a_conflict_and_nothing_is_written
+           gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit
+           gat_016_the_token_covers_records_too
+CAUGHT   a token binds the command but not its inputs: 1 test(s) fail
+           a_token_belongs_to_its_command_and_its_inputs
+CAUGHT   the versions are not compared: 3 test(s) fail
+           gat_011_a_stale_token_is_a_conflict_and_nothing_is_written
+           gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit
+           gat_016_the_token_covers_records_too
+CAUGHT   a journal depends on no balance: 2 test(s) fail
+           gat_011_a_stale_token_is_a_conflict_and_nothing_is_written
+           gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit
+CAUGHT   a new version depends on no record: 1 test(s) fail
+           gat_016_the_token_covers_records_too
+CAUGHT   a balance's version is read without its lock: 1 test(s) fail
+           the_versions_are_read_under_the_kernels_locks_until_the_command_ends
+CAUGHT   a record's version is read without its lock: 1 test(s) fail
+           the_versions_are_read_under_the_kernels_locks_until_the_command_ends
+CAUGHT   a preview gives no token: 6 test(s) fail
+           a_preview_gives_a_token_and_a_commit_with_it_on_the_same_state_is_done
+           a_token_belongs_to_its_command_and_its_inputs
+           a_token_from_another_actors_preview_is_judged_the_same
+           gat_011_a_stale_token_is_a_conflict_and_nothing_is_written
+           gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit
+           gat_016_the_token_covers_records_too
+CAUGHT   M1 T5 (moved): a dry run is called a result: 4 test(s) fail
+           a_command_its_preview_and_a_read_over_http
+           a_dry_run_of_a_hold_post_writes_nothing
+           gat_001_a_dry_run_writes_nothing
+           ker_011_numbers_have_no_gap_whatever_is_refused_or_previewed
+CAUGHT   M1 T7 (moved): a read takes a key: 1 test(s) fail
+           what_does_not_belong_together_is_refused_before_anything_is_sent
+restored: the tests pass again on the code as it is
+breaks caught: 10; missed: 0
+# ----
+# exit code: 1

@@ -1,0 +1,62 @@
+# evidence: T10b-page-mutations (red)
+# command: verification/M7/T10b-page-mutations.sh
+# when: 2026-12-09T08:20:43Z
+# commit: 1dc18b2 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   fifty wrong codes lock, not five: 1 test(s) fail
+           five_wrong_codes_lock_the_person_out_for_15_minutes
+CAUGHT   a lock that ends at once: 1 test(s) fail
+           five_wrong_codes_lock_the_person_out_for_15_minutes
+CAUGHT   the wrong codes are never counted past one: 1 test(s) fail
+           five_wrong_codes_lock_the_person_out_for_15_minutes
+CAUGHT   the database takes a step already used: 1 test(s) fail
+           the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks
+CAUGHT   the database takes a right step while locked out: 2 test(s) fail
+           five_wrong_codes_lock_the_person_out_for_15_minutes
+           the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks
+CAUGHT   a locked-out person's secret is given out: 1 test(s) fail
+           the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks
+CAUGHT   a session lasts ten hours: 1 test(s) fail
+           a_session_serves_one_person_one_request_for_10_minutes
+CAUGHT   a session serves every request: 1 test(s) fail
+           a_session_serves_one_person_one_request_for_10_minutes
+CAUGHT   a session past its time still serves: 1 test(s) fail
+           a_session_serves_one_person_one_request_for_10_minutes
+CAUGHT   any form token is taken: 1 test(s) fail
+           a_post_from_another_site_or_without_the_forms_token_decides_nothing
+CAUGHT   another decision is taken as the same: 1 test(s) fail
+           a_session_serves_one_person_one_request_for_10_minutes
+CAUGHT   a session's decision is not kept: 2 test(s) fail
+           an_approval_from_the_page_is_the_gates_own
+           a_session_serves_one_person_one_request_for_10_minutes
+CAUGHT   the service role reads the sessions: 1 test(s) fail
+           the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks
+CAUGHT   anyone signed in sees the request: 1 test(s) fail
+           the_proposer_and_the_agents_person_are_refused_and_others_see_nothing
+CAUGHT   a form not the session's own decides: 1 test(s) fail
+           a_post_from_another_site_or_without_the_forms_token_decides_nothing
+CAUGHT   a wrong code opens a session: 4 test(s) fail
+           a_code_works_once
+           a_secret_moved_to_another_persons_row_signs_no_one_in
+           five_wrong_codes_lock_the_person_out_for_15_minutes
+           nothing_of_the_request_shows_before_sign_in
+CAUGHT   a second press asks the gate again: 1 test(s) fail
+           an_approval_from_the_page_is_the_gates_own
+CAUGHT   a sealed secret opens for anyone's row: 1 test(s) fail
+           a_secret_moved_to_another_persons_row_signs_no_one_in
+CAUGHT   the session's cookie can be read by a script: 6 test(s) fail
+           a_code_works_once
+           an_approval_from_the_page_is_the_gates_own
+           a_post_from_another_site_or_without_the_forms_token_decides_nothing
+           a_session_serves_one_person_one_request_for_10_minutes
+           five_wrong_codes_lock_the_person_out_for_15_minutes
+           the_proposer_and_the_agents_person_are_refused_and_others_see_nothing
+CAUGHT   the form carries the session's token, not its form token: 3 test(s) fail
+           an_approval_from_the_page_is_the_gates_own
+           a_session_serves_one_person_one_request_for_10_minutes
+           the_proposer_and_the_agents_person_are_refused_and_others_see_nothing
+restored: the tests pass again on the code as it is
+breaks: 20 caught, 0 missed or not run
+# ----
+# exit code: 1

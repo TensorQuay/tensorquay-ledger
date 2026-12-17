@@ -1,0 +1,11 @@
+{"step":"machine","cpu":"Intel(R) Core(TM) Ultra 7 270K Plus","cores":24,"memory_gb":62,"database":"2 CPUs, 2 GB, fsync on","service":"2 CPUs, 1 GB, release build","when":"2026-12-07T08:35:57+08:00"}
+{"commands":425,"customers":200,"failed":0,"problems":[],"seconds":2.3396146079999998,"step":"setup","variants":2000}
+{"commands":500,"failed":0,"max_ms":28.1818,"p50_ms":5.672105999999999,"p95_ms":11.819274,"p99_ms":16.650059,"refused":0,"step":"latency"}
+{"clients":16,"failed":0,"p95_ms_under_load":95.797165,"per_second":207.23222745950298,"recorded":2088,"refused":0,"seconds":10.075652931,"step":"throughput"}
+{"as_of_p95_ms":5.959422,"balance_p95_ms":2.151569,"count":1000,"failed":0,"step":"reads"}
+{"step":"memory","ledgerd_peak_kb":12076}
+{"step":"import_preview","rows":1000,"seconds":2.106209369,"would_be_done":1000,"state":"previewed"}
+{"step":"import_preview","rows":10000,"seconds":20.740556688,"would_be_done":10000,"state":"previewed"}
+{"step":"verify","events":3022,"seconds":0.071959715,"ok":true}
+{"step":"memory_after","ledgerd_peak_kb":48556}
+{"step":"database","bytes":38188735}

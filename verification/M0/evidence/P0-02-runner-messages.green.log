@@ -1,0 +1,24 @@
+# evidence: P0-02-runner-messages (green)
+# command: scripts/capped cargo test --test runner every_difference -- --nocapture
+# when: 2026-11-24T01:15:48Z
+# commit: c481a4a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.23s
+     Running tests/runner.rs (target/debug/build/ledger-sim/ea01916f05631aa0/out/runner-ea01916f05631aa0)
+
+running 1 test
+reason -> exit code: expected 4, actual 2
+reason -> error code: expected `invalid`, actual `refused`
+reason -> rule: expected `entry.balances`, actual `stock.no-negative`
+reason -> reply: `correlation_id` is missing or is not a text
+reason -> reply: not JSON: hello, this is not a reply
+reason -> step 1: timed out after 200ms
+reason -> error: step 1: cannot start /nonexistent/tql: No such file or directory (os error 2)
+test every_difference_is_listed_in_words_a_person_can_act_on ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.23s
+
+# ----
+# exit code: 0

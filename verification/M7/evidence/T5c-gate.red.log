@@ -1,0 +1,53 @@
+# evidence: T5c-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test report_fields
+# when: 2026-12-06T07:44:38Z
+# commit: 7fd081b with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.87s
+     Running tests/report_fields.rs (target/debug/build/ledger-gate/3a86a8794b38c78a/out/report_fields-3a86a8794b38c78a)
+
+running 4 tests
+test the_subject_names_its_party_and_item_columns_for_every_business ... FAILED
+test rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied ... FAILED
+test rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day ... FAILED
+test a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups ... FAILED
+
+failures:
+
+---- the_subject_names_its_party_and_item_columns_for_every_business stdout ----
+
+thread 'the_subject_names_its_party_and_item_columns_for_every_business' (1436990) panicked at crates/ledger-gate/tests/report_fields.rs:464:6:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42703", message: "column \"party_column\" does not exist", detail: None, hint: Some("Perhaps you meant to reference the column \"report_subject.day_column\"."), position: Some(Original(8)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_relation.c"), line: Some(3861), routine: Some("errorMissingColumn") })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied stdout ----
+
+thread 'rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied' (1436989) panicked at crates/ledger-gate/tests/report_fields.rs:214:5:
+owner asks {"group_by":["party.rating"],"measures":["amount_in"],"period":"2027","where":"account = RECEIVABLE"}: Reply { kind: Error, correlation_id: "report.query-18ee9a69466528ac", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no grouping party.rating", facts: {}, retry: false }) }
+
+---- rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day stdout ----
+
+thread 'rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day' (1436988) panicked at crates/ledger-gate/tests/report_fields.rs:214:5:
+owner asks {"group_by":["party.grade"],"measures":["amount_in"],"period":"2027-01..2027-06","where":"account = RECEIVABLE"}: Reply { kind: Error, correlation_id: "report.query-18ee9a69470438d5", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no grouping party.grade", facts: {}, retry: false }) }
+
+---- a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups stdout ----
+
+thread 'a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups' (1436987) panicked at crates/ledger-gate/tests/report_fields.rs:214:5:
+owner asks {"group_by":["party.joined","party.grade"],"measures":["amount_in"],"period":"2027-01..2027-06","where":"account = RECEIVABLE"}: Reply { kind: Error, correlation_id: "report.query-18ee9a69467c7b42", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no grouping party.joined; there is no grouping party.grade", facts: {}, retry: false }) }
+
+
+failures:
+    a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups
+    rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day
+    rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied
+    the_subject_names_its_party_and_item_columns_for_every_business
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+error: test failed, to rerun pass `-p ledger-gate --test report_fields`
+# ----
+# exit code: 101

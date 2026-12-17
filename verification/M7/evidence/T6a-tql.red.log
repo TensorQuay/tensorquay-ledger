@@ -1,0 +1,100 @@
+# evidence: T6a-tql (red)
+# command: scripts/capped cargo test -p tql --test tql imp
+# when: 2026-12-06T15:26:26Z
+# commit: 5ab9938 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+warning: constant `MAX_COLUMNS` is never used
+ --> crates/tql/src/csv.rs:8:11
+  |
+8 | pub const MAX_COLUMNS: usize = 200;
+  |           ^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `MAX_ROWS` is never used
+ --> crates/tql/src/csv.rs:9:11
+  |
+9 | pub const MAX_ROWS: usize = 100_000;
+  |           ^^^^^^^^
+
+warning: constant `MAX_CELL` is never used
+  --> crates/tql/src/csv.rs:10:11
+   |
+10 | pub const MAX_CELL: usize = 10_000;
+   |           ^^^^^^^^
+
+warning: struct `Sheet` is never constructed
+  --> crates/tql/src/csv.rs:14:12
+   |
+14 | pub struct Sheet {
+   |            ^^^^^
+
+warning: struct `Row` is never constructed
+  --> crates/tql/src/csv.rs:21:12
+   |
+21 | pub struct Row {
+   |            ^^^
+
+warning: function `read` is never used
+  --> crates/tql/src/csv.rs:27:8
+   |
+27 | pub fn read(bytes: &[u8]) -> Result<Sheet, String> {
+   |        ^^^^
+
+warning: function `separator` is never used
+  --> crates/tql/src/csv.rs:90:4
+   |
+90 | fn separator(text: &str) -> char {
+   |    ^^^^^^^^^
+
+warning: function `records` is never used
+   --> crates/tql/src/csv.rs:122:4
+    |
+122 | fn records(text: &str, separator: char) -> Result<Vec<(usize, Vec<String>)>, String> {
+    |    ^^^^^^^
+
+warning: `tql` (bin "tql") generated 8 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running tests/tql.rs (target/debug/build/tql/6f02c3833162f2f1/out/tql-6f02c3833162f2f1)
+
+running 3 tests
+test imp_001_import_upload_sends_a_file_s_rows_and_never_the_file ... FAILED
+test import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part ... FAILED
+test imp_012_a_large_file_goes_in_parts_within_the_request_limit ... FAILED
+
+failures:
+
+---- imp_001_import_upload_sends_a_file_s_rows_and_never_the_file stdout ----
+
+thread 'imp_001_import_upload_sends_a_file_s_rows_and_never_the_file' (132032) panicked at crates/tql/tests/tql.rs:1771:5:
+assertion `left == right` failed: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18eeb39c7c4feb5c-203c4","error":{"code":"invalid","message":"there is no command or read \"import upload ./crates/tql/tests/fixtures/import/parties-messy.csv\" (registry test.1); the service knows: account add, journal post, import upload, balance list, state hash, status get","facts":{},"retry":false}}
+
+  left: Some(4)
+ right: Some(0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part stdout ----
+
+thread 'import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part' (132034) panicked at crates/tql/tests/tql.rs:1967:9:
+["import", "upload", "--kind", "parties"]: --row is required: rows
+
+---- imp_012_a_large_file_goes_in_parts_within_the_request_limit stdout ----
+
+thread 'imp_012_a_large_file_goes_in_parts_within_the_request_limit' (132033) panicked at crates/tql/tests/tql.rs:1892:5:
+assertion `left == right` failed: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18eeb39c7c77daea-203ca","error":{"code":"invalid","message":"there is no command or read \"import upload <tmp>/tql-apply-132031-large/large.csv\" (registry test.1); the service knows: account add, journal post, import upload, balance list, state hash, status get","facts":{},"retry":false}}
+
+  left: Some(4)
+ right: Some(0)
+
+
+failures:
+    imp_001_import_upload_sends_a_file_s_rows_and_never_the_file
+    imp_012_a_large_file_goes_in_parts_within_the_request_limit
+    import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p tql --test tql`
+# ----
+# exit code: 101

@@ -1,0 +1,16 @@
+# A trade pack that would LOOSEN the country's limit (M7, task 1): it takes the country rule's own code, to put a
+# higher limit in its place. The install must refuse it: a rule's code belongs to its layer.
+
+[pack]
+code = "ref-trade-loose"
+kind = "trade"
+version = "1.0"
+publisher = "TensorQuay"
+requires = [{ code = "ref-country", version = "1.x" }]
+
+[[rules]]
+code = "ref.country.journal.limit"
+applies_to = "group:journal"
+effect = "approval"
+condition = "amount > 9000.00"
+currency = "SGD"

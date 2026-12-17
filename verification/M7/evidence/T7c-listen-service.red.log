@@ -1,0 +1,31 @@
+# evidence: T7c-listen-service (red)
+# command: scripts/capped cargo test -p ledgerd --test serve the_container_form
+# when: 2026-12-07T12:35:34Z
+# commit: 2d1dfc7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.93s
+     Running tests/serve.rs (target/debug/build/ledgerd/f5a805c1716c552c/out/serve-f5a805c1716c552c)
+
+running 1 test
+test the_container_form_is_refused_on_a_machine ... FAILED
+
+failures:
+
+---- the_container_form_is_refused_on_a_machine stdout ----
+
+thread 'the_container_form_is_refused_on_a_machine' (1346753) panicked at crates/ledgerd/tests/serve.rs:525:5:
+ledgerd: LEDGER_LISTEN is "container:7460": write an address of this machine and a port, such as 127.0.0.1:7460
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_container_form_is_refused_on_a_machine
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.25s
+
+error: test failed, to rerun pass `-p ledgerd --test serve`
+# ----
+# exit code: 101

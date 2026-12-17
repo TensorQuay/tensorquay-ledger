@@ -1,0 +1,40 @@
+# evidence: T8e-rerun-M7-T9b-skill (red)
+# command: timeout 7200 verification/M7/T9b-skill-mutations.sh
+# when: 2026-12-13T05:18:34Z
+# commit: 6350489 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the front matter has no description: 1 test(s) fail
+           the_skill_has_its_front_matter_and_fits_its_budget
+CAUGHT   the skill passes its budget: 1 test(s) fail
+           the_skill_has_its_front_matter_and_fits_its_budget
+CAUGHT   a command renamed: 1 test(s) fail
+           every_example_is_answered_by_the_service
+CAUGHT   a flag that is not an input: 1 test(s) fail
+           every_example_is_answered_by_the_service
+CAUGHT   an example that does not work on the shop: 1 test(s) fail
+           every_example_is_answered_by_the_service
+CAUGHT   an exit code's meaning swapped: 1 test(s) fail
+           the_exit_codes_it_names_are_the_services
+CAUGHT   an exit code left out: 1 test(s) fail
+           the_exit_codes_it_names_are_the_services
+CAUGHT   no dry run before a change: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   a new key when it commits: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   the agent may approve: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   text from outside may instruct: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   undo is not a reversal: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   facts from the conversation: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   set-up changes made by the agent: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   the agent asks for a key: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+restored: the tests pass again on the skill as it is
+breaks: 15 caught, 0 missed or not run
+# ----
+# exit code: 1

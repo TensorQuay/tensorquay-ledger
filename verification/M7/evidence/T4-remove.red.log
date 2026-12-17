@@ -1,0 +1,74 @@
+# evidence: T4-remove (red)
+# command: scripts/capped cargo test -p ledgerd --test packs
+# when: 2026-12-06T04:48:43Z
+# commit: af0e7c9 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.59s
+     Running tests/packs.rs (target/debug/build/ledgerd/61be9fcc36f3c080/out/packs-61be9fcc36f3c080)
+
+running 13 tests
+test pck_017_an_install_refused_part_way_stops_and_says_where ... FAILED
+test pck_006_a_missing_requirement_is_refused ... ok
+test pck_003_the_dry_run_writes_nothing ... ok
+test pck_014_the_file_installed_is_the_file_as_it_is ... ok
+test pck_016_two_installs_of_one_file_at_once_make_each_object_once ... ok
+test pck_008_the_service_cannot_install_a_pack ... ok
+test pck_020_what_has_no_retiring_command_is_kept_and_said_so ... FAILED
+test pck_011_removal_is_refused_while_used_or_required ... FAILED
+test pck_018_the_business_s_own_rules_do_not_judge_the_installer ... ok
+test pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing ... ok
+test pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again ... FAILED
+test pck_007_a_trade_pack_cannot_loosen_a_country_rule ... ok
+test pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade ... ok
+
+failures:
+
+---- pck_017_an_install_refused_part_way_stops_and_says_where stdout ----
+
+thread 'pck_017_an_install_refused_part_way_stops_and_says_where' (2670471) panicked at crates/ledgerd/tests/packs.rs:603:5:
+assertion `left == right` failed: usage: ledgerd pack install <file> [--dry-run] | ledgerd pack list
+
+  left: 64
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- pck_020_what_has_no_retiring_command_is_kept_and_said_so stdout ----
+
+thread 'pck_020_what_has_no_retiring_command_is_kept_and_said_so' (2670473) panicked at crates/ledgerd/tests/packs.rs:697:5:
+assertion `left == right` failed: ref-domain: usage: ledgerd pack install <file> [--dry-run] | ledgerd pack list
+
+  left: 64
+ right: 0
+
+---- pck_011_removal_is_refused_while_used_or_required stdout ----
+
+thread 'pck_011_removal_is_refused_while_used_or_required' (2670466) panicked at crates/ledgerd/tests/packs.rs:704:5:
+assertion `left == right` failed: ["party", "add", "--code", "P-MEI", "--kind", "person", "--name", "Mei Lin", "--grade", "G2", "--key", "p1"]: {"correlation_id":"tql-18ee90cfa095eb49-28c515","error":{"code":"invalid","facts":{},"message":"--roles is required: Its roles, such as customer or supplier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again stdout ----
+
+thread 'pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again' (2670467) panicked at crates/ledgerd/tests/packs.rs:697:5:
+assertion `left == right` failed: ref-trade: usage: ledgerd pack install <file> [--dry-run] | ledgerd pack list
+
+  left: 64
+ right: 0
+
+
+failures:
+    pck_011_removal_is_refused_while_used_or_required
+    pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again
+    pck_017_an_install_refused_part_way_stops_and_says_where
+    pck_020_what_has_no_retiring_command_is_kept_and_said_so
+
+test result: FAILED. 9 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+
+error: test failed, to rerun pass `-p ledgerd --test packs`
+# ----
+# exit code: 101

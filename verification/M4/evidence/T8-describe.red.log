@@ -1,0 +1,51 @@
+# evidence: T8-describe (red)
+# command: scripts/capped cargo test -p ledger-gate --test describe
+# when: 2026-11-30T13:33:15Z
+# commit: 2549b75 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.90s
+     Running tests/describe.rs (target/debug/build/ledger-gate/d3e3e273cf7a10b4/out/describe-d3e3e273cf7a10b4)
+
+running 4 tests
+test cli_021_status_gives_versions_the_last_event_and_the_last_verification ... FAILED
+test describe_a_read_and_a_name_that_does_not_exist ... FAILED
+test cli_011_describe_a_command_with_its_permission_rules_example_and_errors ... FAILED
+test cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat ... FAILED
+
+failures:
+
+---- cli_021_status_gives_versions_the_last_event_and_the_last_verification stdout ----
+
+thread 'cli_021_status_gives_versions_the_last_event_and_the_last_verification' (349242) panicked at crates/ledger-gate/tests/describe.rs:54:5:
+status.get: Reply { kind: Error, correlation_id: "status.get-18ecd5f3deb3f9d9", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read status.get", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- describe_a_read_and_a_name_that_does_not_exist stdout ----
+
+thread 'describe_a_read_and_a_name_that_does_not_exist' (349243) panicked at crates/ledger-gate/tests/describe.rs:139:54:
+called `Result::unwrap()` on an `Err` value: ErrorBody { code: Error, rule: None, message: "balance.list: describe is not built yet", facts: {}, retry: false }
+
+---- cli_011_describe_a_command_with_its_permission_rules_example_and_errors stdout ----
+
+thread 'cli_011_describe_a_command_with_its_permission_rules_example_and_errors' (349240) panicked at crates/ledger-gate/tests/describe.rs:92:54:
+called `Result::unwrap()` on an `Err` value: ErrorBody { code: Error, rule: None, message: "journal.post: describe is not built yet", facts: {}, retry: false }
+
+---- cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat stdout ----
+
+thread 'cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat' (349241) panicked at crates/ledger-gate/tests/describe.rs:54:5:
+event.list: Reply { kind: Error, correlation_id: "event.list-18ecd5f3e7a36577", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "fields: not an input of this command", facts: {}, retry: false }) }
+
+
+failures:
+    cli_011_describe_a_command_with_its_permission_rules_example_and_errors
+    cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+    cli_021_status_gives_versions_the_last_event_and_the_last_verification
+    describe_a_read_and_a_name_that_does_not_exist
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+error: test failed, to rerun pass `-p ledger-gate --test describe`
+# ----
+# exit code: 101

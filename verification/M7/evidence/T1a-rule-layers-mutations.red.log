@@ -1,0 +1,26 @@
+# evidence: T1a-rule-layers-mutations (red)
+# command: verification/M7/T1a-rule-layers-mutations.sh
+# when: 2026-12-06T03:41:58Z
+# commit: 32be1e7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a rule of another layer may take a live rule's place: 3 test(s) fail
+           rul_015_a_business_cannot_replace_a_higher_layer_s_rule
+           rul_017_the_same_for_a_rule_of_the_threshold_kind
+           rul_019_a_code_is_in_one_layer_at_a_time
+CAUGHT   the table does not look at a new rule's layer: 3 test(s) fail
+           rul_015_a_business_cannot_replace_a_higher_layer_s_rule
+           rul_017_the_same_for_a_rule_of_the_threshold_kind
+           rul_019_a_code_is_in_one_layer_at_a_time
+CAUGHT   a business retires a rule of any layer: 1 test(s) fail
+           rul_016_a_business_cannot_retire_a_higher_layer_s_rule
+CAUGHT   the installer's door retires a business rule: 1 test(s) fail
+           rul_020_the_installer_retires_a_rule_of_a_pack_s_layer
+CAUGHT   the installer's retiring has no event of its own: 1 test(s) fail
+           rul_020_the_installer_retires_a_rule_of_a_pack_s_layer
+CAUGHT   the service's role is given the installer's door: 1 test(s) fail
+           the_service_role_may_call_exactly_the_kernel_doors
+restored: the tests pass again on the code as it is
+breaks: 6 caught, 0 missed or not run
+# ----
+# exit code: 1

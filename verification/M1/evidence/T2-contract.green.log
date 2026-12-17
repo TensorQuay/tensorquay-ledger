@@ -1,0 +1,43 @@
+# evidence: T2-contract (green)
+# command: scripts/capped cargo test -p ledger-api
+# when: 2026-11-24T03:27:27Z
+# commit: 2765aff with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+     Running unittests src/lib.rs (target/debug/build/ledger-api/44e04c3ce1062ac5/out/ledger_api-44e04c3ce1062ac5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/contract.rs (target/debug/build/ledger-api/0eaaa55342803025/out/contract-0eaaa55342803025)
+
+running 15 tests
+test a_field_added_later_does_not_break_an_older_reader ... ok
+test a_refusal_is_the_reply_of_the_design ... ok
+test a_preview_is_the_reply_of_the_design ... ok
+test a_replayed_result_says_so_and_carries_its_key ... ok
+test a_reply_comes_back_from_its_text_unchanged ... ok
+test a_request_needs_only_its_inputs_and_refuses_what_it_does_not_know ... ok
+test a_warning_rides_on_a_success ... ok
+test cli_014_each_error_code_has_its_own_exit_code ... ok
+test an_error_with_no_rule_names_none_and_may_ask_for_a_retry ... ok
+test every_error_code_gives_its_exit_code_through_a_reply ... ok
+test a_reply_that_breaks_the_envelope_is_refused ... ok
+test gat_026_a_result_has_the_envelope_and_then_its_result ... ok
+test the_exit_codes_are_those_the_test_cases_state ... ok
+test a_request_is_the_request_of_the_design ... ok
+test the_registry_describes_a_command_and_its_inputs ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ledger_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

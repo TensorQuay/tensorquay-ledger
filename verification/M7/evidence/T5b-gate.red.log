@@ -1,0 +1,70 @@
+# evidence: T5b-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test measures
+# when: 2026-12-06T07:09:10Z
+# commit: 10536bc with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+warning: unused import: `ErrorCode`
+  --> crates/ledger-gate/tests/measures.rs:12:34
+   |
+12 | use ledger_api::{CommandRequest, ErrorCode, Reply};
+   |                                  ^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `by` is never used
+   --> crates/ledger-gate/tests/measures.rs:219:4
+    |
+219 | fn by(answer: &Value, key: &str, value: &str) -> Vec<(Value, Value)> {
+    |    ^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ledger-gate` (test "measures") generated 2 warnings (run `cargo fix --test "measures" -p ledger-gate` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.05s
+     Running tests/measures.rs (target/debug/build/ledger-gate/c867c1f2e34fcc16/out/measures-c867c1f2e34fcc16)
+
+running 4 tests
+test rpt_008_a_business_measure_cannot_reach_outside_the_model ... FAILED
+test rpt_014_the_base_measures_are_the_installer_s ... FAILED
+test rpt_007_a_business_measure_combines_measures ... FAILED
+test a_row_a_measure_cannot_be_worked_out_for_is_empty_there_and_the_answer_says_so ... FAILED
+
+failures:
+
+---- rpt_008_a_business_measure_cannot_reach_outside_the_model stdout ----
+
+thread 'rpt_008_a_business_measure_cannot_reach_outside_the_model' (821822) panicked at crates/ledger-gate/tests/measures.rs:469:9:
+amount_minor * 2: Reply { kind: Error, correlation_id: "measure.define-18ee9879ca62bc3c", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command measure.define", facts: {}, retry: false }) }
+
+---- rpt_014_the_base_measures_are_the_installer_s stdout ----
+
+thread 'rpt_014_the_base_measures_are_the_installer_s' (821823) panicked at crates/ledger-gate/tests/measures.rs:567:9:
+measure.define: Reply { kind: Error, correlation_id: "measure.define-18ee9879ca61f939", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command measure.define", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- rpt_007_a_business_measure_combines_measures stdout ----
+
+thread 'rpt_007_a_business_measure_combines_measures' (821821) panicked at crates/ledger-gate/tests/measures.rs:52:5:
+measure.define m1: Reply { kind: Error, correlation_id: "measure.define-18ee9879caa01813", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command measure.define", facts: {}, retry: false }) }
+
+---- a_row_a_measure_cannot_be_worked_out_for_is_empty_there_and_the_answer_says_so stdout ----
+
+thread 'a_row_a_measure_cannot_be_worked_out_for_is_empty_there_and_the_answer_says_so' (821820) panicked at crates/ledger-gate/tests/measures.rs:52:5:
+measure.define m1: Reply { kind: Error, correlation_id: "measure.define-18ee9879caa24d20", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command measure.define", facts: {}, retry: false }) }
+
+
+failures:
+    a_row_a_measure_cannot_be_worked_out_for_is_empty_there_and_the_answer_says_so
+    rpt_007_a_business_measure_combines_measures
+    rpt_008_a_business_measure_cannot_reach_outside_the_model
+    rpt_014_the_base_measures_are_the_installer_s
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+error: test failed, to rerun pass `-p ledger-gate --test measures`
+# ----
+# exit code: 101

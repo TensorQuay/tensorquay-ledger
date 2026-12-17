@@ -1,0 +1,17 @@
+# evidence: T9e-scores (green)
+# command: scripts/capped cargo test -p ledgerd --test agent_runner the_scores
+# when: 2026-12-09T14:56:51Z
+# commit: fb7eea7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+     Running tests/agent_runner.rs (target/debug/build/ledgerd/01fdcee3848a6807/out/agent_runner-01fdcee3848a6807)
+
+running 1 test
+test the_scores_are_counted_as_the_runs_say ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

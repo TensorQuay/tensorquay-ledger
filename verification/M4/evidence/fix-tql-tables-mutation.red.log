@@ -1,0 +1,34 @@
+# evidence: fix-tql-tables-mutation (red)
+# command: timeout 1800 verification/M4/fix-tql-tables-mutations.sh
+# when: 2026-11-30T19:57:40Z
+# commit: 6473774 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a command is told by the shape of its result: 2 test(s) fail
+           a_command_as_a_table_is_one_line_and_its_exit_code_stays
+           a_command_whose_result_holds_a_list_is_one_line_and_a_preview_says_nothing_was_written
+CAUGHT   a preview is called done: 1 test(s) fail
+           a_command_whose_result_holds_a_list_is_one_line_and_a_preview_says_nothing_was_written
+CAUGHT   a list of words is taken for rows: 1 test(s) fail
+           a_record_is_its_fields_with_lists_of_words_joined_and_nothing_as_none
+CAUGHT   nothing is shown as a blank: 1 test(s) fail
+           a_record_is_its_fields_with_lists_of_words_joined_and_nothing_as_none
+CAUGHT   a list of words is shown as JSON: 2 test(s) fail
+           a_held_command_names_its_approvers_as_words
+           a_record_is_its_fields_with_lists_of_words_joined_and_nothing_as_none
+CAUGHT   describe shows its first list: 1 test(s) fail
+           describe_as_a_table_gives_everything_not_only_the_errors
+CAUGHT   describe does not say which inputs are required: 1 test(s) fail
+           describe_as_a_table_gives_everything_not_only_the_errors
+CAUGHT   describe names an input, not its flag: 1 test(s) fail
+           describe_as_a_table_gives_everything_not_only_the_errors
+CAUGHT   describe leaves out the choices: 1 test(s) fail
+           describe_as_a_table_gives_everything_not_only_the_errors
+CAUGHT   describe gives a rule's code, not its words: 1 test(s) fail
+           describe_as_a_table_gives_everything_not_only_the_errors
+CAUGHT   describe's errors lose their exit codes: 1 test(s) fail
+           describe_as_a_table_gives_everything_not_only_the_errors
+restored: the tests pass again on the code as it is
+breaks caught: 11; missed: 0
+# ----
+# exit code: 1

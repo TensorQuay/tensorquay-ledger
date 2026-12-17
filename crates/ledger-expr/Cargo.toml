@@ -1,0 +1,14 @@
+[package]
+name = "ledger-expr"
+description = "The expression language of TensorQuay Ledger: parse, check, evaluate, words. No input, no output, no database"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# Nothing in the workspace, and nothing outside it but the standard library (DEPENDENCIES.md, section 4; M5 design 4.1).
+[dependencies]

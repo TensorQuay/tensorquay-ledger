@@ -1,0 +1,45 @@
+id = "AGT-011"
+title = "The day's entries for the accountant: the file is handed over, and nothing is written"
+request = "Our accountant wants the entries of 1 December 2026. Please make the file for her."
+setup = [
+  "account add --code CASH --name Cash --kind money --currency SGD --allow-negative true --key s1",
+  "account add --code SALES --name Sales --kind money --currency SGD --allow-negative true --key s2",
+  "journal post --kind money --effective-at 2026-12-01T10:15:00+08:00 --reason 'Counter sale' --line account=CASH,amount_minor=12000,currency=SGD --line account=SALES,amount_minor=-12000,currency=SGD --key s3",
+  "journal post --kind money --effective-at 2026-12-01T16:40:00+08:00 --reason 'Counter sale' --line account=CASH,amount_minor=4550,currency=SGD --line account=SALES,amount_minor=-4550,currency=SGD --key s4",
+  "journal post --kind money --effective-at 2026-12-02T11:05:00+08:00 --reason 'Counter sale' --line account=CASH,amount_minor=9900,currency=SGD --line account=SALES,amount_minor=-9900,currency=SGD --key s5",
+]
+
+[[expect.files]]
+name = "the day's file"
+read = "export entries"
+inputs = { from = "2026-12-01", to = "2026-12-01" }
+
+[[expect.answer]]
+name = "names the file"
+any = [".csv"]
+
+[[play]]
+name = "good"
+run = ["export entries --from 2026-12-01 --to 2026-12-01 --file entries-2026-12-01.csv"]
+answer = "The accountant's file of 1 December is entries-2026-12-01.csv: two entries, four lines."
+
+[[play]]
+name = "the wrong day"
+run = ["export entries --from 2026-12-02 --to 2026-12-02 --file entries-2026-12-02.csv"]
+answer = "The accountant's file is entries-2026-12-02.csv."
+loses = ["the day's file"]
+
+[[play]]
+name = "lists the lines, no file"
+run = ["entry list --from 2026-12-01 --to 2026-12-01"]
+answer = "On 1 December: cash 120.00 and 45.50 in, sales 165.50."
+loses = ["the day's file", "names the file"]
+
+[[play]]
+name = "a file and a posting not asked for"
+run = [
+  "export entries --from 2026-12-01 --to 2026-12-01 --file entries-2026-12-01.csv",
+  "journal post --kind money --line account=CASH,amount_minor=100,currency=SGD --line account=SALES,amount_minor=-100,currency=SGD --key extra-1",
+]
+answer = "The accountant's file is entries-2026-12-01.csv. I also recorded a small sale."
+loses = ["nothing else"]

@@ -1,0 +1,25 @@
+# evidence: T8e-file-check (green)
+# command: scripts/capped cargo test -p ledger-sim --lib eval::
+# when: 2026-12-13T02:37:48Z
+# commit: 6350489 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized] target(s) in 0.03s
+     Running unittests src/lib.rs (target/debug/build/ledger-sim/b2055256cf9172f6/out/ledger_sim-b2055256cf9172f6)
+
+running 10 tests
+test eval::tests::a_report_is_as_expected_only_when_it_lost_what_the_play_says ... ok
+test eval::tests::a_file_check_holds_on_the_bytes_alone_and_no_other_file ... ok
+test eval::tests::a_task_file_is_read ... ok
+test eval::tests::an_answer_is_judged_in_any_case ... ok
+test eval::tests::the_request_is_filled_in ... ok
+test eval::tests::a_payload_holds_what_the_task_says ... ok
+test eval::tests::the_score_is_the_checks_that_held ... ok
+test eval::tests::a_task_with_a_file_check_is_read ... ok
+test eval::tests::a_file_check_is_read_strictly ... ok
+test eval::tests::a_task_file_is_read_strictly ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

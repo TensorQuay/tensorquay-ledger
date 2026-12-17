@@ -1,0 +1,43 @@
+# evidence: fix-night-rerun-M6-T2-nightly (red)
+# command: verification/M6/T2-nightly-mutations.sh
+# when: 2026-12-06T20:28:23Z
+# commit: f48ba43 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   posted money is not reconciled: 2 test(s) fail
+           a_tampered_hold_and_a_missing_balance_are_found_too
+           job_001_a_tampered_balance_is_found_and_raised_as_a_task
+CAUGHT   posted quantities are not reconciled: 1 test(s) fail
+           a_tampered_quantity_is_found
+CAUGHT   pending-out money is not reconciled: 1 test(s) fail
+           a_tampered_hold_and_a_missing_balance_are_found_too
+CAUGHT   a resolved hold still counts as open: 3 test(s) fail
+           a_tampered_quantity_is_found
+           job_001_a_tampered_balance_is_found_and_raised_as_a_task
+           job_005_clean_data_reconciles_with_nothing_written
+CAUGHT   clean data writes a report: 2 test(s) fail
+           job_005_clean_data_reconciles_with_nothing_written
+           one_pass_runs_each_kind_that_is_due_once
+CAUGHT   a difference already open opens a second task: 1 test(s) fail
+           job_001_a_tampered_balance_is_found_and_raised_as_a_task
+CAUGHT   the verification is not recorded: 4 test(s) fail
+           a_broken_chain_is_recorded_and_raised_as_a_task
+           a_pass_runs_only_the_kinds_it_is_given
+           job_003_the_nightly_verification_records_the_latest_hash
+           one_pass_runs_each_kind_that_is_due_once
+CAUGHT   a broken chain raises no task: 1 test(s) fail
+           a_broken_chain_is_recorded_and_raised_as_a_task
+CAUGHT   anyone writes the job's report or checkpoint: 1 test(s) fail
+           only_the_job_writes_a_report_or_a_checkpoint
+CAUGHT   a nightly kind is due all day: 2 test(s) fail
+           a_nightly_kind_is_due_once_a_night_within_four_hours_of_its_hour
+           one_pass_runs_each_kind_that_is_due_once
+CAUGHT   a nightly kind runs again after a done run: 2 test(s) fail
+           a_nightly_kind_is_due_once_a_night_within_four_hours_of_its_hour
+           one_pass_runs_each_kind_that_is_due_once
+CAUGHT   a pass runs a nightly kind whenever: 1 test(s) fail
+           one_pass_runs_each_kind_that_is_due_once
+restored: the tests pass again on the code as it is
+breaks: 12 caught, 0 missed or not run
+# ----
+# exit code: 1

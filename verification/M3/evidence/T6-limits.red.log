@@ -1,0 +1,62 @@
+# evidence: T6-limits (red)
+# command: scripts/capped cargo test -p ledger-gate --test limits --no-fail-fast
+# when: 2026-11-30T04:16:07Z
+# commit: b6e08c1 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+     Running tests/limits.rs (target/debug/build/ledger-gate/e1a9d68e20d8f2cc/out/limits-e1a9d68e20d8f2cc)
+
+running 5 tests
+test an_input_narrowed_by_command_is_a_word_or_words ... FAILED
+test an_agents_commands_count_against_its_persons_limit ... FAILED
+test acc_002_limits_per_command_and_per_day_reversed_ones_included ... FAILED
+test two_at_once_cannot_both_be_the_last_one_allowed ... FAILED
+test a_quantity_limit_and_what_a_limit_may_name ... FAILED
+
+failures:
+
+---- an_input_narrowed_by_command_is_a_word_or_words stdout ----
+
+thread 'an_input_narrowed_by_command_is_a_word_or_words' (157489) panicked at crates/ledger-gate/tests/limits.rs:340:5:
+Reply { kind: Error, correlation_id: "party.add-18ecb78cf79cf203", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "greet may not party.add", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_agents_commands_count_against_its_persons_limit stdout ----
+
+thread 'an_agents_commands_count_against_its_persons_limit' (157488) panicked at crates/ledger-gate/tests/limits.rs:53:5:
+permission.set limit: Reply { kind: Error, correlation_id: "permission.set-18ecb78cfa1a77b0", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "limits: not an input of this command", facts: {}, retry: false }) }
+
+---- acc_002_limits_per_command_and_per_day_reversed_ones_included stdout ----
+
+thread 'acc_002_limits_per_command_and_per_day_reversed_ones_included' (157487) panicked at crates/ledger-gate/tests/limits.rs:53:5:
+permission.set limit: Reply { kind: Error, correlation_id: "permission.set-18ecb78cf9775401", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "limits: not an input of this command", facts: {}, retry: false }) }
+
+---- two_at_once_cannot_both_be_the_last_one_allowed stdout ----
+
+thread 'two_at_once_cannot_both_be_the_last_one_allowed' (157490) panicked at crates/ledger-gate/tests/limits.rs:53:5:
+permission.set limit: Reply { kind: Error, correlation_id: "permission.set-18ecb78cf8d908e2", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "limits: not an input of this command", facts: {}, retry: false }) }
+
+---- a_quantity_limit_and_what_a_limit_may_name stdout ----
+
+thread 'a_quantity_limit_and_what_a_limit_may_name' (157486) panicked at crates/ledger-gate/tests/limits.rs:53:5:
+permission.set limit: Reply { kind: Error, correlation_id: "permission.set-18ecb78cf8bccda3", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "limits: not an input of this command", facts: {}, retry: false }) }
+
+
+failures:
+    a_quantity_limit_and_what_a_limit_may_name
+    acc_002_limits_per_command_and_per_day_reversed_ones_included
+    an_agents_commands_count_against_its_persons_limit
+    an_input_narrowed_by_command_is_a_word_or_words
+    two_at_once_cannot_both_be_the_last_one_allowed
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+error: test failed, to rerun pass `-p ledger-gate --test limits`
+error: 1 target failed:
+    `-p ledger-gate --test limits`
+# ----
+# exit code: 101

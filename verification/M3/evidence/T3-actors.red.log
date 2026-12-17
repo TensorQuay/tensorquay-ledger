@@ -1,0 +1,107 @@
+# evidence: T3-actors (red)
+# command: scripts/capped cargo test -p ledger-gate --test actors
+# when: 2026-11-30T02:39:06Z
+# commit: ae11168 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+error[E0599]: no method named `authenticate` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/actors.rs:249:10
+    |
+248 |     let principal = g
+249 |         .authenticate(Some(&token))
+    |          ^^^^^^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `authenticate` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/actors.rs:266:11
+    |
+266 |         g.authenticate(Some(&expiring)).await.is_ok()
+    |           ^^^^^^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `authenticate` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/actors.rs:267:18
+    |
+267 |             && g.authenticate(Some(&revoked)).await.is_ok()
+    |                  ^^^^^^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `authenticate` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/actors.rs:281:26
+    |
+281 |     let first = denied(g.authenticate(Some(&expiring)).await);
+    |                          ^^^^^^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `authenticate` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/actors.rs:282:27
+    |
+282 |     let second = denied(g.authenticate(Some(&revoked)).await);
+    |                           ^^^^^^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `authenticate` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/actors.rs:301:28
+    |
+301 |         said.push(denied(g.authenticate(bearer).await));
+    |                            ^^^^^^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `authenticate` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/actors.rs:320:18
+    |
+320 |         denied(g.authenticate(Some(bearer)).await);
+    |                  ^^^^^^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `authenticate` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/actors.rs:348:19
+    |
+348 |     let staff = g.authenticate(Some(&token)).await.unwrap();
+    |                   ^^^^^^^^^^^^ method not found in `Gate`
+
+error[E0624]: method `run_as` is private
+   --> crates/ledger-gate/tests/actors.rs:350:10
+    |
+350 |           .run_as(
+    |            ^^^^^^ private method
+    |
+   ::: crates/ledger-gate/src/lib.rs:67:5
+    |
+ 67 | /     async fn run_as(
+ 68 | |         &self,
+ 69 | |         actor: &str,
+ 70 | |         command: &str,
+...   |
+ 73 | |         dry_run: bool,
+ 74 | |     ) -> Reply {
+    | |______________- private method defined here
+
+error[E0599]: no method named `authenticate` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/actors.rs:368:14
+    |
+368 |     denied(g.authenticate(Some(&token)).await);
+    |              ^^^^^^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `authenticate` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/actors.rs:386:10
+    |
+385 |     let agent = g
+386 |         .authenticate(Some(&token))
+    |          ^^^^^^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `authenticate` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/actors.rs:391:14
+    |
+391 |     denied(g.authenticate(Some(&token)).await);
+    |              ^^^^^^^^^^^^ method not found in `Gate`
+
+error[E0433]: cannot find module or crate `ledger_control` in this scope
+   --> crates/ledger-gate/tests/actors.rs:100:27
+    |
+100 | fn denied(outcome: Result<ledger_control::Principal, ledger_api::ErrorBody>) -> String {
+    |                           ^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `ledger_control`
+    |
+    = help: if you wanted to use a crate named `ledger_control`, use `cargo add ledger_control` to add it to your `Cargo.toml`
+
+Some errors have detailed explanations: E0433, E0599, E0624.
+For more information about an error, try `rustc --explain E0433`.
+error: could not compile `ledger-gate` (test "actors") due to 13 previous errors
+# ----
+# exit code: 101

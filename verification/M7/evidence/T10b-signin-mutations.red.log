@@ -1,0 +1,93 @@
+# evidence: T10b-signin-mutations (red)
+# command: verification/M7/T10b-signin-mutations.sh
+# when: 2026-12-09T04:44:51Z
+# commit: 1b08868 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a code two steps late is taken: 1 test(s) fail
+           signin::tests::a_code_is_right_for_its_step_or_one_either_side_and_works_once
+CAUGHT   a code works twice: 1 test(s) fail
+           signin::tests::a_code_is_right_for_its_step_or_one_either_side_and_works_once
+CAUGHT   the truncation takes the wrong offset: 2 test(s) fail
+           signin::tests::six_digits_are_rfc_4226s_own_test_values
+           signin::tests::the_codes_are_rfc_6238s_own_test_values
+CAUGHT   the truncation keeps the sign bit: 2 test(s) fail
+           signin::tests::six_digits_are_rfc_4226s_own_test_values
+           signin::tests::the_codes_are_rfc_6238s_own_test_values
+CAUGHT   a code is not padded to its digits: 1 test(s) fail
+           signin::tests::the_codes_are_rfc_6238s_own_test_values
+CAUGHT   a code typed with a dash is taken: 1 test(s) fail
+           signin::tests::a_code_is_typed_as_its_digits_only
+CAUGHT   a code of more digits is taken: 1 test(s) fail
+           signin::tests::a_code_is_typed_as_its_digits_only
+CAUGHT   a key file of two line ends is taken: 1 test(s) fail
+           signin::tests::a_key_is_64_hexadecimal_digits
+CAUGHT   the key's name is the key: 1 test(s) fail
+           signin::tests::a_secret_sealed_opens_only_with_its_key_for_its_row
+CAUGHT   every seal has the same nonce: 1 test(s) fail
+           signin::tests::a_secret_sealed_opens_only_with_its_key_for_its_row
+CAUGHT   a token is kept as its SHA-256: 1 test(s) fail
+           signin::tests::a_token_is_256_bits_kept_as_its_sha512_digest
+CAUGHT   an agent is enrolled: 1 test(s) fail
+           an_agent_a_job_and_a_disabled_person_cannot_be_enrolled
+CAUGHT   a disabled person is enrolled: 1 test(s) fail
+           an_agent_a_job_and_a_disabled_person_cannot_be_enrolled
+CAUGHT   a link lasts ten days: 1 test(s) fail
+           an_enrolment_link_works_once_for_24_hours
+CAUGHT   the database opens a link twice: 1 test(s) fail
+           the_database_keeps_its_own_guards
+CAUGHT   the database opens an expired link: 1 test(s) fail
+           the_database_keeps_its_own_guards
+CAUGHT   an opened link past its 24 hours waits for a code: 1 test(s) fail
+           an_enrolment_link_works_once_for_24_hours
+CAUGHT   a second enrolment does not replace the first: 1 test(s) fail
+           an_enrolment_counts_once_a_code_confirms_it
+CAUGHT   a confirmed link is not marked used: 1 test(s) fail
+           an_enrolment_counts_once_a_code_confirms_it
+CAUGHT   a revocation leaves the enrolment: 1 test(s) fail
+           a_revoked_enrolment_stops_at_once
+CAUGHT   a revocation leaves the person's links open: 1 test(s) fail
+           a_revoked_enrolment_stops_at_once
+CAUGHT   the list gives the sealed secret: 1 test(s) fail
+           an_enrolment_counts_once_a_code_confirms_it
+CAUGHT   the service role reads the tables: 1 test(s) fail
+           the_database_keeps_its_own_guards
+CAUGHT   a link opened and waiting is unknown, not opened: 1 test(s) fail
+           an_enrolment_link_works_once_for_24_hours
+CAUGHT   any code confirms: 1 test(s) fail
+           an_enrolment_counts_once_a_code_confirms_it
+CAUGHT   a wrong code is not in the access log as one: 1 test(s) fail
+           an_enrolment_counts_once_a_code_confirms_it
+CAUGHT   a ledger with no key enrols: 1 test(s) fail
+           without_a_key_no_one_is_enrolled
+CAUGHT   the link shown is not its token: 4 test(s) fail
+           an_enrolment_counts_once_a_code_confirms_it
+           an_enrolment_link_works_once_for_24_hours
+           a_revoked_enrolment_stops_at_once
+           the_database_keeps_its_own_guards
+CAUGHT   the confirmation's event keeps the step: 1 test(s) fail
+           an_enrolment_counts_once_a_code_confirms_it
+CAUGHT   the page may be framed: 3 test(s) fail
+           an_enrolment_counts_once_a_code_confirms_it
+           an_enrolment_link_works_once_for_24_hours
+           without_a_key_no_one_is_enrolled
+CAUGHT   the page is cached: 3 test(s) fail
+           an_enrolment_counts_once_a_code_confirms_it
+           an_enrolment_link_works_once_for_24_hours
+           without_a_key_no_one_is_enrolled
+CAUGHT   the page sends its address on: 3 test(s) fail
+           an_enrolment_counts_once_a_code_confirms_it
+           an_enrolment_link_works_once_for_24_hours
+           without_a_key_no_one_is_enrolled
+CAUGHT   the page lets its type be guessed: 3 test(s) fail
+           an_enrolment_counts_once_a_code_confirms_it
+           an_enrolment_link_works_once_for_24_hours
+           without_a_key_no_one_is_enrolled
+CAUGHT   a name with markup is not escaped: 1 test(s) fail
+           page::tests::text_is_escaped
+CAUGHT   a form from another site is taken: 1 test(s) fail
+           page::tests::a_form_from_another_site_is_known
+restored: the tests pass again on the code as it is
+breaks: 35 caught, 0 missed or not run
+# ----
+# exit code: 1

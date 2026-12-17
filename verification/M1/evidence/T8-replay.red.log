@@ -1,0 +1,17 @@
+# evidence: T8-replay (red)
+# command: scripts/capped cargo test -p ledger-sim --test replay
+# when: 2026-11-28T07:56:24Z
+# commit: 3319af7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error[E0432]: unresolved import `ledger_sim::replay`
+ --> crates/ledger-sim/tests/replay.rs:9:17
+  |
+9 | use ledger_sim::replay::{command_args, decimal, replay, steps};
+  |                 ^^^^^^ could not find `replay` in `ledger_sim`
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `ledger-sim` (test "replay") due to 1 previous error
+# ----
+# exit code: 101

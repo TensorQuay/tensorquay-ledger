@@ -1,0 +1,133 @@
+# evidence: T5b-measures (green)
+# command: bash -c scripts/capped cargo test -p ledger-control --test reports && scripts/capped cargo test -p ledger-gate --test measures --test reports --test registry_version --test handlers --test holds && scripts/capped cargo test -p ledgerd --test reports --test serve --test migrate
+# when: 2026-12-06T07:16:09Z
+# commit: 10536bc with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/reports.rs (target/debug/build/ledger-control/fea5c7e5af6e6130/out/reports-fea5c7e5af6e6130)
+
+running 12 tests
+test a_business_measure_whose_base_measure_is_gone_is_a_fault_when_it_is_asked ... ok
+test a_question_is_one_statement_made_of_the_model_s_names ... ok
+test a_filter_reads_as_equals_in_or_between_and_says_why_when_it_does_not ... ok
+test a_row_a_measure_cannot_be_worked_out_for_has_no_value_and_says_why ... ok
+test a_period_is_a_year_a_month_a_day_or_two_of_them ... ok
+test a_measure_is_its_aggregate_its_column_and_its_sign ... ok
+test rpt_010_every_unknown_code_is_named_at_once ... ok
+test rpt_007_a_business_measure_is_worked_out_from_the_base_measures_it_reads ... ok
+test rpt_008_a_business_measure_reads_base_measures_and_nothing_else ... ok
+test a_name_that_is_not_a_plain_word_never_reaches_the_statement ... ok
+test units_roll_up_to_a_depth_and_a_unit_s_filter_takes_all_under_it ... ok
+test rpt_009_every_value_is_a_bind_and_never_text_of_the_statement ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.82s
+     Running tests/handlers.rs (target/debug/build/ledger-gate/7dbce7869c46574b/out/handlers-7dbce7869c46574b)
+
+running 3 tests
+test a_name_has_the_group_its_handler_declares ... ok
+test every_name_in_the_registry_has_one_handler_and_every_handler_is_in_the_registry ... ok
+test the_contract_of_m3_is_kept ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/holds.rs (target/debug/build/ledger-gate/10b69568b1bbc2c5/out/holds-10b69568b1bbc2c5)
+
+running 13 tests
+test the_service_role_may_call_exactly_the_kernel_doors ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test ker_019_a_hold_beyond_what_is_available_is_refused ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test ker_015_two_callers_and_the_last_item ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test a_dry_run_of_a_hold_post_writes_nothing ... ok
+test a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test a_whole_post_posts_every_line_as_held_and_money_is_held_alike ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish ... ok
+test ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.00s
+
+     Running tests/measures.rs (target/debug/build/ledger-gate/c867c1f2e34fcc16/out/measures-c867c1f2e34fcc16)
+
+running 4 tests
+test rpt_014_the_base_measures_are_the_installer_s ... ok
+test a_row_a_measure_cannot_be_worked_out_for_is_empty_there_and_the_answer_says_so ... ok
+test rpt_008_a_business_measure_cannot_reach_outside_the_model ... ok
+test rpt_007_a_business_measure_combines_measures ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-gate/0ca4e0534e3cfafa/out/registry_version-0ca4e0534e3cfafa)
+
+running 1 test
+test the_registry_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/reports.rs (target/debug/build/ledger-gate/0f14a6d79aca6f3f/out/reports-0f14a6d79aca6f3f)
+
+running 10 tests
+test the_model_comes_with_the_business_and_the_service_cannot_write_it ... ok
+test rpt_010_an_unknown_code_is_refused_and_named ... ok
+test rpt_013_nothing_a_report_does_is_kept ... ok
+test rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own ... ok
+test rpt_003_a_unit_rolls_up_what_is_under_it ... ok
+test rpt_005_a_scope_limits_the_rows ... ok
+test rpt_009_a_filter_s_value_is_a_value ... ok
+test rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows ... ok
+test rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted ... ok
+test rpt_011_a_slow_question_stops_at_its_limit_and_returns_nothing ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
+
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
+     Running tests/migrate.rs (target/debug/build/ledgerd/65640ccd1458ceec/out/migrate-65640ccd1458ceec)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.17s
+
+     Running tests/reports.rs (target/debug/build/ledgerd/0f368faed79ab07b/out/reports-0f368faed79ab07b)
+
+running 2 tests
+test rpt_007_a_measure_of_the_business_s_own_through_tql ... ok
+test rpt_001_the_shop_s_four_weeks_as_of_every_day_end_equal_the_answer_key ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.20s
+
+     Running tests/serve.rs (target/debug/build/ledgerd/130c68b50501e24c/out/serve-130c68b50501e24c)
+
+running 17 tests
+test serve_without_its_settings_says_which_is_missing ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test a_wrong_value_of_the_stop_setting_is_refused_at_start ... ok
+test a_normal_build_never_reads_the_fault_point ... ok
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test a_service_told_to_stop_with_its_input_stops_when_its_input_closes ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test each_outcome_has_its_http_status ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test the_statement_time_limit_is_read_at_start ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test the_registry_is_served ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+test acc_009_without_a_credential_nothing_but_health_answers ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test gat_024_through_the_service_its_limit_holds ... ok
+test without_the_setting_a_closed_input_changes_nothing ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.00s
+
+# ----
+# exit code: 0

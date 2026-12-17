@@ -1,0 +1,41 @@
+# evidence: fix-night-rerun-M5-T1-test-services (red)
+# command: verification/M5/T1-test-services-mutations.sh
+# when: 2026-12-06T20:46:32Z
+# commit: f48ba43 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the setting is read but its input is never watched: 2 test(s) fail
+           serve: a_service_told_to_stop_with_its_input_stops_when_its_input_closes
+           the killed-run proof
+CAUGHT   any value of the setting is taken: 1 test(s) fail
+           serve: a_wrong_value_of_the_stop_setting_is_refused_at_start
+CAUGHT   the input is watched without the setting: 1 test(s) fail
+           serve: without_the_setting_a_closed_input_changes_nothing
+CAUGHT   the end of the input is never told: 13 test(s) fail
+           serve: acc_009_without_a_credential_nothing_but_health_answers
+           serve: a_command_its_preview_and_a_read_over_http
+           serve: a_normal_build_never_reads_the_fault_point
+           serve: a_read_takes_whole_numbers_from_the_query
+           serve: a_request_from_another_address_of_this_machine_cannot_connect
+           serve: a_service_told_to_stop_with_its_input_stops_when_its_input_closes
+           serve: each_outcome_has_its_http_status
+           serve: gat_024_through_the_service_its_limit_holds
+           serve: gat_026_every_reply_is_the_envelope
+           serve: health_says_the_service_and_its_database_are_there
+           serve: ker_011_many_callers_at_once_get_numbers_without_gaps
+           serve: the_registry_is_served
+           serve: the_statement_time_limit_is_read_at_start
+CAUGHT   the test services are started without the setting: 1 test(s) fail
+           the killed-run proof
+CAUGHT   the reaper stops a service whose test is still running: 2 test(s) fail
+           stop-test-services: a test service whose test is still running is left alone
+           stop-test-services: it says how many it stopped 
+CAUGHT   the reaper stops a service without the mark: 2 test(s) fail
+           stop-test-services: a service without the mark is left alone
+           stop-test-services: it says how many it stopped 
+CAUGHT   the reaper does not know a rebuilt binary: 1 test(s) fail
+           stop-test-services: an orphan whose binary was rebuilt since is stopped too
+
+breaks: 8 caught, 0 missed or not run
+# ----
+# exit code: 1

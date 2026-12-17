@@ -1,0 +1,44 @@
+# evidence: T9b-skill (red)
+# command: scripts/capped cargo test -p ledgerd --test agent_skill
+# when: 2026-12-08T03:35:26Z
+# commit: 886ac15 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/agent_skill.rs (target/debug/build/ledgerd/b307f5751388c26a/out/agent_skill-b307f5751388c26a)
+
+running 4 tests
+test the_skill_has_its_front_matter_and_fits_its_budget ... ok
+test the_exit_codes_it_names_are_the_services ... FAILED
+test the_rules_of_the_architecture_are_there ... FAILED
+test every_example_is_answered_by_the_service ... FAILED
+
+failures:
+
+---- the_exit_codes_it_names_are_the_services stdout ----
+
+thread 'the_exit_codes_it_names_are_the_services' (3637050) panicked at crates/ledgerd/tests/agent_skill.rs:213:9:
+the skill names exit 1 as `error`: []
+
+---- the_rules_of_the_architecture_are_there stdout ----
+
+thread 'the_rules_of_the_architecture_are_there' (3637051) panicked at crates/ledgerd/tests/agent_skill.rs:245:9:
+the skill says the dry run first (F-AG-2): "`--dry-run`"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- every_example_is_answered_by_the_service stdout ----
+
+thread 'every_example_is_answered_by_the_service' (3637049) panicked at crates/ledgerd/tests/agent_skill.rs:126:5:
+the skill shows how, with examples: 0 found
+
+
+failures:
+    every_example_is_answered_by_the_service
+    the_exit_codes_it_names_are_the_services
+    the_rules_of_the_architecture_are_there
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_skill`
+# ----
+# exit code: 101

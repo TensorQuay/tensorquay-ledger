@@ -1,0 +1,27 @@
+# evidence: P0-02-case-messages (green)
+# command: scripts/capped cargo test --test case_format every_refusal -- --nocapture
+# when: 2026-11-23T16:27:00Z
+# commit: 6d6ad97 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s
+     Running tests/case_format.rs (target/debug/build/ledger-sim/71eff62ab391c722/out/case_format-71eff62ab391c722)
+
+running 1 test
+id               -> id: `ker-3` is not an area and three digits, such as KER-003
+title            -> title: a case says what it proves
+covers           -> covers: `x` is not a requirement id, such as F-CM-1
+level            -> level: 9 is not a level from 0 to 4
+when             -> when: a step is empty
+then.exit_code   -> then.exit_code: 9 is not an exit code from 0 to 6
+then.exit_code   -> then.exit_code: 2 is a failure, so the case must say which error it expects
+then.record      -> then.record: `same` is not known; use `unchanged`
+then.error.code  -> then.error.code: `denied` is not an error code
+then.exit_code   -> then.exit_code: 2 does not go with the error code `invalid`, which exits with 4
+test every_refusal_starts_with_the_field_at_fault ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

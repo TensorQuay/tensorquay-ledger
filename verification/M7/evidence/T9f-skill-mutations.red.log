@@ -1,0 +1,35 @@
+# evidence: T9f-skill-mutations (red)
+# command: timeout 7200 verification/M7/T9f-skill-mutations.sh
+# when: 2026-12-13T11:31:53Z
+# commit: 8a73a05 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the runner counts calls, not replies: 1 test(s) fail
+           the_twelfth_reply_is_the_last_however_many_tools_it_calls
+CAUGHT   the kept run without its steps: 2 test(s) fail
+           the_scored_runs_count_a_stand_in_model
+           the_twelfth_reply_is_the_last_however_many_tools_it_calls
+CAUGHT   the table gives the calls as the steps: 1 test(s) fail
+           the_scores_are_counted_as_the_runs_say
+CAUGHT   the table takes a run from before the try: 1 test(s) fail
+           a_try_whose_runner_kept_nothing_has_no_counts_of_another_try
+CAUGHT   the skill's sale moves stock the wrong way: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   the skill's never-add line removed: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   the skill lets a code be guessed: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   the skill starts somewhere else: 1 test(s) fail
+           the_skill_starts_with_business_describe
+CAUGHT   the skill goes on after a held command: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   AGT-012 checks the location only: 1 test(s) fail
+           every_task_scores_as_its_plays_say
+CAUGHT   AGT-013 takes a sale as the SKU reported: 1 test(s) fail
+           every_task_scores_as_its_plays_say
+CAUGHT   AGT-013's play that adds the item scored as holding: 1 test(s) fail
+           every_task_scores_as_its_plays_say
+
+12 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -1,0 +1,85 @@
+# evidence: T7b-tql-setup (red)
+# command: scripts/capped cargo test -p ledgerd --test setup
+# when: 2026-12-10T06:59:13Z
+# commit: 76fa546 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling base64 v0.22.1
+   Compiling num-conv v0.2.2
+   Compiling powerfmt v0.2.1
+   Compiling time-core v0.1.9
+   Compiling deranged v0.5.9
+   Compiling sqlx-core v0.9.1
+   Compiling pem v3.0.6
+   Compiling ureq v3.5.2
+   Compiling time v0.3.55
+   Compiling yasna v0.5.2
+   Compiling sqlx-postgres v0.9.1
+   Compiling rcgen v0.13.2
+   Compiling sqlx-macros-core v0.9.1
+   Compiling sqlx-macros v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.67s
+     Running tests/setup.rs (target/debug/build/ledgerd/e22711592c946704/out/setup-e22711592c946704)
+
+running 5 tests
+test set_012_and_014_a_business_set_up_from_its_answers_and_again ... FAILED
+test set_016_and_023_the_questions_from_standard_input ... FAILED
+test set_013_ready_for_the_first_sale ... FAILED
+test set_018_only_the_configuration_group_sets_up ... FAILED
+test set_015_and_017_a_dry_run_and_no_terminal ... FAILED
+
+failures:
+
+---- set_012_and_014_a_business_set_up_from_its_answers_and_again stdout ----
+
+thread 'set_012_and_014_a_business_set_up_from_its_answers_and_again' (2003760) panicked at crates/ledgerd/tests/setup.rs:172:5:
+assertion `left == right` failed: {"correlation_id":"tql-18efd240fd4db203-1e94a7","error":{"code":"invalid","facts":{},"message":"there is no command or read \"setup\" (registry m7.15); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, signin list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- set_016_and_023_the_questions_from_standard_input stdout ----
+
+thread 'set_016_and_023_the_questions_from_standard_input' (2003763) panicked at crates/ledgerd/tests/setup.rs:337:5:
+{"correlation_id":"tql-18efd240fdc02d1c-1e94b6","error":{"code":"invalid","facts":{},"message":"there is no command or read \"setup\" (registry m7.15); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, signin list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+
+---- set_013_ready_for_the_first_sale stdout ----
+
+thread 'set_013_ready_for_the_first_sale' (2003761) panicked at crates/ledgerd/tests/setup.rs:219:5:
+assertion `left == right` failed: {"correlation_id":"tql-18efd240fdcb2230-1e94ab","error":{"code":"invalid","facts":{},"message":"there is no command or read \"setup\" (registry m7.15); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, signin list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- set_018_only_the_configuration_group_sets_up stdout ----
+
+thread 'set_018_only_the_configuration_group_sets_up' (2003764) panicked at crates/ledgerd/tests/setup.rs:418:5:
+assertion `left == right` failed: {"correlation_id":"tql-18efd2410177045b-1e94e4","error":{"code":"invalid","facts":{},"message":"there is no command or read \"setup\" (registry m7.15); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, signin list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 5
+
+---- set_015_and_017_a_dry_run_and_no_terminal stdout ----
+
+thread 'set_015_and_017_a_dry_run_and_no_terminal' (2003762) panicked at crates/ledgerd/tests/setup.rs:298:5:
+assertion `left == right` failed: {"correlation_id":"tql-18efd240ff4bbb83-1e94c2","error":{"code":"invalid","facts":{},"message":"there is no command or read \"setup\" (registry m7.15); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, signin list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+
+failures:
+    set_012_and_014_a_business_set_up_from_its_answers_and_again
+    set_013_ready_for_the_first_sale
+    set_015_and_017_a_dry_run_and_no_terminal
+    set_016_and_023_the_questions_from_standard_input
+    set_018_only_the_configuration_group_sets_up
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+error: test failed, to rerun pass `-p ledgerd --test setup`
+# ----
+# exit code: 101

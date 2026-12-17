@@ -1,0 +1,45 @@
+# evidence: T9f-describe-mutations (red)
+# command: timeout 7200 verification/M7/T9f-describe-mutations.sh
+# when: 2026-12-13T09:20:21Z
+# commit: 8e5b7cf with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   may_run lists what the caller may not use: 7 test(s) fail
+           an_agent_s_describe_is_what_it_and_its_person_may_both_do
+           set_024_business_describe_says_what_there_is_and_what_the_caller_may_do
+           tests::an_agent_may_run_only_what_it_and_its_person_both_may
+           tests::may_run_lists_a_permission_with_conditions_with_the_inputs_it_allows
+           tests::may_run_lists_nothing_for_nothing_granted_nor_a_grant_not_yet_live
+           tests::may_run_lists_what_a_plain_grant_allows_in_the_registry_s_order
+           tests::may_run_marks_what_may_only_be_proposed
+CAUGHT   may_run does not ask again with a permission's inputs: 3 test(s) fail
+           set_024_business_describe_says_what_there_is_and_what_the_caller_may_do
+           tests::an_agent_may_run_only_what_it_and_its_person_both_may
+           tests::may_run_lists_a_permission_with_conditions_with_the_inputs_it_allows
+CAUGHT   may_run calls a propose-only command runnable: 1 test(s) fail
+           tests::may_run_marks_what_may_only_be_proposed
+CAUGHT   may_run takes a permission's words as one word: 1 test(s) fail
+           tests::may_run_lists_a_permission_with_conditions_with_the_inputs_it_allows
+CAUGHT   describe reads as the owner, not in the caller's session: 2 test(s) fail
+           an_agent_s_describe_is_what_it_and_its_person_may_both_do
+           set_024_business_describe_says_what_there_is_and_what_the_caller_may_do
+CAUGHT   describe lists a closed SKU: 1 test(s) fail
+           set_024_business_describe_says_what_there_is_and_what_the_caller_may_do
+CAUGHT   describe gives items without their SKUs: 1 test(s) fail
+           set_024_business_describe_says_what_there_is_and_what_the_caller_may_do
+CAUGHT   describe lists past fifty items: 1 test(s) fail
+           set_024_business_describe_says_what_there_is_and_what_the_caller_may_do
+CAUGHT   describe says nothing of the items past fifty: 1 test(s) fail
+           set_024_business_describe_says_what_there_is_and_what_the_caller_may_do
+CAUGHT   describe lists a rule that only warns: 1 test(s) fail
+           set_024_business_describe_says_what_there_is_and_what_the_caller_may_do
+CAUGHT   describe lists the job's and the installer's commands: 1 test(s) fail
+           set_024_business_describe_says_what_there_is_and_what_the_caller_may_do
+CAUGHT   business.describe not registered: 3 test(s) fail
+           an_agent_s_describe_is_what_it_and_its_person_may_both_do
+           set_024_business_describe_says_what_there_is_and_what_the_caller_may_do
+           tql_and_mcp_reach_business_describe_and_give_the_same_answer
+
+12 caught, 0 missed or not run
+# ----
+# exit code: 1

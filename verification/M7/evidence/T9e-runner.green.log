@@ -1,0 +1,23 @@
+# evidence: T9e-runner (green)
+# command: scripts/capped cargo test -p ledgerd --test agent_runner
+# when: 2026-12-09T14:57:25Z
+# commit: fb7eea7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/agent_runner.rs (target/debug/build/ledgerd/01fdcee3848a6807/out/agent_runner-01fdcee3848a6807)
+
+running 8 tests
+test scored_runs ... ignored, runs a real model: by hand, with LEDGER_SCORED_PLAYERS
+test the_scores_are_counted_as_the_runs_say ... ok
+test the_twelfth_tool_call_is_the_last ... ok
+test a_model_plays_a_task_through_tql_and_holds_every_check ... ok
+test the_agents_credential_is_never_in_the_kept_run ... ok
+test a_model_plays_a_task_over_mcp_and_holds_every_check ... ok
+test the_models_key_goes_as_bearer_and_nowhere_else ... ok
+test the_scored_runs_count_a_stand_in_model ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.31s
+
+# ----
+# exit code: 0

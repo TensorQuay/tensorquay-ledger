@@ -1,0 +1,58 @@
+# evidence: T7c-listen-pure (red)
+# command: scripts/capped cargo test -p ledgerd --bin ledgerd tests::
+# when: 2026-12-07T12:35:33Z
+# commit: 2d1dfc7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.16s
+     Running unittests src/main.rs (target/debug/build/ledgerd/5811ad24170a56d5/out/ledgerd-5811ad24170a56d5)
+
+running 6 tests
+test serve::tests::an_address_of_this_machine_is_taken_anywhere ... ok
+test serve::tests::other_addresses_another_machine_could_reach_are_refused_in_a_container_too ... ok
+test serve::tests::a_container_is_known_by_the_file_its_runtime_leaves ... FAILED
+test serve::tests::the_container_form_needs_a_port ... FAILED
+test serve::tests::the_container_form_inside_a_container_is_every_address_on_its_port ... FAILED
+test serve::tests::the_container_form_outside_a_container_is_refused ... FAILED
+
+failures:
+
+---- serve::tests::a_container_is_known_by_the_file_its_runtime_leaves stdout ----
+
+thread 'serve::tests::a_container_is_known_by_the_file_its_runtime_leaves' (1346569) panicked at crates/ledgerd/src/serve.rs:744:9:
+Docker's
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- serve::tests::the_container_form_needs_a_port stdout ----
+
+thread 'serve::tests::the_container_form_needs_a_port' (1346573) panicked at crates/ledgerd/src/serve.rs:709:13:
+container:0: LEDGER_LISTEN is "container:0": write an address of this machine and a port, such as 127.0.0.1:7460
+
+---- serve::tests::the_container_form_inside_a_container_is_every_address_on_its_port stdout ----
+
+thread 'serve::tests::the_container_form_inside_a_container_is_every_address_on_its_port' (1346572) panicked at crates/ledgerd/src/serve.rs:678:9:
+assertion `left == right` failed
+  left: Err("LEDGER_LISTEN is \"container:7460\": write an address of this machine and a port, such as 127.0.0.1:7460")
+ right: Ok(0.0.0.0:7460)
+
+---- serve::tests::the_container_form_outside_a_container_is_refused stdout ----
+
+thread 'serve::tests::the_container_form_outside_a_container_is_refused' (1346574) panicked at crates/ledgerd/src/serve.rs:691:9:
+LEDGER_LISTEN is "container:7460": write an address of this machine and a port, such as 127.0.0.1:7460
+
+
+failures:
+    serve::tests::a_container_is_known_by_the_file_its_runtime_leaves
+    serve::tests::the_container_form_inside_a_container_is_every_address_on_its_port
+    serve::tests::the_container_form_needs_a_port
+    serve::tests::the_container_form_outside_a_container_is_refused
+
+test result: FAILED. 2 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledgerd --bin ledgerd`
+# ----
+# exit code: 101

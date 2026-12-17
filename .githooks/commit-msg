@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Refuse a commit message with an attribution line or a loose first line, and
+# a commit that changes code without naming its verification report.
+set -u
+msg="$1"; root="$(git rev-parse --show-toplevel)"; cd "$root"
+attribution='Co-Autho''red-By|Generated wi''th'
+if grep -qiE "$attribution" "$msg"; then echo "refused: attribution lines are not allowed"; exit 1; fi
+if [ -f .git/info/guard-deny ] && grep -qiEf .git/info/guard-deny "$msg"; then
+  echo "refused: the message holds a name on the local deny list"; exit 1
+fi
+if ! head -1 "$msg" | grep -qE '^(feat|fix|docs|test|build|chore|refactor|perf)(\([a-z0-9-]+\))?: .+'; then
+  echo "refused: the first line must be a conventional message, for example \"feat(kernel): post an entry\""; exit 1
+fi
+if git diff --cached --name-only | grep -qE '^(crates|migrations|scripts|\.githooks)/'; then
+  reports="$(grep -E '^Verified-by: ' "$msg" | sed 's/^Verified-by: //')"
+  if [ -z "$reports" ]; then
+    echo "refused: code changed without a \"Verified-by:\" line naming its verification report"; exit 1
+  fi
+  for r in $reports; do
+    if ! git cat-file -e ":$r" 2>/dev/null; then echo "refused: verification report $r is not in the repository"; exit 1; fi
+  done
+fi

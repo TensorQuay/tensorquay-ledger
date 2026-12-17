@@ -1,0 +1,25 @@
+# evidence: fix-break-anchors-acc006 (green)
+# command: scripts/capped cargo test -p ledger-gate --test roles
+# when: 2026-11-30T07:37:44Z
+# commit: 2e94945 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/roles.rs (target/debug/build/ledger-gate/e8cd36ca972ae101/out/roles-e8cd36ca972ae101)
+
+running 10 tests
+test the_starter_roles_ship_with_every_business_and_the_owner_holds_owner ... ok
+test acc_020_a_grant_has_dates ... ok
+test a_role_for_people_is_not_granted_to_an_agent_nor_the_reverse_and_the_owner_keeps_owner ... ok
+test reads_are_permitted_too ... ok
+test every_change_to_roles_and_grants_raises_the_access_epoch ... ok
+test acc_016_a_role_of_the_business_own_is_granted_used_revoked ... ok
+test acc_006_an_agent_has_no_more_than_its_person ... ok
+test the_chain_covers_the_person_an_agent_acted_for ... ok
+test gat_021_a_key_belongs_to_its_actor ... ok
+test acc_017_who_may_change_access ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+# ----
+# exit code: 0

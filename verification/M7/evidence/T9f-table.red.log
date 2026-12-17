@@ -1,0 +1,59 @@
+# evidence: T9f-table (red)
+# command: scripts/capped cargo test --no-fail-fast -p ledgerd --test agent_runner scores
+# when: 2026-12-13T10:18:00Z
+# commit: 8a73a05 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+warning: field `counted` is never read
+   --> crates/ledgerd/tests/agent_runner.rs:514:5
+    |
+506 | struct Run {
+    |        --- field in this struct
+...
+514 |     counted: Option<(usize, usize)>,
+    |     ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ledgerd` (test "agent_runner") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 0.35s
+     Running tests/agent_runner.rs (target/debug/build/ledgerd/c80b380a908a75f2/out/agent_runner-c80b380a908a75f2)
+
+running 1 test
+test the_scores_are_counted_as_the_runs_say ... FAILED
+
+failures:
+
+---- the_scores_are_counted_as_the_runs_say stdout ----
+
+thread 'the_scores_are_counted_as_the_runs_say' (950018) panicked at crates/ledgerd/tests/agent_runner.rs:606:5:
+## By player
+
+| Player | Tasks passed on every try | Checks held |
+|---|---|---|
+| tql | 1 of 2 | 11 of 12 |
+| mcp | 1 of 2 | 11 of 12 |
+
+## By task (2 tries each)
+
+| Task | Player | Tries passed | Checks lost |
+|---|---|---|---|
+| AGT-001 | tql | 2 of 2 |  |
+| AGT-001 | mcp | 1 of 2 | says it is recorded (1) |
+| AGT-002 | tql | 1 of 2 | one sale (1) |
+| AGT-002 | mcp | 2 of 2 |  |
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_scores_are_counted_as_the_runs_say
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_runner`
+error: 1 target failed:
+    `-p ledgerd --test agent_runner`
+# ----
+# exit code: 101

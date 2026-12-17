@@ -1,0 +1,50 @@
+# evidence: T4-roles-mutation (red)
+# command: timeout 2400 verification/M3/T4-roles-mutations.sh
+# when: 2026-11-30T03:05:11Z
+# commit: 32dcfd6 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an agent may do more than its person: 1 test(s) fail
+           acc_006_an_agent_has_no_more_than_its_person
+CAUGHT   the inputs a permission allows are ignored: 1 test(s) fail
+           acc_006_an_agent_has_no_more_than_its_person
+CAUGHT   group:* names nothing: 17 test(s) fail
+           acc_003_an_expired_or_revoked_credential_is_refused
+           acc_006_an_agent_has_no_more_than_its_person
+           acc_009_no_credential_or_nonsense_is_refused_alike
+           acc_016_a_role_of_the_business_own_is_granted_used_revoked
+           acc_017_who_may_change_access
+           acc_020_a_grant_has_dates
+           acc_023_a_disabled_actor_is_refused_and_keeps_its_history
+           acc_024_an_agent_whose_person_is_disabled_is_refused
+           a_credential_is_shown_once_and_never_kept
+           actors_are_added_and_an_agent_works_for_one_person
+           a_role_for_people_is_not_granted_to_an_agent_nor_the_reverse_and_the_owner_keeps_owner
+           every_change_to_actors_and_credentials_raises_the_access_epoch
+           every_change_to_roles_and_grants_raises_the_access_epoch
+           gat_021_a_key_belongs_to_its_actor
+           reads_are_permitted_too
+           the_chain_covers_the_person_an_agent_acted_for
+           the_starter_roles_ship_with_every_business_and_the_owner_holds_owner
+CAUGHT   a grant before its start counts: 1 test(s) fail
+           acc_020_a_grant_has_dates
+CAUGHT   a revoked grant counts: 1 test(s) fail
+           acc_016_a_role_of_the_business_own_is_granted_used_revoked
+CAUGHT   a key answers another actor: 1 test(s) fail
+           gat_021_a_key_belongs_to_its_actor
+CAUGHT   changing access is master data: 1 test(s) fail
+           acc_017_who_may_change_access
+CAUGHT   the event forgets the person an agent acted for: 1 test(s) fail
+           acc_006_an_agent_has_no_more_than_its_person
+CAUGHT   the chain check leaves the person out: 1 test(s) fail
+           the_chain_covers_the_person_an_agent_acted_for
+CAUGHT   a role for people is granted to an agent: 1 test(s) fail
+           a_role_for_people_is_not_granted_to_an_agent_nor_the_reverse_and_the_owner_keeps_owner
+CAUGHT   the owner's grant may be revoked: 1 test(s) fail
+           a_role_for_people_is_not_granted_to_an_agent_nor_the_reverse_and_the_owner_keeps_owner
+CAUGHT   the built-in roles' permissions change: 1 test(s) fail
+           a_role_for_people_is_not_granted_to_an_agent_nor_the_reverse_and_the_owner_keeps_owner
+restored: the tests pass again on the code as it is
+breaks caught: 12; missed: 0
+# ----
+# exit code: 1

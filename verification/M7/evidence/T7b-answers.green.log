@@ -1,0 +1,13 @@
+# evidence: T7b-answers (green)
+# command: cargo test -q -j 8 -p ledger-services --test setup_answers
+# when: 2026-12-10T01:58:45Z
+# commit: 76fa546 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+
+running 5 tests
+.....
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

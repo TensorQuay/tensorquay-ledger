@@ -1,0 +1,29 @@
+# evidence: T7a-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test profile_export
+# when: 2026-12-07T08:02:01Z
+# commit: e402aeb with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/profile_export.rs (target/debug/build/ledger-gate/6be58a1eee2edb3a/out/profile_export-6be58a1eee2edb3a)
+
+running 1 test
+test set_004_the_export_holds_the_business_s_own_set_up_as_it_is_now ... FAILED
+
+failures:
+
+---- set_004_the_export_holds_the_business_s_own_set_up_as_it_is_now stdout ----
+
+thread 'set_004_the_export_holds_the_business_s_own_set_up_as_it_is_now' (2963169) panicked at crates/ledger-gate/tests/profile_export.rs:258:5:
+Reply { kind: Error, correlation_id: "profile.export-18eee9f0bf36105a", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read profile.export", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    set_004_the_export_holds_the_business_s_own_set_up_as_it_is_now
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+error: test failed, to rerun pass `-p ledger-gate --test profile_export`
+# ----
+# exit code: 101

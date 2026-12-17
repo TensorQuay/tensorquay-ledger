@@ -1,0 +1,18 @@
+# evidence: fix-testdb-drop (green)
+# command: scripts/capped cargo test -p ledger-kernel --test test_databases
+# when: 2026-11-30T03:28:27Z
+# commit: 20ab375 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s
+     Running tests/test_databases.rs (target/debug/build/ledger-kernel/7e51e7f94d9c6e1f/out/test_databases-7e51e7f94d9c6e1f)
+
+running 3 tests
+test making_a_test_database_drops_no_template ... ok
+test a_test_database_is_dropped_when_its_test_is_done ... ok
+test each_half_of_the_cleanup_rule_keeps_what_is_not_a_stale_test_database ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+# ----
+# exit code: 0

@@ -1,0 +1,21 @@
+# evidence: T2-principals (green)
+# command: scripts/capped cargo test -p ledger-gate --test principals
+# when: 2026-11-30T08:13:33Z
+# commit: e7038a3 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/principals.rs (target/debug/build/ledger-gate/6878541698c4302c/out/principals-6878541698c4302c)
+
+running 6 tests
+test a_second_request_with_the_same_credential_is_served_from_the_cache ... ok
+test a_wrong_secret_is_refused_even_for_a_credential_in_the_cache ... ok
+test a_sign_in_from_the_cache_does_not_ask_the_database_until_the_epoch_changes ... ok
+test every_change_to_access_is_seen_on_the_very_next_request ... ok
+test a_changed_grant_and_a_moved_unit_are_seen_on_the_very_next_request ... ok
+test time_windows_are_checked_on_every_request_without_a_change_of_the_epoch ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.81s
+
+# ----
+# exit code: 0

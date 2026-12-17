@@ -1,0 +1,20 @@
+# evidence: T5-builder (red)
+# command: scripts/capped cargo test -p ledger-control --test reports
+# when: 2026-12-06T05:49:35Z
+# commit: b8a215f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling sqlx-core v0.9.1
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+error[E0432]: unresolved import `ledger_control::reports`
+  --> crates/ledger-control/tests/reports.rs:12:21
+   |
+12 | use ledger_control::reports::{Model, Question, Statement, build};
+   |                     ^^^^^^^ could not find `reports` in `ledger_control`
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `ledger-control` (test "reports") due to 1 previous error
+# ----
+# exit code: 101

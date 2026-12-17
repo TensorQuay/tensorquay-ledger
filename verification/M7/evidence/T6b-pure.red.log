@@ -1,0 +1,61 @@
+# evidence: T6b-pure (red)
+# command: scripts/capped cargo test -p ledger-control imports::
+# when: 2026-12-06T17:42:23Z
+# commit: f48ba43 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.95s
+     Running unittests src/lib.rs (target/debug/build/ledger-control/13d3b32cff949c33/out/ledger_control-13d3b32cff949c33)
+
+running 5 tests
+test imports::tests::imp_002_a_mapping_is_proposed ... FAILED
+test imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field ... FAILED
+test imports::tests::a_text_of_a_file_as_the_value_its_command_takes ... FAILED
+test imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal ... FAILED
+test imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes ... FAILED
+
+failures:
+
+---- imports::tests::imp_002_a_mapping_is_proposed stdout ----
+
+thread 'imports::tests::imp_002_a_mapping_is_proposed' (3746138) panicked at crates/ledger-control/src/imports.rs:236:55:
+called `Result::unwrap()` on an `Err` value: "not built"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field stdout ----
+
+thread 'imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field' (3746139) panicked at crates/ledger-control/src/imports.rs:408:55:
+called `Result::unwrap()` on an `Err` value: "not built"
+
+---- imports::tests::a_text_of_a_file_as_the_value_its_command_takes stdout ----
+
+thread 'imports::tests::a_text_of_a_file_as_the_value_its_command_takes' (3746137) panicked at crates/ledger-control/src/imports.rs:484:55:
+called `Result::unwrap()` on an `Err` value: "not built"
+
+---- imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal stdout ----
+
+thread 'imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal' (3746136) panicked at crates/ledger-control/src/imports.rs:337:55:
+called `Result::unwrap()` on an `Err` value: "not built"
+
+---- imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes stdout ----
+
+thread 'imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes' (3746140) panicked at crates/ledger-control/src/imports.rs:183:9:
+assertion `left == right` failed
+  left: None
+ right: Some(("party.add", "party"))
+
+
+failures:
+    imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal
+    imports::tests::a_text_of_a_file_as_the_value_its_command_takes
+    imports::tests::imp_002_a_mapping_is_proposed
+    imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field
+    imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-control --lib`
+# ----
+# exit code: 101

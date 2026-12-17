@@ -1,0 +1,294 @@
+# evidence: T6e-rerun-T6c-import-preview (red)
+# command: verification/M7/T6c-import-preview-mutations.sh
+# when: 2026-12-07T07:34:32Z
+# commit: 63927a4 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the key of a row is the same for every mapping: 2 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+           imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place
+CAUGHT   the key of a row keeps the whole digest: 2 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+           imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place
+CAUGHT   an item's row is known by its code: 3 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place
+CAUGHT   an items mapping may say update: 2 test(s) fail
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_an_items_mapping_that_says_update_is_a_fault
+CAUGHT   a variant's own fields are not within its list: 4 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+           imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place
+CAUGHT   an attribute is not within the variant: 4 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+           imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place
+CAUGHT   a row done already is run again: 3 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+           imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update
+           imports::tests::imp_006_a_row_held_for_approval_is_held_after_done_and_before_a_duplicate
+CAUGHT   a duplicate of an earlier row is run: 5 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imp_005_the_plan_of_the_dups_file
+           imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update
+CAUGHT   a duplicate of the record is never updated: 2 test(s) fail
+           imp_005_the_plan_of_the_dups_file
+           imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update
+CAUGHT   a duplicate of the record is added again: 6 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imp_005_the_plan_of_the_dups_file
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+           imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update
+CAUGHT   an empty cell gives an input: 5 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+           imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update
+CAUGHT   a value is sent as the text it was: 4 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_the_plan_of_the_dups_file
+           imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update
+CAUGHT   a required cell may be empty: 2 test(s) fail
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+           imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column
+CAUGHT   a value its field does not take is let through: 3 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_the_plan_of_the_dups_file
+           imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column
+CAUGHT   a fault names the next column's header: 3 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_the_plan_of_the_dups_file
+           imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column
+CAUGHT   an update takes kind and roles: 2 test(s) fail
+           imp_005_the_plan_of_the_dups_file
+           imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update
+CAUGHT   an update names the record as the file has it: 1 test(s) fail
+           imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update
+CAUGHT   an update requires what an add requires: 1 test(s) fail
+           imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update
+CAUGHT   a variant of a held item names it as the file has it: 2 test(s) fail
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+CAUGHT   a variant of an earlier row's item is checked as variant.add: 3 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+CAUGHT   a variant does not say which row adds its item: 3 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+CAUGHT   a variant names its item as its own row has it: 2 test(s) fail
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+CAUGHT   the fault of the row that adds the item is not looked at: 2 test(s) fail
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+CAUGHT   a variant's row is judged by the item's cells too: 1 test(s) fail
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+CAUGHT   an item is added without its row's variant: 3 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+CAUGHT   the item takes the variant's values as its own: 3 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+CAUGHT   a variant's attributes are left out: 2 test(s) fail
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+CAUGHT   an attribute is a field of the variant by its full name: 3 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+CAUGHT   the inputs of a plan are not checked: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   a page may begin before the first row: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   a page may be of any size: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   a plan is anyone's: 1 test(s) fail
+           who_may_preview_and_who_is_given_the_reasons
+CAUGHT   a batch with no mapping is planned: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   an applied or cancelled batch is planned: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   a page after the last row is a page of nothing: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   a plan is made with a mapping the caller did not see: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   the keys of the rows are of no mapping: 1 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+CAUGHT   a row is known by its name: 5 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imp_005_the_plan_of_the_dups_file
+CAUGHT   an items file's item code is not looked for: 2 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+CAUGHT   a value set for every row is no place: 1 test(s) fail
+           imp_005_the_plan_of_an_items_file
+CAUGHT   an update takes nothing: 1 test(s) fail
+           imp_005_the_plan_of_the_dups_file
+CAUGHT   a row is never done: 1 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+CAUGHT   a row is never a duplicate of an earlier one: 4 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imp_005_the_plan_of_the_dups_file
+CAUGHT   a key the business holds is not said: 4 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imp_005_the_plan_of_the_dups_file
+CAUGHT   an item the business holds is not said: 1 test(s) fail
+           imp_005_the_plan_of_an_items_file
+CAUGHT   the reasons of a parties file are given to anyone: 2 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           who_may_preview_and_who_is_given_the_reasons
+CAUGHT   a plan that gives personal reasons is not logged: 2 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           who_may_preview_and_who_is_given_the_reasons
+CAUGHT   a page begins at its after: 2 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_the_plan_of_the_dups_file
+CAUGHT   a page never says more: 2 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_the_plan_of_the_dups_file
+CAUGHT   the page's form is not checked before the batch: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   the preview's event keeps which rows were asked: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   a key is compared with its case: 1 test(s) fail
+           imp_005_the_plan_of_an_items_file
+CAUGHT   a row is a duplicate of itself: 5 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imp_005_the_plan_of_the_dups_file
+CAUGHT   a party the business holds is not found: 3 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_the_plan_of_the_dups_file
+CAUGHT   a SKU the business holds is not found: 1 test(s) fail
+           imp_005_the_plan_of_an_items_file
+CAUGHT   an items file's records are looked up on the page only: 1 test(s) fail
+           imp_005_the_plan_of_an_items_file
+CAUGHT   a duplicate row may add an item: 1 test(s) fail
+           imp_005_the_plan_of_an_items_file
+CAUGHT   a row whose SKU is held may add an item: 1 test(s) fail
+           imp_005_the_plan_of_an_items_file
+CAUGHT   the row that adds an item is its own variant: 2 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+CAUGHT   the cells of the row that adds the item are the next row's: 1 test(s) fail
+           imp_005_the_plan_of_an_items_file
+CAUGHT   an item the business holds is not found: 1 test(s) fail
+           imp_005_the_plan_of_an_items_file
+CAUGHT   a row is done by the next row's key: 1 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+CAUGHT   a page holds every row after its first: 1 test(s) fail
+           imp_005_the_plan_of_the_dups_file
+CAUGHT   an applied or cancelled batch is marked: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   a batch with no mapping is not told to be mapped first: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   a page after the last row marks the batch: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   a page before the last row marks the batch: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   a mapping that changed is marked all the same: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   the batch is not called previewed: 3 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_an_items_file_is_previewed_through_tql
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   the batch does not keep the event of its preview: 1 test(s) fail
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+CAUGHT   ledgerd gives the preview straight to the gate: 2 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_an_items_file_is_previewed_through_tql
+CAUGHT   a variant of an earlier row's item is run as it will be applied: 1 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+CAUGHT   a row's command is not run as a dry run: 2 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_an_items_file_is_previewed_through_tql
+CAUGHT   a refused row is called invalid: 1 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+CAUGHT   a refused row names the rule's layer: 1 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+CAUGHT   a variant does not say the row of its item: 1 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+CAUGHT   each outcome is counted once: 2 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_an_items_file_is_previewed_through_tql
+CAUGHT   the reasons of a parties file are given to anyone (service): 1 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+CAUGHT   a page before the last asks for the mark: 1 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+CAUGHT   a dry run marks the batch: 1 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+CAUGHT   the mark is given another mapping: 2 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_an_items_file_is_previewed_through_tql
+CAUGHT   the answer says the state before the mark: 2 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_an_items_file_is_previewed_through_tql
+CAUGHT   a replayed mark is not said: 1 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+CAUGHT   a dry run answers as a commit: 1 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+CAUGHT   the answer does not say its key: 1 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+CAUGHT   tql's preview asks one page: 2 test(s) fail
+           imp_005_tql_import_preview_pages_and_adds_up
+           imp_006_tql_import_apply_pages_and_adds_up
+CAUGHT   tql asks the next page from the row before: 2 test(s) fail
+           imp_005_tql_import_preview_pages_and_adds_up
+           imp_006_tql_import_apply_pages_and_adds_up
+CAUGHT   tql's pages share one key: 2 test(s) fail
+           imp_005_tql_import_preview_pages_and_adds_up
+           imp_006_tql_import_apply_pages_and_adds_up
+CAUGHT   tql sends a dry run as a commit: 2 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_tql_import_preview_pages_and_adds_up
+CAUGHT   tql does not see the mapping change: 1 test(s) fail
+           imp_005_tql_import_preview_pages_and_adds_up
+CAUGHT   tql keeps the last page's counts: 2 test(s) fail
+           imp_005_tql_import_preview_pages_and_adds_up
+           imp_006_tql_import_apply_pages_and_adds_up
+CAUGHT   tql lists every row: 3 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_tql_import_preview_pages_and_adds_up
+           imp_006_tql_import_apply_pages_and_adds_up
+CAUGHT   a page asked with --after is tql's own words: 3 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_tql_import_preview_pages_and_adds_up
+CAUGHT   a service without the preview is asked all the same: 1 test(s) fail
+           imp_005_tql_import_preview_pages_and_adds_up
+CAUGHT   tql answers with the first page: 2 test(s) fail
+           imp_005_tql_import_preview_pages_and_adds_up
+           imp_006_tql_import_apply_pages_and_adds_up
+CAUGHT   tql answers a service's refusal as its own: 1 test(s) fail
+           cli_010_every_command_and_read_of_the_registry_is_reached_through_tql
+CAUGHT   tql's dry run answers as a commit: 2 test(s) fail
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_tql_import_preview_pages_and_adds_up
+restored: the tests pass again on the code as it is
+breaks: 97 caught, 0 missed or not run
+# ----
+# exit code: 1

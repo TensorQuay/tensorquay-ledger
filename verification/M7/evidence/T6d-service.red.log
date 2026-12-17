@@ -1,0 +1,65 @@
+# evidence: T6d-service (red)
+# command: scripts/capped cargo test -p ledgerd --test import_apply
+# when: 2026-12-07T03:43:49Z
+# commit: ebb1a75 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/import_apply.rs (target/debug/build/ledgerd/630b5e28837f78f5/out/import_apply-630b5e28837f78f5)
+
+running 5 tests
+test imp_011_formula_like_text_stays_text ... FAILED
+test an_items_file_is_applied_with_its_variants ... FAILED
+test imp_009_duplicates_are_skipped_or_update_as_the_batch_says ... FAILED
+test imp_006_and_008_a_file_applied_then_the_same_file_again ... FAILED
+test imp_007_a_failing_row_does_not_stop_the_others ... FAILED
+
+failures:
+
+---- imp_011_formula_like_text_stays_text stdout ----
+
+thread 'imp_011_formula_like_text_stays_text' (1978052) panicked at crates/ledgerd/tests/import_apply.rs:52:5:
+assertion `left == right` failed: ["import", "apply", "--batch", "IMP-000001"]: {"correlation_id":"tql-18eedbd98d684eee-1e30b0","error":{"code":"invalid","facts":{},"message":"there is no command or read \"import apply\" (registry m7.10); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_items_file_is_applied_with_its_variants stdout ----
+
+thread 'an_items_file_is_applied_with_its_variants' (1978048) panicked at crates/ledgerd/tests/import_apply.rs:52:5:
+assertion `left == right` failed: ["import", "apply", "--batch", "IMP-000001"]: {"correlation_id":"tql-18eedbd98fb5821a-1e30ba","error":{"code":"invalid","facts":{},"message":"there is no command or read \"import apply\" (registry m7.10); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- imp_009_duplicates_are_skipped_or_update_as_the_batch_says stdout ----
+
+thread 'imp_009_duplicates_are_skipped_or_update_as_the_batch_says' (1978051) panicked at crates/ledgerd/tests/import_apply.rs:52:5:
+assertion `left == right` failed: ["import", "apply", "--batch", "IMP-000001"]: {"correlation_id":"tql-18eedbd9961debaf-1e30ce","error":{"code":"invalid","facts":{},"message":"there is no command or read \"import apply\" (registry m7.10); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- imp_006_and_008_a_file_applied_then_the_same_file_again stdout ----
+
+thread 'imp_006_and_008_a_file_applied_then_the_same_file_again' (1978049) panicked at crates/ledgerd/tests/import_apply.rs:176:5:
+{"correlation_id":"import.apply-18eedbd997754fb7","error":{"code":"invalid","facts":{},"message":"there is no command import.apply","retry":false},"ok":false,"schema_version":1,"type":"error"}
+
+---- imp_007_a_failing_row_does_not_stop_the_others stdout ----
+
+thread 'imp_007_a_failing_row_does_not_stop_the_others' (1978050) panicked at crates/ledgerd/tests/import_apply.rs:52:5:
+assertion `left == right` failed: ["import", "apply", "--batch", "IMP-000001"]: {"correlation_id":"tql-18eedbd9979c69aa-1e30d5","error":{"code":"invalid","facts":{},"message":"there is no command or read \"import apply\" (registry m7.10); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+
+failures:
+    an_items_file_is_applied_with_its_variants
+    imp_006_and_008_a_file_applied_then_the_same_file_again
+    imp_007_a_failing_row_does_not_stop_the_others
+    imp_009_duplicates_are_skipped_or_update_as_the_batch_says
+    imp_011_formula_like_text_stays_text
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+error: test failed, to rerun pass `-p ledgerd --test import_apply`
+# ----
+# exit code: 101

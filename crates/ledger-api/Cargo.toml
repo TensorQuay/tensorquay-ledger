@@ -1,0 +1,19 @@
+[package]
+name = "ledger-api"
+description = "The contract of TensorQuay Ledger: the types of a request, a reply, an error and the registry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The contract is JSON on the wire.
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+# A file's answer: its bytes as base64 and their SHA-512 (M7, task 8).
+base64 = "0.23.1"
+sha2 = "0.11.1"

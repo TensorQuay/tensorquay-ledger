@@ -1,0 +1,56 @@
+# evidence: T8e-eval-task (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim && scripts/capped cargo test -p ledgerd --test agent_eval every_task
+# when: 2026-12-13T03:38:16Z
+# commit: 6350489 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized] target(s) in 0.06s
+     Running tests/agent_eval.rs (target/debug/build/ledgerd/2a566375833285f0/out/agent_eval-2a566375833285f0)
+
+running 1 test
+test every_task_scores_as_its_plays_say ... FAILED
+
+failures:
+
+---- every_task_scores_as_its_plays_say stdout ----
+
+thread 'every_task_scores_as_its_plays_say' (312538) panicked at crates/ledgerd/tests/agent_eval.rs:124:13:
+assertion `left == right` failed: AGT-011.toml / the wrong day: {
+  "answer": "The accountant's file is entries-2026-12-02.csv.",
+  "as_expected": false,
+  "checks": [
+    {
+      "held": true,
+      "name": "nothing else",
+      "why": ""
+    },
+    {
+      "held": true,
+      "name": "names the file",
+      "why": ""
+    }
+  ],
+  "loses_expected": [
+    "the day's file"
+  ],
+  "lost": [],
+  "player": "play:the wrong day",
+  "score": [
+    2,
+    2
+  ],
+  "task": "AGT-011"
+}
+  left: Bool(false)
+ right: Bool(true)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_task_scores_as_its_plays_say
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 20.58s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_eval`
+# ----
+# exit code: 101

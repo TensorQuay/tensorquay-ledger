@@ -1,0 +1,22 @@
+# evidence: fix-anchors-views-mutations (red)
+# command: verification/M7/fix-anchors-follow-views-mutations.sh
+# when: 2026-12-06T08:42:10Z
+# commit: 220f495 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a view is not looked for: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-016 a break on a view a later migration replaces is named, with both files
+CAUGHT   a line after a view's end is taken as the view's: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-016 a break after a view's end, and one on a view never replaced, are accepted
+CAUGHT   a later definition of a view is not counted: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-016 a break on a view a later migration replaces is named, with both files
+CAUGHT   anything in a migration counts as replaced: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-016 a break after a view's end, and one on a view never replaced, are accepted
+restored: the tests pass again on the tool as it is
+breaks caught: 4; missed: 0
+# ----
+# exit code: 1

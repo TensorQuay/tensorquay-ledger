@@ -1,0 +1,150 @@
+# evidence: T8a-units (red)
+# command: scripts/capped cargo test --no-fail-fast -p ledger-api -p ledger-control --lib exd_
+# when: 2026-12-12T00:38:03Z
+# commit: d6a6734 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+warning: unused import: `base64::Engine`
+ --> crates/ledger-api/src/file.rs:7:5
+  |
+7 | use base64::Engine;
+  |     ^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `media_type`
+  --> crates/ledger-api/src/file.rs:29:15
+   |
+29 |     pub fn of(media_type: &str, file_name: &str, bytes: &[u8]) -> Self {
+   |               ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_media_type`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `file_name`
+  --> crates/ledger-api/src/file.rs:29:33
+   |
+29 |     pub fn of(media_type: &str, file_name: &str, bytes: &[u8]) -> Self {
+   |                                 ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_file_name`
+
+warning: unused variable: `bytes`
+  --> crates/ledger-api/src/file.rs:29:50
+   |
+29 |     pub fn of(media_type: &str, file_name: &str, bytes: &[u8]) -> Self {
+   |                                                  ^^^^^ help: if this is intentional, prefix it with an underscore: `_bytes`
+
+warning: unused variable: `text`
+  --> crates/ledger-api/src/file.rs:45:29
+   |
+45 | pub fn looks_like_a_formula(text: &str) -> bool {
+   |                             ^^^^ help: if this is intentional, prefix it with an underscore: `_text`
+
+warning: unused variable: `text`
+  --> crates/ledger-api/src/file.rs:50:16
+   |
+50 | pub fn guarded(text: &str) -> std::borrow::Cow<'_, str> {
+   |                ^^^^ help: if this is intentional, prefix it with an underscore: `_text`
+
+warning: unused variable: `value`
+  --> crates/ledger-api/src/file.rs:56:18
+   |
+56 | pub fn unguarded(value: &str) -> &str {
+   |                  ^^^^^ help: if this is intentional, prefix it with an underscore: `_value`
+
+warning: function `hex_sha512` is never used
+  --> crates/ledger-api/src/file.rs:60:4
+   |
+60 | fn hex_sha512(bytes: &[u8]) -> String {
+   |    ^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ledger-api` (lib) generated 8 warnings (run `cargo fix --lib -p ledger-api` to apply 7 suggestions)
+warning: `ledger-api` (lib test) generated 7 warnings (7 duplicates)
+warning: unused variable: `currency`
+  --> crates/ledger-control/src/currencies.rs:87:19
+   |
+87 | pub fn minor_unit(currency: &str) -> u32 {
+   |                   ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_currency`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `minor`
+  --> crates/ledger-control/src/currencies.rs:93:16
+   |
+93 | pub fn written(minor: i64, currency: &str) -> String {
+   |                ^^^^^ help: if this is intentional, prefix it with an underscore: `_minor`
+
+warning: unused variable: `currency`
+  --> crates/ledger-control/src/currencies.rs:93:28
+   |
+93 | pub fn written(minor: i64, currency: &str) -> String {
+   |                            ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_currency`
+
+warning: `ledger-control` (lib test) generated 3 warnings (run `cargo fix --lib -p ledger-control --tests` to apply 3 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/build/ledger-api/49d4bc54ab18fb70/out/ledger_api-49d4bc54ab18fb70)
+
+running 3 tests
+test file::tests::exd_004_every_value_reads_back_as_it_was_written ... FAILED
+test file::tests::exd_011_the_bytes_come_back_with_their_digest ... FAILED
+test file::tests::exd_011_bytes_that_are_not_their_digests_are_refused ... FAILED
+
+failures:
+
+---- file::tests::exd_004_every_value_reads_back_as_it_was_written stdout ----
+
+thread 'file::tests::exd_004_every_value_reads_back_as_it_was_written' (926454) panicked at crates/ledger-api/src/file.rs:51:5:
+not yet implemented: M7 task 8a
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- file::tests::exd_011_the_bytes_come_back_with_their_digest stdout ----
+
+thread 'file::tests::exd_011_the_bytes_come_back_with_their_digest' (926456) panicked at crates/ledger-api/src/file.rs:30:9:
+not yet implemented: M7 task 8a
+
+---- file::tests::exd_011_bytes_that_are_not_their_digests_are_refused stdout ----
+
+thread 'file::tests::exd_011_bytes_that_are_not_their_digests_are_refused' (926455) panicked at crates/ledger-api/src/file.rs:30:9:
+not yet implemented: M7 task 8a
+
+
+failures:
+    file::tests::exd_004_every_value_reads_back_as_it_was_written
+    file::tests::exd_011_bytes_that_are_not_their_digests_are_refused
+    file::tests::exd_011_the_bytes_come_back_with_their_digest
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-api --lib`
+     Running unittests src/lib.rs (target/debug/build/ledger-control/7806775ada94dffc/out/ledger_control-7806775ada94dffc)
+
+running 2 tests
+test currencies::tests::exd_003_an_amount_is_written_with_its_currencys_places ... FAILED
+test currencies::tests::exd_003_the_set_ups_currencies_keep_their_places ... FAILED
+
+failures:
+
+---- currencies::tests::exd_003_an_amount_is_written_with_its_currencys_places stdout ----
+
+thread 'currencies::tests::exd_003_an_amount_is_written_with_its_currencys_places' (926458) panicked at crates/ledger-control/src/currencies.rs:94:5:
+not yet implemented: M7 task 8a
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- currencies::tests::exd_003_the_set_ups_currencies_keep_their_places stdout ----
+
+thread 'currencies::tests::exd_003_the_set_ups_currencies_keep_their_places' (926459) panicked at crates/ledger-control/src/currencies.rs:88:5:
+not yet implemented: M7 task 8a
+
+
+failures:
+    currencies::tests::exd_003_an_amount_is_written_with_its_currencys_places
+    currencies::tests::exd_003_the_set_ups_currencies_keep_their_places
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-control --lib`
+error: 2 targets failed:
+    `-p ledger-api --lib`
+    `-p ledger-control --lib`
+# ----
+# exit code: 101

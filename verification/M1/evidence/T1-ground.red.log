@@ -1,0 +1,41 @@
+# evidence: T1-ground (red)
+# command: scripts/tests/tools_test.sh
+# when: 2026-11-24T03:18:17Z
+# commit: 5dc0d21 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+FAIL DEP-001 the workspace as it is has only edges the design allows (scripts/tests/tools_test.sh: line 18: ./scripts/check-crate-graph: No such file or directory)
+FAIL DEP-001 the crates of the design, wired as the design says, pass (scripts/tests/tools_test.sh: line 42: ./scripts/check-crate-graph: No such file or directory)
+FAIL DEP-001 the command line may not use the kernel (it failed for another reason: scripts/tests/tools_test.sh: line 42: ./scripts/check-crate-graph: No such file or directory)
+FAIL DEP-001 the simulator may use nothing of the workspace (it failed for another reason: scripts/tests/tools_test.sh: line 42: ./scripts/check-crate-graph: No such file or directory)
+FAIL DEP-001 a module may not use another module (it failed for another reason: scripts/tests/tools_test.sh: line 42: ./scripts/check-crate-graph: No such file or directory)
+FAIL DEP-001 nothing depends upward (it failed for another reason: scripts/tests/tools_test.sh: line 42: ./scripts/check-crate-graph: No such file or directory)
+FAIL DEP-001 a dependency of the tests counts too (it failed for another reason: scripts/tests/tools_test.sh: line 42: ./scripts/check-crate-graph: No such file or directory)
+FAIL DEP-001 the service may not use the simulator (it failed for another reason: scripts/tests/tools_test.sh: line 42: ./scripts/check-crate-graph: No such file or directory)
+FAIL DEP-001 the service may not use the command line (it failed for another reason: scripts/tests/tools_test.sh: line 42: ./scripts/check-crate-graph: No such file or directory)
+FAIL DEP-001 a crate the design does not know is refused (it failed for another reason: scripts/tests/tools_test.sh: line 42: ./scripts/check-crate-graph: No such file or directory)
+FAIL DEP-001 the shared services may not use the service itself (it failed for another reason: scripts/tests/tools_test.sh: line 42: ./scripts/check-crate-graph: No such file or directory)
+FAIL DEP-001 every edge that is not allowed is named, not only the first (scripts/tests/tools_test.sh: line 42: ./scripts/check-crate-graph: No such file or directory)
+FAIL dev-db: status says so when nothing runs (it failed for another reason: scripts/tests/tools_test.sh: line 15: ./scripts/dev-db: No such file or directory)
+FAIL dev-db: up starts the database (scripts/tests/tools_test.sh: line 75: ./scripts/dev-db: No such file or directory)
+FAIL dev-db: the settings file is readable by its owner only
+FAIL dev-db: the settings file lacks LEDGER_DB_HOST LEDGER_DB_PORT LEDGER_DB_ADMIN_USER LEDGER_DB_ADMIN_PASSWORD LEDGER_DB_OWNER_USER LEDGER_DB_OWNER_PASSWORD LEDGER_DB_APP_USER LEDGER_DB_APP_PASSWORD
+FAIL dev-db: each password is long, and none is shown
+FAIL dev-db: each role has its own password
+FAIL dev-db: it listens on this machine only ()
+FAIL dev-db: the owner and the service role sign in with their passwords
+FAIL dev-db: the service role has no special rights
+FAIL dev-db: the database is PostgreSQL 18
+FAIL dev-db: a wrong password is refused (Error response from daemon: No such container: ledger-dev-db-test-1198865)
+scripts/tests/tools_test.sh: line 103: <tmp>/tmp.Y05AuNGS72/dev/db.env: No such file or directory
+scripts/tests/tools_test.sh: line 105: <tmp>/tmp.Y05AuNGS72/dev/db.env: No such file or directory
+FAIL dev-db: up a second time changes nothing (scripts/tests/tools_test.sh: line 104: ./scripts/dev-db: No such file or directory)
+FAIL dev-db: status says it runs (scripts/tests/tools_test.sh: line 18: ./scripts/dev-db: No such file or directory)
+FAIL dev-db: down stops it (scripts/tests/tools_test.sh: line 18: ./scripts/dev-db: No such file or directory)
+FAIL dev-db: after down nothing runs (it failed for another reason: scripts/tests/tools_test.sh: line 15: ./scripts/dev-db: No such file or directory)
+FAIL dev-db: down keeps the settings, so the next up uses the same passwords
+FAIL dev-db: an unknown word is refused with the usage (it failed for another reason: scripts/tests/tools_test.sh: line 15: ./scripts/dev-db: No such file or directory)
+ok   dev-db: git ignores the settings file
+tool tests: 1 passed, 29 failed
+# ----
+# exit code: 1

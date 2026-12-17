@@ -1,0 +1,47 @@
+# evidence: T2-nightly (red)
+# command: scripts/capped cargo test -p ledger-gate --test nightly
+# when: 2026-12-05T03:09:32Z
+# commit: f916720 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+error[E0599]: no variant, associated function, or constant named `Reconcile` found for enum `JobKind` in the current scope
+   --> crates/ledger-gate/tests/nightly.rs:115:46
+    |
+115 |     let (status, outcome) = ran(&g, JobKind::Reconcile).await;
+    |                                              ^^^^^^^^^ variant, associated function, or constant not found in `JobKind`
+
+error[E0599]: no variant, associated function, or constant named `Reconcile` found for enum `JobKind` in the current scope
+   --> crates/ledger-gate/tests/nightly.rs:131:46
+    |
+131 |     let (status, outcome) = ran(&g, JobKind::Reconcile).await;
+    |                                              ^^^^^^^^^ variant, associated function, or constant not found in `JobKind`
+
+error[E0599]: no variant, associated function, or constant named `Reconcile` found for enum `JobKind` in the current scope
+   --> crates/ledger-gate/tests/nightly.rs:155:39
+    |
+155 |     let (_, again) = ran(&g, JobKind::Reconcile).await;
+    |                                       ^^^^^^^^^ variant, associated function, or constant not found in `JobKind`
+
+error[E0599]: no variant, associated function, or constant named `Reconcile` found for enum `JobKind` in the current scope
+   --> crates/ledger-gate/tests/nightly.rs:176:41
+    |
+176 |     let (_, outcome) = ran(&g, JobKind::Reconcile).await;
+    |                                         ^^^^^^^^^ variant, associated function, or constant not found in `JobKind`
+
+error[E0599]: no variant, associated function, or constant named `Verify` found for enum `JobKind` in the current scope
+   --> crates/ledger-gate/tests/nightly.rs:196:46
+    |
+196 |     let (status, outcome) = ran(&g, JobKind::Verify).await;
+    |                                              ^^^^^^ variant, associated function, or constant not found in `JobKind`
+
+error[E0599]: no variant, associated function, or constant named `Verify` found for enum `JobKind` in the current scope
+   --> crates/ledger-gate/tests/nightly.rs:220:41
+    |
+220 |     let (_, outcome) = ran(&g, JobKind::Verify).await;
+    |                                         ^^^^^^ variant, associated function, or constant not found in `JobKind`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ledger-gate` (test "nightly") due to 6 previous errors
+# ----
+# exit code: 101

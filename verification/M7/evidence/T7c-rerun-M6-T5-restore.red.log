@@ -1,0 +1,19 @@
+# evidence: T7c-rerun-M6-T5-restore (red)
+# command: verification/M6/T5-restore-mutations.sh
+# when: 2026-12-07T14:47:18Z
+# commit: 2d1dfc7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a held command sent again is a conflict: 2 test(s) fail
+           a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request
+           ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written
+CAUGHT   a backup without its checksum: 1 test(s) fail
+           the restore drill
+CAUGHT   a damaged backup is restored: 1 test(s) fail
+           the restore drill
+CAUGHT   the grants are not restored: 1 test(s) fail
+           the restore drill
+restored: the tests pass again on the code as it is
+breaks: 4 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -1,0 +1,85 @@
+# evidence: T2-dimensions (green)
+# command: scripts/capped cargo test -p ledger-gate --test dimensions --test holds -p ledgerd --test migrate --test serve -p ledger-kernel --test schema -p ledger-api
+# when: 2026-11-30T02:21:43Z
+# commit: cec405f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.59s
+     Running tests/dimensions.rs (target/debug/build/ledger-gate/f218f140773eb3fb/out/dimensions-f218f140773eb3fb)
+
+running 8 tests
+test the_kernel_itself_takes_one_value_per_dimension ... ok
+test org_009_one_value_for_each_dimension ... ok
+test a_dimension_for_documents_only_is_refused_on_an_entry_line ... ok
+test org_003_a_value_that_cannot_be_used_is_named ... ok
+test dimensions_and_their_values_are_defined_by_commands_and_listed ... ok
+test org_010_a_retired_dimension_takes_no_new_line_and_old_lines_keep_theirs ... ok
+test a_reversal_and_the_post_of_a_hold_carry_the_dims_of_their_lines ... ok
+test org_008_a_value_has_dates ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/holds.rs (target/debug/build/ledger-gate/7c00170d16736f7c/out/holds-7c00170d16736f7c)
+
+running 13 tests
+test the_service_role_may_call_exactly_the_kernel_doors ... ok
+test a_whole_post_posts_every_line_as_held_and_money_is_held_alike ... ok
+test ker_019_a_hold_beyond_what_is_available_is_refused ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test a_dry_run_of_a_hold_post_writes_nothing ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_015_two_callers_and_the_last_item ... ok
+test a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish ... ok
+test ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.77s
+
+     Running tests/schema.rs (target/debug/build/ledger-kernel/4ac6bb530c769b7b/out/schema-4ac6bb530c769b7b)
+
+running 9 tests
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test the_business_of_a_session_must_be_set ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... ok
+test each_test_has_a_database_of_its_own ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/migrate.rs (target/debug/build/ledgerd/a3a74b6a968437f2/out/migrate-a3a74b6a968437f2)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.15s
+
+     Running tests/serve.rs (target/debug/build/ledgerd/3f03715b34c3dd86/out/serve-3f03715b34c3dd86)
+
+running 10 tests
+test serve_without_its_settings_says_which_is_missing ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test the_registry_is_served ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test each_outcome_has_its_http_status ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+# ----
+# exit code: 0

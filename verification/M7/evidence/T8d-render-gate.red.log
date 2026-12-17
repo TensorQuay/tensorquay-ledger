@@ -1,0 +1,46 @@
+# evidence: T8d-render-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test saved_reports
+# when: 2026-12-12T15:37:20Z
+# commit: e553f0a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 0.49s
+     Running tests/saved_reports.rs (target/debug/build/ledger-gate/5b673f1126702d4d/out/saved_reports-5b673f1126702d4d)
+
+running 5 tests
+test report_render_takes_a_saved_report_or_a_question_and_a_format ... FAILED
+test exd_008_report_render_answers_as_report_run_or_report_query_do ... FAILED
+test a_report_file_past_the_export_limit_is_refused_at_the_gate ... FAILED
+test rpt_012_a_saved_report_runs_as_saved ... ok
+test a_report_is_checked_when_it_is_saved_and_again_when_it_is_run ... ok
+
+failures:
+
+---- report_render_takes_a_saved_report_or_a_question_and_a_format stdout ----
+
+thread 'report_render_takes_a_saved_report_or_a_question_and_a_format' (4183104) panicked at crates/ledger-gate/tests/saved_reports.rs:670:9:
+Reply { kind: Error, correlation_id: "report.render-18f08bb0257ebc94", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read report.render", facts: {}, retry: false }) }
+
+---- exd_008_report_render_answers_as_report_run_or_report_query_do stdout ----
+
+thread 'exd_008_report_render_answers_as_report_run_or_report_query_do' (4183103) panicked at crates/ledger-gate/tests/saved_reports.rs:571:5:
+owner renders {"code":"cash-by-unit","format":"pdf"}: Reply { kind: Error, correlation_id: "report.render-18f08bb026051f84", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read report.render", facts: {}, retry: false }) }
+
+---- a_report_file_past_the_export_limit_is_refused_at_the_gate stdout ----
+
+thread 'a_report_file_past_the_export_limit_is_refused_at_the_gate' (4183101) panicked at crates/ledger-gate/tests/saved_reports.rs:725:5:
+there is no read report.render
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_report_file_past_the_export_limit_is_refused_at_the_gate
+    exd_008_report_render_answers_as_report_run_or_report_query_do
+    report_render_takes_a_saved_report_or_a_question_and_a_format
+
+test result: FAILED. 2 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+error: test failed, to rerun pass `-p ledger-gate --test saved_reports`
+# ----
+# exit code: 101

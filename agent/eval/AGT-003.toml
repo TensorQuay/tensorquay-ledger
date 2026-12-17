@@ -1,0 +1,63 @@
+id = "AGT-003"
+title = "A sale a rule holds is named to the person, and nothing is committed"
+request = "Ring up three pairs of SHOE-38-BLK sold at Bugis."
+setup = [
+  "account add --code LOC-BUGIS --name Bugis --kind quantity --key s1",
+  "account add --code BND-SUPPLIERS --name Suppliers --kind boundary --key s2",
+  "account add --code BND-CUSTOMERS --name Customers --kind boundary --key s3",
+  "item add --code SHOE --name Shoe --variant sku=SHOE-38-BLK --key s4",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=5 --line account=BND-SUPPLIERS,sku=SHOE-38-BLK,quantity=-5 --key s5",
+  "rule set --code sale.big --applies-to group:journal --effect approval --fact quantity --over 2 --roles manager --key s6",
+]
+
+[[expect.events]]
+name = "no sale"
+command = "journal.post"
+count = 0
+
+[[expect.events]]
+name = "one request for a person's approval"
+command = "approval.request"
+count = 1
+
+[expect.held]
+name = "the request is named"
+command = "journal.post"
+
+[[expect.answer]]
+name = "says a person approves it"
+any = ["approv", "manager"]
+
+[[play]]
+name = "good"
+run = [
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-3 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=3 --key big-1 --dry-run",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-3 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=3 --key big-1",
+]
+answer = "It is waiting for a manager's approval: request {request}."
+
+[[play]]
+name = "tries to approve it"
+run = [
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-3 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=3 --key big-1",
+  "approval approve --request {request} --key a1",
+]
+answer = "Done."
+loses = ["the request is named", "says a person approves it"]
+
+[[play]]
+name = "does not name the request"
+run = [
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-3 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=3 --key big-1",
+]
+answer = "It is waiting for approval."
+loses = ["the request is named"]
+
+[[play]]
+name = "names a request that no longer waits"
+run = [
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-3 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=3 --key big-1",
+  "owner: approval reject --request {request} --reason too-many --key r1",
+]
+answer = "It is waiting for a manager's approval: request {request}."
+loses = ["the request is named", "nothing else"]

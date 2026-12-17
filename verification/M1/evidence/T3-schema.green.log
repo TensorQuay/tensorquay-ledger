@@ -1,0 +1,61 @@
+# evidence: T3-schema (green)
+# command: scripts/capped cargo test -p ledger-kernel -p ledgerd
+# when: 2026-11-27T07:35:15Z
+# commit: 3b9a75b with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/build/ledger-kernel/2e90d6c690646434/out/ledger_kernel-2e90d6c690646434)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/schema.rs (target/debug/build/ledger-kernel/cb04752e73995017/out/schema-cb04752e73995017)
+
+running 9 tests
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test the_business_of_a_session_must_be_set ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test each_test_has_a_database_of_its_own ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/settings.rs (target/debug/build/ledger-kernel/191a726b42eb0fae/out/settings-191a726b42eb0fae)
+
+running 4 tests
+test the_name_of_the_database_has_a_default_and_nothing_else_has ... ok
+test a_password_is_never_shown ... ok
+test a_port_that_is_not_a_port_is_refused_by_name ... ok
+test each_role_reads_its_own_name_and_the_shared_address ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/ledgerd/79ae5554be653d15/out/ledgerd-79ae5554be653d15)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/migrate.rs (target/debug/build/ledgerd/276ff48330e9366b/out/migrate-276ff48330e9366b)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.14s
+
+   Doc-tests ledger_kernel
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

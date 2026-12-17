@@ -1,0 +1,22 @@
+# evidence: T8-budgets-mutations (red)
+# command: verification/M6/T8-budgets-mutations.sh
+# when: 2026-12-05T14:24:35Z
+# commit: 78833f7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a percentile is read one rank too high: 1 test(s) fail
+           percentiles_are_by_nearest_rank
+CAUGHT   a sale's money does not balance: 2 test(s) fail
+           sales_balance_their_keys_never_repeat_and_they_alternate_goods_and_money
+           the_load_generator_measures_a_tiny_shop_with_nothing_refused
+CAUGHT   two runs send the same keys: 1 test(s) fail
+           sales_balance_their_keys_never_repeat_and_they_alternate_goods_and_money
+CAUGHT   the floor is not stocked: 2 test(s) fail
+           the_busy_shop_s_set_up_names_every_variant_and_stocks_it
+           the_load_generator_measures_a_tiny_shop_with_nothing_refused
+CAUGHT   a refused or failed sale is counted as recorded: 1 test(s) fail
+           the_load_generator_measures_a_tiny_shop_with_nothing_refused
+restored: the tests pass again on the code as it is
+breaks: 5 caught, 0 missed or not run
+# ----
+# exit code: 1

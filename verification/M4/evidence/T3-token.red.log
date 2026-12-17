@@ -1,0 +1,58 @@
+# evidence: T3-token (red)
+# command: scripts/capped cargo test -p ledger-gate --test token
+# when: 2026-11-30T08:35:34Z
+# commit: 03e221d clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/token.rs (target/debug/build/ledger-gate/1883db5bb509363d/out/token-1883db5bb509363d)
+
+running 6 tests
+test gat_016_the_token_covers_records_too ... FAILED
+test a_preview_gives_a_token_and_a_commit_with_it_on_the_same_state_is_done ... FAILED
+test gat_011_a_stale_token_is_a_conflict_and_nothing_is_written ... FAILED
+test gat_015_a_commit_without_a_token_is_judged_on_the_state_as_it_is ... ok
+test a_token_belongs_to_its_command_and_its_inputs ... FAILED
+test a_token_from_another_actors_preview_is_judged_the_same ... FAILED
+
+failures:
+
+---- gat_016_the_token_covers_records_too stdout ----
+
+thread 'gat_016_the_token_covers_records_too' (2078227) panicked at crates/ledger-gate/tests/token.rs:214:39:
+called `Option::unwrap()` on a `None` value
+
+---- a_preview_gives_a_token_and_a_commit_with_it_on_the_same_state_is_done stdout ----
+
+thread 'a_preview_gives_a_token_and_a_commit_with_it_on_the_same_state_is_done' (2078222) panicked at crates/ledger-gate/tests/token.rs:137:10:
+a preview has a token
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- gat_011_a_stale_token_is_a_conflict_and_nothing_is_written stdout ----
+
+thread 'gat_011_a_stale_token_is_a_conflict_and_nothing_is_written' (2078225) panicked at crates/ledger-gate/tests/token.rs:162:39:
+called `Option::unwrap()` on a `None` value
+
+---- a_token_belongs_to_its_command_and_its_inputs stdout ----
+
+thread 'a_token_belongs_to_its_command_and_its_inputs' (2078223) panicked at crates/ledger-gate/tests/token.rs:241:39:
+called `Option::unwrap()` on a `None` value
+
+---- a_token_from_another_actors_preview_is_judged_the_same stdout ----
+
+thread 'a_token_from_another_actors_preview_is_judged_the_same' (2078224) panicked at crates/ledger-gate/tests/token.rs:299:39:
+called `Option::unwrap()` on a `None` value
+
+
+failures:
+    a_preview_gives_a_token_and_a_commit_with_it_on_the_same_state_is_done
+    a_token_belongs_to_its_command_and_its_inputs
+    a_token_from_another_actors_preview_is_judged_the_same
+    gat_011_a_stale_token_is_a_conflict_and_nothing_is_written
+    gat_016_the_token_covers_records_too
+
+test result: FAILED. 1 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+error: test failed, to rerun pass `-p ledger-gate --test token`
+# ----
+# exit code: 101

@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Make an image of a captured terminal session, for a verification report.
+
+    scripts/term-shot <log file> <png file>
+
+The image shows the end of the log and names the log and its SHA-256, so a
+reader can check the picture against the evidence it came from.
+Needs the Pillow library.
+"""
+import hashlib
+import re
+import sys
+
+MAX_LINES, MAX_COLS = 46, 118
+PLAIN, DIM, GOOD, BAD = (214, 218, 224), (130, 140, 155), (140, 205, 140), (240, 128, 120)
+
+
+def colour_of(line: str):
+    """Colour follows the result a line reports, never the words it happens to contain."""
+    low = line.lower().strip()
+    if line.startswith("#"):
+        return DIM
+    if low.startswith("ok ") or low.startswith("test result: ok") or low.endswith("... ok"):
+        return GOOD
+    if low.startswith("fail") or low.startswith("error") or low.startswith("test result: failed") or low.endswith("... failed"):
+        return BAD
+    counts = re.search(r"(\d+) passed[,;] (\d+) failed", low)
+    if counts:
+        return GOOD if counts.group(2) == "0" else BAD
+    if low in ("check: all passed", "audit: evidence matches its manifests"):
+        return GOOD
+    if low.startswith("refused:") or low.startswith("audit:"):
+        return BAD
+    return PLAIN
+
+
+def main() -> int:
+    if len(sys.argv) != 3:
+        print(__doc__, file=sys.stderr)
+        return 64
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError:
+        print("term-shot: Pillow is not installed", file=sys.stderr)
+        return 1
+    log_path, png_path = sys.argv[1], sys.argv[2]
+    data = open(log_path, "rb").read()
+    digest = hashlib.sha256(data).hexdigest()
+    lines = data.decode("utf-8", "replace").expandtabs(4).splitlines()
+    cut = len(lines) > MAX_LINES
+    shown = lines[-MAX_LINES:]
+    shown = [(l[: MAX_COLS - 1] + "…") if len(l) > MAX_COLS else l for l in shown]
+    try:
+        font = ImageFont.truetype("DejaVuSansMono.ttf", 14)
+    except OSError:
+        font = ImageFont.load_default()
+    cw, ch = 8.5, 19
+    pad, bar = 14, 30
+    width = int(MAX_COLS * cw) + 2 * pad
+    height = bar + len(shown) * ch + 2 * pad + bar
+    img = Image.new("RGB", (width, height), (24, 26, 31))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, width, bar], fill=(44, 48, 58))
+    title = log_path + ("   (last %d of %d lines)" % (len(shown), len(lines)) if cut else "")
+    d.text((pad, 7), title, font=font, fill=(200, 204, 212))
+    y = bar + pad
+    for l in shown:
+        colour = colour_of(l)
+        d.text((pad, y), l, font=font, fill=colour)
+        y += ch
+    d.rectangle([0, height - bar, width, height], fill=(44, 48, 58))
+    d.text((pad, height - bar + 7), "made from the log above by scripts/term-shot   sha256 " + digest[:16],
+           font=font, fill=(160, 166, 178))
+    img.save(png_path)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

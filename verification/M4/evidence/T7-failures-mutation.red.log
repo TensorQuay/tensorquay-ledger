@@ -1,0 +1,33 @@
+# evidence: T7-failures-mutation (red)
+# command: timeout 3600 verification/M4/T7-failures-mutations.sh
+# when: 2026-11-30T13:22:32Z
+# commit: 1880553 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   no transaction has a time limit: 3 test(s) fail
+           gat_024_a_command_past_the_time_limit_is_an_error_that_may_be_retried_and_writes_nothing
+           gat_024_through_the_service_its_limit_holds
+           the_statement_time_limit_is_ten_seconds_unless_the_gate_is_given_another
+CAUGHT   the default limit is a minute: 1 test(s) fail
+           the_statement_time_limit_is_ten_seconds_unless_the_gate_is_given_another
+CAUGHT   the gate ignores the limit it is given: 3 test(s) fail
+           gat_024_a_command_past_the_time_limit_is_an_error_that_may_be_retried_and_writes_nothing
+           gat_024_through_the_service_its_limit_holds
+           the_statement_time_limit_is_ten_seconds_unless_the_gate_is_given_another
+CAUGHT   the service does not give its limit to the gate: 1 test(s) fail
+           gat_024_through_the_service_its_limit_holds
+CAUGHT   a limit that cannot be read is ignored: 1 test(s) fail
+           the_statement_time_limit_is_read_at_start
+CAUGHT   the database away may not be retried: 2 test(s) fail
+           gat_024_a_command_past_the_time_limit_is_an_error_that_may_be_retried_and_writes_nothing
+           gat_024_through_the_service_its_limit_holds
+CAUGHT   the point before the event does not stop the process: 1 test(s) fail
+           gat_014_the_service_dies_in_the_middle_nothing_is_half_written_and_the_key_commits_once
+CAUGHT   the second entry of the plan is not posted: 1 test(s) fail
+           gat_022_a_plan_of_two_entries_the_second_unbalanced_writes_nothing_of_the_first
+CAUGHT   a normal build obeys the fault point: 1 test(s) fail
+           a_normal_build_never_reads_the_fault_point
+restored: the tests pass again on the code as it is
+breaks caught: 9; missed: 0
+# ----
+# exit code: 1

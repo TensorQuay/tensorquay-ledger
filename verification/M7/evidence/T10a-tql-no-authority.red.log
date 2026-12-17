@@ -1,0 +1,30 @@
+# evidence: T10a-tql-no-authority (red)
+# command: scripts/capped cargo test -p tql --test tql a_machine_that_trusts_no
+# when: 2026-12-08T15:16:23Z
+# commit: 0bb0aa2 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.69s
+     Running tests/tql.rs (target/debug/build/tql/308c07308c0c6c4a/out/tql-308c07308c0c6c4a)
+
+running 1 test
+test a_machine_that_trusts_no_authority_is_told_so ... FAILED
+
+failures:
+
+---- a_machine_that_trusts_no_authority_is_told_so stdout ----
+
+thread 'a_machine_that_trusts_no_authority_is_told_so' (2612292) panicked at crates/tql/tests/tql.rs:2996:5:
+the words say why: the service at https://localhost:40621 and tql could not agree a secure connection (tql speaks TLS 1.3 only): unexpected error: No CA certificates were loaded from the system
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_machine_that_trusts_no_authority_is_told_so
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p tql --test tql`
+# ----
+# exit code: 101

@@ -1,0 +1,24 @@
+# evidence: T9-property-plan (red)
+# command: scripts/capped cargo test -p ledger-sim --test property
+# when: 2026-11-29T14:35:50Z
+# commit: 600c3e3 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error[E0432]: unresolved import `ledger_sim::property`
+  --> crates/ledger-sim/tests/property.rs:10:17
+   |
+10 | use ledger_sim::property::{Expect, plan};
+   |                 ^^^^^^^^ could not find `property` in `ledger_sim`
+
+error[E0433]: cannot find `property` in `ledger_sim`
+  --> crates/ledger-sim/tests/property.rs:19:26
+   |
+19 |         |p: &ledger_sim::property::Plan| p.steps.iter().map(|s| s.args.clone()).collect::<Vec<_>>();
+   |                          ^^^^^^^^ could not find `property` in `ledger_sim`
+
+Some errors have detailed explanations: E0432, E0433.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `ledger-sim` (test "property") due to 2 previous errors
+# ----
+# exit code: 101

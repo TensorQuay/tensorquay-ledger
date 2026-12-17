@@ -1,0 +1,43 @@
+# evidence: T7a-pure (red)
+# command: scripts/capped cargo test -p ledger-services --test profile_plan
+# when: 2026-12-07T07:57:35Z
+# commit: e402aeb with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/profile_plan.rs (target/debug/build/ledger-services/5b8d3000e4efe901/out/profile_plan-5b8d3000e4efe901)
+
+running 3 tests
+test set_001_a_profile_is_read_with_what_it_requires ... FAILED
+test set_003_a_profile_whose_packs_are_not_there_or_whose_references_are_not_is_refused ... FAILED
+test set_002_a_profile_is_planned_for_the_business_s_own_layer ... FAILED
+
+failures:
+
+---- set_001_a_profile_is_read_with_what_it_requires stdout ----
+
+thread 'set_001_a_profile_is_read_with_what_it_requires' (2911726) panicked at crates/ledger-services/tests/profile_plan.rs:104:43:
+called `Result::unwrap()` on an `Err` value: [Fault { section: "profile", entry: "", what: "not built" }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- set_003_a_profile_whose_packs_are_not_there_or_whose_references_are_not_is_refused stdout ----
+
+thread 'set_003_a_profile_whose_packs_are_not_there_or_whose_references_are_not_is_refused' (2911728) panicked at crates/ledger-services/tests/profile_plan.rs:188:43:
+called `Result::unwrap()` on an `Err` value: [Fault { section: "profile", entry: "", what: "not built" }]
+
+---- set_002_a_profile_is_planned_for_the_business_s_own_layer stdout ----
+
+thread 'set_002_a_profile_is_planned_for_the_business_s_own_layer' (2911727) panicked at crates/ledger-services/tests/profile_plan.rs:133:43:
+called `Result::unwrap()` on an `Err` value: [Fault { section: "profile", entry: "", what: "not built" }]
+
+
+failures:
+    set_001_a_profile_is_read_with_what_it_requires
+    set_002_a_profile_is_planned_for_the_business_s_own_layer
+    set_003_a_profile_whose_packs_are_not_there_or_whose_references_are_not_is_refused
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-services --test profile_plan`
+# ----
+# exit code: 101

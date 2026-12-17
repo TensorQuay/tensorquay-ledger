@@ -1,0 +1,25 @@
+# evidence: T1-parties (green)
+# command: scripts/capped cargo test -p ledger-gate --test parties
+# when: 2026-11-28T14:21:30Z
+# commit: 487951c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.62s
+     Running tests/parties.rs (target/debug/build/ledger-gate/06ac41953e7132e7/out/parties-06ac41953e7132e7)
+
+running 8 tests
+test evt_016_as_of_a_time_before_it_existed_it_is_not_found ... ok
+test a_repeat_of_a_command_with_personal_inputs_is_still_recognised ... ok
+test ker_010_a_party_has_versions_and_the_one_in_force_is_read_as_of_a_time ... ok
+test ker_031_a_party_role_is_data ... ok
+test evt_005_no_personal_value_is_kept_in_an_event ... ok
+test a_version_cannot_take_effect_before_the_one_it_follows ... ok
+test a_party_code_is_used_once_and_an_unknown_party_is_named ... ok
+test the_service_role_cannot_write_the_party_tables ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+# ----
+# exit code: 0

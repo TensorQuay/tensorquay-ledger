@@ -1,0 +1,24 @@
+# evidence: T1-ground-mutation (red)
+# command: verification/M1/T1-ground-mutations.sh
+# when: 2026-11-24T03:22:15Z
+# commit: 5dc0d21 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the service may depend on anything at all: 2 test(s) fail
+           DEP-001 the service may not use the command line
+           DEP-001 the service may not use the simulator
+CAUGHT   a crate with no row in the design is let through: 1 test(s) fail
+           DEP-001 a crate the design does not know is refused
+CAUGHT   a rule that says 'and below' is not followed downward: 1 test(s) fail
+           DEP-001 the crates of the design, wired as the design says, pass
+CAUGHT   the settings file can be read by others: 1 test(s) fail
+           dev-db: the settings file is readable by its owner only
+CAUGHT   the service role is given the owner's password: 2 test(s) fail
+           dev-db: the owner and the service role sign in with their passwords
+           dev-db: the service role has no special rights
+CAUGHT   up prints the administrator's password: 1 test(s) fail
+           dev-db: each password is long, and none is shown
+restored: the tests pass again on the tools as they are
+breaks caught: 6; missed: 0
+# ----
+# exit code: 1

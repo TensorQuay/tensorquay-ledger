@@ -1,0 +1,31 @@
+# evidence: T10-exit (red)
+# command: scripts/capped cargo test -p ledgerd --test m6_exit
+# when: 2026-12-05T14:38:59Z
+# commit: dcfdff6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/m6_exit.rs (target/debug/build/ledgerd/cd36bb24d05988ae/out/m6_exit-cd36bb24d05988ae)
+
+running 1 test
+test m6_exit_the_nightly_jobs_through_tql ... FAILED
+
+failures:
+
+---- m6_exit_the_nightly_jobs_through_tql stdout ----
+
+thread 'm6_exit_the_nightly_jobs_through_tql' (1371969) panicked at crates/ledgerd/tests/m6_exit.rs:206:5:
+assertion `left == right` failed: {"jobs":[{"finished_at":"2026-12-05T14:38:59.067134+00:00","kind":"verify","outcome":{"events":7,"latest_hash":"3d037150f31defce668f3972260d97f59a6d9ed21d07ccae45113be339779b5fbde52901f7047850f06ef8040ac912dc5751cf456ed63533d6d7327e0bd84bca","ok":true,"parts":1},"status":"done"},{"finished_at":"2026-12-05T14:38:58.970732+00:00","kind":"reconcile","outcome":{"count":1,"opened":0},"status":"done"},{"finished_at":"2026-12-05T14:38:58.603573+00:00","kind":"follow-up","outcome":{"count":0},"status":"done"},{"finished_at":"2026-12-05T14:38:58.599369+00:00","kind":"expire","outcome":{"count":0},"status":"done"}],"last_backup":null,"last_event":{"command":"audit.checkpoint","recorded_at":"2026-12-05 14:38:59.065916+00","seq":8},"last_verification":{"at":"2026-12-05 14:38:59.065916+00","events":7,"ok":true},"registry_version":"m6.4","schema_version":35}
+  left: Null
+ right: String("3d037150f31defce668f3972260d97f59a6d9ed21d07ccae45113be339779b5fbde52901f7047850f06ef8040ac912dc5751cf456ed63533d6d7327e0bd84bca")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    m6_exit_the_nightly_jobs_through_tql
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+
+error: test failed, to rerun pass `-p ledgerd --test m6_exit`
+# ----
+# exit code: 101

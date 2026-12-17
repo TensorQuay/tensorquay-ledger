@@ -1,0 +1,35 @@
+# evidence: T9-apply (red)
+# command: scripts/capped cargo test -p ledgerd --test apply_file
+# when: 2026-11-30T19:26:20Z
+# commit: 7e2d191 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/apply_file.rs (target/debug/build/ledgerd/088315e3ef40aea1/out/apply_file-088315e3ef40aea1)
+
+running 1 test
+test sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice ... FAILED
+
+failures:
+
+---- sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice stdout ----
+
+thread 'sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice' (1224970) panicked at crates/ledgerd/tests/apply_file.rs:156:5:
+assertion `left == right` failed: the first word must be run-cases, world or replay
+usage: ledger-sim run-cases --program <path> [--state-hash "<arguments>"] [--time-limit-ms <n>] <directory of cases>
+       ledger-sim world --profile <shop-tiny|office-tiny> [--seed <n>] [--days <n>] [--manifest | --day-ends]
+       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]
+
+  left: Some(64)
+ right: Some(0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+error: test failed, to rerun pass `-p ledgerd --test apply_file`
+# ----
+# exit code: 101

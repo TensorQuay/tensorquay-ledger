@@ -1,0 +1,29 @@
+# evidence: T3-schema-mutation (red)
+# command: verification/M1/T3-schema-mutations.sh
+# when: 2026-11-27T07:35:35Z
+# commit: 3b9a75b with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the first event may have a previous hash, and a later one may lack it: 1 test(s) fail
+           the_tables_refuse_rows_that_make_no_sense
+CAUGHT   two accounts may share a code that differs only in case: 1 test(s) fail
+           the_tables_refuse_rows_that_make_no_sense
+CAUGHT   a line may move a quantity of zero: 1 test(s) fail
+           the_tables_refuse_rows_that_make_no_sense
+CAUGHT   a balance may be kept twice when a part of its key is empty: 1 test(s) fail
+           the_tables_refuse_rows_that_make_no_sense
+CAUGHT   a function's search path is not fixed: 1 test(s) fail
+           byp_001_the_service_role_can_make_nothing_and_become_no_one
+CAUGHT   the service role may write the kernel tables: 2 test(s) fail
+           byp_001_the_service_role_can_make_nothing_and_become_no_one
+           ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database
+CAUGHT   every function is open to everyone: 1 test(s) fail
+           no_function_of_ours_is_open_to_everyone
+CAUGHT   the kernel migrates as any role: 1 test(s) fail
+           migrations_are_applied_by_the_owner_and_by_no_one_else
+CAUGHT   the settings show the password when printed: 1 test(s) fail
+           a_password_is_never_shown
+restored: the tests pass again on the code as it is
+breaks caught: 9; missed: 0
+# ----
+# exit code: 1

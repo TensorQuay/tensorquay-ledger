@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# scripts/bench [--variants <n>] [--year]: the budgets of OPS-002, measured (milestone M6, task 8; design
+# m6-foundation-exit.md, "Task 8 in detail"). On this machine, capped to stand in for a small one:
+#   - PostgreSQL: a NEW container from the pinned image, 2 CPUs and 2 GB, its writes made durable (fsync on);
+#   - ledgerd: a release build, in a systemd scope of 2 CPUs and 1 GB.
+# The load generator (ledger-sim bench) runs outside both. Each figure is written, one JSON object a line, to
+# verification/M6/evidence/T8-budgets.json, met or not. With --year, the busy shop is run until it holds a year of sales
+# (182,500 commands), and the nightly verification of the whole chain is timed. With --profile, the database server
+# keeps what each statement and each function cost, and the costliest are printed at the end (to find what limits a
+# budget); the figures of a profiled run are not reported. With --reports, the questions of the reporting model are
+# timed after the load (M7, task 5); with --imports, an import's preview and apply of 1,000 and of 10,000 parties are
+# timed through tql (M7, tasks 6c and 6d); with --out, the figures go to that file, not to M6's evidence.
+set -eu
+root="$(git rev-parse --show-toplevel)"; cd "$root"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+variants=20000; year=0; profile=0; keep=0; latency=5000; seconds=60; reports=0; imports=0; given_out=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --variants) variants="$2"; shift 2 ;;
+    --year) year=1; shift ;;
+    --profile) profile=1; shift ;;
+    --keep) keep=1; shift ;;
+    --latency) latency="$2"; shift 2 ;;
+    --seconds) seconds="$2"; shift 2 ;;
+    # M7, task 5: after the load, the questions of the reporting model are timed
+    --reports) reports=1; shift ;;
+    # M7, task 6c: after the load, an import's preview is timed
+    --imports) imports=1; shift ;;
+    # where the figures are written, when not to the M6 evidence
+    --out) given_out="$2"; shift 2 ;;
+    *) echo "usage: scripts/bench [--variants <n>] [--year] [--profile] [--keep] [--latency <n>] [--seconds <n>] [--reports] [--imports] [--out <file>]" >&2; exit 64 ;;
+  esac
+done
+image="${LEDGER_DEV_DB_IMAGE:-postgres:18@sha256:f5cbc081c25690710f3fc6f4c61a7565382bae01ca0d0f2028a53d7926b85a20}"
+name=ledger-bench
+out="$root/verification/M6/evidence/T8-budgets.json"
+[ -n "$given_out" ] && out="$root/$given_out"
+[ "$profile" = 1 ] && out="$(mktemp)"
+profiling=()
+[ "$profile" = 1 ] && profiling=(-c shared_preload_libraries=pg_stat_statements -c pg_stat_statements.track=all -c track_functions=all)
+work="$(mktemp -d)"
+serve_pid=""
+cleanup() {
+  [ -n "$serve_pid" ] && kill "$serve_pid" 2>/dev/null || true
+  if [ "$keep" = 1 ]; then
+    echo "bench: the database server $name is kept; its settings are in .dev/$name.env (docker rm -f -v $name to remove)"
+  else
+    docker rm -f -v "$name" >/dev/null 2>&1 || true
+    rm -f "$root/.dev/$name.env"
+  fi
+  rm -rf "$work"
+}
+trap cleanup EXIT
+made() { head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32; }
+note() { printf '%s\n' "$1" | tee -a "$out"; }
+
+echo "== the release build"
+scripts/capped cargo build --release -q -p ledgerd -p ledger-sim -p tql
+echo "== the capped database server: 2 CPUs, 2 GB, durable writes"
+port="$(scripts/free-port)"
+admin="$(made)"; owner="$(made)"; app="$(made)"
+docker rm -f -v "$name" >/dev/null 2>&1 || true
+POSTGRES_PASSWORD="$admin" docker run -d --name "$name" --cpus 2 --memory 2g --shm-size 512m \
+  -p "127.0.0.1:$port:5432" -e POSTGRES_PASSWORD "$image" -c max_connections=200 "${profiling[@]}" >/dev/null
+for _ in $(seq 1 120); do docker exec "$name" pg_isready -q -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break; sleep 0.5; done
+docker exec -i "$name" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q >/dev/null <<SQL
+create role ledger_owner login password '$owner';
+create role ledger_app login password '$app';
+create database ledger owner ledger_owner;
+SQL
+[ "$profile" = 1 ] && docker exec -i "$name" psql -U postgres -d ledger -q -c "create extension pg_stat_statements" >/dev/null
+umask 077
+printf 'export LEDGER_DB_HOST=127.0.0.1 LEDGER_DB_PORT=%s LEDGER_DB_NAME=ledger LEDGER_DB_OWNER_USER=ledger_owner LEDGER_DB_OWNER_PASSWORD=%s LEDGER_DB_APP_USER=ledger_app LEDGER_DB_APP_PASSWORD=%s LEDGER_BENCH_ADMIN_PASSWORD=%s\n' \
+  "$port" "$owner" "$app" "$admin" > "$root/.dev/$name.env"
+export LEDGER_DB_HOST=127.0.0.1 LEDGER_DB_PORT="$port" LEDGER_DB_NAME=ledger \
+  LEDGER_DB_OWNER_USER=ledger_owner LEDGER_DB_OWNER_PASSWORD="$owner" \
+  LEDGER_DB_APP_USER=ledger_app LEDGER_DB_APP_PASSWORD="$app"
+target/release/ledgerd migrate | sed -E 's/ \(.*\)//'
+target/release/ledgerd init --business "Busy Shoes" --time-zone Asia/Singapore --credential-file "$work/owner.credential" | head -1
+echo "== ledgerd, capped: 2 CPUs, 1 GB"
+# the jobs of every tick only: at night the service's own verification would run inside the figures; the bench times
+# the verification itself (M6, the correction of 7 December 2026)
+LEDGER_LISTEN=127.0.0.1:0 LEDGER_JOBS=expire,follow-up systemd-run --user --scope -q -p CPUQuota=200% -p MemoryMax=1G \
+  target/release/ledgerd serve > "$work/serve.out" 2> "$work/serve.err" &
+for _ in $(seq 1 100); do grep -q "listening on" "$work/serve.out" 2>/dev/null && break; sleep 0.1; done
+address="$(sed -n 's/^listening on //p' "$work/serve.out")"
+[ -n "$address" ] || { echo "the service did not start: $(cat "$work/serve.err")" >&2; exit 1; }
+serve_pid="$(pgrep -n -f "target/release/ledgerd serve")"
+export LEDGER_CREDENTIAL="$(cat "$work/owner.credential")"
+bench() { target/release/ledger-sim bench --url "http://$address" "$@"; }
+
+: > "$out"
+note "$(printf '{"step":"machine","cpu":"%s","cores":%s,"memory_gb":%s,"database":"2 CPUs, 2 GB, fsync on","service":"2 CPUs, 1 GB, release build","when":"%s"}' \
+  "$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | sed 's/^ //')" "$(nproc)" "$(free -g | awk '/Mem:/ {print $2}')" "$(date -Iseconds)")"
+echo "== setup: $variants variants"
+note "$(bench setup --variants "$variants" --customers 200)"
+echo "== latency: 5,000 sales, one after another"
+note "$(bench latency --commands "$latency" --variants "$variants" --customers 200)"
+echo "== throughput: 16 clients for 60 s"
+note "$(bench throughput --clients 16 --seconds "$seconds" --variants "$variants" --customers 200)"
+echo "== reads as of a date: 1,000"
+note "$(bench reads --count 1000 --customers 200)"
+note "$(printf '{"step":"memory","ledgerd_peak_kb":%s}' "$(awk '/VmHWM/ {print $2}' "/proc/$serve_pid/status")")"
+events() { docker exec -i -e PGPASSWORD="$owner" "$name" psql -h 127.0.0.1 -U ledger_owner -d ledger -qAt -c "select count(*) from kernel.event"; }
+if [ "$year" = 1 ]; then
+  echo "== a year of the busy shop: until the record holds 182,500 commands"
+  filled="$(date +%s)"
+  while [ "$(events)" -lt 182500 ]; do bench throughput --clients 16 --seconds 300 --variants "$variants" --customers 200 > /dev/null; done
+  note "$(printf '{"step":"year_filled","events":%s,"seconds":%s}' "$(events)" "$(( $(date +%s) - filled ))")"
+  echo "== after a year: 1,000 sales one after another, 1,000 reads as of a date"
+  note "$(bench latency --commands 1000 --variants "$variants" --customers 200 | sed 's/"step":"latency"/"step":"latency_after_a_year"/')"
+  note "$(bench reads --count 1000 --customers 200 | sed 's/"step":"reads"/"step":"reads_after_a_year"/')"
+fi
+if [ "$reports" = 1 ]; then
+  echo "== the questions of the reporting model: 20 runs each, through tql"
+  ask() { # what it asks, then the words of tql report query
+    local what="$1" times=() rows="" began ended sorted; shift
+    for _ in $(seq 1 20); do
+      began="$(date +%s%N)"
+      rows="$(LEDGER_URL="http://$address" target/release/tql report query "$@" --output json | grep -o '"row_count":[0-9]*' | head -1 | cut -d: -f2)"
+      ended="$(date +%s%N)"
+      times+=( $(( (ended - began) / 1000000 )) )
+    done
+    sorted=($(printf '%s\n' "${times[@]}" | sort -n))
+    note "$(printf '{"step":"report","question":"%s","runs":20,"median_ms":%s,"worst_ms":%s,"rows":%s,"lines":%s}' \
+      "$what" "${sorted[10]}" "${sorted[19]}" "${rows:-0}" "$lines")"
+  }
+  lines="$(docker exec -i -e PGPASSWORD="$owner" "$name" psql -h 127.0.0.1 -U ledger_owner -d ledger -qAt -c "select count(*) from kernel.entry_line")"
+  today="$(date +%F)"
+  ask "what every money account holds" --measures amount_total --group-by account
+  ask "money in and lines, by day" --measures amount_in,line_count --group-by day --where "account = CASH"
+  ask "this month, by account" --measures amount_total,line_count --group-by account --period "${today%-*}"
+  ask "as of today, by account and party" --measures amount_total --group-by account,party --period "..$today"
+  ask "lines by unit, rolled up to the root" --measures line_count --group-by unit --unit-level 0
+  ask "stock by item, the first 100" --measures quantity_total --group-by item --where "account = LOC-SHOP" --limit 100
+  ask "one item's moves by day" --measures quantity_in,quantity_out --group-by day --where "item = S-00001"
+fi
+if [ "$imports" = 1 ]; then
+  echo "== an import: 1,000 and 10,000 parties, uploaded, mapped, previewed and applied through tql"
+  for count in 1000 10000; do
+    file="$work/parties-$count.csv"
+    # made-up parties: codes of their own, phones in the fixtures' made-up range, addresses on example.com
+    { echo "code,name,kind,phone,email"
+      # each file's codes its own, so that the second is applied in full, not skipped as the first's duplicates
+      seq 1 "$count" | awk -v n="$count" '{ printf "I%d-%06d,Imported Party %d,%s,+65 8000 %04d,i%d-%06d@example.com\n", n, $1, $1, ($1 % 2 ? "person" : "organisation"), $1 % 10000, n, $1 }'
+    } > "$file"
+    batch="$(LEDGER_URL="http://$address" target/release/tql import upload "$file" --kind parties --output json \
+      | grep -o '"batch":"IMP-[0-9]*"' | head -1 | cut -d'"' -f4)"
+    LEDGER_URL="http://$address" target/release/tql import map --batch "$batch" --proposed --fixed roles:customer \
+      --output json > /dev/null
+    began="$(date +%s.%N)"
+    answer="$(LEDGER_URL="http://$address" target/release/tql import preview --batch "$batch" --output json)"
+    ended="$(date +%s.%N)"
+    note "$(printf '{"step":"import_preview","rows":%s,"seconds":%s,"would_be_done":%s,"state":"%s"}' "$count" \
+      "$(echo "$ended - $began" | bc | sed 's/^\./0./')" \
+      "$(echo "$answer" | grep -o '"would_be_done":[0-9]*' | head -1 | cut -d: -f2)" \
+      "$(echo "$answer" | grep -o '"state":"[a-z_]*"' | head -1 | cut -d'"' -f4)")"
+    began="$(date +%s.%N)"
+    answer="$(LEDGER_URL="http://$address" target/release/tql import apply --batch "$batch" --output json)"
+    ended="$(date +%s.%N)"
+    note "$(printf '{"step":"import_apply","rows":%s,"seconds":%s,"applied":%s,"state":"%s"}' "$count" \
+      "$(echo "$ended - $began" | bc | sed 's/^\./0./')" \
+      "$(echo "$answer" | grep -o '"applied":[0-9]*' | head -1 | cut -d: -f2)" \
+      "$(echo "$answer" | grep -o '"state":"[a-z_]*"' | head -1 | cut -d'"' -f4)")"
+  done
+fi
+total="$(events)"
+echo "== the nightly verification of the whole chain: $total events"
+started="$(date +%s.%N)"
+verified="$(target/release/ledgerd job run verify 2>&1 || true)"
+ended="$(date +%s.%N)"
+echo "$verified" | head -c 400; echo
+note "$(printf '{"step":"verify","events":%s,"seconds":%s,"ok":%s}' "$total" "$(echo "$ended - $started" | bc | sed 's/^\./0./')" \
+  "$(echo "$verified" | grep -q '"ok":true' && echo true || echo false)")"
+note "$(printf '{"step":"memory_after","ledgerd_peak_kb":%s}' "$(awk '/VmHWM/ {print $2}' "/proc/$serve_pid/status")")"
+note "$(printf '{"step":"database","bytes":%s}' "$(docker exec -i -e PGPASSWORD="$owner" "$name" psql -h 127.0.0.1 -U ledger_owner -d ledger -qAt -c "select pg_database_size('ledger')")")"
+if [ "$profile" = 1 ]; then
+  echo "== the costliest statements (total ms, calls, mean ms)"
+  docker exec -i "$name" psql -U postgres -d ledger -qAt -F ' | ' -c "select round(total_exec_time)::bigint, calls, round(mean_exec_time::numeric, 3), left(regexp_replace(query, '\s+', ' ', 'g'), 160) from pg_stat_statements order by total_exec_time desc limit 25"
+  echo "== the costliest functions (self ms, total ms, calls)"
+  docker exec -i "$name" psql -U postgres -d ledger -qAt -F ' | ' -c "select round(self_time)::bigint, round(total_time)::bigint, calls, schemaname || '.' || funcname from pg_stat_user_functions order by self_time desc limit 25"
+  echo "bench: profiled; figures not written"
+else
+  echo "bench: written to ${out#"$root"/}"
+fi

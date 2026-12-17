@@ -1,0 +1,27 @@
+# evidence: T8-budgets (green)
+# command: bash -c scripts/capped cargo test -p ledger-sim --test bench && scripts/capped cargo test -p ledgerd --test bench_tiny
+# when: 2026-12-05T14:24:01Z
+# commit: 78833f7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s
+     Running tests/bench.rs (target/debug/build/ledger-sim/59248b9aa15b19ed/out/bench-59248b9aa15b19ed)
+
+running 3 tests
+test percentiles_are_by_nearest_rank ... ok
+test sales_balance_their_keys_never_repeat_and_they_alternate_goods_and_money ... ok
+test the_busy_shop_s_set_up_names_every_variant_and_stocks_it ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/bench_tiny.rs (target/debug/build/ledgerd/739b556b81296a18/out/bench_tiny-739b556b81296a18)
+
+running 1 test
+test the_load_generator_measures_a_tiny_shop_with_nothing_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.46s
+
+# ----
+# exit code: 0

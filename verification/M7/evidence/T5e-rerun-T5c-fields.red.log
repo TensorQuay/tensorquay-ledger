@@ -1,0 +1,62 @@
+# evidence: T5e-rerun-T5c-fields (red)
+# command: verification/M7/T5c-fields-mutations.sh
+# when: 2026-12-06T13:30:41Z
+# commit: 100843a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a version that takes effect tomorrow is read today: 4 test(s) fail
+           a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups
+           rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+           rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_answer_key
+CAUGHT   a version that takes effect on the day is not read that day: 4 test(s) fail
+           a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups
+           rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day
+           rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_answer_key
+           rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied
+CAUGHT   a fact is read as of the day, not as the latest known: 1 test(s) fail
+           a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups
+CAUGHT   a field of a class the session does not hold is given: 1 test(s) fail
+           rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied
+CAUGHT   a record that did not exist yet has its facts: 1 test(s) fail
+           a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups
+CAUGHT   a new business's subject does not name its party and item columns: 6 test(s) fail
+           a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups
+           rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+           rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_answer_key
+           rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied
+           the_subject_names_its_party_and_item_columns_for_every_business
+CAUGHT   a field's class is not needed to group by it: 2 test(s) fail
+           rpt_002_a_record_s_field_is_a_grouping_read_as_of_the_period_s_last_day
+           rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied
+CAUGHT   a field's class is not needed to filter on it: 2 test(s) fail
+           rpt_002_a_record_s_field_is_a_grouping_read_as_of_the_period_s_last_day
+           rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied
+CAUGHT   a personal field is said to be unknown, not personal: 2 test(s) fail
+           a_field_that_is_not_one_or_is_personal_is_not_a_grouping
+           rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied
+CAUGHT   a record's fields are read as of today whatever the period: 5 test(s) fail
+           a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups
+           rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day
+           rpt_002_a_record_s_field_is_a_grouping_read_as_of_the_period_s_last_day
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+           rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_answer_key
+CAUGHT   a record's fields are joined again for every field named: 2 test(s) fail
+           a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups
+           rpt_002_a_record_s_field_is_a_grouping_read_as_of_the_period_s_last_day
+CAUGHT   a class the asker does not hold is let through: 1 test(s) fail
+           rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied
+CAUGHT   the answer does not say the day its fields were read: 4 test(s) fail
+           a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups
+           rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+           rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_answer_key
+CAUGHT   a retired field is still a grouping: 1 test(s) fail
+           rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied
+CAUGHT   today is the server's day, not the business's: 1 test(s) fail
+           rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day
+restored: the tests pass again on the code as it is
+breaks: 15 caught, 0 missed or not run
+# ----
+# exit code: 1

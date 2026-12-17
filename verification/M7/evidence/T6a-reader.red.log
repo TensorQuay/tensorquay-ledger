@@ -1,0 +1,125 @@
+# evidence: T6a-reader (red)
+# command: scripts/capped cargo test -p tql csv::
+# when: 2026-12-06T15:20:13Z
+# commit: 5ab9938 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling tql v0.1.0 (./crates/tql)
+warning: constant `MAX_COLUMNS` is never used
+ --> crates/tql/src/csv.rs:8:11
+  |
+8 | pub const MAX_COLUMNS: usize = 200;
+  |           ^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `MAX_ROWS` is never used
+ --> crates/tql/src/csv.rs:9:11
+  |
+9 | pub const MAX_ROWS: usize = 100_000;
+  |           ^^^^^^^^
+
+warning: constant `MAX_CELL` is never used
+  --> crates/tql/src/csv.rs:10:11
+   |
+10 | pub const MAX_CELL: usize = 10_000;
+   |           ^^^^^^^^
+
+warning: struct `Sheet` is never constructed
+  --> crates/tql/src/csv.rs:14:12
+   |
+14 | pub struct Sheet {
+   |            ^^^^^
+
+warning: struct `Row` is never constructed
+  --> crates/tql/src/csv.rs:21:12
+   |
+21 | pub struct Row {
+   |            ^^^
+
+warning: function `read` is never used
+  --> crates/tql/src/csv.rs:27:8
+   |
+27 | pub fn read(_bytes: &[u8]) -> Result<Sheet, String> {
+   |        ^^^^
+
+warning: `tql` (bin "tql") generated 6 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.51s
+     Running unittests src/main.rs (target/debug/build/tql/3be4261071360c9b/out/tql-3be4261071360c9b)
+
+running 9 tests
+test csv::tests::a_file_has_its_limits ... FAILED
+test csv::tests::a_short_row_is_filled_and_a_long_one_is_refused ... FAILED
+test csv::tests::blank_lines_are_skipped_and_values_are_trimmed ... FAILED
+test csv::tests::imp_001_a_messy_file_reads_into_the_same_rows_as_a_clean_one ... FAILED
+test csv::tests::imp_011_every_value_is_text ... FAILED
+test csv::tests::a_file_that_cannot_be_read_says_why ... FAILED
+test csv::tests::line_ends_of_every_kind_and_no_line_end_at_the_end ... FAILED
+test csv::tests::quotes_hold_the_separator_a_line_break_and_a_doubled_quote ... FAILED
+test csv::tests::the_separator_is_the_one_the_header_uses_most_outside_quotes ... FAILED
+
+failures:
+
+---- csv::tests::a_file_has_its_limits stdout ----
+
+thread 'csv::tests::a_file_has_its_limits' (36948) panicked at crates/tql/src/csv.rs:215:9:
+the reader is not built
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- csv::tests::a_short_row_is_filled_and_a_long_one_is_refused stdout ----
+
+thread 'csv::tests::a_short_row_is_filled_and_a_long_one_is_refused' (36950) panicked at crates/tql/src/csv.rs:47:52:
+the reader is not built
+
+---- csv::tests::blank_lines_are_skipped_and_values_are_trimmed stdout ----
+
+thread 'csv::tests::blank_lines_are_skipped_and_values_are_trimmed' (36951) panicked at crates/tql/src/csv.rs:47:52:
+the reader is not built
+
+---- csv::tests::imp_001_a_messy_file_reads_into_the_same_rows_as_a_clean_one stdout ----
+
+thread 'csv::tests::imp_001_a_messy_file_reads_into_the_same_rows_as_a_clean_one' (36952) panicked at crates/tql/src/csv.rs:54:43:
+called `Result::unwrap()` on an `Err` value: "the reader is not built"
+
+---- csv::tests::imp_011_every_value_is_text stdout ----
+
+thread 'csv::tests::imp_011_every_value_is_text' (36953) panicked at crates/tql/src/csv.rs:47:52:
+the reader is not built
+
+---- csv::tests::a_file_that_cannot_be_read_says_why stdout ----
+
+thread 'csv::tests::a_file_that_cannot_be_read_says_why' (36949) panicked at crates/tql/src/csv.rs:192:9:
+the reader is not built
+
+---- csv::tests::line_ends_of_every_kind_and_no_line_end_at_the_end stdout ----
+
+thread 'csv::tests::line_ends_of_every_kind_and_no_line_end_at_the_end' (36954) panicked at crates/tql/src/csv.rs:47:52:
+the reader is not built
+
+---- csv::tests::quotes_hold_the_separator_a_line_break_and_a_doubled_quote stdout ----
+
+thread 'csv::tests::quotes_hold_the_separator_a_line_break_and_a_doubled_quote' (36955) panicked at crates/tql/src/csv.rs:47:52:
+the reader is not built
+
+---- csv::tests::the_separator_is_the_one_the_header_uses_most_outside_quotes stdout ----
+
+thread 'csv::tests::the_separator_is_the_one_the_header_uses_most_outside_quotes' (36956) panicked at crates/tql/src/csv.rs:47:52:
+the reader is not built
+
+
+failures:
+    csv::tests::a_file_has_its_limits
+    csv::tests::a_file_that_cannot_be_read_says_why
+    csv::tests::a_short_row_is_filled_and_a_long_one_is_refused
+    csv::tests::blank_lines_are_skipped_and_values_are_trimmed
+    csv::tests::imp_001_a_messy_file_reads_into_the_same_rows_as_a_clean_one
+    csv::tests::imp_011_every_value_is_text
+    csv::tests::line_ends_of_every_kind_and_no_line_end_at_the_end
+    csv::tests::quotes_hold_the_separator_a_line_break_and_a_doubled_quote
+    csv::tests::the_separator_is_the_one_the_header_uses_most_outside_quotes
+
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p tql --bin tql`
+# ----
+# exit code: 101

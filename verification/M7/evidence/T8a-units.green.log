@@ -1,0 +1,52 @@
+# evidence: T8a-units (green)
+# command: scripts/capped cargo test --no-fail-fast -p ledger-api -p ledger-control --lib
+# when: 2026-12-12T01:27:58Z
+# commit: d6a6734 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+    Finished `test` profile [unoptimized] target(s) in 0.98s
+     Running unittests src/lib.rs (target/debug/build/ledger-api/49d4bc54ab18fb70/out/ledger_api-49d4bc54ab18fb70)
+
+running 3 tests
+test file::tests::exd_004_every_value_reads_back_as_it_was_written ... ok
+test file::tests::exd_011_the_bytes_come_back_with_their_digest ... ok
+test file::tests::exd_011_bytes_that_are_not_their_digests_are_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/ledger-control/7806775ada94dffc/out/ledger_control-7806775ada94dffc)
+
+running 27 tests
+test currencies::tests::exd_003_an_amount_is_written_with_its_currencys_places ... ok
+test currencies::tests::exd_003_the_set_ups_currencies_keep_their_places ... ok
+test currencies::tests::an_amount_in_minor_units ... ok
+test imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal ... ok
+test imports::tests::imp_002_a_mapping_is_proposed ... ok
+test imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update ... ok
+test imports::tests::a_text_of_a_file_as_the_value_its_command_takes ... ok
+test imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column ... ok
+test imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field ... ok
+test imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place ... ok
+test imports::tests::imp_006_a_row_held_for_approval_is_held_after_done_and_before_a_duplicate ... ok
+test imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes ... ok
+test imports::tests::imp_005_an_items_mapping_that_says_update_is_a_fault ... ok
+test signin::tests::a_code_is_typed_as_its_digits_only ... ok
+test signin::tests::a_key_is_64_hexadecimal_digits ... ok
+test signin::tests::a_secret_is_written_for_the_app_in_base32 ... ok
+test signin::tests::a_new_secret_is_as_long_as_its_hash_and_never_the_same ... ok
+test imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts ... ok
+test signin::tests::a_secret_sealed_opens_only_with_its_key_for_its_row ... ok
+test signin::tests::a_token_is_256_bits_kept_as_its_sha512_digest ... ok
+test signin::tests::the_apps_link_names_the_business_the_person_and_how_codes_are_made ... ok
+test signin::tests::six_digits_are_rfc_4226s_own_test_values ... ok
+test signin::tests::the_hashes_are_named_as_kept ... ok
+test imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add ... ok
+test tests::a_credential_is_made_and_read_back ... ok
+test signin::tests::a_code_is_right_for_its_step_or_one_either_side_and_works_once ... ok
+test signin::tests::the_codes_are_rfc_6238s_own_test_values ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

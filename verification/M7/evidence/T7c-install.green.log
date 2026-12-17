@@ -1,0 +1,52 @@
+# evidence: T7c-install (green)
+# command: scripts/tests/install_test.sh
+# when: 2026-12-07T15:53:02Z
+# commit: 2d1dfc7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   clean: no container, network or volume of the test's name
+ok   clean: no volume of the test's name
+ok   the install ends well
+ok   the service's container runs
+ok   the database's container runs
+ok   the service's container is restarted unless stopped
+ok   the database's container is restarted unless stopped
+ok   the database has no port on the machine
+ok   the database is on the install's network only
+ok   the service's port is published on 127.0.0.1 only
+ok   the service holds no capabilities
+ok   the service gains no new privileges
+ok   the service's file system is read-only
+ok   the service says it is reached only as far as its port is published
+ok   the database's image is the pinned one
+ok   tql status: the schema is at migration 52
+ok   tql status: the registry is m7.13
+ok   the business is the one named
+ok   tql is in the folder given
+ok   the install's folder is its owner's only (0700)
+ok   every file in it is its owner's only (0600)
+ok   the folder holds the three passwords and the credential
+ok   no password and no credential in the install's output
+ok   no password and no credential in what Docker shows of the containers
+ok   run again, it ends well
+ok   run again: the same containers
+ok   run again: the folder made loose is its owner's only again
+ok   run again: the same credential
+ok   run again: nothing written to the record
+ok   restarted, it answers with the record as it was
+ok   stopped, the install starts both again, with the record as it was
+ok     and in the same containers
+ok   it answers at 127.0.0.1
+ok   it does not answer at this machine's address 192.168.1.112
+ok   a business with no credential file stops the install, naming reset-owner
+ok   removed: no container and no network of it
+ok   removed: the record's volume is kept
+ok   removed: the folder is kept
+ok   installed again, it serves the same record
+ok   a backup through --name restores elsewhere and verifies
+ok   removed with the record: no container and no network
+ok   removed with the record: no volume
+ok   removed with the record: no folder
+install: 43 passed, 0 failed
+# ----
+# exit code: 0

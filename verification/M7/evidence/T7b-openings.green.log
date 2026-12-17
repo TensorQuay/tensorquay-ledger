@@ -1,0 +1,13 @@
+# evidence: T7b-openings (green)
+# command: cargo test -q -j 8 -p ledger-control --lib imports
+# when: 2026-12-10T01:57:54Z
+# commit: 76fa546 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+
+running 12 tests
+............
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

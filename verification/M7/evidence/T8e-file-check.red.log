@@ -1,0 +1,51 @@
+# evidence: T8e-file-check (red)
+# command: scripts/capped cargo test -p ledger-sim --lib eval::
+# when: 2026-12-13T02:37:23Z
+# commit: 6350489 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized] target(s) in 0.39s
+     Running unittests src/lib.rs (target/debug/build/ledger-sim/b2055256cf9172f6/out/ledger_sim-b2055256cf9172f6)
+
+running 10 tests
+test eval::tests::a_payload_holds_what_the_task_says ... ok
+test eval::tests::a_report_is_as_expected_only_when_it_lost_what_the_play_says ... ok
+test eval::tests::a_file_check_is_read_strictly ... FAILED
+test eval::tests::an_answer_is_judged_in_any_case ... ok
+test eval::tests::a_file_check_holds_on_the_bytes_alone_and_no_other_file ... FAILED
+test eval::tests::the_request_is_filled_in ... ok
+test eval::tests::the_score_is_the_checks_that_held ... ok
+test eval::tests::a_task_with_a_file_check_is_read ... FAILED
+test eval::tests::a_task_file_is_read ... ok
+test eval::tests::a_task_file_is_read_strictly ... ok
+
+failures:
+
+---- eval::tests::a_file_check_is_read_strictly stdout ----
+
+thread 'eval::tests::a_file_check_is_read_strictly' (3560072) panicked at crates/ledger-sim/src/eval.rs:768:31:
+the task reads: "AGT-011: the play \"the wrong day\" loses \"the day's file\", which is no check of the task"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- eval::tests::a_file_check_holds_on_the_bytes_alone_and_no_other_file stdout ----
+
+thread 'eval::tests::a_file_check_holds_on_the_bytes_alone_and_no_other_file' (3560071) panicked at crates/ledger-sim/src/eval.rs:806:42:
+called `Result::unwrap()` on an `Err` value: "AGT-011: the play \"the wrong day\" loses \"the day's file\", which is no check of the task"
+
+---- eval::tests::a_task_with_a_file_check_is_read stdout ----
+
+thread 'eval::tests::a_task_with_a_file_check_is_read' (3560077) panicked at crates/ledger-sim/src/eval.rs:749:42:
+the task reads: "AGT-011: the play \"the wrong day\" loses \"the day's file\", which is no check of the task"
+
+
+failures:
+    eval::tests::a_file_check_holds_on_the_bytes_alone_and_no_other_file
+    eval::tests::a_file_check_is_read_strictly
+    eval::tests::a_task_with_a_file_check_is_read
+
+test result: FAILED. 7 passed; 3 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-sim --lib`
+# ----
+# exit code: 101

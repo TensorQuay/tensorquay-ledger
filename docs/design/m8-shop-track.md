@@ -1,0 +1,1307 @@
+# M8 Shop track, version 1: detailed design
+
+| | |
+|---|---|
+| Milestone | M8 Shop track: version 1 (`DEV-PLAN.md`; phase 1, the shop packages) |
+| Status | Proposed, 16 December 2026, with decisions 0015 to 0018 and the cases in `test-cases/phase-1-first-shop.md` (sections 12 to 19). Diagrams: class (3.3), sequence (4.4, 5.6), state (5.1), entity (6.3). No test is written yet: the cases come first (task T1) |
+| Builds on | M0 to M7 (`verification/M7/SUMMARY.md`) |
+| Sources | `phase-1-first-shop.md` (sections 3 to 17); `../PRD.md` (F-ST, F-SA, F-CU; D7 the first niche); `m7-shared-services.md`; the online shop platform's public help pages, read 15 December 2026 (section 3); IRAS and PDPC guidance, read 15 December 2026 (sections 7 and 6) |
+
+## 1. Scope and exit test
+
+M8 builds the shop on what M7 shared: stock, sales and invoices, customers, the Singapore country pack and the fashion
+retail pack, proven on a complete shop world and on a simulated online shop run beside its own books.
+
+| Order | Package | Depends on | State of its design |
+|---|---|---|---|
+| 1 | P1-13 The shop world, complete: cases before code | M7 | Written (section 3): four profiles; the busy shop runs through the service |
+| 2 | Kernel: a sale is a document; average cost | P1-13 | Decided (section 2, decisions 0015 and 0016) |
+| 3 | P1-02 Stock | the kernel's part | Written (section 4): commands, transit, counts, reorder; valuation (0016); one lock order |
+| 4 | P1-03 Sales and invoices, with the orders import | P1-02 | Written (section 5): documents (0015), tax, discounts, payouts, the grouped orders import |
+| 5 | P1-04 Customers | P1-01 | Written (section 6): contacts (not "follow-ups"), consent append-only and checked twice, merge and erasure rules |
+| 6 | P1-05 The Singapore pack | P1-03 | Written (section 7): five new manifest sections, registered and not, F5, rounding, invoices |
+| 7 | P1-06 The fashion retail pack, with measures that carry their own filter and window | P1-02, P1-04, P1-07 | Written (section 8): pack data; decision 0017 (a measure's own filter and window) |
+| 8 | P1-14 Our own books, the simulated shop's two weeks in shadow mode, the exit | all | Written (section 9): own books on a real install, shadow run, exit; the date depends on the accountant |
+
+**Exit test** (phase 1's, as the founder settled it on 12 December 2026):
+
+- The shop world's scenario suite is green, with every planted case caught as its key says.
+- TensorQuay's own company books run in Ledger with the Singapore pack, and an accountant has reviewed them.
+- A simulated online shop, shaped like a real one (products with sizes and colours, orders, discounts, refunds,
+  exchanges, GST-inclusive prices, payouts), runs two simulated weeks in shadow mode. Every day's files go through
+  Ledger's import, and every day's figures equal the shop's own books.
+- The same shop world runs with and without the fashion pack, and its money and stock are equal.
+- Every earlier case still passes.
+
+The PRD's phase-1 exit line changes in the same pull request as this design: "one pilot shop completes two weeks in
+shadow mode" becomes the simulated shop above. A real shop is the next step after version 1, not a gate of M8.
+
+## 2. Decided, and waiting
+
+**Decided by the founder:**
+- The pilot shop is simulated, "like one from amazon or shopify" (12 December 2026).
+- An accountant reviews the books, "using tensorquay company"; our own books are TensorQuay's (12 December 2026).
+- The repository goes public at version 1, not before; "no rush, we need to deliver quality" (10 and 15 December 2026).
+
+**Decided here (architect's decisions, each a record in `docs/decisions/`):**
+- **0015 A sale is a document.**
+  - The sale's two entries are written under the sale's own document, by a kernel function that does the whole sale
+    as one event (`kernel.record_sale` and its siblings).
+  - Documents carry an outside reference that is unique per source.
+  - Documents link to each other (refund of, exchange of, payment for).
+  - An event creates its documents in type order.
+- **0016 Stock is valued at average cost in a table of its own.**
+  - A money line may name the variant it values, but only on an account flagged for it.
+  - The value is kept in `kernel.valuation` by the posting function, beside `balance`, and reconciled each night.
+  - Every valued event locks its variants' valuations first, in variant order.
+  - The lock order everywhere is: valuations, then counters, then balances, then the event's own lock.
+- **Customers' dated tasks are contacts.** They are `contact.plan`, `contact.done` and `contact.cancel`, because "follow-up"
+  already names a rule's effect since M5.
+- **0017 A measure may carry its own filter and window** (`period`, `before_period`, `trailing:<n>d`). A filter is always added to the
+  question's own filters and never replaces them.
+- **0018 Modules plug into the gate.** Stock, Sales and Customers are crates that implement the gate's `Module` trait, with
+  their own schemas and domain packs. `ledgerd` wires them, the catalogue is built per gate, and no module uses another
+  (section 13).
+
+**Waiting, none of which blocks the design or the build:**
+- **The accountant:** who it is and the cost (over US$50, or anything recurring, is the founder's call). Their answers on
+  TensorQuay's GST registration, the rounding method and fee GST (section 7).
+- **TensorQuay's entity name and start date, and who keeps paper originals,** for our own books.
+- **A one-person business and a rule that asks for approval** (found by M7's hand check). The recommendation is a rule
+  that asks the agent's principal to *confirm*. It sits in M8 if the founder agrees; about two days.
+- **Checking numbers against Singapore's Do Not Call Registry.** This is an outside service with its own account and fees, so it
+  is a connector for later and the founder's call (section 6).
+
+## 3. P1-13 The shop world, complete (cases before code)
+
+Phase 1 asks for "full scenarios, planted cases, three profiles", done when "two years of the busy-shop profile run and
+match". `VERIFICATION.md` names the three: a tiny shop (200 variants, 30 sales a day), a busy shop (20,000 variants, 500
+sales a day), and two branches with transfers. The founder's decision of 12 December adds a fourth: the simulated online
+shop that stands in for the pilot.
+
+### 3.1 What exists, read at `origin/main` 7e899c4
+
+- **Worlds:** `shop-tiny` and `office-tiny` (`world.rs`).
+  - A world is generated from a seed: a set-up, commands in time order each with its right outcome, and an answer key at
+    every day's end.
+  - It checks itself: a command the key refuses, or a planted refusal the key accepts, is a fault, and no world is made.
+  - It holds journals only: movements of quantity and money, holds and reversals. No document, sale, tax, fee or payout.
+- **Replay:** one `tql` process per command, then `balance list` against the key. Right for a small world.
+- **The busy shop is not a world.** M6 task 8 built it as the load generator's (`ledger-sim bench`), because replay starts
+  a process per command. It measured 193 sales a second on the capped machine (M6 summary, T8a).
+
+### 3.2 Four profiles
+
+| Profile | Size | What it proves | Runs through |
+|---|---|---|---|
+| `shop-small` (new: phase 1's tiny shop) | 200 variants, 30 sales a day | Every shop command and planted case, one by one | `tql`, a process per command (as now) |
+| `shop-busy` (new world) | 20,000 variants, 500 sales a day, two years | Volume: the answer key holds at every day's end for 730 days | The service, a day at a time (section 3.4) |
+| `shop-branches` (new) | Two branch units, a warehouse, transfers between them | Roll-up by unit; another unit's sales refused; stock in transit | `tql` |
+| `shop-online` (new) | About 60 products, 400 variants, card and wallet, weekly payouts | The pilot's stand-in: the platform's own records and its files | `tql` here; the import path in shadow mode (section 9) |
+
+`shop-tiny` stays as it is, journals only. Its seeds and day-end digests are pinned by the tests of nine crates
+(the simulator, `ledgerd`, the gate, the kernel, the API contract, `tql`), so extending it in place would change
+what every earlier case proves, and M8's exit asks that every earlier case still pass. Phase 1's tiny shop is
+therefore a new profile, `shop-small`, written on the shop commands from its first day; `shop-tiny` remains phase
+0's world and the regression base.
+
+### 3.3 The model
+
+```mermaid
+classDiagram
+  class Profile {
+    name
+    seed
+    days
+  }
+  class World {
+    setup
+    days: Day[]
+    check() faults
+  }
+  class Day {
+    date
+    commands: Step[]
+    key: DayEnd
+  }
+  class Step {
+    command
+    inputs
+    outcome: accepted | refused | held | flagged
+    planted: CaseId?
+  }
+  class DayEnd {
+    balances
+    holds
+    figures: Figure[]
+  }
+  class Figure {
+    measure
+    filters
+    value
+  }
+  class PlatformRecords {
+    products, variants
+    orders, refunds
+    transactions, payouts
+    stock per location
+  }
+  Profile --> World : generates
+  World "1" *-- "many" Day
+  Day "1" *-- "many" Step
+  Day "1" *-- "1" DayEnd
+  DayEnd "1" *-- "many" Figure
+  World "1" o-- "0..1" PlatformRecords : shop-online only
+  PlatformRecords ..> DayEnd : figures come from
+```
+
+- **Figures are new.** Today a day's key is balances, holds and pending. M8 adds figures: a measure, its filters and the
+  value the key expects. Ledger answers each through `report.query` over the packs' measures. For example: units sold and
+  on hand per variant and location; takings per payment method; GST charged on sales and paid on fees; refunds and the
+  stock put back; stock at average cost.
+- **The comparison is figure by figure, never one digest.** A mismatch names the day, the figure, both values, and the
+  first event that made them differ (found by replaying that day a step at a time).
+- **The platform's records live in the simulator only.** Ledger never reads them; it sees the commands (scenario runs) or
+  the files (shadow mode), as a real owner would.
+
+### 3.4 Two years in one sitting
+
+- 500 sales a day for 730 days, with deliveries, counts, refunds and exchanges in proportion, is about 400,000 commands.
+- A process per command is out. At M6's 193 a second through the service, the commands alone take about 35 minutes; M8's
+  sale does more (a document, valuation, GST lines), so plan for under an hour.
+- **Decision:** a new subcommand `ledger-sim run-world --url <service> --profile shop-busy --days 730` sends each day's
+  commands to the service through the same gate as `tql` (the bench's client, with the credential in
+  `LEDGER_CREDENTIAL`). At each day's end it asks the day's figures with `report.query` and compares them with the key.
+- **The two paths must agree:** seven days of each simulated year are also replayed through `tql`, and the figures must
+  be equal. A break that makes the two paths differ is caught.
+- **Phase 1's "two years in minutes" was a proposal.** The design's target is under one hour on the capped machine,
+  measured and written in the report. If M8's sale falls far below M6's rate, that is a finding to fix (as T8a was), not a
+  reason to cut the years.
+
+### 3.5 What it must do (cases SIM)
+
+Each planted case is the file or command that carries it, with the outcome the key gives.
+
+| Case | Profile | Planted | Right outcome |
+|---|---|---|---|
+| SIM-010 | small | The last pair sold twice at the same moment | One sale; the other refused, naming the stock |
+| SIM-011 | small | A back-dated sale | Held for approval with its date |
+| SIM-012 | small | An exchange, the new size dearer | One event; the difference charged; both stocks right |
+| SIM-013 | small | A refund over the limit | Held for approval |
+| SIM-014 | small | A count that finds one pair missing | A count difference recorded, valued at average cost |
+| SIM-015 | small | A GST rate change on a date | Sales before at the old rate, after at the new |
+| SIM-016 | branches | Branch A's staff sells from branch B | Refused, naming the unit |
+| SIM-017 | branches | A transfer sent, received two days later | In transit for two days; nothing lost at either end |
+| SIM-018 | branches | The owner's report rolled up | Equals A + B + the warehouse |
+| SIM-019 | online | A refund that does not put stock back | Money refunded; stock unchanged; the key agrees |
+| SIM-020 | online | An order paid but not shipped at the day's end | Sold, and counted as not shipped |
+| SIM-021 | online | A payout that includes a refunded order | Payout total = the sum of its transactions' net |
+| SIM-022 | online | An order whose Total does not add up | Flagged for a person, not booked |
+| SIM-023 | online | The same orders twice, and an overlapping export | Each order once (section 9 for the file path) |
+| SIM-024 | busy | 730 days | Every day's figures equal the key |
+
+**Breaks** (each must be caught):
+- the key computed from Ledger's own answers instead of the platform's records;
+- a figure's filter dropped, so a branch's figure counts both branches;
+- `run-world` skipping the day-end check after day 1;
+- the `tql` path and the service path given different credentials, so they act as different people.
+
+### 3.6 Size
+
+- DEV-PLAN gives P1-13 six days.
+- `shop-small` on the shop commands (a new script; `shop-tiny` untouched): 1 day. `shop-busy` as a world and
+  `run-world`: 2 days. `shop-branches`: 1.5 days. `shop-online`'s records, figures and planted cases: 3 days.
+- That is **7.5 days, 1.5 over.** The extra is the fourth profile (the founder's simulated pilot). M8 becomes about
+  **43 working days** (41.5 before).
+
+## 4. P1-02 Stock in detail
+
+PRD F-ST-1 to F-ST-6 (Must). F-ST-7 (batches, expiry, serials, other costing methods) and F-ST-8 (reservations by
+hold) are later.
+
+### 4.1 What exists, read at `origin/main` 7e899c4
+
+| Need | Already there | M8 adds |
+|---|---|---|
+| Items, variants, units, barcodes (F-ST-1) | `kernel.item` with versions and a unit; `kernel.item_variant` with SKU, barcode (unique), attributes and a status (0002, 0005); `item.add`, `variant.add`, `variant.close` | Nothing |
+| Locations (F-ST-2) | A location is a `quantity` account, and every one belongs to an organisation unit (0011, `account_location_has_unit`). Suppliers, customers and write-offs are `boundary` accounts | `location.add` with a kind: `shop`, `stockroom` or `in-transit` |
+| Never sold twice (F-ST-5) | A quantity account refuses to go below zero unless `allow_negative` (0035). Back-orders are that flag on a location | A setting that sets it, and its case |
+| Counted moves (F-ST-3, F-ST-4) | Balanced quantity entries; on hand = the balance | The commands below, and the value at average cost |
+
+### 4.2 The commands
+
+| Command | Quantity entry | Money entry | Valued |
+|---|---|---|---|
+| `stock.receive` | supplier → location | Inventory + (n × the unit cost given); the pack's "received, not billed" account − | Yes: the average moves |
+| `stock.move` | location → location | None | No: the business's total is unchanged |
+| `stock.adjust` (a reason: damaged, lost, found) | location ↔ write-off | Inventory ∓ at average; Stock losses ± | Yes, at average. Approval needed (phase 1, section 9) |
+| `stockcount.open`, `stockcount.record`, `stockcount.post` | location ↔ write-off, for each difference | As `stock.adjust` | Yes, at the post. The post needs approval |
+| `reorder.set` | None | None | No |
+
+- **A transfer that takes days** is two moves through an `in-transit` location (shop A → in transit → shop B). Stock in
+  transit counts in the business's total, so it keeps its value and nothing is lost at either end (SIM-017).
+- **A count:** `record` keeps the counted quantity **and** the quantity on hand at that moment, per variant. The
+  difference at `post` is counted − on hand at the record. A sale between the record and the post doesn't distort it.
+- **Low stock (F-ST-6):** the low-stock list is a report (on hand against `reorder_point.min_qty`). The nightly job opens one
+  task of kind `flag` per variant and location below its minimum, never two while one is open.
+- **Phase 1 has no Purchases.** A receipt credits the pack's "received, not billed" account; phase 2's purchase invoice
+  clears it.
+
+### 4.3 Decision 0016: stock is valued at average cost
+
+Phase 1's sketch says a sale posts COGS and Inventory "tagged with the variant". The kernel's money lines can't name a
+variant. Three ways were weighed:
+
+- **(a) Let a money line carry `variant_id`.** Rejected. About 60 places in 14 migrations read "`variant_id` is not
+  null" as "this line is a count"; each would silently become wrong.
+- **(b) A kernel-kept `variant` dimension on Inventory lines.** Rejected. Two lists of the same thing, and every sale
+  would sum the variant's past lines on the hot path.
+- **(c) Chosen.** A new nullable column `kernel.entry_line.values_variant_id`, allowed only on a money line of an
+  account flagged `valued_by_variant`. A new table `kernel.valuation` (account, variant, currency, amount, version) is kept by the
+  posting function in the same transaction as `balance`, and rebuilt and compared every night by `kernel.reconcile`
+  (0032). Nothing old changes meaning.
+
+**The average cost** = the valuation's amount ÷ the variant's quantity on hand across all locations (every `quantity`
+account of the business).
+- It is rounded to the cent, half away from zero, and the remainder stays in the valuation. The last unit takes it, so
+  value and quantity reach zero together.
+- At zero on hand, the cost is the last receipt's.
+- **Below zero** (back-orders on, STK-014): units sold beyond what is on hand are costed at the last cost (the average
+  just before zero, else the last receipt's), and the valuation goes below zero with the quantity. The next receipt
+  covers those units first: for them, the receipt's cost less the cost they were sold at goes to cost of goods, in the
+  receipt's event, valuing the variant; the rest of the receipt enters the average. Once on hand is back at zero or
+  above, nothing of the earlier guess is left in the valuation (STK-019).
+- A refund with restock puts back the cost its sale took, not today's average.
+- The cost used goes into the **event's result**: per variant, the unit cost, the quantity on hand and the valuation
+  before. The hash chain covers the result, not the lines (0009), so history shows the cost and the chain proves it.
+
+**The module works out no cost.** It asks for "COGS at average for this variant × n". The kernel fills in the amount
+before its balance check, which runs before any balance is read (0035).
+
+### 4.4 One lock order for the whole kernel
+
+0035 locks balances in a fixed order within one entry. A sale is two entries (quantity, then money) and, from M8, a
+valued event also locks valuations and a document's counter. Without one order across the event, a sale and a receipt
+of the same two variants could wait on each other.
+
+**The rule** (decisions 0015 and 0016):
+1. valuations, by variant id: `kernel.lock_valuations(variants)`, before any entry is written;
+2. document counters, in document type order;
+3. balances: account, then variant or currency, then party (as 0035);
+4. the event's own lock, last (as 0003).
+
+**The kernel enforces step 1.** A quantity line that crosses between a `quantity` account and a `boundary` account
+(received, sold, refunded, counted, written off) is refused unless the event already holds that variant's valuation lock.
+A move between two locations needs none.
+
+```mermaid
+sequenceDiagram
+  participant G as Gate
+  participant M as Stock module
+  participant K as Kernel
+  participant DB as Tables
+  G->>M: stock.receive (supplier, location, SKU x 10 at S$26.00)
+  M->>K: lock_valuations([variant])
+  K->>DB: lock valuation row (variant order)
+  DB-->>K: amount S$200.00, on hand 10
+  K-->>M: unit cost before S$20.00 (kept for the event)
+  M->>K: write_entry: quantity, supplier -10, location +10
+  K->>DB: check the boundary crossing holds the valuation lock
+  K->>DB: lock balances (account, variant, party); write lines
+  M->>K: write_entry: money, Inventory +S$260.00 valuing the variant, Received-not-billed -S$260.00
+  K->>DB: valuation S$200.00 + S$260.00 = S$460.00 (on hand 20, average S$23.00)
+  K->>DB: event row last; result names the cost before and after
+  K-->>G: done: event, document, average S$23.00
+```
+
+### 4.5 What it must do (cases STK)
+
+| Case | What happens | Right outcome |
+|---|---|---|
+| STK-001 | Receive 10 at S$20.00, then 10 at S$26.00; sell 4 | Average S$23.00; COGS S$92.00; Inventory −S$92.00 on the variant |
+| STK-002 | Every sale of the busy shop's two years | Average to the cent against the key |
+| STK-003 | A refund with restock after a dearer receipt | The sale's own cost goes back, not today's average |
+| STK-004 | A count finds one missing | The difference valued at the average of the moment; approval asked |
+| STK-005 | The last unit sold | Value and quantity both exactly zero |
+| STK-006 | A receipt reversed | The valuation as if it never happened |
+| STK-007 | A valuation row changed behind Ledger's back | The nightly rebuild opens a task |
+| STK-008 | A money line naming a variant, on an unflagged account | Refused, naming the account |
+| STK-009 | A quantity line naming `values_variant_id` | Refused |
+| STK-010 | A sale and a receipt of the same two variants, in opposite orders, 200 rounds | No deadlock; averages equal the key |
+| STK-011 | A receipt written without `lock_valuations` | Refused, naming the variant |
+| STK-012 | A move between two locations | No valuation needed; the average unchanged |
+| STK-013 | A held sale posted after a dearer receipt | Costed at the average when posted |
+| STK-014 | Selling the last pair when back-orders are off, then on | Refused, naming the stock; then allowed |
+| STK-015 | A transfer through `in-transit` over two days | On hand at A, in transit, at B: the total never changes |
+| STK-016 | A count recorded, a sale, then the post | The difference ignores the sale |
+| STK-017 | Stock falls below its reorder point twice in a week | One open task, not two |
+| STK-018 | An event written before the migration | Still verifies; a valued event's result names its cost |
+| STK-019 | Back-orders on, last cost S$20.00, nothing on hand: sell 2; then receive 10 at S$26.00 | COGS S$40.00, valuation −S$40.00; at the receipt COGS +S$12.00, valuation S$208.00 (8 × S$26.00), average S$26.00 |
+
+**Breaks** (each must be caught):
+- the sale costs at the last receipt instead of the average;
+- the refund puts back today's average;
+- a reversal skips the valuation;
+- the nightly rebuild leaves the valuation out;
+- the remainder is dropped (a cent vanishes after a third of a unit);
+- the flag check is removed;
+- `lock_valuations` locks in the order given instead of by id (STK-010 deadlocks);
+- the boundary-crossing check is removed (STK-011 lets a receipt drift);
+- a count's difference is taken at the post instead of at the record;
+- the event's result leaves out the cost used.
+
+### 4.6 Size
+
+DEV-PLAN gives P1-02 eight days: the commands, counts and reorder about 5.5; the valuation and the lock rule 2; transit
+0.5. **8 days; it holds.**
+
+## 5. P1-03 Sales and invoices, with the orders import
+
+PRD F-SA-1 to F-SA-6 (Must). Price lists, subscriptions and sending e-invoices (F-SA-7) and the counter till (F-SA-8)
+are later. Phase 1's commands: `price.set`, `quote.create`, `quote.accept`, `sale.record`, `invoice.issue`,
+`payment.record`, `refund.record`, `exchange.record`. M8 adds two: `invoice.void` (an invoice with nothing paid; section 5.1) and `payout.record` (section 5.5).
+
+### 5.1 The documents and their moves
+
+| Type | Number | Made by | Entries | Moves |
+|---|---|---|---|---|
+| Quote | `Q-` | `quote.create` | None | open → accepted, or expired |
+| Sale (paid at once) | `S-` | `sale.record`, or `quote.accept` | Stock and money, one event | posted → reversed |
+| Invoice (on credit) | `I-` | `invoice.issue`, or `quote.accept` | Stock and money; the customer owes (M2 "who owes") | issued → part_paid → paid, or voided |
+| Payment | `P-` | `payment.record` | Money; linked `payment_for` an invoice | posted → reversed |
+| Refund | `R-` | `refund.record` | Money, and stock if restocked; linked `refund_of` its sale or invoice | posted → reversed |
+| Exchange | `R-` + `S-` | `exchange.record` | Two documents, four entries, one event | as each |
+| Payout | `PO-` | `payout.record` | Money: bank, fees, GST on fees, payments clearing | posted → reversed |
+
+```mermaid
+stateDiagram-v2
+  [*] --> issued: invoice.issue
+  issued --> part_paid: payment.record (less than owed)
+  part_paid --> part_paid: payment.record (still less)
+  issued --> paid: payment.record (all of it)
+  part_paid --> paid: payment.record (the rest)
+  issued --> voided: invoice.void (nothing paid)
+  paid --> [*]
+  voided --> [*]
+```
+
+An invoice with a payment can't be voided. It is refunded, so the record keeps both.
+
+### 5.2 Decision 0015: a sale is a document
+
+Today `write_entry` gives every entry a new `journal` document (0035), nothing links documents, and nothing holds an
+outside reference. The changes:
+
+1. **`kernel.record_sale(sale)`** does the whole sale in one function and one event:
+   - `lock_valuations` for the sold variants;
+   - the `S-` document and its lines;
+   - the quantity entry (location → customers) and the money entry (section 5.3), both under that document;
+   - the links.
+
+   `record_invoice`, `record_payment`, `record_refund`, `record_exchange`, `record_receipt`, `record_count` and
+   `record_payout` have the same shape. The module checks its rules at the gate (M4) and calls one function: a half-done
+   sale can't exist.
+2. **`write_entry` takes a kernel-only `document_id`,** as it takes `reverses_entry_id`. Callers can't set it, and the
+   document must be one made by the current event. An entry is never put under an older document.
+3. **`kernel.document.source` and `outside_ref`** (e.g. `shop-export`, `#1042`), unique per business and source where
+   present. The database itself refuses a second sale for one order.
+4. **`kernel.document_link`** (from, to, kind, event), append-only. Kinds come from packs: `refund_of`, `exchange_of`,
+   `payment_for`, `invoice_of`, `from_quote`. Answers "what is left of sale S-000123" and "what is still owed on
+   I-000045".
+5. **Counters in document-type order** within an event (an exchange takes its refund's number, then its sale's). This is
+   step 2 of the one lock order (section 4.4).
+6. **`kernel.document_line` is written for the first time.** It exists since M2 (0008): append-only (0009), with
+   dimensions (0012) and row security (0015), but nothing writes it yet, and it has no tax or discount. M8 adds
+   `tax_code`, `tax_rate` (the rate applied: the pack's table on the document's date), `tax_minor`, `discount_minor`
+   (the line's own) and `order_discount_minor` (its share), and a `currency` on the document. Only the `record_*`
+   functions write lines, in the document's own event, and the kernel checks that they add up: the lines' totals
+   equal the document's money lines, and their `tax_minor` equals its tax line (SAL-010).
+
+### 5.3 Tax, discounts and the money entry
+
+**The worked sale** (phase 1, section 3): two pairs at S$60.00, GST included, cash.
+
+| Account | Amount |
+|---|---|
+| Cash | +120.00 |
+| Sales | −110.09 |
+| GST output | −9.91 |
+| Cost of goods sold | + 2 × average cost |
+| Inventory, valuing the variant | − 2 × average cost |
+
+- **Tax per line (F-SA-3):** each line carries a tax code from the country pack (Singapore: `SR`, `ZR`, `ES`, `TX`, `NR`;
+  section 7). The rate is the pack's rate table on the sale's date (M5 rate tables), so a rate change takes effect on its
+  date (SIM-015).
+- **GST-inclusive prices:** tax = price × rate ÷ (100 + rate). Rounding per line or per document is the pack's setting
+  (section 7). The remainder never vanishes: the document's lines add up to its total.
+- **Discounts (F-SA-4):** a line discount and an order discount. The order discount is spread over the lines in
+  proportion to their value, to the cent, with the remainder on the last line, so each line's tax is right. Limits are
+  rules (M5): for example, a discount over 20 % is held for a manager's approval.
+
+### 5.4 Payment methods
+
+- **F-SA-6:** cash, card, bank transfer, and Singapore's PayNow. Each is a money account set by the pack: cash drawer, card
+  clearing, bank, PayNow clearing. No payment is processed; Ledger records what happened.
+- A sale may be paid by two methods (part cash, part card): one money line each, under the same document.
+
+### 5.5 Payouts: the platform pays the shop
+
+- An online shop's card sales land in **card clearing**. Each week the platform pays the shop the net of its charges and
+  refunds, less its fees.
+- **`payout.record`** (new, a `PO-` document) clears card clearing by the payout's gross. It puts the net in the bank,
+  the fee less its GST to fees, and the fee's GST to input tax (fees include GST in Singapore, section 7). One event.
+- **Check:** the payout's net equals the sum of its transactions' net, or the payout is refused, naming the difference
+  (SIM-021).
+
+### 5.6 The orders import
+
+Read in M7's code (`imports.rs`) and against the platform's documented exports (section 3):
+
+- **The kinds are the modules'.** `orders`, `refunds` and `payout_transactions` are registered by Sales, `stock_levels`
+  by Stock (decision 0018); the planner names no module.
+- **One row is one command today. An order is many rows, and must be one event.** M8 adds **grouped kinds**: the planner
+  reads all the rows of one group key (the order's `Name`) as one plan → one `sale.record` with its lines → one event.
+  The preview shows the group as one row with its row numbers. A fault on any row faults the whole order, naming the row.
+- **The record's key:** `key_target("orders")` = the order's `Id`, kept as the sale document's outside reference.
+  - An order the business already holds is a duplicate: shown and skipped.
+  - That also catches an overlapping export (Monday's orders, then Monday to Tuesday's), which the M7 row key can't.
+  - `on_duplicate: update` is refused for orders. A sale is corrected by a refund or a reversal, never by an update.
+- **Changes to a known order:**
+  - newly cancelled: a refund of what is left, restocked if it wasn't shipped;
+  - newly shipped: a status row on the sale document (fulfilment), no entry;
+  - any other change: shown in the preview, not booked.
+- **What is booked:** Total, Taxes and Shipping as the platform states them. The goods amount = Total − Taxes − Shipping.
+  - The order discount = the lines' (price × quantity − line discount) − the goods amount.
+  - A negative order discount means the order doesn't add up: flagged for a person, not booked (SIM-022).
+- **Other kinds:** `refunds` (our own documented shape), `payout_transactions` (keyed by payout, date, type, order, amount
+  and the position among identical rows), and `stock_levels`, applied once as the opening.
+
+**What "On hand" means.** The platform's "On hand" counts units in paid orders not yet shipped
+("Committed"). Ledger books stock out when the sale is recorded (F-SA-2). So:
+- the opening is `On hand (current)` − `Committed`;
+- the shadow comparison's stock figure is the platform's on hand − committed.
+
+Otherwise every unshipped order would show as a difference.
+
+```mermaid
+sequenceDiagram
+  participant O as Owner (tql)
+  participant I as Import service
+  participant G as Gate
+  participant K as Kernel
+  O->>I: import apply (orders-2027-01-05.csv)
+  I->>I: group rows by Name; plan one sale per order
+  loop each order
+    I->>G: sale.record (lines, Id as outside_ref, source shop-export)
+    G->>G: rules: discount limit, back-dating
+    alt Id already held
+      G-->>I: duplicate of S-000981: skipped
+    else
+      G->>K: record_sale
+      K-->>G: S-001042, one event
+    end
+  end
+  I-->>O: 37 orders: 35 booked, 1 duplicate, 1 flagged (row 88: does not add up)
+```
+
+### 5.7 What it must do (cases SAL and IMP)
+
+| Case | What happens | Right outcome |
+|---|---|---|
+| SAL-001 | A sale of two variants | One `S-` document, two lines, two entries, one event; stock and money equal the key |
+| SAL-002 | The worked sale, S$120.00 GST included | Sales 110.09, GST 9.91 |
+| SAL-003 | A refund of one line, restocked | `R-` linked to the sale; stock back at the sale's cost |
+| SAL-004 | An exchange, a planted crash between its two documents | Nothing written |
+| SAL-005 | An entry pointed at another event's document | Refused |
+| SAL-006 | Refunds over what is left of a sale | Refused, naming what is left |
+| SAL-007 | An invoice paid in two parts | issued → part_paid → paid |
+| SAL-008 | Two exchanges and a sale at once, 200 rounds | No deadlock; numbers without gaps per type |
+| SAL-009 | A discount over the limit | Held for approval |
+| SAL-010 | An order discount over three lines | Spread to the cent; the lines' tax adds up to the document's |
+| SAL-011 | Part cash, part card | Two money lines, one document |
+| SAL-012 | A payout whose net differs from its transactions | Refused, naming the difference |
+| SAL-013 | An invoice with a payment, voided | Refused: refund it instead |
+| IMP-015 | An order of three rows | One sale with three lines, one event |
+| IMP-016 | The same file twice, then an overlapping file | Each order once |
+| IMP-017 | An order cancelled in a later export, not yet shipped | A refund, restocked |
+| IMP-018 | A fault on row 2 of a three-row order | The whole order faulted, naming row 2 |
+| IMP-019 | `on_duplicate: update` on orders | Refused |
+| IMP-020 | The opening from an inventory file with committed units | Opening = on hand − committed |
+
+**Breaks** (each must be caught):
+- an entry put under a document of an earlier event;
+- a sale whose money entry fails after its quantity entry leaves stock moved;
+- an exchange that creates its sale before its refund (SAL-008 deadlocks);
+- the outside reference's unique index dropped (IMP-016 makes two sales);
+- an order's lines applied as separate commands;
+- the order discount put all on the first line;
+- the payout check removed;
+- the opening taken as on hand, committed included.
+
+### 5.8 Size
+
+DEV-PLAN gives P1-03 nine days:
+- the documents' kernel change and `record_sale`: 2;
+- invoices, payments, refunds, exchanges and quotes: 3.5;
+- tax and discounts: 1;
+- `payout.record`: 0.5;
+- the grouped orders kind, refunds and payouts kinds, and the opening: 2.5.
+
+That is **9.5 days, half a day over**, for `payout.record`, which phase 1 didn't have. M8 becomes about **43.5 working
+days**.
+
+## 6. P1-04 Customers in detail
+
+PRD F-CU-1 to F-CU-3 (Must): customers with contacts, notes, sizes or preferences, and purchase history; a dated task for
+a person or the agent; consent per channel with its date and source. Campaigns and loyalty (F-CU-4) are later.
+
+### 6.1 What exists, read at `origin/main` 7e899c4
+
+| Need | Already there | M8 adds |
+|---|---|---|
+| A customer | A party (0004) with versions and roles; `customer` is one of the four roles every business has | Nothing |
+| Contacts | Name, phone and email are personal fields of the party, and only there, so they can be blanked (0004, 0017) | Nothing |
+| Sizes, preferences | The business's own fields (M5 dictionary), e.g. `shoe_size` from the fashion pack | Nothing |
+| Duplicate customers | `party.merge` (M2 task 8); a phase-1 planted case | Consent follows the merge (section 6.3) |
+| Erasure | `party.redact` blanks personal fields (M2 task 8) | Notes and consent evidence are blanked with it |
+| Purchase history | Documents name their party | A reporting subject, `customer`, over linked documents |
+
+### 6.2 A name clash, settled
+
+- "Follow-up" already means a rule's effect: a command run after the one it matched (M5: `control.rule.effect`,
+  `followup.close`, task kind `follow-up`).
+- Phase 1's `followup.add` and `followup.done` for customers would give one word two meanings, in commands, tasks and
+  the agent's skill.
+- **Decision:** a customer's dated task is a **contact**: `contact.plan`, `contact.done`, `contact.cancel`. F-CU-2 is met as
+  written; only the command names differ from phase 1's draft.
+
+### 6.3 The model
+
+```mermaid
+erDiagram
+  PARTY ||--o{ PARTY_ROLE : has
+  PARTY ||--o{ CUSTOMER_NOTE : "noted about"
+  PARTY ||--o{ CONSENT : gives
+  PARTY ||--o{ CONTACT : "is contacted"
+  CONTACT ||--|| TASK : "listed as"
+  PARTY ||--o{ DOCUMENT : "named on"
+  CONSENT {
+    uuid party_id
+    text channel "email, sms, voice, whatsapp, post"
+    text status "given, withdrawn, unknown"
+    text source "in-shop form, online checkout, phone, import"
+    text evidence "personal class"
+    uuid event_id
+    timestamptz at
+  }
+  CONTACT {
+    uuid party_id
+    date due_on "the business's own day"
+    text channel
+    uuid assignee "a person or an agent"
+    text reason "marketing or service"
+    text status "planned, done, cancelled, stopped"
+  }
+  CUSTOMER_NOTE {
+    uuid party_id
+    text body "personal class"
+    uuid event_id
+  }
+```
+
+- **Modules own their tables.** `mod_customers.consent`, `mod_customers.note` and `mod_customers.contact` are the
+  module's. A contact also opens a `control.task` of kind `contact` (its subject names the contact), so "what's due
+  today" is the same list as every other task (`task.list --kind contact`).
+- **Task kinds become a registered list.** Today `control.task.kind` is a closed check, widened by core migrations
+  only (0027: `follow-up`, `flag`; 0032: `reconcile`, `chain`). A module must not alter a control table's constraint.
+  T2c replaces the check with `control.task_kind` (kind, owner), seeded with the four core kinds; the Customers
+  module's migration registers `contact`. Without the module, no `contact` task can exist.
+- **Consent and notes are append-only.** A trigger refuses an update or a delete. A party's consent on a channel is its
+  latest row; the rows are its history.
+- **After a merge,** a channel's consent is the latest row of either party. If the two disagree at the moment of the
+  merge, the merge writes `withdrawn` on that channel: a merge never gives consent nobody gave.
+- **After a redaction,** notes and consent evidence are blanked with the party's other personal fields. The consent
+  rows' status, channel and date stay, so the record still shows what was allowed and when.
+- **How the module hears of a merge or a redaction.** The kernel never calls a module. It marks the party:
+  `kernel.party.merged_into_id` (0010) and `redacted_at` (0010). The module's own migration adds two triggers on those
+  columns, as 0025 does for personal custom values: one blanks the party's note bodies and consent evidence, the other
+  writes the merged consent. With the Customers module absent, nothing changes in the kernel (DEP-003).
+- **Append-only, with one exception.** The guard on notes and consent refuses every update and delete except one: a
+  blanking of the personal text of a party whose `redacted_at` is set. It checks the party, not a session setting,
+  because 0010 clears `ledger.redacting` before it sets `redacted_at`. Any other update stays refused (CUS-006).
+
+### 6.4 Consent is checked where it matters
+
+Singapore's Do Not Call rules (PDPC guidance): before a marketing message to a Singapore number, check the national
+Do Not Call Registry, unless the person's clear consent is held in a form that can be shown later.
+
+1. **`contact.plan`** on a channel needs `given` consent on that channel. Otherwise it is refused, naming the channel.
+   A contact with reason `service` (an order is ready, a repair is done) needs no marketing consent; the pack's rule says
+   which reasons are service.
+2. **`contact.done`** checks again. Consent withdrawn since the planning stops the contact (status `stopped`) and opens a
+   task for a person: "consent withdrawn on <date>; contact not made".
+3. **An imported customer list** needs an evidence column to record consent as given. Without it, consent imports as
+   `unknown`.
+4. **Ledger does not call the Do Not Call Registry.** That needs an account with the regulator and has fees: a connector for
+   later, and the founder's call. Until then, a phone or SMS marketing contact with no recorded consent is refused unless
+   a person records that the registry was checked, with the date.
+
+### 6.5 What it must do (cases CUS)
+
+| Case | What happens | Right outcome |
+|---|---|---|
+| CUS-001 | Consent given in the shop on 1 Mar; an SMS contact planned on 2 Mar | Allowed |
+| CUS-002 | Consent withdrawn on 5 Mar; the contact due on 6 Mar | Stopped; a task for a person |
+| CUS-003 | Email consent only; an SMS contact | Refused, naming SMS |
+| CUS-004 | A service contact with no consent | Allowed; its reason kept |
+| CUS-005 | A customer list imported with no evidence column | Consent `unknown` on every row |
+| CUS-006 | Three consent changes | Three rows in date order; none ever changed |
+| CUS-007 | Two duplicate customers merged; one gave email consent, one withdrew it | Email `withdrawn` after the merge |
+| CUS-008 | A customer redacted | Notes and evidence blank; consent status and dates kept |
+| CUS-009 | A customer's purchase history | Their sales, refunds and exchanges, equal to the key |
+| CUS-010 | The agent plans a contact | The gate's rules apply as to any command; the task names the agent |
+
+**Breaks** (each must be caught):
+- `contact.done` doesn't re-check consent;
+- the channel isn't matched (email consent lets SMS through);
+- a blank evidence column imports as consent given;
+- the append-only trigger removed (a consent row changed in place);
+- a merge keeps the newer `given` when the other party withdrew.
+
+### 6.6 Size
+
+DEV-PLAN gives P1-04 four days. Parties, personal fields, merge, redaction, tasks and import already exist (M2 to M7).
+This adds:
+- the notes, the consent and contact tables, and their triggers;
+- the three contact commands and the two consent checks;
+- merge and redaction rules for consent;
+- purchase history as a reporting subject.
+
+**4 days; it holds.**
+
+## 7. P1-05 The Singapore pack in detail
+
+A country pack: Singapore's GST, its return, its invoices, and the accounts and settings a Singapore business needs.
+IRAS is the authority, and the accountant reviews the pack before M8's exit. Everything below is for that review, not a
+final ruling. The IRAS pages were read on 15 December 2026.
+
+### 7.1 What the pack holds
+
+The installer already knows 13 manifest sections (`plan.rs`: units, dimensions, dimension values, roles, permissions,
+accounts, fields, measures, reports, rate tables, rate rows, calculations, rules).
+
+**M8 adds five sections.** Each is one more row in the installer's section table, which is open to new sections without
+changing the others:
+- `tax_codes`;
+- `numbering` (the document types and their prefixes);
+- `link_kinds`;
+- `templates`;
+- `settings` (checked against M7's set-up answers before the task, so there is one place for a business's answers).
+
+The section table (`plan.rs`, `SECTIONS`) is a constant in a shared crate today. M8 makes it a registry like the import
+kinds (decision 0018): each row names its owner. The 13 sections and these five are the core's, because documents of
+any module use them. A module registers only sections for data no one else reads: Stock `location_kinds`, Customers
+`contact_reasons`. Content a pack files under a module loads only when that module is installed (MOD-002).
+
+| Section | The Singapore pack's content |
+|---|---|
+| `rate_tables`, `rate_rows` | GST by date: 7 % to 31 Dec 2022, 8 % in 2023, 9 % from 1 Jan 2024 |
+| `tax_codes` | `SR` standard-rated, `ZR` zero-rated, `ES` exempt, `OS` out of scope; on purchases `TX` (claimable) and `BL` (blocked) |
+| `accounts` | GST output, GST input, card clearing, PayNow clearing, received-not-billed, cash rounding, fees |
+| `numbering`, `link_kinds` | **Moved to the domain packs** (section 13): `Q-`, `S-`, `I-`, `P-`, `R-`, `PO-` and the link kinds are Sales'; `GR-`, `C-`, `A-` are Stock's |
+| `templates` | Simplified tax invoice, full tax invoice, credit note, receipt |
+| `measures`, `reports` | The F5 boxes and the saved report "GST return (F5)" |
+| `rules` | Simplified or full invoice by total; service contact reasons; the Do Not Call note |
+| `settings` | `gst_registered`, `gst_rounding` (`line` or `invoice`: IRAS's item-by-item and subtotal methods), `cash_rounding` (5 cents), `tourist_refund` (off) |
+
+### 7.2 Two kinds of business: registered for GST, and not
+
+**Phase 1's sketch assumed registration.** A business with taxable supplies under S$1M a year need not register, and many small
+shops don't. TensorQuay's own books, version 1's first real user, may well be one; the accountant will say.
+
+**With `gst_registered: false`:**
+- sales carry no GST and the codes are hidden;
+- GST paid on purchases is part of the cost, not input tax (so a stock receipt's GST raises the average cost);
+- there is no F5, and invoices are plain invoices, never "tax invoices".
+
+**Switching on registration** takes effect from a date, never backwards. From that date, sales are taxed and purchases'
+GST is claimable. The set-up asks for the first return's pre-registration claims (Box 12).
+
+### 7.3 Tax codes and the return
+
+| Code | Box (value) | Box (tax) |
+|---|---|---|
+| `SR` sale | 1 | 6 |
+| `ZR` sale | 2 | none |
+| `ES` sale | 3 | none |
+| `OS` | none | none |
+| `TX` purchase | 5 | 7 |
+| `BL` purchase (blocked) | none | none: the GST is a cost |
+
+- **Box 4** = 1 + 2 + 3. **Box 8** = 6 − 7. Under S$5, Box 8 is neither payable nor refundable and not carried forward:
+  the report shows "not payable" and why. This is a rule of the return, not of the books.
+- **Box 13, revenue:** from the pack's revenue accounts.
+- **Boxes 9 to 21** (import schemes, tourist refunds, bad debt relief, reverse charge, e-marketplace, deferment) are
+  answered No in M8, each with the pack's note why. A business that needs one is told it is out of scope; nothing is
+  guessed.
+- **The return is a saved report** (M7) over the period's postings by the business's own day. Fee GST is booked on the
+  business's day, while the payment platform's monthly invoice is in UTC, so a month's input tax can differ from that
+  invoice. The report says which it follows.
+
+### 7.4 Rounding
+
+- IRAS allows the total GST to be rounded to the nearest cent.
+- **Line or invoice level, confirmed** (IRAS, "Invoicing Customers", last updated 2 November 2026, read 16 December):
+  "Item-by-item method: Apply 9% to the value of each item (excluding GST), and then sum the GST computed for each
+  item"; "Subtotal method: Apply 9% to the sum of the value of each item (excluding GST)"; "Both methods are acceptable
+  and you must apply the chosen method consistently." Its example: three pens at $1.28 give $0.36 item by item and $0.35
+  on the subtotal. So the setting `gst_rounding` is `line` (IRAS's item-by-item method) or `invoice` (its subtotal
+  method), chosen once; a change takes effect from a date. A credit note always reverses exactly what its invoice
+  charged, by the invoice's own method.
+- **GST in a GST-inclusive price** = price × 9 ÷ 109, rounded the same way.
+- **Imported orders** book the platform's `Taxes`. A difference over one cent from the pack's own computation is flagged
+  for a person, never corrected.
+- **Cash rounding** to 5 cents is separate from GST and optional; up or down is the business's choice, applied
+  consistently (the same IRAS page). The difference goes to the cash rounding account.
+
+### 7.5 Invoices
+
+- **A simplified tax invoice** is allowed up to S$1,000 **including** GST. Above that, a full tax invoice. The template is
+  chosen by the total after GST: S$950 + GST = S$1,035.50 needs a full invoice.
+- **The fields of each, word for word from IRAS,** are read before the templates are written.
+- **What a template is.** Today a document's layout is code (`exports/voucher.rs`, `page.rs`), and M7's `Template` is
+  only the page's geometry. A pack template is data, never code or markup:
+  - the document types it serves and a condition that picks it (an M5 expression over the document's fields, e.g.
+    `total_with_tax <= 1000.00`); the first template whose condition holds is used, and none holding is an error;
+  - a title, the header fields in order and the line columns in order, each from a fixed list the core knows (number,
+    date, the business's GST number, the customer and UEN; description, SKU, a variant attribute such as size or
+    colour, quantity, unit price, tax code, tax, line total);
+  - the totals block (before GST, discount, GST by rate, total, cash rounding) and fixed lines of text.
+  One generic document layout in `ledger-services` renders it, beside the voucher and the report page, with M7's
+  geometry and fit rules. A pack can name only fields the core knows, so a template can't run anything or read
+  outside the document.
+- **InvoiceNow** (IRAS e-invoicing, phased in from 2025 to 2031): sending e-invoices is phase 2, as the PRD says. M8's
+  documents already keep what a Peppol invoice needs, so phase 2 adds a sender, not a data migration:
+  - numbers without gaps;
+  - the customer's UEN or Peppol ID when given;
+  - the tax code and rate per line;
+  - credit notes linked to their invoice.
+
+### 7.6 What it must do (cases SGP)
+
+| Case | What happens | Right outcome |
+|---|---|---|
+| SGP-001 | The shop world's quarter | Boxes 1 to 8 and 13 equal the key |
+| SGP-002 | A quarter with net GST S$4.99 | Box 8 "not payable", with the reason |
+| SGP-003 | Three lines of S$3.84, by invoice and by line | S$1.04 and S$1.05; each credit note reverses its own |
+| SGP-004 | Invoices of S$999.99 and S$1,000.01, GST included | Simplified, then full |
+| SGP-005 | A sale on 31 Dec 2023 and on 1 Jan 2024 | 8 %, then 9 % |
+| SGP-006 | A business not registered buys stock with GST | The GST is in the stock's cost; no input tax |
+| SGP-007 | Registration switched on from 1 Mar | Sales taxed from 1 Mar only; nothing earlier changes |
+| SGP-008 | An imported order whose `Taxes` differs by 3 cents | Flagged for a person |
+| SGP-009 | A cash sale of S$12.32 | S$12.30 paid; 2 cents to cash rounding |
+| SGP-010 | The pack installed, then upgraded with a new rate row | The new rate from its date; earlier sales unchanged |
+
+**Breaks** (each must be caught):
+- the invoice threshold compared before GST;
+- a credit note rounded by the other method;
+- Box 8's S$5 rule applied in the books instead of the return;
+- a blocked purchase's GST claimed as input tax;
+- registration applied backwards.
+
+### 7.7 Questions for the accountant (before M8's exit)
+
+1. Is TensorQuay registered for GST?
+2. Which rounding method do they prefer?
+3. Do they want the platform's fee GST as input tax per transaction, or from the monthly invoice?
+4. The pack's box mapping (section 7.3) and the two invoice templates.
+
+### 7.8 Size
+
+DEV-PLAN gives P1-05 four days. The five new manifest sections take 1.5, the codes, rates, accounts and return 1.5, the
+templates and rounding 1, and the not-registered mode 0.5. That is **4.5 days, half a day over**. M8 becomes about
+**44 working days**.
+
+## 8. P1-06 The fashion retail pack in detail
+
+PRD: "size and colour variants; season and collection fields; exchange and return flows; sell-through measures". The
+first niche is small fashion and shoe sellers in Singapore (D7). Phase 1 asks that variants, seasons, exchanges and
+sell-through "work from pack data alone", and that the same shop runs with and without the pack.
+
+### 8.1 What the pack holds
+
+| Section | The fashion pack's content |
+|---|---|
+| `pack` | `fashion-retail`, kind `trade`; requires the Stock, Sales and Customers modules and a country pack |
+| `fields` | On an item: `category` (choice: apparel, footwear, bag, accessory), `season` (choice, e.g. `SS27`, `AW27`, `core`) and `collection` (text), all groupable. On a variant: `size` and `colour`, as variant attributes (M2, 0005) |
+| `rules` (trade layer) | The exchange window (14 days by default; the business may set 7 to 30). An exchange is for the same item in another size or colour. A return names its sale |
+| `measures`, `reports` | Section 8.2 |
+| `templates` | A receipt that prints size and colour per line; the label "Exchange" on the refund half of an exchange |
+
+**Three changes from phase 1's sketch of the pack,** each to use what exists rather than add sections:
+- **Item kinds** become the `category` choice field. The kernel's item `kind` stays as it is, and no new manifest section is
+  needed.
+- **Advice for the agent** goes in the rules' own refusal messages. For example, an exchange for another item is refused
+  with: "an exchange is for the same item; record a refund and a new sale". The agent reads refusals already (M7 T9f:
+  describe before guessing).
+- **Store credit** for an exchange to a cheaper size is later. In M8 the difference is refunded by the sale's payment
+  method.
+
+**A trade pack can't loosen a country pack's rule** (M7, PCK-007). The fashion pack's exchange window narrows nothing
+the Singapore pack decides.
+
+**What the pack doesn't hold:** code, or the exchange flow itself. That is the Sales module's `exchange.record` (two
+documents, four entries, one event; section 5).
+
+### 8.2 Decision 0017: a measure may carry its own filter and window
+
+M7's measures (0041 to 0045) are an aggregate of one column with a sign, or an expression over other measures. **Which
+accounts and which days are the question's.** A measure carries no filter or period of its own. Sell-through needs three
+quantities in one answer, each over different accounts or days, so it can't be one measure today. Weeks of cover has
+the same problem.
+
+**The change, in M7's own model and open to any pack:**
+1. **A fixed filter** on a grouping value of the subject, e.g. `account in (customers)` or `account_kind = quantity`. It is
+   added to the question's own filters with AND, never replacing them. So a person limited to one shop (M3) still sees
+   only that shop.
+2. **A window:** `period` (the default, as today), `before_period` (from the beginning to the period's start: the
+   opening), or `trailing:<n>d` (the n days ending at the period's end).
+
+**The fashion pack's measures, as data** (account codes from the country pack; names illustrative):
+
+```
+units_sold       = quantity_total   where account in (customers)    window period          -- net: sales less returns
+units_received   = -quantity_total  where account in (suppliers)    window period          -- net: receipts less returns to supplier
+on_hand_start    = quantity_total   where account_kind = quantity   window before_period   -- every location, in transit too
+on_hand_change   = quantity_total   where account_kind = quantity   window period
+on_hand_end      = on_hand_start + on_hand_change
+sell_through     = units_sold / (on_hand_start + units_received)    -- 0 below -> "no stock in the period"
+weekly_sales_4w  = quantity_total   where account in (customers)    window trailing:28d, then / 4
+weeks_of_cover   = on_hand_end / weekly_sales_4w                    -- 0 below -> "no sales in 4 weeks"
+size_curve       = units_sold, grouped by size, as shares of the item's total
+stock_at_cost    = the valuation (section 4.3), grouped by season, item or variant
+slow_stock       = variants with on_hand_end > 0 and no sale in the last 60 days (a setting)
+```
+
+**Two points to get right:**
+- **Sold and received are net.** A return to the shop (customers −1) and a return to a supplier come off. An exchange
+  counts as a return of one size and a sale of the other, so per variant it is right, and per item it is zero.
+- **A location is a `quantity` account** (0011). "On hand" sums every one, in transit included.
+
+**Starter reports** (saved reports, M7): sell-through by season; sell-through by size for one item; the size curve of the
+best sellers; slow stock; stock at cost by season.
+
+### 8.3 "From pack data alone": what proves it
+
+1. **The same shop world with and without the pack** (phase 1, section 16).
+   - Without it: no seasons, no sell-through, no exchange window, and an exchange is a refund plus a sale.
+   - With it: the same figures, plus the pack's.
+   - Both runs' money and stock balances are equal, entry by entry.
+2. **Removing the pack:** refused while documents of its types exist; the items holding season values are counted and
+   named (M7).
+3. **Upgrading the pack:** a window changed from 14 to 30 days from a date. Exchanges before the date keep the old window.
+
+### 8.4 What it must do (cases FSH and RPT)
+
+| Case | What happens | Right outcome |
+|---|---|---|
+| FSH-001 | An exchange on day 15 with a 14-day window | Refused, naming the window and the sale's date |
+| FSH-002 | An exchange for a different item | Refused as an exchange; the message says to record a refund and a sale |
+| FSH-003 | An exchange to a dearer size | The difference charged; GST on the difference only |
+| FSH-004 | An exchange to a cheaper size | The difference refunded by the sale's method |
+| FSH-005 | A season field put on a variant | Refused by the pack's field definition |
+| FSH-006 | The pack removed while season values exist | Refused, naming how many items hold one |
+| FSH-007 | The same shop world with and without the pack | Money and stock equal, entry by entry |
+| FSH-008 | The window upgraded from 14 to 30 days on 1 Mar | Earlier exchanges keep 14 days |
+| RPT-016 | Sell-through for a season | Equals the key to 0.1 % |
+| RPT-017 | Sell-through with nothing on hand and nothing received | "No stock in the period", not an error |
+| RPT-018 | A person limited to one shop asks for sell-through | That shop only: the fixed filter never widens the scope |
+| RPT-019 | A `before_period` measure with no lines before the period | 0 |
+| RPT-020 | A season with an exchange of sizes | Per size, one return and one sale; for the item, net zero |
+
+**Breaks** (each must be caught):
+- the fixed filter replaces the question's filter, widening scope;
+- `before_period` includes the period's first day;
+- units sold counted gross, ignoring returns;
+- the trade rule allowed to loosen a country rule.
+
+### 8.5 Size
+
+DEV-PLAN gives P1-06 four days. The pack's data, measures, reports and cases are 4. The measure's own filter and window
+(decision 0017, a reporting task) add 1.5. **5.5 days**, as already counted in the total.
+
+## 9. P1-14 Our own books, the shadow run, and the exit
+
+Phase 1's exit, as the founder settled it on 12 December 2026 (section 1): the scenario suite is green; TensorQuay's own
+books run in Ledger and an accountant has reviewed them; a simulated online shop runs two simulated weeks in shadow mode
+with matching figures.
+
+### 9.1 Our own books
+
+- **Where:** an install of Ledger (M7: `ledgerd install`, with HTTPS through the local proxy) on the development
+  machine, used only for TensorQuay's books. It is a real business, not a test: its data never enters the repository,
+  the evidence or any shared folder. Its backups stay with the install.
+- **Who:**
+  - the founder is the owner, signed in with his authenticator;
+  - the maintainers' agent keeps the books as an agent acting for him, with a bookkeeper's role;
+  - the accountant gets the accountant's read-only file (M7), which names no people.
+- **TensorQuay is a one-person business.** Every rule that asks for approval meets the question in section 2: with the
+  "confirm" rule, the founder confirms what the agent asks; without it, the books need a rule set with no approvals.
+  **This is the first real case of that decision.**
+- **What goes in:**
+  - opening balances at the start date (the accountant and ACRA's facts);
+  - the company's costs from the spend log and the receipts the founder sends;
+  - any income.
+  The Singapore pack runs as registered or not registered for GST, as the accountant confirms (section 7.2). Paper
+  originals stay with whoever the founder names.
+- **What counts as done:**
+  - at least one full calendar month entered;
+  - the nightly reconciliation is clean, and the history verifies;
+  - the accountant has reviewed it in writing, and each of their comments is closed, either by a fix with a test that
+    failed first, or by a pack change with its case.
+
+### 9.2 The shadow run
+
+The simulator's design is in section 3. This is the part that runs the files:
+
+- **`ledger-sim export --profile shop-online --days 14 --out <dir>`** writes each simulated day's files in the platform's
+  shapes:
+  - products and inventory once;
+  - each day's orders, with every few days an export that overlaps the day before;
+  - refunds, in our own shape;
+  - payout transactions when a payout is made;
+  - a manifest of file, day and digest.
+- **`ledger-sim shadow --program <tql> --profile shop-online --days 14`:**
+  1. sets up a fresh business from the Singapore and fashion packs (M7 set-up), and imports the opening;
+  2. for each day: uploads, maps by the proposed mapping, previews and applies each file, in the order products,
+     orders, refunds, payouts;
+  3. asks the day's figures through `report.query` and compares them, one by one, with the key;
+  4. stops at the first mismatch, naming the day, the figure, both values, and the first event that made them differ.
+- **It fails, not warns,** when:
+  - a preview proposes a mapping other than the documented one;
+  - a row lands as a fault;
+  - an apply holds a row for approval with no planted reason.
+- **The simulator's records are never read by Ledger,** only the files (section 3.3). A break proves it: a shadow run
+  that still passes with the import switched off.
+- **Three seeds,** two weeks each, so one lucky world can't pass for all.
+
+### 9.3 The exit
+
+- **The scenario suite** (section 3) is green, with every planted case caught as its key says, including the busy shop's
+  two years (target under an hour on the capped machine, measured).
+- **Our own books** (section 9.1) are done, with the accountant's review closed.
+- **The shadow run** (section 9.2) passes for its three seeds.
+- **The same shop world** with and without the fashion pack has equal money and stock (FSH-007).
+- **Every earlier case** still passes, and every planted break is caught.
+- **Evidence:** `verification/M8/SUMMARY.md` and `HAND-CHECK.md`, rehearsed in a real browser as M7's was. The founder
+  deferred his hand checks until the product is fully functional (5 December 2026). Version 1 is that point, so M8's
+  sheet is written for him to run once, with M9's added.
+- **The PRD's exit line** changes in the same pull request as this design (section 1).
+
+### 9.4 Time
+
+- **Work:** DEV-PLAN gives P1-14 five days: exports 1, shadow 1.5, our own books' install and flow 1.5, the exit 1.
+  **5 days; it holds.**
+- **Calendar:** the two shadow weeks are simulated and run in minutes. Our own books need a real month and the
+  accountant's review, so **M8's exit date depends on the accountant, not on the code.** With the code done by
+  mid-January, a January month of books and a review in late January give an exit around the end of January.
+
+## 10. The cases
+
+`test-cases/phase-1-first-shop.md` (started in M7) grows with this design, always before the tests.
+
+| Prefix | Package | New in M8 |
+|---|---|---|
+| SIM | The shop world | SIM-010 to SIM-024 |
+| STK | Stock | STK-001 to STK-019 |
+| SAL | Sales and invoices | SAL-001 to SAL-013 |
+| IMP | Import (the orders kinds) | IMP-015 to IMP-020 |
+| CUS | Customers | CUS-001 to CUS-010 |
+| SGP | The Singapore pack | SGP-001 to SGP-010 |
+| FSH | The fashion pack | FSH-001 to FSH-008 |
+| RPT | Reporting (a measure's own filter and window) | RPT-016 to RPT-020 |
+
+## 11. Design principles, applied
+
+- **Modular:**
+  - Stock, Sales and Customers are each a crate (`ledger-mod-stock`, `ledger-mod-sales`, `ledger-mod-customers`) with its
+    own schema and its own domain pack, plugged into the gate's module seam (section 13, decision 0018).
+  - No module uses another's code or tables. Sales asks Stock nothing: the kernel's valuation answers the cost. DEP-003
+    proves each module alone.
+- **Decoupled:**
+  - The simulator's platform records are never read by Ledger (section 3.3).
+  - The import knows only commands.
+  - A pack knows only its manifest.
+- **Open-closed:**
+  - The five new manifest sections are rows of the installer's registry; a module adds its own rows (decision 0018).
+  - The orders kinds are rows of the import's registry, added by Sales.
+  - Document types, link kinds, tax codes and numbering are data.
+  - The valuation is a new column and a new table: nothing old changes meaning (decision 0016).
+- **One door:**
+  - Every change goes through the gate, then a `kernel.record_*` function: one function, one transaction, one event.
+  - No module writes a kernel table.
+- **Nothing rewritten:**
+  - A sale is corrected by a refund or a reversal, never an update.
+  - Consent and notes are append-only.
+  - A pack's rate, window or rounding change takes effect from a date.
+- **One lock order everywhere:** valuations, counters, balances, the event (section 4.4).
+
+## 12. Verification and the task plan
+
+Each task: its detail complete in this design before its tests; the tests red; the code; green; its breaks; a
+verification report; one pull request.
+
+| Task | What | Cases |
+|---|---|---|
+| T0 | This design; decisions 0015 to 0018; the cases above in the catalogue; the PRD's exit line | |
+| T1 | The shop world first: `shop-small` on the shop commands (`shop-tiny` untouched), the key's figures, the planted cases as expected outcomes (red until their packages land) | SIM-010 to 015 |
+| T2a | Kernel, documents: the kernel-only `document_id`, `source` and `outside_ref`, `document_link`, counters in type order, document lines with tax and discounts | SAL-005, SAL-008 (kernel part) |
+| T2b | Kernel, valuation: `values_variant_id`, the account flag, `kernel.valuation`, `lock_valuations`, the boundary-crossing check, the nightly rebuild, the cost in the event's result | STK-001, 005 to 013, 018 |
+| T2c | The module seam (decision 0018): the `Module` trait, the catalogue per gate, three crates and their domain packs, module-scoped pack sections; task, import and job kinds as registries; the feed cursor | MOD-001, MOD-002 |
+| T3 | The installer's five new sections: tax codes, numbering, link kinds, templates (data, rendered by one generic layout), settings | SGP-010 (part) |
+| T4 | Stock: `location.add`, receive, move, adjust, counts, reorder and its task, back-orders | STK-003, 004, 014 to 017, 019 |
+| T5a | Sales: `kernel.record_sale`, `sale.record`, tax per line, discounts and their limits, payment methods | SAL-001, 002, 009 to 011 |
+| T5b | Invoices, payments, quotes, `invoice.void` | SAL-007, 013 |
+| T5c | Refunds and exchanges | SAL-003, 004, 006, 008 |
+| T5d | `payout.record` | SAL-012 |
+| T6 | Customers: notes, consent, contacts, merge and redaction rules, purchase history | CUS-001 to 010 |
+| T7a | The Singapore pack: rates, codes, accounts, the F5 return, rounding, registered and not | SGP-001 to 003, 005 to 010 |
+| T7b | The Singapore pack's invoice templates, after reading IRAS's field lists word for word | SGP-004 |
+| T8a | A measure's own filter and window (decision 0017) | RPT-016 to 020 |
+| T8b | The fashion pack | FSH-001 to 008 |
+| T9a | The grouped orders kind: one order, one event; the key; changes to known orders; the opening | IMP-015 to 020 |
+| T9b | The refunds, payout transactions and stock levels kinds | SAL-012 (by file), IMP |
+| T10a | The worlds `shop-branches`, `shop-online` (the platform's records and figures) and `shop-busy` with `run-world` | SIM-016 to 024, STK-002 |
+| T10b | `ledger-sim export` and `ledger-sim shadow`, three seeds | Section 9.2 |
+| T11 | **If the founder agrees:** the "confirm" rule for a one-person business (section 2) | With its design |
+| T12 | Our own books: the install, the opening, a month, the accountant's review closed | Section 9.1 |
+| T13 | Exit: DEP-003 (each module alone), the summary, the hand-check sheet rehearsed, the re-estimate | DEP-003 |
+
+**The founder's part:**
+- T11 waits for his answer on the confirm rule.
+- T12 waits for the accountant: who it is and the cost (his call); TensorQuay's name, start date and who keeps the
+  paper originals.
+- Nothing else in M8 waits for a decision.
+
+## 13. Modules as crates: what `DEPENDENCIES.md` requires (decision 0018)
+
+Found while drafting the decision records, by reading `DEPENDENCIES.md` (sections 4, 5, 6 and 10) and decision 0013 against
+this design. M8 builds the first domain modules, so it builds the seam they plug into.
+
+**What the architecture already says:**
+- **Each module is a crate,** `ledger-mod-<name>` (ring 3). It uses the gate, ring 1C, the kernel and the API, and
+  **never another module**. `ledgerd` is the only place where modules are listed and wired.
+- **The gate "defines the interface a module implements".** Decision 0013 adds: "when the gate's catalogue opens to
+  modules (M8), the read stays where it is: a module adds its subjects, not a second way to ask".
+- **Modules work together only through the kernel, events and the reporting model:**
+  - a sale takes goods off the shelf through the kernel (Sales posts the quantity entry and doesn't call Stock);
+  - Stock learns of sales from the feed (`ledger.sale.record`);
+  - Customers reads documents, which carry the party.
+- **A services firm installs Sales without Stock.** Its items are simply not kept in stock.
+- **Each module's data is its domain pack,** installed with it. A country pack has one section per module, loaded only
+  if that module is installed.
+- **Check DEP-003, due in M8:** each module builds and passes its cases with every other module absent.
+
+**What the gate does today:** one static catalogue of built-in handlers (`handlers::catalogue()`, a `OnceLock`). Nothing
+outside the crate can add a command, a read or a job.
+
+The same holds one ring down: the import kinds are a closed list in `ledger-control` (`command_of`, `key_target`,
+`update_of`, the header synonyms), task kinds a closed check (section 6.3), the installer's sections a constant (section
+7.1), and job kinds a closed enum and check (0031, 0032). M8's new kinds belong to modules, so all four become registries
+the modules fill (decision 0018). A feed consumer is a job with a cursor (`control.feed_cursor`): it reads the events after
+its cursor, acts through the gate with keys made of its name and the event's number, then moves the cursor, so a crash
+in between repeats nothing that counts. Stock's low-stock consumer is the first (section 4.2).
+
+**What the crate graph allows** (`DEPENDENCIES.md` section 4, enforced by `scripts/check-crate-graph` in `scripts/check`,
+tests included): a module may use the gate, control, the kernel and the API, **not `ledger-services`**. Two things follow.
+- Everything a module hands over is a type of the gate or below. The import kinds already live in `ledger-control`. The
+  installer's `SectionDef` moves from `ledger-services` (`packs/plan.rs`) to the gate's module interface, and a domain
+  pack is handed over as its manifest's text. `ledger-services` reads what the modules gave from the gate.
+- A module's crate can't install a pack in its tests, so the cases that need one (SAL, STK, CUS, the packs) run at the
+  root, in `ledgerd`'s tests, which may use everything. Each module is an optional feature of `ledgerd`, and DEP-003 runs
+  them one at a time: `cargo test -p ledgerd --no-default-features --features mod-sales`, and likewise for the other two.
+  A module's own tests cover what needs no pack.
+
+**Decision 0018, the module seam:**
+1. **A trait in the gate, `Module`:** its name, its commands and reads (the existing `Handler` and `ReadHandler`), its
+   report subjects, its migrations (schema `mod_<name>`), its domain pack, and its feed consumers (jobs).
+2. **The catalogue is built per gate** from the core's handlers plus the modules `ledgerd` hands it, not from a static.
+   A name taken twice is refused at start-up, naming both owners.
+3. **Three crates:** `ledger-mod-stock`, `ledger-mod-sales`, `ledger-mod-customers`. The code of sections 4 to 6 lives there,
+   except the `kernel.record_*` functions and the valuation, which are the kernel's.
+4. **Three domain packs** (`stock`, `sales`, `customers`), installed with their modules. Each holds what is the module's,
+   not the country's: document types and numbering, link kinds, workflow moves, location kinds, contact reasons.
+
+**Corrections to the sections above:**
+- **Section 4.2:** low stock is Stock's job reading sales from the feed, as well as the nightly check, not a call from
+  Sales.
+- **Section 5.2:** `kernel.record_sale` writes the quantity entry only for a line whose variant is counted and has a
+  location. A sale of a service, or any sale in a business without Stock, is money only, and nothing is valued.
+- **Section 7.1:** numbering, link kinds and document types move from the Singapore pack to the domain packs. The
+  Singapore pack keeps the country's part: GST rates and codes, the F5 return, its accounts, rounding, PayNow, the IRAS
+  invoice templates, and the Do Not Call note. It is organised in one section per module.
+- **Section 11 (modular):** the modules are crates, and DEP-003 is their proof.
+
+**Cases:**
+- **DEP-003:** each of the three modules builds and passes its cases with the other two absent. Sales alone records a sale
+  of a service, money only.
+- **MOD-001:** two modules claiming one command name stop `ledgerd` at start-up, naming both.
+- **MOD-002:** the Singapore pack installed in a business without Stock loads only its Sales and Customers sections.
+
+**Breaks:**
+- `ledger-mod-sales` made to use `ledger-mod-stock` (the crate check fails the build);
+- Sales calling Stock's table for the cost;
+- the catalogue left static, so a module's command is unknown to `tql describe`.
+
+**Size:** the seam and the three crates' shells 1.5 days, module-scoped pack sections 0.5, the other three registries
+(task, import and job kinds) and the feed cursor 1. That is **3 days** that DEV-PLAN's package estimates did not name.
+M8 becomes about **47 working days**.
+
+## 14. Task 2a in detail: documents in the kernel
+
+Written before T2a's tests (section 12). It turns decision 0015's six changes (section 5.2) into tables, functions and
+refusals, read against the kernel as it is at `origin/main` 8b1f971.
+
+### 14.1 What exists
+
+- **`kernel.document`** (0008; `org_unit_id` from 0011): type, number (unique per business), status, `effective_at`,
+  `created_event_id`. **`kernel.numbering`** (business, type, prefix, `next_no`) is locked `for update` by
+  `kernel.create_document(doc_type, status, effective, unit)` (0011), which also refuses a closed unit. Only `journal`
+  is numbered today (`ship_documents`, 0008).
+- **`kernel.entry.document_id`** exists (0008). `write_entry` (0035) puts an entry under: the reversed entry's
+  document (a reversal), the hold's document (a hold's post or void), or a new `journal` document. `post_entry` (0009)
+  strips `reverses_entry_id`, so only `kernel.reverse_event` can set it.
+- **`kernel.document_line`** (0008): line number, variant, description, quantity, unit price, total. Unchangeable
+  (0009, `kernel.refuse_change`); row security follows its document (0015). Nothing writes it.
+
+### 14.2 The changes (migration 0055)
+
+```mermaid
+erDiagram
+  numbering ||--o{ document : "numbers, by type"
+  document ||--o{ document_line : "has"
+  document ||--o{ entry : "is the document of"
+  document ||--o{ document_link : "from"
+  document ||--o{ document_link : "to"
+  link_kind ||--o{ document_link : "allows"
+  document {
+    uuid id
+    text doc_type
+    text number
+    text currency "new, null for a quantity-only journal"
+    bigint total_minor "new, null for a journal"
+    bigint tax_minor "new, null for a journal"
+    text source "new"
+    text outside_ref "new, unique per business and source"
+  }
+  document_line {
+    int line_no
+    uuid variant_id
+    numeric quantity
+    bigint unit_price_minor
+    bigint total_minor
+    text tax_code "new"
+    numeric tax_rate "new: the rate applied"
+    bigint tax_minor "new"
+    bigint discount_minor "new, default 0"
+    bigint order_discount_minor "new, default 0"
+  }
+  document_link {
+    uuid from_document_id
+    uuid to_document_id
+    text kind
+    uuid event_id
+    timestamptz at
+  }
+  link_kind {
+    text kind
+    text from_doc_type
+    text to_doc_type
+  }
+```
+
+1. **`write_entry` takes a kernel-only `document_id`.** When the entry carries it, the entry goes under that document,
+   no `journal` document is made, and the journal counter does not move. The document must have been made by the
+   current event, or the entry is refused: rule `entry.own-document`, naming the document's number (SAL-005).
+   `post_entry` strips `document_id` as it strips `reverses_entry_id`, so a caller can't set it.
+2. **`kernel.make_document(doc jsonb) returns (id, number)`** for the `record_*` functions: type, status,
+   `effective_at`, unit, currency, `total_minor`, `tax_minor`, `source`, `outside_ref`. It takes its number through
+   the same step as `create_document` (point 3) and refuses a closed unit in the same way. `source` and `outside_ref`
+   come together or not at all (else invalid input). A second document with the same `source` and `outside_ref` in a
+   business is refused: rule `document.outside-ref-taken`, naming the first document's number. A unique index is the
+   guard, so two at once can't both pass: the loser's unique violation is turned into that refusal.
+3. **Counters in type order** (section 4.4, step 2). One step, `kernel.next_number(doc_type)`, locks a type's counter
+   and takes its number, for `create_document` and `make_document` alike. Within one event it notes each type it has
+   numbered. A type that sorts (bytewise, `collate "C"`) before one the event has already numbered is a fault of the
+   caller and is refused as invalid input, naming both types. So an exchange takes its refund's number, then its sale's
+   (`refund` before `sale`). Every event takes the counters it needs in one order, so two events can't wait on each
+   other's counters, and a refused event rolls its numbers back, so no number is lost (SAL-008).
+4. **`kernel.write_document_lines(document_id, lines jsonb)`** writes all of a document's lines in one call, numbered
+   from 1:
+   - only for a document made by the current event (rule `document.lines-in-own-event`), and once for each document
+     (invalid input the second time);
+   - their `total_minor` must add up to the document's `total_minor`, and their `tax_minor` to its `tax_minor`, or they
+     are refused: rule `document.lines-add-up`, naming both sums;
+   - a document with a `total_minor` and no lines when its event commits is a fault of the `record_*` function: a
+     deferred constraint trigger raises it, so the event is not recorded.
+
+   How a line's own figures are worked (the discount spread to the cent, the tax on an inclusive price) is the Sales
+   module's (task 5a, SAL-010). The kernel only checks that the parts add up to the whole.
+5. **`kernel.document_link`** (from, to, kind, event, at), key (business, from, to, kind). It is unchangeable
+   (`kernel.refuse_change`), and its row security follows the `from` document, as lines follow theirs.
+   **`kernel.link_kind`** (kind, from type, to type) says which links may exist. The installer's link-kinds section
+   fills it (task 3), and packs name the kinds (`refund_of`, `exchange_of`, `payment_for`, `invoice_of`, `from_quote`).
+   **`kernel.link_documents(from_id, to_id, kind)`**:
+   - the `from` document must be made by the current event (rule `document.link-in-own-event`): a link is made with its
+     document, never added to an old one;
+   - the kind must allow the two types (rule `document.link-kind`, naming the kind and both types);
+   - a document is never linked to itself (invalid input).
+6. **Nothing here is granted to `ledger_app`.** `make_document`, `next_number`, `write_document_lines` and
+   `link_documents` are for the kernel's own `record_*` functions (tasks 4 and 5), which are granted and check their
+   rules first. A gate or a module can't make a bare document.
+
+```mermaid
+sequenceDiagram
+  participant G as Gate
+  participant S as Sales module
+  participant K as Kernel (record_exchange, task 5c)
+  participant T as Tables
+  G->>S: exchange.record (of S-000070, return 43, line 44, pay S$5.00)
+  S->>K: record_exchange(...)
+  K->>K: lock_valuations([size 43, size 44]) (section 4.4, step 1)
+  K->>T: next_number('refund'): R-000012
+  K->>T: next_number('sale'): S-000131 (refund before sale)
+  K->>T: write_document_lines(R-000012), write_document_lines(S-000131): each adds up
+  K->>T: link_documents(R-000012 to S-000070, refund_of), (S-000131 to S-000070, exchange_of)
+  K->>T: write_entry(quantity, document R-000012), write_entry(money, document R-000012), the same for S-000131
+  K->>T: the event row, last
+  K-->>G: one event, two documents, four entries
+```
+
+### 14.3 What it must do (the task's tests, level 1)
+
+| Test | Expected |
+|---|---|
+| SAL-005: an entry pointed at a document of an earlier event | Refused, `entry.own-document`, naming its number |
+| An entry pointed at a document of this event | Recorded under it; no `J-` number taken |
+| `post_entry` given a `document_id` | It is stripped: a new `journal` document, as before |
+| SAL-008: two exchanges and a sale at once, 200 rounds, three connections | No deadlock; `R-000001` to `R-000400` and `S-000001` to `S-000600`, no gap and no number twice |
+| A `sale` number, then a `refund` number, in one event | Refused as invalid input, naming both types |
+| A second document with the same source and outside reference, one after the other and two at once | Refused, `document.outside-ref-taken`, naming the first; the same reference under another source is taken |
+| Lines whose totals or tax don't add up to the document's | Refused, `document.lines-add-up`, naming both sums |
+| Lines for a document of an earlier event; a second call for one document | Refused (`document.lines-in-own-event`); invalid input |
+| A document with totals and no lines, committed | The event is not recorded |
+| A link of an unknown kind, or of a kind that does not allow the two types; from an old document; to itself | Refused (`document.link-kind`, `document.link-in-own-event`); invalid input |
+| A link changed or deleted | Refused (unchangeable) |
+| `ledger_app` calling `make_document`, `write_document_lines` or `link_documents` | Permission denied |
+| Every earlier kernel case | Unchanged (journals, holds and reversals keep their documents) |
+
+The tests call the internal functions as the kernel's owner, inside an event, as a `record_*` function will.
+
+**Breaks** (each must be caught): `write_entry` taking a document of any event; `post_entry` not stripping
+`document_id`; the type-order check dropped; the counter's lock dropped (SAL-008 finds a number twice or a gap); the
+outside reference's index not unique; the lines' sums unchecked; the link kind unchecked; `make_document` granted to
+`ledger_app`.
+
+**Size:** about 1.5 of the 2 days section 5.8 gives the documents' kernel change and `record_sale`; `record_sale`
+itself is task 5a. It holds.

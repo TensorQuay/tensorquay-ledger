@@ -1,0 +1,65 @@
+# evidence: T4-holds-mutation (red)
+# command: verification/M2/T4-holds-mutations.sh
+# when: 2026-11-29T08:21:42Z
+# commit: 80c0377 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a hold may reserve more than is available: 1 test(s) fail
+           ker_019_a_hold_beyond_what_is_available_is_refused
+CAUGHT   a posted entry may take what a hold reserved: 2 test(s) fail
+           a_whole_post_posts_every_line_as_held_and_money_is_held_alike
+           ker_015_a_posted_entry_may_not_take_what_a_hold_reserved
+CAUGHT   a hold reserves nothing: 10 test(s) fail
+           a_dry_run_of_a_hold_post_writes_nothing
+           a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused
+           a_whole_post_posts_every_line_as_held_and_money_is_held_alike
+           ker_013_a_hold_reserves_what_it_takes_and_posts_nothing
+           ker_014_a_part_post_releases_the_rest_and_a_void_releases_all
+           ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then
+           ker_015_a_posted_entry_may_not_take_what_a_hold_reserved
+           ker_019_a_hold_beyond_what_is_available_is_refused
+           ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged
+           ker_021_a_hold_is_resolved_once
+CAUGHT   a hold posts at once: 7 test(s) fail
+           a_whole_post_posts_every_line_as_held_and_money_is_held_alike
+           ker_013_a_hold_reserves_what_it_takes_and_posts_nothing
+           ker_014_a_part_post_releases_the_rest_and_a_void_releases_all
+           ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then
+           ker_015_a_posted_entry_may_not_take_what_a_hold_reserved
+           ker_019_a_hold_beyond_what_is_available_is_refused
+           ker_021_a_hold_is_resolved_once
+CAUGHT   resolving a hold releases nothing: 2 test(s) fail
+           ker_014_a_part_post_releases_the_rest_and_a_void_releases_all
+           ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then
+CAUGHT   more than the hold may be posted: 1 test(s) fail
+           ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged
+CAUGHT   a part of uneven lines may be posted: 1 test(s) fail
+           a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused
+CAUGHT   a posted entry is taken for a hold: 1 test(s) fail
+           a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused
+CAUGHT   a hold may be resolved twice: 1 test(s) fail
+           ker_021_a_hold_is_resolved_once
+CAUGHT   a part post posts the whole hold: 1 test(s) fail
+           ker_014_a_part_post_releases_the_rest_and_a_void_releases_all
+CAUGHT   the service role may write an entry that resolves a hold: 1 test(s) fail
+           the_service_role_may_call_exactly_the_kernel_doors
+CAUGHT   the reply does not name the hold: 1 test(s) fail
+           ker_013_a_hold_reserves_what_it_takes_and_posts_nothing
+CAUGHT   the job worker expires holds that are not due: 1 test(s) fail
+           ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then
+CAUGHT   an expiry gives no reason: 1 test(s) fail
+           ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then
+CAUGHT   a preview needs a key: 1 test(s) fail
+           a_dry_run_of_a_hold_post_writes_nothing
+CAUGHT   the answer key's floor ignores reservations: 3 test(s) fail
+           a_hold_kept_under_a_party_reserves_that_party_s_balance_only
+           ker_015_a_posted_entry_may_not_take_what_a_hold_reserved
+           money_is_held_the_same_way
+CAUGHT   the answer key lets a hold take what is reserved: 1 test(s) fail
+           ker_019_a_hold_for_more_than_is_available_is_refused
+CAUGHT   the answer key resolves a hold twice: 1 test(s) fail
+           ker_021_a_hold_is_resolved_once
+restored: the tests pass again on the code as it is
+breaks caught: 18; missed: 0
+# ----
+# exit code: 1

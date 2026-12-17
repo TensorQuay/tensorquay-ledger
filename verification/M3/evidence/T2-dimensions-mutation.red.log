@@ -1,0 +1,40 @@
+# evidence: T2-dimensions-mutation (red)
+# command: timeout 1800 verification/M3/T2-dimensions-mutations.sh
+# when: 2026-11-30T02:21:52Z
+# commit: cec405f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a retired dimension takes new lines: 1 test(s) fail
+           org_010_a_retired_dimension_takes_no_new_line_and_old_lines_keep_theirs
+CAUGHT   a dimension of documents tags entry lines: 1 test(s) fail
+           a_dimension_for_documents_only_is_refused_on_an_entry_line
+CAUGHT   the kernel takes two values of one dimension: 1 test(s) fail
+           the_kernel_itself_takes_one_value_per_dimension
+CAUGHT   a closed value takes new lines: 1 test(s) fail
+           org_003_a_value_that_cannot_be_used_is_named
+CAUGHT   a value's days are ignored: 1 test(s) fail
+           org_008_a_value_has_dates
+CAUGHT   the day is Greenwich's, not the business's: 1 test(s) fail
+           org_008_a_value_has_dates
+CAUGHT   the dims of a new document are not checked: 5 test(s) fail
+           a_dimension_for_documents_only_is_refused_on_an_entry_line
+           org_003_a_value_that_cannot_be_used_is_named
+           org_008_a_value_has_dates
+           org_010_a_retired_dimension_takes_no_new_line_and_old_lines_keep_theirs
+           the_kernel_itself_takes_one_value_per_dimension
+CAUGHT   the dims are not kept: 3 test(s) fail
+           a_reversal_and_the_post_of_a_hold_carry_the_dims_of_their_lines
+           org_003_a_value_that_cannot_be_used_is_named
+           org_010_a_retired_dimension_takes_no_new_line_and_old_lines_keep_theirs
+CAUGHT   a reversal and a hold's post lose the dims: 1 test(s) fail
+           a_reversal_and_the_post_of_a_hold_carry_the_dims_of_their_lines
+CAUGHT   a value's code may be used twice: 1 test(s) fail
+           dimensions_and_their_values_are_defined_by_commands_and_listed
+CAUGHT   retiring does nothing: 1 test(s) fail
+           org_010_a_retired_dimension_takes_no_new_line_and_old_lines_keep_theirs
+CAUGHT   closing a value does nothing: 1 test(s) fail
+           org_003_a_value_that_cannot_be_used_is_named
+restored: the tests pass again on the code as it is
+breaks caught: 12; missed: 0
+# ----
+# exit code: 1

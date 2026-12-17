@@ -1,0 +1,40 @@
+# evidence: T6-service-mutation (red)
+# command: verification/M1/T6-service-mutations.sh
+# when: 2026-11-28T05:16:06Z
+# commit: 80adfce with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an address beyond this machine is accepted: 1 test(s) fail
+           an_address_beyond_this_machine_is_refused_at_start
+CAUGHT   it listens on every address of the machine: 1 test(s) fail
+           a_request_from_another_address_of_this_machine_cannot_connect
+CAUGHT   it signs in as the owner of the schema: 6 test(s) fail
+           a_command_its_preview_and_a_read_over_http
+           a_request_from_another_address_of_this_machine_cannot_connect
+           each_outcome_has_its_http_status
+           gat_026_every_reply_is_the_envelope
+           health_says_the_service_and_its_database_are_there
+           the_registry_is_served
+CAUGHT   health does not reach the database: 1 test(s) fail
+           health_says_the_service_and_its_database_are_there
+CAUGHT   an unknown path gets no envelope: 1 test(s) fail
+           gat_026_every_reply_is_the_envelope
+CAUGHT   a wrong method gets no envelope: 1 test(s) fail
+           gat_026_every_reply_is_the_envelope
+CAUGHT   SIGTERM does not stop it cleanly: 1 test(s) fail
+           health_says_the_service_and_its_database_are_there
+CAUGHT   a dry run commits: 1 test(s) fail
+           a_command_its_preview_and_a_read_over_http
+CAUGHT   a preview needs a key: 1 test(s) fail
+           a_command_its_preview_and_a_read_over_http
+CAUGHT   invalid input is answered 200: 2 test(s) fail
+           each_outcome_has_its_http_status
+           gat_026_every_reply_is_the_envelope
+CAUGHT   a refusal is answered as invalid input: 1 test(s) fail
+           each_outcome_has_its_http_status
+CAUGHT   a conflict is answered as a refusal: 1 test(s) fail
+           each_outcome_has_its_http_status
+restored: the tests pass again on the code as it is
+breaks caught: 12; missed: 0
+# ----
+# exit code: 1

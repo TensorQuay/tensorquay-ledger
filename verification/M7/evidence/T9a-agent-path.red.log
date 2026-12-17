@@ -1,0 +1,59 @@
+# evidence: T9a-agent-path (red)
+# command: scripts/capped cargo test -p ledgerd --test agent_path
+# when: 2026-12-08T02:15:22Z
+# commit: 53393ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/agent_path.rs (target/debug/build/ledgerd/c8a732683e4eebc4/out/agent_path-c8a732683e4eebc4)
+
+running 5 tests
+test an_agent_cannot_approve_and_the_command_stays_held ... FAILED
+test an_agent_can_do_nothing_its_person_cannot ... FAILED
+test a_revoked_key_and_a_disabled_agent_stop_at_once ... FAILED
+test an_agent_through_its_gateway_acts_as_itself_for_its_person ... FAILED
+test the_stand_in_is_worth_nothing_at_the_service ... ok
+
+failures:
+
+---- an_agent_cannot_approve_and_the_command_stays_held stdout ----
+
+thread 'an_agent_cannot_approve_and_the_command_stays_held' (2813064) panicked at crates/ledgerd/tests/agent_path.rs:352:5:
+assertion `left == right` failed: a sale of three pairs is held: null
+  left: 101
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_agent_can_do_nothing_its_person_cannot stdout ----
+
+thread 'an_agent_can_do_nothing_its_person_cannot' (2813063) panicked at crates/ledgerd/tests/agent_path.rs:342:5:
+assertion `left == right` failed: refused as forbidden: null
+  left: 101
+ right: 5
+
+---- a_revoked_key_and_a_disabled_agent_stop_at_once stdout ----
+
+thread 'a_revoked_key_and_a_disabled_agent_stop_at_once' (2813062) panicked at crates/ledgerd/tests/agent_path.rs:419:5:
+assertion `left == right` failed: the second key works
+  left: 101
+ right: 0
+
+---- an_agent_through_its_gateway_acts_as_itself_for_its_person stdout ----
+
+thread 'an_agent_through_its_gateway_acts_as_itself_for_its_person' (2813065) panicked at crates/ledgerd/tests/agent_path.rs:313:5:
+assertion `left == right` failed: the dry run answers: null
+  left: 101
+ right: 0
+
+
+failures:
+    a_revoked_key_and_a_disabled_agent_stop_at_once
+    an_agent_can_do_nothing_its_person_cannot
+    an_agent_cannot_approve_and_the_command_stays_held
+    an_agent_through_its_gateway_acts_as_itself_for_its_person
+
+test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_path`
+# ----
+# exit code: 101

@@ -1,0 +1,17 @@
+# evidence: fix-tql-sign-in (green)
+# command: scripts/capped cargo test -p ledgerd --test access_table -p tql
+# when: 2026-11-30T05:18:26Z
+# commit: c71334b with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/access_table.rs (target/debug/build/ledgerd/1ae316b486205253/out/access_table-1ae316b486205253)
+
+running 2 tests
+test acc_003_a_refused_sign_in_through_tql_is_exit_5_and_says_only_not_permitted ... ok
+test acc_001_the_can_and_cannot_table_of_the_starter_roles_through_tql ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+# ----
+# exit code: 0

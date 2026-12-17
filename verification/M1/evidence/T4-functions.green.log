@@ -1,0 +1,81 @@
+# evidence: T4-functions (green)
+# command: scripts/capped cargo test -p ledger-kernel -p ledgerd
+# when: 2026-11-28T01:35:13Z
+# commit: beafa1a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.56s
+     Running unittests src/lib.rs (target/debug/build/ledger-kernel/d6d3d0530c741875/out/ledger_kernel-d6d3d0530c741875)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions.rs (target/debug/build/ledger-kernel/a369e8df44539356/out/functions-a369e8df44539356)
+
+running 12 tests
+test add_record_refuses_a_used_code_a_money_account_without_currency_and_an_item_without_variant ... ok
+test ker_002_a_balanced_money_entry_moves_both_accounts_exactly ... ok
+test an_account_or_a_sku_that_does_not_exist_is_invalid_input_and_named ... ok
+test ker_006_an_entry_must_balance_in_each_currency_and_the_refusal_names_it ... ok
+test ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked ... ok
+test a_used_idempotency_key_is_refused ... ok
+test ker_008_a_boundary_may_go_below_zero ... ok
+test ker_007_an_entry_must_balance_for_each_item ... ok
+test a_transaction_that_writes_an_entry_but_no_event_cannot_commit ... ok
+test ker_001_a_balanced_quantity_entry_moves_exactly_its_lines ... ok
+test ker_003_an_unbalanced_entry_is_refused_and_changes_nothing ... ok
+test evt_001_one_event_written_last_numbered_and_linked ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+     Running tests/schema.rs (target/debug/build/ledger-kernel/c77611028ad53699/out/schema-c77611028ad53699)
+
+running 9 tests
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test the_business_of_a_session_must_be_set ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test each_test_has_a_database_of_its_own ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/settings.rs (target/debug/build/ledger-kernel/b52db5770bce4985/out/settings-b52db5770bce4985)
+
+running 4 tests
+test a_password_is_never_shown ... ok
+test each_role_reads_its_own_name_and_the_shared_address ... ok
+test the_name_of_the_database_has_a_default_and_nothing_else_has ... ok
+test a_port_that_is_not_a_port_is_refused_by_name ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/ledgerd/c1a2555312b865f0/out/ledgerd-c1a2555312b865f0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/migrate.rs (target/debug/build/ledgerd/693b2a219641acdb/out/migrate-693b2a219641acdb)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.17s
+
+   Doc-tests ledger_kernel
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

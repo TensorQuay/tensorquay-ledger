@@ -1,0 +1,60 @@
+# evidence: T9-dep-002 (red)
+# command: scripts/capped cargo test -p ledger-kernel --test dependencies
+# when: 2026-12-05T10:22:26Z
+# commit: 78833f7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling serde_core v1.0.229
+   Compiling digest v0.11.3
+   Compiling form_urlencoded v1.2.3
+   Compiling tokio v1.54.1
+   Compiling sha2 v0.11.1
+   Compiling hmac v0.13.0
+   Compiling hkdf v0.13.0
+   Compiling md-5 v0.11.0
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling smallvec v1.16.6
+   Compiling either v1.19.0
+   Compiling icu_normalizer v2.4.0
+   Compiling parking_lot_core v0.9.12
+   Compiling parking_lot v0.12.5
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling futures-intrusive v0.5.0
+   Compiling url v2.5.9
+   Compiling sqlx-core v0.9.1
+   Compiling tokio-stream v0.1.19
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx-macros-core v0.9.1
+   Compiling sqlx-macros v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+error[E0599]: no method named `foreign_keys_out_of_order` found for struct `TestDb` in the current scope
+  --> crates/ledger-kernel/tests/dependencies.rs:19:27
+   |
+19 |     let out_of_order = db.foreign_keys_out_of_order().await;
+   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `TestDb`
+
+error[E0599]: no method named `foreign_keys_out_of_order` found for struct `TestDb` in the current scope
+  --> crates/ledger-kernel/tests/dependencies.rs:33:27
+   |
+33 |     let out_of_order = db.foreign_keys_out_of_order().await;
+   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `TestDb`
+
+error[E0599]: no method named `foreign_keys_out_of_order` found for struct `TestDb` in the current scope
+  --> crates/ledger-kernel/tests/dependencies.rs:54:27
+   |
+54 |     let out_of_order = db.foreign_keys_out_of_order().await;
+   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `TestDb`
+
+error[E0599]: no method named `foreign_keys_out_of_order` found for struct `TestDb` in the current scope
+  --> crates/ledger-kernel/tests/dependencies.rs:67:27
+   |
+67 |     let out_of_order = db.foreign_keys_out_of_order().await;
+   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `TestDb`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ledger-kernel` (test "dependencies") due to 4 previous errors
+# ----
+# exit code: 101

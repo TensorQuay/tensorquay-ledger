@@ -1,0 +1,89 @@
+# evidence: T1-jobs (red)
+# command: scripts/capped cargo test -p ledger-gate --test jobs
+# when: 2026-12-05T02:53:23Z
+# commit: b2eac88 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling serde_core v1.0.229
+   Compiling form_urlencoded v1.2.3
+   Compiling tokio v1.54.1
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling smallvec v1.16.6
+   Compiling either v1.19.0
+   Compiling icu_normalizer v2.4.0
+   Compiling parking_lot_core v0.9.12
+   Compiling parking_lot v0.12.5
+   Compiling idna_adapter v1.2.2
+   Compiling futures-intrusive v0.5.0
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling sqlx-core v0.9.1
+   Compiling tokio-stream v0.1.19
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx-macros-core v0.9.1
+   Compiling sqlx-macros v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+error[E0432]: unresolved import `ledger_gate::jobs`
+  --> crates/ledger-gate/tests/jobs.rs:11:18
+   |
+11 | use ledger_gate::jobs::{JobKind, JobRun};
+   |                  ^^^^ could not find `jobs` in `ledger_gate`
+
+error[E0599]: no method named `run_job` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/jobs.rs:119:17
+    |
+119 |     let run = g.run_job(JobKind::Expire, "test-worker").await.unwrap();
+    |                 ^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `run_job` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/jobs.rs:131:41
+    |
+131 |     let JobRun::Ran { outcome, .. } = g.run_job(JobKind::Expire, "test-worker").await.unwrap() else {
+    |                                         ^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `run_job` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/jobs.rs:152:17
+    |
+152 |     let run = g.run_job(JobKind::Expire, "second").await.unwrap();
+    |                 ^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `run_job` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/jobs.rs:157:19
+    |
+157 |     let other = g.run_job(JobKind::FollowUp, "second").await.unwrap();
+    |                   ^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `run_job` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/jobs.rs:161:24
+    |
+161 |     assert!(matches!(g.run_job(JobKind::Expire, "second").await.unwrap(), JobRun::Ran { .. }));
+    |                        ^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `run_job` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/jobs.rs:189:49
+    |
+189 |     let JobRun::Ran { status, outcome, .. } = g.run_job(JobKind::Expire, "live-worker").await.unwrap() else {
+    |                                                 ^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `run_job` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/jobs.rs:221:7
+    |
+221 |     g.run_job(JobKind::Expire, "w").await.unwrap();
+    |       ^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `run_job` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/jobs.rs:222:7
+    |
+222 |     g.run_job(JobKind::FollowUp, "w").await.unwrap();
+    |       ^^^^^^^ method not found in `Gate`
+
+Some errors have detailed explanations: E0432, E0599.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `ledger-gate` (test "jobs") due to 9 previous errors
+# ----
+# exit code: 101

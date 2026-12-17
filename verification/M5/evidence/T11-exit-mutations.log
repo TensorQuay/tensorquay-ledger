@@ -1,0 +1,8 @@
+CAUGHT   the module layer is not ranked first: 1 test(s) fail
+           m5_exit_the_dictionary_and_the_rules_through_tql
+CAUGHT   a field's editable-by is not checked: 1 test(s) fail
+           m5_exit_the_dictionary_and_the_rules_through_tql
+CAUGHT   an old name is not pointed to the new one (tql): 1 test(s) fail
+           m5_exit_the_dictionary_and_the_rules_through_tql
+restored: the tests pass again on the code as it is
+breaks: 3 caught, 0 missed or not run

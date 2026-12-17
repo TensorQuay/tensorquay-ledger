@@ -1,0 +1,31 @@
+# evidence: T10-exit-mutation (red)
+# command: timeout 3600 verification/M4/T10-exit-mutations.sh
+# when: 2026-11-30T19:53:55Z
+# commit: 6473774 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a held command is done: 2 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+           gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused
+CAUGHT   an agent may decide: 1 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+CAUGHT   one who may only propose the command decides it: 1 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+CAUGHT   an approver's own limits are ignored: 1 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+CAUGHT   the event forgets who approved: 2 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+           gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused
+CAUGHT   the request stays pending after its approval: 1 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+CAUGHT   a request refused at its approval is not closed as refused: 1 test(s) fail
+           gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused
+CAUGHT   the rule that held a command also judges its approval: 2 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+           gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused
+CAUGHT   a command its asker may only propose runs: 1 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+restored: the tests pass again on the code as it is
+breaks caught: 9; missed: 0
+# ----
+# exit code: 1

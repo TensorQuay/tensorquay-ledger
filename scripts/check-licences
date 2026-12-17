@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Check that every package the build may use carries a licence the project accepts (case BLD-017, M7 task 8c).
+
+Each package of the dependency graph, as `cargo metadata` gives it, names its licence as an SPDX expression
+("MIT OR Apache-2.0", "Apache-2.0 AND ISC", "(MIT OR Apache-2.0) AND Unicode-3.0", the old "MIT/Apache-2.0"). A
+package passes when its expression is true with the accepted licences true and every other false; a licence WITH an
+exception is judged by the licence. A package that gives only a licence file is named for a person to read. Every
+package that does not pass is named, not only the first.
+
+  scripts/check-licences [--metadata FILE]
+
+--metadata takes the output of `cargo metadata --format-version 1`; without it, cargo is asked, with --locked. Not
+--offline: the graph holds every platform's packages, not only those built here, so the registry must be reachable or
+`cargo fetch` run first. A graph that cannot be read fails the check; it never passes unread.
+"""
+import json
+import re
+import subprocess
+import sys
+
+ACCEPTED = {
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "OFL-1.1",
+}
+
+# A package taken by name, with its licence and why; the licence is not accepted for any other package.
+EXCEPTIONS = {
+    "webpki-root-certs": (
+        "CDLA-Permissive-2.0",
+        "Mozilla's root certificates as data, through the TLS client: a permissive licence for data, attribution only",
+    ),
+}
+
+TOKEN = re.compile(r"\(|\)|[A-Za-z0-9.+:-]+")
+
+
+def usage(problem):
+    print(f"{problem}\nusage: scripts/check-licences [--metadata FILE]", file=sys.stderr)
+    sys.exit(64)
+
+
+def accepted(expression):
+    """True when the SPDX expression holds with the accepted licences true and every other false."""
+    tokens = TOKEN.findall(expression.replace("/", " OR "))
+    at = 0
+
+    def peek():
+        return tokens[at] if at < len(tokens) else None
+
+    def take():
+        nonlocal at
+        at += 1
+        return tokens[at - 1]
+
+    def atom():
+        word = take()
+        if word == "(":
+            value = either()
+            if take() != ")":
+                raise ValueError("a bracket is not closed")
+            return value
+        if word in ("AND", "OR", "WITH", ")"):
+            raise ValueError(f"{word} where a licence was expected")
+        if peek() == "WITH":
+            take()
+            take()  # the exception: the licence is judged
+        return word in ACCEPTED
+
+    def both():
+        value = atom()
+        while peek() == "AND":
+            take()
+            right = atom()
+            value = value and right
+        return value
+
+    def either():
+        value = both()
+        while peek() == "OR":
+            take()
+            right = both()
+            value = value or right
+        return value
+
+    value = either()
+    if at != len(tokens):
+        raise ValueError(f"{tokens[at]} is left over")
+    return value
+
+
+def judge(package):
+    """None when the package passes, else why it is named."""
+    licence = package.get("license")
+    if not licence:
+        return "no licence named; read its licence file"
+    name = package.get("name")
+    if name in EXCEPTIONS and EXCEPTIONS[name][0] == licence:
+        return None
+    try:
+        if accepted(licence):
+            return None
+    except ValueError as problem:
+        return f"{licence} (not a licence expression: {problem})"
+    return licence
+
+
+def read_graph(path):
+    try:
+        if path:
+            text = open(path, encoding="utf-8").read()
+        else:
+            run = subprocess.run(
+                ["cargo", "metadata", "--format-version", "1", "--locked"],
+                capture_output=True,
+                text=True,
+            )
+            if run.returncode != 0:
+                last = (run.stderr.strip().splitlines() or ["cargo metadata failed"])[-1]
+                raise OSError(last)
+            text = run.stdout
+        return json.loads(text)["packages"]
+    except (OSError, ValueError, KeyError) as problem:
+        print(f"licences: cannot read the dependency graph: {problem}", file=sys.stderr)
+        sys.exit(1)
+
+
+def main(argv):
+    path = None
+    while argv:
+        word = argv.pop(0)
+        if word == "--metadata" and argv:
+            path = argv.pop(0)
+        else:
+            usage(f"unknown argument: {word}")
+    packages = read_graph(path)
+    named = []
+    for package in sorted(packages, key=lambda p: (p.get("name", ""), p.get("version", ""))):
+        why = judge(package)
+        if why is not None:
+            named.append(f"{package.get('name')} {package.get('version')}: {why}")
+    if named:
+        for line in named:
+            print(line)
+        print(
+            f"licences: {len(named)} of {len(packages)} packages carry a licence the project does not accept "
+            "(MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, OFL-1.1)",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"licences: {len(packages)} packages, each with a licence the project accepts")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

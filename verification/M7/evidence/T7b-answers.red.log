@@ -1,0 +1,57 @@
+# evidence: T7b-answers (red)
+# command: cargo test -q -j 8 -p ledger-services --test setup_answers
+# when: 2026-12-10T00:40:25Z
+# commit: 76fa546 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+
+running 5 tests
+set_010_the_openings_are_postings_on_the_day_before --- FAILED
+set_009_the_answers_become_a_profile --- FAILED
+set_011_the_same_answers_give_the_same_digest --- FAILED
+set_008_answers_are_checked_by_their_question --- FAILED
+set_007_the_questions_are_data --- FAILED
+
+failures:
+
+---- set_010_the_openings_are_postings_on_the_day_before stdout ----
+
+thread 'set_010_the_openings_are_postings_on_the_day_before' (1680447) panicked at crates/ledger-services/tests/setup_answers.rs:34:53:
+the fixture's answers: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- set_009_the_answers_become_a_profile stdout ----
+
+thread 'set_009_the_answers_become_a_profile' (1680446) panicked at crates/ledger-services/tests/setup_answers.rs:34:53:
+the fixture's answers: []
+
+---- set_011_the_same_answers_give_the_same_digest stdout ----
+
+thread 'set_011_the_same_answers_give_the_same_digest' (1680448) panicked at crates/ledger-services/tests/setup_answers.rs:278:38:
+called `Result::unwrap()` on an `Err` value: []
+
+---- set_008_answers_are_checked_by_their_question stdout ----
+
+thread 'set_008_answers_are_checked_by_their_question' (1680445) panicked at crates/ledger-services/tests/setup_answers.rs:34:53:
+the fixture's answers: []
+
+---- set_007_the_questions_are_data stdout ----
+
+thread 'set_007_the_questions_are_data' (1680444) panicked at crates/ledger-services/tests/setup_answers.rs:52:5:
+assertion `left == right` failed
+  left: []
+ right: ["currency", "first_day", "locations", "money", "roles", "opening_cash"]
+
+
+failures:
+    set_007_the_questions_are_data
+    set_008_answers_are_checked_by_their_question
+    set_009_the_answers_become_a_profile
+    set_010_the_openings_are_postings_on_the_day_before
+    set_011_the_same_answers_give_the_same_digest
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-services --test setup_answers`
+# ----
+# exit code: 101

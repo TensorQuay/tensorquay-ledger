@@ -1,0 +1,41 @@
+# evidence: T5e-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test field_measures
+# when: 2026-12-06T12:18:05Z
+# commit: 100843a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.41s
+     Running tests/field_measures.rs (target/debug/build/ledger-gate/8d2ad483c7a6b259/out/field_measures-8d2ad483c7a6b259)
+
+running 2 tests
+test rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced ... FAILED
+test rpt_014_a_base_measure_is_installed_by_the_installer_and_by_no_one_else ... FAILED
+
+failures:
+
+---- rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced stdout ----
+
+thread 'rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced' (3277598) panicked at crates/ledger-gate/tests/field_measures.rs:183:47:
+Reply { kind: Error, correlation_id: "measure.install-18eea955616a352c", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command measure.install", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- rpt_014_a_base_measure_is_installed_by_the_installer_and_by_no_one_else stdout ----
+
+thread 'rpt_014_a_base_measure_is_installed_by_the_installer_and_by_no_one_else' (3277599) panicked at crates/ledger-gate/tests/field_measures.rs:298:9:
+assertion `left == right` failed: measure.install: Reply { kind: Error, correlation_id: "measure.install-18eea9556250ed0f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command measure.install", facts: {}, retry: false }) }
+  left: 4
+ right: 2
+
+
+failures:
+    rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced
+    rpt_014_a_base_measure_is_installed_by_the_installer_and_by_no_one_else
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+error: test failed, to rerun pass `-p ledger-gate --test field_measures`
+# ----
+# exit code: 101

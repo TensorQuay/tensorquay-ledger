@@ -1,0 +1,55 @@
+# evidence: T7-follow-ups (red)
+# command: scripts/capped cargo test -p ledger-gate --test follow_ups --no-fail-fast
+# when: 2026-12-04T20:01:41Z
+# commit: 00a2609 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.12s
+     Running tests/follow_ups.rs (target/debug/build/ledger-gate/265c2b846f610572/out/follow_ups-265c2b846f610572)
+
+running 4 tests
+test rul_014_a_follow_up_runs_once_as_its_own_command_naming_its_cause ... FAILED
+test a_follow_up_rule_needs_a_command_of_the_catalogue ... FAILED
+test a_refused_follow_up_opens_a_task_and_is_not_run_again ... FAILED
+test only_the_job_marks_a_follow_up_done ... FAILED
+
+failures:
+
+---- rul_014_a_follow_up_runs_once_as_its_own_command_naming_its_cause stdout ----
+
+thread 'rul_014_a_follow_up_runs_once_as_its_own_command_naming_its_cause' (2064998) panicked at crates/ledger-gate/tests/follow_ups.rs:43:5:
+rule.set set-r1: Reply { kind: Error, correlation_id: "rule.set-18ee2578a8dfb2df", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "follow_command: not an input of this command", facts: {}, retry: false }) }
+
+---- a_follow_up_rule_needs_a_command_of_the_catalogue stdout ----
+
+thread 'a_follow_up_rule_needs_a_command_of_the_catalogue' (2064995) panicked at crates/ledger-gate/tests/follow_ups.rs:43:5:
+rule.set set-r1: Reply { kind: Error, correlation_id: "rule.set-18ee2578a8820cd6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "follow_command: not an input of this command", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_refused_follow_up_opens_a_task_and_is_not_run_again stdout ----
+
+thread 'a_refused_follow_up_opens_a_task_and_is_not_run_again' (2064996) panicked at crates/ledger-gate/tests/follow_ups.rs:43:5:
+rule.set set-r1: Reply { kind: Error, correlation_id: "rule.set-18ee2578a8a6af78", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "follow_command: not an input of this command", facts: {}, retry: false }) }
+
+---- only_the_job_marks_a_follow_up_done stdout ----
+
+thread 'only_the_job_marks_a_follow_up_done' (2064997) panicked at crates/ledger-gate/tests/follow_ups.rs:43:5:
+rule.set set-r1: Reply { kind: Error, correlation_id: "rule.set-18ee2578a8e1d2e6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "follow_command: not an input of this command", facts: {}, retry: false }) }
+
+
+failures:
+    a_follow_up_rule_needs_a_command_of_the_catalogue
+    a_refused_follow_up_opens_a_task_and_is_not_run_again
+    only_the_job_marks_a_follow_up_done
+    rul_014_a_follow_up_runs_once_as_its_own_command_naming_its_cause
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+error: test failed, to rerun pass `-p ledger-gate --test follow_ups`
+error: 1 target failed:
+    `-p ledger-gate --test follow_ups`
+# ----
+# exit code: 101

@@ -1,0 +1,150 @@
+# evidence: T8-calculations (green)
+# command: bash -c scripts/capped cargo test -p ledger-gate --test calculations && scripts/capped cargo test -p ledgerd --test calculations && scripts/capped cargo test -p ledger-expr
+# when: 2026-12-04T20:49:24Z
+# commit: 595d258 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-expr v0.1.0 (./crates/ledger-expr)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.79s
+     Running tests/calculations.rs (target/debug/build/ledger-gate/044a20e3c8812687/out/calculations-044a20e3c8812687)
+
+running 8 tests
+test cal_003_the_entitlement_is_credited_with_where_it_came_from ... ok
+test cal_009_rows_of_the_same_keys_never_cover_the_same_day ... ok
+test cal_001_a_lookup_by_date_finds_the_row_in_force ... ok
+test an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now ... ok
+test cal_010_a_formula_reads_only_what_it_declares ... ok
+test the_value_is_rounded_half_to_even_at_its_scale ... ok
+test a_lookup_with_no_row_refuses_the_post ... ok
+test cal_013_a_new_version_takes_over_from_its_date_and_the_old_keeps_its_values ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.25s
+     Running tests/calculations.rs (target/debug/build/ledgerd/7e84dd6ca3c0145d/out/calculations-7e84dd6ca3c0145d)
+
+running 1 test
+test cal_003_the_entitlement_is_credited_through_tql_with_its_derivation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+   Compiling ledger-expr v0.1.0 (./crates/ledger-expr)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+     Running unittests src/lib.rs (target/debug/build/ledger-expr/156ea20ad849065d/out/ledger_expr-156ea20ad849065d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/language.rs (target/debug/build/ledger-expr/1755c8d1b7633f90/out/language-1755c8d1b7633f90)
+
+running 17 tests
+test a_comparison_is_not_chained ... ok
+test a_parse_error_names_its_line_and_column ... ok
+test every_node_keeps_the_span_of_its_text ... ok
+test a_thousand_random_strings_never_panic_and_name_a_place_in_the_text ... ok
+test exp_003_the_guard_sees_both_floating_point_types ... ok
+test text_takes_escaped_quotes_and_backslashes ... ok
+test exp_004_characters_are_counted_not_bytes ... ok
+test exp_005_each_kind_of_node_says_what_it_does ... ok
+test exp_007_minus_takes_a_member_and_the_choice_is_lowest ... ok
+test exp_007_and_before_or_and_not_over_a_comparison ... ok
+test exp_004_two_hundred_nodes_and_no_more ... ok
+test numbers_keep_their_digits_and_their_scale ... ok
+test exp_007_times_before_plus_and_brackets_first ... ok
+test lists_calls_member_calls_and_members ... ok
+test exp_004_two_thousand_characters_and_no_more ... ok
+test exp_003_guard_no_floating_point_type_in_the_crate ... ok
+test a_thousand_random_trees_print_and_parse_back_the_same ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/satisfy.rs (target/debug/build/ledger-expr/00b6b27388a04297/out/satisfy-00b6b27388a04297)
+
+running 3 tests
+test rul_006_comparisons_joined_by_and_say_that_any_one_would_do ... ok
+test rul_006_one_comparison_says_its_opposite ... ok
+test rul_006_other_conditions_say_nothing_they_cannot_say_plainly ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/steps.rs (target/debug/build/ledger-expr/019ec606e25a3918/out/steps-019ec606e25a3918)
+
+running 9 tests
+test exp_004_each_item_compared_by_in_is_a_step ... ok
+test exp_004_each_line_visited_is_a_step ... ok
+test rul_010_the_guard_sees_each_way_out ... ok
+test exp_004_each_node_is_a_step ... ok
+test exp_004_a_function_over_lines_inside_another_is_counted_inside ... ok
+test rul_010_guard_evaluation_does_no_input_or_output ... ok
+test exp_006_thousands_of_random_expressions_each_end ... ok
+test exp_004_a_sum_over_sixty_thousand_lines_is_over_the_default_limit ... ok
+test rul_010_cal_002_the_same_tree_facts_and_rows_give_the_same_value_a_thousand_times ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/types.rs (target/debug/build/ledger-expr/f5c60580376243af/out/types-f5c60580376243af)
+
+running 15 tests
+test a_parse_error_comes_through_the_check_with_its_place ... ok
+test a_number_fact_beside_money_is_refused_and_so_are_products_of_money ... ok
+test an_unknown_field_table_or_function_is_refused_with_what_there_is ... ok
+test an_empty_list_stands_only_on_the_right_of_in ... ok
+test exp_014_an_unknown_fact_is_refused_with_the_facts_it_may_use ... ok
+test exp_002_a_number_compared_with_text_is_refused_with_its_place ... ok
+test the_variable_of_a_function_over_lines_is_its_own ... ok
+test each_function_takes_its_count_and_types_of_arguments ... ok
+test a_schema_with_no_facts_lists_none ... ok
+test a_checked_tree_names_the_facts_and_tables_it_reads ... ok
+test exp_008_two_currencies_never_meet ... ok
+test a_written_number_takes_the_currency_beside_it_and_must_fit_its_places ... ok
+test the_words_of_a_checked_tree_name_the_currency ... ok
+test exp_002_each_operator_takes_only_its_types ... ok
+test exp_002_the_type_of_each_kind_of_expression ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/values.rs (target/debug/build/ledger-expr/41a6b98082028b8c/out/values-41a6b98082028b8c)
+
+running 25 tests
+test a_date_of_text_that_is_not_a_date_is_refused_when_saved_or_when_run ... ok
+test a_fact_not_given_or_of_the_wrong_type_is_an_error_never_a_value ... ok
+test a_table_the_caller_did_not_give_has_no_row ... ok
+test exp_003_a_tenth_and_two_tenths_are_exactly_three_tenths ... ok
+test exp_010_a_function_inside_another_sees_both_variables ... ok
+test dates_are_read_and_printed_exactly ... ok
+test exp_003_equal_values_are_equal_whatever_their_scale ... ok
+test and_and_or_stop_at_the_side_that_decides ... ok
+test exp_010_over_three_lines_and_over_none ... ok
+test exp_011_full_years_and_days_across_a_leap_day ... ok
+test exp_011_years_are_counted_by_anniversary_not_by_365_days ... ok
+test exp_015_a_result_that_fits_is_never_lost_to_the_work_in_between ... ok
+test exp_013_division_by_zero_is_an_error_with_its_place ... ok
+test exp_012_a_lookup_with_no_row_is_an_error_never_a_value ... ok
+test exp_015_a_result_beyond_the_range_is_an_error ... ok
+test exp_015_a_written_number_beyond_the_range_is_refused_when_saved ... ok
+test exp_015_the_largest_number_divided_by_one_is_out_of_range_at_scale_18 ... ok
+test two_rows_for_one_key_are_an_error_never_a_choice ... ok
+test round_is_half_to_even_and_keeps_money_money ... ok
+test exp_016_division_rounds_half_to_even_at_the_eighteenth_place ... ok
+test exp_016_a_product_beyond_eighteen_places_rounds_half_to_even ... ok
+test exp_003_numbers_are_read_from_text_exactly ... ok
+test exp_009_text_is_in_a_list_only_exactly ... ok
+test exp_001_the_reference_set_evaluates_as_stated ... ok
+test exp_016_a_third_is_eighteen_places_on_every_run ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Doc-tests ledger_expr
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

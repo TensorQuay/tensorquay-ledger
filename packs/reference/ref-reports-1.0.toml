@@ -1,0 +1,14 @@
+# The reference reports pack (M7, task 5f): a saved report over the core's measures.
+
+[pack]
+code = "ref-reports"
+kind = "domain"
+version = "1.0"
+publisher = "TensorQuay"
+
+[[reports]]
+code = "money-by-account"
+name = "Money, by account"
+measures = ["amount_total", "line_count"]
+group_by = ["account"]
+where = "account_kind = money"

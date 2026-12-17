@@ -1,0 +1,82 @@
+# evidence: T8-tql (red)
+# command: scripts/capped cargo test -p tql --test tql -- cli_003 a_command_as_a_table an_output_that cli_016 cli_011 cli_021 cli_017
+# when: 2026-11-30T13:33:43Z
+# commit: 2549b75 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.19s
+     Running tests/tql.rs (target/debug/build/tql/ea19f53b52e28130/out/tql-ea19f53b52e28130)
+
+running 8 tests
+test a_command_as_a_table_is_one_line_and_its_exit_code_stays ... FAILED
+test an_output_that_is_neither_is_named ... FAILED
+test cli_021_status_is_the_read_status_get ... FAILED
+test cli_016_commands_lists_every_command_and_read_with_its_one_line ... FAILED
+test cli_011_describe_asks_the_service_by_either_name ... FAILED
+test cli_003_on_a_terminal_a_table ... FAILED
+test cli_003_piped_the_envelope_and_asked_a_table ... FAILED
+test cli_017_a_changed_registry_is_taken_on_the_next_run ... ok
+
+failures:
+
+---- a_command_as_a_table_is_one_line_and_its_exit_code_stays stdout ----
+
+thread 'a_command_as_a_table_is_one_line_and_its_exit_code_stays' (356022) panicked at crates/tql/tests/tql.rs:892:5:
+assertion `left == right` failed
+  left: Some(4)
+ right: Some(0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_output_that_is_neither_is_named stdout ----
+
+thread 'an_output_that_is_neither_is_named' (356023) panicked at crates/tql/tests/tql.rs:928:5:
+names what it may be: --output is not an input of balance.list; its inputs are --account
+
+---- cli_021_status_is_the_read_status_get stdout ----
+
+thread 'cli_021_status_is_the_read_status_get' (356037) panicked at crates/tql/tests/tql.rs:1013:5:
+assertion `left == right` failed
+  left: Some(4)
+ right: Some(0)
+
+---- cli_016_commands_lists_every_command_and_read_with_its_one_line stdout ----
+
+thread 'cli_016_commands_lists_every_command_and_read_with_its_one_line' (356029) panicked at crates/tql/tests/tql.rs:939:5:
+assertion `left == right` failed
+  left: Some(4)
+ right: Some(0)
+
+---- cli_011_describe_asks_the_service_by_either_name stdout ----
+
+thread 'cli_011_describe_asks_the_service_by_either_name' (356027) panicked at crates/tql/tests/tql.rs:983:9:
+assertion `left == right` failed: ["describe", "journal.post", "--json"]
+  left: Some(4)
+ right: Some(0)
+
+---- cli_003_on_a_terminal_a_table stdout ----
+
+thread 'cli_003_on_a_terminal_a_table' (356024) panicked at crates/tql/tests/tql.rs:872:5:
+a table, not the envelope: {"ok":true,"type":"result","schema_version":1,"correlation_id":"b-1","state_token":null,"result":{"balances":[{"account":"CASH","amount":"10.00","currency":"SGD"},{"account":"SALES","amount":"-10.00","currency":"SGD"}]},"warnings":[]}
+
+
+---- cli_003_piped_the_envelope_and_asked_a_table stdout ----
+
+thread 'cli_003_piped_the_envelope_and_asked_a_table' (356025) panicked at crates/tql/tests/tql.rs:824:5:
+assertion failed: envelope(&json).is_ok()
+
+
+failures:
+    a_command_as_a_table_is_one_line_and_its_exit_code_stays
+    an_output_that_is_neither_is_named
+    cli_003_on_a_terminal_a_table
+    cli_003_piped_the_envelope_and_asked_a_table
+    cli_011_describe_asks_the_service_by_either_name
+    cli_016_commands_lists_every_command_and_read_with_its_one_line
+    cli_021_status_is_the_read_status_get
+
+test result: FAILED. 1 passed; 7 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p tql --test tql`
+# ----
+# exit code: 101

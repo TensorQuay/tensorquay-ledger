@@ -1,0 +1,104 @@
+# evidence: T8-calculations (red)
+# command: scripts/capped cargo test -p ledger-gate --test calculations --no-fail-fast
+# when: 2026-12-04T20:34:26Z
+# commit: 595d258 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling serde_core v1.0.229
+   Compiling form_urlencoded v1.2.3
+   Compiling tokio v1.54.1
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling smallvec v1.16.6
+   Compiling either v1.19.0
+   Compiling icu_normalizer v2.4.0
+   Compiling parking_lot_core v0.9.12
+   Compiling parking_lot v0.12.5
+   Compiling idna_adapter v1.2.2
+   Compiling futures-intrusive v0.5.0
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling sqlx-core v0.9.1
+   Compiling tokio-stream v0.1.19
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx-macros-core v0.9.1
+   Compiling sqlx-macros v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.10s
+     Running tests/calculations.rs (target/debug/build/ledger-gate/044a20e3c8812687/out/calculations-044a20e3c8812687)
+
+running 8 tests
+test an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now ... FAILED
+test the_value_is_rounded_half_to_even_at_its_scale ... FAILED
+test cal_010_a_formula_reads_only_what_it_declares ... FAILED
+test cal_009_rows_of_the_same_keys_never_cover_the_same_day ... FAILED
+test cal_003_the_entitlement_is_credited_with_where_it_came_from ... FAILED
+test cal_013_a_new_version_takes_over_from_its_date_and_the_old_keeps_its_values ... FAILED
+test a_lookup_with_no_row_refuses_the_post ... FAILED
+test cal_001_a_lookup_by_date_finds_the_row_in_force ... FAILED
+
+failures:
+
+---- an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now stdout ----
+
+thread 'an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now' (2473614) panicked at crates/ledger-gate/tests/calculations.rs:51:5:
+field.add set-f2: Reply { kind: Error, correlation_id: "field.add-18ee27423b82ed8d", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "time_kind: not an input of this command", facts: {}, retry: false }) }
+
+---- the_value_is_rounded_half_to_even_at_its_scale stdout ----
+
+thread 'the_value_is_rounded_half_to_even_at_its_scale' (2473620) panicked at crates/ledger-gate/tests/calculations.rs:51:5:
+field.add set-f2: Reply { kind: Error, correlation_id: "field.add-18ee27423dec3348", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "time_kind: not an input of this command", facts: {}, retry: false }) }
+
+---- cal_010_a_formula_reads_only_what_it_declares stdout ----
+
+thread 'cal_010_a_formula_reads_only_what_it_declares' (2473618) panicked at crates/ledger-gate/tests/calculations.rs:51:5:
+field.add set-f2: Reply { kind: Error, correlation_id: "field.add-18ee27423b246464", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "time_kind: not an input of this command", facts: {}, retry: false }) }
+
+---- cal_009_rows_of_the_same_keys_never_cover_the_same_day stdout ----
+
+thread 'cal_009_rows_of_the_same_keys_never_cover_the_same_day' (2473617) panicked at crates/ledger-gate/tests/calculations.rs:51:5:
+field.add set-f2: Reply { kind: Error, correlation_id: "field.add-18ee27423af42f1f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "time_kind: not an input of this command", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- cal_003_the_entitlement_is_credited_with_where_it_came_from stdout ----
+
+thread 'cal_003_the_entitlement_is_credited_with_where_it_came_from' (2473616) panicked at crates/ledger-gate/tests/calculations.rs:51:5:
+field.add set-f2: Reply { kind: Error, correlation_id: "field.add-18ee27423e102616", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "time_kind: not an input of this command", facts: {}, retry: false }) }
+
+---- cal_013_a_new_version_takes_over_from_its_date_and_the_old_keeps_its_values stdout ----
+
+thread 'cal_013_a_new_version_takes_over_from_its_date_and_the_old_keeps_its_values' (2473619) panicked at crates/ledger-gate/tests/calculations.rs:51:5:
+field.add set-f2: Reply { kind: Error, correlation_id: "field.add-18ee27423c843953", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "time_kind: not an input of this command", facts: {}, retry: false }) }
+
+---- a_lookup_with_no_row_refuses_the_post stdout ----
+
+thread 'a_lookup_with_no_row_refuses_the_post' (2473613) panicked at crates/ledger-gate/tests/calculations.rs:51:5:
+field.add set-f2: Reply { kind: Error, correlation_id: "field.add-18ee27423bd15997", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "time_kind: not an input of this command", facts: {}, retry: false }) }
+
+---- cal_001_a_lookup_by_date_finds_the_row_in_force stdout ----
+
+thread 'cal_001_a_lookup_by_date_finds_the_row_in_force' (2473615) panicked at crates/ledger-gate/tests/calculations.rs:51:5:
+field.add set-f2: Reply { kind: Error, correlation_id: "field.add-18ee27423cfa9a66", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "time_kind: not an input of this command", facts: {}, retry: false }) }
+
+
+failures:
+    a_lookup_with_no_row_refuses_the_post
+    an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now
+    cal_001_a_lookup_by_date_finds_the_row_in_force
+    cal_003_the_entitlement_is_credited_with_where_it_came_from
+    cal_009_rows_of_the_same_keys_never_cover_the_same_day
+    cal_010_a_formula_reads_only_what_it_declares
+    cal_013_a_new_version_takes_over_from_its_date_and_the_old_keeps_its_values
+    the_value_is_rounded_half_to_even_at_its_scale
+
+test result: FAILED. 0 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+error: test failed, to rerun pass `-p ledger-gate --test calculations`
+error: 1 target failed:
+    `-p ledger-gate --test calculations`
+# ----
+# exit code: 101

@@ -1,0 +1,111 @@
+# evidence: T2-installer (red)
+# command: bash -c scripts/capped cargo test -p ledgerd --test packs; a=$?; scripts/capped cargo test -p ledger-gate --test installer; b=$?; [ $a -eq 0 ] && [ $b -eq 0 ]
+# when: 2026-12-06T04:01:45Z
+# commit: 790f42d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.57s
+     Running tests/packs.rs (target/debug/build/ledgerd/5b602f5fe549b528/out/packs-5b602f5fe549b528)
+
+running 7 tests
+test pck_006_a_missing_requirement_is_refused ... FAILED
+test pck_014_the_file_installed_is_the_file_as_it_is ... FAILED
+test pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade ... FAILED
+test pck_003_the_dry_run_writes_nothing ... FAILED
+test pck_007_a_trade_pack_cannot_loosen_a_country_rule ... FAILED
+test pck_008_the_service_cannot_install_a_pack ... FAILED
+test pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing ... FAILED
+
+failures:
+
+---- pck_006_a_missing_requirement_is_refused stdout ----
+
+thread 'pck_006_a_missing_requirement_is_refused' (1750336) panicked at crates/ledgerd/tests/packs.rs:280:5:
+assertion `left == right` failed: usage: ledgerd migrate | ledgerd init --business <name> --time-zone <zone> [--credential-file <path>] | ledgerd credential reset-owner --credential-file <path> | ledgerd serve | ledgerd job run <kind>
+
+  left: 64
+ right: 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- pck_014_the_file_installed_is_the_file_as_it_is stdout ----
+
+thread 'pck_014_the_file_installed_is_the_file_as_it_is' (1750341) panicked at crates/ledgerd/tests/packs.rs:465:5:
+assertion `left == right` failed
+  left: 64
+ right: 0
+
+---- pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade stdout ----
+
+thread 'pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade' (1750340) panicked at crates/ledgerd/tests/packs.rs:53:5:
+assertion `left == right` failed: ref-domain-1.1.toml: usage: ledgerd migrate | ledgerd init --business <name> --time-zone <zone> [--credential-file <path>] | ledgerd credential reset-owner --credential-file <path> | ledgerd serve | ledgerd job run <kind>
+
+  left: 64
+ right: 0
+
+---- pck_003_the_dry_run_writes_nothing stdout ----
+
+thread 'pck_003_the_dry_run_writes_nothing' (1750334) panicked at crates/ledgerd/tests/packs.rs:124:5:
+assertion `left == right` failed: usage: ledgerd migrate | ledgerd init --business <name> --time-zone <zone> [--credential-file <path>] | ledgerd credential reset-owner --credential-file <path> | ledgerd serve | ledgerd job run <kind>
+
+  left: 64
+ right: 0
+
+---- pck_007_a_trade_pack_cannot_loosen_a_country_rule stdout ----
+
+thread 'pck_007_a_trade_pack_cannot_loosen_a_country_rule' (1750337) panicked at crates/ledgerd/tests/packs.rs:53:5:
+assertion `left == right` failed: ref-domain-1.0.toml: usage: ledgerd migrate | ledgerd init --business <name> --time-zone <zone> [--credential-file <path>] | ledgerd credential reset-owner --credential-file <path> | ledgerd serve | ledgerd job run <kind>
+
+  left: 64
+ right: 0
+
+---- pck_008_the_service_cannot_install_a_pack stdout ----
+
+thread 'pck_008_the_service_cannot_install_a_pack' (1750339) panicked at crates/ledgerd/tests/packs.rs:410:9:
+assertion `left == right` failed: ["pack", "begin", "--code", "sneaky", "--kind", "domain", "--version", "1.0", "--digest", "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "--key", "k1"]: {"correlation_id":"tql-18ee8e3f429c5ff3-1ab7a8","error":{"code":"invalid","facts":{},"message":"there is no command or read \"pack begin\" (registry m6.4); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 5
+
+---- pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing stdout ----
+
+thread 'pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing' (1750335) panicked at crates/ledgerd/tests/packs.rs:53:5:
+assertion `left == right` failed: ref-domain-1.0.toml: usage: ledgerd migrate | ledgerd init --business <name> --time-zone <zone> [--credential-file <path>] | ledgerd credential reset-owner --credential-file <path> | ledgerd serve | ledgerd job run <kind>
+
+  left: 64
+ right: 0
+
+
+failures:
+    pck_003_the_dry_run_writes_nothing
+    pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing
+    pck_006_a_missing_requirement_is_refused
+    pck_007_a_trade_pack_cannot_loosen_a_country_rule
+    pck_008_the_service_cannot_install_a_pack
+    pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade
+    pck_014_the_file_installed_is_the_file_as_it_is
+
+test result: FAILED. 0 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+error: test failed, to rerun pass `-p ledgerd --test packs`
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+error[E0599]: no associated function or constant named `open_as_installer` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/installer.rs:105:25
+    |
+105 |     let refused = Gate::open_as_installer(db.app.clone()).await.err().unwrap();
+    |                         ^^^^^^^^^^^^^^^^^ associated function or constant not found in `Gate`
+
+error[E0599]: no associated function or constant named `open_as_installer` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/installer.rs:114:19
+    |
+114 |     let g = Gate::open_as_installer(db.owner.clone()).await.unwrap();
+    |                   ^^^^^^^^^^^^^^^^^ associated function or constant not found in `Gate`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ledger-gate` (test "installer") due to 2 previous errors
+# ----
+# exit code: 1

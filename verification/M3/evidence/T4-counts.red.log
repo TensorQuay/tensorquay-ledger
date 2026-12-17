@@ -1,0 +1,137 @@
+# evidence: T4-counts (red)
+# command: scripts/capped cargo test -p ledger-gate --test holds -p ledgerd --test migrate --test serve -p ledger-kernel --test schema --no-fail-fast
+# when: 2026-11-30T02:58:20Z
+# commit: 32dcfd6 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.74s
+     Running tests/holds.rs (target/debug/build/ledger-gate/83362dca58fa1031/out/holds-83362dca58fa1031)
+
+running 13 tests
+test the_service_role_may_call_exactly_the_kernel_doors ... FAILED
+test ker_019_a_hold_beyond_what_is_available_is_refused ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_015_two_callers_and_the_last_item ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test a_whole_post_posts_every_line_as_held_and_money_is_held_alike ... ok
+test a_dry_run_of_a_hold_post_writes_nothing ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish ... ok
+test ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then ... ok
+
+failures:
+
+---- the_service_role_may_call_exactly_the_kernel_doors stdout ----
+
+thread 'the_service_role_may_call_exactly_the_kernel_doors' (2836407) panicked at crates/ledger-gate/tests/holds.rs:535:5:
+assertion `left == right` failed
+  left: ["control.log_access", "foundation.verify_credential", "kernel.add_actor", "kernel.add_dimension_value", "kernel.add_record", "kernel.add_unit", "kernel.add_variant", "kernel.add_version", "kernel.append_event", "kernel.close_dimension_value", "kernel.close_unit", "kernel.close_variant", "kernel.define_dimension", "kernel.disable_actor", "kernel.issue_credential", "kernel.map_external_id", "kernel.merge_party", "kernel.move_unit", "kernel.post_entry", "kernel.redact_party", "kernel.resolve_hold", "kernel.retire_dimension", "kernel.reverse_event", "kernel.revoke_credential", "kernel.set_document_status", "kernel.update_dimension_value", "kernel.update_unit", "kernel.verify_chain"]
+ right: ["control.add_role", "control.grant_role", "control.log_access", "control.revoke_grant", "control.set_permission", "foundation.verify_credential", "kernel.add_actor", "kernel.add_dimension_value", "kernel.add_record", "kernel.add_unit", "kernel.add_variant", "kernel.add_version", "kernel.append_event", "kernel.close_dimension_value", "kernel.close_unit", "kernel.close_variant", "kernel.define_dimension", "kernel.disable_actor", "kernel.issue_credential", "kernel.map_external_id", "kernel.merge_party", "kernel.move_unit", "kernel.post_entry", "kernel.redact_party", "kernel.resolve_hold", "kernel.retire_dimension", "kernel.reverse_event", "kernel.revoke_credential", "kernel.set_document_status", "kernel.update_dimension_value", "kernel.update_unit", "kernel.verify_chain"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_service_role_may_call_exactly_the_kernel_doors
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.72s
+
+error: test failed, to rerun pass `-p ledger-gate --test holds`
+     Running tests/schema.rs (target/debug/build/ledger-kernel/4ac6bb530c769b7b/out/schema-4ac6bb530c769b7b)
+
+running 9 tests
+test migrations_apply_to_an_empty_database_and_again_without_change ... FAILED
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test the_business_of_a_session_must_be_set ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test each_test_has_a_database_of_its_own ... ok
+
+failures:
+
+---- migrations_apply_to_an_empty_database_and_again_without_change stdout ----
+
+thread 'migrations_apply_to_an_empty_database_and_again_without_change' (2837372) panicked at crates/ledger-kernel/tests/schema.rs:51:5:
+assertion `left == right` failed
+  left: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+ right: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    migrations_apply_to_an_empty_database_and_again_without_change
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+error: test failed, to rerun pass `-p ledger-kernel --test schema`
+     Running tests/migrate.rs (target/debug/build/ledgerd/944b6c0f86540f36/out/migrate-944b6c0f86540f36)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... FAILED
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+failures:
+
+---- ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did stdout ----
+
+thread 'ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did' (2837754) panicked at crates/ledgerd/tests/migrate.rs:30:5:
+applied 13 migrations (0001 foundation, 0002 kernel, 0003 kernel functions, 0004 parties, 0005 items, 0006 who owes, 0007 holds, 0008 documents, 0009 history, 0010 redact merge, 0011 org units, 0012 dimensions, 0013 actors credentials); the database is at version 13
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.16s
+
+error: test failed, to rerun pass `-p ledgerd --test migrate`
+     Running tests/serve.rs (target/debug/build/ledgerd/f8ccf7ba0cfc11dc/out/serve-f8ccf7ba0cfc11dc)
+
+running 11 tests
+test serve_without_its_settings_says_which_is_missing ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+test the_registry_is_served ... FAILED
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test acc_009_without_a_credential_nothing_but_health_answers ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test each_outcome_has_its_http_status ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+
+failures:
+
+---- the_registry_is_served stdout ----
+
+thread 'the_registry_is_served' (2840524) panicked at crates/ledgerd/tests/serve.rs:197:5:
+assertion `left == right` failed
+  left: ["account.add", "item.add", "item.update", "variant.add", "variant.close", "externalid.map", "journal.post", "party.add", "party.update", "hold.post", "hold.void", "document.move", "event.reverse", "party.redact", "party.merge", "unit.add", "unit.update", "unit.move", "unit.close", "dimension.define", "dimension.retire", "dimvalue.add", "dimvalue.update", "dimvalue.close", "actor.add", "actor.disable", "credential.issue", "credential.revoke"]
+ right: ["account.add", "item.add", "item.update", "variant.add", "variant.close", "externalid.map", "journal.post", "party.add", "party.update", "hold.post", "hold.void", "document.move", "event.reverse", "party.redact", "party.merge", "unit.add", "unit.update", "unit.move", "unit.close", "dimension.define", "dimension.retire", "dimvalue.add", "dimvalue.update", "dimvalue.close", "actor.add", "actor.disable", "credential.issue", "credential.revoke", "role.add", "permission.set", "role.grant", "role.revoke"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_registry_is_served
+
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+error: test failed, to rerun pass `-p ledgerd --test serve`
+error: 4 targets failed:
+    `-p ledger-gate --test holds`
+    `-p ledger-kernel --test schema`
+    `-p ledgerd --test migrate`
+    `-p ledgerd --test serve`
+# ----
+# exit code: 101

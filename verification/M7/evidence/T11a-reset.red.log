@@ -1,0 +1,37 @@
+# evidence: T11a-reset (red)
+# command: scripts/capped cargo test --no-fail-fast -p ledgerd --test init
+# when: 2026-12-14T05:00:22Z
+# commit: 2c242c6 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.66s
+     Running tests/init.rs (target/debug/build/ledgerd/bcdb1226ae071ee8/out/init-bcdb1226ae071ee8)
+
+running 6 tests
+test init_signs_in_as_the_owner_of_the_schema ... ok
+test init_refuses_a_time_zone_the_database_does_not_know_and_writes_nothing ... ok
+test init_names_what_is_missing ... ok
+test serve_on_a_database_without_a_business_says_to_run_init ... ok
+test init_creates_the_business_and_its_owner_once ... ok
+test init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it ... FAILED
+
+failures:
+
+---- init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it stdout ----
+
+thread 'init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it' (1640128) panicked at crates/ledgerd/tests/init.rs:302:5:
+the lost credential stops working
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+error: test failed, to rerun pass `-p ledgerd --test init`
+error: 1 target failed:
+    `-p ledgerd --test init`
+# ----
+# exit code: 101

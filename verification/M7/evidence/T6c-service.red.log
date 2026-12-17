@@ -1,0 +1,31 @@
+# evidence: T6c-service (red)
+# command: scripts/capped cargo test -p ledgerd --test imports imp_005
+# when: 2026-12-07T00:13:55Z
+# commit: f04cd21 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/imports.rs (target/debug/build/ledgerd/4db2d8814c9cac31/out/imports-4db2d8814c9cac31)
+
+running 1 test
+test imp_005_a_file_is_previewed_through_tql ... FAILED
+
+failures:
+
+---- imp_005_a_file_is_previewed_through_tql stdout ----
+
+thread 'imp_005_a_file_is_previewed_through_tql' (796658) panicked at crates/ledgerd/tests/imports.rs:727:5:
+assertion `left == right` failed: {"correlation_id":"tql-18eed06572711b43-c2866","error":{"code":"invalid","facts":{},"message":"there is no command or read \"import preview\" (registry m7.9); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    imp_005_a_file_is_previewed_through_tql
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.65s
+
+error: test failed, to rerun pass `-p ledgerd --test imports`
+# ----
+# exit code: 101

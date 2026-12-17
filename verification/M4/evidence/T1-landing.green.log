@@ -1,0 +1,21 @@
+# evidence: T1-landing (green)
+# command: scripts/capped cargo test -p ledger-gate --test scope
+# when: 2026-11-30T07:04:14Z
+# commit: ca54f2c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/scope.rs (target/debug/build/ledger-gate/a84c7a94496c2d3a/out/scope-a84c7a94496c2d3a)
+
+running 6 tests
+test acc_004_a_wrong_query_returns_only_what_the_actor_may_see ... ok
+test org_001_a_grant_at_a_unit_reaches_everything_under_it_and_nothing_else ... ok
+test org_007_a_grant_follows_the_tree_as_it_is_now ... ok
+test a_command_on_the_tree_lands_in_the_units_it_names ... ok
+test a_command_cannot_land_outside_its_grants ... ok
+test acc_019_own_records_only ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+# ----
+# exit code: 0

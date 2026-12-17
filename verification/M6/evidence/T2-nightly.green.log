@@ -1,0 +1,52 @@
+# evidence: T2-nightly (green)
+# command: bash -c scripts/capped cargo test -p ledger-gate --test nightly --test jobs && verification/M6/T2-nightly-proof.sh
+# when: 2026-12-05T03:32:51Z
+# commit: f916720 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
+     Running tests/jobs.rs (target/debug/build/ledger-gate/67ff907d0f40127b/out/jobs-67ff907d0f40127b)
+
+running 5 tests
+test the_kinds_are_named ... ok
+test job_002_held_commands_and_holds_past_their_time_expire_as_events_of_the_job ... ok
+test job_006_every_write_of_a_job_names_the_job ... ok
+test a_second_worker_finds_the_kind_busy_and_writes_nothing ... ok
+test job_004_a_run_left_running_by_a_dead_worker_is_abandoned_and_its_work_done_once ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.60s
+
+     Running tests/nightly.rs (target/debug/build/ledger-gate/b98299e406d39817/out/nightly-b98299e406d39817)
+
+running 8 tests
+test job_001_a_tampered_balance_is_found_and_raised_as_a_task ... ok
+test job_003_the_nightly_verification_records_the_latest_hash ... ok
+test a_tampered_quantity_is_found ... ok
+test job_005_clean_data_reconciles_with_nothing_written ... ok
+test a_tampered_hold_and_a_missing_balance_are_found_too ... ok
+test a_broken_chain_is_recorded_and_raised_as_a_task ... ok
+test a_nightly_kind_is_due_once_a_night_within_four_hours_of_its_hour ... ok
+test only_the_job_writes_a_report_or_a_checkpoint ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+NOTICE:  database "ledger_t2" does not exist, skipping
+applied 32 migrations ; the database is at version 32
+created the business Bugis Shoes (time zone Asia/Singapore) and its owner
+== ledgerd job run reconcile
+{"kind":"reconcile","outcome":{"count":0},"status":"done"}
+== ledgerd job run verify
+{"kind":"verify","outcome":{"events":1,"latest_hash":"e89e8041ce0c…","ok":true},"status":"done"}
+== the administrator changes event 2, every trigger off
+== ledgerd job run verify
+{"kind":"verify","outcome":{"at":2,"ok":false,"problem":"event 2 is not what was recorded: its hash does not match"},"status":"done"}
+== the task it opened
+chain|The chain of history breaks: event 2 is not what was recorded: its hash does not match. A person finds out why.
+== the runs
+reconcile|done|0|
+verify|done||true
+verify|done||false
+# ----
+# exit code: 0

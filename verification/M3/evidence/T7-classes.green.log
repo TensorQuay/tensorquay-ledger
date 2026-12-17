@@ -1,0 +1,77 @@
+# evidence: T7-classes (green)
+# command: scripts/capped cargo test -p ledger-gate --test classes --test parties --test holds -p ledgerd --test migrate -p ledger-kernel --test schema
+# when: 2026-11-30T04:39:07Z
+# commit: 58d4d87 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running tests/classes.rs (target/debug/build/ledger-gate/bd4f0d6e5cd00cc2/out/classes-bd4f0d6e5cd00cc2)
+
+running 4 tests
+test a_wrong_query_cannot_read_a_personal_column ... ok
+test acc_021_sensitive_reads_are_logged ... ok
+test the_personal_fields_cells_of_the_table ... ok
+test a_class_is_held_by_permission ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/holds.rs (target/debug/build/ledger-gate/60fbf0f235f4db7e/out/holds-60fbf0f235f4db7e)
+
+running 13 tests
+test the_service_role_may_call_exactly_the_kernel_doors ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test a_whole_post_posts_every_line_as_held_and_money_is_held_alike ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test ker_015_two_callers_and_the_last_item ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test a_dry_run_of_a_hold_post_writes_nothing ... ok
+test a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused ... ok
+test ker_019_a_hold_beyond_what_is_available_is_refused ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish ... ok
+test ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.87s
+
+     Running tests/parties.rs (target/debug/build/ledger-gate/9610e38f48e1ea76/out/parties-9610e38f48e1ea76)
+
+running 8 tests
+test the_service_role_cannot_write_the_party_tables ... ok
+test ker_010_a_party_has_versions_and_the_one_in_force_is_read_as_of_a_time ... ok
+test evt_005_no_personal_value_is_kept_in_an_event ... ok
+test a_repeat_of_a_command_with_personal_inputs_is_still_recognised ... ok
+test ker_031_a_party_role_is_data ... ok
+test evt_016_as_of_a_time_before_it_existed_it_is_not_found ... ok
+test a_version_cannot_take_effect_before_the_one_it_follows ... ok
+test a_party_code_is_used_once_and_an_unknown_party_is_named ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/schema.rs (target/debug/build/ledger-kernel/4ac6bb530c769b7b/out/schema-4ac6bb530c769b7b)
+
+running 9 tests
+test the_business_of_a_session_must_be_set ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... ok
+test each_test_has_a_database_of_its_own ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/migrate.rs (target/debug/build/ledgerd/eeea919eeecfc084/out/migrate-eeea919eeecfc084)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.17s
+
+# ----
+# exit code: 0

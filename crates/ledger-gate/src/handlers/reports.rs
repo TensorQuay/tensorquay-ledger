@@ -1,0 +1,211 @@
+//! The business's own measures (milestone M7, task 5b; design `m7-shared-services.md`, "Task 5b in detail").
+//!
+//! Defining a measure is configuration. Its expression is checked by `ledger-control` against the base measures of
+//! the model, in the command's own transaction, before anything is written: it reads base measures and nothing else,
+//! and never reaches SQL. A base measure is the installer's: these commands take no aggregate and no column.
+
+use super::*;
+use ledger_api::ErrorCode;
+
+const GROUP: &str = "configuration";
+
+/// `measure.define`: version 1 of a business measure, or its next version.
+pub(super) struct DefineMeasure;
+
+impl Handler for DefineMeasure {
+    fn info(&self) -> CommandInfo {
+        info_measure_define()
+    }
+
+    fn group(&self) -> &'static str {
+        GROUP
+    }
+
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async move {
+            let invalid = |why: String| ErrorBody::new(ErrorCode::Invalid, why);
+            let code = inputs["code"].as_str().unwrap_or_default();
+            let expression = inputs["expression"].as_str().unwrap_or_default();
+            if expression.trim().is_empty() {
+                return Err(invalid(
+                    "a measure needs an expression, such as amount_total / line_count".into(),
+                ));
+            }
+            let (model, _) = crate::reports::model(step.tx, step.business).await?;
+            let checked = ledger_control::reports::check_measure(&model, code, expression)
+                .map_err(|why| invalid(format!("measure {code}: {why}")))?;
+            let mut defined = inputs.clone();
+            defined["subject"] = json!(checked.subject);
+            kernel_call(step.tx, "select control.define_measure($1)", defined)
+                .await
+                .map(Done::of)
+        })
+    }
+}
+
+/// `measure.retire`: the live version of a business measure is retired.
+pub(super) fn measure_retire() -> Call {
+    Call::new(
+        info_measure_retire,
+        GROUP,
+        "select control.retire_measure($1)",
+    )
+}
+
+/// `measure.install` (task 5e): a base measure of a pack, the installer's own. Over a column of its subject, or over
+/// a number field of the line.
+pub(super) fn measure_install() -> Call {
+    Call::new(
+        info_measure_install,
+        GROUP,
+        "select control.install_measure($1)",
+    )
+}
+
+/// `measure.uninstall` (task 5e): a pack's measure retired, the installer's own.
+pub(super) fn measure_uninstall() -> Call {
+    Call::new(
+        info_measure_uninstall,
+        GROUP,
+        "select control.uninstall_measure($1)",
+    )
+}
+
+fn info_measure_install() -> CommandInfo {
+    CommandInfo {
+        name: "measure.install".into(),
+        summary: "Install a base measure of a pack (the installer's own command)".into(),
+        inputs: vec![
+            code("code", true, "The measure's code"),
+            code(
+                "subject",
+                true,
+                "The subject it measures, such as journal_line",
+            ),
+            InputSpec::new("aggregate", InputKind::Choice, true, "How it adds up")
+                .choices(&["sum", "count", "min", "max", "avg"]),
+            code("column", false, "The column of the subject it reads"),
+            text(
+                "field",
+                false,
+                "The field of the line it reads instead of a column, such as line.unit_cost",
+            ),
+            InputSpec::new(
+                "sign",
+                InputKind::Choice,
+                false,
+                "Which values count: any unless given",
+            )
+            .choices(&["any", "positive", "negative"]),
+            InputSpec::new("value_kind", InputKind::Choice, true, "What its value is")
+                .choices(&["money", "quantity", "number"]),
+        ],
+    }
+}
+
+fn info_measure_uninstall() -> CommandInfo {
+    CommandInfo {
+        name: "measure.uninstall".into(),
+        summary: "Retire a pack's measure (the installer's own command)".into(),
+        inputs: vec![code("code", true, "The measure's code")],
+    }
+}
+
+/// `report.save` (task 5f): a question kept under a code. It is checked against the model as it is, in the command's
+/// own transaction, before anything is written: a report that could not be asked is not saved.
+pub(super) struct SaveReport;
+
+impl Handler for SaveReport {
+    fn info(&self) -> CommandInfo {
+        info_report_save()
+    }
+
+    fn group(&self) -> &'static str {
+        GROUP
+    }
+
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async move {
+            let invalid =
+                |faults: Vec<String>| ErrorBody::new(ErrorCode::Invalid, faults.join("; "));
+            // the question is the inputs of report.query: everything but the report's own code and name
+            let mut question = inputs.as_object().cloned().unwrap_or_default();
+            question.remove("code");
+            question.remove("name");
+            let asked = ledger_control::reports::Question::parse(&question).map_err(invalid)?;
+            let (model, _) = crate::reports::model(step.tx, step.business).await?;
+            ledger_control::reports::build(&model, &asked, step.business).map_err(invalid)?;
+            kernel_call(
+                step.tx,
+                "select control.save_report($1)",
+                json!({"code": inputs["code"], "name": inputs["name"], "question": question}),
+            )
+            .await
+            .map(Done::of)
+        })
+    }
+}
+
+/// `report.retire` (task 5f): the live version of a saved report is retired.
+pub(super) fn report_retire() -> Call {
+    Call::new(
+        info_report_retire,
+        GROUP,
+        "select control.retire_report($1)",
+    )
+}
+
+fn info_report_save() -> CommandInfo {
+    // a saved report keeps the inputs of report.query, under a code and a name
+    let mut inputs = vec![
+        text(
+            "code",
+            true,
+            "The report's code: lower-case letters, digits, hyphens and underscores",
+        ),
+        text("name", false, "What the report is called"),
+    ];
+    inputs.extend(super::reads::question_inputs());
+    CommandInfo {
+        name: "report.save".into(),
+        summary: "Save a question of the reporting model under a code, or its next version".into(),
+        inputs,
+    }
+}
+
+fn info_report_retire() -> CommandInfo {
+    CommandInfo {
+        name: "report.retire".into(),
+        summary: "Retire a saved report".into(),
+        inputs: vec![text("code", true, "The report's code")],
+    }
+}
+
+fn info_measure_define() -> CommandInfo {
+    CommandInfo {
+        name: "measure.define".into(),
+        summary: "Define a measure of the business's own, or its next version: arithmetic over base measures".into(),
+        inputs: vec![
+            code("code", true, "The measure's code: lower-case letters, digits and underscores"),
+            text(
+                "expression",
+                true,
+                "Arithmetic over base measures of one subject, such as amount_total / line_count; money is in minor units",
+            ),
+            InputSpec::new(
+                "places",
+                InputKind::Integer,
+                false,
+                "The decimal places of its value, 0 to 6: 2 unless given",
+            ),
+        ],
+    }
+}
+
+fn info_measure_retire() -> CommandInfo {
+    CommandInfo {
+        name: "measure.retire".into(),
+        summary: "Retire a measure of the business's own".into(),
+        inputs: vec![code("code", true, "The measure's code")],
+    }
+}

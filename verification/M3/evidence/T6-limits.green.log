@@ -1,0 +1,60 @@
+# evidence: T6-limits (green)
+# command: scripts/capped cargo test -p ledger-gate --test limits --test roles -p ledgerd --test migrate -p ledger-kernel --test schema
+# when: 2026-11-30T04:19:37Z
+# commit: b6e08c1 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/limits.rs (target/debug/build/ledger-gate/f345bd78b99b38dc/out/limits-f345bd78b99b38dc)
+
+running 5 tests
+test an_input_narrowed_by_command_is_a_word_or_words ... ok
+test a_quantity_limit_and_what_a_limit_may_name ... ok
+test two_at_once_cannot_both_be_the_last_one_allowed ... ok
+test an_agents_commands_count_against_its_persons_limit ... ok
+test acc_002_limits_per_command_and_per_day_reversed_ones_included ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+     Running tests/roles.rs (target/debug/build/ledger-gate/0a48788191a74158/out/roles-0a48788191a74158)
+
+running 10 tests
+test the_starter_roles_ship_with_every_business_and_the_owner_holds_owner ... ok
+test gat_021_a_key_belongs_to_its_actor ... ok
+test acc_016_a_role_of_the_business_own_is_granted_used_revoked ... ok
+test a_role_for_people_is_not_granted_to_an_agent_nor_the_reverse_and_the_owner_keeps_owner ... ok
+test every_change_to_roles_and_grants_raises_the_access_epoch ... ok
+test reads_are_permitted_too ... ok
+test the_chain_covers_the_person_an_agent_acted_for ... ok
+test acc_020_a_grant_has_dates ... ok
+test acc_017_who_may_change_access ... ok
+test acc_006_an_agent_has_no_more_than_its_person ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/schema.rs (target/debug/build/ledger-kernel/4ac6bb530c769b7b/out/schema-4ac6bb530c769b7b)
+
+running 9 tests
+test the_business_of_a_session_must_be_set ... ok
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... ok
+test each_test_has_a_database_of_its_own ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/migrate.rs (target/debug/build/ledgerd/eeea919eeecfc084/out/migrate-eeea919eeecfc084)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.18s
+
+# ----
+# exit code: 0

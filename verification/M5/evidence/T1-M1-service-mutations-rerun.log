@@ -1,0 +1,49 @@
+CAUGHT   an address beyond this machine is accepted: 1 test(s) fail
+           an_address_beyond_this_machine_is_refused_at_start
+CAUGHT   it listens on every address of the machine: 1 test(s) fail
+           a_request_from_another_address_of_this_machine_cannot_connect
+CAUGHT   it signs in as the owner of the schema: 14 test(s) fail
+           acc_009_without_a_credential_nothing_but_health_answers
+           a_command_its_preview_and_a_read_over_http
+           a_normal_build_never_reads_the_fault_point
+           a_read_takes_whole_numbers_from_the_query
+           a_request_from_another_address_of_this_machine_cannot_connect
+           a_service_told_to_stop_with_its_input_stops_when_its_input_closes
+           each_outcome_has_its_http_status
+           gat_024_through_the_service_its_limit_holds
+           gat_026_every_reply_is_the_envelope
+           health_says_the_service_and_its_database_are_there
+           ker_011_many_callers_at_once_get_numbers_without_gaps
+           the_registry_is_served
+           the_statement_time_limit_is_read_at_start
+           without_the_setting_a_closed_input_changes_nothing
+CAUGHT   health does not reach the database: 4 test(s) fail
+           acc_009_without_a_credential_nothing_but_health_answers
+           a_service_told_to_stop_with_its_input_stops_when_its_input_closes
+           health_says_the_service_and_its_database_are_there
+           without_the_setting_a_closed_input_changes_nothing
+CAUGHT   an unknown path gets no envelope: 1 test(s) fail
+           gat_026_every_reply_is_the_envelope
+CAUGHT   a wrong method gets no envelope: 1 test(s) fail
+           gat_026_every_reply_is_the_envelope
+CAUGHT   SIGTERM does not stop it cleanly: 6 test(s) fail
+           a_normal_build_never_reads_the_fault_point
+           a_service_told_to_stop_with_its_input_stops_when_its_input_closes
+           gat_024_through_the_service_its_limit_holds
+           health_says_the_service_and_its_database_are_there
+           the_statement_time_limit_is_read_at_start
+           without_the_setting_a_closed_input_changes_nothing
+CAUGHT   a dry run commits: 1 test(s) fail
+           a_command_its_preview_and_a_read_over_http
+MISSED   a preview needs a key: no test fails
+CAUGHT   invalid input is answered 200: 3 test(s) fail
+           a_read_takes_whole_numbers_from_the_query
+           each_outcome_has_its_http_status
+           gat_026_every_reply_is_the_envelope
+CAUGHT   a refusal is answered as invalid input: 1 test(s) fail
+           each_outcome_has_its_http_status
+CAUGHT   a conflict is answered as a refusal: 1 test(s) fail
+           each_outcome_has_its_http_status
+restored: the tests pass again on the code as it is
+breaks caught: 11; missed: 1
+exit 2

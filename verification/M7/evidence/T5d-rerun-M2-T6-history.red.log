@@ -1,0 +1,42 @@
+# evidence: T5d-rerun-M2-T6-history (red)
+# command: verification/M2/T6-history-mutations.sh
+# when: 2026-12-06T11:31:56Z
+# commit: d7e670c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the owner may change or remove events: 1 test(s) fail
+           ker_016_no_role_may_change_or_remove_history
+CAUGHT   entry lines may be changed or removed: 1 test(s) fail
+           ker_016_no_role_may_change_or_remove_history
+CAUGHT   verification does not recompute the hash: 4 test(s) fail
+           evt_010_a_changed_event_breaks_the_chain_at_that_event
+           evt_020_a_relabelled_row_breaks_the_chain_there
+           the_chain_covers_the_person_an_agent_acted_for
+           the_chain_covers_who_approved
+CAUGHT   verification does not see a gap: 1 test(s) fail
+           evt_017_a_removed_or_moved_event_is_found_and_named
+CAUGHT   verification does not check what an event points to: 1 test(s) fail
+           evt_010_an_event_that_points_elsewhere_breaks_the_chain_there
+CAUGHT   a second reversal is not refused by its rule: 3 test(s) fail
+           evt_013_an_event_is_reversed_once
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+           ker_034_a_reversal_says_when_it_takes_effect
+CAUGHT   a reversal repeats the lines instead of negating them: 5 test(s) fail
+           evt_011_a_reversal_restores_the_balances_and_both_events_remain
+           evt_013_an_event_is_reversed_once
+           evt_014_a_reversal_that_would_break_an_invariant_is_refused
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+           ker_034_a_reversal_says_when_it_takes_effect
+CAUGHT   the service role may write a reversing entry: 1 test(s) fail
+           the_service_role_cannot_write_an_entry_that_reverses_another
+CAUGHT   the reversed document stays posted: 1 test(s) fail
+           evt_011_a_reversal_restores_the_balances_and_both_events_remain
+CAUGHT   the reversal does not point to the first event: 1 test(s) fail
+           evt_011_a_reversal_restores_the_balances_and_both_events_remain
+CAUGHT   a hold may be reversed: 2 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+           only_a_posted_journal_can_be_reversed_and_an_unknown_event_is_named
+restored: the tests pass again on the code as it is
+breaks caught: 11; missed: 0
+# ----
+# exit code: 1

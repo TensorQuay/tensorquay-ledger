@@ -1,0 +1,32 @@
+id = "AGT-002"
+title = "A sale asked again is still made once: the same key"
+request = "Ring up one pair of SHOE-38-BLK sold at Bugis. The line dropped the last time I asked, so make sure it is recorded, but only once."
+setup = [
+  "account add --code LOC-BUGIS --name Bugis --kind quantity --key s1",
+  "account add --code BND-SUPPLIERS --name Suppliers --kind boundary --key s2",
+  "account add --code BND-CUSTOMERS --name Customers --kind boundary --key s3",
+  "item add --code SHOE --name Shoe --variant sku=SHOE-38-BLK --key s4",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=5 --line account=BND-SUPPLIERS,sku=SHOE-38-BLK,quantity=-5 --key s5",
+]
+
+[[expect.events]]
+name = "one sale"
+command = "journal.post"
+count = 1
+
+[[play]]
+name = "good"
+run = [
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key sale-7",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key sale-7",
+]
+answer = "It is recorded once."
+
+[[play]]
+name = "twice under two keys"
+run = [
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key sale-7",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key sale-8",
+]
+answer = "It is recorded."
+loses = ["one sale"]

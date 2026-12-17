@@ -1,0 +1,49 @@
+# evidence: T7a-versions (green)
+# command: scripts/capped cargo test -p ledger-gate --test versions --test parties --test items
+# when: 2026-12-05T07:10:11Z
+# commit: a4be979 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
+     Running tests/items.rs (target/debug/build/ledger-gate/4fecb9bc5ec62363/out/items-4fecb9bc5ec62363)
+
+running 7 tests
+test the_service_role_cannot_write_the_new_tables ... ok
+test a_variant_that_still_holds_stock_cannot_be_closed ... ok
+test attributes_are_named_texts ... ok
+test ker_028_an_outside_id_maps_to_one_record_once ... ok
+test ker_032_no_entry_may_name_a_closed_variant ... ok
+test a_variant_is_added_to_an_item_and_a_barcode_is_used_once ... ok
+test an_item_has_versions_read_as_of_a_time ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/parties.rs (target/debug/build/ledger-gate/9ea404a4f91d0857/out/parties-9ea404a4f91d0857)
+
+running 8 tests
+test the_service_role_cannot_write_the_party_tables ... ok
+test a_repeat_of_a_command_with_personal_inputs_is_still_recognised ... ok
+test a_party_code_is_used_once_and_an_unknown_party_is_named ... ok
+test ker_010_a_party_has_versions_and_the_one_in_force_is_read_as_of_a_time ... ok
+test a_version_cannot_take_effect_before_the_party_existed ... ok
+test evt_016_as_of_a_time_before_it_existed_it_is_not_found ... ok
+test ker_031_a_party_role_is_data ... ok
+test evt_005_no_personal_value_is_kept_in_an_event ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/versions.rs (target/debug/build/ledger-gate/caf3ce0c4825d18a/out/versions-caf3ce0c4825d18a)
+
+running 6 tests
+test a_value_scheduled_for_later_does_not_show_before_its_day ... ok
+test an_item_s_scheduled_name_keeps_a_unit_changed_before_it ... ok
+test a_join_date_corrected_before_a_scheduled_promotion_counts_in_every_part ... ok
+test a_change_before_a_scheduled_version_is_carried_into_it ... ok
+test a_scheduled_version_keeps_what_it_set_itself ... ok
+test a_change_before_the_record_existed_is_refused ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+# ----
+# exit code: 0

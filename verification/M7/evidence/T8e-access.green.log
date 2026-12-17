@@ -1,0 +1,176 @@
+# evidence: T8e-access (green)
+# command: bash -c scripts/capped cargo build -q -p tql && scripts/capped cargo test --no-fail-fast -p ledgerd --test export_access --test exports --test records --test vouchers --test report_pages && scripts/capped cargo test --no-fail-fast -p ledger-gate --test failures --test reports && scripts/capped cargo test -p tql
+# when: 2026-12-13T04:19:29Z
+# commit: 6350489 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 2.64s
+     Running tests/export_access.rs (target/debug/build/ledgerd/f57cbe59d9b67eb9/out/export_access-f57cbe59d9b67eb9)
+
+running 3 tests
+test exd_011_mcp_gives_the_bytes_tql_wrote ... ok
+test a_file_read_past_the_time_limit_is_an_error_and_writes_no_file ... ok
+test exd_009_each_exports_what_they_may_read ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+
+     Running tests/exports.rs (target/debug/build/ledgerd/a6a685cc1390111e/out/exports-a6a685cc1390111e)
+
+running 8 tests
+test exd_003_amounts_by_their_currencys_digits ... ok
+test exd_011_the_file_is_its_digest_and_never_written_over ... ok
+test exd_001_the_entries_export_balances ... ok
+test exd_002_only_posted_entries_by_the_day_they_take_effect ... ok
+test exd_004_the_entries_file_is_safe_and_reads_back ... ok
+test exd_013_narrowed_by_account_unit_or_document ... ok
+test exd_014_a_code_that_names_nothing_is_refused ... ok
+test exd_010_more_lines_than_the_limit_are_refused ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+
+     Running tests/records.rs (target/debug/build/ledgerd/335210c5fd1d4f6e/out/records-335210c5fd1d4f6e)
+
+running 2 tests
+test exd_004_the_parties_file_is_safe_and_reads_back ... ok
+test exd_005_records_round_trip ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.59s
+
+     Running tests/report_pages.rs (target/debug/build/ledgerd/b297340cfee595a4/out/report_pages-b297340cfee595a4)
+
+running 3 tests
+test a_question_renders_as_a_saved_report_does ... ok
+test exd_008_a_saved_report_as_one_page_and_as_csv ... ok
+test a_report_too_long_for_a_page_or_a_saved_report_not_there_writes_no_file ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.54s
+
+     Running tests/vouchers.rs (target/debug/build/ledgerd/88a94854a3ea71ec/out/vouchers-88a94854a3ea71ec)
+
+running 5 tests
+test no_such_document_no_file ... ok
+test without_a_fonts_folder_a_render_says_what_to_do_and_other_reads_go_on ... ok
+test exd_007_numbers_without_a_gap_each_with_its_voucher ... ok
+test exd_006_a_journal_renders_as_its_voucher ... ok
+test exd_012_other_scripts_and_a_party_by_its_code_only ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 2.09s
+     Running tests/failures.rs (target/debug/build/ledger-gate/f0b7f1771aaa6924/out/failures-f0b7f1771aaa6924)
+
+running 3 tests
+test the_statement_time_limit_is_ten_seconds_unless_the_gate_is_given_another ... ok
+test gat_024_a_command_past_the_time_limit_is_an_error_that_may_be_retried_and_writes_nothing ... ok
+test gat_025_the_database_away_is_an_error_that_may_be_retried_and_nothing_is_queued ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+
+     Running tests/reports.rs (target/debug/build/ledger-gate/52c7aa6f8edca505/out/reports-52c7aa6f8edca505)
+
+running 10 tests
+test the_model_comes_with_the_business_and_the_service_cannot_write_it ... ok
+test rpt_005_a_scope_limits_the_rows ... ok
+test rpt_009_a_filter_s_value_is_a_value ... ok
+test rpt_010_an_unknown_code_is_refused_and_named ... ok
+test rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own ... ok
+test rpt_003_a_unit_rolls_up_what_is_under_it ... ok
+test rpt_013_nothing_a_report_does_is_kept ... ok
+test rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted ... ok
+test rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows ... ok
+test rpt_011_a_slow_question_stops_at_its_limit_and_returns_nothing ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+
+   Compiling base64 v0.22.1
+   Compiling pem v3.0.6
+   Compiling rcgen v0.13.2
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `test` profile [unoptimized] target(s) in 1.04s
+     Running unittests src/main.rs (target/debug/build/tql/4a50bf202bebe0c2/out/tql-4a50bf202bebe0c2)
+
+running 16 tests
+test csv::tests::a_file_that_cannot_be_read_says_why ... ok
+test csv::tests::a_short_row_is_filled_and_a_long_one_is_refused ... ok
+test csv::tests::blank_lines_are_skipped_and_values_are_trimmed ... ok
+test csv::tests::imp_011_every_value_is_text ... ok
+test csv::tests::line_ends_of_every_kind_and_no_line_end_at_the_end ... ok
+test csv::tests::quotes_hold_the_separator_a_line_break_and_a_doubled_quote ... ok
+test csv::tests::the_separator_is_the_one_the_header_uses_most_outside_quotes ... ok
+test tests::an_address_without_its_scheme_is_refused ... ok
+test tests::exd_011_a_file_is_saved_only_when_it_is_its_digest ... ok
+test tests::exd_011_a_file_that_is_there_is_never_written_over ... ok
+test tests::exd_011_a_good_file_is_saved_whole ... ok
+test tests::http_to_another_machine_is_refused ... ok
+test tests::the_refusal_names_the_rule_and_the_https_form ... ok
+test csv::tests::imp_001_a_messy_file_reads_into_the_same_rows_as_a_clean_one ... ok
+test tests::https_anywhere_and_http_on_this_machine_are_taken ... ok
+test csv::tests::a_file_has_its_limits ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/tql.rs (target/debug/build/tql/1d80155cf467e9fe/out/tql-1d80155cf467e9fe)
+
+running 53 tests
+test a_held_command_names_its_approvers_as_words ... ok
+test a_line_is_quoted_as_in_a_shell_and_nothing_is_expanded ... ok
+test a_read_whose_first_word_is_one_of_tql_s_own_is_still_run ... ok
+test a_line_that_is_wrong_before_sending_is_invalid_and_the_file_goes_on ... ok
+test cli_002_a_refusal_leaves_with_exit_2_and_names_the_rule ... ok
+test cli_001_a_command_is_built_from_the_registry_and_its_reply_is_one_envelope ... ok
+test a_record_is_its_fields_with_lists_of_words_joined_and_nothing_as_none ... ok
+test an_output_that_is_neither_is_named ... ok
+test cli_004_a_missing_input_is_named_and_nothing_waits ... ok
+test an_answer_that_is_not_an_envelope_is_exit_1_and_says_so ... ok
+test cli_003_on_a_terminal_a_table ... ok
+test a_line_keeps_its_own_key_a_preview_and_a_read_send_none ... ok
+test a_service_that_speaks_tls_1_2_only_is_refused_at_the_handshake ... ok
+test an_authoritys_own_certificate_used_as_the_services_is_named_as_such ... ok
+test a_command_whose_result_holds_a_list_is_one_line_and_a_preview_says_nothing_was_written ... ok
+test a_command_as_a_table_is_one_line_and_its_exit_code_stays ... ok
+test a_read_is_a_get_with_its_inputs_in_the_query ... ok
+test describe_as_a_table_gives_everything_not_only_the_errors ... ok
+test cli_021_status_is_the_read_status_get ... ok
+test cli_022_the_service_away_is_exit_1_with_an_error_that_may_be_retried ... ok
+test a_file_that_cannot_be_read_or_is_not_named_is_invalid_and_nothing_is_sent ... ok
+test a_machine_that_trusts_no_authority_is_told_so ... ok
+test cli_015_a_replay_is_shown_as_the_service_sends_it_and_leaves_with_0 ... ok
+test http_to_another_machine_is_refused_before_connecting ... ok
+test a_service_with_the_hybrid_key_exchange_only_answers ... ok
+test a_certificate_for_another_name_stops_before_anything_is_sent ... ok
+test cli_016_commands_lists_every_command_and_read_with_its_one_line ... ok
+test cli_012_a_file_of_twenty_commands_is_twenty_outcomes_in_one_report ... ok
+test cli_003_piped_the_envelope_and_asked_a_table ... ok
+test cli_017_a_changed_registry_is_taken_on_the_next_run ... ok
+test each_input_is_sent_as_its_kind ... ok
+test gat_004_a_command_that_does_not_exist_leaves_with_exit_4 ... ok
+test json_gives_all_the_inputs_at_once ... ok
+test cli_018_five_commands_the_third_refused_then_stop_on_error ... ok
+test a_gateway_with_x25519_only_answers ... ok
+test a_certificate_this_machine_does_not_trust_stops_before_anything_is_sent ... ok
+test the_report_as_a_table_is_a_row_a_line_then_the_counts ... ok
+test imp_006_tql_import_apply_pages_and_adds_up ... ok
+test cli_011_describe_asks_the_service_by_either_name ... ok
+test over_https_a_service_this_machine_trusts_answers ... ok
+test the_credential_goes_with_every_request_and_is_never_printed ... ok
+test imp_002_describe_import_asks_for_a_batch_s_proposal ... ok
+test the_same_file_applied_again_sends_the_same_keys_and_a_changed_file_new_ones ... ok
+test without_a_key_tql_makes_one_and_shows_it_and_a_dry_run_sends_none ... ok
+test imp_001_import_upload_sends_a_file_s_rows_and_never_the_file ... ok
+test imp_005_tql_import_preview_pages_and_adds_up ... ok
+test what_does_not_belong_together_is_refused_before_anything_is_sent ... ok
+test input_that_is_not_right_is_named_before_anything_is_sent ... ok
+test the_exit_code_follows_the_envelope_for_every_error ... ok
+test the_exit_code_is_the_worst_outcome_in_its_order ... ok
+test through_a_proxy_the_tunnel_is_asked_for_the_ledgers_name ... ok
+test imp_012_a_large_file_goes_in_parts_within_the_request_limit ... ok
+test import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part ... ok
+
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+# ----
+# exit code: 0

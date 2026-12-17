@@ -1,0 +1,81 @@
+# evidence: T3-install-failures (red)
+# command: bash -c scripts/capped cargo test -p ledgerd --test packs pck_01; a=$?; scripts/capped cargo test -p ledgerd --features fault-points --test packs_interrupted; b=$?; [ $a -eq 0 ] && [ $b -eq 0 ]
+# when: 2026-12-06T04:31:53Z
+# commit: 9574e43 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/packs.rs (target/debug/build/ledgerd/61be9fcc36f3c080/out/packs-61be9fcc36f3c080)
+
+running 5 tests
+test pck_017_an_install_refused_part_way_stops_and_says_where ... FAILED
+test pck_016_two_installs_of_one_file_at_once_make_each_object_once ... FAILED
+test pck_014_the_file_installed_is_the_file_as_it_is ... ok
+test pck_018_the_business_s_own_rules_do_not_judge_the_installer ... FAILED
+test pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade ... ok
+
+failures:
+
+---- pck_017_an_install_refused_part_way_stops_and_says_where stdout ----
+
+thread 'pck_017_an_install_refused_part_way_stops_and_says_where' (2357086) panicked at crates/ledgerd/tests/packs.rs:572:5:
+assertion `left == right` failed: {"already":0,"made":3,"pack":"ref-broken","state":"installed","version":"1.0"}
+
+  left: 0
+ right: 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- pck_016_two_installs_of_one_file_at_once_make_each_object_once stdout ----
+
+thread 'pck_016_two_installs_of_one_file_at_once_make_each_object_once' (2357085) panicked at crates/ledgerd/tests/packs.rs:516:9:
+assertion `left == right` failed: ledgerd: pack [ref-domain]: pack ref-domain is installing at version 1.0
+
+  left: Some(4)
+ right: Some(0)
+
+---- pck_018_the_business_s_own_rules_do_not_judge_the_installer stdout ----
+
+thread 'pck_018_the_business_s_own_rules_do_not_judge_the_installer' (2357087) panicked at crates/ledgerd/tests/packs.rs:53:5:
+assertion `left == right` failed: ref-domain-1.0.toml: ledgerd: account [LEAVE-ANNUAL]: biz.accounts: 1 is 1, so it needs approval
+ledgerd: account [BND-ENTITLEMENT]: biz.accounts: 1 is 1, so it needs approval
+
+  left: 4
+ right: 0
+
+
+failures:
+    pck_016_two_installs_of_one_file_at_once_make_each_object_once
+    pck_017_an_install_refused_part_way_stops_and_says_where
+    pck_018_the_business_s_own_rules_do_not_judge_the_installer
+
+test result: FAILED. 2 passed; 3 failed; 0 ignored; 0 measured; 5 filtered out; finished in 1.04s
+
+error: test failed, to rerun pass `-p ledgerd --test packs`
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+     Running tests/packs_interrupted.rs (target/debug/build/ledgerd/c19f2a751f2a2ddb/out/packs_interrupted-c19f2a751f2a2ddb)
+
+running 1 test
+test pck_015_an_install_interrupted_is_finished_by_running_it_again ... FAILED
+
+failures:
+
+---- pck_015_an_install_interrupted_is_finished_by_running_it_again stdout ----
+
+thread 'pck_015_an_install_interrupted_is_finished_by_running_it_again' (2357984) panicked at crates/ledgerd/tests/packs_interrupted.rs:86:5:
+assertion `left != right` failed: the installer is stopped mid-run: {"already":0,"made":11,"pack":"ref-domain","state":"installed","version":"1.0"}
+
+  left: Some(0)
+ right: Some(0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    pck_015_an_install_interrupted_is_finished_by_running_it_again
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+error: test failed, to rerun pass `-p ledgerd --test packs_interrupted`
+# ----
+# exit code: 1

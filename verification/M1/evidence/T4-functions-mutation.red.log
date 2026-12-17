@@ -1,0 +1,56 @@
+# evidence: T4-functions-mutation (red)
+# command: verification/M1/T4-functions-mutations.sh
+# when: 2026-11-28T01:35:28Z
+# commit: beafa1a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an entry need not balance for an item: 2 test(s) fail
+           ker_003_an_unbalanced_entry_is_refused_and_changes_nothing
+           ker_007_an_entry_must_balance_for_each_item
+CAUGHT   an entry need not balance in a currency: 1 test(s) fail
+           ker_006_an_entry_must_balance_in_each_currency_and_the_refusal_names_it
+CAUGHT   an account may go below zero whatever it allows: 1 test(s) fail
+           ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked
+CAUGHT   a balance moves by the opposite of its lines: 5 test(s) fail
+           a_transaction_that_writes_an_entry_but_no_event_cannot_commit
+           ker_001_a_balanced_quantity_entry_moves_exactly_its_lines
+           ker_003_an_unbalanced_entry_is_refused_and_changes_nothing
+           ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked
+           ker_008_a_boundary_may_go_below_zero
+CAUGHT   a refusal leaves without its facts: 2 test(s) fail
+           ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked
+           ker_006_an_entry_must_balance_in_each_currency_and_the_refusal_names_it
+CAUGHT   a transaction may write two events: 1 test(s) fail
+           evt_001_one_event_written_last_numbered_and_linked
+CAUGHT   a used key may be used again: 1 test(s) fail
+           a_used_idempotency_key_is_refused
+CAUGHT   an event does not carry the hash of the one before: 8 test(s) fail
+           a_transaction_that_writes_an_entry_but_no_event_cannot_commit
+           evt_001_one_event_written_last_numbered_and_linked
+           ker_001_a_balanced_quantity_entry_moves_exactly_its_lines
+           ker_002_a_balanced_money_entry_moves_both_accounts_exactly
+           ker_003_an_unbalanced_entry_is_refused_and_changes_nothing
+           ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked
+           ker_007_an_entry_must_balance_for_each_item
+           ker_008_a_boundary_may_go_below_zero
+CAUGHT   a code may be used twice: 1 test(s) fail
+           add_record_refuses_a_used_code_a_money_account_without_currency_and_an_item_without_variant
+CAUGHT   a record the table refuses comes back as a raw database error: 1 test(s) fail
+           add_record_refuses_a_used_code_a_money_account_without_currency_and_an_item_without_variant
+CAUGHT   an unknown account is not named: 1 test(s) fail
+           an_account_or_a_sku_that_does_not_exist_is_invalid_input_and_named
+CAUGHT   the service role may not call the functions: 10 test(s) fail
+           an_account_or_a_sku_that_does_not_exist_is_invalid_input_and_named
+           a_transaction_that_writes_an_entry_but_no_event_cannot_commit
+           evt_001_one_event_written_last_numbered_and_linked
+           ker_001_a_balanced_quantity_entry_moves_exactly_its_lines
+           ker_002_a_balanced_money_entry_moves_both_accounts_exactly
+           ker_003_an_unbalanced_entry_is_refused_and_changes_nothing
+           ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked
+           ker_006_an_entry_must_balance_in_each_currency_and_the_refusal_names_it
+           ker_007_an_entry_must_balance_for_each_item
+           ker_008_a_boundary_may_go_below_zero
+restored: the tests pass again on the code as it is
+breaks caught: 12; missed: 0
+# ----
+# exit code: 1

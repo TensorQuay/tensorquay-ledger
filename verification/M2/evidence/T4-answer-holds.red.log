@@ -1,0 +1,329 @@
+# evidence: T4-answer-holds (red)
+# command: scripts/capped cargo test -p ledger-sim --test holds
+# when: 2026-11-29T06:55:42Z
+# commit: 80c0377 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/holds.rs:42:9
+   |
+42 |     key.place_hold("h1", &sale(2)).unwrap();
+   |         ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `pending_out_quantity` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/holds.rs:49:13
+   |
+49 |         key.pending_out_quantity("LOC-BUGIS", "SHOE-38-BLK"),
+   |             ^^^^^^^^^^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `available_quantity` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/holds.rs:52:20
+   |
+52 |     assert_eq!(key.available_quantity("LOC-BUGIS", "SHOE-38-BLK"), 3 * ONE);
+   |                    ^^^^^^^^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/holds.rs:63:9
+   |
+63 |     key.place_hold("h1", &sale(3)).unwrap();
+   |         ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/holds.rs:64:23
+   |
+64 |     let refusal = key.place_hold("h2", &sale(3)).unwrap_err();
+   |                       ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `available_quantity` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/holds.rs:67:13
+   |
+67 |         key.available_quantity("LOC-BUGIS", "SHOE-38-BLK"),
+   |             ^^^^^^^^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `post_hold` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/holds.rs:72:13
+   |
+72 |         key.post_hold("h2", None).is_err(),
+   |             ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/holds.rs:80:9
+   |
+80 |     key.place_hold("h1", &sale(4)).unwrap();
+   |         ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `available_quantity` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/holds.rs:84:20
+   |
+84 |     assert_eq!(key.available_quantity("LOC-BUGIS", "SHOE-38-BLK"), 0);
+   |                    ^^^^^^^^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/holds.rs:90:9
+   |
+90 |     key.place_hold("h1", &sale(2)).unwrap();
+   |         ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `post_hold` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/holds.rs:91:9
+   |
+91 |     key.post_hold("h1", Some(ONE)).unwrap();
+   |         ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `pending_out_quantity` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/holds.rs:99:13
+   |
+99 |         key.pending_out_quantity("LOC-BUGIS", "SHOE-38-BLK"),
+   |             ^^^^^^^^^^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:104:9
+    |
+104 |     key.place_hold("h2", &sale(2)).unwrap();
+    |         ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `available_quantity` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:105:20
+    |
+105 |     assert_eq!(key.available_quantity("LOC-BUGIS", "SHOE-38-BLK"), 2 * ONE);
+    |                    ^^^^^^^^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `void_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:106:9
+    |
+106 |     key.void_hold("h2").unwrap();
+    |         ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `available_quantity` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:108:13
+    |
+108 |         key.available_quantity("LOC-BUGIS", "SHOE-38-BLK"),
+    |             ^^^^^^^^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:122:9
+    |
+122 |     key.place_hold("h1", &sale(2)).unwrap();
+    |         ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `post_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:123:9
+    |
+123 |     key.post_hold("h1", None).unwrap();
+    |         ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `available_quantity` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:125:20
+    |
+125 |     assert_eq!(key.available_quantity("LOC-BUGIS", "SHOE-38-BLK"), 3 * ONE);
+    |                    ^^^^^^^^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:131:9
+    |
+131 |     key.place_hold("h1", &sale(2)).unwrap();
+    |         ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `post_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:132:23
+    |
+132 |     let refusal = key.post_hold("h1", Some(3 * ONE)).unwrap_err();
+    |                       ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no variant, associated function, or constant named `HoldExceeded` found for enum `Reason` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:133:40
+    |
+133 |     assert_eq!(refusal.reason, Reason::HoldExceeded);
+    |                                        ^^^^^^^^^^^^ variant, associated function, or constant not found in `Reason`
+
+error[E0599]: no method named `pending_out_quantity` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:135:13
+    |
+135 |         key.pending_out_quantity("LOC-BUGIS", "SHOE-38-BLK"),
+    |             ^^^^^^^^^^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `post_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:139:9
+    |
+139 |     key.post_hold("h1", Some(2 * ONE)).unwrap();
+    |         ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:145:9
+    |
+145 |     key.place_hold("h1", &sale(2)).unwrap();
+    |         ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `post_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:146:9
+    |
+146 |     key.post_hold("h1", None).unwrap();
+    |         ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `void_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:148:13
+    |
+148 |         key.void_hold("h1").unwrap_err().reason,
+    |             ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no variant, associated function, or constant named `HoldResolved` found for enum `Reason` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:149:17
+    |
+149 |         Reason::HoldResolved
+    |                 ^^^^^^^^^^^^ variant, associated function, or constant not found in `Reason`
+
+error[E0599]: no method named `post_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:152:13
+    |
+152 |         key.post_hold("h1", None).unwrap_err().reason,
+    |             ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no variant, associated function, or constant named `HoldResolved` found for enum `Reason` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:153:17
+    |
+153 |         Reason::HoldResolved
+    |                 ^^^^^^^^^^^^ variant, associated function, or constant not found in `Reason`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:155:9
+    |
+155 |     key.place_hold("h2", &sale(1)).unwrap();
+    |         ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `void_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:156:9
+    |
+156 |     key.void_hold("h2").unwrap();
+    |         ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `void_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:158:13
+    |
+158 |         key.void_hold("h2").unwrap_err().reason,
+    |             ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no variant, associated function, or constant named `HoldResolved` found for enum `Reason` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:159:17
+    |
+159 |         Reason::HoldResolved
+    |                 ^^^^^^^^^^^^ variant, associated function, or constant not found in `Reason`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:171:9
+    |
+171 |     key.place_hold("h1", &sale(1)).unwrap();
+    |         ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:173:13
+    |
+173 |         key.place_hold("h1", &sale(1)).unwrap_err().reason,
+    |             ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no variant, associated function, or constant named `NameUsed` found for enum `Reason` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:174:17
+    |
+174 |         Reason::NameUsed
+    |                 ^^^^^^^^ variant, associated function, or constant not found in `Reason`
+
+error[E0599]: no method named `post_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:176:23
+    |
+176 |     let refusal = key.post_hold("nope", None).unwrap_err();
+    |                       ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no variant, associated function, or constant named `NoSuchHold` found for enum `Reason` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:177:40
+    |
+177 |     assert_eq!(refusal.reason, Reason::NoSuchHold);
+    |                                        ^^^^^^^^^^ variant, associated function, or constant not found in `Reason`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:190:9
+    |
+190 |     key.place_hold("h1", &split).unwrap();
+    |         ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `post_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:192:13
+    |
+192 |         key.post_hold("h1", Some(ONE)).unwrap_err().reason,
+    |             ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no variant, associated function, or constant named `NotUniform` found for enum `Reason` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:193:17
+    |
+193 |         Reason::NotUniform
+    |                 ^^^^^^^^^^ variant, associated function, or constant not found in `Reason`
+
+error[E0599]: no method named `post_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:195:9
+    |
+195 |     key.post_hold("h1", None).unwrap();
+    |         ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:208:9
+    |
+208 |     key.place_hold("deposit", &pay(5000)).unwrap();
+    |         ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `available_money` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:210:20
+    |
+210 |     assert_eq!(key.available_money("CASH", "SGD"), 3000);
+    |                    ^^^^^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `post_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:215:9
+    |
+215 |     key.post_hold("deposit", Some(2000)).unwrap();
+    |         ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `available_money` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:217:20
+    |
+217 |     assert_eq!(key.available_money("CASH", "SGD"), 6000);
+    |                    ^^^^^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:238:9
+    |
+238 |     key.place_hold("mei-trip", &take("P-MEI", 3)).unwrap();
+    |         ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `pending_digest` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:249:20
+    |
+249 |     assert_eq!(key.pending_digest(), "");
+    |                    ^^^^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `place_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:250:9
+    |
+250 |     key.place_hold("h1", &sale(2)).unwrap();
+    |         ^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `pending_digest` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:252:13
+    |
+252 |         key.pending_digest(),
+    |             ^^^^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `void_hold` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:255:9
+    |
+255 |     key.void_hold("h1").unwrap();
+    |         ^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `pending_digest` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/holds.rs:256:20
+    |
+256 |     assert_eq!(key.pending_digest(), "");
+    |                    ^^^^^^^^^^^^^^ method not found in `AnswerKey`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ledger-sim` (test "holds") due to 53 previous errors
+# ----
+# exit code: 101

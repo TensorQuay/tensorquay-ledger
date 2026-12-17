@@ -1,0 +1,32 @@
+# evidence: T8c-document-day (red)
+# command: scripts/capped cargo test -p ledger-gate --test documents exd_006
+# when: 2026-12-12T09:37:44Z
+# commit: 45938c5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 0.63s
+     Running tests/documents.rs (target/debug/build/ledger-gate/6b964c2671710890/out/documents-6b964c2671710890)
+
+running 1 test
+test exd_006_a_document_names_its_accounts_and_gives_its_reasons ... FAILED
+
+failures:
+
+---- exd_006_a_document_names_its_accounts_and_gives_its_reasons stdout ----
+
+thread 'exd_006_a_document_names_its_accounts_and_gives_its_reasons' (2819834) panicked at crates/ledger-gate/tests/documents.rs:402:5:
+assertion `left == right` failed: the business's day, in its time zone: {"document":{"doc_type":"journal","effective_at":"2026-12-12 09:37:44.166153+00","history":[{"at":"2026-12-12T09:37:44.169475+00:00","status":"posted"}],"lines":[{"account":"BND-SUPPLIERS","account_name":"BND-SUPPLIERS","dims":{},"line":1,"phase":"posted","quantity":"-5.0000","sku":"SHOE-38-BLK"},{"account":"LOC-BUGIS","account_name":"LOC-BUGIS","dims":{},"line":2,"phase":"posted","quantity":"5.0000","sku":"SHOE-38-BLK"}],"number":"J-000001","reasons":[],"status":"posted","unit":"ROOT"},"found":true}
+  left: Null
+ right: String("2026-12-12")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    exd_006_a_document_names_its_accounts_and_gives_its_reasons
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.34s
+
+error: test failed, to rerun pass `-p ledger-gate --test documents`
+# ----
+# exit code: 101

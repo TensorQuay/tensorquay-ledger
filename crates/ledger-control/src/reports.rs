@@ -1,0 +1,1406 @@
+//! The report builder (milestone M7, task 5; design `m7-shared-services.md`, "Task 5 in detail"; decision 0013).
+//!
+//! A model and a question in; one SQL statement and its binds out, or every fault at once. No database, no clock.
+//! - Every identifier of the statement comes from the model, is a plain word, and is quoted.
+//! - Every value of the question is a bind: its text never reaches the statement. A dimension's code is a bind too:
+//!   it is data of the business.
+//! - The statement holds no literal text at all, so a quote in it would be a fault of this file.
+
+use ledger_expr::{Checked, Decimal, Facts, Limits, Rows, Schema, Type, Value as X, check};
+use serde_json::{Map, Value};
+use std::collections::BTreeMap;
+
+/// The most rows a question may ask for, and how many it gets when it does not say.
+pub const MOST_ROWS: usize = 10_000;
+const ROWS_UNLESS_ASKED: usize = 1_000;
+
+/// What can be asked: the subjects with their measures and groupings, and the business's dimensions.
+#[derive(Debug, Clone)]
+pub struct Model {
+    pub subjects: Vec<Subject>,
+    pub dimensions: Vec<String>,
+    /// The fields of the business's dictionary on parties and items: each is a grouping (task 5c).
+    pub fields: Vec<Field>,
+}
+
+/// A field of the business's dictionary: `party.grade`, `item.brand`, `line.unit_cost`, with the class a reader must
+/// hold.
+#[derive(Debug, Clone)]
+pub struct Field {
+    pub record_type: String,
+    pub name: String,
+    pub class: String,
+    /// For a field of a line: the slot its values are kept under (`f3`). A line's fields are read by slot (task 5e).
+    pub slot: Option<String>,
+}
+
+/// A subject: a view of the schema `reporting`, and the columns the builder needs by name.
+#[derive(Debug, Clone)]
+pub struct Subject {
+    pub code: String,
+    pub view: String,
+    pub day_column: String,
+    pub unit_column: String,
+    pub dims_column: Option<String>,
+    /// The columns holding the id of the row's party and of its item, when the subject has them: a record's fields
+    /// are joined on them.
+    pub party_column: Option<String>,
+    pub item_column: Option<String>,
+    /// The column holding a line's own fields by slot, as the session may see them, when the subject has one.
+    pub line_fields_column: Option<String>,
+    /// The base measures: what the statement sums.
+    pub measures: Vec<Measure>,
+    /// The business's own measures: arithmetic over the base measures (task 5b).
+    pub business: Vec<BusinessMeasure>,
+    pub groupings: Vec<Grouping>,
+}
+
+/// A measure of the business's own: an expression over base measures of its subject, a number rounded to its places.
+#[derive(Debug, Clone)]
+pub struct BusinessMeasure {
+    pub code: String,
+    pub version: i64,
+    pub expression: String,
+    pub places: u8,
+}
+
+/// A base measure: an aggregate, a column and a sign. Words, never SQL (decision 0013).
+#[derive(Debug, Clone)]
+pub struct Measure {
+    pub code: String,
+    pub version: i64,
+    pub aggregate: Aggregate,
+    pub column: Option<String>,
+    /// A field of the line it reads instead of a column (task 5e): a pack's measure, as `cost_total` over
+    /// `line.unit_cost`.
+    pub field: Option<Field>,
+    pub sign: Sign,
+    pub value_kind: ValueKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Aggregate {
+    Sum,
+    Count,
+    Min,
+    Max,
+    Avg,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sign {
+    Any,
+    Positive,
+    Negative,
+}
+
+/// What a measure's value is: money in minor units, a quantity, or a plain number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ValueKind {
+    Money,
+    Quantity,
+    Number,
+}
+
+impl ValueKind {
+    /// The word the model stores, and `measure.list` and an answer give.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Money => "money",
+            Self::Quantity => "quantity",
+            Self::Number => "number",
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Grouping {
+    pub code: String,
+    pub kind: GroupingKind,
+    pub column: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GroupingKind {
+    /// The column's own value.
+    Column,
+    /// A unit of organisation, from a column holding the codes from the root down to the row's own unit: rolled up
+    /// to a depth, filtered with everything under it.
+    Unit,
+    Day,
+    Month,
+    Year,
+}
+
+/// A question, read from the inputs of `report.query`.
+#[derive(Debug, Clone)]
+pub struct Question {
+    pub measures: Vec<String>,
+    pub group_by: Vec<String>,
+    pub filters: Vec<Filter>,
+    /// The first and the last day, each or both left out.
+    pub period: (Option<String>, Option<String>),
+    pub unit_level: Option<u32>,
+    pub limit: usize,
+}
+
+/// One filter: a grouping, an operator (`=`, `in`, `between`) and its values.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Filter {
+    pub grouping: String,
+    pub operator: String,
+    pub values: Vec<String>,
+}
+
+/// The statement of a question.
+#[derive(Debug, Clone)]
+pub struct Statement {
+    pub subject: String,
+    pub sql: String,
+    /// The binds, in the order of their numbers: the business first.
+    pub binds: Vec<String>,
+    /// The columns of each row, in order: the groupings, then the measures.
+    pub columns: Vec<Column>,
+    pub filters: Vec<Filter>,
+    pub period: (Option<String>, Option<String>),
+    /// The most rows of the answer. The statement asks for one more, to say whether there are more.
+    pub limit: usize,
+    /// The day a record's fields are read as of, when the question names one: the period's last day, or `today`.
+    pub fields_on: Option<String>,
+    /// The fields the question reads, each with the class its asker must hold.
+    pub needs: Vec<(String, String)>,
+    /// How many of the columns are groupings: they come first in a row of the database.
+    groupings: usize,
+    /// The base measures the statement sums, in the order of a row of the database after the groupings; and whether
+    /// each is over a field, whose value is a decimal and stays text (a whole zero beside `71.00` would be two shapes).
+    summed: Vec<(String, ValueKind, bool)>,
+    /// The business's measures of the answer: each is worked out from the row's base values.
+    worked: Vec<Worked>,
+}
+
+/// A business measure of an answer: its checked expression, the base measures it reads, its places.
+#[derive(Debug, Clone)]
+struct Worked {
+    code: String,
+    checked: Checked,
+    reads: Vec<String>,
+    places: u8,
+}
+
+#[derive(Debug, Clone)]
+pub struct Column {
+    pub code: String,
+    /// What a measure's value is; `None` for a grouping.
+    pub value_kind: Option<ValueKind>,
+    pub measure: Option<Used>,
+}
+
+/// A measure as it was used: its version, and its definition in words (a business measure's is its expression).
+#[derive(Debug, Clone)]
+pub struct Used {
+    pub version: i64,
+    pub definition: String,
+    /// The base measures a business measure read, each with its version; none for a base measure.
+    pub uses: Vec<(String, i64)>,
+    /// The places a business measure is rounded to; none for a base measure.
+    pub places: Option<u8>,
+}
+
+/// Whether a name may stand in a statement: a plain lower-case word.
+fn plain(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars.next().is_some_and(|first| first.is_ascii_lowercase())
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+        && name.len() <= 63
+}
+
+fn named(value: &Value, field: &str, of: &str) -> Result<String, String> {
+    let name = value[field]
+        .as_str()
+        .ok_or_else(|| format!("{of} has no {field}"))?;
+    if plain(name) {
+        Ok(name.to_string())
+    } else {
+        Err(format!(
+            "{of}: the name {name} is not a plain word (lower-case letters, digits and _)"
+        ))
+    }
+}
+
+/// A field as the model gives it: its record type, name and class; for a line's field its slot, `f` and a number.
+fn field_of(value: &Value) -> Result<Field, String> {
+    let record_type = word(value, "record_type", "a field")?;
+    if !matches!(record_type.as_str(), "party" | "item" | "line") {
+        return Err(format!(
+            "a field of {record_type}: a field read by a report is of a party, an item or a line"
+        ));
+    }
+    let slot = match value["slot"].as_str() {
+        None => None,
+        Some(slot) => {
+            let numbered = slot.strip_prefix('f').is_some_and(|digits| {
+                !digits.is_empty()
+                    && digits.len() <= 9
+                    && digits.chars().all(|c| c.is_ascii_digit())
+            });
+            if !numbered {
+                return Err(format!(
+                    "a field of {record_type}: the slot {slot} is not f and a number"
+                ));
+            }
+            Some(slot.to_string())
+        }
+    };
+    if record_type == "line" && slot.is_none() {
+        return Err("a field of a line has a slot".to_string());
+    }
+    Ok(Field {
+        name: named(value, "name", &format!("a field of {record_type}"))?,
+        class: word(value, "class", "a field")?,
+        record_type,
+        slot,
+    })
+}
+
+fn word(value: &Value, field: &str, of: &str) -> Result<String, String> {
+    value[field]
+        .as_str()
+        .map(str::to_string)
+        .ok_or_else(|| format!("{of} has no {field}"))
+}
+
+impl Model {
+    /// The model as the gate reads it from the database. Every name is checked again here: a name that is not a plain
+    /// word refuses the whole model, whatever the tables let through.
+    pub fn from_json(value: &Value) -> Result<Self, String> {
+        let mut subjects = Vec::new();
+        for subject in value["subjects"].as_array().into_iter().flatten() {
+            let code = word(subject, "code", "a subject")?;
+            let of = format!("the subject {code}");
+            let (mut measures, mut business) = (Vec::new(), Vec::new());
+            for measure in subject["measures"].as_array().into_iter().flatten() {
+                let measure_code = word(measure, "code", "a measure")?;
+                let of = format!("the measure {measure_code}");
+                if measure["kind"].as_str() == Some("business") {
+                    let expression = word(measure, "expression", &of)?;
+                    let places = measure["places"].as_u64().unwrap_or(2);
+                    if expression.trim().is_empty() || places > 6 {
+                        return Err(format!(
+                            "{of}: a business measure has an expression, and 0 to 6 places"
+                        ));
+                    }
+                    business.push(BusinessMeasure {
+                        code: measure_code,
+                        version: measure["version"].as_i64().unwrap_or(1),
+                        expression,
+                        places: places as u8,
+                    });
+                    continue;
+                }
+                let aggregate = match word(measure, "aggregate", &of)?.as_str() {
+                    "sum" => Aggregate::Sum,
+                    "count" => Aggregate::Count,
+                    "min" => Aggregate::Min,
+                    "max" => Aggregate::Max,
+                    "avg" => Aggregate::Avg,
+                    other => {
+                        return Err(format!(
+                            "{of}: the aggregate {other} is not one of sum, count, min, max, avg"
+                        ));
+                    }
+                };
+                let sign = match word(measure, "sign", &of)?.as_str() {
+                    "any" => Sign::Any,
+                    "positive" => Sign::Positive,
+                    "negative" => Sign::Negative,
+                    other => {
+                        return Err(format!(
+                            "{of}: the sign {other} is not one of any, positive, negative"
+                        ));
+                    }
+                };
+                let value_kind = match word(measure, "value_kind", &of)?.as_str() {
+                    "money" => ValueKind::Money,
+                    "quantity" => ValueKind::Quantity,
+                    "number" => ValueKind::Number,
+                    other => {
+                        return Err(format!(
+                            "{of}: the kind of value {other} is not one of money, quantity, number"
+                        ));
+                    }
+                };
+                let column = if measure["column"].is_null() {
+                    None
+                } else {
+                    Some(named(measure, "column", &of)?)
+                };
+                let field = if measure["field"].is_object() {
+                    Some(field_of(&measure["field"])?)
+                } else {
+                    None
+                };
+                if column.is_some() && field.is_some() {
+                    return Err(format!(
+                        "{of}: a measure reads a column or a field, not both"
+                    ));
+                }
+                if column.is_none() && field.is_none() && aggregate != Aggregate::Count {
+                    return Err(format!("{of}: only a count needs no column"));
+                }
+                measures.push(Measure {
+                    code: measure_code,
+                    version: measure["version"].as_i64().unwrap_or(1),
+                    aggregate,
+                    column,
+                    field,
+                    sign,
+                    value_kind,
+                });
+            }
+            let mut groupings = Vec::new();
+            for grouping in subject["groupings"].as_array().into_iter().flatten() {
+                let grouping_code = word(grouping, "code", "a grouping")?;
+                let of = format!("the grouping {grouping_code}");
+                let kind = match word(grouping, "kind", &of)?.as_str() {
+                    "column" => GroupingKind::Column,
+                    "unit" => GroupingKind::Unit,
+                    "day" => GroupingKind::Day,
+                    "month" => GroupingKind::Month,
+                    "year" => GroupingKind::Year,
+                    other => {
+                        return Err(format!(
+                            "{of}: the kind {other} is not one of column, unit, day, month, year"
+                        ));
+                    }
+                };
+                groupings.push(Grouping {
+                    code: grouping_code,
+                    kind,
+                    column: named(grouping, "column", &of)?,
+                });
+            }
+            subjects.push(Subject {
+                view: named(subject, "view", &of)?,
+                day_column: named(subject, "day_column", &of)?,
+                unit_column: named(subject, "unit_column", &of)?,
+                dims_column: if subject["dims_column"].is_null() {
+                    None
+                } else {
+                    Some(named(subject, "dims_column", &of)?)
+                },
+                party_column: if subject["party_column"].is_null() {
+                    None
+                } else {
+                    Some(named(subject, "party_column", &of)?)
+                },
+                item_column: if subject["item_column"].is_null() {
+                    None
+                } else {
+                    Some(named(subject, "item_column", &of)?)
+                },
+                line_fields_column: if subject["line_fields_column"].is_null() {
+                    None
+                } else {
+                    Some(named(subject, "line_fields_column", &of)?)
+                },
+                code,
+                measures,
+                business,
+                groupings,
+            });
+        }
+        let dimensions = value["dimensions"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|code| code.as_str().map(str::to_string))
+            .collect();
+        let mut fields = Vec::new();
+        for field in value["fields"].as_array().into_iter().flatten() {
+            fields.push(field_of(field)?);
+        }
+        Ok(Self {
+            subjects,
+            dimensions,
+            fields,
+        })
+    }
+}
+
+impl Measure {
+    /// The definition in words, as the answer gives it.
+    pub fn definition(&self) -> String {
+        let of_field = self
+            .field
+            .as_ref()
+            .map(|field| format!("{}.{}", field.record_type, field.name));
+        let column = self
+            .column
+            .as_deref()
+            .or(of_field.as_deref())
+            .unwrap_or("lines");
+        let what = match (
+            self.aggregate,
+            self.column.is_some() || self.field.is_some(),
+        ) {
+            (Aggregate::Count, false) => return "how many lines".to_string(),
+            (Aggregate::Count, true) => format!("how many lines have {column}"),
+            (Aggregate::Sum, _) => format!("the sum of {column}"),
+            (Aggregate::Min, _) => format!("the least {column}"),
+            (Aggregate::Max, _) => format!("the greatest {column}"),
+            (Aggregate::Avg, _) => format!("the average of {column}"),
+        };
+        match self.sign {
+            Sign::Any => what,
+            Sign::Positive => format!("{what} above zero"),
+            Sign::Negative => format!("{what} below zero, given above zero"),
+        }
+    }
+
+    /// The aggregate as SQL, over the lines `l`: made of the three words and the value it measures, nothing else.
+    /// `value` is what it measures as SQL: its column, or a line's field read by its slot and taken as a number.
+    fn sql(&self, value: Option<&str>) -> String {
+        let column = value.map(str::to_string);
+        let over = column.clone().unwrap_or_else(|| "*".to_string());
+        let function = match self.aggregate {
+            Aggregate::Sum => "sum",
+            Aggregate::Count => "count",
+            Aggregate::Min => "min",
+            Aggregate::Max => "max",
+            Aggregate::Avg => "avg",
+        };
+        let aggregate = match (self.sign, &column) {
+            (Sign::Positive, Some(c)) => format!("{function}({over}) filter (where {c} > 0)"),
+            (Sign::Negative, Some(c)) => format!("{function}({over}) filter (where {c} < 0)"),
+            _ => format!("{function}({over})"),
+        };
+        // a sum below zero is given above zero; a sum or a count of nothing is zero, not empty
+        let signed = match (self.sign, self.aggregate) {
+            (Sign::Negative, Aggregate::Sum | Aggregate::Min | Aggregate::Max | Aggregate::Avg) => {
+                format!("-{aggregate}")
+            }
+            _ => aggregate,
+        };
+        match (self.aggregate, self.value_kind) {
+            // a quantity keeps its four places, also when there is nothing to sum (found in task 5d: "0" beside "3.0000")
+            (Aggregate::Sum, ValueKind::Quantity) => {
+                format!("coalesce({signed}, 0)::numeric(28, 4)::text")
+            }
+            (Aggregate::Sum | Aggregate::Count, _) => format!("coalesce({signed}, 0)::text"),
+            _ => format!("({signed})::text"),
+        }
+    }
+}
+
+const FILTER_FORM: &str = "a filter is <grouping> = <value>, <grouping> in <value>, <value>, or <grouping> between <a> and <b>";
+const PERIOD_FORM: &str = "write a year (2027), a month (2027-01), a day (2027-01-15), or two of them joined by .. (2027-01..2027-03)";
+
+/// The parts of a text between a separator, outside double quotes. `None` when a quote is not closed.
+fn parts(text: &str, separator: &str) -> Option<Vec<String>> {
+    let (mut found, mut part, mut quoted) = (Vec::new(), String::new(), false);
+    let mut rest = text;
+    while let Some(c) = rest.chars().next() {
+        if c == '"' {
+            quoted = !quoted;
+        }
+        if !quoted && rest.starts_with(separator) {
+            found.push(std::mem::take(&mut part));
+            rest = &rest[separator.len()..];
+            continue;
+        }
+        part.push(c);
+        rest = &rest[c.len_utf8()..];
+    }
+    if quoted {
+        return None;
+    }
+    found.push(part);
+    Some(found)
+}
+
+/// One value: bare, or in double quotes with a quote inside doubled.
+fn value_of(text: &str, grouping: &str) -> Result<String, String> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Err(format!("the filter on {grouping} has no value"));
+    }
+    if let Some(inner) = text.strip_prefix('"') {
+        let Some(inner) = inner.strip_suffix('"') else {
+            return Err(format!(
+                "the filter on {grouping}: a quote is not closed, or text follows it"
+            ));
+        };
+        // inside, a quote stands only doubled
+        if inner.replace("\"\"", "").contains('"') {
+            return Err(format!(
+                "the filter on {grouping}: a quote inside a value is doubled"
+            ));
+        }
+        return Ok(inner.replace("\"\"", "\""));
+    }
+    if text.contains(char::is_whitespace) || text.contains('"') {
+        return Err(format!(
+            "the filter on {grouping}: a value with a space or a quote is written in double quotes"
+        ));
+    }
+    Ok(text.to_string())
+}
+
+fn filter_of(text: &str) -> Result<Filter, String> {
+    let unread = || format!("the filter \"{text}\" does not read: {FILTER_FORM}");
+    let name_end = text
+        .find(|c: char| c.is_whitespace() || c == '=')
+        .ok_or_else(unread)?;
+    let grouping = text[..name_end].to_string();
+    if grouping.is_empty() {
+        return Err(unread());
+    }
+    let rest = text[name_end..].trim_start();
+    let between = |rest: &str| -> Result<Vec<String>, String> {
+        let two = || {
+            format!(
+                "the filter on {grouping}: between takes two values, as in {grouping} between A and B"
+            )
+        };
+        let sides = parts(rest, " and ")
+            .ok_or_else(|| format!("the filter on {grouping}: a quote is not closed"))?;
+        if sides.len() != 2 || sides.iter().any(|side| side.trim().is_empty()) {
+            return Err(two());
+        }
+        sides.iter().map(|side| value_of(side, &grouping)).collect()
+    };
+    let (operator, values) = if let Some(rest) = rest.strip_prefix('=') {
+        ("=", vec![value_of(rest, &grouping)?])
+    } else if let Some(rest) = rest
+        .strip_prefix("in ")
+        .or(rest.strip_suffix("in").filter(|r| r.is_empty()))
+    {
+        let listed = parts(rest, ",")
+            .ok_or_else(|| format!("the filter on {grouping}: a quote is not closed"))?;
+        let values: Result<Vec<String>, String> =
+            listed.iter().map(|one| value_of(one, &grouping)).collect();
+        ("in", values?)
+    } else if let Some(rest) = rest.strip_prefix("between ") {
+        ("between", between(&format!(" {rest} "))?)
+    } else if rest == "between" {
+        ("between", between("")?)
+    } else {
+        return Err(unread());
+    };
+    Ok(Filter {
+        grouping,
+        operator: operator.to_string(),
+        values,
+    })
+}
+
+/// A day of the calendar: year, month, day.
+type Day = (i64, u32, u32);
+
+/// The last day of a month of the calendar; `None` when there is no such month.
+fn last_day(year: i64, month: u32) -> Option<u32> {
+    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => Some(31),
+        4 | 6 | 9 | 11 => Some(30),
+        2 => Some(if leap { 29 } else { 28 }),
+        _ => None,
+    }
+}
+
+/// One side of a period: a year, a month or a day, as its first and its last day.
+fn days_of(text: &str) -> Option<(Day, Day)> {
+    let numbers: Vec<&str> = text.split('-').collect();
+    let digits = |part: &str, n: usize| part.len() == n && part.chars().all(|c| c.is_ascii_digit());
+    if !digits(numbers.first()?, 4) || numbers[1..].iter().any(|part| !digits(part, 2)) {
+        return None;
+    }
+    let year: i64 = numbers[0].parse().ok()?;
+    match numbers.len() {
+        1 => Some(((year, 1, 1), (year, 12, 31))),
+        2 => {
+            let month: u32 = numbers[1].parse().ok()?;
+            Some(((year, month, 1), (year, month, last_day(year, month)?)))
+        }
+        3 => {
+            let (month, day): (u32, u32) = (numbers[1].parse().ok()?, numbers[2].parse().ok()?);
+            if day == 0 || day > last_day(year, month)? {
+                return None;
+            }
+            Some(((year, month, day), (year, month, day)))
+        }
+        _ => None,
+    }
+}
+
+fn period_of(text: &str) -> Result<(Option<String>, Option<String>), String> {
+    let not_one = || format!("the period {text} is not one: {PERIOD_FORM}");
+    let written = |(year, month, day): Day| format!("{year:04}-{month:02}-{day:02}");
+    let (from, to) = match text.split_once("..") {
+        None => {
+            let (first, last) = days_of(text.trim()).ok_or_else(not_one)?;
+            (Some(first), Some(last))
+        }
+        Some((from, to)) => {
+            let side = |part: &str, first: bool| -> Result<Option<Day>, String> {
+                if part.trim().is_empty() {
+                    return Ok(None);
+                }
+                let (begins, ends) = days_of(part.trim()).ok_or_else(not_one)?;
+                Ok(Some(if first { begins } else { ends }))
+            };
+            (side(from, true)?, side(to, false)?)
+        }
+    };
+    match (from, to) {
+        (None, None) => Err(not_one()),
+        (Some(from), Some(to)) if from > to => {
+            Err(format!("the period {text} ends before it begins"))
+        }
+        _ => Ok((from.map(written), to.map(written))),
+    }
+}
+
+impl Question {
+    /// The question from the inputs of `report.query`, or every fault of its form at once.
+    pub fn parse(inputs: &Map<String, Value>) -> Result<Self, Vec<String>> {
+        let mut faults = Vec::new();
+        let listed = |name: &str, what: &str, faults: &mut Vec<String>| -> Vec<String> {
+            let mut codes: Vec<String> = Vec::new();
+            for code in inputs
+                .get(name)
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .filter(|code| !code.trim().is_empty())
+            {
+                if codes.iter().any(|seen| seen == code) {
+                    faults.push(format!("the {what} {code} is asked twice"));
+                } else {
+                    codes.push(code.to_string());
+                }
+            }
+            codes
+        };
+        let measures = listed("measures", "measure", &mut faults);
+        let group_by = listed("group_by", "grouping", &mut faults);
+        if measures.is_empty() {
+            faults.push("a question names at least one measure".to_string());
+        }
+        let mut filters = Vec::new();
+        if let Some(text) = inputs.get("where").and_then(Value::as_str) {
+            match parts(text, ";") {
+                None => faults.push("a filter: a quote is not closed".to_string()),
+                Some(each) => {
+                    for part in each
+                        .iter()
+                        .map(|part| part.trim())
+                        .filter(|p| !p.is_empty())
+                    {
+                        match filter_of(part) {
+                            Ok(filter) => filters.push(filter),
+                            Err(fault) => faults.push(fault),
+                        }
+                    }
+                }
+            }
+        }
+        let period = match inputs.get("period").and_then(Value::as_str) {
+            None => (None, None),
+            Some(text) => period_of(text).unwrap_or_else(|fault| {
+                faults.push(fault);
+                (None, None)
+            }),
+        };
+        let unit_level = match inputs.get("unit_level") {
+            None | Some(Value::Null) => None,
+            Some(level) => {
+                match level.as_u64().and_then(|n| u32::try_from(n).ok()) {
+                    Some(depth) if depth <= 64 => Some(depth),
+                    _ => {
+                        faults.push("unit_level is a whole number: 0 for the root, 1 for the units under it".into());
+                        None
+                    }
+                }
+            }
+        };
+        let limit = match inputs.get("limit") {
+            None | Some(Value::Null) => ROWS_UNLESS_ASKED,
+            Some(limit) => match limit.as_u64().and_then(|n| usize::try_from(n).ok()) {
+                Some(rows) if (1..=MOST_ROWS).contains(&rows) => rows,
+                _ => {
+                    faults.push(format!("limit is from 1 to {MOST_ROWS}"));
+                    ROWS_UNLESS_ASKED
+                }
+            },
+        };
+        if faults.is_empty() {
+            Ok(Self {
+                measures,
+                group_by,
+                filters,
+                period,
+                unit_level,
+                limit,
+            })
+        } else {
+            Err(faults)
+        }
+    }
+}
+
+/// What a grouping of the question is in the model: one of the subject's own, a dimension of the business, or a field
+/// of its dictionary.
+enum Found<'a> {
+    Own(&'a Grouping),
+    Dimension(&'a str),
+    /// A field of the row's party or item, and the subject's column that holds that record's id.
+    Field(&'a Field, &'a str),
+    /// A field of the line itself, and the subject's column that holds a line's fields by slot.
+    LineField(&'a Field, &'a str),
+}
+
+/// The binds of a statement, numbered as they are added.
+struct Binds(Vec<String>);
+
+impl Binds {
+    fn add(&mut self, value: &str) -> String {
+        self.0.push(value.to_string());
+        format!("${}", self.0.len())
+    }
+}
+
+/// A measure of an answer: a base measure, or a business measure with its checked expression and what it reads.
+enum Shown<'a> {
+    Base(&'a Measure),
+    Business(&'a BusinessMeasure, Box<Checked>, Vec<&'a Measure>),
+}
+
+fn base_measure<'a>(model: &'a Model, code: &str) -> Option<(&'a Subject, &'a Measure)> {
+    model.subjects.iter().find_map(|subject| {
+        subject
+            .measures
+            .iter()
+            .find(|measure| measure.code == code)
+            .map(|measure| (subject, measure))
+    })
+}
+
+fn business_measure<'a>(
+    model: &'a Model,
+    code: &str,
+) -> Option<(&'a Subject, &'a BusinessMeasure)> {
+    model.subjects.iter().find_map(|subject| {
+        subject
+            .business
+            .iter()
+            .find(|measure| measure.code == code)
+            .map(|measure| (subject, measure))
+    })
+}
+
+/// An expression checked as a business measure: its only facts are the base measures, each a number; it is a number;
+/// it reads at least one measure, and all it reads are of one subject. The error names its line and column, and what
+/// is unknown.
+fn checked_against<'a>(
+    model: &'a Model,
+    expression: &str,
+) -> Result<(Checked, &'a Subject, Vec<&'a Measure>), String> {
+    let schema = model
+        .subjects
+        .iter()
+        .flat_map(|subject| subject.measures.iter())
+        .fold(Schema::new(), |schema, measure| {
+            schema.fact(&measure.code, Type::Number)
+        });
+    let checked =
+        check(expression, &schema, &Limits::default()).map_err(|error| error.to_string())?;
+    if checked.ty() != &Type::Number {
+        return Err(format!(
+            "line 1, column 1: a measure is a number, not {}",
+            checked.ty().said()
+        ));
+    }
+    let reads: Vec<(&Subject, &Measure)> = checked
+        .facts_read()
+        .iter()
+        .filter_map(|code| base_measure(model, code))
+        .collect();
+    let Some((subject, _)) = reads.first() else {
+        return Err("a measure reads at least one measure: this expression names none".to_string());
+    };
+    if let Some((other, measure)) = reads.iter().find(|(of, _)| of.code != subject.code) {
+        return Err(format!(
+            "the measure {} is of the subject {}, the others of {}: a measure is of one subject",
+            measure.code, other.code, subject.code
+        ));
+    }
+    Ok((
+        checked,
+        subject,
+        reads.iter().map(|(_, measure)| *measure).collect(),
+    ))
+}
+
+/// What `measure.define` may write: the subject of a business measure and the base measures it reads.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckedMeasure {
+    pub subject: String,
+    pub uses: Vec<String>,
+}
+
+/// A business measure checked before it is defined (task 5b): its code is a plain word and not a base measure's (a
+/// base measure is the installer's); its expression checks against the base measures.
+pub fn check_measure(
+    model: &Model,
+    code: &str,
+    expression: &str,
+) -> Result<CheckedMeasure, String> {
+    if !plain(code) {
+        return Err(format!(
+            "the code {code} is not a plain word (lower-case letters, digits and _)"
+        ));
+    }
+    if base_measure(model, code).is_some() {
+        return Err(format!(
+            "{code} is a base measure: a base measure is the installer's, and no command writes one"
+        ));
+    }
+    let (_, subject, reads) = checked_against(model, expression)?;
+    Ok(CheckedMeasure {
+        subject: subject.code.clone(),
+        uses: reads.iter().map(|measure| measure.code.clone()).collect(),
+    })
+}
+
+/// Whole minor units as the currency's major units, exactly: `22500` at two places is `225.00`; at none, as it is.
+fn major_units(minor: &str, places: u32) -> Option<String> {
+    let amount: i128 = minor.trim().parse().ok()?;
+    if places == 0 {
+        return Some(amount.to_string());
+    }
+    let scale = 10i128.checked_pow(places)?;
+    let sign = if amount < 0 { "-" } else { "" };
+    let whole = amount.unsigned_abs();
+    Some(format!(
+        "{sign}{}.{:0width$}",
+        whole / scale.unsigned_abs(),
+        whole % scale.unsigned_abs(),
+        width = places as usize
+    ))
+}
+
+impl Worked {
+    /// The value for one row, from the row's base values: rounded half to even to its places; or why not. A money
+    /// value enters in its currency's major units (task 5g): the row's currency, never a guess at two places.
+    fn value(
+        &self,
+        summed: &BTreeMap<&str, Option<&String>>,
+        kinds: &BTreeMap<&str, ValueKind>,
+        currency: Option<&str>,
+    ) -> Result<String, String> {
+        let mut facts = Facts::new();
+        for code in &self.reads {
+            let text = summed
+                .get(code.as_str())
+                .copied()
+                .flatten()
+                .ok_or_else(|| format!("{code} has no value in this row"))?;
+            let read = if kinds.get(code.as_str()) == Some(&ValueKind::Money) {
+                let currency = currency.ok_or_else(|| {
+                    format!("{code} is money without its currency in this row: no value")
+                })?;
+                major_units(text, crate::currencies::minor_unit(currency)).ok_or_else(|| {
+                    format!(
+                        "{code} is {text}, which is not a whole amount of {currency} it can read"
+                    )
+                })?
+            } else {
+                text.clone()
+            };
+            let number = Decimal::parse(&read)
+                .map_err(|_| format!("{code} is {text}, which is not a number it can read"))?;
+            facts.insert(code.clone(), X::Number(number));
+        }
+        match self
+            .checked
+            .evaluate(&facts, &Rows::new(), &Limits::default())
+        {
+            Ok(X::Number(value)) => value
+                .rounded(self.places)
+                .map(|rounded| rounded.to_string())
+                .map_err(|error| error.to_string()),
+            Ok(other) => Err(format!("it gave {other}, not a number")),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+}
+
+impl Statement {
+    /// One row of the answer from one row of the database (every value as text, or none): the groupings, then each
+    /// measure in the order asked. With it, each business measure that could not be worked out for this row, and why.
+    pub fn row(&self, texts: &[Option<String>]) -> (Map<String, Value>, Vec<(String, String)>) {
+        let summed: BTreeMap<&str, Option<&String>> = self
+            .summed
+            .iter()
+            .enumerate()
+            .map(|(at, (code, _, _))| {
+                (
+                    code.as_str(),
+                    texts.get(self.groupings + at).and_then(Option::as_ref),
+                )
+            })
+            .collect();
+        let kinds: BTreeMap<&str, ValueKind> = self
+            .summed
+            .iter()
+            .map(|(code, kind, _)| (code.as_str(), *kind))
+            .collect();
+        // the row's currency, when the statement groups by it (a money measure brings it: task 5)
+        let currency = self
+            .columns
+            .iter()
+            .take(self.groupings)
+            .position(|column| column.code == "currency")
+            .and_then(|at| texts.get(at))
+            .and_then(Option::as_deref);
+        let (mut row, mut problems) = (Map::new(), Vec::new());
+        for (at, column) in self.columns.iter().enumerate() {
+            let value = if at < self.groupings {
+                texts
+                    .get(at)
+                    .cloned()
+                    .flatten()
+                    .map_or(Value::Null, Value::String)
+            } else if let Some(worked) =
+                self.worked.iter().find(|worked| worked.code == column.code)
+            {
+                match worked.value(&summed, &kinds, currency) {
+                    Ok(text) => Value::String(text),
+                    Err(why) => {
+                        problems.push((column.code.clone(), why));
+                        Value::Null
+                    }
+                }
+            } else {
+                let decimal = self
+                    .summed
+                    .iter()
+                    .any(|(code, _, decimal)| *decimal && code == &column.code);
+                match (
+                    summed.get(column.code.as_str()).copied().flatten(),
+                    column.value_kind.filter(|_| !decimal),
+                ) {
+                    (None, _) => Value::Null,
+                    // money in minor units and a count are whole numbers; a quantity keeps its places as text
+                    (Some(text), Some(ValueKind::Money | ValueKind::Number)) => text
+                        .parse::<i64>()
+                        .map(Value::from)
+                        .unwrap_or_else(|_| Value::String(text.clone())),
+                    (Some(text), _) => Value::String(text.clone()),
+                }
+            };
+            row.insert(column.code.clone(), value);
+        }
+        (row, problems)
+    }
+}
+
+/// The statement of a question on a model, for one business; or every fault at once.
+pub fn build(model: &Model, question: &Question, business: &str) -> Result<Statement, Vec<String>> {
+    let mut faults = Vec::new();
+    // the measures, and the one subject they are of: a base measure is summed; a business measure is worked out from
+    // the base measures it reads, which the statement sums whether or not they were asked for
+    let mut measures: Vec<&Measure> = Vec::new();
+    let mut shown: Vec<Shown<'_>> = Vec::new();
+    let mut subject: Option<&Subject> = None;
+    for code in &question.measures {
+        let (of, entry) = if let Some((of, measure)) = base_measure(model, code) {
+            (of, Shown::Base(measure))
+        } else if let Some((of, measure)) = business_measure(model, code) {
+            match checked_against(model, &measure.expression) {
+                Ok((checked, _, reads)) => (of, Shown::Business(measure, Box::new(checked), reads)),
+                Err(why) => {
+                    faults.push(format!("the measure {code} no longer checks: {why}"));
+                    continue;
+                }
+            }
+        } else {
+            faults.push(format!("there is no measure {code}"));
+            continue;
+        };
+        match subject {
+            Some(first) if first.code != of.code => faults.push(format!(
+                "the measure {code} is of the subject {}, the others of {}: a question is of one subject",
+                of.code, first.code
+            )),
+            _ => subject = Some(of),
+        }
+        shown.push(entry);
+    }
+    // what the statement sums: the base measures asked for, in the order asked, then those a business measure reads
+    for entry in &shown {
+        if let Shown::Base(measure) = entry {
+            measures.push(measure);
+        }
+    }
+    for entry in &shown {
+        if let Shown::Business(_, _, reads) = entry {
+            for read in reads {
+                if !measures.iter().any(|summed| summed.code == read.code) {
+                    measures.push(read);
+                }
+            }
+        }
+    }
+    let Some(subject) = subject.or(model.subjects.first()) else {
+        faults.push("there is no subject to ask".to_string());
+        return Err(faults);
+    };
+    let find = |code: &str| -> Option<Found<'_>> {
+        if let Some(own) = subject
+            .groupings
+            .iter()
+            .find(|grouping| grouping.code == code)
+        {
+            return Some(Found::Own(own));
+        }
+        if let Some((record_type, name)) = code.split_once('.') {
+            if record_type == "line" {
+                return model
+                    .fields
+                    .iter()
+                    .find(|field| {
+                        field.record_type == "line" && field.name == name && field.slot.is_some()
+                    })
+                    .zip(subject.line_fields_column.as_deref())
+                    .map(|(field, column)| Found::LineField(field, column));
+            }
+            let column = match record_type {
+                "party" => subject.party_column.as_deref(),
+                "item" => subject.item_column.as_deref(),
+                _ => None,
+            };
+            return model
+                .fields
+                .iter()
+                .find(|field| {
+                    field.record_type == record_type
+                        && field.name == name
+                        && field.class != "personal"
+                })
+                .zip(column)
+                .map(|(field, column)| Found::Field(field, column));
+        }
+        (subject.dims_column.is_some())
+            .then(|| model.dimensions.iter().find(|dimension| *dimension == code))
+            .flatten()
+            .map(|dimension| Found::Dimension(dimension))
+    };
+
+    // why a field of the dictionary is not a grouping here, when it is not: said in its own words
+    let not_a_grouping = |code: &str| -> Option<String> {
+        let (record_type, name) = code.split_once('.')?;
+        let field = model
+            .fields
+            .iter()
+            .find(|field| field.record_type == record_type && field.name == name)?;
+        if field.class == "personal" {
+            return Some(format!(
+                "{code} is of the class personal: a personal field is not a grouping (reading one is logged, record by record)"
+            ));
+        }
+        let has_column = match record_type {
+            "party" => subject.party_column.is_some(),
+            "line" => subject.line_fields_column.is_some(),
+            _ => subject.item_column.is_some(),
+        };
+        (!has_column).then(|| {
+            format!(
+                "the subject {} has no {record_type} to read a field of: {code} is not a grouping of it",
+                subject.code
+            )
+        })
+    };
+
+    let mut binds = Binds(Vec::new());
+    let of_business = binds.add(business);
+    // a record's fields are joined once for each record type, as they stand on the period's last day (or today)
+    let mut joins: Vec<String> = Vec::new();
+    let mut needs: Vec<(String, String)> = Vec::new();
+    // whether a party's or an item's field is read: those are read as of a day; a line's field is the line's own
+    let mut dated = false;
+    // a grouping as SQL: the model's own column, or a dimension's value by its code (a bind)
+    let expression = |found: &Found<'_>, binds: &mut Binds, joins: &mut Vec<String>| -> String {
+        match found {
+            Found::Own(grouping) => {
+                let column = format!("l.\"{}\"", grouping.column);
+                match grouping.kind {
+                    GroupingKind::Column | GroupingKind::Day => format!("{column}::text"),
+                    GroupingKind::Month => format!("left({column}::text, 7)"),
+                    GroupingKind::Year => format!("left({column}::text, 4)"),
+                    // the codes from the root down to the line's unit: the one at the depth asked, or its own
+                    GroupingKind::Unit => match question.unit_level {
+                        Some(depth) => {
+                            format!("{column}[least({}, cardinality({column}))]", depth + 1)
+                        }
+                        None => format!("{column}[cardinality({column})]"),
+                    },
+                }
+            }
+            Found::Dimension(code) => {
+                let dims = subject.dims_column.as_deref().unwrap_or_default();
+                format!("(l.\"{dims}\" ->> {})", binds.add(code))
+            }
+            Found::Field(field, column) => {
+                let alias = format!("f_{}", field.record_type);
+                let joined = format!(") {alias} on ");
+                if !joins.iter().any(|join| join.contains(&joined)) {
+                    let kind = binds.add(&field.record_type);
+                    let day = binds.add(question.period.1.as_deref().unwrap_or(""));
+                    joins.push(format!(
+                        " left join control.record_fields_on({kind}, {day}{joined}{alias}.record_id = l.\"{column}\""
+                    ));
+                }
+                format!("({alias}.fields ->> {})", binds.add(&field.name))
+            }
+            Found::LineField(field, column) => {
+                let slot = field.slot.as_deref().unwrap_or_default();
+                format!("(l.\"{column}\" ->> {})", binds.add(slot))
+            }
+        }
+    };
+
+    // the columns: the groupings as asked, the currency a money measure brings, then the measures
+    let mut asked: Vec<String> = question.group_by.clone();
+    let money = measures
+        .iter()
+        .any(|measure| measure.value_kind == ValueKind::Money);
+    if money
+        && !asked.iter().any(|code| code == "currency")
+        && subject
+            .groupings
+            .iter()
+            .any(|grouping| grouping.code == "currency")
+    {
+        asked.push("currency".to_string());
+    }
+    let (mut selected, mut columns) = (Vec::new(), Vec::new());
+    for code in &asked {
+        if let Some(fault) = not_a_grouping(code) {
+            faults.push(fault);
+            continue;
+        }
+        match find(code) {
+            None => faults.push(format!("there is no grouping {code}")),
+            Some(found) => {
+                if let Found::Field(field, _) = &found {
+                    needs.push((code.clone(), field.class.clone()));
+                    dated = true;
+                }
+                if let Found::LineField(field, _) = &found {
+                    let of_the_line = (code.clone(), field.class.clone());
+                    needs.push(of_the_line);
+                }
+                selected.push(expression(&found, &mut binds, &mut joins));
+                columns.push(Column {
+                    code: code.clone(),
+                    value_kind: None,
+                    measure: None,
+                });
+            }
+        }
+    }
+    let groupings = selected.len();
+    // what each base measure measures: its column, or a line's field by its slot, taken as a number. A field brings
+    // the class its reader must hold.
+    let mut values: Vec<Option<(String, String)>> = Vec::new();
+    for measure in &measures {
+        let value = match (&measure.column, &measure.field) {
+            (Some(column), _) => {
+                let column = format!("l.\"{column}\"");
+                Some((column.clone(), column))
+            }
+            (None, Some(field)) => match &subject.line_fields_column {
+                Some(column) => {
+                    let read = format!(
+                        "(l.\"{column}\" ->> {})",
+                        binds.add(field.slot.as_deref().unwrap_or_default())
+                    );
+                    let what = format!(
+                        "{}.{} (read by the measure {})",
+                        field.record_type, field.name, measure.code
+                    );
+                    if !needs.iter().any(|(code, _)| code == &what) {
+                        needs.push((what, field.class.clone()));
+                    }
+                    Some((read.clone(), format!("{read}::numeric")))
+                }
+                None => {
+                    faults.push(format!(
+                        "the measure {} reads a field of a line, and the subject {} gives no line's fields",
+                        measure.code, subject.code
+                    ));
+                    None
+                }
+            },
+            (None, None) => None,
+        };
+        selected.push(measure.sql(value.as_ref().map(|(_, taken)| taken.as_str())));
+        values.push(value);
+    }
+    let mut worked = Vec::new();
+    for entry in &shown {
+        match entry {
+            Shown::Base(measure) => columns.push(Column {
+                code: measure.code.clone(),
+                value_kind: Some(measure.value_kind),
+                measure: Some(Used {
+                    version: measure.version,
+                    definition: measure.definition(),
+                    uses: Vec::new(),
+                    places: None,
+                }),
+            }),
+            Shown::Business(measure, checked, reads) => {
+                columns.push(Column {
+                    code: measure.code.clone(),
+                    value_kind: Some(ValueKind::Number),
+                    measure: Some(Used {
+                        version: measure.version,
+                        definition: measure.expression.clone(),
+                        uses: reads
+                            .iter()
+                            .map(|read| (read.code.clone(), read.version))
+                            .collect(),
+                        places: Some(measure.places),
+                    }),
+                });
+                worked.push(Worked {
+                    code: measure.code.clone(),
+                    checked: (**checked).clone(),
+                    reads: reads.iter().map(|read| read.code.clone()).collect(),
+                    places: measure.places,
+                });
+            }
+        }
+    }
+
+    // where: the business; the lines a measure can say something of; the filters; the period
+    let mut conditions = vec![format!("l.\"business_id\" = {of_business}::uuid")];
+    if !values.is_empty() && values.iter().all(Option::is_some) {
+        let mut having: Vec<String> = Vec::new();
+        for (read, _) in values.iter().flatten() {
+            let present = format!("{read} is not null");
+            if !having.contains(&present) {
+                having.push(present);
+            }
+        }
+        conditions.push(format!("({})", having.join(" or ")));
+    }
+    for filter in &question.filters {
+        if let Some(fault) = not_a_grouping(&filter.grouping) {
+            if !faults.contains(&fault) {
+                faults.push(fault);
+            }
+            continue;
+        }
+        let Some(found) = find(&filter.grouping) else {
+            let fault = format!("there is no grouping {}", filter.grouping);
+            if !faults.contains(&fault) {
+                faults.push(fault);
+            }
+            continue;
+        };
+        if let Found::Own(Grouping {
+            kind: GroupingKind::Unit,
+            column,
+            ..
+        }) = found
+        {
+            // a unit takes everything under it
+            if filter.operator == "between" {
+                faults.push(format!(
+                    "the grouping {} is not between two values: use = or in",
+                    filter.grouping
+                ));
+                continue;
+            }
+            let under: Vec<String> = filter
+                .values
+                .iter()
+                .map(|code| format!("{} = any(l.\"{column}\")", binds.add(code)))
+                .collect();
+            conditions.push(format!("({})", under.join(" or ")));
+            continue;
+        }
+        if let Found::Field(field, _) | Found::LineField(field, _) = &found {
+            dated = dated || matches!(found, Found::Field(..));
+            if !needs.iter().any(|(code, _)| code == &filter.grouping) {
+                needs.push((filter.grouping.clone(), field.class.clone()));
+            }
+        }
+        let value = expression(&found, &mut binds, &mut joins);
+        let placed: Vec<String> = filter.values.iter().map(|v| binds.add(v)).collect();
+        conditions.push(match filter.operator.as_str() {
+            "between" => format!("({value} >= {} and {value} <= {})", placed[0], placed[1]),
+            "in" => format!("{value} in ({})", placed.join(", ")),
+            _ => format!("{value} = {}", placed[0]),
+        });
+    }
+    let day = format!("l.\"{}\"", subject.day_column);
+    if let Some(from) = &question.period.0 {
+        conditions.push(format!("{day} >= {}::date", binds.add(from)));
+    }
+    if let Some(to) = &question.period.1 {
+        conditions.push(format!("{day} <= {}::date", binds.add(to)));
+    }
+    if !faults.is_empty() {
+        return Err(faults);
+    }
+
+    let ordinals: Vec<String> = (1..=groupings).map(|n| n.to_string()).collect();
+    let mut sql = format!(
+        "select {} from reporting.\"{}\" l{} where {}",
+        selected.join(", "),
+        subject.view,
+        joins.concat(),
+        conditions.join(" and ")
+    );
+    if groupings > 0 {
+        sql.push_str(&format!(
+            " group by {} order by {}",
+            ordinals.join(", "),
+            ordinals.join(", ")
+        ));
+    }
+    sql.push_str(&format!(" limit {}", question.limit + 1));
+    Ok(Statement {
+        subject: subject.code.clone(),
+        sql,
+        binds: binds.0,
+        columns,
+        filters: question.filters.clone(),
+        period: question.period.clone(),
+        limit: question.limit,
+        fields_on: dated.then(|| {
+            question
+                .period
+                .1
+                .clone()
+                .unwrap_or_else(|| "today".to_string())
+        }),
+        needs,
+        groupings,
+        summed: measures
+            .iter()
+            .map(|measure| {
+                // a field's sum is a decimal and stays text; a count of lines is a whole number whatever it counts
+                let decimal = measure.field.is_some() && measure.aggregate != Aggregate::Count;
+                (measure.code.clone(), measure.value_kind, decimal)
+            })
+            .collect(),
+        worked,
+    })
+}

@@ -1,0 +1,313 @@
+# evidence: T9-check (green)
+# command: scripts/check
+# when: 2026-11-29T16:18:30Z
+# commit: 600c3e3 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+== format
+== lint
+== tests
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 15 tests
+...............
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 5 tests
+.....
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+
+running 4 tests
+....
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+
+
+running 11 tests
+...........
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+
+running 10 tests
+..........
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+
+running 13 tests
+.............
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.73s
+
+
+running 7 tests
+.......
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+
+running 2 tests
+..
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+
+running 5 tests
+.....
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+
+running 8 tests
+........
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+
+running 6 tests
+......
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 12 tests
+............
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+
+running 9 tests
+.........
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+
+running 4 tests
+....
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+..
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+
+running 1 test
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 11 tests
+...........
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 9 tests
+.........
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 14 tests
+..............
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 12 tests
+............
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+....
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+running 12 tests
+............
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+
+running 5 tests
+.....
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 11 tests
+...........
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+
+running 2 tests
+..
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 7 tests
+.......
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+running 27 tests
+...........................
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+...
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+
+
+running 5 tests
+.....
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+
+running 3 tests
+...
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.18s
+
+
+running 1 test
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.59s
+
+
+running 10 tests
+..........
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 14 tests
+..............
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+== crate graph
+crate graph: 6 crate(s), 6 edge(s) between them, all allowed
+== guardrails
+ok   BLD-002 a commit while the check fails is refused
+ok   BLD-002 a commit is accepted when the check passes
+ok   BLD-003 code without a Verified-by line is refused
+ok   BLD-003 a Verified-by line naming a missing report is refused
+ok   BLD-003 code with its report is accepted
+ok   BLD-003 a change to documents needs no report
+ok   BLD-004 a message with an attribution line is refused
+ok   BLD-004 a message that is not conventional is refused
+ok   BLD-004 a staged file with a private path is refused
+ok   BLD-005 untouched evidence passes the audit
+ok   BLD-005 changed evidence fails the audit and is named
+ok   BLD-005 an evidence file missing from the manifest fails the audit
+ok   BLD-005 evidence that git does not track fails the audit
+ok   BLD-005 the same evidence passes once it is tracked
+ok   BLD-008 a log named green that records a failure fails the audit
+ok   BLD-008 a log named red that records a pass fails the audit
+ok   BLD-008 a report that names evidence which does not exist fails the audit
+ok   BLD-008 the run being captured may be named by its report
+ok   BLD-009 a private key is refused
+ok   BLD-009 a cloud access key id is refused
+ok   BLD-009 a hosting token is refused
+ok   BLD-009 a password written out is refused
+ok   BLD-009 an api key written out is refused
+ok   BLD-009 a password in capitals, as a settings file writes it is refused
+ok   BLD-009 a token in capitals is refused
+ok   BLD-009 a password inside an address is refused
+ok   BLD-009 an environment file is refused
+ok   BLD-009 a key file is refused
+ok   BLD-009 words about secrets, and a placeholder, are accepted
+ok   BLD-009 the tree is clean after the secret is removed
+ok   BLD-009 the history still holds it, and the history scan says so
+ok   BLD-010 a commit under another identity is refused
+ok   BLD-010 the same commit under the project's identity is accepted
+ok   BLD-010 the check before publishing passes when every commit carries the identity
+ok   BLD-010 the check before publishing fails on a commit by another identity
+ok   BLD-006 the capped wrapper limits parallel jobs
+ok   BLD-006 the capped wrapper limits memory
+ok   BLD-007 the run and its exit code are kept
+ok   BLD-007 no private path is kept
+ok   BLD-007 the command line at the head of a log holds no private path
+ok   BLD-007 a screenshot is made and every file is in the manifest
+ok   BLD-007 a red run that passes is an error
+ok   BLD-007 a red run that fails is recorded
+guard tests: 43 passed, 0 failed
+== tools
+ok   DEP-001 the workspace as it is has only edges the design allows
+ok   DEP-001 the crates of the design, wired as the design says, pass
+ok   DEP-001 the command line may not use the kernel
+ok   DEP-001 the simulator may use nothing of the workspace
+ok   DEP-001 a module may not use another module
+ok   DEP-001 nothing depends upward
+ok   DEP-001 a dependency of the tests counts too
+ok   DEP-001 the service may not use the simulator
+ok   DEP-001 the service may not use the command line
+ok   DEP-001 a crate the design does not know is refused
+ok   DEP-001 the shared services may not use the service itself
+ok   DEP-001 every edge that is not allowed is named, not only the first
+ok   dev-db: status says so when nothing runs
+ok   dev-db: up starts the database
+ok   dev-db: the settings file is readable by its owner only
+ok   dev-db: the settings file names the host, the port and the three roles
+ok   dev-db: each password is long, and none is shown
+ok   dev-db: each role has its own password
+ok   dev-db: it listens on this machine only
+ok   dev-db: from this machine, every role is asked for its password
+ok   dev-db: the owner and the service role sign in with their passwords
+ok   dev-db: the service role has no special rights
+ok   dev-db: the database is PostgreSQL 18
+ok   dev-db: it takes enough connections for tests that run side by side
+ok   dev-db: its shared memory holds many test databases
+ok   dev-db: a wrong password is refused
+ok   dev-db: up a second time changes nothing
+ok   dev-db: status says it runs
+ok   dev-db: down stops it
+ok   dev-db: after down nothing runs
+ok   dev-db: down keeps the settings, so the next up uses the same passwords
+ok   dev-db: an unknown word is refused with the usage
+ok   dev-db: git ignores the settings file
+tool tests: 33 passed, 0 failed
+== secrets
+secret scan: nothing found (tree)
+== evidence
+audit: evidence matches its manifests
+check: all passed
+# ----
+# exit code: 0

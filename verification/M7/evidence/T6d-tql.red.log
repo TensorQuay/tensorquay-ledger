@@ -1,0 +1,31 @@
+# evidence: T6d-tql (red)
+# command: scripts/capped cargo test -p tql --test tql imp_006
+# when: 2026-12-07T03:41:17Z
+# commit: ebb1a75 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running tests/tql.rs (target/debug/build/tql/eee3f9ce15675006/out/tql-eee3f9ce15675006)
+
+running 1 test
+test imp_006_tql_import_apply_pages_and_adds_up ... FAILED
+
+failures:
+
+---- imp_006_tql_import_apply_pages_and_adds_up stdout ----
+
+thread 'imp_006_tql_import_apply_pages_and_adds_up' (1919924) panicked at crates/tql/tests/tql.rs:2443:5:
+assertion `left == right` failed
+  left: Array [String("previewed"), Null, Object {"applied": Number(12), "done": Number(1), "failed": Number(1), "skipped": Number(1)}]
+ right: Array [String("partly_applied"), Number(3), Object {"applied": Number(37), "done": Number(1), "failed": Number(1), "skipped": Number(1)}]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    imp_006_tql_import_apply_pages_and_adds_up
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 42 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p tql --test tql`
+# ----
+# exit code: 101

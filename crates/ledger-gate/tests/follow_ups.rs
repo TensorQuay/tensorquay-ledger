@@ -1,0 +1,331 @@
+//! Tests of follow-ups (milestone M5, task 7: case RUL-014), through the gate and the job's round. Written before the
+//! code, from "Task 7 in detail" in `docs/design/m5-dictionary-rules-calculations.md`.
+//!
+//! As these tests use them:
+//!   rule.set {..., effect: follow-up, follow_command, follow_inputs}   a text `{name}` is the cause's input `name`
+//!   Gate::follow_up_due(): one round of the job: each waiting follow-up run once, as `job`, with the key
+//!     follow:<cause event>:<rule>, and the source {kind: follow-up, ref: <cause event>}; how many it ran now.
+//!   A refused follow-up: `followup.close` by `job` marks it refused and opens a task; `task.list` (read) lists them.
+
+use ledger_api::{CommandRequest, Reply, Source};
+use ledger_gate::{Gate, Principal};
+use ledger_kernel::testing::TestDb;
+use serde_json::{Map, Value, json};
+use sqlx::Row;
+
+fn request(inputs: Value) -> CommandRequest {
+    CommandRequest {
+        inputs: inputs.as_object().cloned().unwrap_or_default(),
+        reason: None,
+        source: None,
+        state_token: None,
+    }
+}
+
+async fn gate(db: &TestDb) -> Gate {
+    let id: String = sqlx::query(
+        "insert into foundation.business (name, time_zone) values ('Bugis Shoes', 'Asia/Singapore') returning id::text",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap()
+    .get(0);
+    sqlx::query("insert into foundation.actor (business_id, code, kind) values ($1::uuid, 'owner', 'person')")
+        .bind(&id)
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    Gate::open(db.app.clone()).await.unwrap()
+}
+
+async fn ok(g: &Gate, command: &str, inputs: Value, key: &str) -> Reply {
+    let reply = g.run(command, &request(inputs), Some(key), false).await;
+    assert!(reply.is_ok(), "{command} {key}: {reply:?}");
+    reply
+}
+
+async fn scalar_text(db: &TestDb, sql: &str) -> String {
+    sqlx::query_scalar(sqlx::AssertSqlSafe(sql.to_string()))
+        .fetch_one(&db.owner)
+        .await
+        .unwrap()
+}
+
+async fn count(db: &TestDb, sql: &str) -> i64 {
+    sqlx::query_scalar(sqlx::AssertSqlSafe(sql.to_string()))
+        .fetch_one(&db.owner)
+        .await
+        .unwrap()
+}
+
+/// Alice, a bank field and a field to check it, and the rule: a change of a bank field is followed by marking the
+/// bank details unchecked.
+async fn shop(g: &Gate) {
+    ok(
+        g,
+        "party.add",
+        json!({"code": "P-ALICE", "kind": "person", "name": "Alice Tan", "roles": ["customer"]}),
+        "set-p1",
+    )
+    .await;
+    ok(
+        g,
+        "field.add",
+        json!({"record_type": "party", "name": "bank_account", "data_type": "text", "field_class": "bank"}),
+        "set-f1",
+    )
+    .await;
+    ok(
+        g,
+        "field.add",
+        json!({"record_type": "party", "name": "bank_checked", "data_type": "text"}),
+        "set-f2",
+    )
+    .await;
+    ok(
+        g,
+        "rule.set",
+        json!({"code": "party.bank-recheck", "applies_to": "command:party.update", "effect": "follow-up",
+               "condition": "changed.any(f, f.class == \"bank\")",
+               "follow_command": "party.update",
+               "follow_inputs": {"code": "{code}", "bank_checked": "no"}}),
+        "set-r1",
+    )
+    .await;
+}
+
+async fn events(db: &TestDb) -> i64 {
+    count(db, "select count(*) from kernel.event").await
+}
+
+// ---------------------------------------------------------------- RUL-014: a follow-up
+
+#[tokio::test]
+async fn rul_014_a_follow_up_runs_once_as_its_own_command_naming_its_cause() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let done = ok(
+        &g,
+        "party.update",
+        json!({"code": "P-ALICE", "bank_account": "SG-DBS-0001"}),
+        "change",
+    )
+    .await;
+    assert!(
+        format!("{done:?}").contains("a follow-up will run"),
+        "the reply says a follow-up will run: {done:?}"
+    );
+    // written with the command, waiting, its inputs filled in
+    assert_eq!(
+        scalar_text(&db, "select status from control.follow_up").await,
+        "waiting"
+    );
+    let inputs: Value = sqlx::query_scalar("select inputs from control.follow_up")
+        .fetch_one(&db.owner)
+        .await
+        .unwrap();
+    assert_eq!(inputs, json!({"code": "P-ALICE", "bank_checked": "no"}));
+
+    let before = events(&db).await;
+    assert_eq!(g.follow_up_due().await.unwrap(), 1);
+    assert_eq!(
+        events(&db).await,
+        before + 1,
+        "one event: the follow-up's own"
+    );
+    let cause: String = scalar_text(
+        &db,
+        "select id::text from kernel.event where idempotency_key = 'change'",
+    )
+    .await;
+    let row = sqlx::query(
+        "select e.source, a.code, e.idempotency_key from kernel.event e \
+           join foundation.actor a on a.business_id = e.business_id and a.id = e.actor_id \
+          order by e.seq desc limit 1",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    let (source, actor, key): (Value, String, String) = (row.get(0), row.get(1), row.get(2));
+    assert_eq!(actor, "job");
+    assert_eq!(source, json!({"kind": "follow-up", "ref": cause}));
+    assert_eq!(key, format!("follow:{cause}:party.bank-recheck"));
+    assert_eq!(
+        scalar_text(&db, "select status from control.follow_up").await,
+        "done"
+    );
+    assert_eq!(
+        count(
+            &db,
+            "select count(*) from control.follow_up f join kernel.event e \
+               on e.business_id = f.business_id and e.id = f.done_event_id where e.idempotency_key like 'follow:%'"
+        )
+        .await,
+        1,
+        "done by the follow-up's own event"
+    );
+    // the follow-up did what it says
+    let mut asked = Map::new();
+    asked.insert("type".into(), json!("party"));
+    asked.insert("code".into(), json!("P-ALICE"));
+    let read = g.read("record.get", &asked).await;
+    assert_eq!(
+        read.result_value().unwrap()["record"]["fields"]["bank_checked"],
+        "no"
+    );
+    // once: a second round writes nothing
+    assert_eq!(g.follow_up_due().await.unwrap(), 0);
+    assert_eq!(events(&db).await, before + 1);
+}
+
+#[tokio::test]
+async fn a_refused_follow_up_opens_a_task_and_is_not_run_again() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    // the field the follow-up sets now takes yes only: the follow-up's "no" is refused
+    ok(
+        &g,
+        "field.update",
+        json!({"record_type": "party", "name": "bank_checked", "data_type": "choice", "allowed_values": ["yes"]}),
+        "set-f3",
+    )
+    .await;
+    ok(
+        &g,
+        "party.update",
+        json!({"code": "P-ALICE", "bank_account": "SG-DBS-0001"}),
+        "change",
+    )
+    .await;
+    assert_eq!(g.follow_up_due().await.unwrap(), 0, "nothing ran");
+    assert_eq!(
+        scalar_text(&db, "select status from control.follow_up").await,
+        "refused"
+    );
+    let tasks = g.read("task.list", &Map::new()).await;
+    assert!(tasks.is_ok(), "{tasks:?}");
+    let listed = tasks.result_value().unwrap()["tasks"].clone();
+    assert_eq!(listed.as_array().map(Vec::len), Some(1), "{listed}");
+    let sentence = listed[0]["sentence"].as_str().unwrap_or_default();
+    assert!(
+        sentence.contains("party.bank-recheck") && sentence.contains("party.update"),
+        "{sentence}"
+    );
+    assert_eq!(listed[0]["kind"], "follow-up");
+    // the task opened by an event of the job
+    assert_eq!(
+        scalar_text(
+            &db,
+            "select a.code from kernel.event e join foundation.actor a on a.business_id = e.business_id \
+               and a.id = e.actor_id where e.command = 'followup.close'"
+        )
+        .await,
+        "job"
+    );
+    let before = events(&db).await;
+    assert_eq!(g.follow_up_due().await.unwrap(), 0);
+    assert_eq!(events(&db).await, before, "not run again by itself");
+    assert_eq!(count(&db, "select count(*) from control.task").await, 1);
+}
+
+#[tokio::test]
+async fn a_follow_up_rule_needs_a_command_of_the_catalogue() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    for (extra, key) in [
+        (json!({}), "r-none"),
+        (json!({"follow_command": "party.shout"}), "r-unknown"),
+    ] {
+        let mut rule = json!({"code": "party.x", "applies_to": "command:party.update", "effect": "follow-up",
+                              "condition": "changed.any(f, f.class == \"bank\")"});
+        for (name, value) in extra.as_object().unwrap() {
+            rule[name] = value.clone();
+        }
+        let reply = g.run("rule.set", &request(rule), Some(key), false).await;
+        assert_eq!(reply.exit_code(), 4, "{key}: {reply:?}");
+    }
+}
+
+#[tokio::test]
+async fn only_the_job_marks_a_follow_up_done() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    ok(
+        &g,
+        "party.update",
+        json!({"code": "P-ALICE", "bank_account": "SG-DBS-0001"}),
+        "change",
+    )
+    .await;
+    let cause = scalar_text(
+        &db,
+        "select id::text from kernel.event where idempotency_key = 'change'",
+    )
+    .await;
+    // the owner sends a command that claims to be the follow-up
+    let mut claimed = request(json!({"code": "P-ALICE", "bank_checked": "yes"}));
+    claimed.source = Some(Source {
+        kind: "follow-up".into(),
+        reference: cause.clone(),
+    });
+    // with the follow-up's own key, as the job would send it
+    let key = format!("follow:{cause}:party.bank-recheck");
+    let reply = g
+        .run_as(
+            &Principal::built_in("owner"),
+            "party.update",
+            &claimed,
+            Some(&key),
+            false,
+        )
+        .await;
+    assert!(reply.is_ok(), "{reply:?}");
+    assert_eq!(
+        scalar_text(&db, "select status from control.follow_up").await,
+        "waiting",
+        "only the job's run marks it done"
+    );
+}
+
+#[tokio::test]
+async fn the_job_may_run_only_the_command_its_follow_up_names() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    ok(
+        &g,
+        "party.update",
+        json!({"code": "P-ALICE", "bank_account": "SG-DBS-0001"}),
+        "change",
+    )
+    .await;
+    let cause = scalar_text(
+        &db,
+        "select id::text from kernel.event where idempotency_key = 'change'",
+    )
+    .await;
+    let mut other =
+        request(json!({"code": "CASH", "name": "Cash", "kind": "money", "currency": "SGD"}));
+    other.source = Some(Source {
+        kind: "follow-up".into(),
+        reference: cause.clone(),
+    });
+    let reply = g
+        .run_as(
+            &Principal::built_in("job"),
+            "account.add",
+            &other,
+            Some(&format!("follow:{cause}:party.bank-recheck")),
+            false,
+        )
+        .await;
+    assert_eq!(
+        reply.exit_code(),
+        5,
+        "the follow-up names party.update, not account.add: {reply:?}"
+    );
+}

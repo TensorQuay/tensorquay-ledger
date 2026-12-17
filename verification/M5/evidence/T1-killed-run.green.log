@@ -1,0 +1,14 @@
+# evidence: T1-killed-run (green)
+# command: verification/M5/T1-killed-run.sh
+# when: 2026-12-01T04:02:42Z
+# commit: b6b8f95 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+test services running before: 0
+the test's service is running, and its parent is the test process: ./target/debug/build/ledgerd/fc776bc10620879d/out/property-fc776bc10620879d --qu
+the test process is killed with SIGKILL
+its service stopped by itself within 200 ms
+test services running after: 0
+killed-run: a test killed part way leaves no service behind
+# ----
+# exit code: 0

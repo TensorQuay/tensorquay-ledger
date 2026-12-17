@@ -1,0 +1,36 @@
+# evidence: T1-parties-mutation (red)
+# command: verification/M2/T1-parties-mutations.sh
+# when: 2026-11-28T14:24:20Z
+# commit: 487951c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a role the business does not have is accepted: 1 test(s) fail
+           ker_031_a_party_role_is_data
+CAUGHT   a party code is not checked as used: 1 test(s) fail
+           a_party_code_is_used_once_and_an_unknown_party_is_named
+CAUGHT   the core ships one role only: 1 test(s) fail
+           ker_031_a_party_role_is_data
+CAUGHT   an update that gives nothing is accepted: 1 test(s) fail
+           a_party_code_is_used_once_and_an_unknown_party_is_named
+CAUGHT   a version may take effect before the one it follows: 1 test(s) fail
+           a_version_cannot_take_effect_before_the_one_it_follows
+CAUGHT   the version before is not superseded: 2 test(s) fail
+           evt_005_no_personal_value_is_kept_in_an_event
+           ker_010_a_party_has_versions_and_the_one_in_force_is_read_as_of_a_time
+CAUGHT   what an update does not give is lost: 1 test(s) fail
+           ker_010_a_party_has_versions_and_the_one_in_force_is_read_as_of_a_time
+CAUGHT   the digest of the inputs is not kept: 1 test(s) fail
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+CAUGHT   a phone and an email are kept in the event: 1 test(s) fail
+           evt_005_no_personal_value_is_kept_in_an_event
+CAUGHT   the event does not name the party: 1 test(s) fail
+           evt_005_no_personal_value_is_kept_in_an_event
+CAUGHT   a repeat is compared by the inputs kept, not as sent: 1 test(s) fail
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+CAUGHT   as of a time reads the current version: 2 test(s) fail
+           evt_016_as_of_a_time_before_it_existed_it_is_not_found
+           ker_010_a_party_has_versions_and_the_one_in_force_is_read_as_of_a_time
+restored: the tests pass again on the code as it is
+breaks caught: 12; missed: 0
+# ----
+# exit code: 1

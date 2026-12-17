@@ -1,0 +1,23 @@
+# evidence: P0-03-answer-key (red)
+# command: scripts/capped cargo test --workspace
+# when: 2026-11-24T02:14:48Z
+# commit: 5b29fd3 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error[E0432]: unresolved import `ledger_sim::answer`
+ --> crates/ledger-sim/tests/answer_key.rs:7:17
+  |
+7 | use ledger_sim::answer::{AnswerKey, Line, Movement};
+  |                 ^^^^^^ could not find `answer` in `ledger_sim`
+
+error[E0432]: unresolved import `ledger_sim::rng`
+ --> crates/ledger-sim/tests/answer_key.rs:8:17
+  |
+8 | use ledger_sim::rng::Rng;
+  |                 ^^^ could not find `rng` in `ledger_sim`
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `ledger-sim` (test "answer_key") due to 2 previous errors
+# ----
+# exit code: 101

@@ -1,0 +1,66 @@
+# evidence: T8-init (red)
+# command: scripts/capped cargo test -p ledgerd --test init
+# when: 2026-11-28T07:35:22Z
+# commit: 3319af7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+     Running tests/init.rs (target/debug/build/ledgerd/47f1076e550870ec/out/init-47f1076e550870ec)
+
+running 5 tests
+test init_refuses_a_time_zone_the_database_does_not_know_and_writes_nothing ... FAILED
+test init_creates_the_business_and_its_owner_once ... FAILED
+test init_names_what_is_missing ... FAILED
+test init_signs_in_as_the_owner_of_the_schema ... FAILED
+test serve_on_a_database_without_a_business_says_to_run_init ... FAILED
+
+failures:
+
+---- init_refuses_a_time_zone_the_database_does_not_know_and_writes_nothing stdout ----
+
+thread 'init_refuses_a_time_zone_the_database_does_not_know_and_writes_nothing' (884647) panicked at crates/ledgerd/tests/init.rs:109:5:
+usage: ledgerd migrate | ledgerd serve
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- init_creates_the_business_and_its_owner_once stdout ----
+
+thread 'init_creates_the_business_and_its_owner_once' (884645) panicked at crates/ledgerd/tests/init.rs:44:5:
+assertion `left == right` failed: usage: ledgerd migrate | ledgerd serve
+
+  left: Some(64)
+ right: Some(0)
+
+---- init_names_what_is_missing stdout ----
+
+thread 'init_names_what_is_missing' (884646) panicked at crates/ledgerd/tests/init.rs:146:9:
+["init", "--time-zone", "Asia/Singapore"]: usage: ledgerd migrate | ledgerd serve
+
+
+---- init_signs_in_as_the_owner_of_the_schema stdout ----
+
+thread 'init_signs_in_as_the_owner_of_the_schema' (884648) panicked at crates/ledgerd/tests/init.rs:171:5:
+assertion `left == right` failed: the service role's settings are not enough
+  left: Some(64)
+ right: Some(78)
+
+---- serve_on_a_database_without_a_business_says_to_run_init stdout ----
+
+thread 'serve_on_a_database_without_a_business_says_to_run_init' (884649) panicked at crates/ledgerd/tests/init.rs:194:5:
+ledgerd: the database holds no business yet
+
+
+
+failures:
+    init_creates_the_business_and_its_owner_once
+    init_names_what_is_missing
+    init_refuses_a_time_zone_the_database_does_not_know_and_writes_nothing
+    init_signs_in_as_the_owner_of_the_schema
+    serve_on_a_database_without_a_business_says_to_run_init
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+error: test failed, to rerun pass `-p ledgerd --test init`
+# ----
+# exit code: 101

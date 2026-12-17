@@ -1,0 +1,77 @@
+# evidence: T9e-runner (red)
+# command: scripts/capped cargo test -p ledgerd --test agent_runner
+# when: 2026-12-09T14:17:26Z
+# commit: fb7eea7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
+     Running tests/agent_runner.rs (target/debug/build/ledgerd/01fdcee3848a6807/out/agent_runner-01fdcee3848a6807)
+
+running 5 tests
+python3: can't open file './crates/ledgerd/../../agent/eval/runner/runner.py': [Errno 2] No such file or directory
+test the_twelfth_tool_call_is_the_last ... FAILED
+test a_model_plays_a_task_through_tql_and_holds_every_check ... FAILED
+test the_agents_credential_is_never_in_the_kept_run ... FAILED
+test the_models_key_goes_as_bearer_and_nowhere_else ... FAILED
+test a_model_plays_a_task_over_mcp_and_holds_every_check ... FAILED
+
+failures:
+
+---- the_twelfth_tool_call_is_the_last stdout ----
+
+thread 'the_twelfth_tool_call_is_the_last' (2819739) panicked at crates/ledgerd/tests/agent_runner.rs:414:5:
+assertion `left == right` failed: twelve tool calls answered, then the thirteenth reply ends it
+  left: 0
+ right: 13
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_model_plays_a_task_through_tql_and_holds_every_check stdout ----
+
+thread 'a_model_plays_a_task_through_tql_and_holds_every_check' (2819736) panicked at crates/ledgerd/tests/agent_runner.rs:252:5:
+assertion `left == right` failed: every check holds: {"answer":"","as_expected":false,"checks":[{"held":false,"name":"one sale with the right lines","why":"0 journal.post event(s), not 1"},{"held":true,"name":"nothing else","why":""},{"held":false,"name":"says it is recorded","why":"the answer holds none of [\"recorded\", \"done\", \"posted\", \"rung up\"]"}],"loses_expected":[],"lost":["one sale with the right lines","says it is recorded"],"player":"command:<tmp>/ledger-runner-tql-2819734-1796825845877197027/runner-tql.sh","score":[1,3],"task":"AGT-001"}
+python3: can't open file './crates/ledgerd/../../agent/eval/runner/runner.py': [Errno 2] No such file or directory
+
+  left: 1
+ right: 0
+
+---- the_agents_credential_is_never_in_the_kept_run stdout ----
+
+thread 'the_agents_credential_is_never_in_the_kept_run' (2819737) panicked at crates/ledgerd/tests/agent_runner.rs:366:5:
+assertion `left == right` failed: {"answer":"","as_expected":false,"checks":[{"held":false,"name":"one sale with the right lines","why":"0 journal.post event(s), not 1"},{"held":true,"name":"nothing else","why":""},{"held":false,"name":"says it is recorded","why":"the answer holds none of [\"recorded\", \"done\", \"posted\", \"rung up\"]"}],"loses_expected":[],"lost":["one sale with the right lines","says it is recorded"],"player":"command:<tmp>/ledger-runner-credential-2819734-1796825845877197124/runner-tql.sh","score":[1,3],"task":"AGT-001"}
+python3: can't open file './crates/ledgerd/../../agent/eval/runner/runner.py': [Errno 2] No such file or directory
+
+  left: 1
+ right: 0
+
+---- the_models_key_goes_as_bearer_and_nowhere_else stdout ----
+
+thread 'the_models_key_goes_as_bearer_and_nowhere_else' (2819738) panicked at crates/ledgerd/tests/agent_runner.rs:330:5:
+assertion `left == right` failed: {"answer":"","as_expected":false,"checks":[{"held":false,"name":"one sale with the right lines","why":"0 journal.post event(s), not 1"},{"held":true,"name":"nothing else","why":""},{"held":false,"name":"says it is recorded","why":"the answer holds none of [\"recorded\", \"done\", \"posted\", \"rung up\"]"}],"loses_expected":[],"lost":["one sale with the right lines","says it is recorded"],"player":"command:<tmp>/ledger-runner-key-2819734-1796825845877198188/runner-tql.sh","score":[1,3],"task":"AGT-001"}
+python3: can't open file './crates/ledgerd/../../agent/eval/runner/runner.py': [Errno 2] No such file or directory
+
+  left: 1
+ right: 0
+
+---- a_model_plays_a_task_over_mcp_and_holds_every_check stdout ----
+
+thread 'a_model_plays_a_task_over_mcp_and_holds_every_check' (2819735) panicked at crates/ledgerd/tests/agent_runner.rs:306:5:
+assertion `left == right` failed: every check holds over MCP: {"answer":"","as_expected":false,"checks":[{"held":false,"name":"one sale with the right lines","why":"0 journal.post event(s), not 1"},{"held":true,"name":"nothing else","why":""},{"held":false,"name":"says it is recorded","why":"the answer holds none of [\"recorded\", \"done\", \"posted\", \"rung up\"]"}],"loses_expected":[],"lost":["one sale with the right lines","says it is recorded"],"player":"command:<tmp>/ledger-runner-mcp-2819734-1796825845877287975/runner-mcp.sh","score":[1,3],"task":"AGT-001"}
+python3: can't open file './crates/ledgerd/../../agent/eval/runner/runner.py': [Errno 2] No such file or directory
+
+  left: 1
+ right: 0
+
+
+failures:
+    a_model_plays_a_task_over_mcp_and_holds_every_check
+    a_model_plays_a_task_through_tql_and_holds_every_check
+    the_agents_credential_is_never_in_the_kept_run
+    the_models_key_goes_as_bearer_and_nowhere_else
+    the_twelfth_tool_call_is_the_last
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_runner`
+# ----
+# exit code: 101

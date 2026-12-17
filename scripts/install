@@ -1,0 +1,340 @@
+#!/usr/bin/env bash
+# One command installs Ledger on this machine: PostgreSQL and `ledgerd` in containers, a business, its owner's
+# credential and `tql` (M7, task 7c; design m7-shared-services.md, "Task 7c in detail"; docs/OPERATING.md, "Install").
+#
+#   scripts/install --business NAME --time-zone ZONE [--name NAME] [--port PORT] [--bin FOLDER]
+#                   [--https HOST [--https-address ADDRESS] [--https-port PORT]]
+#   scripts/install --remove NAME [--delete-the-record]
+#
+# Each step already done is left as it is: run again, it changes nothing and ends with the same check. The install's
+# folder is $LEDGER_HOME/NAME (by default ~/.ledger/NAME), readable by its owner only. No password and no credential is
+# ever shown, nor given to a container in its settings: each container is given the one file it needs, read-only.
+# Needs Docker and, for now, the Rust toolchain: the binaries are built here.
+set -u
+root="$(cd "$(dirname "$0")/.." && pwd)"; cd "$root"
+[ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
+pg_image="${LEDGER_DB_IMAGE:-postgres:18@sha256:f5cbc081c25690710f3fc6f4c61a7565382bae01ca0d0f2028a53d7926b85a20}"
+base_image="debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0"
+version="$(grep -m1 -E '^version = ' Cargo.toml | cut -d'"' -f2)"
+image="tensorquay-ledgerd:$version"
+home="${LEDGER_HOME:-$HOME/.ledger}"
+
+say() { echo "install: $*"; }
+stop() { local code="$1"; shift; echo "install: $*" >&2; exit "$code"; }
+usage() {
+  echo "usage: scripts/install --business NAME --time-zone ZONE [--name NAME] [--port PORT] [--bin FOLDER]" >&2
+  echo "                        [--https HOST [--https-address ADDRESS] [--https-port PORT]] [--fonts FOLDER]" >&2
+  echo "       scripts/install --remove NAME [--delete-the-record]" >&2
+  exit 64
+}
+
+business=""; zone=""; name="main"; port=7460; bin="$HOME/.local/bin"; remove=""; delete=no
+https=""; https_address="127.0.0.1"; https_port=7443; fonts_from=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --business) business="${2:-}"; shift 2 || usage ;;
+    --time-zone) zone="${2:-}"; shift 2 || usage ;;
+    --name) name="${2:-}"; shift 2 || usage ;;
+    --port) port="${2:-}"; shift 2 || usage ;;
+    --bin) bin="${2:-}"; shift 2 || usage ;;
+    --remove) remove="${2:-}"; shift 2 || usage ;;
+    --delete-the-record) delete=yes; shift ;;
+    --https) https="${2:-}"; shift 2 || usage ;;
+    --https-address) https_address="${2:-}"; shift 2 || usage ;;
+    --https-port) https_port="${2:-}"; shift 2 || usage ;;
+    --fonts) fonts_from="${2:-}"; shift 2 || usage ;;
+    *) usage ;;
+  esac
+done
+[ -n "$remove" ] && name="$remove"
+echo "$name" | grep -qE '^[a-z0-9][a-z0-9-]{0,30}$' || stop 64 "the name $name is not lower-case letters, digits and -, up to 31"
+service="ledger-$name"; db="ledger-$name-db"; network="ledger-$name"; volume="ledger-$name-db"; folder="$home/$name"
+tls="ledger-$name-tls"; tls_volume="ledger-$name-tls"
+docker info >/dev/null 2>&1 || stop 1 "Docker does not answer. Is it running, and is DOCKER_HOST set?"
+
+# --- remove -------------------------------------------------------------------------------------------------------
+if [ -n "$remove" ]; then
+  [ -z "$business$zone" ] || usage
+  docker rm -f "$service" "$db" "$service-init" "$tls" >/dev/null 2>&1
+  docker network rm "$network" >/dev/null 2>&1
+  if [ "$delete" = yes ]; then
+    docker volume rm "$volume" >/dev/null 2>&1
+    docker volume rm "$tls_volume" >/dev/null 2>&1
+    [ -d "$folder" ] && rm -rf -- "$folder"
+    say "$name removed, with its record and its folder"
+  else
+    say "$name removed: its record (the volume $volume) and its folder ($folder) are kept; the same install serves them again"
+  fi
+  exit 0
+fi
+[ "$delete" = no ] || usage
+[ -n "$business" ] && [ -n "$zone" ] || usage
+echo "$port" | grep -qE '^[0-9]+$' && [ "$port" -ge 1 ] && [ "$port" -le 65535 ] || stop 64 "the port $port is not a port"
+if [ -n "$https" ]; then
+  echo "$https" | grep -qE '^[A-Za-z0-9]([A-Za-z0-9.-]{0,252})$' || stop 64 "--https $https is not a host name or an address"
+  echo "$https_address" | grep -qE '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || stop 64 "--https-address $https_address is not an address of this machine"
+  [ "$https_address" != 0.0.0.0 ] || stop 64 "--https-address 0.0.0.0 is every address of this machine: give the one on the shop's network"
+  echo "$https_port" | grep -qE '^[0-9]+$' && [ "$https_port" -ge 1 ] && [ "$https_port" -le 65535 ] || stop 64 "the port $https_port is not a port"
+fi
+
+# The containers run as the user who installed them: Docker run by that user (rootless) makes the container's root
+# that user; Docker run as root is given the user's own number.
+if docker info -f '{{range .SecurityOptions}}{{.}} {{end}}' 2>/dev/null | grep -q rootless; then as="0:0"
+else as="$(id -u):$(id -g)"; fi
+locked=(--user "$as" --cap-drop ALL --security-opt no-new-privileges --pull never)
+
+# 1. the port: free, or already this install's (connections closing on it do not count: Docker's own listener takes
+#    the port as this probe does, with SO_REUSEADDR)
+# (the port as the container was made with it: `docker port` shows a running container's only)
+published="$(docker inspect -f '{{range (index .HostConfig.PortBindings "7460/tcp")}}{{.HostIp}}:{{.HostPort}}{{end}}' "$service" 2>/dev/null)"
+if [ "$published" != "127.0.0.1:$port" ] &&
+   ! python3 -c "import socket,sys; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+s.bind(('127.0.0.1', int(sys.argv[1]))); s.listen()" "$port" 2>/dev/null; then
+  stop 1 "the port $port of this machine is in use; choose another with --port"
+fi
+
+# 1b. the https port, the same way, on the address given (M7, task 10a)
+if [ -n "$https" ]; then
+  tls_published="$(docker inspect -f '{{range (index .HostConfig.PortBindings "8443/tcp")}}{{.HostIp}}:{{.HostPort}}{{end}}' "$tls" 2>/dev/null)"
+  if [ "$tls_published" != "$https_address:$https_port" ] &&
+     ! python3 -c "import socket,sys; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+s.bind((sys.argv[1], int(sys.argv[2]))); s.listen()" "$https_address" "$https_port" 2>/dev/null; then
+    stop 1 "the port $https_port of $https_address is in use, or not an address of this machine; choose another with --https-port"
+  fi
+fi
+
+# 2. the folder, its settings and its passwords
+( umask 077; mkdir -p "$folder/secrets" ) || stop 1 "cannot make $folder"
+chmod 700 "$folder" "$folder/secrets"   # also when they were made looser since
+made() { head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32; }
+for who in admin owner app; do
+  [ -s "$folder/secrets/$who" ] || ( umask 077; made > "$folder/secrets/$who" )
+done
+# the fonts a document is drawn with (M7, task 8c): read-only in the service at /fonts, read at each document, so a font
+# put there later is used at once. Filled once, while it holds no font: from --fonts (its fonts and its licence
+# files), else from this machine's Noto fonts (fonts-noto-core, fonts-noto-cjk) with their OFL. A font there is never
+# replaced or removed.
+fonts="$folder/fonts"
+( umask 077; mkdir -p "$fonts" ) || stop 1 "cannot make $fonts"
+chmod 700 "$fonts"
+is_font() { case "${1,,}" in *.ttf|*.otf|*.ttc|*.otc) return 0;; *) return 1;; esac; }
+has_font() { local f; for f in "$fonts"/*; do [ -f "$f" ] && is_font "$f" && return 0; done; return 1; }
+if ! has_font; then
+  copied=0
+  if [ -n "$fonts_from" ]; then
+    [ -d "$fonts_from" ] || stop 1 "--fonts $fonts_from is not a folder"
+    for f in "$fonts_from"/*; do
+      [ -f "$f" ] || continue
+      case "$(basename "$f")" in OFL*|LICEN[CS]E*|NOTICE*|COPYING*) cp "$f" "$fonts/" ;; *) is_font "$f" && cp "$f" "$fonts/" && copied=$((copied + 1)) ;; esac
+    done
+  else
+    for f in /usr/share/fonts/truetype/noto/NotoSans-Regular.ttf /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc; do
+      [ -f "$f" ] && cp "$f" "$fonts/" && copied=$((copied + 1))
+    done
+    licence=/usr/share/doc/fonts-noto-cjk/copyright
+    if [ $copied -gt 0 ] && [ -r "$licence" ]; then
+      awk '/SIL OPEN FONT LICENSE Version 1.1/{f=1} f{print} /OTHER DEALINGS IN THE FONT SOFTWARE/{if(f) exit}' "$licence" |
+        sed 's/^ //; s/^\.$//' > "$fonts/OFL.txt"
+    fi
+    fonts_from="this machine's Noto fonts"
+  fi
+  [ $copied -gt 0 ] && say "fonts: $copied copied from $fonts_from into $fonts"
+fi
+find "$fonts" -type f -exec chmod 600 {} +   # also when they were made looser since
+has_font || say "no font in $fonts: a document cannot be drawn until one is there (an open font, such as Noto Sans)"
+# the approval page's key (M7, task 10b): 64 hexadecimal digits, made once; it seals the people's sign-in codes, so a
+# backup of the database alone cannot make one. It is not in the database's backup: it goes with this folder.
+[ -s "$folder/secrets/page" ] || ( umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$folder/secrets/page" )
+if [ ! -s "$folder/ledger.env" ]; then
+  ( umask 077
+    { echo "# Made by scripts/install. No secret here: the passwords are in secrets/, one file each."
+      echo "LEDGER_DB_HOST=$db"
+      echo "LEDGER_DB_PORT=5432"
+      echo "LEDGER_DB_NAME=ledger"
+      echo "LEDGER_DB_OWNER_USER=ledger_owner"
+      echo "LEDGER_DB_APP_USER=ledger_app"
+    } > "$folder/ledger.env" )
+fi
+chmod 600 "$folder/ledger.env" "$folder"/secrets/*
+secret() { cat "$folder/secrets/$1"; }
+
+# 3. the images: PostgreSQL, pinned; ledgerd's, made from the binaries built here and made again when they or the
+#    Dockerfile change
+docker image inspect "$pg_image" >/dev/null 2>&1 || docker pull -q "$pg_image" >/dev/null || stop 1 "cannot fetch $pg_image"
+docker image inspect "$base_image" >/dev/null 2>&1 || docker pull -q "$base_image" >/dev/null || stop 1 "cannot fetch $base_image"
+say "building ledgerd and tql (cargo build --release)"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+scripts/capped cargo build --release --quiet -p ledgerd -p tql >&2 || stop 1 "the build failed"
+binaries="$(cat target/release/ledgerd target/release/tql deploy/ledgerd.Dockerfile | sha256sum | cut -c1-64)"
+if [ "$(docker image inspect -f '{{index .Config.Labels "ledger.binaries"}}' "$image" 2>/dev/null)" != "$binaries" ]; then
+  context="$(mktemp -d)"
+  cp deploy/ledgerd.Dockerfile "$context/Dockerfile"; cp target/release/ledgerd target/release/tql "$context/"
+  docker build -q --pull=false --label "ledger.binaries=$binaries" -t "$image" "$context" >/dev/null || { rm -rf "$context"; stop 1 "the image $image could not be made"; }
+  rm -rf "$context"
+  say "made the image $image"
+fi
+image_id="$(docker image inspect -f '{{.Id}}' "$image")"
+
+# 4. the network and the volume
+docker network inspect "$network" >/dev/null 2>&1 || docker network create "$network" >/dev/null || stop 1 "cannot make the network $network"
+docker volume inspect "$volume" >/dev/null 2>&1 || docker volume create "$volume" >/dev/null || stop 1 "cannot make the volume $volume"
+
+# 5. the database: on the install's network only, no port on the machine
+if [ "$(docker inspect -f '{{.State.Running}}' "$db" 2>/dev/null)" != true ]; then
+  if docker container inspect "$db" >/dev/null 2>&1; then docker start "$db" >/dev/null || stop 1 "cannot start $db"
+  else
+    docker run -d --name "$db" --network "$network" --restart unless-stopped --pull never --shm-size 256m \
+      -v "$volume:/var/lib/postgresql" -v "$folder/secrets/admin:/run/secrets/admin:ro" \
+      -e POSTGRES_PASSWORD_FILE=/run/secrets/admin "$pg_image" >/dev/null || stop 1 "the database's container did not start"
+  fi
+fi
+ready=no
+for _ in $(seq 1 120); do
+  docker exec "$db" pg_isready -q -h 127.0.0.1 -U postgres >/dev/null 2>&1 && { ready=yes; break; }
+  sleep 0.5
+done
+[ $ready = yes ] || stop 1 "the database did not come up within a minute"
+# the two roles and the database; the passwords go to psql on its standard input
+docker exec -i "$db" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q >/dev/null 2>&1 <<SQL || stop 1 "the roles and the database could not be made"
+do \$\$ begin
+  if not exists (select from pg_roles where rolname = 'ledger_owner') then create role ledger_owner login; end if;
+  if not exists (select from pg_roles where rolname = 'ledger_app') then create role ledger_app login; end if;
+end \$\$;
+alter role ledger_owner password '$(secret owner)';
+alter role ledger_app password '$(secret app)';
+select 'create database ledger owner ledger_owner' where not exists (select from pg_database where datname = 'ledger') \gexec
+SQL
+
+# 6. the schema
+as_owner=(--network "$network" --env-file "$folder/ledger.env" -e LEDGER_DB_OWNER_PASSWORD_FILE=/run/secrets/owner
+          -v "$folder/secrets/owner:/run/secrets/owner:ro")
+docker run --rm "${locked[@]}" --read-only "${as_owner[@]}" "$image" migrate >/dev/null || stop 1 "ledgerd migrate failed"
+
+# 7. the business and its owner's credential, once
+has_business="$(docker exec "$db" psql -U postgres -d ledger -tAc 'select count(*) from foundation.business' 2>/dev/null)"
+if [ "$has_business" = 0 ]; then
+  [ -e "$folder/owner.credential" ] && stop 1 "$folder/owner.credential is there but the database has no business: move it away first"
+  docker rm -f "$service-init" >/dev/null 2>&1
+  docker run --name "$service-init" "${locked[@]}" "${as_owner[@]}" "$image" \
+    init --business "$business" --time-zone "$zone" --credential-file /tmp/owner.credential >/dev/null ||
+    { docker rm -f "$service-init" >/dev/null 2>&1; stop 1 "ledgerd init failed"; }
+  ( umask 077; docker cp -q "$service-init:/tmp/owner.credential" "$folder/owner.credential" ) ||
+    { docker rm -f "$service-init" >/dev/null 2>&1; stop 1 "the owner's credential could not be copied out"; }
+  docker rm -f "$service-init" >/dev/null 2>&1
+  say "made the business $business; its owner's credential is in $folder/owner.credential"
+elif [ "$has_business" = 1 ]; then
+  [ -s "$folder/owner.credential" ] || stop 1 "the database has its business but $folder/owner.credential is missing. \
+Replace the owner's credential with: ledgerd credential reset-owner --credential-file $folder/owner.credential \
+(run in the image, as the schema's owner); the install never does that itself"
+else
+  stop 1 "cannot read the database's business"
+fi
+chmod 600 "$folder/owner.credential"   # also when it was made looser since
+
+# 8. the service: published on 127.0.0.1 only, running the image just made, with the approval page's key and, with
+#    --https, the ledger's https address (M7, task 10b). Made again when any of these changed: its signature says.
+public_env=()
+[ -n "$https" ] && public_env=(-e "LEDGER_PUBLIC_URL=https://$https:$https_port")
+service_sign="$(printf '%s\n' "$image_id" "127.0.0.1:$port" "${public_env[*]}" page fonts | sha256sum | cut -c1-64)"
+current="$(docker inspect -f '{{index .Config.Labels "ledger.service"}}' "$service" 2>/dev/null)"
+if [ "$current" != "$service_sign" ] || [ "$published" != "127.0.0.1:$port" ]; then
+  docker rm -f "$service" >/dev/null 2>&1
+  docker run -d --name "$service" "${locked[@]}" --read-only --restart unless-stopped --network "$network" \
+    -p "127.0.0.1:$port:7460" --env-file "$folder/ledger.env" -e LEDGER_DB_APP_PASSWORD_FILE=/run/secrets/app \
+    -v "$folder/secrets/app:/run/secrets/app:ro" -e LEDGER_PAGE_KEY_FILE=/run/secrets/page \
+    -v "$folder/secrets/page:/run/secrets/page:ro" -v "$fonts:/fonts:ro" "${public_env[@]}" \
+    --label "ledger.service=$service_sign" \
+    "$image" serve >/dev/null || stop 1 "the service's container did not start"
+elif [ "$(docker inspect -f '{{.State.Running}}' "$service")" != true ]; then
+  docker start "$service" >/dev/null || stop 1 "cannot start $service"
+fi
+
+# 8b. the https address (M7, task 10a; decision 0014): a proxy in front of the service, on the install's network,
+#     TLS 1.3 with the hybrid key exchange only; its certificate authority in a volume of its own
+if [ -n "$https" ]; then
+  tls_image="tensorquay-ledger-tls:2.10.2"
+  tls_digest="$(sha256sum < deploy/ledger-tls.Dockerfile | cut -c1-64)"
+  if [ "$(docker image inspect -f '{{index .Config.Labels "ledger.dockerfile"}}' "$tls_image" 2>/dev/null)" != "$tls_digest" ]; then
+    caddy_base="$(sed -n 's/^FROM //p' deploy/ledger-tls.Dockerfile)"
+    docker image inspect "$caddy_base" >/dev/null 2>&1 || docker pull -q "$caddy_base" >/dev/null || stop 1 "cannot fetch $caddy_base"
+    context="$(mktemp -d)"; cp deploy/ledger-tls.Dockerfile "$context/Dockerfile"
+    docker build -q --pull=false --label "ledger.dockerfile=$tls_digest" -t "$tls_image" "$context" >/dev/null ||
+      { rm -rf "$context"; stop 1 "the image $tls_image could not be made"; }
+    rm -rf "$context"
+    say "made the image $tls_image"
+  fi
+  ( umask 077
+    printf '%s\n' "# Made by scripts/install: the proxy in front of $service. TLS 1.3, the hybrid key exchange only." \
+      "{" "	admin off" "	auto_https disable_redirects" "	skip_install_trust" "	persist_config off" "}" "https://$https:8443 {" "	tls internal {" \
+      "		protocols tls1.3" "		curves x25519mlkem768" "	}" "	reverse_proxy $service:7460" "}" > "$folder/Caddyfile" )
+  chmod 600 "$folder/Caddyfile"
+  docker volume inspect "$tls_volume" >/dev/null 2>&1 || docker volume create "$tls_volume" >/dev/null || stop 1 "cannot make the volume $tls_volume"
+  tls_sign="$( { docker image inspect -f '{{.Id}}' "$tls_image"; cat "$folder/Caddyfile"; echo "$https_address:$https_port"; } | sha256sum | cut -c1-64)"
+  if [ "$(docker inspect -f '{{index .Config.Labels "ledger.tls"}}' "$tls" 2>/dev/null)" != "$tls_sign" ]; then
+    docker rm -f "$tls" >/dev/null 2>&1
+    docker run -d --name "$tls" "${locked[@]}" --read-only --restart unless-stopped --network "$network" \
+      -p "$https_address:$https_port:8443" -v "$tls_volume:/data" -v "$folder/Caddyfile:/etc/caddy/Caddyfile:ro" \
+      --label "ledger.tls=$tls_sign" "$tls_image" >/dev/null || stop 1 "the proxy's container did not start"
+  elif [ "$(docker inspect -f '{{.State.Running}}' "$tls")" != true ]; then
+    docker start "$tls" >/dev/null || stop 1 "cannot start $tls"
+  fi
+  # the authority's root, for the machines that are to trust this ledger
+  for _ in $(seq 1 60); do
+    docker cp "$tls:/data/caddy/pki/authorities/local/root.crt" "$folder/tls-root.crt" >/dev/null 2>&1 && break
+    sleep 0.5
+  done
+  [ -s "$folder/tls-root.crt" ] || stop 1 "the proxy made no certificate authority; see: docker logs $tls"
+  chmod 600 "$folder/tls-root.crt"
+elif docker container inspect "$tls" >/dev/null 2>&1; then
+  docker rm -f "$tls" >/dev/null 2>&1
+  say "no --https: the proxy is removed (its authority is kept in the volume $tls_volume)"
+fi
+
+# 9. tql, and its settings
+mkdir -p "$bin" || stop 1 "cannot make $bin"
+docker rm -f "$service-tql" >/dev/null 2>&1
+docker create --name "$service-tql" --pull never "$image" >/dev/null &&
+  docker cp -q "$service-tql:/usr/local/bin/tql" "$bin/tql" || stop 1 "cannot copy tql to $bin"
+docker rm -f "$service-tql" >/dev/null 2>&1
+( umask 077
+  { echo "# Made by scripts/install: tql's settings for $name. Use: set -a; . $folder/tql.env; set +a"
+    echo "LEDGER_URL=http://127.0.0.1:$port"
+    echo "LEDGER_CREDENTIAL_FILE=$folder/owner.credential"
+  } > "$folder/tql.env" )
+
+# 10. the check
+up=no
+for _ in $(seq 1 120); do
+  curl -fsS "http://127.0.0.1:$port/v1/health" >/dev/null 2>&1 && { up=yes; break; }
+  sleep 0.5
+done
+[ $up = yes ] || stop 1 "the service does not answer at 127.0.0.1:$port; see: docker logs $service"
+status="$( set -a; . "$folder/tql.env"; set +a; "$bin/tql" status --json 2>&1 )" || stop 1 "tql status failed: $status"
+schema="$(echo "$status" | python3 -c "import json,sys; print(json.load(sys.stdin)['result']['schema_version'])" 2>/dev/null)"
+say "Ledger $name answers at http://127.0.0.1:$port (schema $schema), on this machine only"
+if [ -n "$https" ]; then
+  over="$( set -a; . "$folder/tql.env"; set +a
+            LEDGER_URL="https://$https:$https_port" SSL_CERT_FILE="$folder/tls-root.crt" "$bin/tql" status --json 2>&1 )" ||
+    stop 1 "tql over https://$https:$https_port failed: $over"
+  say "  and at https://$https:$https_port, on $https_address: TLS 1.3, the hybrid key exchange only"
+  say "  a machine that is to reach it trusts $folder/tls-root.crt (tql: SSL_CERT_FILE)"
+  # the owner's enrolment for the approval page (M7, task 10b): a link once, to a file, never to this output
+  if [ ! -e "$folder/owner-enrol.url" ]; then
+    listed="$( set -a; . "$folder/tql.env"; set +a; "$bin/tql" signin list 2>/dev/null )"
+    if ! echo "$listed" | python3 -c "import json,sys; rows=json.load(sys.stdin)['result']['rows']; \
+sys.exit(0 if any(r.get('actor') == 'owner' for r in rows) else 1)" 2>/dev/null; then
+      made_link="$( set -a; . "$folder/tql.env"; set +a
+                    "$bin/tql" signin enrol --actor owner --key "install-owner-enrol-$(date +%s)" 2>/dev/null )" ||
+        stop 1 "the owner's enrolment link could not be made; the owner can ask for one: tql signin enrol --actor owner"
+      ( umask 077; echo "$made_link" | python3 -c "import json,sys; print(json.load(sys.stdin)['result']['link'])" \
+          > "$folder/owner-enrol.url" ) || stop 1 "the owner's enrolment link could not be written"
+    fi
+  fi
+  [ -s "$folder/owner-enrol.url" ] &&
+    say "  the owner's enrolment link for the approval page, for 24 hours: $folder/owner-enrol.url"
+  say "  the approval page: https://$https:$https_port/approve/<request>, from the link an agent gives"
+fi
+say "  its settings, passwords and the owner's credential: $folder"
+say "  tql: $bin/tql, with: set -a; . $folder/tql.env; set +a"
+say "  stop: docker stop $service $db    start: docker start $db $service"
+say "  back up: scripts/backup --name $name <file>    remove: scripts/install --remove $name"

@@ -1,0 +1,37 @@
+# evidence: T8-first-day-mutation (red)
+# command: verification/M1/T8-first-day-mutations.sh
+# when: 2026-11-28T08:57:04Z
+# commit: 3319af7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   init takes a time zone the database does not know: 1 test(s) fail
+           init_refuses_a_time_zone_the_database_does_not_know_and_writes_nothing
+CAUGHT   init creates a second business: 1 test(s) fail
+           init_creates_the_business_and_its_owner_once
+CAUGHT   init creates no owner: 3 test(s) fail
+           init_creates_the_business_and_its_owner_once
+           the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+CAUGHT   init takes a blank name: 1 test(s) fail
+           init_names_what_is_missing
+CAUGHT   a step the program finds invalid passes: 1 test(s) fail
+           sim_006_a_command_the_program_finds_invalid_fails_the_replay
+CAUGHT   a refusal passes where the answer key records: 1 test(s) fail
+           a_refusal_where_the_answer_key_records_fails_the_replay
+CAUGHT   a refusal passes whatever its rule: 1 test(s) fail
+           a_planted_refusal_must_come_back_refused_by_its_own_rule
+CAUGHT   a balance that differs passes: 2 test(s) fail
+           a_balance_that_differs_fails_the_replay_and_is_named
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+CAUGHT   a balance only in the record is not looked at: 1 test(s) fail
+           a_balance_the_answer_key_does_not_have_fails_the_replay
+CAUGHT   a zero in the record counts as a balance: 1 test(s) fail
+           the_replay_passes_when_every_outcome_and_the_record_agree_with_the_answer_key
+CAUGHT   a line under a party is written without it: 1 test(s) fail
+           a_line_kept_under_a_party_cannot_be_written_in_m1_and_is_named
+CAUGHT   a movement of quantities and money is posted as quantities: 1 test(s) fail
+           a_movement_of_quantities_and_money_together_cannot_be_one_entry
+restored: the tests pass again on the code as it is
+breaks caught: 12; missed: 0
+# ----
+# exit code: 1

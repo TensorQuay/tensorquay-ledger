@@ -1,0 +1,20 @@
+# evidence: T4-operations-mutations (red)
+# command: verification/M6/T4-operations-mutations.sh
+# when: 2026-12-05T05:18:36Z
+# commit: 991492e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a newer schema is served: 1 test(s) fail
+           ops_003_a_newer_schema_stops_the_service
+CAUGHT   an older schema is served: 1 test(s) fail
+           ops_003_an_older_schema_stops_the_service_until_it_is_migrated
+CAUGHT   migrate goes on over a newer schema: 1 test(s) fail
+           ops_003_migrate_refuses_a_newer_schema_in_words
+CAUGHT   status does not read the checkpoint: 1 test(s) fail
+           ops_005_health_and_status_say_how_the_service_stands
+CAUGHT   status shows no jobs: 1 test(s) fail
+           ops_005_health_and_status_say_how_the_service_stands
+restored: the tests pass again on the code as it is
+breaks: 5 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Refuse a commit that holds a private path or a name on the local deny list,
+# or that is made while the check fails. Never bypass this hook.
+set -u
+root="$(git rev-parse --show-toplevel)"; cd "$root"
+private='/ho''me/[a-z]|/sr''v/shared'
+bad=0
+while IFS= read -r f; do
+  [ -n "$f" ] || continue
+  if git show ":$f" | grep -IqE "$private"; then echo "refused: $f holds a private path"; bad=1; fi
+  if [ -f .git/info/guard-deny ] && git show ":$f" | grep -IqEf .git/info/guard-deny; then
+    echo "refused: $f holds a name on the local deny list"; bad=1
+  fi
+done < <(git diff --cached --name-only --diff-filter=ACM)
+[ $bad -eq 0 ] || exit 1
+# Commits made here carry the project's identity.
+want="$(cat .githooks/identity 2>/dev/null || true)"
+if [ -n "$want" ]; then
+  for kind in AUTHOR COMMITTER; do
+    have="$(git var "GIT_${kind}_IDENT" | sed -E 's/ [0-9]+ [+-][0-9]{4}$//')"
+    if [ "$have" != "$want" ]; then
+      echo "refused: this commit would be made as $have; the project's identity is $want (set user.name and user.email)"; exit 1
+    fi
+  done
+fi
+scripts/scan-secrets --staged || { echo "refused: a secret, or a file that holds secrets, is staged"; exit 1; }
+scripts/check || { echo "refused: the check failed"; exit 1; }

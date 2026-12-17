@@ -1,0 +1,61 @@
+# evidence: T6c-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test import_preview
+# when: 2026-12-07T00:12:16Z
+# commit: f04cd21 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/import_preview.rs (target/debug/build/ledger-gate/ab8f1acc12f31086/out/import_preview-ab8f1acc12f31086)
+
+running 5 tests
+test a_row_whose_key_has_its_event_is_done ... FAILED
+test imp_005_the_plan_of_the_dups_file ... FAILED
+test who_may_preview_and_who_is_given_the_reasons ... FAILED
+test import_preview_marks_a_batch_whose_last_row_is_looked_at ... FAILED
+test imp_005_the_plan_of_an_items_file ... FAILED
+
+failures:
+
+---- a_row_whose_key_has_its_event_is_done stdout ----
+
+thread 'a_row_whose_key_has_its_event_is_done' (774806) panicked at crates/ledger-gate/tests/import_preview.rs:261:67:
+called `Result::unwrap()` on an `Err` value: ErrorBody { code: Invalid, rule: None, message: "not built", facts: {}, retry: false }
+
+---- imp_005_the_plan_of_the_dups_file stdout ----
+
+thread 'imp_005_the_plan_of_the_dups_file' (774808) panicked at crates/ledger-gate/tests/import_preview.rs:165:65:
+called `Result::unwrap()` on an `Err` value: ErrorBody { code: Invalid, rule: None, message: "not built", facts: {}, retry: false }
+
+---- who_may_preview_and_who_is_given_the_reasons stdout ----
+
+thread 'who_may_preview_and_who_is_given_the_reasons' (774810) panicked at crates/ledger-gate/tests/import_preview.rs:645:5:
+assertion `left == right` failed: ErrorBody { code: Invalid, rule: None, message: "not built", facts: {}, retry: false }
+  left: Invalid
+ right: Forbidden
+
+---- import_preview_marks_a_batch_whose_last_row_is_looked_at stdout ----
+
+thread 'import_preview_marks_a_batch_whose_last_row_is_looked_at' (774809) panicked at crates/ledger-gate/tests/import_preview.rs:442:5:
+ErrorBody { code: Invalid, rule: None, message: "not built", facts: {}, retry: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- imp_005_the_plan_of_an_items_file stdout ----
+
+thread 'imp_005_the_plan_of_an_items_file' (774807) panicked at crates/ledger-gate/tests/import_preview.rs:348:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "import.map-18eed04e4e029edc", idempotency_key: Some("map-update"), replayed: false, state_token: None, result: Some(Object {"batch": String("IMP-000001"), "fields_added": Array [], "kind": String("items"), "mapping": Object {"columns": Object {"1": String("code"), "2": String("name"), "3": String("kind"), "4": String("unit"), "5": String("sku"), "6": String("barcode"), "7": String("attribute.size"), "8": String("attribute.colour")}, "fixed": Object {}, "on_duplicate": String("update")}, "mapping_digest": String("7e5997ee27586221c016fd624eac106d718ad5533f81fdbd0e59429e29e709073506e85717ad822a619f7e5acc0595daf43c553245425ad72f89f644de806687"), "state": String("mapped")}), warnings: [], error: None }
+  left: 0
+ right: 4
+
+
+failures:
+    a_row_whose_key_has_its_event_is_done
+    imp_005_the_plan_of_an_items_file
+    imp_005_the_plan_of_the_dups_file
+    import_preview_marks_a_batch_whose_last_row_is_looked_at
+    who_may_preview_and_who_is_given_the_reasons
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+error: test failed, to rerun pass `-p ledger-gate --test import_preview`
+# ----
+# exit code: 101

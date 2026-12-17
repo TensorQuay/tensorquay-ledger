@@ -1,0 +1,85 @@
+# evidence: T8-world (red)
+# command: scripts/capped cargo test -p ledger-sim --test replay -p ledgerd --test first_day --no-fail-fast
+# when: 2026-11-30T04:55:54Z
+# commit: 293193d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s
+     Running tests/replay.rs (target/debug/build/ledger-sim/7cc3a1391f98de1c/out/replay-7cc3a1391f98de1c)
+
+running 13 tests
+test a_line_kept_under_a_party_names_it ... ok
+test a_movement_of_quantities_and_money_together_cannot_be_one_entry ... ok
+test a_quantity_is_written_as_the_shortest_exact_decimal ... ok
+test the_setup_builds_the_tree_and_gives_each_location_its_unit ... FAILED
+test the_setup_comes_first_through_the_same_commands ... FAILED
+test a_program_that_cannot_be_run_fails_the_replay_plainly ... ok
+test the_first_command_of_day_one_is_the_example_of_the_design ... ok
+test a_refusal_where_the_answer_key_records_fails_the_replay ... ok
+test a_balance_the_answer_key_does_not_have_fails_the_replay ... ok
+test sim_006_a_command_the_program_finds_invalid_fails_the_replay ... ok
+test a_balance_that_differs_fails_the_replay_and_is_named ... ok
+test the_replay_passes_when_every_outcome_and_the_record_agree_with_the_answer_key ... ok
+test a_planted_refusal_must_come_back_refused_by_its_own_rule ... ok
+
+failures:
+
+---- the_setup_builds_the_tree_and_gives_each_location_its_unit stdout ----
+
+thread 'the_setup_builds_the_tree_and_gives_each_location_its_unit' (917853) panicked at crates/ledger-sim/tests/replay.rs:471:5:
+assertion `left == right` failed
+  left: []
+ right: [("RETAIL", Some("ROOT")), ("SHOP-BUGIS", Some("RETAIL")), ("WHOLESALE", Some("ROOT"))]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_setup_comes_first_through_the_same_commands stdout ----
+
+thread 'the_setup_comes_first_through_the_same_commands' (917854) panicked at crates/ledger-sim/tests/replay.rs:151:5:
+the units come first: ["account add", "account add", "account add", "account add", "account add", "account add", "account add", "account add", "account add", "account add", "item add", "party add", "party add", "party add", "journal post", "journal post", "journal post", "journal post", "journal post"]
+
+
+failures:
+    the_setup_builds_the_tree_and_gives_each_location_its_unit
+    the_setup_comes_first_through_the_same_commands
+
+test result: FAILED. 11 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p ledger-sim --test replay`
+     Running tests/first_day.rs (target/debug/build/ledgerd/ea306429e1c0337c/out/first_day-ea306429e1c0337c)
+
+running 3 tests
+test the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too ... ok
+test w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key ... ok
+test the_whole_month_of_the_shop_agrees_with_the_answer_key ... FAILED
+
+failures:
+
+---- the_whole_month_of_the_shop_agrees_with_the_answer_key stdout ----
+28 days:
+replay: 165 steps run; 12 balances compared with the answer key
+not given in M1: 4 units (organisation comes in M2)
+not given in M1: the unit of 2 accounts
+replay: PASSED
+
+
+thread 'the_whole_month_of_the_shop_agrees_with_the_answer_key' (918040) panicked at crates/ledgerd/tests/first_day.rs:270:5:
+documents in the shop's units: ["ROOT"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_whole_month_of_the_shop_agrees_with_the_answer_key
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.65s
+
+error: test failed, to rerun pass `-p ledgerd --test first_day`
+error: 2 targets failed:
+    `-p ledger-sim --test replay`
+    `-p ledgerd --test first_day`
+# ----
+# exit code: 101

@@ -1,0 +1,99 @@
+# evidence: T5g-money (red)
+# command: scripts/capped cargo test --no-fail-fast -p ledger-control --test reports -p ledger-gate --test field_measures
+# when: 2026-12-13T13:05:49Z
+# commit: bdfef31 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+    Finished `test` profile [unoptimized] target(s) in 2.07s
+     Running tests/reports.rs (target/debug/build/ledger-control/bbce2f8a4f72248f/out/reports-bbce2f8a4f72248f)
+
+running 17 tests
+test a_measure_over_a_field_needs_a_subject_that_gives_a_line_s_fields ... ok
+test a_business_measure_whose_base_measure_is_gone_is_a_fault_when_it_is_asked ... ok
+test a_field_that_is_not_one_or_is_personal_is_not_a_grouping ... ok
+test a_filter_reads_as_equals_in_or_between_and_says_why_when_it_does_not ... ok
+test a_name_that_is_not_a_plain_word_never_reaches_the_statement ... ok
+test a_question_is_one_statement_made_of_the_model_s_names ... ok
+test a_row_a_measure_cannot_be_worked_out_for_has_no_value_and_says_why ... ok
+test a_measure_is_its_aggregate_its_column_and_its_sign ... ok
+test rpt_002_a_record_s_field_is_a_grouping_read_as_of_the_period_s_last_day ... ok
+test rpt_007_a_business_measure_is_worked_out_from_the_base_measures_it_reads ... FAILED
+test rpt_010_every_unknown_code_is_named_at_once ... ok
+test rpt_008_a_business_measure_reads_base_measures_and_nothing_else ... ok
+test rpt_009_every_value_is_a_bind_and_never_text_of_the_statement ... ok
+test rpt_015_a_business_measure_over_money_reads_in_its_currency ... FAILED
+test rpt_006_a_measure_over_a_line_s_field_needs_the_field_s_class ... ok
+test a_period_is_a_year_a_month_a_day_or_two_of_them ... ok
+test units_roll_up_to_a_depth_and_a_unit_s_filter_takes_all_under_it ... ok
+
+failures:
+
+---- rpt_007_a_business_measure_is_worked_out_from_the_base_measures_it_reads stdout ----
+
+thread 'rpt_007_a_business_measure_is_worked_out_from_the_base_measures_it_reads' (2998510) panicked at crates/ledger-control/tests/reports.rs:469:5:
+assertion `left == right` failed
+  left: Object {"account": String("CASH"), "avg_line": String("5625.00"), "currency": String("SGD")}
+ right: Object {"account": String("CASH"), "avg_line": String("56.25"), "currency": String("SGD")}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- rpt_015_a_business_measure_over_money_reads_in_its_currency stdout ----
+
+thread 'rpt_015_a_business_measure_over_money_reads_in_its_currency' (2998514) panicked at crates/ledger-control/tests/reports.rs:552:5:
+assertion `left == right` failed
+  left: Object {"account": String("CASH"), "amount_total": Number(22500), "avg_line": String("5625.00"), "currency": String("SGD"), "line_count": Number(4)}
+ right: Object {"account": String("CASH"), "amount_total": Number(22500), "avg_line": String("56.25"), "currency": String("SGD"), "line_count": Number(4)}
+
+
+failures:
+    rpt_007_a_business_measure_is_worked_out_from_the_base_measures_it_reads
+    rpt_015_a_business_measure_over_money_reads_in_its_currency
+
+test result: FAILED. 15 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-control --test reports`
+     Running tests/field_measures.rs (target/debug/build/ledger-gate/4c1201f5396297cf/out/field_measures-4c1201f5396297cf)
+
+running 2 tests
+test rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced ... FAILED
+test rpt_014_a_base_measure_is_installed_by_the_installer_and_by_no_one_else ... ok
+
+failures:
+
+---- rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced stdout ----
+
+thread 'rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced' (2998517) panicked at crates/ledger-gate/tests/field_measures.rs:228:5:
+assertion `left == right` failed
+  left: Array [Object {"currency": String("SGD"), "margin": String("12429.00")}]
+ right: Array [Object {"currency": String("SGD"), "margin": String("54.00")}]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+error: test failed, to rerun pass `-p ledger-gate --test field_measures`
+     Running tests/reports.rs (target/debug/build/ledger-gate/52c7aa6f8edca505/out/reports-52c7aa6f8edca505)
+
+running 10 tests
+test the_model_comes_with_the_business_and_the_service_cannot_write_it ... ok
+test rpt_010_an_unknown_code_is_refused_and_named ... ok
+test rpt_005_a_scope_limits_the_rows ... ok
+test rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own ... ok
+test rpt_003_a_unit_rolls_up_what_is_under_it ... ok
+test rpt_009_a_filter_s_value_is_a_value ... ok
+test rpt_013_nothing_a_report_does_is_kept ... ok
+test rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted ... ok
+test rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows ... ok
+test rpt_011_a_slow_question_stops_at_its_limit_and_returns_nothing ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+
+error: 2 targets failed:
+    `-p ledger-control --test reports`
+    `-p ledger-gate --test field_measures`
+# ----
+# exit code: 101

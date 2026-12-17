@@ -1,0 +1,38 @@
+# evidence: T8a-hot-path-rows (red)
+# command: scripts/capped cargo test -p ledger-gate --test hot_path
+# when: 2026-12-05T09:12:05Z
+# commit: 78833f7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/hot_path.rs (target/debug/build/ledger-gate/45a0ebd0d3806a96/out/hot_path-45a0ebd0d3806a96)
+
+running 2 tests
+test a_journal_answers_with_the_balances_it_touched_only ... FAILED
+test a_sale_reads_a_few_rows_however_big_the_shop ... FAILED
+
+failures:
+
+---- a_journal_answers_with_the_balances_it_touched_only stdout ----
+
+thread 'a_journal_answers_with_the_balances_it_touched_only' (872664) panicked at crates/ledger-gate/tests/hot_path.rs:135:5:
+assertion `left == right` failed: {"balances":[{"account":"BND-CUSTOMERS","available":"1.0000","pending_out":"0.0000","quantity":"1.0000","sku":"S-00007"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00000"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00001"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00002"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00003"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00004"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00005"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00006"},{"account":"LOC-SHOP","available":"9.0000","pending_out":"0.0000","quantity":"9.0000","sku":"S-00007"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00008"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00009"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00010"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00011"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00012"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00013"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00014"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00015"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00016"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00017"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00018"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00019"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00020"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00021"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00022"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00023"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00024"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00025"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00026"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00027"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00028"},{"account":"LOC-SHOP","available":"10.0000","pending_out":"0.0000","quantity":"10.0000","sku":"S-00029"}],"document":"J-000002","entry_id":"01a24579-8879-7d02-b818-68d45af05b42","unit":"ROOT"}
+  left: ["BND-CUSTOMERS/S-00007/-", "LOC-SHOP/S-00000/-", "LOC-SHOP/S-00001/-", "LOC-SHOP/S-00002/-", "LOC-SHOP/S-00003/-", "LOC-SHOP/S-00004/-", "LOC-SHOP/S-00005/-", "LOC-SHOP/S-00006/-", "LOC-SHOP/S-00007/-", "LOC-SHOP/S-00008/-", "LOC-SHOP/S-00009/-", "LOC-SHOP/S-00010/-", "LOC-SHOP/S-00011/-", "LOC-SHOP/S-00012/-", "LOC-SHOP/S-00013/-", "LOC-SHOP/S-00014/-", "LOC-SHOP/S-00015/-", "LOC-SHOP/S-00016/-", "LOC-SHOP/S-00017/-", "LOC-SHOP/S-00018/-", "LOC-SHOP/S-00019/-", "LOC-SHOP/S-00020/-", "LOC-SHOP/S-00021/-", "LOC-SHOP/S-00022/-", "LOC-SHOP/S-00023/-", "LOC-SHOP/S-00024/-", "LOC-SHOP/S-00025/-", "LOC-SHOP/S-00026/-", "LOC-SHOP/S-00027/-", "LOC-SHOP/S-00028/-", "LOC-SHOP/S-00029/-"]
+ right: ["BND-CUSTOMERS/S-00007/-", "LOC-SHOP/S-00007/-"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_sale_reads_a_few_rows_however_big_the_shop stdout ----
+
+thread 'a_sale_reads_a_few_rows_however_big_the_shop' (872665) panicked at crates/ledger-gate/tests/hot_path.rs:251:9:
+a sale read 4509 rows of kernel.balance in a shop of 1,000 variants: [("balance", 4509), ("document_status", 31), ("entry", 155), ("event", 1), ("item_variant", 1008)]
+
+
+failures:
+    a_journal_answers_with_the_balances_it_touched_only
+    a_sale_reads_a_few_rows_however_big_the_shop
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.92s
+
+error: test failed, to rerun pass `-p ledger-gate --test hot_path`
+# ----
+# exit code: 101

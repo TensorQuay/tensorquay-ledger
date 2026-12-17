@@ -1,0 +1,51 @@
+# evidence: T5e-builder (red)
+# command: scripts/capped cargo test -p ledger-control --test reports
+# when: 2026-12-06T12:16:09Z
+# commit: 100843a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.56s
+     Running tests/reports.rs (target/debug/build/ledger-control/fea5c7e5af6e6130/out/reports-fea5c7e5af6e6130)
+
+running 16 tests
+test a_measure_over_a_field_needs_a_subject_that_gives_a_line_s_fields ... FAILED
+test a_business_measure_whose_base_measure_is_gone_is_a_fault_when_it_is_asked ... ok
+test a_field_that_is_not_one_or_is_personal_is_not_a_grouping ... ok
+test a_name_that_is_not_a_plain_word_never_reaches_the_statement ... ok
+test a_filter_reads_as_equals_in_or_between_and_says_why_when_it_does_not ... ok
+test a_question_is_one_statement_made_of_the_model_s_names ... ok
+test rpt_006_a_measure_over_a_line_s_field_needs_the_field_s_class ... FAILED
+test a_row_a_measure_cannot_be_worked_out_for_has_no_value_and_says_why ... ok
+test rpt_010_every_unknown_code_is_named_at_once ... ok
+test rpt_008_a_business_measure_reads_base_measures_and_nothing_else ... ok
+test rpt_002_a_record_s_field_is_a_grouping_read_as_of_the_period_s_last_day ... ok
+test rpt_009_every_value_is_a_bind_and_never_text_of_the_statement ... ok
+test rpt_007_a_business_measure_is_worked_out_from_the_base_measures_it_reads ... ok
+test a_measure_is_its_aggregate_its_column_and_its_sign ... ok
+test units_roll_up_to_a_depth_and_a_unit_s_filter_takes_all_under_it ... ok
+test a_period_is_a_year_a_month_a_day_or_two_of_them ... ok
+
+failures:
+
+---- a_measure_over_a_field_needs_a_subject_that_gives_a_line_s_fields stdout ----
+
+thread 'a_measure_over_a_field_needs_a_subject_that_gives_a_line_s_fields' (3247822) panicked at crates/ledger-control/tests/reports.rs:943:43:
+called `Result::unwrap()` on an `Err` value: "the measure cost_total: only a count needs no column"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- rpt_006_a_measure_over_a_line_s_field_needs_the_field_s_class stdout ----
+
+thread 'rpt_006_a_measure_over_a_line_s_field_needs_the_field_s_class' (3247828) panicked at crates/ledger-control/tests/reports.rs:837:6:
+called `Result::unwrap()` on an `Err` value: "the measure cost_total: only a count needs no column"
+
+
+failures:
+    a_measure_over_a_field_needs_a_subject_that_gives_a_line_s_fields
+    rpt_006_a_measure_over_a_line_s_field_needs_the_field_s_class
+
+test result: FAILED. 14 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-control --test reports`
+# ----
+# exit code: 101

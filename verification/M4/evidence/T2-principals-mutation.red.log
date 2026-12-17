@@ -1,0 +1,43 @@
+# evidence: T2-principals-mutation (red)
+# command: timeout 3600 verification/M4/T2-principals-mutations.sh
+# when: 2026-11-30T08:24:37Z
+# commit: e7038a3 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a cached credential's secret is not compared: 1 test(s) fail
+           a_wrong_secret_is_refused_even_for_a_credential_in_the_cache
+CAUGHT   a cached credential outlives a change of the epoch: 5 test(s) fail
+           acc_003_an_expired_or_revoked_credential_is_refused
+           acc_023_a_disabled_actor_is_refused_and_keeps_its_history
+           acc_024_an_agent_whose_person_is_disabled_is_refused
+           a_sign_in_from_the_cache_does_not_ask_the_database_until_the_epoch_changes
+           every_change_to_access_is_seen_on_the_very_next_request
+CAUGHT   an expired credential is served from the cache: 1 test(s) fail
+           time_windows_are_checked_on_every_request_without_a_change_of_the_epoch
+CAUGHT   cached holdings outlive a change of the epoch: 4 test(s) fail
+           acc_016_a_role_of_the_business_own_is_granted_used_revoked
+           a_changed_grant_and_a_moved_unit_are_seen_on_the_very_next_request
+           a_class_is_held_by_permission
+           org_007_a_grant_follows_the_tree_as_it_is_now
+CAUGHT   a grant that has ended still counts: 1 test(s) fail
+           acc_020_a_grant_has_dates
+CAUGHT   the cache never serves: 1 test(s) fail
+           a_sign_in_from_the_cache_does_not_ask_the_database_until_the_epoch_changes
+CAUGHT   M3 T4: the inputs a permission allows are ignored: 2 test(s) fail
+           acc_006_an_agent_has_no_more_than_its_person
+           an_input_narrowed_by_command_is_a_word_or_words
+CAUGHT   M3 T4: a grant before its start counts: 1 test(s) fail
+           acc_020_a_grant_has_dates
+CAUGHT   M3 T4: a revoked grant counts: 2 test(s) fail
+           acc_016_a_role_of_the_business_own_is_granted_used_revoked
+           a_changed_grant_and_a_moved_unit_are_seen_on_the_very_next_request
+CAUGHT   M3 T5: where a command may land stops at the grant's own unit: 5 test(s) fail
+           acc_001_the_can_and_cannot_table_of_the_starter_roles_through_tql
+           a_changed_grant_and_a_moved_unit_are_seen_on_the_very_next_request
+           a_command_cannot_land_outside_its_grants
+           org_001_a_grant_at_a_unit_reaches_everything_under_it_and_nothing_else
+           org_007_a_grant_follows_the_tree_as_it_is_now
+restored: the tests pass again on the code as it is
+breaks caught: 10; missed: 0
+# ----
+# exit code: 1

@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Check that every break of every break script still finds its text (case BLD-012).
+
+A break script (verification/<milestone>/<task>-mutations.sh) breaks the code on purpose, one line at a time, and
+runs the tests, which must fail. Each break names a file and the exact text to change; the script refuses a break
+whose text is not there exactly once, and counts it as missed. When later work changes that line, the break can no
+longer be run, and nobody would know until the script was run again. This reads every break and names each one whose
+text is not found on exactly one line of its file, in the repository as it is.
+
+A break on a migration must also change what the database runs (case BLD-013, M5 task 1c): when its line is inside a
+function that a later migration in the same folder defines again, the break changes nothing that runs, and is named.
+The same holds for a view (case BLD-016, M7 task 5c: a later migration replaced a view, and seven breaks still pointed
+at the first one).
+
+  scripts/check-break-anchors [SCRIPT...]
+
+With no script, every verification/*/*-mutations.sh is read. Files are named relative to the repository's root, or
+through a variable the script sets plainly (G=crates/ledger-gate/src/lib.rs; $H/mod.rs).
+"""
+import glob
+import os
+import re
+import shlex
+import subprocess
+import sys
+
+ASSIGNMENT = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(\S+)\s*$")
+VARIABLE = re.compile(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?")
+
+
+def logical_lines(text):
+    """The script's lines, with a line ending in a backslash joined to the next."""
+    joined, current = [], ""
+    for line in text.split("\n"):
+        if line.endswith("\\"):
+            current += line[:-1] + " "
+            continue
+        joined.append(current + line)
+        current = ""
+    if current:
+        joined.append(current)
+    return joined
+
+
+def bash_dollars(line):
+    """Inside double quotes bash reads \\$ and \\` as $ and `; shlex would keep the backslash. Elsewhere it stays."""
+    out, quote, i = [], None, 0
+    while i < len(line):
+        c = line[i]
+        if quote is None and c in "'\"":
+            quote = c
+        elif c == quote:
+            quote = None
+        elif quote == '"' and c == "\\" and i + 1 < len(line):
+            if line[i + 1] in "$`":
+                out.append(line[i + 1])
+            else:
+                out.append(line[i : i + 2])
+            i += 2
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def expand(word, variables):
+    return VARIABLE.sub(lambda m: variables.get(m.group(1), m.group(0)), word)
+
+
+def breaks_of(script):
+    """Each break of a script: (description, file, text). Two forms are in use: `breaks DESCRIPTION FILE TEXT BROKEN`,
+    and the older `breaks DESCRIPTION TEXT BROKEN`, whose file is the script's `src`."""
+    text = open(script, encoding="utf-8").read()
+    # the older form's function takes three arguments; every other script, and one with no function of its own, the four
+    function = re.search(r'^breaks\(\) \{.*\n\s*local ([^\n]*)', text, re.M)
+    named_file = function is None or '"$4"' in function.group(1)
+    variables, found = {}, []
+    for line in logical_lines(text):
+        assignment = ASSIGNMENT.match(line)
+        if assignment and "$(" not in assignment.group(2):
+            variables[assignment.group(1)] = expand(assignment.group(2).strip("\"'"), variables)
+            continue
+        if not line.startswith("breaks "):
+            continue
+        try:
+            words = shlex.split(bash_dollars(line))
+        except ValueError as problem:
+            found.append((line[:60], None, f"cannot be read ({problem})"))
+            continue
+        if named_file and len(words) >= 5:
+            found.append((words[1], expand(words[2], variables), words[3]))
+        elif not named_file and len(words) >= 4:
+            found.append((words[1], variables.get("src"), words[2]))
+        else:
+            found.append((line[:60], None, "cannot be read (too few parts)"))
+    return found
+
+
+MIGRATION = re.compile(r"^(\d{4})_.*\.sql$")
+DEFINITION = re.compile(r"create\s+(?:or\s+replace\s+)?function\s+([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)\s*\(", re.I)
+
+
+VIEW = re.compile(r"create\s+(?:or\s+replace\s+)?view\s+([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)\b", re.I)
+
+
+def function_at(lines, index):
+    """The function or the view whose definition holds the line at `index`, or None: the nearest definition above it.
+    A function's body ends at a line `$$;`; a view's definition ends at the first line that ends its statement (`;`).
+    A line after such an end belongs to neither."""
+    statement_ended = False
+    for i in range(index, -1, -1):
+        found = DEFINITION.search(lines[i])
+        if found:
+            return found.group(1).lower()
+        seen = VIEW.search(lines[i])
+        if seen:
+            return None if statement_ended else seen.group(1).lower()
+        if i < index:
+            if lines[i].strip() == "$$;":
+                return None
+            if lines[i].rstrip().endswith(";"):
+                statement_ended = True
+    return None
+
+
+def replaced_by(full, name):
+    """The later migrations of the same folder that define `name` (a function or a view) again, in order."""
+    folder, base = os.path.split(full)
+    number = int(MIGRATION.match(base).group(1))
+    later = []
+    for other in sorted(os.listdir(folder)):
+        mine = MIGRATION.match(other)
+        if not mine or int(mine.group(1)) <= number:
+            continue
+        text = open(os.path.join(folder, other), encoding="utf-8").read()
+        defined = [found.group(1).lower() for found in DEFINITION.finditer(text)]
+        defined += [found.group(1).lower() for found in VIEW.finditer(text)]
+        if name in defined:
+            later.append(other)
+    return later
+
+
+def main(arguments):
+    root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
+    if arguments and arguments[0].startswith("-"):
+        print("usage: scripts/check-break-anchors [SCRIPT...]", file=sys.stderr)
+        return 64
+    scripts = arguments or sorted(glob.glob(os.path.join(root, "verification", "*", "*-mutations.sh")))
+    total, stale = 0, []
+    for script in scripts:
+        name = os.path.relpath(script, root) if script.startswith(root) else script
+        for description, path, text in breaks_of(script):
+            total += 1
+            if path is None:
+                stale.append(f"{name}: '{description}' {text}")
+                continue
+            full = path if os.path.isabs(path) else os.path.join(root, path)
+            try:
+                lines = open(full, encoding="utf-8").read().split("\n")
+            except OSError:
+                stale.append(f"{name}: '{description}': the file {path} is not found")
+                continue
+            count = sum(1 for line in lines if text in line)
+            if count == 0:
+                stale.append(f"{name}: '{description}': its text is not found in {path}")
+            elif count > 1:
+                stale.append(f"{name}: '{description}': its text is on {count} lines of {path}")
+            elif MIGRATION.match(os.path.basename(full)):
+                index = next(i for i, line in enumerate(lines) if text in line)
+                function = function_at(lines, index)
+                later = replaced_by(full, function) if function else []
+                if later:
+                    stale.append(f"{name}: '{description}': {function} in {path} is replaced by {later[-1]}, "
+                                 "so the break changes nothing that runs")
+    for line in stale:
+        print(line)
+    if stale:
+        print(f"break anchors: {total}, {len(stale)} cannot be run as written", file=sys.stderr)
+        return 1
+    print(f"break anchors: {total}, each found on exactly one line")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

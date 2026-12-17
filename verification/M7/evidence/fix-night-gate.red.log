@@ -1,0 +1,190 @@
+# evidence: fix-night-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test nightly --no-fail-fast
+# when: 2026-12-06T20:01:48Z
+# commit: f48ba43 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+error[E0599]: no method named `run_due_jobs` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/nightly.rs:446:18
+    |
+446 |     let pass = g.run_due_jobs(&JobKind::ALL, "test").await;
+    |                  ^^^^^^^^^^^^
+    |
+help: there is a method `run_job` with a similar name
+    |
+446 -     let pass = g.run_due_jobs(&JobKind::ALL, "test").await;
+446 +     let pass = g.run_job(&JobKind::ALL, "test").await;
+    |
+
+error[E0277]: the size for values of type `[(JobKind, std::result::Result<JobRun, ErrorBody>)]` cannot be known at compilation time
+   --> crates/ledger-gate/tests/nightly.rs:446:9
+    |
+446 |     let pass = g.run_due_jobs(&JobKind::ALL, "test").await;
+    |         ^^^^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `[(JobKind, std::result::Result<JobRun, ErrorBody>)]`
+    = note: all local variables must have a statically known size
+
+error[E0277]: the size for values of type `[(JobKind, std::result::Result<JobRun, ErrorBody>)]` cannot be known at compilation time
+   --> crates/ledger-gate/tests/nightly.rs:446:16
+    |
+446 |     let pass = g.run_due_jobs(&JobKind::ALL, "test").await;
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `[(JobKind, std::result::Result<JobRun, ErrorBody>)]`
+    = note: all local variables must have a statically known size
+
+error[E0277]: the size for values of type `[(JobKind, std::result::Result<JobRun, ErrorBody>)]` cannot be known at compilation time
+   --> crates/ledger-gate/tests/nightly.rs:446:54
+    |
+446 |     let pass = g.run_due_jobs(&JobKind::ALL, "test").await;
+    |                                                      ^^^^^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `[(JobKind, std::result::Result<JobRun, ErrorBody>)]`
+note: required by an implicit `Sized` bound in `Poll`
+   --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/task/poll.rs:13:0
+
+error[E0599]: no method named `run_due_jobs` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/nightly.rs:454:18
+    |
+454 |     let pass = g.run_due_jobs(&JobKind::ALL, "test").await;
+    |                  ^^^^^^^^^^^^
+    |
+help: there is a method `run_job` with a similar name
+    |
+454 -     let pass = g.run_due_jobs(&JobKind::ALL, "test").await;
+454 +     let pass = g.run_job(&JobKind::ALL, "test").await;
+    |
+
+error[E0277]: the size for values of type `[(JobKind, std::result::Result<JobRun, ErrorBody>)]` cannot be known at compilation time
+   --> crates/ledger-gate/tests/nightly.rs:454:9
+    |
+454 |     let pass = g.run_due_jobs(&JobKind::ALL, "test").await;
+    |         ^^^^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `[(JobKind, std::result::Result<JobRun, ErrorBody>)]`
+    = note: all local variables must have a statically known size
+
+error[E0277]: the size for values of type `[(JobKind, std::result::Result<JobRun, ErrorBody>)]` cannot be known at compilation time
+   --> crates/ledger-gate/tests/nightly.rs:454:16
+    |
+454 |     let pass = g.run_due_jobs(&JobKind::ALL, "test").await;
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `[(JobKind, std::result::Result<JobRun, ErrorBody>)]`
+    = note: all local variables must have a statically known size
+
+error[E0277]: the size for values of type `[(JobKind, std::result::Result<JobRun, ErrorBody>)]` cannot be known at compilation time
+   --> crates/ledger-gate/tests/nightly.rs:454:54
+    |
+454 |     let pass = g.run_due_jobs(&JobKind::ALL, "test").await;
+    |                                                      ^^^^^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `[(JobKind, std::result::Result<JobRun, ErrorBody>)]`
+note: required by an implicit `Sized` bound in `Poll`
+   --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/task/poll.rs:13:0
+
+error[E0599]: no method named `run_due_jobs` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/nightly.rs:462:19
+    |
+462 |     let again = g.run_due_jobs(&JobKind::ALL, "test").await;
+    |                   ^^^^^^^^^^^^
+    |
+help: there is a method `run_job` with a similar name
+    |
+462 -     let again = g.run_due_jobs(&JobKind::ALL, "test").await;
+462 +     let again = g.run_job(&JobKind::ALL, "test").await;
+    |
+
+error[E0277]: the size for values of type `[(JobKind, std::result::Result<JobRun, ErrorBody>)]` cannot be known at compilation time
+   --> crates/ledger-gate/tests/nightly.rs:462:9
+    |
+462 |     let again = g.run_due_jobs(&JobKind::ALL, "test").await;
+    |         ^^^^^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `[(JobKind, std::result::Result<JobRun, ErrorBody>)]`
+    = note: all local variables must have a statically known size
+
+error[E0277]: the size for values of type `[(JobKind, std::result::Result<JobRun, ErrorBody>)]` cannot be known at compilation time
+   --> crates/ledger-gate/tests/nightly.rs:462:17
+    |
+462 |     let again = g.run_due_jobs(&JobKind::ALL, "test").await;
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `[(JobKind, std::result::Result<JobRun, ErrorBody>)]`
+    = note: all local variables must have a statically known size
+
+error[E0277]: the size for values of type `[(JobKind, std::result::Result<JobRun, ErrorBody>)]` cannot be known at compilation time
+   --> crates/ledger-gate/tests/nightly.rs:462:55
+    |
+462 |     let again = g.run_due_jobs(&JobKind::ALL, "test").await;
+    |                                                       ^^^^^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `[(JobKind, std::result::Result<JobRun, ErrorBody>)]`
+note: required by an implicit `Sized` bound in `Poll`
+   --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/task/poll.rs:13:0
+
+error[E0599]: no method named `run_due_jobs` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/nightly.rs:474:10
+    |
+473 |     let pass = g
+474 |         .run_due_jobs(&[JobKind::Verify, JobKind::Expire, JobKind::Verify], "test")
+    |          ^^^^^^^^^^^^
+    |
+help: there is a method `run_job` with a similar name
+    |
+474 -         .run_due_jobs(&[JobKind::Verify, JobKind::Expire, JobKind::Verify], "test")
+474 +         .run_job(&[JobKind::Verify, JobKind::Expire, JobKind::Verify], "test")
+    |
+
+error[E0277]: the size for values of type `[(JobKind, std::result::Result<JobRun, ErrorBody>)]` cannot be known at compilation time
+   --> crates/ledger-gate/tests/nightly.rs:473:9
+    |
+473 |     let pass = g
+    |         ^^^^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `[(JobKind, std::result::Result<JobRun, ErrorBody>)]`
+    = note: all local variables must have a statically known size
+
+error[E0277]: the size for values of type `[(JobKind, std::result::Result<JobRun, ErrorBody>)]` cannot be known at compilation time
+   --> crates/ledger-gate/tests/nightly.rs:473:16
+    |
+473 |       let pass = g
+    |  ________________^
+474 | |         .run_due_jobs(&[JobKind::Verify, JobKind::Expire, JobKind::Verify], "test")
+475 | |         .await;
+    | |______________^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `[(JobKind, std::result::Result<JobRun, ErrorBody>)]`
+    = note: all local variables must have a statically known size
+
+error[E0277]: the size for values of type `[(JobKind, std::result::Result<JobRun, ErrorBody>)]` cannot be known at compilation time
+   --> crates/ledger-gate/tests/nightly.rs:475:10
+    |
+475 |         .await;
+    |          ^^^^^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `[(JobKind, std::result::Result<JobRun, ErrorBody>)]`
+note: required by an implicit `Sized` bound in `Poll`
+   --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/task/poll.rs:13:0
+
+error[E0599]: no method named `run_due_jobs` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/nightly.rs:484:15
+    |
+484 |     assert!(g.run_due_jobs(&[], "test").await.is_empty());
+    |               ^^^^^^^^^^^^
+    |
+help: there is a method `run_job` with a similar name
+    |
+484 -     assert!(g.run_due_jobs(&[], "test").await.is_empty());
+484 +     assert!(g.run_job(&[], "test").await.is_empty());
+    |
+
+Some errors have detailed explanations: E0277, E0599.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `ledger-gate` (test "nightly") due to 17 previous errors
+# ----
+# exit code: 101

@@ -1,0 +1,31 @@
+# evidence: T7-crash (red)
+# command: scripts/capped cargo test -p ledgerd --features fault-points --test crash
+# when: 2026-11-30T13:06:58Z
+# commit: 1880553 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/crash.rs (target/debug/build/ledgerd/ac63898a17d8ff30/out/crash-ac63898a17d8ff30)
+
+running 1 test
+test gat_014_the_service_dies_in_the_middle_nothing_is_half_written_and_the_key_commits_once ... FAILED
+
+failures:
+
+---- gat_014_the_service_dies_in_the_middle_nothing_is_half_written_and_the_key_commits_once stdout ----
+
+thread 'gat_014_the_service_dies_in_the_middle_nothing_is_half_written_and_the_key_commits_once' (3821687) panicked at crates/ledgerd/tests/crash.rs:152:5:
+assertion `left == right` failed: no answer comes: {"ok":true,"type":"result","schema_version":1,"correlation_id":"journal.post-18ecd484ed005365","idempotency_key":"j1","state_token":null,"result":{"balances":[{"account":"CASH","amount_minor":1000,"available_minor":1000,"currency":"SGD","pending_out_minor":0},{"account":"SALES","amount_minor":-1000,"available_minor":-1000,"currency":"SGD","pending_out_minor":0}],"document":"J-000001","entry_id":"01a22c90-d471-754e-989a-8a1deed0f24b","unit":"ROOT"},"warnings":[]}
+  left: 200
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gat_014_the_service_dies_in_the_middle_nothing_is_half_written_and_the_key_commits_once
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+error: test failed, to rerun pass `-p ledgerd --test crash`
+# ----
+# exit code: 101

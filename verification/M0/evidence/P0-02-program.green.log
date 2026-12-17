@@ -1,0 +1,14 @@
+# evidence: P0-02-program (green)
+# command: target/debug/ledger-sim run-cases --program crates/ledger-sim/tests/fixtures/stub-tql.sh /tmp/tmp.1yzccdu1hW
+# when: 2026-11-24T01:37:11Z
+# commit: b7a54ef with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+cases: 2   passed: 2   failed: 0   could not run: 0   broken case files: 0
+by requirement:
+  F-CM-5  1 passed, 0 failed
+  F-HI-1  1 passed, 0 failed
+  F-VE-6  1 passed, 0 failed
+result: all passed
+# ----
+# exit code: 0

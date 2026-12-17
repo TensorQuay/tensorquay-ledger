@@ -1,0 +1,163 @@
+# evidence: T6a-rerun-M4-T8-tql (red)
+# command: verification/M4/T8-tql-mutations.sh
+# when: 2026-12-06T16:58:17Z
+# commit: 5ab9938 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   describe lists every rule, not those that apply: 1 test(s) fail
+           cli_011_describe_a_command_with_its_permission_rules_example_and_errors
+CAUGHT   describe gives a read a command's error codes: 1 test(s) fail
+           describe_a_read_and_a_name_that_does_not_exist
+CAUGHT   the example leaves out the required inputs: 1 test(s) fail
+           cli_011_describe_a_command_with_its_permission_rules_example_and_errors
+CAUGHT   status forgets the last verification: 1 test(s) fail
+           cli_021_status_gives_versions_the_last_event_and_the_last_verification
+CAUGHT   the cursor repeats the last event: 2 test(s) fail
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   a full page says it is the last: 2 test(s) fail
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   fields keeps every field: 2 test(s) fail
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   the cursor is not read: 2 test(s) fail
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   the service has no describe: 6 test(s) fail
+           describe_status_commands_and_pages_through_the_real_service
+           pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing
+           pck_009_an_upgrade_adds_and_never_rewrites
+           pck_020_what_has_no_retiring_command_is_kept_and_said_so
+           rpt_001_the_shop_s_four_weeks_as_of_every_day_end_equal_the_answer_key
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+CAUGHT   the query keeps codes as text: 7 test(s) fail
+           describe_status_commands_and_pages_through_the_real_service
+           rpt_001_the_shop_s_four_weeks_as_of_every_day_end_equal_the_answer_key
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+           rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_answer_key
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+           rpt_007_a_measure_of_the_business_s_own_through_tql
+           rpt_012_saved_reports_through_tql_and_a_pack
+CAUGHT   a pipe gets a table: 47 test(s) fail
+           acc_001_the_can_and_cannot_table_of_the_starter_roles_through_tql
+           acc_003_a_refused_sign_in_through_tql_is_exit_5_and_says_only_not_permitted
+           acc_010_to_015_the_approval_column_through_tql
+           a_file_that_cannot_be_read_or_is_not_named_is_invalid_and_nothing_is_sent
+           a_line_is_quoted_as_in_a_shell_and_nothing_is_expanded
+           a_line_keeps_its_own_key_a_preview_and_a_read_send_none
+           a_line_that_is_wrong_before_sending_is_invalid_and_the_file_goes_on
+           an_answer_that_is_not_an_envelope_is_exit_1_and_says_so
+           a_read_whose_first_word_is_one_of_tql_s_own_is_still_run
+           cli_001_a_command_is_built_from_the_registry_and_its_reply_is_one_envelope
+           cli_002_a_refusal_leaves_with_exit_2_and_names_the_rule
+           cli_003_on_a_terminal_a_table
+           cli_003_piped_the_envelope_and_asked_a_table
+           cli_004_a_missing_input_is_named_and_nothing_waits
+           cli_010_every_command_and_read_of_the_registry_is_reached_through_tql
+           cli_012_a_file_of_twenty_commands_is_twenty_outcomes_in_one_report
+           cli_015_a_replay_is_shown_as_the_service_sends_it_and_leaves_with_0
+           cli_018_five_commands_the_third_refused_then_stop_on_error
+           cli_022_the_service_away_is_exit_1_with_an_error_that_may_be_retried
+           gat_004_a_command_that_does_not_exist_leaves_with_exit_4
+           gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit
+           gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused
+           imp_001_import_upload_sends_a_file_s_rows_and_never_the_file
+           imp_012_a_large_file_goes_in_parts_within_the_request_limit
+           import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part
+           input_that_is_not_right_is_named_before_anything_is_sent
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+           ops_004_the_logs_of_both_worlds_hold_no_personal_data_or_credential
+           ops_005_health_and_status_say_how_the_service_stands
+           ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written
+           rpt_001_the_shop_s_four_weeks_as_of_every_day_end_equal_the_answer_key
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+           rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_answer_key
+           rpt_007_a_measure_of_the_business_s_own_through_tql
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           the_exit_code_follows_the_envelope_for_every_error
+           the_exit_code_is_the_worst_outcome_in_its_order
+           the_office_month_credits_leave_by_calculation_and_agrees_with_the_answer_key
+           the_same_file_applied_again_sends_the_same_keys_and_a_changed_file_new_ones
+           the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+           w1_010_and_w1_011_four_weeks_at_every_day_end_and_the_same_seed_gives_the_same_tables
+           w1_012_the_same_file_applied_twice_changes_nothing
+           w2_011_a_year_in_the_office
+           what_does_not_belong_together_is_refused_before_anything_is_sent
+           without_a_key_tql_makes_one_and_shows_it_and_a_dry_run_sends_none
+CAUGHT   --output table is ignored: 8 test(s) fail
+           a_command_as_a_table_is_one_line_and_its_exit_code_stays
+           a_command_whose_result_holds_a_list_is_one_line_and_a_preview_says_nothing_was_written
+           a_held_command_names_its_approvers_as_words
+           a_record_is_its_fields_with_lists_of_words_joined_and_nothing_as_none
+           cli_003_piped_the_envelope_and_asked_a_table
+           describe_as_a_table_gives_everything_not_only_the_errors
+           imp_001_import_upload_sends_a_file_s_rows_and_never_the_file
+           the_report_as_a_table_is_a_row_a_line_then_the_counts
+CAUGHT   commands lists no read: 2 test(s) fail
+           cli_016_commands_lists_every_command_and_read_with_its_one_line
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   describe asks by words, not the name: 7 test(s) fail
+           cli_011_describe_asks_the_service_by_either_name
+           describe_as_a_table_gives_everything_not_only_the_errors
+           describe_status_commands_and_pages_through_the_real_service
+           pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing
+           pck_009_an_upgrade_adds_and_never_rewrites
+           pck_020_what_has_no_retiring_command_is_kept_and_said_so
+           rpt_001_the_shop_s_four_weeks_as_of_every_day_end_equal_the_answer_key
+CAUGHT   status is not status.get: 4 test(s) fail
+           a_record_is_its_fields_with_lists_of_words_joined_and_nothing_as_none
+           cli_021_status_is_the_read_status_get
+           describe_status_commands_and_pages_through_the_real_service
+           ops_005_health_and_status_say_how_the_service_stands
+CAUGHT   a refusal's line has no rule: 1 test(s) fail
+           a_command_as_a_table_is_one_line_and_its_exit_code_stays
+CAUGHT   codes go to a read as JSON text: 7 test(s) fail
+           describe_status_commands_and_pages_through_the_real_service
+           rpt_001_the_shop_s_four_weeks_as_of_every_day_end_equal_the_answer_key
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+           rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_answer_key
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+           rpt_007_a_measure_of_the_business_s_own_through_tql
+           rpt_012_saved_reports_through_tql_and_a_pack
+CAUGHT   M1 T7: the exit code does not follow the envelope: 34 test(s) fail
+           acc_001_the_can_and_cannot_table_of_the_starter_roles_through_tql
+           acc_010_to_015_the_approval_column_through_tql
+           a_command_as_a_table_is_one_line_and_its_exit_code_stays
+           a_held_command_names_its_approvers_as_words
+           cal_003_the_entitlement_is_credited_through_tql_with_its_derivation
+           cli_002_a_refusal_leaves_with_exit_2_and_names_the_rule
+           cli_018_five_commands_the_third_refused_then_stop_on_error
+           gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit
+           gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused
+           imp_001_a_messy_file_and_a_clean_one_are_the_same_rows
+           import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+           m5_exit_the_dictionary_and_the_rules_through_tql
+           ops_004_the_logs_of_both_worlds_hold_no_personal_data_or_credential
+           ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written
+           pck_007_a_trade_pack_cannot_loosen_a_country_rule
+           pck_008_the_service_cannot_install_a_pack
+           pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again
+           pck_018_the_business_s_own_rules_do_not_judge_the_installer
+           rpt_001_the_shop_s_four_weeks_as_of_every_day_end_equal_the_answer_key
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+           rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_answer_key
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+           rpt_007_a_measure_of_the_business_s_own_through_tql
+           rpt_012_saved_reports_through_tql_and_a_pack
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           the_exit_code_follows_the_envelope_for_every_error
+           the_exit_code_is_the_worst_outcome_in_its_order
+           the_office_month_credits_leave_by_calculation_and_agrees_with_the_answer_key
+           the_report_as_a_table_is_a_row_a_line_then_the_counts
+           the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+           w1_010_and_w1_011_four_weeks_at_every_day_end_and_the_same_seed_gives_the_same_tables
+           w2_011_a_year_in_the_office
+restored: the tests pass again on the code as it is
+breaks caught: 18; missed: 0
+# ----
+# exit code: 1

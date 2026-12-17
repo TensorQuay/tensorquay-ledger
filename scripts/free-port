@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# A free TCP port on this machine, for the tools' own throwaway services (the development database's tests):
+#   scripts/free-port [--from N] [--to N]
+# By default from 20000 to just below the range from which the machine takes the ports of its own outgoing connections
+# (/proc/sys/net/ipv4/ip_local_port_range), so no connection can take it in the meantime; and never a port that any
+# socket on this machine holds now, in any state. It prints the port, or fails naming the range.
+set -u
+from=20000
+to=$(( $(cut -f1 /proc/sys/net/ipv4/ip_local_port_range 2>/dev/null || echo 32768) - 1 ))
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --from) from="${2:?--from needs a port}"; shift 2 ;;
+    --to) to="${2:?--to needs a port}"; shift 2 ;;
+    *) echo "usage: scripts/free-port [--from N] [--to N]" >&2; exit 64 ;;
+  esac
+done
+[ "$from" -le "$to" ] || { echo "free-port: the range $from to $to is empty" >&2; exit 64; }
+held() { ss -Htan "( sport = :$1 )" 2>/dev/null | grep -q .; }
+span=$(( to - from + 1 ))
+for _ in $(seq 100); do
+  port=$(( from + (RANDOM * 32768 + RANDOM) % span ))
+  held "$port" || { echo "$port"; exit 0; }
+done
+for port in $(seq "$from" "$to"); do
+  held "$port" || { echo "$port"; exit 0; }
+done
+echo "free-port: no free port from $from to $to" >&2
+exit 1

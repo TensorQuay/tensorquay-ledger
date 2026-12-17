@@ -1,0 +1,155 @@
+# evidence: T9-answer-reversals (red)
+# command: scripts/capped cargo test -p ledger-sim --test reversals
+# when: 2026-11-29T14:15:35Z
+# commit: 600c3e3 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error[E0599]: no method named `apply_named` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:27:9
+   |
+27 |     key.apply_named("receive", &shoes("BND-SUPPLIERS", "LOC-BUGIS", 4))
+   |         ^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `apply_named` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:29:9
+   |
+29 |     key.apply_named("sale", &shoes("LOC-BUGIS", "BND-CUSTOMERS", 1))
+   |         ^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `reverse` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:32:9
+   |
+32 |     key.reverse("sale", "undo-sale").unwrap();
+   |         ^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `apply_named` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:41:9
+   |
+41 |     key.apply_named("receive", &shoes("BND-SUPPLIERS", "LOC-BUGIS", 4))
+   |         ^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `apply_named` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:43:9
+   |
+43 |     key.apply_named("sale", &shoes("LOC-BUGIS", "BND-CUSTOMERS", 1))
+   |         ^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `reverse` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:45:9
+   |
+45 |     key.reverse("sale", "undo-1").unwrap();
+   |         ^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `reverse` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:46:21
+   |
+46 |     let again = key.reverse("sale", "undo-2").unwrap_err();
+   |                     ^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no variant, associated function, or constant named `ReversedOnce` found for enum `Reason` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:47:38
+   |
+47 |     assert_eq!(again.reason, Reason::ReversedOnce);
+   |                                      ^^^^^^^^^^^^ variant, associated function, or constant not found in `Reason`
+
+error[E0599]: no method named `apply_named` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:59:9
+   |
+59 |     key.apply_named("receive", &shoes("BND-SUPPLIERS", "LOC-BUGIS", 4))
+   |         ^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `apply_named` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:61:9
+   |
+61 |     key.apply_named("sale", &shoes("LOC-BUGIS", "BND-CUSTOMERS", 3))
+   |         ^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `reverse` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:63:23
+   |
+63 |     let refused = key.reverse("receive", "undo-receive").unwrap_err();
+   |                       ^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `apply_named` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:71:9
+   |
+71 |     key.apply_named("more", &shoes("BND-SUPPLIERS", "LOC-BUGIS", 3))
+   |         ^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `reverse` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:73:9
+   |
+73 |     key.reverse("receive", "undo-receive-2").unwrap();
+   |         ^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `apply_named` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:79:9
+   |
+79 |     key.apply_named("receive", &shoes("BND-SUPPLIERS", "LOC-BUGIS", 4))
+   |         ^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `reverse` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:82:13
+   |
+82 |         key.reverse("nope", "r1").unwrap_err().reason,
+   |             ^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no variant, associated function, or constant named `NotReversible` found for enum `Reason` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:83:17
+   |
+83 |         Reason::NotReversible,
+   |                 ^^^^^^^^^^^^^ variant, associated function, or constant not found in `Reason`
+
+error[E0599]: no method named `reverse` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:89:13
+   |
+89 |         key.reverse("h1", "r2").unwrap_err().reason,
+   |             ^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no variant, associated function, or constant named `NotReversible` found for enum `Reason` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:90:17
+   |
+90 |         Reason::NotReversible,
+   |                 ^^^^^^^^^^^^^ variant, associated function, or constant not found in `Reason`
+
+error[E0599]: no method named `apply_named` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:93:9
+   |
+93 |     key.apply_named("sale", &shoes("LOC-BUGIS", "BND-CUSTOMERS", 1))
+   |         ^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `reverse` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:95:9
+   |
+95 |     key.reverse("sale", "undo-sale").unwrap();
+   |         ^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `reverse` found for struct `AnswerKey` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:97:13
+   |
+97 |         key.reverse("undo-sale", "r3").unwrap_err().reason,
+   |             ^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no variant, associated function, or constant named `NotReversible` found for enum `Reason` in the current scope
+  --> crates/ledger-sim/tests/reversals.rs:98:17
+   |
+98 |         Reason::NotReversible,
+   |                 ^^^^^^^^^^^^^ variant, associated function, or constant not found in `Reason`
+
+error[E0599]: no method named `apply_named` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/reversals.rs:106:9
+    |
+106 |     key.apply_named("receive", &shoes("BND-SUPPLIERS", "LOC-BUGIS", 4))
+    |         ^^^^^^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `apply_named` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/reversals.rs:109:13
+    |
+109 |         key.apply_named("receive", &shoes("BND-SUPPLIERS", "LOC-BUGIS", 1))
+    |             ^^^^^^^^^^^ method not found in `AnswerKey`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ledger-sim` (test "reversals") due to 24 previous errors
+# ----
+# exit code: 101

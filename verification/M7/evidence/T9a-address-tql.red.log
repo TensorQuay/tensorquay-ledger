@@ -1,0 +1,30 @@
+# evidence: T9a-address-tql (red)
+# command: scripts/capped cargo test -p tql --test tql http_to_another_machine
+# when: 2026-12-08T00:56:03Z
+# commit: 53393ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s
+     Running tests/tql.rs (target/debug/build/tql/d4668579851da4d6/out/tql-d4668579851da4d6)
+
+running 1 test
+test http_to_another_machine_is_refused_before_connecting ... FAILED
+
+failures:
+
+---- http_to_another_machine_is_refused_before_connecting stdout ----
+
+thread 'http_to_another_machine_is_refused_before_connecting' (2598759) panicked at crates/tql/tests/tql.rs:233:13:
+tql is still running after 10 s: it waits for something
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    http_to_another_machine_is_refused_before_connecting
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 43 filtered out; finished in 10.01s
+
+error: test failed, to rerun pass `-p tql --test tql`
+# ----
+# exit code: 101

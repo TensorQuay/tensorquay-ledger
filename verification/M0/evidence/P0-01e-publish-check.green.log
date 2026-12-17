@@ -1,0 +1,9 @@
+# evidence: P0-01e-publish-check (green)
+# command: scripts/scan-secrets --publish-check
+# when: 2026-11-24T02:28:46Z
+# commit: ce64f06 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+secret scan: nothing found (publish-check)
+# ----
+# exit code: 0

@@ -1,0 +1,46 @@
+# evidence: T5-gate (red)
+# command: scripts/capped cargo test -p ledger-gate
+# when: 2026-11-28T02:35:53Z
+# commit: 1cc64b8 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+error[E0432]: unresolved import `ledger_gate::Gate`
+  --> crates/ledger-gate/tests/gate.rs:11:5
+   |
+11 | use ledger_gate::Gate;
+   |     ^^^^^^^^^^^^^----
+   |                  |
+   |                  no `Gate` in the root
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `ledger-gate` (test "gate") due to 1 previous error
+warning: unused dependency `ledger-api`
+  --> crates/ledger-gate/Cargo.toml:14:1
+   |
+14 | ledger-api = { path = "../ledger-api" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `ledger-api`
+help: to still use for development builds, move to `dev-dependencies`
+warning: unused dependency `ledger-kernel`
+  --> crates/ledger-gate/Cargo.toml:20:1
+   |
+20 | ledger-kernel = { path = "../ledger-kernel", features = ["testing"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `ledger-kernel`
+help: to still use for development builds, move to `dev-dependencies`
+warning: unused dependency `ledger-kernel`
+  --> crates/ledger-gate/Cargo.toml:15:1
+   |
+15 | ledger-kernel = { path = "../ledger-kernel" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `ledger-kernel`
+help: to still use for development builds, move to `dev-dependencies`
+warning: `ledger-gate` (manifest) generated 3 warnings
+# ----
+# exit code: 101

@@ -1,0 +1,67 @@
+# evidence: T2-items (red)
+# command: scripts/capped cargo test -p ledger-gate --test items
+# when: 2026-11-28T14:55:47Z
+# commit: e019dd6 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.84s
+     Running tests/items.rs (target/debug/build/ledger-gate/683ea0e3e89ac43e/out/items-683ea0e3e89ac43e)
+
+running 6 tests
+test the_service_role_cannot_write_the_new_tables ... FAILED
+test a_variant_that_still_holds_stock_cannot_be_closed ... FAILED
+test ker_028_an_outside_id_maps_to_one_record_once ... FAILED
+test a_variant_is_added_to_an_item_and_a_barcode_is_used_once ... FAILED
+test an_item_has_versions_read_as_of_a_time ... FAILED
+test ker_032_no_entry_may_name_a_closed_variant ... FAILED
+
+failures:
+
+---- the_service_role_cannot_write_the_new_tables stdout ----
+
+thread 'the_service_role_cannot_write_the_new_tables' (656211) panicked at crates/ledger-gate/tests/items.rs:312:14:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42P01", message: "relation \"kernel.item_version\" does not exist", detail: None, hint: None, position: None, where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("namespace.c"), line: Some(631), routine: Some("RangeVarGetRelidExtended") })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_variant_that_still_holds_stock_cannot_be_closed stdout ----
+
+thread 'a_variant_that_still_holds_stock_cannot_be_closed' (656207) panicked at crates/ledger-gate/tests/items.rs:64:5:
+Reply { kind: Error, correlation_id: "item.add-18ec3d4bf3fefb36", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "effective_at: not an input of this command", facts: {}, retry: false }) }
+
+---- ker_028_an_outside_id_maps_to_one_record_once stdout ----
+
+thread 'ker_028_an_outside_id_maps_to_one_record_once' (656209) panicked at crates/ledger-gate/tests/items.rs:64:5:
+Reply { kind: Error, correlation_id: "item.add-18ec3d4bf3fef843", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "effective_at: not an input of this command", facts: {}, retry: false }) }
+
+---- a_variant_is_added_to_an_item_and_a_barcode_is_used_once stdout ----
+
+thread 'a_variant_is_added_to_an_item_and_a_barcode_is_used_once' (656206) panicked at crates/ledger-gate/tests/items.rs:64:5:
+Reply { kind: Error, correlation_id: "item.add-18ec3d4bf446c6db", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "effective_at: not an input of this command", facts: {}, retry: false }) }
+
+---- an_item_has_versions_read_as_of_a_time stdout ----
+
+thread 'an_item_has_versions_read_as_of_a_time' (656208) panicked at crates/ledger-gate/tests/items.rs:64:5:
+Reply { kind: Error, correlation_id: "item.add-18ec3d4bf484fc5d", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "effective_at: not an input of this command", facts: {}, retry: false }) }
+
+---- ker_032_no_entry_may_name_a_closed_variant stdout ----
+
+thread 'ker_032_no_entry_may_name_a_closed_variant' (656210) panicked at crates/ledger-gate/tests/items.rs:64:5:
+Reply { kind: Error, correlation_id: "item.add-18ec3d4bf4b42e39", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "effective_at: not an input of this command", facts: {}, retry: false }) }
+
+
+failures:
+    a_variant_is_added_to_an_item_and_a_barcode_is_used_once
+    a_variant_that_still_holds_stock_cannot_be_closed
+    an_item_has_versions_read_as_of_a_time
+    ker_028_an_outside_id_maps_to_one_record_once
+    ker_032_no_entry_may_name_a_closed_variant
+    the_service_role_cannot_write_the_new_tables
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.09s
+
+error: test failed, to rerun pass `-p ledger-gate --test items`
+# ----
+# exit code: 101

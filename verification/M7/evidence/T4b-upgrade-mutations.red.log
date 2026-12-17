@@ -1,0 +1,44 @@
+# evidence: T4b-upgrade-mutations (red)
+# command: verification/M7/T4b-upgrade-mutations.sh
+# when: 2026-12-06T05:27:06Z
+# commit: f8de77c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a lower version begins an upgrade: 1 test(s) fail
+           the_installer_s_gate_runs_every_command_and_records_what_a_pack_made
+CAUGHT   a pack of another kind begins this one's upgrade: 1 test(s) fail
+           the_installer_s_gate_upgrades_a_pack_to_a_higher_version
+CAUGHT   an object set again stays under its old version: 1 test(s) fail
+           the_installer_s_gate_upgrades_a_pack_to_a_higher_version
+CAUGHT   what is the same is sent again: 6 test(s) fail
+           an_upgrade_changes_a_rule_a_calculation_or_a_permission_and_nothing_else_in_place
+           an_upgrade_drops_a_rule_a_permission_or_an_unused_field_and_nothing_else
+           an_upgrade_is_the_difference_and_adds_under_the_new_version_s_keys
+           an_upgrade_keeps_the_packs_that_require_it_satisfied
+           pck_009_an_upgrade_adds_and_never_rewrites
+           pck_022_an_upgrade_interrupted_is_finished_by_running_it_again
+CAUGHT   a field, an account or a table changes in place: 2 test(s) fail
+           an_upgrade_changes_a_rule_a_calculation_or_a_permission_and_nothing_else_in_place
+           pck_022_an_upgrade_in_place_is_refused_before_anything_is_written
+CAUGHT   a version that is not higher is an upgrade: 1 test(s) fail
+           an_upgrade_is_the_difference_and_adds_under_the_new_version_s_keys
+CAUGHT   a pack that requires it is left unsatisfied: 1 test(s) fail
+           an_upgrade_keeps_the_packs_that_require_it_satisfied
+CAUGHT   a field in use is dropped: 2 test(s) fail
+           an_upgrade_drops_a_rule_a_permission_or_an_unused_field_and_nothing_else
+           pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused
+CAUGHT   a dropped rule stops the upgrade: 2 test(s) fail
+           an_upgrade_drops_a_rule_a_permission_or_an_unused_field_and_nothing_else
+           pck_019_an_upgrade_changes_a_rule_and_drops_one
+CAUGHT   an upgrade from the same file is run again: 1 test(s) fail
+           pck_009_an_upgrade_adds_and_never_rewrites
+CAUGHT   another file takes over an upgrade under way: 1 test(s) fail
+           pck_022_an_upgrade_interrupted_is_finished_by_running_it_again
+CAUGHT   the list leaves out what an object was made with: 3 test(s) fail
+           pck_009_an_upgrade_adds_and_never_rewrites
+           pck_022_an_upgrade_interrupted_is_finished_by_running_it_again
+           the_installer_s_gate_upgrades_a_pack_to_a_higher_version
+restored: the tests pass again on the code as it is
+breaks: 12 caught, 0 missed or not run
+# ----
+# exit code: 1

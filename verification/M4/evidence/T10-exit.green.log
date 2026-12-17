@@ -1,0 +1,20 @@
+# evidence: T10-exit (green)
+# command: scripts/capped cargo test -p ledgerd --test access_table
+# when: 2026-11-30T19:53:21Z
+# commit: 6473774 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/access_table.rs (target/debug/build/ledgerd/5de2e171c34c8a40/out/access_table-5de2e171c34c8a40)
+
+running 5 tests
+test acc_003_a_refused_sign_in_through_tql_is_exit_5_and_says_only_not_permitted ... ok
+test gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit ... ok
+test gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused ... ok
+test acc_001_the_can_and_cannot_table_of_the_starter_roles_through_tql ... ok
+test acc_010_to_015_the_approval_column_through_tql ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+
+# ----
+# exit code: 0

@@ -1,0 +1,31 @@
+# evidence: T6b-harness (red)
+# command: scripts/capped cargo test -p ledgerd --test serve a_service_whose_test_ends_early_is_stopped
+# when: 2026-12-06T21:38:38Z
+# commit: 18800eb with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.21s
+     Running tests/serve.rs (target/debug/build/ledgerd/f5a805c1716c552c/out/serve-f5a805c1716c552c)
+
+running 1 test
+test a_service_whose_test_ends_early_is_stopped ... FAILED
+
+failures:
+
+---- a_service_whose_test_ends_early_is_stopped stdout ----
+
+thread 'a_service_whose_test_ends_early_is_stopped' (1101882) panicked at crates/ledgerd/tests/serve.rs:769:5:
+the service (process 1101891) was left running
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_service_whose_test_ends_early_is_stopped
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.34s
+
+error: test failed, to rerun pass `-p ledgerd --test serve`
+# ----
+# exit code: 101

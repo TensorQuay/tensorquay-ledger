@@ -1,0 +1,17 @@
+# evidence: T5-restore-drill (red)
+# command: verification/M6/T5-restore-drill.sh
+# when: 2026-12-05T05:36:48Z
+# commit: 2bdc905 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+== a week of the shop, on the development database
+NOTICE:  database "ledger_drill" does not exist, skipping
+applied 32 migrations; the database is at version 32
+created the business Bugis Shoes (time zone Asia/Singapore) and its owner
+replay: 60 steps run; 10 balances compared with the answer key
+replay: PASSED
+before: digest 7965e3d72924cfadab36cb08a592a584; last event 59
+== back up
+verification/M6/T5-restore-drill.sh: line 66: scripts/backup: No such file or directory
+# ----
+# exit code: 127

@@ -1,0 +1,38 @@
+# evidence: T8a-hot-path (red)
+# command: scripts/capped cargo test -p ledger-gate --test hot_path --test verify_parts
+# when: 2026-12-05T09:11:57Z
+# commit: 78833f7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+error[E0599]: no method named `with_verify_part` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/verify_parts.rs:121:10
+    |
+118 |     let g = Gate::open(db.app.clone())
+119 |         .await
+120 |         .unwrap()
+121 |         .with_verify_part(7);
+    |          ^^^^^^^^^^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `with_verify_part` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/verify_parts.rs:150:10
+    |
+147 |     let g = Gate::open(db.app.clone())
+148 |         .await
+149 |         .unwrap()
+150 |         .with_verify_part(7);
+    |          ^^^^^^^^^^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `with_verify_part` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/verify_parts.rs:174:10
+    |
+171 |     let g = Gate::open(db.app.clone())
+172 |         .await
+173 |         .unwrap()
+174 |         .with_verify_part(7);
+    |          ^^^^^^^^^^^^^^^^ method not found in `Gate`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ledger-gate` (test "verify_parts") due to 3 previous errors
+# ----
+# exit code: 101

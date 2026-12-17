@@ -1,0 +1,86 @@
+# evidence: T5-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test reports
+# when: 2026-12-06T05:54:58Z
+# commit: b8a215f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.65s
+     Running tests/reports.rs (target/debug/build/ledger-gate/0f14a6d79aca6f3f/out/reports-0f14a6d79aca6f3f)
+
+running 9 tests
+test the_model_comes_with_the_business_and_the_service_cannot_write_it ... FAILED
+test rpt_011_a_slow_question_stops_at_its_limit_and_returns_nothing ... FAILED
+test rpt_005_a_scope_limits_the_rows ... FAILED
+test rpt_010_an_unknown_code_is_refused_and_named ... FAILED
+test rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted ... FAILED
+test rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own ... FAILED
+test rpt_003_a_unit_rolls_up_what_is_under_it ... FAILED
+test rpt_009_a_filter_s_value_is_a_value ... FAILED
+test rpt_013_nothing_a_report_does_is_kept ... FAILED
+
+failures:
+
+---- the_model_comes_with_the_business_and_the_service_cannot_write_it stdout ----
+
+thread 'the_model_comes_with_the_business_and_the_service_cannot_write_it' (3995737) panicked at crates/ledger-gate/tests/reports.rs:799:6:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42P01", message: "relation \"control.report_subject\" does not exist", detail: None, hint: None, position: Some(Original(41)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_relation.c"), line: Some(1477), routine: Some("parserOpenTable") })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- rpt_011_a_slow_question_stops_at_its_limit_and_returns_nothing stdout ----
+
+thread 'rpt_011_a_slow_question_stops_at_its_limit_and_returns_nothing' (3995735) panicked at crates/ledger-gate/tests/reports.rs:686:14:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42P01", message: "relation \"reporting.journal_line\" does not exist", detail: None, hint: None, position: Some(Original(23)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("regproc.c"), line: Some(911), routine: Some("regclassin") })
+
+---- rpt_005_a_scope_limits_the_rows stdout ----
+
+thread 'rpt_005_a_scope_limits_the_rows' (3995732) panicked at crates/ledger-gate/tests/reports.rs:216:5:
+acct asks {"group_by":["unit"],"measures":["amount_in"],"where":"account = CASH"}: Reply { kind: Error, correlation_id: "report.query-18ee946d4beef483", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read report.query", facts: {}, retry: false }) }
+
+---- rpt_010_an_unknown_code_is_refused_and_named stdout ----
+
+thread 'rpt_010_an_unknown_code_is_refused_and_named' (3995734) panicked at crates/ledger-gate/tests/reports.rs:633:9:
+measure profit: there is no read report.query
+
+---- rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted stdout ----
+
+thread 'rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted' (3995729) panicked at crates/ledger-gate/tests/reports.rs:216:5:
+owner asks {"group_by":["account"],"measures":["amount_total"],"period":"2027-01"}: Reply { kind: Error, correlation_id: "report.query-18ee946d4ca2a4da", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read report.query", facts: {}, retry: false }) }
+
+---- rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own stdout ----
+
+thread 'rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own' (3995731) panicked at crates/ledger-gate/tests/reports.rs:216:5:
+owner asks {"group_by":["channel"],"measures":["amount_in"],"where":"account = CASH"}: Reply { kind: Error, correlation_id: "report.query-18ee946d4c93c0e2", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read report.query", facts: {}, retry: false }) }
+
+---- rpt_003_a_unit_rolls_up_what_is_under_it stdout ----
+
+thread 'rpt_003_a_unit_rolls_up_what_is_under_it' (3995730) panicked at crates/ledger-gate/tests/reports.rs:216:5:
+owner asks {"group_by":["unit"],"measures":["amount_in"],"where":"account = CASH"}: Reply { kind: Error, correlation_id: "report.query-18ee946d4cc14a79", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read report.query", facts: {}, retry: false }) }
+
+---- rpt_009_a_filter_s_value_is_a_value stdout ----
+
+thread 'rpt_009_a_filter_s_value_is_a_value' (3995733) panicked at crates/ledger-gate/tests/reports.rs:216:5:
+owner asks {"group_by":["account"],"measures":["line_count"],"where":"account = \"x'; drop table kernel.event; --\""}: Reply { kind: Error, correlation_id: "report.query-18ee946d4ce9ea2e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read report.query", facts: {}, retry: false }) }
+
+---- rpt_013_nothing_a_report_does_is_kept stdout ----
+
+thread 'rpt_013_nothing_a_report_does_is_kept' (3995736) panicked at crates/ledger-gate/tests/reports.rs:686:14:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42P01", message: "relation \"reporting.journal_line\" does not exist", detail: None, hint: None, position: Some(Original(23)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("regproc.c"), line: Some(911), routine: Some("regclassin") })
+
+
+failures:
+    rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+    rpt_003_a_unit_rolls_up_what_is_under_it
+    rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own
+    rpt_005_a_scope_limits_the_rows
+    rpt_009_a_filter_s_value_is_a_value
+    rpt_010_an_unknown_code_is_refused_and_named
+    rpt_011_a_slow_question_stops_at_its_limit_and_returns_nothing
+    rpt_013_nothing_a_report_does_is_kept
+    the_model_comes_with_the_business_and_the_service_cannot_write_it
+
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+error: test failed, to rerun pass `-p ledger-gate --test reports`
+# ----
+# exit code: 101

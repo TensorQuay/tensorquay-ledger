@@ -1,0 +1,181 @@
+# evidence: T7b-rerun-T6b-import-mapping-mutations (red)
+# command: verification/M7/T6b-import-mapping-mutations.sh
+# when: 2026-12-10T08:28:29Z
+# commit: 76fa546 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a row of parties becomes another command: 14 test(s) fail
+           imp_002_a_mapping_is_proposed
+           imp_002_to_004_a_file_is_mapped_through_tql
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+           imp_005_a_file_is_previewed_through_tql
+           imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal
+           imports::tests::a_text_of_a_file_as_the_value_its_command_takes
+           imports::tests::imp_002_a_mapping_is_proposed
+           imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field
+           imports::tests::imp_005_an_items_mapping_that_says_update_is_a_fault
+           imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update
+           imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column
+           imports::tests::imp_006_a_row_held_for_approval_is_held_after_done_and_before_a_duplicate
+           imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes
+CAUGHT   when a record takes effect is a target: 4 test(s) fail
+           imp_002_a_mapping_is_proposed
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field
+           imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes
+CAUGHT   a variant's SKU need not be given: 2 test(s) fail
+           imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+           imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes
+CAUGHT   an attribute is a target of every kind: 1 test(s) fail
+           imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes
+CAUGHT   an attribute may be called anything: 1 test(s) fail
+           imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes
+CAUGHT   a header is compared with its punctuation: 8 test(s) fail
+           imp_002_a_mapping_is_proposed
+           imp_002_to_004_a_file_is_mapped_through_tql
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+           imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal
+           imports::tests::imp_002_a_mapping_is_proposed
+           imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field
+           imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column
+CAUGHT   a header's case matters: 9 test(s) fail
+           imp_002_a_mapping_is_proposed
+           imp_002_to_004_a_file_is_mapped_through_tql
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+           imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal
+           imports::tests::imp_002_a_mapping_is_proposed
+           imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field
+           imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column
+           imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts
+CAUGHT   a field is proposed for every column that matches: 1 test(s) fail
+           imports::tests::imp_002_a_mapping_is_proposed
+CAUGHT   a synonym is looked for before a name: 1 test(s) fail
+           imports::tests::imp_002_a_mapping_is_proposed
+CAUGHT   the synonyms of one kind are every kind's: 1 test(s) fail
+           imports::tests::imp_002_a_mapping_is_proposed
+CAUGHT   what is not required is called missing: 2 test(s) fail
+           imp_002_a_mapping_is_proposed
+           imports::tests::imp_002_a_mapping_is_proposed
+CAUGHT   a column given as - still fills something: 3 test(s) fail
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imp_005_a_file_is_previewed_through_tql
+           imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal
+CAUGHT   the proposal is taken unasked: 2 test(s) fail
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal
+CAUGHT   any way with duplicates is taken: 1 test(s) fail
+           imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal
+CAUGHT   a mapping of nothing is a mapping: 2 test(s) fail
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal
+CAUGHT   a column beyond the file is mapped: 2 test(s) fail
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field
+CAUGHT   a field that is not one is mapped: 3 test(s) fail
+           imp_002_to_004_a_file_is_mapped_through_tql
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field
+CAUGHT   two columns fill one field: 3 test(s) fail
+           imp_002_to_004_a_file_is_mapped_through_tql
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field
+CAUGHT   a column and a fixed value fill one field: 1 test(s) fail
+           imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field
+CAUGHT   a fixed value its field does not take is let through: 2 test(s) fail
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field
+CAUGHT   a required field nothing fills is let through: 3 test(s) fail
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field
+           imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts
+CAUGHT   yes is read as no: 1 test(s) fail
+           imports::tests::a_text_of_a_file_as_the_value_its_command_takes
+CAUGHT   a list of codes is read as one code: 1 test(s) fail
+           imports::tests::a_text_of_a_file_as_the_value_its_command_takes
+CAUGHT   a number is read a place off: 2 test(s) fail
+           imports::tests::a_text_of_a_file_as_the_value_its_command_takes
+           imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update
+CAUGHT   the samples of a parties file are shown to anyone: 1 test(s) fail
+           imp_002_a_mapping_is_proposed
+CAUGHT   the samples of every file are personal: 1 test(s) fail
+           imp_002_a_mapping_is_proposed
+CAUGHT   a read of personal samples is not logged: 2 test(s) fail
+           imp_002_a_mapping_is_proposed
+           imp_005_a_file_is_previewed_through_tql
+CAUGHT   four sample values are given: 2 test(s) fail
+           imp_002_a_mapping_is_proposed
+           imp_002_to_004_a_file_is_mapped_through_tql
+CAUGHT   an empty value is a sample: 1 test(s) fail
+           imp_002_a_mapping_is_proposed
+CAUGHT   the proposal does not know the business's own fields: 2 test(s) fail
+           imp_002_a_mapping_is_proposed
+           imp_002_to_004_a_file_is_mapped_through_tql
+CAUGHT   a mapping is checked without the business's own fields: 3 test(s) fail
+           imp_002_to_004_a_file_is_mapped_through_tql
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+CAUGHT   any text is a value of any field: 3 test(s) fail
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+           imp_005_a_file_is_previewed_through_tql
+CAUGHT   one value that fits does not save its column: 5 test(s) fail
+           imp_002_to_004_a_file_is_mapped_through_tql
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_an_items_file_is_previewed_through_tql
+CAUGHT   an empty value is a value that does not fit: 1 test(s) fail
+           imp_003_a_mapping_is_checked_against_the_dictionary
+CAUGHT   a column's values are not looked at: 2 test(s) fail
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+CAUGHT   a new field is taken as there for real: 1 test(s) fail
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+CAUGHT   a new field is not taken as there in a preview: 2 test(s) fail
+           imp_002_to_004_a_file_is_mapped_through_tql
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+CAUGHT   a field of the record's own is brought as new: 1 test(s) fail
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+CAUGHT   a new field is brought twice: 1 test(s) fail
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+CAUGHT   a new choice takes any value: 1 test(s) fail
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+CAUGHT   the answer does not say which fields came with the mapping: 2 test(s) fail
+           imp_002_to_004_a_file_is_mapped_through_tql
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+CAUGHT   a batch still uploading is mapped: 1 test(s) fail
+           imp_003_a_mapping_is_checked_against_the_dictionary
+CAUGHT   the digest is not the mapping's: 1 test(s) fail
+           imp_003_a_mapping_is_checked_against_the_dictionary
+CAUGHT   a mapped batch is not called mapped: 5 test(s) fail
+           imp_002_to_004_a_file_is_mapped_through_tql
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_an_items_file_is_previewed_through_tql
+CAUGHT   a refused mapping adds its field all the same: 1 test(s) fail
+           imp_002_to_004_a_file_is_mapped_through_tql
+CAUGHT   the field's step has the mapping's own key: 1 test(s) fail
+           imp_002_to_004_a_file_is_mapped_through_tql
+CAUGHT   a preview adds the field: 1 test(s) fail
+           imp_002_to_004_a_file_is_mapped_through_tql
+CAUGHT   a preview writes the mapping: 1 test(s) fail
+           imp_002_to_004_a_file_is_mapped_through_tql
+CAUGHT   the field is added to another record: 1 test(s) fail
+           imp_002_to_004_a_file_is_mapped_through_tql
+CAUGHT   ledgerd gives a mapping with a new field straight to the gate: 1 test(s) fail
+           imp_002_to_004_a_file_is_mapped_through_tql
+CAUGHT   describe import does not name its batch: 2 test(s) fail
+           imp_002_describe_import_asks_for_a_batch_s_proposal
+           imp_002_to_004_a_file_is_mapped_through_tql
+CAUGHT   a service without the proposal is asked all the same: 1 test(s) fail
+           imp_002_describe_import_asks_for_a_batch_s_proposal
+CAUGHT   the harness lets go of its service without stopping it: 1 test(s) fail
+           a_service_whose_test_ends_early_is_stopped
+restored: the tests pass again on the code as it is
+breaks: 53 caught, 0 missed or not run
+# ----
+# exit code: 1

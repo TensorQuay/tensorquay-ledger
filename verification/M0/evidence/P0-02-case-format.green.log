@@ -1,0 +1,42 @@
+# evidence: P0-02-case-format (green)
+# command: scripts/capped cargo test --workspace
+# when: 2026-11-23T16:26:43Z
+# commit: 6d6ad97 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running unittests src/lib.rs (target/debug/build/ledger-sim/12f74e8c59644a09/out/ledger_sim-12f74e8c59644a09)
+
+running 1 test
+test tests::version_has_three_numeric_parts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/case_format.rs (target/debug/build/ledger-sim/71eff62ab391c722/out/case_format-71eff62ab391c722)
+
+running 13 tests
+test a_case_without_an_id_is_refused_and_the_message_names_the_field ... ok
+test a_case_needs_at_least_one_step ... ok
+test an_unknown_key_is_refused_and_named ... ok
+test an_id_must_be_an_area_and_three_digits ... ok
+test a_minimal_case_parses ... ok
+test the_reference_case_parses_with_every_field ... ok
+test the_expected_error_must_agree_with_the_exit_code ... ok
+test covers_must_hold_requirement_ids ... ok
+test level_and_exit_code_must_be_in_range ... ok
+test a_broken_file_is_named_in_the_error ... ok
+test a_directory_loads_sorted_by_id ... ok
+test a_file_must_be_named_after_its_id ... ok
+test an_id_is_never_used_twice ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests ledger_sim
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

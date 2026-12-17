@@ -1,0 +1,39 @@
+# evidence: T8c-document (green)
+# command: scripts/capped cargo test -p ledger-gate --test documents --test handlers --test registry_version
+# when: 2026-12-12T09:17:52Z
+# commit: 45938c5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 0.20s
+     Running tests/documents.rs (target/debug/build/ledger-gate/6b964c2671710890/out/documents-6b964c2671710890)
+
+running 7 tests
+test ker_025_a_document_does_not_change_behind_the_kernel ... ok
+test exd_006_a_document_names_its_accounts_and_gives_its_reasons ... ok
+test every_journal_is_a_numbered_document ... ok
+test ker_012_only_a_move_the_workflow_lists ... ok
+test a_hold_is_a_pending_document_until_it_is_resolved ... ok
+test ker_011_numbers_have_no_gap_whatever_is_refused_or_previewed ... ok
+test ker_011_callers_on_separate_accounts_get_numbers_without_gaps ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/handlers.rs (target/debug/build/ledger-gate/0b72bc03c1b7ea7f/out/handlers-0b72bc03c1b7ea7f)
+
+running 3 tests
+test a_name_has_the_group_its_handler_declares ... ok
+test every_name_in_the_registry_has_one_handler_and_every_handler_is_in_the_registry ... ok
+test the_contract_of_m3_is_kept ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-gate/973cce396e22bbda/out/registry_version-973cce396e22bbda)
+
+running 1 test
+test the_registry_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

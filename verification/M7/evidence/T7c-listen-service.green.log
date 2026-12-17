@@ -1,0 +1,35 @@
+# evidence: T7c-listen-service (green)
+# command: scripts/capped cargo test -p ledgerd --test serve
+# when: 2026-12-07T12:36:04Z
+# commit: 2d1dfc7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.92s
+     Running tests/serve.rs (target/debug/build/ledgerd/f5a805c1716c552c/out/serve-f5a805c1716c552c)
+
+running 19 tests
+test serve_without_its_settings_says_which_is_missing ... ok
+test the_container_form_is_refused_on_a_machine ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test a_service_told_to_stop_with_its_input_stops_when_its_input_closes ... ok
+test a_service_whose_test_ends_early_is_stopped ... ok
+test a_wrong_value_of_the_stop_setting_is_refused_at_start ... ok
+test a_normal_build_never_reads_the_fault_point ... ok
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test the_registry_is_served ... ok
+test the_statement_time_limit_is_read_at_start ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test acc_009_without_a_credential_nothing_but_health_answers ... ok
+test each_outcome_has_its_http_status ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test gat_024_through_the_service_its_limit_holds ... ok
+test without_the_setting_a_closed_input_changes_nothing ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s
+
+# ----
+# exit code: 0

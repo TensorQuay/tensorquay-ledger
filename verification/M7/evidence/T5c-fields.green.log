@@ -1,0 +1,160 @@
+# evidence: T5c-fields (green)
+# command: bash -c scripts/capped cargo test -p ledger-sim --test answer_key --test world && scripts/capped cargo test -p ledger-control --test reports && scripts/capped cargo test -p ledger-gate --test report_fields --test reports --test measures --test holds && scripts/capped cargo test -p ledgerd --test reports --test migrate
+# when: 2026-12-06T07:55:47Z
+# commit: 7fd081b with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/answer_key.rs (target/debug/build/ledger-sim/852d557033493411/out/answer_key-852d557033493411)
+
+running 12 tests
+test a_number_below_a_bound_is_below_it_and_a_pick_is_from_the_list ... ok
+test sim_002_another_seed_gives_other_numbers ... ok
+test days_and_hours_are_counted_like_goods ... ok
+test a_movement_is_all_or_nothing ... ok
+test sim_003_the_answer_key_equals_figures_worked_by_hand ... ok
+test sim_007_the_answer_key_refuses_a_movement_that_does_not_balance ... ok
+test sim_001_the_same_seed_gives_the_same_numbers ... ok
+test the_answer_key_keeps_what_came_in_and_what_went_out ... ok
+test the_random_source_matches_values_worked_out_independently ... ok
+test the_answer_key_refuses_to_take_more_than_there_is ... ok
+test the_digest_is_the_same_for_the_same_state_whatever_the_order ... ok
+test who_owes_is_kept_by_party ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/world.rs (target/debug/build/ledger-sim/5e58f4f5e20b4716/out/world-5e58f4f5e20b4716)
+
+running 27 tests
+test a_line_and_a_movement_read_as_text ... ok
+test a_command_that_takes_more_than_there_is_must_not_pass_as_recorded ... ok
+test a_day_on_which_nothing_happens_still_ends ... ok
+test a_planted_refusal_the_answer_key_would_accept_is_a_fault_of_the_world ... ok
+test a_refusal_that_is_not_a_planted_case_is_a_fault_of_the_world ... ok
+test a_refusal_for_another_reason_than_the_one_named_is_a_fault_of_the_world ... ok
+test commands_out_of_time_order_or_outside_the_days_are_refused ... ok
+test an_unknown_world_or_a_world_of_no_days_is_refused ... ok
+test sim_007_a_world_whose_script_does_not_balance_is_refused ... ok
+test sim_008_a_sale_at_the_last_second_and_one_at_midnight_fall_on_different_days ... ok
+test the_first_day_of_the_tiny_office_credits_the_leave_worked_by_hand ... ok
+test the_answer_key_says_why_it_refuses ... ok
+test the_first_day_of_the_tiny_shop_is_the_day_worked_by_hand ... ok
+test the_set_up_of_the_tiny_office_is_the_fixture ... ok
+test the_set_up_of_the_tiny_shop_is_the_fixture ... ok
+test four_weeks_of_the_office_hold_leave_and_hours_on_working_days_only ... ok
+test the_script_reads_one_command_a_line ... ok
+test sim_004_a_world_with_no_goods ... ok
+test four_weeks_of_the_shop_hold_sales_deliveries_and_money_that_add_up ... ok
+test sim_009_planted_cases_are_listed_with_position_and_right_outcome ... ok
+test the_last_unit_case_leaves_exactly_nothing_on_the_shelf ... ok
+test the_program_refuses_what_it_does_not_know ... ok
+test a_refused_command_changes_nothing ... ok
+test sim_001_the_same_seed_gives_the_same_world ... ok
+test sim_002_another_seed_gives_other_commands ... ok
+test the_program_prints_a_world_its_planted_cases_and_its_day_ends ... ok
+test every_seed_gives_a_sound_world ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/reports.rs (target/debug/build/ledger-control/fea5c7e5af6e6130/out/reports-fea5c7e5af6e6130)
+
+running 14 tests
+test a_field_that_is_not_one_or_is_personal_is_not_a_grouping ... ok
+test a_filter_reads_as_equals_in_or_between_and_says_why_when_it_does_not ... ok
+test a_question_is_one_statement_made_of_the_model_s_names ... ok
+test a_row_a_measure_cannot_be_worked_out_for_has_no_value_and_says_why ... ok
+test a_business_measure_whose_base_measure_is_gone_is_a_fault_when_it_is_asked ... ok
+test a_measure_is_its_aggregate_its_column_and_its_sign ... ok
+test rpt_002_a_record_s_field_is_a_grouping_read_as_of_the_period_s_last_day ... ok
+test rpt_008_a_business_measure_reads_base_measures_and_nothing_else ... ok
+test rpt_007_a_business_measure_is_worked_out_from_the_base_measures_it_reads ... ok
+test a_name_that_is_not_a_plain_word_never_reaches_the_statement ... ok
+test rpt_010_every_unknown_code_is_named_at_once ... ok
+test a_period_is_a_year_a_month_a_day_or_two_of_them ... ok
+test rpt_009_every_value_is_a_bind_and_never_text_of_the_statement ... ok
+test units_roll_up_to_a_depth_and_a_unit_s_filter_takes_all_under_it ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.70s
+     Running tests/holds.rs (target/debug/build/ledger-gate/10b69568b1bbc2c5/out/holds-10b69568b1bbc2c5)
+
+running 13 tests
+test the_service_role_may_call_exactly_the_kernel_doors ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test ker_019_a_hold_beyond_what_is_available_is_refused ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test ker_015_two_callers_and_the_last_item ... ok
+test ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish ... ok
+test a_whole_post_posts_every_line_as_held_and_money_is_held_alike ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test a_dry_run_of_a_hold_post_writes_nothing ... ok
+test a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.01s
+
+     Running tests/measures.rs (target/debug/build/ledger-gate/c867c1f2e34fcc16/out/measures-c867c1f2e34fcc16)
+
+running 4 tests
+test rpt_008_a_business_measure_cannot_reach_outside_the_model ... ok
+test rpt_014_the_base_measures_are_the_installer_s ... ok
+test a_row_a_measure_cannot_be_worked_out_for_is_empty_there_and_the_answer_says_so ... ok
+test rpt_007_a_business_measure_combines_measures ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+     Running tests/report_fields.rs (target/debug/build/ledger-gate/3a86a8794b38c78a/out/report_fields-3a86a8794b38c78a)
+
+running 4 tests
+test the_subject_names_its_party_and_item_columns_for_every_business ... ok
+test rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day ... ok
+test rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied ... ok
+test a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/reports.rs (target/debug/build/ledger-gate/0f14a6d79aca6f3f/out/reports-0f14a6d79aca6f3f)
+
+running 10 tests
+test the_model_comes_with_the_business_and_the_service_cannot_write_it ... ok
+test rpt_009_a_filter_s_value_is_a_value ... ok
+test rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own ... ok
+test rpt_005_a_scope_limits_the_rows ... ok
+test rpt_010_an_unknown_code_is_refused_and_named ... ok
+test rpt_003_a_unit_rolls_up_what_is_under_it ... ok
+test rpt_013_nothing_a_report_does_is_kept ... ok
+test rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted ... ok
+test rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows ... ok
+test rpt_011_a_slow_question_stops_at_its_limit_and_returns_nothing ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
+     Running tests/migrate.rs (target/debug/build/ledgerd/65640ccd1458ceec/out/migrate-65640ccd1458ceec)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.19s
+
+     Running tests/reports.rs (target/debug/build/ledgerd/0f368faed79ab07b/out/reports-0f368faed79ab07b)
+
+running 4 tests
+test rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key ... ignored, waits for hold.post and calculation.recheck to take effective_at (M7, task 5d)
+test rpt_007_a_measure_of_the_business_s_own_through_tql ... ok
+test rpt_001_the_shop_s_four_weeks_as_of_every_day_end_equal_the_answer_key ... ok
+test rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_answer_key ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 17.92s
+
+# ----
+# exit code: 0

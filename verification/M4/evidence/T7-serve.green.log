@@ -1,0 +1,18 @@
+# evidence: T7-serve (green)
+# command: scripts/capped cargo test -p ledgerd --test serve -- the_statement_time_limit_is_read_at_start a_normal_build_never_reads_the_fault_point gat_024_through_the_service_its_limit_holds
+# when: 2026-11-30T13:22:48Z
+# commit: 1880553 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/serve.rs (target/debug/build/ledgerd/0aedef7cb7619421/out/serve-0aedef7cb7619421)
+
+running 3 tests
+test a_normal_build_never_reads_the_fault_point ... ok
+test the_statement_time_limit_is_read_at_start ... ok
+test gat_024_through_the_service_its_limit_holds ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.72s
+
+# ----
+# exit code: 0

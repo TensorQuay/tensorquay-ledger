@@ -1,0 +1,30 @@
+# The reference cost pack, version 1.1 (M7, task 5e): the measure counts costs above zero only, and a second measure
+# counts the lines that carry a cost.
+
+[pack]
+code = "ref-cost"
+kind = "domain"
+version = "1.1"
+publisher = "TensorQuay"
+
+[[fields]]
+record_type = "line"
+name = "unit_cost"
+data_type = "decimal"
+scale = 2
+field_class = "cost"
+
+[[measures]]
+code = "cost_total"
+subject = "journal_line"
+aggregate = "sum"
+field = "line.unit_cost"
+sign = "positive"
+value_kind = "number"
+
+[[measures]]
+code = "costed_lines"
+subject = "journal_line"
+aggregate = "count"
+field = "line.unit_cost"
+value_kind = "number"

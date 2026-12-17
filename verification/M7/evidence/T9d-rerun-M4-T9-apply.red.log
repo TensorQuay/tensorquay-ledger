@@ -1,0 +1,89 @@
+# evidence: T9d-rerun-M4-T9-apply (red)
+# command: verification/M4/T9-apply-mutations.sh
+# when: 2026-12-08T12:42:59Z
+# commit: d6c1582 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the digest is not the file's: 2 test(s) fail
+           a_line_keeps_its_own_key_a_preview_and_a_read_send_none
+           cli_012_a_file_of_twenty_commands_is_twenty_outcomes_in_one_report
+CAUGHT   a comment line is sent: 5 test(s) fail
+           a_line_is_quoted_as_in_a_shell_and_nothing_is_expanded
+           cli_012_a_file_of_twenty_commands_is_twenty_outcomes_in_one_report
+           cli_018_five_commands_the_third_refused_then_stop_on_error
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           the_same_file_applied_again_sends_the_same_keys_and_a_changed_file_new_ones
+CAUGHT   tql's own words are allowed in a file: 2 test(s) fail
+           a_line_that_is_wrong_before_sending_is_invalid_and_the_file_goes_on
+           a_read_whose_first_word_is_one_of_tql_s_own_is_still_run
+CAUGHT   the read status get is taken for tql's own word: 1 test(s) fail
+           a_read_whose_first_word_is_one_of_tql_s_own_is_still_run
+CAUGHT   a line's own key is not kept: 1 test(s) fail
+           a_line_keeps_its_own_key_a_preview_and_a_read_send_none
+CAUGHT   a preview is given a key: 1 test(s) fail
+           a_line_keeps_its_own_key_a_preview_and_a_read_send_none
+CAUGHT   the key is not the line's: 2 test(s) fail
+           a_line_keeps_its_own_key_a_preview_and_a_read_send_none
+           cli_012_a_file_of_twenty_commands_is_twenty_outcomes_in_one_report
+CAUGHT   lines are counted from 0: 6 test(s) fail
+           a_line_is_quoted_as_in_a_shell_and_nothing_is_expanded
+           a_line_keeps_its_own_key_a_preview_and_a_read_send_none
+           cli_012_a_file_of_twenty_commands_is_twenty_outcomes_in_one_report
+           cli_018_five_commands_the_third_refused_then_stop_on_error
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           the_report_as_a_table_is_a_row_a_line_then_the_counts
+CAUGHT   a line tql found invalid is reported with a key: 1 test(s) fail
+           a_line_that_is_wrong_before_sending_is_invalid_and_the_file_goes_on
+CAUGHT   the exit code is the last failure, not the worst: 1 test(s) fail
+           the_exit_code_is_the_worst_outcome_in_its_order
+CAUGHT   an error of the service is not the worst: 1 test(s) fail
+           the_exit_code_is_the_worst_outcome_in_its_order
+CAUGHT   a held command is as bad as an invalid one: 1 test(s) fail
+           the_exit_code_is_the_worst_outcome_in_its_order
+CAUGHT   --stop-on-error does not stop: 1 test(s) fail
+           cli_018_five_commands_the_third_refused_then_stop_on_error
+CAUGHT   a replay is counted as done: 3 test(s) fail
+           cli_018_five_commands_the_third_refused_then_stop_on_error
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           the_same_file_applied_again_sends_the_same_keys_and_a_changed_file_new_ones
+CAUGHT   a single quote is never closed: 9 test(s) fail
+           a_line_is_quoted_as_in_a_shell_and_nothing_is_expanded
+           a_line_that_is_wrong_before_sending_is_invalid_and_the_file_goes_on
+           cli_012_a_file_of_twenty_commands_is_twenty_outcomes_in_one_report
+           cli_018_five_commands_the_third_refused_then_stop_on_error
+           import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           the_exit_code_is_the_worst_outcome_in_its_order
+           the_report_as_a_table_is_a_row_a_line_then_the_counts
+           the_same_file_applied_again_sends_the_same_keys_and_a_changed_file_new_ones
+CAUGHT   a backslash inside double quotes keeps itself: 1 test(s) fail
+           a_line_is_quoted_as_in_a_shell_and_nothing_is_expanded
+CAUGHT   a backslash outside quotes is a plain character: 1 test(s) fail
+           a_line_is_quoted_as_in_a_shell_and_nothing_is_expanded
+CAUGHT   the table keeps the whole words: 1 test(s) fail
+           the_report_as_a_table_is_a_row_a_line_then_the_counts
+CAUGHT   the counts come first: 1 test(s) fail
+           the_report_as_a_table_is_a_row_a_line_then_the_counts
+CAUGHT   a report is shown as a plain result: 1 test(s) fail
+           the_report_as_a_table_is_a_row_a_line_then_the_counts
+CAUGHT   a word with a space is left plain: 3 test(s) fail
+           a_word_is_quoted_so_that_a_shell_reads_it_back
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           the_file_of_a_world_is_its_steps_one_a_line_with_what_the_answer_key_expects
+CAUGHT   a refusal is not marked in the file: 3 test(s) fail
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           steps_whose_words_need_quoting_are_written_so_that_a_shell_reads_them_back
+           the_file_of_a_world_is_its_steps_one_a_line_with_what_the_answer_key_expects
+CAUGHT   the words of a step are not quoted: 3 test(s) fail
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           steps_whose_words_need_quoting_are_written_so_that_a_shell_reads_them_back
+           the_file_of_a_world_is_its_steps_one_a_line_with_what_the_answer_key_expects
+CAUGHT   tql-file is not a word of the simulator: 2 test(s) fail
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           the_program_prints_the_file_of_a_world
+CAUGHT   M1 T7: the service away may not be retried: 1 test(s) fail
+           cli_022_the_service_away_is_exit_1_with_an_error_that_may_be_retried
+restored: the tests pass again on the code as it is
+breaks caught: 25; missed: 0
+# ----
+# exit code: 1

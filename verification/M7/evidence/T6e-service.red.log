@@ -1,0 +1,52 @@
+# evidence: T6e-service (red)
+# command: scripts/capped cargo test -p ledgerd --test import_apply
+# when: 2026-12-07T06:36:58Z
+# commit: 63927a4 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/import_apply.rs (target/debug/build/ledgerd/630b5e28837f78f5/out/import_apply-630b5e28837f78f5)
+
+running 11 tests
+test imp_011_formula_like_text_stays_text ... ok
+test an_items_file_is_applied_with_its_variants ... ok
+test an_item_row_refused_fails_with_its_variants ... ok
+test a_row_held_for_approval_is_held_in_the_answer ... ok
+test imp_013_a_batch_is_cancelled_before_apply ... FAILED
+test imp_014_two_applies_of_one_batch_at_once ... FAILED
+test a_held_row_approved_then_the_batch_applied_again ... ok
+test imp_006_and_008_a_file_applied_then_the_same_file_again ... ok
+test imp_007_a_failing_row_does_not_stop_the_others ... ok
+test imp_010_an_import_cannot_exceed_its_person ... ok
+test imp_009_duplicates_are_skipped_or_update_as_the_batch_says ... ok
+
+failures:
+
+---- imp_013_a_batch_is_cancelled_before_apply stdout ----
+
+thread 'imp_013_a_batch_is_cancelled_before_apply' (1558642) panicked at crates/ledgerd/tests/import_apply.rs:52:5:
+assertion `left == right` failed: ["import", "cancel", "--batch", "IMP-000001", "--key", "c-1"]: {"correlation_id":"tql-18eee54c30e46ac0-17cc67","error":{"code":"invalid","facts":{},"message":"there is no command or read \"import cancel\" (registry m7.11); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- imp_014_two_applies_of_one_batch_at_once stdout ----
+
+thread '<unnamed>' (1559662) panicked at crates/ledgerd/tests/import_apply.rs:52:5:
+assertion `left == right` failed: ["import", "apply", "--batch", "IMP-000001", "--key", "at-once-1"]: {"correlation_id":"import.apply-18eee54c3cf2818b","error":{"code":"invalid","facts":{},"message":"page 1 of the apply of IMP-000001: the batch IMP-000001 is applied: it is not applied again","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+thread 'imp_014_two_applies_of_one_batch_at_once' (1558643) panicked at crates/ledgerd/tests/import_apply.rs:884:47:
+called `Result::unwrap()` on an `Err` value: Any { .. }
+
+
+failures:
+    imp_013_a_batch_is_cancelled_before_apply
+    imp_014_two_applies_of_one_batch_at_once
+
+test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.99s
+
+error: test failed, to rerun pass `-p ledgerd --test import_apply`
+# ----
+# exit code: 101

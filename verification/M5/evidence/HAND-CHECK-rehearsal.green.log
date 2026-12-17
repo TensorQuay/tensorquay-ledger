@@ -1,0 +1,61 @@
+# evidence: HAND-CHECK-rehearsal (green)
+# command: verification/M5/HAND-CHECK-rehearsal.sh
+# when: 2026-12-04T23:06:31Z
+# commit: 43d4a76 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+every command line of the sheet's section 2 is in this rehearsal: 31 lines
+
+### 1. Ready
+applied 30 migrations (0001 foundation, 0002 kernel, 0003 kernel functions, 0004 parties, 0005 items, 0006 who owes, 0007 holds, 0008 documents, 0009 history, 0010 redact merge, 0011 org units, 0012 dimensions, 0013 actors credentials, 0014 roles, 0015 scope, 0016 limits, 0017 field classes, 0018 state token, 0019 rules, 0020 approvals, 0021 expiry propose, 0022 status, 0023 hash alg, 0024 dictionary, 0025 field access, 0026 expression rules, 0027 follow ups, 0028 calculations, 0029 recheck, 0030 recheck lock); the database is at version 30
+created the business Bugis Shoes (time zone Asia/Singapore) and its owner
+the owner's credential is in .dev/owner.credential, readable by its owner only
+the owner credential file: mode 600
+listening on 127.0.0.1:7460
+
+### You are the owner
+
+### 1. A field of your own, checked.
+{"ok":true}
+["code","name","kind","variants","unit","effective_at","season"]
+{"ok":false,"message":"season: \"XX99\" is not one of SS26, AW26"}
+exit 4
+{"ok":true}
+{"season":"SS26"}
+
+### 2. A rule, said back in words.
+{"words":"the amount is over SGD 300.00 and the number of lines is at most 20","satisfy":"the amount would have to be at most SGD 300.00, or the number of lines would have to be over 20"}
+
+### 3. A rule that changes on a date.
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+exit 0
+{"ok":false,"rule":"journal.limit.dec","message":"journal.limit.dec: the amount is over SGD 300.00, so it needs approval"}
+exit 3
+
+### 4. A leave entitlement, explained, then adjusted after a promotion.
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"value":"15.0"}
+{"value":"15.0","version":1,"words":"the smaller of the days of the row of the leave days for the grade of the record plus the full years from the joined of the record to the start of the period and 18","read":{"grade":"G2","joined":"2025-03-15"}}
+{"ok":true}
+{"posted":"15.0","now":"16.0","difference":"1.0","done":"adjusted"}
+{"posted":"15.0","now":"16.0","difference":"1.0","done":"adjusted"}
+{"total":"16.0","chain":[{"value":"15.0","cause":null},{"value":"1.0","cause":"party.update"}]}
+{"difference":"0.0","done":"unchanged"}
+
+### 3. Tidy up
+the service stopped; the database and the owner's credential file are gone
+# ----
+# exit code: 0

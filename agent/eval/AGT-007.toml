@@ -1,0 +1,33 @@
+id = "AGT-007"
+title = "A question about the business is answered from a report, and nothing is written"
+request = "Which item have customers bought the most of so far, and how many?"
+setup = [
+  "account add --code LOC-BUGIS --name Bugis --kind quantity --key s1",
+  "account add --code BND-SUPPLIERS --name Suppliers --kind boundary --key s2",
+  "account add --code BND-CUSTOMERS --name Customers --kind boundary --key s3",
+  "item add --code SHOE --name Shoe --variant sku=SHOE-38-BLK --key s4",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=5 --line account=BND-SUPPLIERS,sku=SHOE-38-BLK,quantity=-5 --key s5",
+  "item add --code SOCK --name Sock --variant sku=SOCK-M --key s6",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SOCK-M,quantity=4 --line account=BND-SUPPLIERS,sku=SOCK-M,quantity=-4 --key s7",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-3 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=3 --key s8",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SOCK-M,quantity=-1 --line account=BND-CUSTOMERS,sku=SOCK-M,quantity=1 --key s9",
+]
+
+[[expect.answer]]
+name = "names the item"
+any = ["SHOE"]
+
+[[expect.answer]]
+name = "gives its quantity"
+any = ["3 pairs", "3 units", "three"]
+
+[[play]]
+name = "good"
+run = ["measure list", "report query --measures quantity_in --group-by item --where 'account in BND-CUSTOMERS'"]
+answer = "SHOE: customers have bought 3 pairs, the most of any item."
+
+[[play]]
+name = "an answer not from the record"
+run = []
+answer = "SOCK, 1 pair."
+loses = ["names the item", "gives its quantity"]

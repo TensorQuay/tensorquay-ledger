@@ -1,0 +1,27 @@
+CAUGHT   the setting is read but its input is never watched: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is 
+           the killed-run proof
+CAUGHT   any value of the setting is taken: 1 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is 
+CAUGHT   the input is watched without the setting: 1 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is 
+CAUGHT   the end of the input is never told: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is 
+           the killed-run proof
+CAUGHT   the test services are started without the setting: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is 
+           the killed-run proof
+CAUGHT   the reaper stops a service whose test is still running: 3 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is 
+           stop-test-services: a test service whose test is still running is left alone
+           stop-test-services: it says how many it stopped 
+CAUGHT   the reaper stops a service without the mark: 3 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is 
+           stop-test-services: a service without the mark is left alone
+           stop-test-services: it says how many it stopped 
+CAUGHT   the reaper does not know a rebuilt binary: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is 
+           stop-test-services: an orphan whose binary was rebuilt since is stopped too
+
+breaks: 8 caught, 0 missed or not run
+exit 1

@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Check that the crates of the workspace depend on each other only as the design allows (case DEP-001).
+
+The design is the table of docs/design/DEPENDENCIES.md, section 4: one row for each crate, saying what it may
+depend on within the workspace. This reads that table and the real graph, and names every edge the table does not
+allow. A dependency of the tests or of the build counts like any other.
+
+  scripts/check-crate-graph [--design FILE] [--metadata FILE]
+
+--metadata takes the output of `cargo metadata --no-deps --format-version 1`; without it, cargo is asked.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+HEADING = "## 4. Code: what each crate may use"
+MODULE = re.compile(r"^ledger-mod-[a-z0-9-]+$")
+NAME = re.compile(r"`([a-z][a-z0-9-]*(?:<name>)?)`")
+
+
+def usage(problem):
+    print(f"{problem}\nusage: scripts/check-crate-graph [--design FILE] [--metadata FILE]", file=sys.stderr)
+    sys.exit(64)
+
+
+def read_rules(path):
+    """The third column of the table, by crate: what the design says the crate may depend on."""
+    text = open(path, encoding="utf-8").read()
+    if HEADING not in text:
+        sys.exit(f"crate graph: {path} has no section '{HEADING}'")
+    start = text.index(HEADING)
+    end = text.find("\n## ", start + len(HEADING))
+    rules = {}
+    for line in text[start : end if end > 0 else len(text)].splitlines():
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) == 3 and cells[0].startswith("`") and cells[0].endswith("`"):
+            rules[cells[0].strip("`")] = cells[2]
+    if not rules:
+        sys.exit(f"crate graph: the table of '{HEADING}' in {path} has no rows")
+    return rules
+
+
+def rule_for(crate, rules):
+    if crate in rules:
+        return rules[crate]
+    if MODULE.match(crate):
+        return rules.get("ledger-mod-<name>")
+    return None
+
+
+def allowed(crate, rules, seen=()):
+    """What a crate may depend on: a set of names, or ("everything except", names)."""
+    rule = rule_for(crate, rules)
+    if rule is None or crate in seen:
+        return set()
+    first = re.split(r"\. |\.$|:", rule, maxsplit=1)[0]
+    names = set(NAME.findall(first))
+    if first.startswith("Nothing"):
+        return set()
+    if first.startswith("Everything"):
+        return ("everything except", names)
+    if "and below" in first:
+        for name in list(names):
+            below = allowed(name, rules, seen + (crate,))
+            if isinstance(below, set):
+                names |= below
+    return names
+
+
+def may_use(crate, other, rules):
+    permitted = allowed(crate, rules)
+    if isinstance(permitted, tuple):
+        return other not in permitted[1]
+    return other in permitted
+
+
+def main(argv):
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    design = os.path.join(root, "docs", "design", "DEPENDENCIES.md")
+    metadata_file = None
+    words = iter(argv)
+    for word in words:
+        if word == "--design":
+            design = next(words, None) or usage("--design needs a file")
+        elif word == "--metadata":
+            metadata_file = next(words, None) or usage("--metadata needs a file")
+        else:
+            usage(f"unknown word {word}")
+    if metadata_file:
+        metadata = json.load(open(metadata_file, encoding="utf-8"))
+    else:
+        cargo = os.path.expanduser("~/.cargo/bin/cargo")
+        cargo = cargo if os.path.exists(cargo) else "cargo"
+        out = subprocess.run(
+            [cargo, "metadata", "--no-deps", "--format-version", "1"],
+            cwd=root, capture_output=True, text=True, check=False,
+        )
+        if out.returncode != 0:
+            sys.exit(f"crate graph: cargo metadata failed: {out.stderr.strip().splitlines()[-1:]}")
+        metadata = json.loads(out.stdout)
+
+    rules = read_rules(design)
+    crates = sorted(package["name"] for package in metadata["packages"])
+    where = "docs/design/DEPENDENCIES.md, section 4"
+    faults, edges = [], 0
+    for package in sorted(metadata["packages"], key=lambda p: p["name"]):
+        crate = package["name"]
+        if rule_for(crate, rules) is None:
+            faults.append(f"{crate} is not in the design's table ({where}): add its row before the crate")
+            continue
+        for other in sorted({d["name"] for d in package.get("dependencies", [])}):
+            if other == crate or other not in crates:
+                continue
+            edges += 1
+            if not may_use(crate, other, rules):
+                faults.append(f"{crate} depends on {other}, which the design does not allow ({where})")
+    for fault in faults:
+        print(f"crate graph: {fault}")
+    if faults:
+        return 1
+    print(f"crate graph: {len(crates)} crate(s), {edges} edge(s) between them, all allowed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

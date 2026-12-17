@@ -1,0 +1,39 @@
+# evidence: T9f-rerun-M7-T8e-files (red)
+# command: timeout 7200 verification/M7/T8e-files-mutations.sh
+# when: 2026-12-13T11:27:42Z
+# commit: 8a73a05 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the file check holds with no file: 1 test(s) fail
+           eval::tests::a_file_check_holds_on_the_bytes_alone_and_no_other_file
+CAUGHT   the file check takes any bytes: 1 test(s) fail
+           eval::tests::a_file_check_holds_on_the_bytes_alone_and_no_other_file
+CAUGHT   another file in the outbox let in: 1 test(s) fail
+           eval::tests::a_file_check_holds_on_the_bytes_alone_and_no_other_file
+CAUGHT   a play's calls not in the outbox: 1 test(s) fail
+           every_task_scores_as_its_plays_say
+CAUGHT   AGT-011's file check on another day's read: 1 test(s) fail
+           every_task_scores_as_its_plays_say
+CAUGHT   the player not in the outbox: 1 test(s) fail
+           a_file_over_mcp_is_kept_for_the_person_and_its_bytes_never_reach_the_model
+CAUGHT   a file kept under a name with a folder in it: 1 test(s) fail
+           the_runner_keeps_a_file_only_under_its_own_name_never_over_one_and_only_as_its_digest
+CAUGHT   a file written over one that is there: 1 test(s) fail
+           the_runner_keeps_a_file_only_under_its_own_name_never_over_one_and_only_as_its_digest
+CAUGHT   the model given the bytes: 2 test(s) fail
+           a_file_over_mcp_is_kept_for_the_person_and_its_bytes_never_reach_the_model
+           the_runner_keeps_a_file_only_under_its_own_name_never_over_one_and_only_as_its_digest
+CAUGHT   bytes kept that are not their digest: 1 test(s) fail
+           the_runner_keeps_a_file_only_under_its_own_name_never_over_one_and_only_as_its_digest
+CAUGHT   the skill lets a file's bytes be pasted: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   the time limit not named: 1 test(s) fail
+           a_file_read_past_the_time_limit_is_an_error_and_writes_no_file
+CAUGHT   tql drops what the answer withheld: 1 test(s) fail
+           exd_009_each_exports_what_they_may_read
+CAUGHT   the parties file's answer without withheld: 1 test(s) fail
+           exd_009_each_exports_what_they_may_read
+
+14 caught, 0 missed or not run
+# ----
+# exit code: 1

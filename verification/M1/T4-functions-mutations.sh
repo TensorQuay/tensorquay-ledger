@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# The tests of M1's fourth task, tested: each line below breaks the kernel functions in one way, on purpose, and
+# the tests of ledger-kernel are run. Every break must make at least one
+# test fail. The file is restored after each.
+#
+# Run from the root of the repository, with the development database up and nothing unstaged in the files it changes:
+#   . .dev/local.env && scripts/dev-db up && verification/M1/T4-functions-mutations.sh
+# It exits 1 when every break was caught (the tests failed, as they must), and 2 when a break went unnoticed.
+set -u
+root="$(git rev-parse --show-toplevel)"; cd "$root"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+files="migrations/0003_kernel_functions.sql migrations/0011_org_units.sql migrations/0023_hash_alg.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql"
+for f in $files; do
+  if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
+done
+restore() { git checkout -q -- $files; }
+trap restore EXIT
+run_tests() { touch crates/ledger-kernel/src/lib.rs; scripts/capped cargo test -p ledger-kernel --no-fail-fast 2>&1; }
+
+missed=0; caught=0
+breaks() { # description, file, the text as it is, the text broken
+  local what="$1" src="$2" from="$3" to="$4" failed
+  if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
+  FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
+  failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
+  restore
+  if [ -n "$failed" ]; then
+    caught=$((caught+1)); echo "CAUGHT   $what: $(printf '%s\n' "$failed" | wc -l) test(s) fail"; printf '%s\n' "$failed" | sed 's/^/           /'
+  else
+    missed=$((missed+1)); echo "MISSED   $what: no test fails"
+  fi
+}
+
+F=migrations/0003_kernel_functions.sql
+# M5 task 1c: a break that names $Lnnnn is re-pointed to the definition in force (a later migration replaced the first)
+L0012=migrations/0012_dimensions.sql
+L0011=migrations/0011_org_units.sql
+L0023=migrations/0023_hash_alg.sql
+L0035=migrations/0035_hot_path.sql
+breaks "an entry need not balance for an item" $L0035 \
+  'group by l.variant_id, l.sku having pg_catalog.sum(l.quantity) <> 0' 'group by l.variant_id, l.sku having false'
+breaks "an entry need not balance in a currency" $L0035 \
+  'group by l.currency having pg_catalog.sum(l.amount_minor) <> 0' 'group by l.currency having false'
+breaks "an account may go below zero whatever it allows" $L0035 \
+  "if not bal.allow_negative and short then" "if false then"
+breaks "a balance moves by the opposite of its lines" $L0035 \
+  "set quantity_posted = k.quantity_posted + case when is_pending then 0 else bal.dq end," "set quantity_posted = k.quantity_posted - case when is_pending then 0 else bal.dq end,"
+breaks "a refusal leaves without its facts" $F \
+  "detail = pg_catalog.jsonb_build_object('rule', rule, 'facts', facts)::text;" "detail = pg_catalog.jsonb_build_object('rule', rule)::text;"
+breaks "a transaction may write two events" $L0023 \
+  "if pg_catalog.current_setting('ledger.event_written', true) = 'yes' then" 'if false then'
+breaks "a used key may be used again" $L0023 \
+  'if exists (select 1 from kernel.event e where e.business_id = b and e.idempotency_key = key) then' 'if false then'
+breaks "an event does not carry the hash of the one before" $L0023 \
+  "actor, event ->> 'reason', event -> 'source', key, event ->> 'correlation_id', prev, h," "actor, event ->> 'reason', event -> 'source', key, event ->> 'correlation_id', null, h,"
+breaks "a code may be used twice" $L0011 \
+  "if exists (select 1 from kernel.account a where a.business_id = b and pg_catalog.upper(a.code) = pg_catalog.upper(code)) then" 'if false then'
+# (Tried and dropped: removing the function's own check that a money account has a currency changes nothing, because
+# the table's rule refuses the row and the function reports that as invalid input. Defence in depth, not a gap.)
+breaks "a record the table refuses comes back as a raw database error" $L0011 \
+  "perform kernel.invalid(pg_catalog.format('account %s is not well formed', code));" 'raise;'
+breaks "an unknown account is not named" $L0035 \
+  "perform kernel.invalid(pg_catalog.format('line %s: the account %s does not exist', n, coalesce(line ->> 'account', '(none)')));" "perform kernel.invalid('a line is wrong');"
+breaks "the service role may not call the functions" $F \
+  'grant execute on function kernel.post_entry(jsonb) to ledger_app;' '-- (no grant)'
+
+if run_tests | grep -qE '^test .* \.\.\. FAILED$'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
+echo "restored: the tests pass again on the code as it is"
+echo "breaks caught: $caught; missed: $missed"
+[ "$missed" -eq 0 ] || exit 2
+exit 1

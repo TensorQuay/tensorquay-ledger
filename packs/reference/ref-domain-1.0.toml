@@ -1,0 +1,74 @@
+# The reference domain pack (M7, task 1): the office's leave, as a pack. Used by the tests of every shared service.
+
+[pack]
+code = "ref-domain"
+kind = "domain"
+version = "1.0"
+publisher = "TensorQuay"
+
+[[roles]]
+code = "people-clerk"
+name = "People clerk"
+for_kind = "person"
+
+[[permissions]]
+role = "people-clerk"
+resource = "group:party"
+scope = "all"
+
+[[accounts]]
+code = "LEAVE-ANNUAL"
+name = "Annual leave"
+kind = "quantity"
+
+[[accounts]]
+code = "BND-ENTITLEMENT"
+name = "Entitlement"
+kind = "boundary"
+
+[[fields]]
+record_type = "party"
+name = "grade"
+data_type = "choice"
+allowed_values = ["G1", "G2", "G3"]
+
+[[fields]]
+record_type = "party"
+name = "joined"
+data_type = "date"
+time_kind = "fact"
+
+[[rate_tables]]
+code = "leave_days"
+name = "Days of annual leave by grade"
+keys = { grade = "text" }
+values = { days = "number" }
+
+[[rate_rows]]
+table = "leave_days"
+keys = { grade = "G2" }
+values = { days = "14" }
+valid_from = "2026-01-01"
+
+[[rate_rows]]
+table = "leave_days"
+keys = { grade = "G3" }
+values = { days = "16" }
+valid_from = "2026-01-01"
+
+[[calculations]]
+code = "leave_entitlement"
+formula = "min(lookup(leave_days, record.grade).days + years_between(record.joined, period.start), 18)"
+record_type = "party"
+fields = ["grade", "joined"]
+tables = ["leave_days"]
+period = "year"
+output_scale = 1
+on_input_change = "adjust"
+valid_from = "2026-01-01"
+
+[[rules]]
+code = "ref.journal.lines"
+applies_to = "group:journal"
+effect = "refuse"
+condition = "lines.count() > 50"

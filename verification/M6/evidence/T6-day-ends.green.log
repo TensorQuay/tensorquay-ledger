@@ -1,0 +1,65 @@
+# evidence: T6-day-ends (green)
+# command: bash -c scripts/capped cargo test -p ledger-sim --test replay && scripts/capped cargo test -p ledger-gate --test keys && scripts/capped cargo test -p ledgerd --test worlds --test hard_stop
+# when: 2026-12-05T06:48:57Z
+# commit: e7b826c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/replay.rs (target/debug/build/ledger-sim/6570b089b9510e87/out/replay-6570b089b9510e87)
+
+running 17 tests
+test a_line_kept_under_a_party_names_it ... ok
+test a_movement_of_quantities_and_money_together_cannot_be_one_entry ... ok
+test a_quantity_is_written_as_the_shortest_exact_decimal ... ok
+test the_first_command_of_day_one_is_the_example_of_the_design ... ok
+test a_program_that_cannot_be_run_fails_the_replay_plainly ... ok
+test steps_carry_their_business_day ... ok
+test the_setup_builds_the_tree_and_gives_each_location_its_unit ... ok
+test the_setup_comes_first_through_the_same_commands ... ok
+test a_balance_that_differs_fails_the_replay_and_is_named ... ok
+test the_replay_passes_when_every_outcome_and_the_record_agree_with_the_answer_key ... ok
+test a_balance_the_answer_key_does_not_have_fails_the_replay ... ok
+test sim_006_a_command_the_program_finds_invalid_fails_the_replay ... ok
+test a_refusal_where_the_answer_key_records_fails_the_replay ... ok
+test a_first_day_that_differs_stops_the_comparisons_there ... ok
+test every_day_end_is_compared_and_the_first_that_differs_is_named ... ok
+test a_resumed_run_compares_only_the_last_day_end ... ok
+test a_planted_refusal_must_come_back_refused_by_its_own_rule ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/keys.rs (target/debug/build/ledger-gate/49919406319f5663/out/keys-49919406319f5663)
+
+running 4 tests
+test a_refusal_of_permission_is_not_kept ... ok
+test other_inputs_or_another_actor_under_a_refused_key_conflict ... ok
+test a_refused_command_sent_again_is_refused_again_even_when_it_would_pass_now ... ok
+test a_command_that_lands_outside_its_grants_is_not_kept ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.19s
+     Running tests/hard_stop.rs (target/debug/build/ledgerd/93fdbc246afb4040/out/hard_stop-93fdbc246afb4040)
+
+running 1 test
+kill: (3342171): No such process
+kill: (3342485): No such process
+kill: (3342813): No such process
+test ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.76s
+
+     Running tests/worlds.rs (target/debug/build/ledgerd/0543cc59ec44c587/out/worlds-0543cc59ec44c587)
+
+running 2 tests
+test w1_012_the_same_file_applied_twice_changes_nothing ... ok
+test w1_010_and_w1_011_four_weeks_at_every_day_end_and_the_same_seed_gives_the_same_tables ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.22s
+
+# ----
+# exit code: 0

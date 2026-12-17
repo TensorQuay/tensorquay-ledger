@@ -1,0 +1,13 @@
+code,name,kind,unit,sku,barcode,size,colour
+SH-RUN,Runner,good,pair,SH-RUN-40-BLK,9550000000001,40,black
+SH-RUN,Runner,good,pair,SH-RUN-41-BLK,9550000000002,41,black
+SH-RUN,Runner,good,pair,SH-RUN-42-BLK,9550000000003,42,black
+SH-RUN,Runner,good,pair,SH-RUN-40-WHT,,40,white
+SH-RUN,Runner,good,pair,SH-RUN-41-WHT,9550000000005,41,white
+SH-RUN,Runner,good,pair,SH-RUN-42-WHT,9550000000006,42,white
+SH-SND,Sandal,good,pair,SH-SND-39-TAN,9550000000007,39,tan
+SH-SND,Sandal,good,pair,SH-SND-40-TAN,,40,tan
+SH-SND,Sandal,good,pair,SH-SND-41-TAN,9550000000009,41,tan
+SH-BT,Boot,good,pair,SH-BT-41-BRN,9550000000010,41,brown
+SH-BT,Boot,good,pair,SH-BT-42-BRN,9550000000011,42,brown
+SH-BT,Boot,good,pair,SH-BT-43-BRN,,43,brown

@@ -1,0 +1,27 @@
+== the release build
+== the capped database server: 2 CPUs, 2 GB, durable writes
+applied 35 migrations; the database is at version 35
+created the business Busy Shoes (time zone Asia/Singapore) and its owner
+== ledgerd, capped: 2 CPUs, 1 GB
+{"step":"machine","cpu":"Intel(R) Core(TM) Ultra 7 270K Plus","cores":24,"memory_gb":62,"database":"2 CPUs, 2 GB, fsync on","service":"2 CPUs, 1 GB, release build","when":"2026-12-05T22:05:16+08:00"}
+== setup: 20000 variants
+{"commands":2405,"customers":200,"failed":0,"problems":[],"seconds":31.282817318,"step":"setup","variants":20000}
+== latency: 5,000 sales, one after another
+{"commands":5000,"failed":0,"max_ms":33.602867,"p50_ms":6.520055999999999,"p95_ms":13.756151,"p99_ms":18.882337,"refused":0,"step":"latency"}
+== throughput: 16 clients for 60 s
+{"clients":16,"failed":0,"p95_ms_under_load":132.024348,"per_second":193.31391757871376,"recorded":11613,"refused":0,"seconds":60.073274317,"step":"throughput"}
+== reads as of a date: 1,000
+{"as_of_p95_ms":6.962027,"balance_p95_ms":3.440679,"count":1000,"failed":0,"step":"reads"}
+{"step":"memory","ledgerd_peak_kb":12104}
+== a year of the busy shop: until the record holds 182,500 commands
+{"step":"year_filled","events":208366,"seconds":900}
+== after a year: 1,000 sales one after another, 1,000 reads as of a date
+{"commands":1000,"failed":0,"max_ms":29.553142,"p50_ms":6.886106000000001,"p95_ms":13.127718999999999,"p99_ms":18.453152,"refused":0,"step":"latency_after_a_year"}
+{"as_of_p95_ms":6.4696679999999995,"balance_p95_ms":2.655655,"count":1000,"failed":0,"step":"reads_after_a_year"}
+== the nightly verification of the whole chain: 209366 events
+{"id":"01a24695-f4e0-755e-a9c1-c0590049b83d","kind":"verify","outcome":{"events":209366,"latest_hash":"638ea99509f0c207e3a4a5c784c35a40384aaf58f44e2b4a6028925cf9b2ddd1ac4477be276aef220d1eabc483aef3d6271a307397aa134658f355e8a4e0ba3f","ok":true,"parts":11},"status":"done"}
+
+{"step":"verify","events":209366,"seconds":.892399754,"ok":true}
+{"step":"memory_after","ledgerd_peak_kb":12108}
+{"step":"database","bytes":664499903}
+bench: written to verification/M6/evidence/T8-budgets.json

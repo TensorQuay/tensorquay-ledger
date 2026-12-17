@@ -1,0 +1,30 @@
+CAUGHT   two rows of the same keys may cover the same day: 2 test(s) fail
+           cal_003_the_entitlement_is_credited_through_tql_with_its_derivation
+           cal_009_rows_of_the_same_keys_never_cover_the_same_day
+CAUGHT   the open row is not closed when another takes over: 1 test(s) fail
+           cal_001_a_lookup_by_date_finds_the_row_in_force
+CAUGHT   the version is not chosen by date (the latest always): 1 test(s) fail
+           cal_013_a_new_version_takes_over_from_its_date_and_the_old_keeps_its_values
+CAUGHT   a fact field is read as in force on the day: 1 test(s) fail
+           an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now
+CAUGHT   an effective field is read as known now: 1 test(s) fail
+           an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now
+CAUGHT   the formula is not checked against what it declares: 2 test(s) fail
+           cal_003_the_entitlement_is_credited_through_tql_with_its_derivation
+           cal_010_a_formula_reads_only_what_it_declares
+CAUGHT   a lookup with no row is taken as zero: 1 test(s) fail
+           a_lookup_with_no_row_refuses_the_post
+CAUGHT   the value is not rounded to its scale: 4 test(s) fail
+           an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now
+           cal_003_the_entitlement_is_credited_through_tql_with_its_derivation
+           cal_003_the_entitlement_is_credited_with_where_it_came_from
+           the_value_is_rounded_half_to_even_at_its_scale
+CAUGHT   the derivation does not name the party's version it read: 1 test(s) fail
+           cal_003_the_entitlement_is_credited_with_where_it_came_from
+CAUGHT   the derivation keeps none of the values it read: 1 test(s) fail
+           cal_003_the_entitlement_is_credited_with_where_it_came_from
+CAUGHT   the evaluator does not say which rows it read: 2 test(s) fail
+           cal_003_the_entitlement_is_credited_through_tql_with_its_derivation
+           cal_003_the_entitlement_is_credited_with_where_it_came_from
+restored: the tests pass again on the code as it is
+breaks: 11 caught, 0 missed or not run

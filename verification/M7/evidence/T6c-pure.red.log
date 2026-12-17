@@ -1,0 +1,68 @@
+# evidence: T6c-pure (red)
+# command: scripts/capped cargo test -p ledger-control --lib imports::
+# when: 2026-12-07T00:10:10Z
+# commit: f04cd21 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/build/ledger-control/7ae2d694a6c6870d/out/ledger_control-7ae2d694a6c6870d)
+
+running 10 tests
+test imports::tests::imp_002_a_mapping_is_proposed ... ok
+test imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update ... FAILED
+test imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field ... ok
+test imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column ... FAILED
+test imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add ... FAILED
+test imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal ... ok
+test imports::tests::a_text_of_a_file_as_the_value_its_command_takes ... ok
+test imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place ... FAILED
+test imports::tests::imp_005_an_items_mapping_that_says_update_is_a_fault ... FAILED
+test imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes ... ok
+
+failures:
+
+---- imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update stdout ----
+
+thread 'imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update' (744890) panicked at crates/ledger-control/src/imports.rs:1061:13:
+Fault(RowFault { column: None, header: None, field: None, why: "not built" })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column stdout ----
+
+thread 'imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column' (744891) panicked at crates/ledger-control/src/imports.rs:1139:9:
+assertion `left == right` failed
+  left: RowFault { column: None, header: None, field: None, why: "not built" }
+ right: RowFault { column: Some(2), header: Some("Full name"), field: Some("name"), why: "required, and the cell is empty" }
+
+---- imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add stdout ----
+
+thread 'imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add' (744892) panicked at crates/ledger-control/src/imports.rs:1192:13:
+Fault(RowFault { column: None, header: None, field: None, why: "not built" })
+
+---- imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place stdout ----
+
+thread 'imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place' (744894) panicked at crates/ledger-control/src/imports.rs:1016:9:
+assertion `left == right` failed
+  left: ""
+ right: "import:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:7"
+
+---- imports::tests::imp_005_an_items_mapping_that_says_update_is_a_fault stdout ----
+
+thread 'imports::tests::imp_005_an_items_mapping_that_says_update_is_a_fault' (744893) panicked at crates/ledger-control/src/imports.rs:1283:9:
+assertion `left == right` failed: []
+  left: 0
+ right: 1
+
+
+failures:
+    imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update
+    imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column
+    imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add
+    imports::tests::imp_005_an_items_mapping_that_says_update_is_a_fault
+    imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place
+
+test result: FAILED. 5 passed; 5 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-control --lib`
+# ----
+# exit code: 101

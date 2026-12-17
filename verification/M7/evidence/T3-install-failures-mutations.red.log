@@ -1,0 +1,26 @@
+# evidence: T3-install-failures-mutations (red)
+# command: verification/M7/T3-install-failures-mutations.sh
+# when: 2026-12-06T04:40:51Z
+# commit: 9574e43 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the key is not looked for again under the write lock: 2 test(s) fail
+           pck_016_two_installs_of_one_file_at_once_make_each_object_once
+           two_of_one_key_at_once_are_one_done_and_its_replay_whatever_the_command
+CAUGHT   the business's own rules judge the installer: 1 test(s) fail
+           pck_018_the_business_s_own_rules_do_not_judge_the_installer
+CAUGHT   a rule of a pack's layer does not judge the installer: 1 test(s) fail
+           pck_018_the_business_s_own_rules_do_not_judge_the_installer
+CAUGHT   a missing key or value fits: 2 test(s) fail
+           a_rate_row_gives_the_keys_and_values_its_table_names
+           pck_017_an_install_refused_part_way_stops_and_says_where
+CAUGHT   a refusal part-way does not say where: 1 test(s) fail
+           pck_017_an_install_refused_part_way_stops_and_says_where
+CAUGHT   the installer's stop comes a step early: 1 test(s) fail
+           pck_015_an_install_interrupted_is_finished_by_running_it_again
+CAUGHT   another file is taken for the install under way: 1 test(s) fail
+           pck_015_an_install_interrupted_is_finished_by_running_it_again
+restored: the tests pass again on the code as it is
+breaks: 7 caught, 0 missed or not run
+# ----
+# exit code: 1

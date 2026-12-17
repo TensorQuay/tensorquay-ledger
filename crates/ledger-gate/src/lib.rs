@@ -1,0 +1,3299 @@
+//! The gate of TensorQuay Ledger (milestone M1, task 5).
+//!
+//! Every command passes the same steps, in this order, before the kernel writes anything:
+//! find the command; check that it carries a key; validate its inputs against the registry; look the key up (the
+//! same key and inputs give the stored result again, other inputs are a conflict); open one transaction with the
+//! business of the session; let the handler call the kernel functions; then either undo it all (a dry run) or write
+//! the event last and commit. A refusal of the kernel comes back as it is: its rule and its facts.
+//!
+//! The gate never computes with a number: it checks the form of decimals and leaves the arithmetic to the database.
+
+use ledger_api::{
+    CommandInfo, CommandRequest, ErrorBody, ErrorCode, InputKind, InputSpec, Registry, Reply,
+};
+use serde_json::{Map, Value, json};
+use sqlx::postgres::PgDatabaseError;
+use sqlx::{PgPool, Postgres, Row, Transaction};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+mod describe;
+mod dictionary;
+mod exports;
+pub mod handlers;
+mod imports;
+pub mod jobs;
+mod lists;
+pub mod packs;
+mod principals;
+mod reports;
+mod setup;
+mod token;
+pub use exports::DEFAULT_EXPORT_MAX_ROWS;
+use handlers::{Decision, Handler, Step, catalogue};
+pub use imports::ImportPlan;
+use principals::Cache;
+pub use principals::CacheStats;
+use std::sync::{Arc, Mutex, MutexGuard};
+pub use token::ReadSet;
+
+/// The version of a record valid at a time (`$3`), or the current one when no time is given: one definition for every
+/// record read as of a time (parties, items).
+macro_rules! version_at {
+    () => {
+        "case when $3::timestamptz is null then v.superseded_by_event_id is null \
+              else v.valid_from <= $3::timestamptz end"
+    };
+}
+
+/// The version of the registry below. It changes whenever a command or an input does.
+pub const REGISTRY_VERSION: &str = "m7.20";
+
+/// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
+const EVENT_FIELDS: [&str; 11] = [
+    "seq",
+    "command",
+    "key",
+    "actor",
+    "recorded_at",
+    "reason",
+    "inputs",
+    "result",
+    "hash",
+    "reverses",
+    "for",
+];
+const CURSOR_PREFIX: &str = "tqc1.";
+
+/// The time limit of every statement in the gate's transactions when none is given (M4, task 7).
+pub const DEFAULT_STATEMENT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// The events the nightly verification checks in one statement (M6, task 8a): a part takes a few seconds on a small
+/// machine, well within the statement limit.
+pub const DEFAULT_VERIFY_PART: i32 = 20_000;
+
+use ledger_control::rules::{self, Verdict};
+pub use ledger_control::{Permit, Principal, Reach};
+
+/// An approval being carried out (M4, task 5): the request, the rule that held it (set aside now), the approver.
+struct Approval {
+    request: String,
+    rule: String,
+    approver: String,
+}
+
+/// A request that is no longer pending.
+/// Whether a request may still be decided: pending, and not past its time (M4, task 6: past its time it expires, even
+/// before the job's round closes it).
+fn pending(asked: &Value) -> bool {
+    asked["status"] == json!("pending") && asked["expired"] != json!(true)
+}
+
+fn not_pending(asked: &Value) -> ErrorBody {
+    let number = asked["request"].as_str().unwrap_or_default();
+    let status = match asked["status"].as_str().unwrap_or_default() {
+        "pending" => "expired",
+        status => status,
+    };
+    let message = match asked["status"].as_str() {
+        Some("pending") => format!("the request {number} is past its time: it expires"),
+        _ => format!("the request {number} is already {status}"),
+    };
+    ErrorBody::new(ErrorCode::Refused, message)
+        .with_rule("approval.not-pending", "gate")
+        .with_fact("request", number)
+        .with_fact("status", status)
+}
+
+/// What a command did: its result, a preview's state token, and the warnings of the rules.
+struct Executed {
+    result: Value,
+    token: Option<String>,
+    warnings: Vec<Value>,
+}
+
+/// The gate over one business.
+pub struct Gate {
+    pool: PgPool,
+    business: String,
+    registry: Registry,
+    cache: Mutex<Cache>,
+    /// The time limit of every statement in the gate's transactions (M4, task 7).
+    statement_timeout: std::time::Duration,
+    /// The events the nightly verification checks in one statement (M6, task 8a).
+    verify_part: i32,
+    /// Whether this gate was opened as the installer's (M7, task 2): over a connection that may call the installer's
+    /// functions. Only there does a principal of the kind `installer` have leave.
+    installer: bool,
+    /// The last chain verification this gate answered: when, and its outcome (M4, task 8: `status.get`).
+    verified: Mutex<Option<Value>>,
+    /// The business's fields, as read at their dictionary epoch (M5, task 4).
+    dictionary: Mutex<Option<Arc<dictionary::Dictionary>>>,
+    /// The fault point this gate stops at, in a build with the feature `fault-points` (M4, task 7).
+    #[cfg(feature = "fault-points")]
+    fault: Option<String>,
+    /// The key that seals the approval page's secrets (M7, task 10b): none unless the service was given one.
+    page: Option<ledger_control::signin::Seal>,
+    /// The ledger's https address, without a trailing `/` (M7, task 10b, part 3): the approval page's links start with
+    /// it. None unless the service was given one.
+    public: Option<String>,
+    /// The most rows a file read gives (M7, task 8a): `LEDGER_EXPORT_MAX_ROWS`, else the default.
+    export_max_rows: usize,
+}
+
+/// What opening an enrolment link gave (M7, task 10b).
+pub enum Enrolment {
+    /// Opened now: the secret, shown this once, for the person's app.
+    Open {
+        actor: String,
+        otpauth: String,
+        secret: String,
+    },
+    /// Opened before, or confirmed: nothing is shown again.
+    Opened,
+    /// Past its 24 hours, revoked, or its person no longer an active person.
+    Expired,
+    Unknown,
+    /// The ledger has no key for the page.
+    NoKey,
+}
+
+/// What signing in on the approval page gave (M7, task 10b, part 2).
+pub enum PageSignIn {
+    /// A session: its token, for the cookie, and nothing else.
+    Session {
+        token: String,
+    },
+    /// One refusal, the same whatever was wrong: the name, the enrolment, the code, a code used, a lock.
+    Refused,
+    NoKey,
+}
+
+/// A live session of the approval page: its person, for one request.
+pub struct PageSession {
+    pub id: String,
+    pub principal: Principal,
+    /// Whether the form sent with it carried the session's own form token.
+    pub form_ok: bool,
+}
+
+/// What the page may show a signed-in person of a request.
+pub enum PageView {
+    /// The request, with the words around it: the command's summary and its inputs', and the rule's words.
+    Request(Value),
+    /// The person is not among those the request names: its approvers, its proposer, the person an agent acted for.
+    NotAmong,
+    Unknown,
+}
+
+/// What a decision sent from the page gave.
+pub enum PageDecision {
+    /// The gate's own answer to `approval.approve` or `approval.reject`, run as the person.
+    Done(Box<Reply>),
+    /// This session's same decision, sent again, after the request was decided by it: the first answer again. (The
+    /// gate's own replay cannot give it: an approval is recorded as the held command's event, under the approver's
+    /// key but in the proposer's name, so the key sent again reads as another request's.)
+    Already { approved: bool },
+    /// This session already made another decision: sign in again.
+    Other,
+    /// No live session for this request.
+    NoSession,
+    /// The form did not carry the session's own form token.
+    BadForm,
+}
+
+/// The form token of a session, made from its token: the page puts it in its form, and a decision must carry it.
+pub fn page_form_of(token: &str) -> String {
+    use sha2::{Digest, Sha512};
+    Sha512::digest(format!("ledger-page-form:{token}").as_bytes())[..32]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// What a code sent to confirm an enrolment gave (M7, task 10b).
+pub enum Confirmation {
+    Enrolled {
+        actor: String,
+    },
+    WrongCode,
+    Used,
+    Expired,
+    /// Not opened yet: there is no secret to check a code against.
+    Unopened,
+    Unknown,
+    NoKey,
+}
+
+impl Gate {
+    /// The gate over the one business of this database, through a pool of the service role.
+    pub async fn open(pool: PgPool) -> Result<Self, String> {
+        let rows = sqlx::query("select id::text from foundation.business order by created_at")
+            .fetch_all(&pool)
+            .await
+            .map_err(|error| format!("cannot read the business: {error}"))?;
+        match rows.as_slice() {
+            [row] => Ok(Self {
+                business: row.get(0),
+                pool,
+                registry: registry(),
+                cache: Mutex::default(),
+                statement_timeout: DEFAULT_STATEMENT_TIMEOUT,
+                verify_part: DEFAULT_VERIFY_PART,
+                installer: false,
+                verified: Mutex::default(),
+                dictionary: Mutex::default(),
+                #[cfg(feature = "fault-points")]
+                fault: None,
+                page: None,
+                public: None,
+                export_max_rows: DEFAULT_EXPORT_MAX_ROWS,
+            }),
+            [] => Err("the database holds no business yet".into()),
+            _ => Err("the database holds more than one business; M1 serves one".into()),
+        }
+    }
+
+    /// The installer's gate (M7, task 2; decision 0012): over a connection that may call the installer's functions, the
+    /// schema's owner, as `ledgerd pack` signs in. Over the service's role it does not open.
+    pub async fn open_as_installer(pool: PgPool) -> Result<Self, String> {
+        let installs: bool = sqlx::query_scalar(
+            "select has_function_privilege(current_user, 'control.begin_pack(jsonb)', 'execute')",
+        )
+        .fetch_one(&pool)
+        .await
+        .map_err(|error| format!("cannot ask what this connection may do: {error}"))?;
+        if !installs {
+            return Err(
+                "this connection is not the installer's: packs are installed by the owner of the schema".into(),
+            );
+        }
+        let mut gate = Self::open(pool).await?;
+        gate.installer = true;
+        Ok(gate)
+    }
+
+    /// The gate with another time limit for every statement of its transactions (M4, task 7).
+    pub fn with_statement_timeout(mut self, limit: std::time::Duration) -> Self {
+        self.statement_timeout = limit;
+        self
+    }
+
+    /// The gate with another number of events the nightly verification checks in one statement (M6, task 8a).
+    pub fn with_verify_part(mut self, events: i32) -> Self {
+        self.verify_part = events.max(1);
+        self
+    }
+
+    /// The statement time limit as PostgreSQL takes it: whole milliseconds.
+    fn limit(&self) -> String {
+        format!("{}ms", self.statement_timeout.as_millis().max(1))
+    }
+
+    /// Whether this gate stops at the fault point `point` (M4, task 7): never, in a normal build.
+    #[cfg(feature = "fault-points")]
+    fn at_fault(&self, point: &str) -> bool {
+        self.fault.as_deref() == Some(point)
+    }
+
+    /// The gate stopping at a fault point (M4, task 7): only in a build with the feature `fault-points`.
+    #[cfg(feature = "fault-points")]
+    pub fn with_fault_point(mut self, point: &str) -> Self {
+        self.fault = Some(point.to_string());
+        self
+    }
+
+    /// A command or a read described for `tql describe` (M4, task 8): its definition, the permission that lets it run,
+    /// the live rules that apply to it in words, an example in `tql`'s words, the error codes it can give, and the
+    /// registry version.
+    pub async fn describe(&self, name: &str) -> Result<Value, ErrorBody> {
+        // a record command carries the business's fields as they stand (M5, task 4)
+        let extended = match (self.registry.command(name), dictionary::target(name)) {
+            (Some(info), Some(target)) => Some(dictionary::extend(
+                info.clone(),
+                target,
+                &*self.dictionary().await?,
+            )),
+            _ => None,
+        };
+        let (info, command) = match (
+            extended.as_ref().or(self.registry.command(name)),
+            self.registry.read(name),
+        ) {
+            (Some(info), _) => (info, true),
+            (None, Some(info)) => (info, false),
+            (None, None) => {
+                return Err(ErrorBody::new(
+                    ErrorCode::Invalid,
+                    format!("there is no command or read {name}"),
+                ));
+            }
+        };
+        let group = group_of(name);
+        let resource = if command {
+            format!("command:{name}")
+        } else {
+            format!("read:{name}")
+        };
+        // the rules judge commands only: those naming this command, its group, or every command
+        let mut rules = Vec::new();
+        if command {
+            let listed = self.rules().await?;
+            for rule in listed["rules"].as_array().into_iter().flatten() {
+                let applies = rule["applies_to"].as_str().unwrap_or_default();
+                if applies == resource || applies == format!("group:{group}") || applies == "*" {
+                    rules.push(json!({
+                        "code": rule["code"], "layer": rule["layer"], "effect": rule["effect"], "words": rule["words"],
+                    }));
+                }
+            }
+        }
+        let errors: Vec<Value> = std::iter::once(json!({"code": "ok", "exit": 0}))
+            .chain(
+                ErrorCode::ALL
+                    .iter()
+                    .filter(|code| {
+                        command
+                            || matches!(
+                                code,
+                                ErrorCode::Error | ErrorCode::Invalid | ErrorCode::Forbidden
+                            )
+                    })
+                    .map(|code| json!({"code": code, "exit": code.exit_code()})),
+            )
+            .collect();
+        let mut sorted = errors;
+        sorted.sort_by_key(|error| error["exit"].as_i64().unwrap_or(0));
+        Ok(json!({
+            "name": info.name, "summary": info.summary, "kind": if command { "command" } else { "read" },
+            "inputs": info.inputs,
+            "permission": {"resource": resource, "group": format!("group:{group}"), "all": "group:*"},
+            "rules": rules, "example": example(info), "errors": sorted,
+            "registry_version": REGISTRY_VERSION,
+        }))
+    }
+
+    /// The service as it stands (M4, task 8: `status.get`): the schema and registry versions, the last event, the
+    /// last chain verification this gate answered, the last backup (none yet).
+    async fn status(&self) -> Result<Value, ErrorBody> {
+        let schema: i64 = sqlx::query_scalar("select foundation.schema_version()")
+            .fetch_one(&self.pool)
+            .await
+            .map_err(database)?;
+        let last: Option<Value> = sqlx::query_scalar(
+            "select jsonb_build_object('seq', seq, 'command', command, 'recorded_at', recorded_at::text) \
+               from kernel.event where business_id = $1::uuid order by seq desc limit 1",
+        )
+        .bind(&self.business)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(database)?;
+        // the last verification: the nightly job's checkpoint in the chain (M6, task 4), else the last audit.verify
+        // this gate answered
+        let checkpoint: Option<Value> = sqlx::query_scalar(
+            "select jsonb_build_object('at', recorded_at::text, 'ok', inputs -> 'ok', 'events', inputs -> 'events', \
+                    'latest_hash', inputs -> 'latest_hash', 'at_event', inputs -> 'at', 'problem', inputs -> 'problem') \
+               from kernel.event where business_id = $1::uuid and command = 'audit.checkpoint' \
+              order by seq desc limit 1",
+        )
+        .bind(&self.business)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(database)?;
+        let verified =
+            checkpoint.or_else(|| self.verified.lock().map(|v| v.clone()).unwrap_or(None));
+        // the last run of each kind of job
+        let mut jobs: Vec<Value> = Vec::new();
+        for run in self.job_runs(100).await?.as_array().into_iter().flatten() {
+            if !jobs.iter().any(|seen| seen["kind"] == run["kind"]) {
+                jobs.push(json!({"kind": run["kind"], "status": run["status"],
+                    "finished_at": run["finished_at"], "outcome": run["outcome"]}));
+            }
+        }
+        // the packs and where each stands (M7, task 2)
+        let packs: Value = sqlx::query_scalar(
+            "select coalesce(jsonb_agg(jsonb_build_object('code', p.code, 'version', p.version, 'state', p.state) \
+                             order by p.code), '[]') \
+               from control.pack p where p.business_id = $1::uuid and p.state <> 'removed'",
+        )
+        .bind(&self.business)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(database)?;
+        // the business: its name, its time zone, its today and its offset now (M7, task 7b: what `tql setup` needs)
+        let clock = self.business_clock().await?;
+        let business = json!({
+            "name": clock.name, "time_zone": clock.time_zone, "today": clock.today, "utc_offset": clock.utc_offset,
+        });
+        Ok(json!({
+            "schema_version": schema, "registry_version": REGISTRY_VERSION, "last_event": last,
+            "last_verification": verified, "jobs": jobs, "last_backup": null, "packs": packs,
+            "business": business,
+        }))
+    }
+
+    /// Remember a chain verification this gate answered, for `status.get`.
+    fn note_verified(&self, outcome: &Value, at: String) {
+        if let Ok(mut verified) = self.verified.lock() {
+            *verified = Some(json!({"at": at, "ok": outcome["ok"], "events": outcome["events"]}));
+        }
+    }
+
+    /// The rules of the expression kind that apply to a command, judged on its facts and added to what the thresholds
+    /// gave (M5, task 6). The rule an approval decides is left out, as the thresholds leave it out.
+    #[allow(clippy::too_many_arguments)]
+    async fn with_expressions(
+        &self,
+        tx: &mut Transaction<'static, Postgres>,
+        command: &str,
+        inputs: &Value,
+        principal: &Principal,
+        landed: &[String],
+        fields: Option<&dictionary::Dictionary>,
+        except: Option<&str>,
+        judged: Value,
+    ) -> Result<Value, ErrorBody> {
+        let context = kernel_call(
+            tx,
+            "select control.command_context($1)",
+            json!({"actor": principal.actor, "units": landed}),
+        )
+        .await?;
+        let texts = |value: &Value| -> Vec<String> {
+            value
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|item| item.as_str().map(str::to_string))
+                .collect()
+        };
+        let (roles, units) = (texts(&context["roles"]), texts(&context["units"]));
+        let today = context["today"].as_str().unwrap_or_default().to_string();
+        // the class of each field a change may give: a party's name, phone and email are personal (M3), the business's
+        // own fields have theirs (M5, task 5)
+        let mut classes: std::collections::BTreeMap<String, String> = ["name", "phone", "email"]
+            .into_iter()
+            .filter(|_| command.starts_with("party."))
+            .map(|name| (name.to_string(), "personal".to_string()))
+            .collect();
+        let record_type = command.split('.').next().unwrap_or_default();
+        for field in fields.into_iter().flat_map(|fields| fields.fields.iter()) {
+            if field.record_type == record_type && field.origin != "core" {
+                classes.insert(field.name.clone(), field.field_class.clone());
+            }
+        }
+        let plan = ledger_control::expressions::Plan {
+            command,
+            group: group_of(command),
+            inputs,
+            today: &today,
+            unit: units.last().map(String::as_str).unwrap_or_default(),
+            actor_kind: &principal.kind,
+            roles: &roles,
+            classes: &classes,
+        };
+        let listed = kernel_call(
+            tx,
+            "select control.expression_rules($1)",
+            json!({
+                "command": command, "group": group_of(command), "actor": principal.actor,
+                "person": principal.on_behalf_of, "units": landed, "date": plan.date(),
+            }),
+        )
+        .await?;
+        if listed.as_array().is_none_or(Vec::is_empty) {
+            return Ok(judged);
+        }
+        let mut all = judged.as_array().cloned().unwrap_or_default();
+        all.extend(
+            ledger_control::expressions::judge(&listed, &plan, &catalogue().command_groups())
+                .into_iter()
+                .filter(|rule| except.is_none_or(|code| rule["code"] != json!(code))),
+        );
+        Ok(Value::Array(all))
+    }
+
+    /// What the gate can do.
+    pub fn registry(&self) -> &Registry {
+        &self.registry
+    }
+
+    /// What the gate can do for its business now: the record commands carry the fields of its dictionary (M5,
+    /// task 4). This is the registry `tql` builds its commands from, so a field is a flag as soon as it is added.
+    pub async fn registry_now(&self) -> Result<Registry, ErrorBody> {
+        let fields = self.dictionary().await?;
+        let mut registry = self.registry.clone();
+        for info in &mut registry.commands {
+            if let Some(target) = dictionary::target(&info.name) {
+                *info = dictionary::extend(info.clone(), target, &fields);
+            }
+        }
+        Ok(registry)
+    }
+
+    /// The business's fields: kept while the dictionary epoch stays the same, read again when it moves (M5, task 4).
+    async fn dictionary(&self) -> Result<Arc<dictionary::Dictionary>, ErrorBody> {
+        let epoch = dictionary::Dictionary::epoch(&self.pool, &self.business).await?;
+        if let Some(kept) = self.dictionary.lock().ok().and_then(|kept| kept.clone())
+            && kept.epoch == epoch
+        {
+            return Ok(kept);
+        }
+        let fresh = Arc::new(dictionary::Dictionary::load(&self.pool, &self.business).await?);
+        if let Ok(mut kept) = self.dictionary.lock() {
+            // a slower reader never puts back an older dictionary than one already kept
+            if kept.as_ref().is_none_or(|old| old.epoch <= fresh.epoch) {
+                *kept = Some(fresh.clone());
+            }
+        }
+        Ok(fresh)
+    }
+
+    /// `field.list`: the fields of a record type, or of all (M5, task 4).
+    pub(crate) async fn fields(&self, record_type: Option<&str>) -> Result<Value, ErrorBody> {
+        Ok(self.dictionary().await?.listed(record_type))
+    }
+
+    /// A transaction of the service role with the session of a principal (M3, task 5): the business, the actor, and
+    /// what it may see, which row-level security reads. Every command and every read of the record runs in one.
+    pub async fn session(
+        &self,
+        principal: &Principal,
+    ) -> Result<Transaction<'static, Postgres>, ErrorBody> {
+        let (holdings, now) = self.holdings(principal).await?;
+        let sight = ledger_control::sight_on(&holdings, now, principal);
+        let units: Vec<&str> = sight.reach.units.iter().map(String::as_str).collect();
+        let mut tx = self.pool.begin().await.map_err(database)?;
+        // the time limit of every statement in this transaction (M4, task 7), with who is asking
+        sqlx::query(
+            "select set_config('ledger.business_id', $1, true), set_config('ledger.actor_id', $2, true), \
+                    set_config('ledger.scope', $3, true), set_config('ledger.units', $4, true), \
+                    set_config('ledger.own', $5, true), set_config('ledger.classes', $6, true), \
+                    set_config('statement_timeout', $7, true)",
+        )
+        .bind(&self.business)
+        .bind(&sight.actor_id)
+        .bind(if sight.reach.all { "all" } else { "" })
+        .bind(units.join(","))
+        .bind(if sight.own { "yes" } else { "" })
+        .bind(sight.classes.iter().map(String::as_str).collect::<Vec<_>>().join(","))
+        .bind(self.limit())
+        .execute(&mut *tx)
+        .await
+        .map_err(database)?;
+        Ok(tx)
+    }
+
+    /// A session that will write: the business's write lock is taken first (M6, task 3). It is the lock the kernel
+    /// takes to order the events of one business, taken at the start rather than at the event, so the writes of one
+    /// business never interleave and no two can take their rows (the state token's, the numbering's, the balances') in
+    /// different orders. Found by BYP-003: a burst of journals deadlocked.
+    async fn writer(
+        &self,
+        principal: &Principal,
+    ) -> Result<Transaction<'static, Postgres>, ErrorBody> {
+        let mut tx = self.session(principal).await?;
+        sqlx::query("select pg_advisory_xact_lock(hashtextextended($1, 726500118))")
+            .bind(&self.business)
+            .execute(&mut *tx)
+            .await
+            .map_err(database)?;
+        Ok(tx)
+    }
+
+    /// Who a bearer credential belongs to, or "not permitted" (M3, task 3). The service calls this for every request;
+    /// the actor of a command comes from its credential only.
+    pub async fn authenticate(&self, bearer: Option<&str>) -> Result<Principal, ErrorBody> {
+        use sha2::{Digest, Sha512};
+        // what is not a credential at all is refused, and logged, by the database's own check
+        let Some((id, secret)) = bearer.and_then(ledger_control::parse) else {
+            return ledger_control::authenticate(&self.pool, &self.business, bearer).await;
+        };
+        let (epoch, now) = ledger_control::clock(&self.pool, &self.business).await?;
+        let digest = Sha512::digest(secret.as_bytes()).to_vec();
+        let cached = self.cache().signed(id, &digest, epoch, now);
+        if let Some(principal) = cached {
+            return Ok(principal);
+        }
+        let principal = ledger_control::authenticate(&self.pool, &self.business, bearer).await?;
+        let expires: Option<i64> = sqlx::query_scalar(
+            "select (extract(epoch from expires_at) * 1000000)::bigint from foundation.credential \
+              where business_id = $1::uuid and id = $2::uuid",
+        )
+        .bind(&self.business)
+        .bind(id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(database)?;
+        self.cache()
+            .sign(id, digest, epoch, principal.clone(), expires);
+        Ok(principal)
+    }
+
+    /// How the cache of principals has served (M4, task 2).
+    pub fn principal_cache(&self) -> CacheStats {
+        self.cache().stats()
+    }
+
+    fn cache(&self) -> MutexGuard<'_, Cache> {
+        self.cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// The gate with the key that seals the approval page's secrets (M7, task 10b).
+    pub fn with_page_key(mut self, seal: ledger_control::signin::Seal) -> Self {
+        self.page = Some(seal);
+        self
+    }
+
+    /// The gate with the ledger's https address (M7, task 10b, part 3): a held answer names its page's link.
+    pub fn with_public_url(mut self, address: &str) -> Self {
+        self.public = Some(address.trim_end_matches('/').to_string());
+        self
+    }
+
+    /// A held answer with the approval page's link for its request, when the ledger knows its address.
+    fn linked(&self, held: ErrorBody, request: &Value) -> ErrorBody {
+        match (&self.public, request.as_str()) {
+            (Some(public), Some(number)) => {
+                held.with_fact("approval_url", format!("{public}/approve/{number}"))
+            }
+            _ => held,
+        }
+    }
+
+    /// A transaction for the approval page before anyone signed in: the business only, no actor.
+    async fn unsigned(&self) -> Result<Transaction<'static, Postgres>, ErrorBody> {
+        let mut tx = self.pool.begin().await.map_err(database)?;
+        sqlx::query("select set_config('ledger.business_id', $1, true), set_config('statement_timeout', $2, true)")
+            .bind(&self.business)
+            .bind(self.limit())
+            .execute(&mut *tx)
+            .await
+            .map_err(database)?;
+        Ok(tx)
+    }
+
+    /// What a sealed secret is bound to: its business and its person, so it opens for that row only.
+    fn bound(&self, actor: &str) -> Vec<u8> {
+        format!("{}/{actor}", self.business).into_bytes()
+    }
+
+    /// Open an enrolment link, once (M7, task 10b): the secret is made, sealed for the link's person and kept, waiting
+    /// for its confirmation; the answer shows it this once.
+    pub async fn open_enrolment(&self, token: &str) -> Result<Enrolment, ErrorBody> {
+        use ledger_control::signin::{self, HashAlg, Totp};
+        let Some(seal) = &self.page else {
+            return Ok(Enrolment::NoKey);
+        };
+        let digest = signin::token_digest(token);
+        let mut tx = self.unsigned().await?;
+        let row = sqlx::query("select status, actor from foundation.enrolment_waiting($1)")
+            .bind(&digest)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?;
+        let (status, actor): (String, Option<String>) = (row.get(0), row.get(1));
+        let actor = match (status.as_str(), actor) {
+            ("unopened", Some(actor)) => actor,
+            ("waiting" | "used", _) => return Ok(Enrolment::Opened),
+            ("expired", _) => return Ok(Enrolment::Expired),
+            _ => return Ok(Enrolment::Unknown),
+        };
+        let secret = signin::new_secret(HashAlg::Sha1);
+        let sealed = seal.seal(&secret, &self.bound(&actor));
+        let row = sqlx::query(
+            "select status, actor, business from foundation.open_enrolment($1, $2, $3, $4, $5)",
+        )
+        .bind(&digest)
+        .bind(&sealed)
+        .bind(signin::SEAL_ALG)
+        .bind(seal.key_id())
+        .bind(HashAlg::Sha1.name())
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(database)?;
+        let (status, business): (String, Option<String>) = (row.get(0), row.get(2));
+        tx.commit().await.map_err(database)?;
+        Ok(match status.as_str() {
+            "open" => Enrolment::Open {
+                otpauth: signin::otpauth(
+                    &business.unwrap_or_default(),
+                    &actor,
+                    &secret,
+                    &Totp::DEFAULT,
+                ),
+                secret: signin::base32(&secret),
+                actor,
+            },
+            // another request opened it in the meantime
+            "opened" => Enrolment::Opened,
+            "expired" => Enrolment::Expired,
+            _ => Enrolment::Unknown,
+        })
+    }
+
+    /// Confirm an enrolment with a code from the app (M7, task 10b): the gate's own step, never a command of the API.
+    /// A right code confirms it as the link's person, through the same pipeline as a command (one event,
+    /// `signin.confirm`); a wrong one is written to the access log.
+    pub async fn confirm_enrolment(
+        &self,
+        token: &str,
+        code: &str,
+    ) -> Result<Confirmation, ErrorBody> {
+        use ledger_control::signin::{self, HashAlg, Totp};
+        let Some(seal) = &self.page else {
+            return Ok(Confirmation::NoKey);
+        };
+        let digest = signin::token_digest(token);
+        let mut tx = self.unsigned().await?;
+        let row = sqlx::query(
+            "select status, link_id::text, actor, secret_sealed, key_id, code_hash_alg \
+               from foundation.enrolment_waiting($1)",
+        )
+        .bind(&digest)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(database)?;
+        let status: String = row.get(0);
+        match status.as_str() {
+            "waiting" => {}
+            "used" => return Ok(Confirmation::Used),
+            "expired" => return Ok(Confirmation::Expired),
+            "unopened" => return Ok(Confirmation::Unopened),
+            _ => return Ok(Confirmation::Unknown),
+        }
+        let (link, actor): (String, String) = (row.get(1), row.get(2));
+        let (sealed, key_id, alg): (Vec<u8>, String, String) = (row.get(3), row.get(4), row.get(5));
+        // a secret sealed under another key cannot be opened: the link must be issued again
+        let Some(secret) = (key_id == seal.key_id())
+            .then(|| seal.open(&sealed, &self.bound(&actor)))
+            .flatten()
+        else {
+            return Ok(Confirmation::Expired);
+        };
+        let totp = Totp {
+            alg: HashAlg::parse(&alg).unwrap_or(HashAlg::Sha1),
+            ..Totp::DEFAULT
+        };
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |since| since.as_secs());
+        let Some(step) = totp.check(&secret, now, code, None) else {
+            sqlx::query("select control.log_access('sign-in-code-failed', $1)")
+                .bind(format!("enrol:{actor}"))
+                .execute(&mut *tx)
+                .await
+                .map_err(database)?;
+            tx.commit().await.map_err(database)?;
+            return Ok(Confirmation::WrongCode);
+        };
+        tx.rollback().await.map_err(database)?;
+        let principal = Principal {
+            actor: actor.clone(),
+            kind: "person".to_string(),
+            on_behalf_of: None,
+        };
+        let inputs = json!({"link": link, "step": step});
+        let request = CommandRequest {
+            inputs: inputs.as_object().cloned().unwrap_or_default(),
+            reason: None,
+            source: None,
+            state_token: None,
+        };
+        let key = format!("signin.confirm-{link}");
+        let correlation = correlation_id("signin.confirm");
+        let digest = self.digest(&inputs).await?;
+        // the page checked the code; the confirmation needs no permission of the person's own
+        let permit = Permit {
+            reach: ledger_control::Reach::everywhere(),
+            runs: ledger_control::Reach::everywhere(),
+            may_run: true,
+            limited: Vec::new(),
+        };
+        self.execute(
+            &handlers::ConfirmSignIn,
+            "signin.confirm",
+            &inputs,
+            &request,
+            &key,
+            &correlation,
+            Some(&digest),
+            &principal,
+            &permit,
+            None,
+        )
+        .await?;
+        Ok(Confirmation::Enrolled { actor })
+    }
+
+    /// Sign in on the approval page with a name and a code (M7, task 10b, part 2). A right code, later than the last one
+    /// used, opens a session for that person and that request; anything else is one refusal, written to the access
+    /// log, and the fifth in 15 minutes locks the person out for 15 minutes.
+    pub async fn sign_in_on_page(
+        &self,
+        actor: &str,
+        code: &str,
+        request: &str,
+    ) -> Result<PageSignIn, ErrorBody> {
+        use ledger_control::signin::{self, HashAlg, Totp};
+        let Some(seal) = &self.page else {
+            return Ok(PageSignIn::NoKey);
+        };
+        let mut tx = self.unsigned().await?;
+        let row = sqlx::query(
+            "select status, secret_sealed, key_id, hash_alg, digits, period, last_step \
+               from foundation.sign_in_code_of($1)",
+        )
+        .bind(actor)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(database)?;
+        let status: String = row.get(0);
+        let step = if status == "ready" {
+            let (sealed, key_id, alg): (Vec<u8>, String, String) =
+                (row.get(1), row.get(2), row.get(3));
+            let (digits, period, last): (i32, i32, i64) = (row.get(4), row.get(5), row.get(6));
+            // a secret opens only with this key and for its own person: one copied to another row opens for no one
+            let secret = (key_id == seal.key_id())
+                .then(|| seal.open(&sealed, &self.bound(actor)))
+                .flatten();
+            let totp = Totp {
+                alg: HashAlg::parse(&alg).unwrap_or(HashAlg::Sha1),
+                digits: u32::try_from(digits).unwrap_or(6),
+                period: u64::try_from(period).unwrap_or(30),
+            };
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |since| since.as_secs());
+            secret.and_then(|secret| totp.check(&secret, now, code, u64::try_from(last).ok()))
+        } else {
+            None
+        };
+        let outcome: String = sqlx::query_scalar("select foundation.record_sign_in($1, $2)")
+            .bind(actor)
+            .bind(step.and_then(|step| i64::try_from(step).ok()))
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?;
+        if outcome != "ok" {
+            tx.commit().await.map_err(database)?;
+            return Ok(PageSignIn::Refused);
+        }
+        let token = signin::token();
+        sqlx::query("select foundation.open_page_session($1, $2, $3, $4)")
+            .bind(actor)
+            .bind(request)
+            .bind(signin::token_digest(&token))
+            .bind(signin::token_digest(&page_form_of(&token)))
+            .execute(&mut *tx)
+            .await
+            .map_err(database)?;
+        tx.commit().await.map_err(database)?;
+        Ok(PageSignIn::Session { token })
+    }
+
+    /// The live session a cookie's token holds for this request, if any, and whether a form's token is its own.
+    pub async fn page_session(
+        &self,
+        token: &str,
+        request: &str,
+        form: Option<&str>,
+    ) -> Result<Option<PageSession>, ErrorBody> {
+        use ledger_control::signin;
+        let mut tx = self.unsigned().await?;
+        let row = sqlx::query(
+            "select session_id::text, actor, form_ok from foundation.page_session_of($1, $2, $3)",
+        )
+        .bind(signin::token_digest(token))
+        .bind(request)
+        .bind(form.map(signin::token_digest))
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(database)?;
+        tx.rollback().await.map_err(database)?;
+        Ok(row.map(|row| PageSession {
+            id: row.get(0),
+            principal: Principal {
+                actor: row.get(1),
+                kind: "person".to_string(),
+                on_behalf_of: None,
+            },
+            form_ok: row.get::<Option<bool>, _>(2).unwrap_or(false),
+        }))
+    }
+
+    /// A request as the page shows it to a signed-in person, if they are among those it names.
+    pub async fn page_request(&self, actor: &str, number: &str) -> Result<PageView, ErrorBody> {
+        let asked = match self.request(number.to_string()).await {
+            Ok(asked) => asked,
+            Err(error) if error.code == ErrorCode::Invalid => return Ok(PageView::Unknown),
+            Err(error) => return Err(error),
+        };
+        let named = asked["approvers"]
+            .as_array()
+            .is_some_and(|approvers| approvers.iter().any(|who| who == actor))
+            || asked["proposed_by"] == json!(actor)
+            || asked["on_behalf_of"] == json!(actor);
+        if !named {
+            return Ok(PageView::NotAmong);
+        }
+        let mut shown = asked;
+        let command = shown["command"].as_str().unwrap_or_default().to_string();
+        if let Some(info) = catalogue().command(&command).map(|handler| handler.info()) {
+            shown["summary"] = json!(info.summary);
+            shown["input_words"] = json!(
+                info.inputs
+                    .iter()
+                    .map(|spec| (spec.name.clone(), json!(spec.summary)))
+                    .collect::<Map<String, Value>>()
+            );
+        }
+        let rule = shown["rule"].as_str().unwrap_or_default().to_string();
+        if let Ok(rules) = self.rules().await
+            && let Some(found) = rules["rules"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|r| r["code"] == json!(rule))
+        {
+            shown["rule_words"] = found["words"].clone();
+        }
+        Ok(PageView::Request(shown))
+    }
+
+    /// A decision sent from the page: `approval.approve` or `approval.reject` through the gate as the session's person,
+    /// with the key of the session, so that the same decision sent again is answered as the first. A session decides
+    /// once: another decision is refused.
+    pub async fn decide_on_page(
+        &self,
+        token: &str,
+        request: &str,
+        form: &str,
+        approve: bool,
+        reason: Option<&str>,
+    ) -> Result<PageDecision, ErrorBody> {
+        let Some(session) = self.page_session(token, request, Some(form)).await? else {
+            return Ok(PageDecision::NoSession);
+        };
+        if !session.form_ok {
+            return Ok(PageDecision::BadForm);
+        }
+        let decision = if approve { "approve" } else { "reject" };
+        let mut tx = self.unsigned().await?;
+        let kept: String =
+            sqlx::query_scalar("select foundation.decide_page_session($1::uuid, $2)")
+                .bind(&session.id)
+                .bind(decision)
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(database)?;
+        tx.commit().await.map_err(database)?;
+        if kept == "other" {
+            return Ok(PageDecision::Other);
+        }
+        if kept == "none" {
+            return Ok(PageDecision::NoSession);
+        }
+        if kept == "same" {
+            let asked = self.request(request.to_string()).await?;
+            if asked["decided_by"] == json!(session.principal.actor)
+                && asked["status"] != json!("pending")
+            {
+                return Ok(PageDecision::Already {
+                    approved: asked["status"] == json!("approved"),
+                });
+            }
+        }
+        let mut inputs = Map::new();
+        inputs.insert("request".to_string(), json!(request));
+        if !approve && let Some(reason) = reason.filter(|r| !r.trim().is_empty()) {
+            inputs.insert("reason".to_string(), json!(reason));
+        }
+        let asked = CommandRequest {
+            inputs,
+            reason: None,
+            source: None,
+            state_token: None,
+        };
+        let command = if approve {
+            "approval.approve"
+        } else {
+            "approval.reject"
+        };
+        let key = format!("page-{}", session.id);
+        Ok(PageDecision::Done(Box::new(
+            self.run_as(&session.principal, command, &asked, Some(&key), false)
+                .await,
+        )))
+    }
+
+    /// `signin.list` (M7, task 10b): who is enrolled on the approval page; never a secret.
+    pub(crate) async fn sign_ins(&self, principal: &Principal) -> Result<Value, ErrorBody> {
+        let mut tx = self.session(principal).await?;
+        let rows: Value = sqlx::query_scalar("select control.sign_ins()")
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?;
+        tx.rollback().await.map_err(database)?;
+        Ok(json!({"rows": rows}))
+    }
+
+    /// What a principal holds, from the cache while the access epoch stays the same, and the database's clock.
+    async fn holdings(
+        &self,
+        principal: &Principal,
+    ) -> Result<(Arc<ledger_control::Holdings>, i64), ErrorBody> {
+        let (epoch, now) = ledger_control::clock(&self.pool, &self.business).await?;
+        // the installer: leave for everything, on its own gate only (M7, task 2)
+        if principal.kind == "installer" {
+            if !self.installer {
+                return Err(ErrorBody::new(
+                    ErrorCode::Forbidden,
+                    "the installer acts through ledgerd pack, signed in as the owner of the schema, not through the service",
+                )
+                .with_rule("installer.only", "access"));
+            }
+            let id: String = sqlx::query_scalar(
+                "select id::text from foundation.actor where business_id = $1::uuid and code = 'installer'",
+            )
+            .bind(&self.business)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(database)?;
+            return Ok((Arc::new(ledger_control::Holdings::of_installer(&id)), now));
+        }
+        let cached = self.cache().held(principal, epoch);
+        if let Some(holdings) = cached {
+            return Ok((holdings, now));
+        }
+        let holdings =
+            Arc::new(ledger_control::Holdings::load(&self.pool, &self.business, principal).await?);
+        self.cache().hold(principal, epoch, holdings.clone());
+        Ok((holdings, now))
+    }
+
+    /// May the principal run this command or read, on what it holds now.
+    async fn authorize(
+        &self,
+        principal: &Principal,
+        name: &str,
+        inputs: &Map<String, Value>,
+    ) -> Result<Permit, ErrorBody> {
+        let (holdings, now) = self.holdings(principal).await?;
+        ledger_control::authorize_on(&holdings, now, principal, name, group_of(name), inputs)
+    }
+
+    /// Run a command as the built-in owner: for the service's own work and for tests in the same process. A caller
+    /// from outside is authenticated and runs as its own principal (`run_as`).
+    pub async fn run(
+        &self,
+        command: &str,
+        request: &CommandRequest,
+        key: Option<&str>,
+        dry_run: bool,
+    ) -> Reply {
+        self.run_as(
+            &Principal::built_in("owner"),
+            command,
+            request,
+            key,
+            dry_run,
+        )
+        .await
+    }
+
+    /// Run a command as a principal: the actor who signed in, or one of the built-in actors. `key` is the caller's
+    /// Idempotency-Key; `dry_run` does it all, shows it, and undoes it.
+    pub async fn run_as(
+        &self,
+        principal: &Principal,
+        command: &str,
+        request: &CommandRequest,
+        key: Option<&str>,
+        dry_run: bool,
+    ) -> Reply {
+        let correlation = correlation_id(command);
+        let Some(handler) = catalogue().command(command) else {
+            return invalid(&correlation, format!("there is no command {command}"));
+        };
+        // the job's own commands: a person must not write what only the job may say (M6, task 2)
+        if jobs::JOB_ONLY.contains(&command) && principal.kind != "job" {
+            return Reply::error(
+                &correlation,
+                ErrorBody::new(
+                    ErrorCode::Forbidden,
+                    format!("{command} is the job's own command: no one else may run it"),
+                )
+                .with_rule("job.only", "access"),
+            );
+        }
+        // the installer's own commands (M7, task 2): no one else may run them, whatever they hold
+        if packs::INSTALLER_ONLY.contains(&command) && principal.kind != "installer" {
+            return Reply::error(
+                &correlation,
+                ErrorBody::new(
+                    ErrorCode::Forbidden,
+                    format!("{command} is the installer's own command: packs are installed with ledgerd pack"),
+                )
+                .with_rule("installer.only", "access"),
+            );
+        }
+        let mut info = handler.info();
+        // a record command's inputs are its own and the business's fields of its record type (M5, task 4)
+        let target = dictionary::target(command);
+        let mut fields = None;
+        if let Some(target) = target {
+            match self.dictionary().await {
+                Ok(read) => {
+                    info = dictionary::extend(info, target, &read);
+                    fields = Some(read);
+                }
+                Err(error) => return Reply::error(&correlation, error),
+            }
+        }
+        // may the principal run it at all: asked before its inputs are looked at, so a refusal says nothing of them
+        // the job running a waiting follow-up: the rule that asked for it is its permission (M5, task 7)
+        let permit = match self
+            .follow_up_permit(principal, command, request, key)
+            .await
+        {
+            Some(permit) => permit,
+            None => match self.authorize(principal, command, &request.inputs).await {
+                Ok(permit) => permit,
+                Err(error) => return Reply::error(&correlation, error),
+            },
+        };
+        // a commit needs its key; a preview writes nothing and needs none (design, section 6)
+        let key = match key.filter(|key| !key.is_empty()) {
+            Some(key) => key,
+            None if dry_run => "dry-run",
+            None => {
+                return invalid(
+                    &correlation,
+                    "a command needs an Idempotency-Key".to_string(),
+                );
+            }
+        };
+        // an old name or a retired field's is named as such, and a new record takes its fields' defaults (M5, task 4)
+        let mut given = request.inputs.clone();
+        if let (Some(target), Some(fields)) = (target, &fields)
+            && let Err(message) = dictionary::screen(target, &mut given, fields)
+        {
+            return invalid(&correlation, message);
+        }
+        if let Err(message) = validate(&info.inputs, &given, "") {
+            return invalid(&correlation, message);
+        }
+        if let Err(message) = handler.check(request) {
+            return invalid(&correlation, message);
+        }
+        // the inputs as sent are what a key's replay is compared by; the inputs run are those with the defaults
+        let sent = Value::Object(request.inputs.clone());
+        let inputs = Value::Object(given);
+
+        // computed once, before the transaction: a second connection taken inside it could starve the pool
+        let mut digest = None;
+        if !dry_run {
+            let computed = match self.digest(&sent).await {
+                Ok(computed) => computed,
+                Err(error) => return Reply::error(&correlation, error),
+            };
+            let digest = &*digest.insert(computed);
+            match self
+                .replay_of(
+                    key,
+                    command,
+                    &sent,
+                    &inputs,
+                    digest,
+                    principal,
+                    &correlation,
+                )
+                .await
+            {
+                Ok(Some(reply)) => return reply,
+                Ok(None) => {}
+                Err(error) => return Reply::error(&correlation, error),
+            }
+        }
+
+        if let Some(decision) = handler.decision() {
+            // a decision is never proposed: one whose permission to decide only proposes does not decide (M4, task 6)
+            if !permit.runs_at(&[]) {
+                return Reply::error(
+                    &correlation,
+                    ErrorBody::new(
+                        ErrorCode::Forbidden,
+                        format!(
+                            "{} may only propose {command}, so may not decide",
+                            principal.actor
+                        ),
+                    )
+                    .with_rule("access.not-permitted", "access"),
+                );
+            }
+            return self
+                .decide(principal, decision, request, key, &correlation)
+                .await;
+        }
+        let outcome = self
+            .execute(
+                handler,
+                command,
+                &inputs,
+                request,
+                key,
+                &correlation,
+                digest.as_deref(),
+                principal,
+                &permit,
+                None,
+            )
+            .await;
+        match outcome {
+            Ok(done) => {
+                let mut reply = if dry_run {
+                    Reply::preview(&correlation, done.result)
+                } else {
+                    Reply::result(&correlation, done.result).with_key(key)
+                };
+                if let Some(token) = &done.token {
+                    reply = reply.with_state_token(token);
+                }
+                for warning in done.warnings {
+                    reply = reply.with_warning(warning);
+                }
+                reply
+            }
+            Err(error) => {
+                if let Some(digest) = digest.as_deref().filter(|_| !dry_run) {
+                    // the same key sent twice at once: the other request recorded it first, so the kernel refused this
+                    // one's event on its key. It answers as a replay would (M6, task 3, BYP-003).
+                    if key_taken(&error)
+                        && let Ok(Some(reply)) = self
+                            .replay_of(
+                                key,
+                                command,
+                                &sent,
+                                &inputs,
+                                digest,
+                                principal,
+                                &correlation,
+                            )
+                            .await
+                    {
+                        return reply;
+                    }
+                    // a refusal by a rule or an invariant is kept under its key: the same request again gets it again
+                    // (M6, task 6; found by W1-012)
+                    if error.code == ErrorCode::Refused {
+                        self.keep_refusal(key, command, digest, principal, &error)
+                            .await;
+                    }
+                }
+                Reply::error(&correlation, error)
+            }
+        }
+    }
+
+    /// The answer to a key already used, if it was: a replay of the first answer for the same request by the same
+    /// actor, or a conflict (GAT-021). `None` when the key is not used yet.
+    #[allow(clippy::too_many_arguments)]
+    async fn replay_of(
+        &self,
+        key: &str,
+        command: &str,
+        sent: &Value,
+        inputs: &Value,
+        digest: &str,
+        principal: &Principal,
+        correlation: &str,
+    ) -> Result<Option<Reply>, ErrorBody> {
+        let Some((stored_command, stored_inputs, stored_digest, result, stored_actor, stored_alg)) =
+            self.stored(key).await?
+        else {
+            // no event under the key: a refusal kept under it, if any (M6, task 6)
+            return self
+                .refusal_replay(key, command, digest, principal, correlation)
+                .await;
+        };
+        // the inputs as sent, by their digest: the stored inputs may leave personal values out. An event from before
+        // the switch to SHA-512 is compared by its own algorithm (decision 0009).
+        let same = match stored_digest {
+            Some(stored) if stored_alg == "sha512" => stored == digest,
+            Some(stored) => stored == self.digest_by(inputs, &stored_alg).await?,
+            None => stored_inputs == *sent,
+        };
+        // the same command, held for approval under this key: it is held still, and says so again, by the same request
+        // (M6, task 5; found by OPS-006: a held journal sent again after a restart was answered as a conflict)
+        if stored_command == "approval.request"
+            && result["command"] == command
+            && same
+            && stored_actor == principal.actor
+        {
+            let rule = result["rule"].as_str().unwrap_or("rule");
+            return Ok(Some(
+                Reply::error(
+                    correlation,
+                    self.linked(
+                        ErrorBody::new(
+                            ErrorCode::NeedsApproval,
+                            format!(
+                                "{command} is held for approval already, as request {}",
+                                result["request"].as_str().unwrap_or("?")
+                            ),
+                        )
+                        .with_rule(rule, result["layer"].as_str().unwrap_or("business"))
+                        .with_fact("request", result["request"].clone())
+                        .with_fact("approvers", result["approvers"].clone()),
+                        &result["request"],
+                    ),
+                )
+                .with_key(key)
+                .replayed(),
+            ));
+        }
+        // a key belongs to the actor who used it: another gets a conflict, never its answer (GAT-021)
+        if stored_command == command && same && stored_actor == principal.actor {
+            return Ok(Some(
+                Reply::result(correlation, result).with_key(key).replayed(),
+            ));
+        }
+        Ok(Some(key_conflict(correlation, key)))
+    }
+
+    /// The job worker's round: void every hold whose time limit has passed, with the reason "expired" and the key
+    /// `expire:<hold>`, and close every request past its time by `approval.expire`, key `expire:<request>` (M4, task
+    /// 6); as the actor `job`, through the same steps as any command. Returns how many it closed.
+    pub async fn expire_due(&self) -> Result<usize, ErrorBody> {
+        // the job worker's own look for due holds sees every unit: it is the service, not an actor reading
+        let mut tx = self.pool.begin().await.map_err(database)?;
+        sqlx::query(
+            "select set_config('ledger.business_id', $1, true), set_config('ledger.scope', 'all', true), \
+                    set_config('statement_timeout', $2, true)",
+        )
+        .bind(&self.business)
+        .bind(self.limit())
+        .execute(&mut *tx)
+        .await
+        .map_err(database)?;
+        let due: Vec<String> = sqlx::query_scalar(
+            "select v.idempotency_key from kernel.entry e \
+               join kernel.event v on v.business_id = e.business_id and v.id = e.event_id \
+              where e.business_id = $1::uuid and e.phase = 'pending' and e.expires_at <= clock_timestamp() \
+                and not exists (select 1 from kernel.entry r where r.business_id = e.business_id and r.resolves_entry_id = e.id) \
+              order by e.expires_at",
+        )
+        .bind(&self.business)
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(database)?;
+        tx.commit().await.map_err(database)?;
+        let mut voided = 0;
+        for hold in due {
+            if self.expire_one("hold.void", "hold", &hold).await {
+                voided += 1;
+            }
+        }
+        // requests past their time (M4, task 6)
+        let mut tx = self.pool.begin().await.map_err(database)?;
+        sqlx::query(
+            "select set_config('ledger.business_id', $1, true), set_config('ledger.scope', 'all', true), \
+                    set_config('statement_timeout', $2, true)",
+        )
+        .bind(&self.business)
+        .bind(self.limit())
+        .execute(&mut *tx)
+        .await
+        .map_err(database)?;
+        let due: Value = sqlx::query_scalar("select control.due_requests()")
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?;
+        tx.commit().await.map_err(database)?;
+        for number in due
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+        {
+            if self.expire_one("approval.expire", "request", number).await {
+                voided += 1;
+            }
+        }
+        Ok(voided)
+    }
+
+    /// One round of follow-ups (M5, task 7): each waiting follow-up run once, as the actor `job`, with its key and
+    /// the source naming its cause. One the gate refuses is closed by `followup.close`, which opens a task; one the
+    /// service could not run (the database away) waits for the next round. How many ran now.
+    pub async fn follow_up_due(&self) -> Result<usize, ErrorBody> {
+        let mut tx = self.pool.begin().await.map_err(database)?;
+        sqlx::query(
+            "select set_config('ledger.business_id', $1, true), set_config('ledger.scope', 'all', true), \
+                    set_config('statement_timeout', $2, true)",
+        )
+        .bind(&self.business)
+        .bind(self.limit())
+        .execute(&mut *tx)
+        .await
+        .map_err(database)?;
+        let due: Value = sqlx::query_scalar("select control.due_follow_ups()")
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?;
+        tx.commit().await.map_err(database)?;
+        let job = Principal::built_in("job");
+        let mut ran = 0;
+        for follow in due.as_array().into_iter().flatten() {
+            let (id, key) = (
+                follow["id"].as_str().unwrap_or_default(),
+                follow["key"].as_str().unwrap_or_default(),
+            );
+            let request = CommandRequest {
+                inputs: follow["inputs"].as_object().cloned().unwrap_or_default(),
+                reason: Some(format!(
+                    "the follow-up of rule {}",
+                    follow["rule"].as_str().unwrap_or_default()
+                )),
+                source: Some(ledger_api::Source {
+                    kind: "follow-up".into(),
+                    reference: follow["cause"].as_str().unwrap_or_default().to_string(),
+                }),
+                state_token: None,
+            };
+            let command = follow["command"].as_str().unwrap_or_default();
+            let reply = self.run_as(&job, command, &request, Some(key), false).await;
+            if reply.is_ok() {
+                if !reply.is_replayed() {
+                    ran += 1;
+                }
+                continue;
+            }
+            let error = reply.error_body().cloned().unwrap_or_else(|| {
+                ErrorBody::new(ErrorCode::Error, "no answer".to_string()).retry()
+            });
+            // the database away, or a time limit: the next round tries again
+            if error.retry {
+                eprintln!(
+                    "ledger-gate: the follow-up {key} could not run now: {}",
+                    error.message
+                );
+                continue;
+            }
+            let close = CommandRequest {
+                inputs: [
+                    ("follow_up".to_string(), json!(id)),
+                    ("why".to_string(), json!(error.message)),
+                ]
+                .into_iter()
+                .collect(),
+                reason: Some("the gate refused the follow-up".into()),
+                source: None,
+                state_token: None,
+            };
+            let closed = self
+                .run_as(
+                    &job,
+                    "followup.close",
+                    &close,
+                    Some(&format!("close:{id}")),
+                    false,
+                )
+                .await;
+            if !closed.is_ok() {
+                eprintln!(
+                    "ledger-gate: the refused follow-up {key} could not be closed: {:?}",
+                    closed.error_body()
+                );
+            }
+        }
+        Ok(ran)
+    }
+
+    /// The permit of the job running a follow-up (M5, task 7): only the actor `job`, only with the source of a
+    /// follow-up, and only for the command of a follow-up still waiting under that key. The rule that asked for it,
+    /// set by one who may configure the business, is its permission; the role `job` stays as it is built.
+    async fn follow_up_permit(
+        &self,
+        principal: &Principal,
+        command: &str,
+        request: &CommandRequest,
+        key: Option<&str>,
+    ) -> Option<Permit> {
+        let key = key?;
+        if principal.kind != "job"
+            || request
+                .source
+                .as_ref()
+                .is_none_or(|source| source.kind != "follow-up")
+        {
+            return None;
+        }
+        let waiting: bool = sqlx::query_scalar(
+            "select exists (select 1 from control.follow_up f where f.business_id = $1::uuid and f.key = $2 \
+                              and f.command = $3 and f.status = 'waiting')",
+        )
+        .bind(&self.business)
+        .bind(key)
+        .bind(command)
+        .fetch_one(&self.pool)
+        .await
+        .ok()?;
+        waiting.then(|| Permit {
+            reach: ledger_control::Reach::everywhere(),
+            runs: ledger_control::Reach::everywhere(),
+            may_run: true,
+            limited: Vec::new(),
+        })
+    }
+
+    /// `pack.list`: the packs with their state, version and digest, and what each made, in the order it was made, with
+    /// whether something uses it and the inputs it was made with (M7, tasks 2, 4 and 4b).
+    pub(crate) async fn packs(&self) -> Result<Value, ErrorBody> {
+        let mut tx = self.pool.begin().await.map_err(database)?;
+        sqlx::query("select set_config('ledger.business_id', $1, true), set_config('statement_timeout', $2, true)")
+            .bind(&self.business)
+            .bind(self.limit())
+            .execute(&mut *tx)
+            .await
+            .map_err(database)?;
+        let packs: Value = sqlx::query_scalar(
+            "select coalesce(jsonb_agg(jsonb_build_object('code', p.code, 'kind', p.kind, 'version', p.version, \
+                      'state', p.state, 'digest', encode(p.manifest_digest, 'hex'), 'requires', p.requires, \
+                      'objects', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object( \
+                                                 'kind', o.object_kind, 'code', o.object_code, \
+                                                 'used', control.pack_object_use(o.object_kind, o.object_code), \
+                                                 'inputs', e.inputs)) \
+                                               order by e.seq), '[]') \
+                                    from control.pack_object o \
+                                    join kernel.event e on e.business_id = o.business_id and e.id = o.event_id \
+                                   where o.business_id = p.business_id and o.pack_code = p.code \
+                                     and o.retired_event_id is null)) \
+                    order by p.code), '[]') \
+               from control.pack p where p.business_id = $1::uuid",
+        )
+        .bind(&self.business)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(database)?;
+        tx.commit().await.map_err(database)?;
+        Ok(json!({"packs": packs}))
+    }
+
+    /// `task.list`: the open tasks, oldest first (M5, task 7).
+    pub(crate) async fn tasks(&self) -> Result<Value, ErrorBody> {
+        let tasks: Value = sqlx::query_scalar(
+            "select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'kind', t.kind, 'subject', t.subject, \
+                    'sentence', t.sentence, 'status', t.status) order by t.id), '[]') \
+               from control.task t where t.business_id = $1::uuid and t.status = 'open'",
+        )
+        .bind(&self.business)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(database)?;
+        Ok(json!({"tasks": tasks}))
+    }
+
+    /// One closing of the job's round: `command` {`input`: `id`} as the actor `job`, with the reason "expired" and the
+    /// key `expire:<id>`. Whether it closed it now (not a replay of an earlier round).
+    async fn expire_one(&self, command: &str, input: &str, id: &str) -> bool {
+        let request = CommandRequest {
+            inputs: [(input.to_string(), json!(id))].into_iter().collect(),
+            reason: Some("expired".into()),
+            source: None,
+            state_token: None,
+        };
+        let reply = self
+            .run_as(
+                &Principal::built_in("job"),
+                command,
+                &request,
+                Some(&format!("expire:{id}")),
+                false,
+            )
+            .await;
+        if !reply.is_ok() {
+            eprintln!(
+                "ledger-gate: {command} could not expire {id}: {:?}",
+                reply.error_body()
+            );
+        }
+        let done = reply.is_ok() && !reply.is_replayed();
+        // M6, task 1: a worker killed in the middle of a run, after its first item (JOB-004)
+        #[cfg(feature = "fault-points")]
+        if done && self.at_fault("job.after-one") {
+            // the worker dies here, its first item done
+            use std::process::abort;
+            abort();
+        }
+        done
+    }
+
+    /// Run a read. It writes nothing.
+    pub async fn read(&self, name: &str, inputs: &Map<String, Value>) -> Reply {
+        self.read_as(&Principal::built_in("owner"), name, inputs)
+            .await
+    }
+
+    /// A read as a principal, who must be permitted it (M3, task 4).
+    pub async fn read_as(
+        &self,
+        principal: &Principal,
+        name: &str,
+        inputs: &Map<String, Value>,
+    ) -> Reply {
+        let correlation = correlation_id(name);
+        let Some(handler) = catalogue().read(name) else {
+            return invalid(&correlation, format!("there is no read {name}"));
+        };
+        let info = handler.info();
+        if let Err(error) = self.authorize(principal, name, inputs).await {
+            return Reply::error(&correlation, error);
+        }
+        if let Err(message) = validate(&info.inputs, inputs, "") {
+            return invalid(&correlation, message);
+        }
+        let outcome = handler.run(self, principal, inputs).await;
+        match outcome {
+            Ok(result) => Reply::result(&correlation, result),
+            Err(error) => Reply::error(&correlation, error),
+        }
+    }
+
+    /// A digest of inputs as sent: SHA-512 of their canonical JSON (the database's own `jsonb` text), as every event
+    /// from migration 0023 on holds it (decision 0009).
+    async fn digest(&self, inputs: &Value) -> Result<String, ErrorBody> {
+        self.digest_by(inputs, "sha512").await
+    }
+
+    /// The same digest by a named algorithm: a repeated request is compared with its stored event by that event's own
+    /// algorithm, so a request first sent before the switch is still recognised after it (GAT-027).
+    async fn digest_by(&self, inputs: &Value, algorithm: &str) -> Result<String, ErrorBody> {
+        let sql = match algorithm {
+            "sha256" => "select encode(sha256(convert_to($1::jsonb::text, 'UTF8')), 'hex')",
+            _ => "select encode(sha512(convert_to($1::jsonb::text, 'UTF8')), 'hex')",
+        };
+        sqlx::query_scalar(sql)
+            .bind(inputs)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(database)
+    }
+
+    /// Keep a refusal under its key (M6, task 6), in a transaction of its own: the command's has rolled back. A failure
+    /// to keep it is logged and leaves the refusal as it was answered.
+    async fn keep_refusal(
+        &self,
+        key: &str,
+        command: &str,
+        digest: &str,
+        principal: &Principal,
+        error: &ErrorBody,
+    ) {
+        let kept = async {
+            let mut tx = self.pool.begin().await.map_err(database)?;
+            sqlx::query("select set_config('ledger.business_id', $1, true)")
+                .bind(&self.business)
+                .execute(&mut *tx)
+                .await
+                .map_err(database)?;
+            sqlx::query("select control.keep_refusal($1)")
+                .bind(
+                    json!({"key": key, "command": command, "inputs_digest": digest,
+                    "actor": principal.actor, "refusal": error}),
+                )
+                .execute(&mut *tx)
+                .await
+                .map_err(database)?;
+            tx.commit().await.map_err(database)
+        };
+        if let Err(problem) = kept.await {
+            eprintln!(
+                "ledger-gate: the refusal under the key {key} could not be kept: {}",
+                problem.message
+            );
+        }
+    }
+
+    /// The answer to a key whose command was refused (M6, task 6): the same refusal again for the same request by the
+    /// same actor, a conflict for any other; `None` when nothing is kept under the key.
+    async fn refusal_replay(
+        &self,
+        key: &str,
+        command: &str,
+        digest: &str,
+        principal: &Principal,
+        correlation: &str,
+    ) -> Result<Option<Reply>, ErrorBody> {
+        let mut tx = self.pool.begin().await.map_err(database)?;
+        sqlx::query("select set_config('ledger.business_id', $1, true)")
+            .bind(&self.business)
+            .execute(&mut *tx)
+            .await
+            .map_err(database)?;
+        let kept: Option<Value> = sqlx::query_scalar("select control.refusal_of($1)")
+            .bind(key)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?;
+        tx.commit().await.map_err(database)?;
+        let Some(kept) = kept else {
+            return Ok(None);
+        };
+        if kept["command"] == command
+            && kept["inputs_digest"] == digest
+            && kept["actor"] == principal.actor.as_str()
+        {
+            let refusal: ErrorBody =
+                serde_json::from_value(kept["refusal"].clone()).map_err(|_| {
+                    ErrorBody::new(
+                        ErrorCode::Error,
+                        format!("the refusal kept under {key} cannot be read"),
+                    )
+                })?;
+            return Ok(Some(
+                Reply::error(correlation, refusal).with_key(key).replayed(),
+            ));
+        }
+        Ok(Some(key_conflict(correlation, key)))
+    }
+
+    /// The command, the inputs, their digest and the result stored under a key, if the key was used.
+    #[allow(clippy::type_complexity)]
+    async fn stored(
+        &self,
+        key: &str,
+    ) -> Result<Option<(String, Value, Option<String>, Value, String, String)>, ErrorBody> {
+        let row = sqlx::query(
+            "select e.command, e.inputs, e.inputs_digest, e.result, a.code, e.hash_alg from kernel.event e \
+               join foundation.actor a on a.business_id = e.business_id and a.id = e.actor_id \
+              where e.business_id = $1::uuid and e.idempotency_key = $2",
+        )
+        .bind(&self.business)
+        .bind(key)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(database)?;
+        Ok(row.map(|row| {
+            (
+                row.get(0),
+                row.get(1),
+                row.get(2),
+                row.get(3),
+                row.get(4),
+                row.get(5),
+            )
+        }))
+    }
+
+    // the steps of one command, in one transaction: each argument is one of them, and a struct would only rename them
+    #[allow(clippy::too_many_arguments)]
+    async fn execute(
+        &self,
+        handler: &dyn Handler,
+        command: &str,
+        inputs: &Value,
+        request: &CommandRequest,
+        key: &str,
+        correlation: &str,
+        digest: Option<&str>,
+        principal: &Principal,
+        permit: &Permit,
+        approval: Option<&Approval>,
+    ) -> Result<Executed, ErrorBody> {
+        let reach = &permit.reach;
+        // a dry run is the only run without a digest: it is never recorded
+        let dry_run = digest.is_none();
+        // the business's fields, read before the transaction opens: a second connection taken inside it could starve
+        // the pool (M5, task 4)
+        let mut fields = None;
+        if let Some(target) = dictionary::target(command) {
+            fields = Some((target, self.dictionary().await?));
+        }
+        let mut tx = self.writer(principal).await?;
+        // the key again, now that the business's write lock is held (M7, task 3): a request of the same key that
+        // committed while this one waited is answered as recorded, before the handler can object to what it made.
+        // An approval runs the held command under its own key, which is recorded already: it is not looked for.
+        if !dry_run && approval.is_none() {
+            let recorded: bool = sqlx::query_scalar(
+                "select exists (select 1 from kernel.event where business_id = $1::uuid and idempotency_key = $2)",
+            )
+            .bind(&self.business)
+            .bind(key)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?;
+            if recorded {
+                tx.rollback().await.map_err(database)?;
+                return Err(key_recorded(key));
+            }
+        }
+        // a field that names the roles that may set it: the actor holds one, and an agent's person too (M5, task 5)
+        if let Some((target, fields)) = &fields {
+            for (field, roles) in dictionary::restricted(*target, inputs, fields) {
+                for actor in std::iter::once(&principal.actor).chain(principal.on_behalf_of.iter())
+                {
+                    let may: bool = sqlx::query_scalar("select control.may_set_field($1, $2)")
+                        .bind(actor)
+                        .bind(json!(roles))
+                        .fetch_one(&mut *tx)
+                        .await
+                        .map_err(database)?;
+                    if !may {
+                        return Err(ErrorBody::new(
+                            ErrorCode::Forbidden,
+                            format!(
+                                "{actor} may not set {field}: only {} may",
+                                roles.join(" or ")
+                            ),
+                        )
+                        .with_fact("field", field.as_str())
+                        .with_rule("field.editable-by", "access"));
+                    }
+                }
+            }
+        }
+        // the limits of the permission, counted inside this transaction (M3, task 6)
+        ledger_control::keep_limits(&mut tx, &self.business, &permit.limited, inputs, group_of)
+            .await?;
+        // the versions of what the outcome depends on, under the kernel's locks; a commit's token is checked against
+        // them before anything is written, and a preview's token is made of them (M4, task 3)
+        let versions = kernel_call(
+            &mut tx,
+            "select kernel.lock_versions($1)",
+            handler.reads(inputs).as_json(),
+        )
+        .await?;
+        // an approval: the request, locked until this transaction ends, must still be pending (M4, task 5)
+        if let Some(approval) = approval {
+            let asked = kernel_call(
+                &mut tx,
+                "select control.open_request($1 #>> '{}')",
+                json!(approval.request),
+            )
+            .await?;
+            if !pending(&asked) {
+                return Err(not_pending(&asked));
+            }
+        }
+        let inputs_digest = token::digest(&request.inputs);
+        if !dry_run && let Some(carried) = &request.state_token {
+            token::check(carried, command, &inputs_digest, &versions)?;
+        }
+
+        // a credential's secret is shown once, in the reply of the commit, and never kept: not in the event, not in a
+        // replay, not in a preview (M3, task 3)
+        let done = handler
+            .execute(
+                Step {
+                    tx: &mut tx,
+                    business: &self.business,
+                    key,
+                    preview: dry_run,
+                    page: self.page.as_ref(),
+                    public: self.public.as_deref(),
+                },
+                inputs,
+            )
+            .await?;
+        let (result, shown_once) = (done.result, done.shown_once);
+        // the values of the business's fields, beside the version or the lines the command made (M5, task 4)
+        if let Some((target, fields)) = &fields {
+            dictionary::write(&mut tx, *target, inputs, &result, fields).await?;
+        }
+        // a plan of two entries whose second does not balance (GAT-022), in a test build only
+        #[cfg(feature = "fault-points")]
+        if self.at_fault("second-entry") && command == "journal.post" {
+            // the same lines, the last off by one minor unit: two lines that do not balance
+            let mut second = inputs.clone();
+            if let Some(last) = second
+                .get_mut("lines")
+                .and_then(Value::as_array_mut)
+                .and_then(|lines| lines.last_mut())
+            {
+                let off = last["amount_minor"].as_i64().unwrap_or(0) + 1;
+                last["amount_minor"] = json!(off);
+            }
+            kernel_call(&mut tx, "select kernel.post_entry($1)", second).await?;
+        }
+
+        // where the command landed: it must be within the reach of the permission that let it run (M3, task 5), and
+        // it is where rules at a unit apply (M4, task 4)
+        let landed = handler
+            .landing(
+                Step {
+                    tx: &mut tx,
+                    business: &self.business,
+                    key,
+                    preview: dry_run,
+                    page: self.page.as_ref(),
+                    public: self.public.as_deref(),
+                },
+                inputs,
+            )
+            .await?;
+        if !reach.all && landed.iter().any(|unit| !reach.covers(unit)) {
+            tx.rollback().await.map_err(database)?;
+            return Err(ErrorBody::new(
+                ErrorCode::Forbidden,
+                format!(
+                    "{} may not {command} there: it lands outside the units of its grants",
+                    principal.actor
+                ),
+            )
+            .with_rule("access.not-permitted", "access"));
+        }
+        // the rules: every live rule that applies, judged by the database; the strictest effect wins (M4, task 4).
+        // A refusal or a hold leaves with the transaction undone.
+        let judged = kernel_call(
+            &mut tx,
+            "select control.judge($1)",
+            json!({
+                "command": command, "group": group_of(command), "actor": principal.actor,
+                "person": principal.on_behalf_of, "units": landed,
+                "lines": inputs.get("lines").cloned().unwrap_or(json!([])),
+                "except": approval.map(|a| a.rule.clone()),
+            }),
+        )
+        .await?;
+        // and the rules of the expression kind, judged here on the command's facts (M5, task 6)
+        let judged = self
+            .with_expressions(
+                &mut tx,
+                command,
+                inputs,
+                principal,
+                &landed,
+                fields.as_ref().map(|(_, fields)| fields.as_ref()),
+                approval.map(|a| a.rule.as_str()),
+                judged,
+            )
+            .await?;
+        // the business's own rules do not judge the installer (M7, task 3): a pack comes before the business's own
+        // set-up. The rules of the pack layers do.
+        let judged = if principal.kind == "installer" {
+            Value::Array(
+                judged
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|rule| rule["layer"] != "business")
+                    .cloned()
+                    .collect(),
+            )
+        } else {
+            judged
+        };
+        let warnings = match rules::verdict(&judged) {
+            Verdict::Allow => Vec::new(),
+            Verdict::Warn(warnings) => warnings,
+            // in an approval, another rule's hold is not decided here: the approval does not go through
+            Verdict::Hold { rule, .. } if dry_run || approval.is_some() => {
+                return Err(rules::held(&rule));
+            }
+            Verdict::Hold { rule, .. } => {
+                tx.rollback().await.map_err(database)?;
+                return Err(self
+                    .hold(
+                        command,
+                        handler,
+                        inputs,
+                        &landed,
+                        &rule,
+                        key,
+                        correlation,
+                        digest,
+                        principal,
+                    )
+                    .await);
+            }
+            Verdict::Refuse(refusing) => return Err(rules::refusal(&refusing)),
+        };
+        // the follow-ups the rules ask for, written with the command and run once by the job after it (M5, task 7)
+        let mut warnings = warnings;
+        for rule in judged
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|rule| rule["effect"] == json!("follow-up"))
+        {
+            let code = rule["code"].as_str().unwrap_or_default();
+            kernel_call(
+                &mut tx,
+                "select control.add_follow_up($1)",
+                json!({"rule": code, "inputs": inputs}),
+            )
+            .await?;
+            warnings.push(json!({
+                "rule": code, "layer": rule["layer"],
+                "message": format!("a follow-up will run: {}", rules::words(rule)),
+            }));
+        }
+        // the follow-up's own command, run by the job: done by this event (M5, task 7)
+        if principal.kind == "job"
+            && request
+                .source
+                .as_ref()
+                .is_some_and(|source| source.kind == "follow-up")
+        {
+            kernel_call(
+                &mut tx,
+                "select '{}'::jsonb from (select control.follow_up_done($1 #>> '{}')) done",
+                json!(key),
+            )
+            .await?;
+        }
+        // what a pack's step made is recorded as the pack's, by this event (M7, task 2)
+        if principal.kind == "installer"
+            && !dry_run
+            && let Some(source) = request
+                .source
+                .as_ref()
+                .filter(|source| source.kind == "pack")
+            && let Some(made) = packs::made(&source.reference, key, command)?
+        {
+            let sql = if made["removed"] == true {
+                "select control.pack_unmade($1)"
+            } else {
+                "select control.pack_made($1)"
+            };
+            kernel_call(&mut tx, sql, made).await?;
+        }
+        // a command its asker may only propose is held for a person who may run it; an approval is that decision
+        // (M4, task 6)
+        if approval.is_none() && !permit.runs_at(&landed) {
+            let rule = rules::propose_only(command, &principal.actor);
+            tx.rollback().await.map_err(database)?;
+            // a preview answers as the commit would, and keeps nothing
+            return Err(match digest {
+                None => rules::held(&rule),
+                Some(_) => {
+                    self.hold(
+                        command,
+                        handler,
+                        inputs,
+                        &landed,
+                        &rule,
+                        key,
+                        correlation,
+                        digest,
+                        principal,
+                    )
+                    .await
+                }
+            });
+        }
+        if dry_run {
+            tx.rollback().await.map_err(database)?;
+            return Ok(Executed {
+                result,
+                token: Some(token::issue(command, &inputs_digest, &versions)),
+                warnings,
+            });
+        }
+        // the event keeps no personal value of the business's fields, only the names of those given (M5, task 5)
+        let mut recorded = handler.recorded(inputs, &result);
+        if let Some((target, fields)) = &fields {
+            dictionary::without_personal(*target, &mut recorded, fields);
+        }
+        let mut event = json!({
+            "command": command, "inputs": recorded, "result": result,
+            "actor": principal.actor, "on_behalf_of": principal.on_behalf_of,
+            "idempotency_key": key, "correlation_id": correlation, "inputs_digest": digest,
+        });
+        // the held command, approved: its event names the approver, and the request closes by the same event
+        if let Some(approval) = approval {
+            event["approved_by"] = json!(approval.approver);
+            event["result"]["request"] = json!(approval.request);
+            kernel_call(
+                &mut tx,
+                "select control.close_request($1)",
+                json!({"request": approval.request, "status": "committed", "decided_by": approval.approver}),
+            )
+            .await?;
+        }
+        if let Some(reason) = &request.reason {
+            event["reason"] = json!(reason);
+        }
+        if let Some(source) = &request.source {
+            event["source"] = json!({"kind": source.kind, "ref": source.reference});
+        }
+        // the process dies here, the work done and the event not written (GAT-014), in a test build only
+        #[cfg(feature = "fault-points")]
+        if self.at_fault("before-event") {
+            eprintln!("ledger-gate: fault point before-event: the process aborts");
+            std::process::abort();
+        }
+        kernel_call(&mut tx, "select kernel.append_event($1)", event).await?;
+        tx.commit().await.map_err(database)?;
+        let mut result = result;
+        if let Some((name, shown)) = shown_once {
+            result[name] = json!(shown);
+        }
+        Ok(Executed {
+            result,
+            token: None,
+            warnings,
+        })
+    }
+
+    /// Keep a held command as a request, by the event `approval.request`, in a transaction of its own: the command's
+    /// own work was undone. The reply names the request and who may decide it (M4, task 5).
+    #[allow(clippy::too_many_arguments)]
+    async fn hold(
+        &self,
+        command: &str,
+        handler: &dyn Handler,
+        inputs: &Value,
+        landed: &[String],
+        rule: &Value,
+        key: &str,
+        correlation: &str,
+        digest: Option<&str>,
+        principal: &Principal,
+    ) -> ErrorBody {
+        let kept = async {
+            let mut tx = self.writer(principal).await?;
+            // the person an agent acted for may decide what it only proposed: that is the point of proposing
+            let person = if rule["code"] == json!(rules::PROPOSE_ONLY) {
+                None
+            } else {
+                principal.on_behalf_of.as_deref()
+            };
+            let approvers = kernel_call(
+                &mut tx,
+                "select control.approvers($1)",
+                json!({"units": landed, "proposer": principal.actor, "person": person}),
+            )
+            .await?;
+            let kept = kernel_call(
+                &mut tx,
+                "select control.hold_command($1)",
+                json!({
+                    "command": command, "inputs": inputs, "inputs_digest": digest, "proposer": principal.actor,
+                    "person": principal.on_behalf_of, "rule": rule["code"], "units": landed,
+                    "approvers": approvers, "expires_after": rule["expires_after"],
+                }),
+            )
+            .await?;
+            let number = kept["request"].clone();
+            kernel_call(
+                &mut tx,
+                "select kernel.append_event($1)",
+                json!({
+                    "command": "approval.request", "inputs": handler.recorded(inputs, &json!({})),
+                    "result": {"request": number, "command": command, "rule": rule["code"], "layer": rule["layer"],
+                               "approvers": approvers},
+                    "on_behalf_of": principal.on_behalf_of, "actor": principal.actor,
+                    "idempotency_key": key, "correlation_id": correlation, "inputs_digest": digest,
+                }),
+            )
+            .await?;
+            tx.commit().await.map_err(database)?;
+            Ok::<_, ErrorBody>((number, approvers))
+        };
+        match kept.await {
+            Ok((number, approvers)) => {
+                let request = json!(number);
+                self.linked(
+                    rules::held(rule)
+                        .with_fact("request", number)
+                        .with_fact("approvers", approvers),
+                    &request,
+                )
+            }
+            Err(error) => error,
+        }
+    }
+
+    /// A decision on a request (M4, task 5). The approver must be a person, not its proposer nor the proposer's
+    /// person, and allowed to run the held command itself, where it lands and within its own limits. An approval runs
+    /// the command again as its proposer, on the state as it is now, with the rule that held it set aside; if that is
+    /// refused, the request closes as refused.
+    async fn decide(
+        &self,
+        principal: &Principal,
+        decision: Decision,
+        request: &CommandRequest,
+        key: &str,
+        correlation: &str,
+    ) -> Reply {
+        let number = request
+            .inputs
+            .get("request")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        match self
+            .decided(principal, decision, &number, request, key, correlation)
+            .await
+        {
+            Ok(done) => done.warnings.into_iter().fold(
+                Reply::result(correlation, done.result).with_key(key),
+                Reply::with_warning,
+            ),
+            Err(error) => Reply::error(correlation, error),
+        }
+    }
+
+    async fn decided(
+        &self,
+        principal: &Principal,
+        decision: Decision,
+        number: &str,
+        request: &CommandRequest,
+        key: &str,
+        correlation: &str,
+    ) -> Result<Executed, ErrorBody> {
+        // what is asked, looked at without holding it: the checks need no lock, and the decision below takes it
+        let mut look = self.session(principal).await?;
+        let asked = kernel_call(
+            &mut look,
+            "select control.open_request($1 #>> '{}')",
+            json!(number),
+        )
+        .await?;
+        look.rollback().await.map_err(database)?;
+        if !pending(&asked) {
+            return Err(not_pending(&asked));
+        }
+        let forbidden = |message: String| {
+            ErrorBody::new(ErrorCode::Forbidden, message)
+                .with_rule("access.not-permitted", "access")
+        };
+        if principal.kind != "person" {
+            return Err(forbidden(format!(
+                "{} may not decide {number}: a person decides",
+                principal.actor
+            )));
+        }
+        let (proposer, person) = (
+            asked["proposer"].as_str().unwrap_or_default(),
+            asked["person"].as_str(),
+        );
+        // the person an agent acted for decides what it only proposed (M4, task 6), never what a rule held
+        let proposed = asked["rule"] == json!(rules::PROPOSE_ONLY);
+        if principal.actor == proposer || (!proposed && person == Some(principal.actor.as_str())) {
+            return Err(forbidden(format!(
+                "{} proposed {number}: another person decides",
+                principal.actor
+            )));
+        }
+        let command = asked["command"].as_str().unwrap_or_default().to_string();
+        let Some(held) = catalogue().command(&command) else {
+            return Err(ErrorBody::new(
+                ErrorCode::Error,
+                format!("the command {command} is not known"),
+            ));
+        };
+        let held_inputs = asked["inputs"].as_object().cloned().unwrap_or_default();
+        // the approver may run the held command itself, where it lands and within its own limits
+        let permit = self
+            .authorize(principal, &command, &held_inputs)
+            .await
+            .map_err(|_| {
+                forbidden(format!(
+                    "{} may not {command}, so may not decide {number}",
+                    principal.actor
+                ))
+            })?;
+        let units: Vec<String> = asked["units"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|unit| unit.as_str().map(String::from))
+            .collect();
+        if !permit.reach.all && units.iter().any(|unit| !permit.reach.covers(unit)) {
+            return Err(forbidden(format!(
+                "{number} lands outside the units of {}",
+                principal.actor
+            )));
+        }
+        // one who may only propose the command does not decide it (M4, task 6)
+        if !permit.runs_at(&units) {
+            return Err(forbidden(format!(
+                "{} may only propose {command}, so may not decide {number}",
+                principal.actor
+            )));
+        }
+        let mut limits = self.session(principal).await?;
+        let within = ledger_control::keep_limits(
+            &mut limits,
+            &self.business,
+            &permit.limited,
+            &asked["inputs"],
+            group_of,
+        )
+        .await;
+        limits.rollback().await.map_err(database)?;
+        within.map_err(|error| {
+            forbidden(format!(
+                "{} may not decide {number}: {}",
+                principal.actor, error.message
+            ))
+        })?;
+
+        if decision == Decision::Reject {
+            let mut tx = self.writer(principal).await?;
+            let again = kernel_call(
+                &mut tx,
+                "select control.open_request($1 #>> '{}')",
+                json!(number),
+            )
+            .await?;
+            if !pending(&again) {
+                return Err(not_pending(&again));
+            }
+            let result = json!({"request": number, "status": "rejected"});
+            kernel_call(
+                &mut tx,
+                "select control.close_request($1)",
+                json!({"request": number, "status": "rejected", "decided_by": principal.actor,
+                       "reason": request.inputs.get("reason").or(request.reason.as_ref().map(|r| json!(r)).as_ref())}),
+            )
+            .await?;
+            kernel_call(
+                &mut tx,
+                "select kernel.append_event($1)",
+                json!({"command": "approval.reject", "inputs": request.inputs, "result": result,
+                       "actor": principal.actor, "idempotency_key": key, "correlation_id": correlation}),
+            )
+            .await?;
+            tx.commit().await.map_err(database)?;
+            return Ok(Executed {
+                result,
+                token: None,
+                warnings: Vec::new(),
+            });
+        }
+
+        // the approval: the held command runs again as its proposer, on the state as it is now
+        let as_proposer = Principal {
+            actor: proposer.to_string(),
+            kind: asked["proposer_kind"]
+                .as_str()
+                .unwrap_or("person")
+                .to_string(),
+            on_behalf_of: person.map(String::from),
+        };
+        let held_request = CommandRequest {
+            inputs: held_inputs.clone(),
+            reason: request.reason.clone(),
+            source: None,
+            state_token: None,
+        };
+        let approval = Approval {
+            request: number.to_string(),
+            rule: asked["rule"].as_str().unwrap_or_default().to_string(),
+            approver: principal.actor.clone(),
+        };
+        let digest = self.digest(&asked["inputs"]).await?;
+        let outcome = match self.authorize(&as_proposer, &command, &held_inputs).await {
+            Ok(proposer_permit) => {
+                self.execute(
+                    held,
+                    &command,
+                    &asked["inputs"],
+                    &held_request,
+                    key,
+                    correlation,
+                    Some(&digest),
+                    &as_proposer,
+                    &proposer_permit,
+                    Some(&approval),
+                )
+                .await
+            }
+            Err(error) => Err(error),
+        };
+        match outcome {
+            Ok(done) => Ok(done),
+            // a fault of the service, or another decision first: the request is as it was
+            Err(error)
+                if error.code == ErrorCode::Error
+                    || error
+                        .rule
+                        .as_ref()
+                        .is_some_and(|r| r.id == "approval.not-pending") =>
+            {
+                Err(error)
+            }
+            // no longer valid on the state as it is: the request closes as refused, by the approver's event
+            Err(error) => {
+                let mut tx = self.writer(principal).await?;
+                let again = kernel_call(
+                    &mut tx,
+                    "select control.open_request($1 #>> '{}')",
+                    json!(number),
+                )
+                .await?;
+                if !pending(&again) {
+                    return Err(not_pending(&again));
+                }
+                let rule = error.rule.as_ref().map(|r| r.id.clone());
+                kernel_call(
+                    &mut tx,
+                    "select control.close_request($1)",
+                    json!({"request": number, "status": "refused", "decided_by": principal.actor,
+                           "reason": error.message}),
+                )
+                .await?;
+                kernel_call(
+                    &mut tx,
+                    "select kernel.append_event($1)",
+                    json!({"command": "approval.approve", "inputs": request.inputs,
+                           "result": {"request": number, "status": "refused", "rule": rule},
+                           "actor": principal.actor, "idempotency_key": key, "correlation_id": correlation}),
+                )
+                .await?;
+                tx.commit().await.map_err(database)?;
+                Err(error)
+            }
+        }
+    }
+
+    /// A request for approval, as it stands (M4, task 5).
+    async fn request(&self, number: String) -> Result<Value, ErrorBody> {
+        let found: Option<Value> = sqlx::query_scalar(
+            "select jsonb_build_object('request', p.number, 'status', p.status, 'command', p.command, \
+                    'inputs', p.inputs, 'proposed_by', a.code, 'on_behalf_of', x.code, 'rule', p.rule_code, \
+                    'approvers', p.approvers, 'decided_by', d.code, 'reason', p.reason, \
+                    'expires_at', p.expires_at, 'decided_at', p.decided_at) \
+               from control.pending_command p \
+               join foundation.actor a on a.business_id = p.business_id and a.id = p.proposed_by \
+               left join foundation.actor x on x.business_id = p.business_id and x.id = p.on_behalf_of \
+               left join foundation.actor d on d.business_id = p.business_id and d.id = p.decided_by \
+              where p.business_id = $1::uuid and p.number = $2",
+        )
+        .bind(&self.business)
+        .bind(&number)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(database)?;
+        found.ok_or_else(|| {
+            ErrorBody::new(ErrorCode::Invalid, format!("there is no request {number}"))
+        })
+    }
+
+    /// The live rules, each in words (M4, task 4).
+    async fn rules(&self) -> Result<Value, ErrorBody> {
+        let judged: Value = sqlx::query_scalar(
+            "select coalesce(jsonb_agg(jsonb_build_object('code', x.code, 'layer', x.layer, 'effect', x.effect, \
+                    'applies_to', x.applies_to, 'roles', x.roles, 'fact', x.condition ->> 'fact', \
+                    'currency', x.condition ->> 'currency', 'over', x.condition ->> 'over', 'unit', u.code, \
+                    'valid_from', x.valid_from, 'valid_to', x.valid_to, 'kind', x.kind, \
+                    'condition', x.condition ->> 'text') order by x.code), '[]') \
+               from control.rule x left join foundation.org_unit u on u.business_id = x.business_id and u.id = x.org_unit_id \
+              where x.business_id = $1::uuid and x.retired_event_id is null",
+        )
+        .bind(&self.business)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(database)?;
+        let listed: Vec<Value> = judged
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|rule| {
+                let mut rule = rule.clone();
+                // a rule of the expression kind is said from its condition (M5, task 6)
+                if rule["kind"] == json!("expression") {
+                    let said = ledger_control::expressions::words_of(
+                        rule["condition"].as_str().unwrap_or_default(),
+                        rule["applies_to"].as_str().unwrap_or("*"),
+                        rule["currency"].as_str(),
+                        &catalogue().command_groups(),
+                    );
+                    rule["message"] = json!(format!(
+                        "{}: {said}, so it {}",
+                        rule["code"].as_str().unwrap_or("rule"),
+                        match rule["effect"].as_str() {
+                            Some("refuse") => "is refused",
+                            Some("approval") => "needs approval",
+                            _ => "is warned of",
+                        }
+                    ));
+                }
+                rule["words"] = json!(rules::words(&rule));
+                rule
+            })
+            .collect();
+        Ok(json!({"rules": listed}))
+    }
+
+    /// A record as it stood at a time (now, if none is given): a party or an item.
+    /// `record.get`: the record as its own read gives it, with the values of the business's fields by the names they
+    /// have now, retired ones included and named as such (M5, task 4).
+    async fn record(
+        &self,
+        principal: &Principal,
+        inputs: &Map<String, Value>,
+    ) -> Result<Value, ErrorBody> {
+        let mut read = self.record_itself(principal, inputs).await?;
+        let record = &read["record"];
+        let (Some(kind), Some(code), Some(version)) = (
+            record["type"].as_str().map(str::to_string),
+            record["code"].as_str().map(str::to_string),
+            record["version"].as_i64(),
+        ) else {
+            return Ok(read);
+        };
+        // in the reader's session: the views give only the classes it holds, and a party's personal values only to
+        // one that holds personal (M5, task 5)
+        let mut tx = self.session(principal).await?;
+        let row = sqlx::query(
+            "with mine as (select case $2 when 'item' then (select i.id from kernel.item i \
+                                            where i.business_id = $1::uuid and upper(i.code) = upper($3)) \
+                                          else (select p.id from kernel.party p \
+                                            where p.business_id = $1::uuid and upper(p.code) = upper($3)) end as id), \
+                  plain as (select r.custom from kernel.record_custom_seen r, mine \
+                             where r.business_id = $1::uuid and r.kind = $2 and r.record_id = mine.id \
+                               and r.version <= $4 order by r.version desc limit 1), \
+                  personal as (select r.custom from kernel.record_custom_personal_seen r, mine \
+                                where r.business_id = $1::uuid and r.kind = $2 and r.record_id = mine.id \
+                                  and r.version <= $4 order by r.version desc limit 1), \
+                  given as (select coalesce((select custom from plain), '{}'::jsonb) as plain, \
+                                   coalesce((select custom from personal), '{}'::jsonb) as personal) \
+             select (select coalesce(jsonb_object_agg(f.name, kv.value), '{}') \
+                       from given, jsonb_each(given.plain || given.personal) kv \
+                       join foundation.field_def f on f.business_id = $1::uuid and f.record_type = $2 \
+                        and f.slot = kv.key), \
+                    (select coalesce(jsonb_agg(f.name order by f.name), '[]') \
+                       from given, jsonb_each(given.plain || given.personal) kv \
+                       join foundation.field_def f on f.business_id = $1::uuid and f.record_type = $2 \
+                        and f.slot = kv.key \
+                      where f.status = 'retired'), \
+                    (select personal <> '{}'::jsonb from given)",
+        )
+        .bind(&self.business)
+        .bind(&kind)
+        .bind(&code)
+        .bind(version as i32)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(database)?;
+        let (fields, retired, personal): (Value, Value, bool) =
+            (row.get(0), row.get(1), row.get(2));
+        // a read that returns a personal value is logged (ACC-021)
+        if personal {
+            sqlx::query("select control.log_read($1, 'personal')")
+                .bind(format!("{kind} {code}"))
+                .execute(&mut *tx)
+                .await
+                .map_err(database)?;
+        }
+        tx.commit().await.map_err(database)?;
+        if fields.as_object().is_some_and(|map| !map.is_empty()) {
+            read["record"]["fields"] = fields;
+        }
+        if retired.as_array().is_some_and(|names| !names.is_empty()) {
+            read["record"]["retired_fields"] = retired;
+        }
+        Ok(read)
+    }
+
+    async fn record_itself(
+        &self,
+        principal: &Principal,
+        inputs: &Map<String, Value>,
+    ) -> Result<Value, ErrorBody> {
+        if inputs.get("type").and_then(Value::as_str) == Some("item") {
+            let code = inputs
+                .get("code")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            return self
+                .item_record(code, inputs.get("as_of").and_then(Value::as_str))
+                .await;
+        }
+        let code = inputs
+            .get("code")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let as_of = inputs.get("as_of").and_then(Value::as_str);
+        // in the reader's session: the personal fields come back only to one that holds the class (M3, task 7)
+        let mut tx = self.session(principal).await?;
+        let row = sqlx::query(concat!(
+            "select p.code, p.kind, v.name, v.phone, v.email, v.version, v.valid_from::text, \
+                    p.redacted_at is not null, \
+                    (select m.code from kernel.party m where m.business_id = p.business_id and m.id = p.merged_into_id), \
+                    (select coalesce(jsonb_agg(r.role order by r.role), '[]') from kernel.party_role r \
+                      where r.business_id = p.business_id and r.party_id = p.id) \
+               from kernel.party p \
+               join kernel.party_version_seen v on v.business_id = p.business_id and v.party_id = p.id \
+              where p.business_id = $1::uuid and upper(p.code) = upper($2) \
+                and ",
+            version_at!(),
+            " order by v.version desc limit 1"
+        ),
+        )
+        .bind(&self.business)
+        .bind(code)
+        .bind(as_of)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(database)?;
+        // a read that returns a personal value is logged: who, which record, which classes, when (ACC-021)
+        if let Some(row) = &row
+            && (0..3).any(|n| row.get::<Option<String>, _>(2 + n).is_some())
+        {
+            sqlx::query("select control.log_read($1, 'personal')")
+                .bind(format!("party {}", row.get::<String, _>(0)))
+                .execute(&mut *tx)
+                .await
+                .map_err(database)?;
+        }
+        tx.commit().await.map_err(database)?;
+        Ok(match row {
+            None => json!({"found": false}),
+            Some(row) => json!({"found": true, "record": {
+                "type": "party", "code": row.get::<String, _>(0), "kind": row.get::<String, _>(1),
+                "name": row.get::<Option<String>, _>(2), "phone": row.get::<Option<String>, _>(3),
+                "email": row.get::<Option<String>, _>(4), "version": row.get::<i32, _>(5),
+                "valid_from": row.get::<String, _>(6), "roles": row.get::<Value, _>(9),
+                "redacted": row.get::<bool, _>(7), "merged_into": row.get::<Option<String>, _>(8),
+            }}),
+        })
+    }
+
+    /// The events after a number, in order; with `wait`, the next one when none is there yet (EVT-015). The wait looks
+    /// again every quarter of a second: simple, and enough for M2; a notification from the database can replace it.
+    async fn events(&self, inputs: &Map<String, Value>) -> Result<Value, ErrorBody> {
+        // a cursor (M4, task 8) is where the last page ended, opaque to its reader
+        let cursor = match inputs.get("cursor").and_then(Value::as_str) {
+            None => None,
+            Some(text) => Some(
+                text.strip_prefix(CURSOR_PREFIX)
+                    .and_then(|hex| i64::from_str_radix(hex, 16).ok())
+                    .ok_or_else(|| {
+                        ErrorBody::new(
+                            ErrorCode::Invalid,
+                            "cursor is not one this service gave: use next_cursor as it came",
+                        )
+                    })?,
+            ),
+        };
+        if cursor.is_some() && inputs.contains_key("after") {
+            return Err(ErrorBody::new(
+                ErrorCode::Invalid,
+                "give after or cursor, not both",
+            ));
+        }
+        let fields: Option<Vec<String>> =
+            inputs.get("fields").and_then(Value::as_array).map(|list| {
+                list.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            });
+        if let Some(unknown) = fields
+            .iter()
+            .flatten()
+            .find(|f| !EVENT_FIELDS.contains(&f.as_str()))
+        {
+            return Err(ErrorBody::new(
+                ErrorCode::Invalid,
+                format!(
+                    "fields: {unknown} is not a field of an event; they are {}",
+                    EVENT_FIELDS.join(", ")
+                ),
+            ));
+        }
+        let after =
+            cursor.unwrap_or_else(|| inputs.get("after").and_then(Value::as_i64).unwrap_or(0));
+        let limit = inputs.get("limit").and_then(Value::as_i64).unwrap_or(100);
+        let wait = inputs.get("wait").and_then(Value::as_i64).unwrap_or(0);
+        if !(1..=1000).contains(&limit) {
+            return Err(ErrorBody::new(
+                ErrorCode::Invalid,
+                format!("limit is {limit}: a page holds 1 to 1000 events"),
+            ));
+        }
+        if !(0..=30).contains(&wait) {
+            return Err(ErrorBody::new(
+                ErrorCode::Invalid,
+                format!("wait is {wait}: a wait is 0 to 30 seconds"),
+            ));
+        }
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(wait as u64);
+        loop {
+            let rows = sqlx::query(
+                "select e.seq, e.command, e.idempotency_key, a.code, e.recorded_at::text, e.reason, e.inputs, e.result, \
+                        encode(e.hash, 'hex'), e.hash_alg, \
+                        (select o.idempotency_key from kernel.event o where o.business_id = e.business_id and o.id = e.reverses_event_id), \
+                        p.code \
+                   from kernel.event e join foundation.actor a on a.business_id = e.business_id and a.id = e.actor_id \
+                   left join foundation.actor p on p.business_id = e.business_id and p.id = e.on_behalf_of \
+                  where e.business_id = $1::uuid and e.seq > $2 order by e.seq limit $3",
+            )
+            .bind(&self.business)
+            .bind(after)
+            .bind(limit)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(database)?;
+            if !rows.is_empty() || std::time::Instant::now() >= until {
+                let events: Vec<Value> = rows
+                    .iter()
+                    .map(|row| {
+                        json!({
+                            "seq": row.get::<i64, _>(0), "command": row.get::<String, _>(1),
+                            "key": row.get::<String, _>(2), "actor": row.get::<String, _>(3),
+                            "recorded_at": row.get::<String, _>(4), "reason": row.get::<Option<String>, _>(5),
+                            "inputs": row.get::<Value, _>(6), "result": row.get::<Value, _>(7),
+                            "hash": row.get::<String, _>(8), "hash_alg": row.get::<String, _>(9),
+                            "reverses": row.get::<Option<String>, _>(10),
+                            // the person an agent acted for; nothing for a person's own event (F-AG-7; M7, task 9d)
+                            "for": row.get::<Option<String>, _>(11),
+                        })
+                    })
+                    .collect();
+                // a full page may not be the last: its last number is where the next one starts
+                let next = (events.len() as i64 == limit)
+                    .then(|| events.last().and_then(|e| e["seq"].as_i64()))
+                    .flatten()
+                    .map(|seq| format!("{CURSOR_PREFIX}{seq:x}"));
+                let events: Vec<Value> = match &fields {
+                    None => events,
+                    Some(fields) => events
+                        .into_iter()
+                        .map(|event| {
+                            Value::Object(
+                                fields
+                                    .iter()
+                                    .map(|f| (f.clone(), event[f.as_str()].clone()))
+                                    .collect(),
+                            )
+                        })
+                        .collect(),
+                };
+                let mut page = json!({"events": events});
+                if let Some(next) = next {
+                    page["next_cursor"] = json!(next);
+                }
+                return Ok(page);
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+        }
+    }
+
+    /// A document, its status and the history of its statuses.
+    /// Who signed in, for whom, and which roles they hold where: the first thing an agent should ask.
+    async fn me(&self, principal: &Principal) -> Result<Value, ErrorBody> {
+        let grants: Value = sqlx::query_scalar(
+            "select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('grant', replace(g.id::text, '-', ''), \
+                    'role', g.role_code, 'valid_from', g.valid_from, 'valid_to', g.valid_to, \
+                    'live', g.revoked_at is null and (g.valid_from is null or g.valid_from <= clock_timestamp()) \
+                            and (g.valid_to is null or g.valid_to > clock_timestamp()), \
+                    'units', (select coalesce(jsonb_agg(u.code order by u.code), '[]') from control.role_grant_unit x \
+                                join foundation.org_unit u on u.business_id = x.business_id and u.id = x.org_unit_id \
+                               where x.business_id = g.business_id and x.grant_id = g.id))) order by g.id), '[]') \
+               from control.role_grant g join foundation.actor a on a.business_id = g.business_id and a.id = g.actor_id \
+              where g.business_id = $1::uuid and a.code = $2 and g.revoked_at is null",
+        )
+        .bind(&self.business)
+        .bind(&principal.actor)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(database)?;
+        Ok(
+            json!({"actor": principal.actor, "kind": principal.kind, "for": principal.on_behalf_of, "grants": grants}),
+        )
+    }
+
+    /// The organisation tree, the root first and each unit before the units under it.
+    async fn units(&self) -> Result<Value, ErrorBody> {
+        let units: Value = sqlx::query_scalar(
+            "select coalesce(jsonb_agg(jsonb_build_object('code', u.code, 'name', u.name, 'kind', u.kind, \
+                    'parent', p.code, 'status', u.status, \
+                    'depth', length(u.path) - length(replace(u.path, '/', '')) - 2) order by u.path), '[]') \
+               from foundation.org_unit u \
+               left join foundation.org_unit p on p.business_id = u.business_id and p.id = u.parent_id \
+              where u.business_id = $1::uuid",
+        )
+        .bind(&self.business)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(database)?;
+        Ok(json!({ "units": units }))
+    }
+
+    /// Every dimension and its values.
+    async fn dimensions(&self) -> Result<Value, ErrorBody> {
+        let dimensions: Value = sqlx::query_scalar(
+            "select coalesce(jsonb_agg(jsonb_build_object('code', d.code, 'name', d.name, 'applies_to', d.applies_to, \
+                    'status', d.status, 'values', \
+                    (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('code', v.code, 'name', v.name, \
+                            'under', v.parent_code, 'valid_from', v.valid_from::text, 'valid_to', v.valid_to::text, \
+                            'status', v.status)) order by v.code), '[]') \
+                       from foundation.dimension_value v \
+                      where v.business_id = d.business_id and v.dimension_code = d.code)) order by d.code), '[]') \
+               from foundation.dimension d where d.business_id = $1::uuid",
+        )
+        .bind(&self.business)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(database)?;
+        Ok(json!({ "dimensions": dimensions }))
+    }
+
+    async fn document(
+        &self,
+        tx: &mut Transaction<'_, Postgres>,
+        number: &str,
+    ) -> Result<Value, ErrorBody> {
+        let row = sqlx::query(
+            "select d.number, d.doc_type, d.status, d.effective_at::text, \
+                    (select jsonb_agg(jsonb_build_object('status', s.status, 'at', s.at) order by s.seq) \
+                       from kernel.document_status s where s.business_id = d.business_id and s.document_id = d.id), \
+                    u.code, \
+                    (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('phase', e.phase, 'line', l.line_no, \
+                            'account', a.code, 'account_name', a.name, 'sku', x.sku, 'quantity', l.quantity::text, 'amount_minor', l.amount_minor, \
+                            'currency', l.currency, 'party', p.code)) || jsonb_build_object('dims', l.dims) \
+                            || (case when lc.custom is null or lc.custom = '{}'::jsonb then '{}'::jsonb else jsonb_build_object('fields', \
+                                  (select coalesce(jsonb_object_agg(f.name, kv.value), '{}') from jsonb_each(lc.custom) kv \
+                                     join foundation.field_def f on f.business_id = lc.business_id \
+                                      and f.record_type = 'line' and f.slot = kv.key)) end) \
+                            order by e.id, l.line_no), '[]') \
+                       from kernel.entry e \
+                       join kernel.entry_line l on l.business_id = e.business_id and l.entry_id = e.id \
+                       left join kernel.line_custom_seen lc on lc.business_id = l.business_id and lc.entry_id = l.entry_id \
+                            and lc.line_no = l.line_no \
+                       join kernel.account a on a.business_id = l.business_id and a.id = l.account_id \
+                       left join kernel.item_variant x on x.business_id = l.business_id and x.id = l.variant_id \
+                       left join kernel.party p on p.business_id = l.business_id and p.id = l.party_id \
+                      where e.business_id = d.business_id and e.document_id = d.id), \
+                    (select coalesce(jsonb_agg(v.reason order by v.seq), '[]') from kernel.event v \
+                      where v.business_id = d.business_id and v.reason is not null \
+                        and v.id in (select e.event_id from kernel.entry e \
+                                      where e.business_id = d.business_id and e.document_id = d.id)), \
+                    (d.effective_at at time zone b.time_zone)::date::text \
+               from kernel.document d \
+               join foundation.org_unit u on u.business_id = d.business_id and u.id = d.org_unit_id \
+               join foundation.business b on b.id = d.business_id \
+              where d.business_id = $1::uuid and d.number = $2",
+        )
+        .bind(&self.business)
+        .bind(number)
+        .fetch_optional(&mut **tx)
+        .await
+        .map_err(database)?;
+        Ok(match row {
+            None => json!({"found": false}),
+            Some(row) => json!({"found": true, "document": {
+                "number": row.get::<String, _>(0), "doc_type": row.get::<String, _>(1),
+                "status": row.get::<String, _>(2), "effective_at": row.get::<String, _>(3),
+                "history": row.get::<Value, _>(4), "unit": row.get::<String, _>(5),
+                "lines": row.get::<Value, _>(6), "reasons": row.get::<Value, _>(7), "day": row.get::<String, _>(8),
+            }}),
+        })
+    }
+
+    async fn item_record(&self, code: &str, as_of: Option<&str>) -> Result<Value, ErrorBody> {
+        let row = sqlx::query(concat!(
+            "select i.code, i.kind, v.name, v.unit, v.version, v.valid_from::text, \
+                    (select coalesce(jsonb_agg(jsonb_build_object('sku', x.sku, 'barcode', x.barcode, \
+                            'attributes', x.attributes, 'status', x.status) order by x.sku), '[]') \
+                       from kernel.item_variant x where x.business_id = i.business_id and x.item_id = i.id) \
+               from kernel.item i \
+               join kernel.item_version v on v.business_id = i.business_id and v.item_id = i.id \
+              where i.business_id = $1::uuid and upper(i.code) = upper($2) \
+                and ",
+            version_at!(),
+            " order by v.version desc limit 1"
+        ),
+        )
+        .bind(&self.business)
+        .bind(code)
+        .bind(as_of)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(database)?;
+        Ok(match row {
+            None => json!({"found": false}),
+            Some(row) => json!({"found": true, "record": {
+                "type": "item", "code": row.get::<String, _>(0), "kind": row.get::<String, _>(1),
+                "name": row.get::<String, _>(2), "unit": row.get::<Option<String>, _>(3),
+                "version": row.get::<i32, _>(4), "valid_from": row.get::<String, _>(5),
+                "variants": row.get::<Value, _>(6),
+            }}),
+        })
+    }
+
+    async fn balances(
+        &self,
+        tx: &mut Transaction<'_, Postgres>,
+        account: Option<&str>,
+        party: Option<&str>,
+    ) -> Result<Value, ErrorBody> {
+        let rows = sqlx::query(
+            "select a.code, v.sku, b.currency, b.quantity_posted::text, b.amount_posted_minor, p.code, \
+                    b.quantity_pending_out::text, (b.quantity_posted - b.quantity_pending_out)::text, \
+                    b.amount_pending_out_minor, b.amount_posted_minor - b.amount_pending_out_minor \
+               from kernel.balance b \
+               join kernel.account a on a.business_id = b.business_id and a.id = b.account_id \
+               left join kernel.item_variant v on v.business_id = b.business_id and v.id = b.variant_id \
+               left join kernel.party p on p.business_id = b.business_id and p.id = b.party_id \
+              where b.business_id = $1::uuid and ($2::text is null or upper(a.code) = upper($2)) \
+                and ($3::text is null or upper(p.code) = upper($3)) \
+              order by a.code, v.sku nulls first, b.currency nulls first, p.code nulls first",
+        )
+        .bind(&self.business)
+        .bind(account)
+        .bind(party)
+        .fetch_all(&mut **tx)
+        .await
+        .map_err(database)?;
+        Ok(json!({"balances": rows.iter().map(balance_row).collect::<Vec<_>>()}))
+    }
+
+    async fn state_hash(&self, tx: &mut Transaction<'_, Postgres>) -> Result<Value, ErrorBody> {
+        let row = sqlx::query(
+            "select coalesce((select seq from kernel.event where business_id = $1::uuid order by seq desc limit 1), 0), \
+                    encode(sha512(convert_to(coalesce((select encode(hash, 'hex') from kernel.event \
+                      where business_id = $1::uuid order by seq desc limit 1), '') || '|' || coalesce((select string_agg( \
+                      account_id::text || ':' || coalesce(variant_id::text, '') || ':' || coalesce(currency, '') || ':' \
+                      || coalesce(party_id::text, '') || ':' \
+                      || quantity_posted::text || ':' || amount_posted_minor::text || ':' || quantity_pending_out::text || ':' \
+                      || amount_pending_out_minor::text, ';' order by account_id, variant_id, currency, party_id) \
+                      from kernel.balance where business_id = $1::uuid), ''), 'UTF8')), 'hex')",
+        )
+        .bind(&self.business)
+        .fetch_one(&mut **tx)
+        .await
+        .map_err(database)?;
+        Ok(json!({"seq": row.get::<i64, _>(0), "hash": row.get::<String, _>(1)}))
+    }
+}
+
+/// The contract: every command and read, as their handlers define them (M4, task 1).
+pub fn registry() -> Registry {
+    catalogue().registry()
+}
+
+/// The group of a command or read, which a permission may name instead of each command (design, section 10). A
+/// name in no group is covered only by `group:*`.
+/// An offset from UTC in seconds as a time writes it: `+08:00`, `+05:30`, `-05:00`.
+fn offset_text(seconds: i64) -> String {
+    let sign = if seconds < 0 { '-' } else { '+' };
+    let minutes = seconds.abs() / 60;
+    format!("{sign}{:02}:{:02}", minutes / 60, minutes % 60)
+}
+
+pub fn group_of(name: &str) -> &'static str {
+    catalogue().group(name)
+}
+
+/// One example of a command or a read in `tql`'s words, made from its required inputs (M4, task 8).
+fn example(info: &CommandInfo) -> String {
+    fn value(spec: &InputSpec) -> Option<String> {
+        Some(match spec.kind {
+            InputKind::Flag => return None,
+            InputKind::Choice => spec.choices.first().cloned().unwrap_or_default(),
+            InputKind::Records => spec
+                .fields
+                .iter()
+                .filter(|field| field.required)
+                .map(|field| {
+                    format!(
+                        "{}={}",
+                        field.name,
+                        value(field).unwrap_or_else(|| "true".into())
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(","),
+            kind => format!("<{}>", format!("{kind:?}").to_lowercase()),
+        })
+    }
+    let mut words = vec!["tql".to_string()];
+    words.extend(info.name.split('.').map(str::to_string));
+    for spec in info.inputs.iter().filter(|spec| spec.required) {
+        let flag = spec.name.replace('_', "-");
+        let flag = match spec.kind {
+            InputKind::Records => flag.strip_suffix('s').map(str::to_string).unwrap_or(flag),
+            _ => flag,
+        };
+        words.push(format!("--{flag}"));
+        if let Some(value) = value(spec) {
+            words.push(value);
+        }
+    }
+    words.join(" ")
+}
+
+/// Check inputs against their specification. The message names the field, with its place in a list.
+pub(crate) fn validate(
+    specs: &[InputSpec],
+    inputs: &Map<String, Value>,
+    prefix: &str,
+) -> Result<(), String> {
+    for name in inputs.keys() {
+        if !specs.iter().any(|spec| &spec.name == name) {
+            return Err(format!("{prefix}{name}: not an input of this command"));
+        }
+    }
+    for spec in specs {
+        let field = format!("{prefix}{}", spec.name);
+        let Some(value) = inputs.get(&spec.name).filter(|value| !value.is_null()) else {
+            if spec.required {
+                return Err(format!("{field}: required"));
+            }
+            continue;
+        };
+        let fits = match spec.kind {
+            InputKind::Text => value.as_str().is_some_and(|text| !text.trim().is_empty()),
+            InputKind::Code => value.as_str().is_some_and(is_code),
+            InputKind::Decimal => value.as_str().is_some_and(is_decimal),
+            InputKind::Integer => value.as_i64().is_some(),
+            InputKind::Time => value.as_str().is_some_and(is_time),
+            InputKind::Date => value.as_str().is_some_and(is_date),
+            InputKind::Choice => value
+                .as_str()
+                .is_some_and(|word| spec.choices.iter().any(|choice| choice == word)),
+            InputKind::Flag => value.is_boolean(),
+            InputKind::Pairs => value.as_object().is_some_and(|pairs| {
+                pairs
+                    .iter()
+                    .all(|(name, text)| is_code(name) && text.is_string())
+            }),
+            InputKind::Codes => value.as_array().is_some_and(|list| {
+                !list.is_empty() && list.iter().all(|word| word.as_str().is_some_and(is_code))
+            }),
+            InputKind::Texts => value
+                .as_array()
+                .is_some_and(|list| !list.is_empty() && list.iter().all(Value::is_string)),
+            InputKind::Records => match value.as_array() {
+                Some(records) if !records.is_empty() => {
+                    for (index, record) in records.iter().enumerate() {
+                        let Some(record) = record.as_object() else {
+                            return Err(format!("{field}[{}]: not a record", index + 1));
+                        };
+                        validate(&spec.fields, record, &format!("{field}[{}].", index + 1))?;
+                    }
+                    true
+                }
+                _ => false,
+            },
+        };
+        if !fits {
+            return Err(format!("{field}: {} is not {}", value, describe(spec)));
+        }
+    }
+    Ok(())
+}
+
+fn describe(spec: &InputSpec) -> String {
+    match spec.kind {
+        InputKind::Text => "text".into(),
+        InputKind::Code => "a code (letters, digits, dot, dash or underscore)".into(),
+        InputKind::Decimal => "a decimal number written as a string, up to four places".into(),
+        InputKind::Integer => "a whole number".into(),
+        InputKind::Time => "a time with its offset, such as 2026-12-01T10:00:00+08:00".into(),
+        InputKind::Date => "a day, such as 2026-12-01".into(),
+        InputKind::Choice => format!("one of {}", spec.choices.join(", ")),
+        InputKind::Flag => "true or false".into(),
+        InputKind::Codes => "a list of at least one code".into(),
+        InputKind::Pairs => "named texts, such as {\"size\": \"38\"}".into(),
+        InputKind::Records => "a list of at least one record".into(),
+        InputKind::Texts => "a list of at least one text".into(),
+    }
+}
+
+fn is_code(text: &str) -> bool {
+    let mut chars = text.chars();
+    chars.next().is_some_and(|c| c.is_ascii_alphanumeric())
+        && text.len() <= 64
+        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+}
+
+fn is_decimal(text: &str) -> bool {
+    let digits = text.strip_prefix('-').unwrap_or(text);
+    let (whole, places) = digits.split_once('.').unwrap_or((digits, ""));
+    !whole.is_empty()
+        && whole.len() <= 24
+        && whole.chars().all(|c| c.is_ascii_digit())
+        && places.len() <= 4
+        && places.chars().all(|c| c.is_ascii_digit())
+        && (!digits.contains('.') || !places.is_empty())
+}
+
+fn is_date(text: &str) -> bool {
+    // year, month and day; the database decides whether such a day exists
+    let bytes = text.as_bytes();
+    bytes.len() == 10
+        && bytes[4] == b'-'
+        && bytes[7] == b'-'
+        && text
+            .chars()
+            .enumerate()
+            .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+}
+
+fn is_time(text: &str) -> bool {
+    // the date and the clock, then an offset or Z: the database reads it exactly
+    let bytes = text.as_bytes();
+    bytes.len() >= 20
+        && bytes[4] == b'-'
+        && bytes[7] == b'-'
+        && bytes[10] == b'T'
+        && (text.ends_with('Z') || text[19..].contains('+') || text[19..].contains('-'))
+}
+
+async fn kernel_call(
+    tx: &mut Transaction<'_, Postgres>,
+    sql: &'static str,
+    argument: Value,
+) -> Result<Value, ErrorBody> {
+    sqlx::query(sql)
+        .bind(argument)
+        .fetch_one(&mut **tx)
+        .await
+        .map(|row| row.get::<Value, _>(0))
+        .map_err(database)
+}
+
+fn balance_row(row: &sqlx::postgres::PgRow) -> Value {
+    let mut balance = json!({"account": row.get::<String, _>(0)});
+    match row.get::<Option<String>, _>(1) {
+        Some(sku) => {
+            balance["sku"] = json!(sku);
+            balance["quantity"] = json!(row.get::<String, _>(3));
+            balance["pending_out"] = json!(row.get::<String, _>(6));
+            balance["available"] = json!(row.get::<String, _>(7));
+        }
+        None => {
+            balance["currency"] = json!(row.get::<Option<String>, _>(2));
+            balance["amount_minor"] = json!(row.get::<i64, _>(4));
+            balance["pending_out_minor"] = json!(row.get::<i64, _>(8));
+            balance["available_minor"] = json!(row.get::<i64, _>(9));
+        }
+    }
+    if let Some(party) = row.get::<Option<String>, _>(5) {
+        balance["party"] = json!(party);
+    }
+    balance
+}
+
+/// A database error as the caller should see it: the kernel's refusals and invalid inputs as they are, anything
+/// else as an error of the service.
+/// The answer to a key used for another request: by other inputs, another command or another actor (EVT-003,
+/// GAT-021). One place for it, whether the key holds an event or a kept refusal (M6, task 6).
+fn key_conflict(correlation: &str, key: &str) -> Reply {
+    Reply::error(
+        correlation,
+        ErrorBody::new(
+            ErrorCode::Conflict,
+            format!("the key {key} was used for another request"),
+        )
+        .with_fact("idempotency_key", key),
+    )
+}
+
+/// Whether the kernel refused an event because its key was used meanwhile (M6, task 3).
+/// The refusal of a key found recorded once the write lock is held (M7, task 3): the kernel's own, as its last check
+/// would give it, so that the caller answers with the replay.
+fn key_recorded(key: &str) -> ErrorBody {
+    let refused = ErrorBody::new(ErrorCode::Refused, format!("the key {key} is already used"));
+    refused.with_rule("event.key-unique", "kernel")
+}
+
+fn key_taken(error: &ErrorBody) -> bool {
+    error
+        .rule
+        .as_ref()
+        .is_some_and(|rule| rule.id == "event.key-unique")
+}
+
+fn database(error: sqlx::Error) -> ErrorBody {
+    if let sqlx::Error::Database(error) = &error {
+        let code = error
+            .code()
+            .map(|code| code.to_string())
+            .unwrap_or_default();
+        let message = error.message().to_string();
+        let detail: Option<Value> = error
+            .try_downcast_ref::<PgDatabaseError>()
+            .and_then(PgDatabaseError::detail)
+            .and_then(|detail| serde_json::from_str(detail).ok());
+        match code.as_str() {
+            // a refusal (LG002) or a conflict (LG006) of the kernel: its rule and its facts, as they are
+            "LG002" | "LG006" => {
+                let detail = detail.unwrap_or(Value::Null);
+                let rule = detail["rule"].as_str().unwrap_or("kernel");
+                let kind = if code == "LG006" {
+                    ErrorCode::Conflict
+                } else {
+                    ErrorCode::Refused
+                };
+                let mut body = ErrorBody::new(kind, message).with_rule(rule, "kernel");
+                if let Some(facts) = detail["facts"].as_object() {
+                    for (name, value) in facts {
+                        body = body.with_fact(name, value.clone());
+                    }
+                }
+                return body;
+            }
+            "LG004" => return ErrorBody::new(ErrorCode::Invalid, message),
+            // a refusal of permission from the kernel (M5, task 6)
+            "LG005" => return ErrorBody::new(ErrorCode::Forbidden, message),
+            // the statement time limit (M4, task 7) stopped it: said as such, so the caller knows to ask for less (found
+            // in M7, task 8e: a file read stopped by it said only that the record could not be read)
+            "57014" => {
+                return ErrorBody::new(
+                    ErrorCode::Error,
+                    "the time limit stopped it before it was done, and nothing was changed or given: ask for less (fewer \
+                     days, one account), or try again",
+                )
+                .retry();
+            }
+            _ => {}
+        }
+    }
+    // the caller sees a plain message; the cause goes to the service's log, without inputs or settings
+    eprintln!("ledger-gate: database error: {error}");
+    ErrorBody::new(ErrorCode::Error, "the record could not be read or written").retry()
+}
+
+fn invalid(correlation: &str, message: String) -> Reply {
+    Reply::error(correlation, ErrorBody::new(ErrorCode::Invalid, message))
+}
+
+/// An id for one request, unique enough to follow it through the logs.
+fn correlation_id(name: &str) -> String {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    format!("{name}-{nanos:x}")
+}
+
+impl Gate {
+    /// `profile.export` (M7, task 7a): the business's own set-up, as the sections of a company profile, with its header
+    /// (the business's name, the format, when it was exported). Read through `control.profile_of`, which sees the whole
+    /// business's set-up; whether the caller may is asked by the read's group, before this.
+    pub(crate) async fn profile_exported(&self, principal: &Principal) -> Result<Value, ErrorBody> {
+        let mut reading = self.session(principal).await?;
+        let row = sqlx::query(
+            "select control.profile_of(), b.name, \
+                    to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') \
+               from foundation.business b where b.id = $1::uuid",
+        )
+        .bind(&self.business)
+        .fetch_one(&mut *reading)
+        .await
+        .map_err(database)?;
+        reading.rollback().await.map_err(database)?;
+        let mut profile = Map::new();
+        profile.insert(
+            "profile".into(),
+            json!({"name": row.get::<String, _>(1), "format": 1, "exported_at": row.get::<String, _>(2)}),
+        );
+        if let Value::Object(sections) = row.get::<Value, _>(0) {
+            profile.extend(sections);
+        }
+        Ok(json!({"profile": profile}))
+    }
+}

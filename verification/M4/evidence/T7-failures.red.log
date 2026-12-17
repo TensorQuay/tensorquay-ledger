@@ -1,0 +1,42 @@
+# evidence: T7-failures (red)
+# command: scripts/capped cargo test -p ledger-gate --test failures
+# when: 2026-11-30T13:06:50Z
+# commit: 1880553 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.97s
+     Running tests/failures.rs (target/debug/build/ledger-gate/881700ad533eb179/out/failures-881700ad533eb179)
+
+running 3 tests
+test the_statement_time_limit_is_ten_seconds_unless_the_gate_is_given_another ... FAILED
+test gat_025_the_database_away_is_an_error_that_may_be_retried_and_nothing_is_queued ... ok
+test gat_024_a_command_past_the_time_limit_is_an_error_that_may_be_retried_and_writes_nothing ... FAILED
+
+failures:
+
+---- the_statement_time_limit_is_ten_seconds_unless_the_gate_is_given_another stdout ----
+
+thread 'the_statement_time_limit_is_ten_seconds_unless_the_gate_is_given_another' (3819051) panicked at crates/ledger-gate/tests/failures.rs:102:5:
+assertion `left == right` failed
+  left: "0"
+ right: "10s"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- gat_024_a_command_past_the_time_limit_is_an_error_that_may_be_retried_and_writes_nothing stdout ----
+
+thread 'gat_024_a_command_past_the_time_limit_is_an_error_that_may_be_retried_and_writes_nothing' (3819049) panicked at crates/ledger-gate/tests/failures.rs:138:6:
+the limit ends the wait, not the test: Elapsed(())
+
+
+failures:
+    gat_024_a_command_past_the_time_limit_is_an_error_that_may_be_retried_and_writes_nothing
+    the_statement_time_limit_is_ten_seconds_unless_the_gate_is_given_another
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.29s
+
+error: test failed, to rerun pass `-p ledger-gate --test failures`
+# ----
+# exit code: 101

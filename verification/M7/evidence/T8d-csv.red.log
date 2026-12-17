@@ -1,0 +1,75 @@
+# evidence: T8d-csv (red)
+# command: scripts/capped cargo test -p ledger-services --lib exports::tests
+# when: 2026-12-12T15:17:01Z
+# commit: e553f0a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized] target(s) in 1.06s
+     Running unittests src/lib.rs (target/debug/build/ledger-services/75cb30d76c7a022e/out/ledger_services-75cb30d76c7a022e)
+
+running 16 tests
+test exports::tests::a_grouping_that_starts_as_a_formula_is_guarded ... FAILED
+test exports::tests::a_file_of_part_of_the_rows_is_refused ... FAILED
+test exports::tests::a_quantity_and_a_business_measure_are_numbers_as_answered ... FAILED
+test exports::tests::a_withheld_field_has_no_column ... ok
+test exports::tests::exd_001_an_entry_that_does_not_balance_makes_no_file ... ok
+test exports::tests::a_number_field_is_written_as_a_number ... ok
+test exports::tests::exd_001_each_entry_balances_not_only_its_document ... ok
+test exports::tests::exd_003_each_currency_balances_with_its_own_places ... ok
+test exports::tests::exd_004_a_party_or_reason_that_starts_as_a_formula_is_guarded ... ok
+test exports::tests::exd_001_each_line_is_a_debit_or_a_credit ... ok
+test exports::tests::exd_005_an_accounts_file_holds_the_read_s_rows ... ok
+test exports::tests::exd_005_a_parties_file_has_the_import_s_columns ... ok
+test exports::tests::exd_008_the_csv_holds_the_answer_s_rows_in_its_columns ... FAILED
+test exports::tests::money_is_a_number_in_its_currency_s_decimals_never_guarded ... FAILED
+test exports::tests::exd_005_an_items_file_is_one_row_a_variant ... ok
+test exports::tests::money_without_its_currency_is_refused_in_a_file_too ... FAILED
+
+failures:
+
+---- exports::tests::a_grouping_that_starts_as_a_formula_is_guarded stdout ----
+
+thread 'exports::tests::a_grouping_that_starts_as_a_formula_is_guarded' (4028276) panicked at crates/ledger-services/src/exports/mod.rs:109:5:
+not yet implemented: report_csv
+
+---- exports::tests::a_file_of_part_of_the_rows_is_refused stdout ----
+
+thread 'exports::tests::a_file_of_part_of_the_rows_is_refused' (4028275) panicked at crates/ledger-services/src/exports/mod.rs:109:5:
+not yet implemented: report_csv
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- exports::tests::a_quantity_and_a_business_measure_are_numbers_as_answered stdout ----
+
+thread 'exports::tests::a_quantity_and_a_business_measure_are_numbers_as_answered' (4028278) panicked at crates/ledger-services/src/exports/mod.rs:109:5:
+not yet implemented: report_csv
+
+---- exports::tests::exd_008_the_csv_holds_the_answer_s_rows_in_its_columns stdout ----
+
+thread 'exports::tests::exd_008_the_csv_holds_the_answer_s_rows_in_its_columns' (4028288) panicked at crates/ledger-services/src/exports/mod.rs:109:5:
+not yet implemented: report_csv
+
+---- exports::tests::money_is_a_number_in_its_currency_s_decimals_never_guarded stdout ----
+
+thread 'exports::tests::money_is_a_number_in_its_currency_s_decimals_never_guarded' (4028289) panicked at crates/ledger-services/src/exports/mod.rs:109:5:
+not yet implemented: report_csv
+
+---- exports::tests::money_without_its_currency_is_refused_in_a_file_too stdout ----
+
+thread 'exports::tests::money_without_its_currency_is_refused_in_a_file_too' (4028290) panicked at crates/ledger-services/src/exports/mod.rs:109:5:
+not yet implemented: report_csv
+
+
+failures:
+    exports::tests::a_file_of_part_of_the_rows_is_refused
+    exports::tests::a_grouping_that_starts_as_a_formula_is_guarded
+    exports::tests::a_quantity_and_a_business_measure_are_numbers_as_answered
+    exports::tests::exd_008_the_csv_holds_the_answer_s_rows_in_its_columns
+    exports::tests::money_is_a_number_in_its_currency_s_decimals_never_guarded
+    exports::tests::money_without_its_currency_is_refused_in_a_file_too
+
+test result: FAILED. 10 passed; 6 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-services --lib`
+# ----
+# exit code: 101

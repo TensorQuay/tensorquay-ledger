@@ -1,0 +1,59 @@
+# evidence: T7-office (red)
+# command: scripts/capped cargo test -p ledger-sim --test m6_office
+# when: 2026-12-05T06:56:35Z
+# commit: a4be979 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error[E0599]: no method named `available_quantity_of` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/m6_office.rs:40:13
+    |
+ 40 |         key.available_quantity_of("LEAVE-ANNUAL", "LEAVE-DAY", "P-MEI"),
+    |             ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `available_quantity` with a similar name, but with different arguments
+   --> crates/ledger-sim/src/answer.rs:588:5
+    |
+588 |     pub fn available_quantity(&self, account: &str, item: &str) -> i64 {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `available_quantity_of` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/m6_office.rs:50:13
+    |
+ 50 |         key.available_quantity_of("LEAVE-ANNUAL", "LEAVE-DAY", "P-MEI"),
+    |             ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `available_quantity` with a similar name, but with different arguments
+   --> crates/ledger-sim/src/answer.rs:588:5
+    |
+588 |     pub fn available_quantity(&self, account: &str, item: &str) -> i64 {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `available_quantity_of` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/m6_office.rs:55:13
+    |
+ 55 |         key.available_quantity_of("LEAVE-ANNUAL", "LEAVE-DAY", "P-MEI"),
+    |             ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `available_quantity` with a similar name, but with different arguments
+   --> crates/ledger-sim/src/answer.rs:588:5
+    |
+588 |     pub fn available_quantity(&self, account: &str, item: &str) -> i64 {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `available_quantity_of` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/m6_office.rs:60:13
+    |
+ 60 |         key.available_quantity_of("LEAVE-ANNUAL", "LEAVE-DAY", "P-MEI"),
+    |             ^^^^^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `available_quantity` with a similar name, but with different arguments
+   --> crates/ledger-sim/src/answer.rs:588:5
+    |
+588 |     pub fn available_quantity(&self, account: &str, item: &str) -> i64 {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ledger-sim` (test "m6_office") due to 4 previous errors
+# ----
+# exit code: 101

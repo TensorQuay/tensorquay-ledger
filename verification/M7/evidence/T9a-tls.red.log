@@ -1,0 +1,77 @@
+# evidence: T9a-tls (red)
+# command: scripts/capped cargo test -p tql --test tql -- over_https a_certificate a_service_ a_gateway_ through_a_proxy
+# when: 2026-12-08T01:16:33Z
+# commit: 53393ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/tql.rs (target/debug/build/tql/79fc84e8dd0c5a9a/out/tql-79fc84e8dd0c5a9a)
+
+running 7 tests
+test a_certificate_for_another_name_stops_before_anything_is_sent ... FAILED
+test a_certificate_this_machine_does_not_trust_stops_before_anything_is_sent ... FAILED
+test a_service_with_the_hybrid_key_exchange_only_answers ... FAILED
+test a_gateway_with_x25519_only_answers ... FAILED
+test through_a_proxy_the_tunnel_is_asked_for_the_ledgers_name ... FAILED
+test over_https_a_service_this_machine_trusts_answers ... FAILED
+test a_service_that_speaks_tls_1_2_only_is_refused_at_the_handshake ... ok
+
+failures:
+
+---- a_certificate_for_another_name_stops_before_anything_is_sent stdout ----
+
+thread 'a_certificate_for_another_name_stops_before_anything_is_sent' (2654214) panicked at crates/tql/tests/tql.rs:2763:5:
+the words say why: the service at https://localhost:41125 does not answer: TLS required, but transport is unsecured
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_certificate_this_machine_does_not_trust_stops_before_anything_is_sent stdout ----
+
+thread 'a_certificate_this_machine_does_not_trust_stops_before_anything_is_sent' (2654215) panicked at crates/tql/tests/tql.rs:2736:5:
+the words say why: the service at https://localhost:43711 does not answer: TLS required, but transport is unsecured
+
+---- a_service_with_the_hybrid_key_exchange_only_answers stdout ----
+
+thread 'a_service_with_the_hybrid_key_exchange_only_answers' (2654218) panicked at crates/tql/tests/tql.rs:2813:5:
+assertion `left == right` failed: tql offers X25519MLKEM768: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18ef2265091b8cfa-288011","error":{"code":"error","message":"the service at https://localhost:44641 does not answer: TLS required, but transport is unsecured","facts":{},"retry":true}}
+
+  left: Some(1)
+ right: Some(0)
+
+---- a_gateway_with_x25519_only_answers stdout ----
+
+thread 'a_gateway_with_x25519_only_answers' (2654216) panicked at crates/tql/tests/tql.rs:2836:5:
+assertion `left == right` failed: tql offers X25519 second: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18ef2265091be2d0-28801c","error":{"code":"error","message":"the service at https://localhost:43887 does not answer: TLS required, but transport is unsecured","facts":{},"retry":true}}
+
+  left: Some(1)
+ right: Some(0)
+
+---- through_a_proxy_the_tunnel_is_asked_for_the_ledgers_name stdout ----
+
+thread 'through_a_proxy_the_tunnel_is_asked_for_the_ledgers_name' (2654220) panicked at crates/tql/tests/tql.rs:2861:5:
+assertion `left == right` failed: it answers through the proxy: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18ef226509252df4-28801d","error":{"code":"error","message":"the service at https://ledger.test:35831 does not answer: TLS required, but transport is unsecured","facts":{},"retry":true}}
+
+  left: Some(1)
+ right: Some(0)
+
+---- over_https_a_service_this_machine_trusts_answers stdout ----
+
+thread 'over_https_a_service_this_machine_trusts_answers' (2654219) panicked at crates/tql/tests/tql.rs:2711:5:
+assertion `left == right` failed: it answers: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18ef22650922b403-288023","error":{"code":"error","message":"the service at https://localhost:36403 does not answer: TLS required, but transport is unsecured","facts":{},"retry":true}}
+
+  left: Some(1)
+ right: Some(0)
+
+
+failures:
+    a_certificate_for_another_name_stops_before_anything_is_sent
+    a_certificate_this_machine_does_not_trust_stops_before_anything_is_sent
+    a_gateway_with_x25519_only_answers
+    a_service_with_the_hybrid_key_exchange_only_answers
+    over_https_a_service_this_machine_trusts_answers
+    through_a_proxy_the_tunnel_is_asked_for_the_ledgers_name
+
+test result: FAILED. 1 passed; 6 failed; 0 ignored; 0 measured; 44 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p tql --test tql`
+# ----
+# exit code: 101

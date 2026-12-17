@@ -1,0 +1,43 @@
+# evidence: T6d-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test import_apply
+# when: 2026-12-07T03:40:51Z
+# commit: ebb1a75 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/import_apply.rs (target/debug/build/ledger-gate/6076b4868ef5f3a9/out/import_apply-6076b4868ef5f3a9)
+
+running 3 tests
+test apply_is_refused_where_the_batch_does_not_take_it ... FAILED
+test imp_006_the_command_records_each_row_as_the_database_finds_it ... FAILED
+test a_row_held_for_approval_is_held_then_done_once_approved ... FAILED
+
+failures:
+
+---- apply_is_refused_where_the_batch_does_not_take_it stdout ----
+
+thread 'apply_is_refused_where_the_batch_does_not_take_it' (1909420) panicked at crates/ledger-gate/tests/import_apply.rs:392:5:
+Reply { kind: Error, correlation_id: "import.apply-18eedbb025937c05", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command import.apply", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- imp_006_the_command_records_each_row_as_the_database_finds_it stdout ----
+
+thread 'imp_006_the_command_records_each_row_as_the_database_finds_it' (1909421) panicked at crates/ledger-gate/tests/import_apply.rs:61:5:
+import.apply ap-1: Reply { kind: Error, correlation_id: "import.apply-18eedbb027fef266", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command import.apply", facts: {}, retry: false }) }
+
+---- a_row_held_for_approval_is_held_then_done_once_approved stdout ----
+
+thread 'a_row_held_for_approval_is_held_then_done_once_approved' (1909419) panicked at crates/ledger-gate/tests/import_apply.rs:534:5:
+Reply { kind: Error, correlation_id: "import.apply-18eedbb02b612491", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command import.apply", facts: {}, retry: false }) }
+
+
+failures:
+    a_row_held_for_approval_is_held_then_done_once_approved
+    apply_is_refused_where_the_batch_does_not_take_it
+    imp_006_the_command_records_each_row_as_the_database_finds_it
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+error: test failed, to rerun pass `-p ledger-gate --test import_apply`
+# ----
+# exit code: 101

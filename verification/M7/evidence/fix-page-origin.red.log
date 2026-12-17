@@ -1,0 +1,25 @@
+# 14 Dec 2026 21:03 +08: the new test (APR-016) on the code as it was (Referrer-Policy: no-referrer): the browser's own enrolment confirmation is refused
+# scripts/capped cargo test -p ledgerd --test approval_page --quiet a_browsers_own_forms_are_taken
+
+running 1 test
+a_browsers_own_forms_are_taken --- FAILED
+
+failures:
+
+---- a_browsers_own_forms_are_taken stdout ----
+
+thread 'a_browsers_own_forms_are_taken' (1172447) panicked at crates/ledgerd/tests/approval_page.rs:1420:5:
+assertion `left == right` failed: the browser's own confirmation (Origin null): <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Refused - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Refused</h1><p>A form from another site is refused.</p></body></html>
+  left: 403
+ right: 200
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_browsers_own_forms_are_taken
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.97s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+# ----
+# exit code: 101

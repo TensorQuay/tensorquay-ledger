@@ -1,0 +1,32 @@
+# evidence: fix-testdb (red)
+# command: scripts/capped cargo test -p ledger-kernel --test test_databases
+# when: 2026-11-29T13:03:29Z
+# commit: f79b2ae with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.49s
+     Running tests/test_databases.rs (target/debug/build/ledger-kernel/7e51e7f94d9c6e1f/out/test_databases-7e51e7f94d9c6e1f)
+
+running 1 test
+test making_a_test_database_drops_no_template ... FAILED
+
+failures:
+
+---- making_a_test_database_drops_no_template stdout ----
+
+thread 'making_a_test_database_drops_no_template' (3469668) panicked at crates/ledger-kernel/tests/test_databases.rs:48:5:
+assertion `left == right` failed: the cleanup of stale test databases dropped a template
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    making_a_test_database_drops_no_template
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+error: test failed, to rerun pass `-p ledger-kernel --test test_databases`
+# ----
+# exit code: 101

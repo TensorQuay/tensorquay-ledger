@@ -1,0 +1,25 @@
+CAUGHT   a follow-up run is not marked done: 2 test(s) fail
+           rul_014_a_follow_up_runs_once_after_the_service_comes_back
+           rul_014_a_follow_up_runs_once_as_its_own_command_naming_its_cause
+CAUGHT   a follow-up blocks its command: 5 test(s) fail
+           a_refused_follow_up_opens_a_task_and_is_not_run_again
+           only_the_job_marks_a_follow_up_done
+           rul_014_a_follow_up_runs_once_after_the_service_comes_back
+           rul_014_a_follow_up_runs_once_as_its_own_command_naming_its_cause
+           the_job_may_run_only_the_command_its_follow_up_names
+CAUGHT   the follow-up's event does not name its cause: 1 test(s) fail
+           rul_014_a_follow_up_runs_once_as_its_own_command_naming_its_cause
+CAUGHT   a refused follow-up opens no task: 1 test(s) fail
+           a_refused_follow_up_opens_a_task_and_is_not_run_again
+CAUGHT   a refused follow-up waits to be run again: 1 test(s) fail
+           a_refused_follow_up_opens_a_task_and_is_not_run_again
+CAUGHT   the templates are not filled in: 2 test(s) fail
+           rul_014_a_follow_up_runs_once_after_the_service_comes_back
+           rul_014_a_follow_up_runs_once_as_its_own_command_naming_its_cause
+CAUGHT   any actor marks a follow-up done: 1 test(s) fail
+           only_the_job_marks_a_follow_up_done
+CAUGHT   the job's permit covers any command: 1 test(s) fail
+           the_job_may_run_only_the_command_its_follow_up_names
+restored: the tests pass again on the code as it is
+breaks: 8 caught, 0 missed or not run
+# exit code: 1

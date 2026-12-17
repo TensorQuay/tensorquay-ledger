@@ -1,0 +1,176 @@
+# evidence: P0-03-worlds (red)
+# command: scripts/capped cargo test --test calendar --test world --test stands_alone
+# when: 2026-11-24T02:45:57Z
+# commit: dcc1894 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error[E0432]: unresolved import `ledger_sim::calendar`
+ --> crates/ledger-sim/tests/calendar.rs:7:17
+  |
+7 | use ledger_sim::calendar::{Date, Instant, Zone, full_years};
+  |                 ^^^^^^^^ could not find `calendar` in `ledger_sim`
+
+error[E0432]: unresolved imports `ledger_sim::answer::ONE`, `ledger_sim::answer::Reason`
+ --> crates/ledger-sim/tests/world.rs:8:53
+  |
+8 | use ledger_sim::answer::{AnswerKey, Line, Movement, ONE, Reason};
+  |                                                     ^^^  ^^^^^^ no `Reason` in `answer`
+  |                                                     |
+  |                                                     no `ONE` in `answer`
+
+error[E0432]: unresolved import `ledger_sim::calendar`
+ --> crates/ledger-sim/tests/world.rs:9:17
+  |
+9 | use ledger_sim::calendar::{Date, Instant};
+  |                 ^^^^^^^^ could not find `calendar` in `ledger_sim`
+
+error[E0432]: unresolved import `ledger_sim::world`
+  --> crates/ledger-sim/tests/world.rs:10:17
+   |
+10 | use ledger_sim::world::{AccountKind, Command, Outcome, Setup, World, setup_of};
+   |                 ^^^^^ could not find `world` in `ledger_sim`
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `ledger-sim` (test "calendar") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error[E0599]: no method named `try_apply` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/world.rs:777:27
+    |
+777 |         let refusal = key.try_apply(movement).unwrap_err();
+    |                           ^^^^^^^^^
+    |
+help: there is a method `apply` with a similar name
+    |
+777 -         let refusal = key.try_apply(movement).unwrap_err();
+777 +         let refusal = key.apply(movement).unwrap_err();
+    |
+
+error[E0599]: `Line` doesn't implement `std::fmt::Display`
+   --> crates/ledger-sim/tests/world.rs:788:21
+    |
+788 |     assert_eq!(line.to_string(), "LOC-BUGIS quantity SHOE-38-BLK -20000");
+    |                     ^^^^^^^^^ method cannot be called on `Line` due to unsatisfied trait bounds
+    |
+   ::: crates/ledger-sim/src/answer.rs:28:1
+    |
+ 28 | pub struct Line {
+    | --------------- doesn't satisfy `Line: ToString` or `Line: std::fmt::Display`
+    |
+    = note: the following trait bounds were not satisfied:
+            `Line: std::fmt::Display`
+            which is required by `Line: ToString`
+
+error[E0599]: no method named `account` found for struct `Line` in the current scope
+   --> crates/ledger-sim/tests/world.rs:791:18
+    |
+791 |             line.account(),
+    |                  ^^^^^^^ private field, not a method
+
+error[E0599]: no method named `item` found for struct `Line` in the current scope
+   --> crates/ledger-sim/tests/world.rs:792:18
+    |
+792 |             line.item(),
+    |                  ^^^^ method not found in `Line`
+
+error[E0599]: no method named `currency` found for struct `Line` in the current scope
+   --> crates/ledger-sim/tests/world.rs:793:18
+    |
+793 |             line.currency(),
+    |                  ^^^^^^^^ method not found in `Line`
+
+error[E0599]: no method named `amount` found for struct `Line` in the current scope
+   --> crates/ledger-sim/tests/world.rs:794:18
+    |
+794 |             line.amount(),
+    |                  ^^^^^^ private field, not a method
+
+error[E0599]: no method named `party` found for struct `Line` in the current scope
+   --> crates/ledger-sim/tests/world.rs:795:18
+    |
+795 |             line.party()
+    |                  ^^^^^ private field, not a method
+    |
+help: there is a method `for_party` with a similar name, but with different arguments
+   --> crates/ledger-sim/src/answer.rs:57:5
+    |
+ 57 |     pub fn for_party(mut self, party: &str) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: `Line` doesn't implement `std::fmt::Display`
+   --> crates/ledger-sim/tests/world.rs:800:21
+    |
+800 |     assert_eq!(owed.to_string(), "RECEIVABLE money SGD +12000 @P-ALICE");
+    |                     ^^^^^^^^^ method cannot be called on `Line` due to unsatisfied trait bounds
+    |
+   ::: crates/ledger-sim/src/answer.rs:28:1
+    |
+ 28 | pub struct Line {
+    | --------------- doesn't satisfy `Line: ToString` or `Line: std::fmt::Display`
+    |
+    = note: the following trait bounds were not satisfied:
+            `Line: std::fmt::Display`
+            which is required by `Line: ToString`
+
+error[E0599]: no method named `account` found for struct `Line` in the current scope
+   --> crates/ledger-sim/tests/world.rs:803:18
+    |
+803 |             owed.account(),
+    |                  ^^^^^^^ private field, not a method
+
+error[E0599]: no method named `item` found for struct `Line` in the current scope
+   --> crates/ledger-sim/tests/world.rs:804:18
+    |
+804 |             owed.item(),
+    |                  ^^^^ method not found in `Line`
+
+error[E0599]: no method named `currency` found for struct `Line` in the current scope
+   --> crates/ledger-sim/tests/world.rs:805:18
+    |
+805 |             owed.currency(),
+    |                  ^^^^^^^^ method not found in `Line`
+
+error[E0599]: no method named `amount` found for struct `Line` in the current scope
+   --> crates/ledger-sim/tests/world.rs:806:18
+    |
+806 |             owed.amount(),
+    |                  ^^^^^^ private field, not a method
+
+error[E0599]: no method named `party` found for struct `Line` in the current scope
+   --> crates/ledger-sim/tests/world.rs:807:18
+    |
+807 |             owed.party()
+    |                  ^^^^^ private field, not a method
+    |
+help: there is a method `for_party` with a similar name, but with different arguments
+   --> crates/ledger-sim/src/answer.rs:57:5
+    |
+ 57 |     pub fn for_party(mut self, party: &str) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: `Movement` doesn't implement `std::fmt::Display`
+   --> crates/ledger-sim/tests/world.rs:813:18
+    |
+813 |         movement.to_string(),
+    |                  ^^^^^^^^^ method cannot be called on `Movement` due to unsatisfied trait bounds
+    |
+   ::: crates/ledger-sim/src/answer.rs:65:1
+    |
+ 65 | pub struct Movement {
+    | ------------------- doesn't satisfy `Movement: ToString` or `Movement: std::fmt::Display`
+    |
+    = note: the following trait bounds were not satisfied:
+            `Movement: std::fmt::Display`
+            which is required by `Movement: ToString`
+
+error[E0599]: no method named `lines` found for struct `Movement` in the current scope
+   --> crates/ledger-sim/tests/world.rs:816:25
+    |
+816 |     assert_eq!(movement.lines().len(), 2);
+    |                         ^^^^^ private field, not a method
+
+Some errors have detailed explanations: E0432, E0599.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `ledger-sim` (test "world") due to 18 previous errors
+# ----
+# exit code: 101

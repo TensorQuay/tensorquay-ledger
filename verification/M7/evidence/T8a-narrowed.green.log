@@ -1,0 +1,34 @@
+# evidence: T8a-narrowed (green)
+# command: scripts/capped cargo test -p ledgerd --test exports
+# when: 2026-12-12T03:07:05Z
+# commit: d6a6734 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling base64 v0.22.1
+   Compiling sqlx-core v0.9.1
+   Compiling pem v3.0.6
+   Compiling rcgen v0.13.2
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 4.93s
+     Running tests/exports.rs (target/debug/build/ledgerd/cf7d4fc3b8b87f6c/out/exports-cf7d4fc3b8b87f6c)
+
+running 8 tests
+test exd_003_amounts_by_their_currencys_digits ... ok
+test exd_004_the_entries_file_is_safe_and_reads_back ... ok
+test exd_001_the_entries_export_balances ... ok
+test exd_014_a_code_that_names_nothing_is_refused ... ok
+test exd_013_narrowed_by_account_unit_or_document ... ok
+test exd_011_the_file_is_its_digest_and_never_written_over ... ok
+test exd_002_only_posted_entries_by_the_day_they_take_effect ... ok
+test exd_010_more_lines_than_the_limit_are_refused ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
+
+# ----
+# exit code: 0

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Capture a run as evidence for a verification report.
+#   scripts/verify <milestone> <name> <red|green> -- <command...>
+# The whole output is kept. The only change made to it and to the command line
+# written at its head: the repository's own
+# path, the home directory and the temporary directory are replaced by ".",
+# "~" and "<tmp>", so no private path enters the repository.
+# "red" expects the command to fail (the run before the code exists).
+set -u
+[ $# -ge 5 ] || { echo "usage: scripts/verify <milestone> <name> <red|green> -- <command...>" >&2; exit 64; }
+ms="$1"; name="$2"; kind="$3"; shift 3
+[ "$1" = "--" ] && shift
+case "$kind" in red|green) ;; *) echo "kind must be red or green" >&2; exit 64;; esac
+root="$(git rev-parse --show-toplevel)"; cd "$root"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+dir="verification/$ms/evidence"; mkdir -p "$dir"
+log="$dir/$name.$kind.log"; raw="$(mktemp)"
+tmp="${TMPDIR:-/tmp}"; tmp="${tmp%/}"
+# The run being captured may be named by its report before its log exists.
+export LEDGER_CAPTURING="verification/$ms/evidence/$name.$kind"
+"$@" > "$raw" 2>&1; code=$?
+{
+  echo "# evidence: $name ($kind)"
+  echo "# command: $*" | sed -e "s|$root|.|g" -e "s|$HOME|~|g" -e "s|$tmp/|<tmp>/|g"
+  echo "# when: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "# commit: $(git rev-parse --short HEAD) $(git diff --quiet HEAD 2>/dev/null && git diff --cached --quiet 2>/dev/null && echo clean || echo 'with uncommitted changes')"
+  echo "# tools: $(rustc --version 2>/dev/null || echo 'no rustc'); $(cargo --version 2>/dev/null || echo 'no cargo'); $(uname -sm)"
+  echo "# ----"
+  sed -e "s|$root|.|g" -e "s|$HOME|~|g" -e "s|$tmp/|<tmp>/|g" "$raw"
+  echo "# ----"
+  echo "# exit code: $code"
+} > "$log"
+rm -f "$raw"
+scripts/term-shot "$log" "$dir/$name.$kind.png" || echo "verify: no screenshot made" >&2
+( cd "verification/$ms" && find evidence -type f | LC_ALL=C sort | xargs sha256sum > MANIFEST.sha256 )
+if [ "$kind" = red ]; then
+  if [ $code -ne 0 ]; then echo "verify: red as expected (exit $code): $log"; exit 0; fi
+  echo "verify: expected a failing run, but it passed: $log" >&2; exit 1
+fi
+echo "verify: exit $code: $log"; exit $code

@@ -1,0 +1,17 @@
+# evidence: T8-service (green)
+# command: scripts/capped cargo test -p ledgerd --test tql_service
+# when: 2026-11-30T14:01:06Z
+# commit: 2549b75 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/tql_service.rs (target/debug/build/ledgerd/03e23e154f5d8d7f/out/tql_service-03e23e154f5d8d7f)
+
+running 2 tests
+test describe_status_commands_and_pages_through_the_real_service ... ok
+test cli_010_every_command_and_read_of_the_registry_is_reached_through_tql ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+# ----
+# exit code: 0

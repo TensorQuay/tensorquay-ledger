@@ -1,0 +1,33 @@
+# evidence: T1-pack-plan (green)
+# command: scripts/capped cargo test -p ledger-services
+# when: 2026-12-06T03:51:27Z
+# commit: 38818ee with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.69s
+     Running unittests src/lib.rs (target/debug/build/ledger-services/ed3e3efe50313829/out/ledger_services-ed3e3efe50313829)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/pack_plan.rs (target/debug/build/ledger-services/d9b9c9e8c8bf8d91/out/pack_plan-d9b9c9e8c8bf8d91)
+
+running 5 tests
+test pck_001_a_manifest_is_read_into_a_plan ... ok
+test a_reference_resolves_to_its_pack_a_required_pack_or_the_core ... ok
+test every_reference_pack_plans_and_takes_the_layer_of_its_kind ... ok
+test a_requirement_is_met_by_a_pack_installed_in_its_range ... ok
+test pck_002_a_faulty_manifest_is_named_not_half_read ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+   Doc-tests ledger_services
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

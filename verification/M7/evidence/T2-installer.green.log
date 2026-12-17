@@ -1,0 +1,46 @@
+# evidence: T2-installer (green)
+# command: bash -c scripts/capped cargo test -p ledgerd --test packs && scripts/capped cargo test -p ledger-gate --test installer --test registry_version
+# when: 2026-12-06T04:25:10Z
+# commit: 790f42d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
+     Running tests/packs.rs (target/debug/build/ledgerd/61be9fcc36f3c080/out/packs-61be9fcc36f3c080)
+
+running 7 tests
+test pck_006_a_missing_requirement_is_refused ... ok
+test pck_003_the_dry_run_writes_nothing ... ok
+test pck_014_the_file_installed_is_the_file_as_it_is ... ok
+test pck_008_the_service_cannot_install_a_pack ... ok
+test pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing ... ok
+test pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade ... ok
+test pck_007_a_trade_pack_cannot_loosen_a_country_rule ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+     Running tests/installer.rs (target/debug/build/ledger-gate/0a6f380319c9ba2d/out/installer-0a6f380319c9ba2d)
+
+running 2 tests
+test the_service_s_gate_refuses_the_installer_and_its_commands ... ok
+test the_installer_s_gate_runs_every_command_and_records_what_a_pack_made ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-gate/0ca4e0534e3cfafa/out/registry_version-0ca4e0534e3cfafa)
+
+running 1 test
+test the_registry_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

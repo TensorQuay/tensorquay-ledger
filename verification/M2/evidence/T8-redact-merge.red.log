@@ -1,0 +1,61 @@
+# evidence: T8-redact-merge (red)
+# command: scripts/capped cargo test -p ledger-gate --test redact_merge --no-fail-fast
+# when: 2026-11-29T13:15:53Z
+# commit: 3674c04 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.73s
+     Running tests/redact_merge.rs (target/debug/build/ledger-gate/b2354eb022f39af4/out/redact_merge-b2354eb022f39af4)
+
+running 5 tests
+test ker_018_erasing_a_person_blanks_every_version_and_the_chain_still_verifies ... FAILED
+test a_version_is_changed_only_by_the_kernel ... FAILED
+test erasing_a_person_needs_a_reason ... FAILED
+test a_party_is_merged_once_and_never_into_itself ... FAILED
+test ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor ... FAILED
+
+failures:
+
+---- ker_018_erasing_a_person_blanks_every_version_and_the_chain_still_verifies stdout ----
+
+thread 'ker_018_erasing_a_person_blanks_every_version_and_the_chain_still_verifies' (3641666) panicked at crates/ledger-gate/tests/redact_merge.rs:49:5:
+party.redact erase: Reply { kind: Error, correlation_id: "party.redact-18ec866ccef3af6e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command party.redact", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_version_is_changed_only_by_the_kernel stdout ----
+
+thread 'a_version_is_changed_only_by_the_kernel' (3641664) panicked at crates/ledger-gate/tests/redact_merge.rs:174:9:
+the owner ran: update kernel.party_version set name = 'Someone Else'
+
+---- erasing_a_person_needs_a_reason stdout ----
+
+thread 'erasing_a_person_needs_a_reason' (3641665) panicked at crates/ledger-gate/tests/redact_merge.rs:153:5:
+there is no command party.redact
+
+---- a_party_is_merged_once_and_never_into_itself stdout ----
+
+thread 'a_party_is_merged_once_and_never_into_itself' (3641663) panicked at crates/ledger-gate/tests/redact_merge.rs:49:5:
+party.merge m1: Reply { kind: Error, correlation_id: "party.merge-18ec866cd04acc39", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command party.merge", facts: {}, retry: false }) }
+
+---- ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor stdout ----
+
+thread 'ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor' (3641667) panicked at crates/ledger-gate/tests/redact_merge.rs:49:5:
+party.merge merge: Reply { kind: Error, correlation_id: "party.merge-18ec866cd0c83746", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command party.merge", facts: {}, retry: false }) }
+
+
+failures:
+    a_party_is_merged_once_and_never_into_itself
+    a_version_is_changed_only_by_the_kernel
+    erasing_a_person_needs_a_reason
+    ker_018_erasing_a_person_blanks_every_version_and_the_chain_still_verifies
+    ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+
+error: test failed, to rerun pass `-p ledger-gate --test redact_merge`
+error: 1 target failed:
+    `-p ledger-gate --test redact_merge`
+# ----
+# exit code: 101

@@ -1,0 +1,30 @@
+[package]
+name = "ledger-control"
+description = "Control of TensorQuay Ledger (ring 1C): who is asking, and what they may do"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ledger-api = { path = "../ledger-api" }
+# Rules of the expression kind (M5, task 6): the evaluator, which reads and writes nothing.
+ledger-expr = { path = "../ledger-expr" }
+serde_json = "1.0.154"
+# The guided set-up's answers file and the profile it makes are TOML (M7, task 7b): the version ledger-services reads
+# profiles and manifests with.
+toml = "1.2.2"
+# The secret of a credential: 256 bits from the operating system's own source of randomness.
+getrandom = "0.4.3"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "json"] }
+# The approval page's one-time code (M7, task 10b): TOTP (RFC 6238) is an HMAC, by SHA-1 for every authenticator app,
+# or SHA-256 or SHA-512. The same versions the build already has through sqlx.
+hmac = "0.13.0"
+sha1 = "0.11.0"
+sha2 = "0.11.1"
+# The code's shared secret, sealed with AES-256-GCM: the library of tql's TLS, already in the build.
+aws-lc-rs = { version = "1.19.0", default-features = false, features = ["aws-lc-sys"] }

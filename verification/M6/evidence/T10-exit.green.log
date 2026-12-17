@@ -1,0 +1,29 @@
+# evidence: T10-exit (green)
+# command: bash -c scripts/capped cargo test -p ledgerd --test m6_exit --test operations
+# when: 2026-12-05T14:42:27Z
+# commit: dcfdff6 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.18s
+     Running tests/m6_exit.rs (target/debug/build/ledgerd/cd36bb24d05988ae/out/m6_exit-cd36bb24d05988ae)
+
+running 1 test
+test m6_exit_the_nightly_jobs_through_tql ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+
+     Running tests/operations.rs (target/debug/build/ledgerd/cced22a977899f33/out/operations-cced22a977899f33)
+
+running 6 tests
+test ops_003_migrate_refuses_a_newer_schema_in_words ... ok
+test ops_003_a_newer_schema_stops_the_service ... ok
+test ops_005_health_and_status_say_how_the_service_stands ... ok
+test ops_003_an_older_schema_stops_the_service_until_it_is_migrated ... ok
+test ops_004_the_logs_of_both_worlds_hold_no_personal_data_or_credential ... ok
+test ops_007_a_wrong_address_stops_with_a_clear_error ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.38s
+
+# ----
+# exit code: 0

@@ -1,0 +1,50 @@
+# evidence: T8d-report-pages (red)
+# command: bash -c scripts/capped cargo build -q -p tql && scripts/capped cargo test -p ledgerd --test report_pages
+# when: 2026-12-12T16:19:32Z
+# commit: e553f0a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 3.17s
+     Running tests/report_pages.rs (target/debug/build/ledgerd/b297340cfee595a4/out/report_pages-b297340cfee595a4)
+
+running 3 tests
+test a_question_renders_as_a_saved_report_does ... FAILED
+test exd_008_a_saved_report_as_one_page_and_as_csv ... FAILED
+test a_report_too_long_for_a_page_or_a_saved_report_not_there_writes_no_file ... FAILED
+
+failures:
+
+---- a_question_renders_as_a_saved_report_does stdout ----
+
+thread 'a_question_renders_as_a_saved_report_does' (335361) panicked at crates/ledgerd/tests/report_pages.rs:297:5:
+assertion `left == right` failed: {"correlation_id":"tql-18f08dfd262e99da-51fc9","error":{"code":"invalid","facts":{},"message":"--file is not an input of report.render; its inputs are --format, --code, --measures, --group-by, --where, --period, --unit-level, --limit","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- exd_008_a_saved_report_as_one_page_and_as_csv stdout ----
+
+thread 'exd_008_a_saved_report_as_one_page_and_as_csv' (335363) panicked at crates/ledgerd/tests/report_pages.rs:242:5:
+assertion `left == right` failed: {"correlation_id":"tql-18f08dfd27e0a1af-51fd7","error":{"code":"invalid","facts":{},"message":"there is no command or read \"report render sales-by-party\" (registry m7.19); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, entry list, export entries, account list, record list, export records, document render, report render, signin list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- a_report_too_long_for_a_page_or_a_saved_report_not_there_writes_no_file stdout ----
+
+thread 'a_report_too_long_for_a_page_or_a_saved_report_not_there_writes_no_file' (335362) panicked at crates/ledgerd/tests/report_pages.rs:353:5:
+{"correlation_id":"tql-18f08dfda818e0dd-521f6","error":{"code":"invalid","facts":{},"message":"--file is not an input of report.render; its inputs are --format, --code, --measures, --group-by, --where, --period, --unit-level, --limit","retry":false},"ok":false,"schema_version":1,"type":"error"}
+
+
+failures:
+    a_question_renders_as_a_saved_report_does
+    a_report_too_long_for_a_page_or_a_saved_report_not_there_writes_no_file
+    exd_008_a_saved_report_as_one_page_and_as_csv
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.93s
+
+error: test failed, to rerun pass `-p ledgerd --test report_pages`
+# ----
+# exit code: 101

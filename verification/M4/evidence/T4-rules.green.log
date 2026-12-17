@@ -1,0 +1,23 @@
+# evidence: T4-rules (green)
+# command: scripts/capped cargo test -p ledger-gate --test rules
+# when: 2026-11-30T09:20:51Z
+# commit: 8723481 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/rules.rs (target/debug/build/ledger-gate/58dd8cba60e2fe02/out/rules-58dd8cba60e2fe02)
+
+running 8 tests
+test a_rule_in_one_currency_does_not_judge_another ... ok
+test a_rule_has_its_unit_and_its_dates ... ok
+test approval_around_its_bound_and_only_for_its_roles ... ok
+test gat_023_a_warning_is_in_the_reply_and_the_command_is_done ... ok
+test the_strictest_effect_wins_and_a_preview_answers_as_the_commit_would ... ok
+test a_refusal_around_its_bound ... ok
+test a_rule_is_set_listed_in_words_and_retired_by_commands ... ok
+test setting_a_rule_is_configuration_and_its_inputs_are_checked ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+# ----
+# exit code: 0

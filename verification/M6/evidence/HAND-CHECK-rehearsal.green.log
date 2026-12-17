@@ -1,0 +1,68 @@
+# evidence: HAND-CHECK-rehearsal (green)
+# command: verification/M6/HAND-CHECK-rehearsal.sh
+# when: 2026-12-05T14:41:34Z
+# commit: dcfdff6 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+every command line of the sheet's section 2 is in this rehearsal: 20 lines
+
+### 1. Ready
+applied 35 migrations (0001 foundation, 0002 kernel, 0003 kernel functions, 0004 parties, 0005 items, 0006 who owes, 0007 holds, 0008 documents, 0009 history, 0010 redact merge, 0011 org units, 0012 dimensions, 0013 actors credentials, 0014 roles, 0015 scope, 0016 limits, 0017 field classes, 0018 state token, 0019 rules, 0020 approvals, 0021 expiry propose, 0022 status, 0023 hash alg, 0024 dictionary, 0025 field access, 0026 expression rules, 0027 follow ups, 0028 calculations, 0029 recheck, 0030 recheck lock, 0031 jobs, 0032 nightly, 0033 refused keys, 0034 versions carried, 0035 hot path); the database is at version 35
+created the business Bugis Shoes (time zone Asia/Singapore) and its owner
+the owner's credential is in .dev/owner.credential, readable by its owner only
+the owner credential file: mode 600
+listening on 127.0.0.1:7460
+
+### You are the owner
+
+### 1. A crash loses nothing and doubles nothing.
+{"conflict":0,"done":82,"error":23,"forbidden":0,"invalid":0,"needs_approval":1,"refused":2,"replayed":0}
+the service stopped mid-run; started again:
+listening on 127.0.0.1:7460
+{"conflict":0,"done":21,"error":0,"forbidden":0,"invalid":0,"needs_approval":1,"refused":4,"replayed":82}
+{"ok":true,"events":105}
+{"status":"done","outcome":{"count":0}}
+
+### 2. Last night's backup comes back whole.
+backup: ledger to .dev/hand-check.dump (518846 bytes), its SHA-256 in .dev/hand-check.dump.sha256
+restore: .dev/hand-check.dump restored into ledger on ledger-hand-check (127.0.0.1:25262)
+restore: the settings are in .dev/ledger-hand-check.env
+{"status":"done","ok":true,"events":105}
+{"status":"done","outcome":{"count":0}}
+restore: ledger-hand-check removed
+
+### 3. Changing the database behind Ledger's back is found.
+{"status":"done","outcome":{"count":1,"opened":1}}
+{"kind":"reconcile","sentence":"The posted balance of LOC-BUGIS in SHOE-38-BLK says 1, but its entries add up to 0. A person finds out why."}
+{"status":"done","ok":false,"at":20,"problem":"event 20 is not what was recorded: its hash does not match"}
+{"ok":false,"at_event":20,"problem":"event 20 is not what was recorded: its hash does not match"}
+{"kind":"reconcile","sentence":"The posted balance of LOC-BUGIS in SHOE-38-BLK says 1, but its entries add up to 0. A person finds out why."}
+{"kind":"chain","sentence":"The chain of history breaks: event 20 is not what was recorded: its hash does not match. A person finds out why."}
+
+### 4. It is fast enough for a busy shop.
+## The figures (`evidence/T8-budgets.json`, 5 December, 22:05 to 22:22)
+
+| Budget | Target | First run | After task 8a | |
+|---|---|---|---|---|
+| A command, 95th percentile (5,000 sales one after another) | under 300 ms | 193 ms | **13.8 ms** (median 6.5, 99th 18.9) | Met |
+| Commands a second (16 clients, 60 s) | at least 50 | 12 | **193** (95th percentile under load 132 ms) | Met |
+| A read as of a date, 95th percentile (1,000 parties as of random days, and 1,000 balances) | under 200 ms | 11 ms | **7.0 ms** (balances 3.4 ms) | Met |
+| A year's chain verified | under 2 minutes | refused by the statement limit at 8,161 events | **0.89 s for 209,366 events** (11 parts) | Met |
+| The service's memory, peak | under 300 MB | 192 MB | **12 MB** | Met |
+| The database for a year (estimate) | 0.5 to 1 GB | | **664 MB** for 209,366 events | Within the estimate |
+
+**After a year of the busy shop** (209,366 events, filled in 15 minutes by 16 clients):
+- a sale's 95th percentile is **13.1 ms**;
+- a read as of a date is **6.5 ms**.
+
+Neither grew with the record.
+
+Nothing was refused and nothing failed in any step. The set-up of the busy shop (2,405 commands: accounts, 2,000 items
+of ten variants, 200 customers, 200 receipts of stock) took 31 s (113 s before task 8a).
+
+## What limits it now
+
+### 3. Tidy up
+the service stopped; the database, the restored server and the files of the check are gone
+# ----
+# exit code: 0

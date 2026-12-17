@@ -1,0 +1,40 @@
+# evidence: T8-first-day (green)
+# command: scripts/capped cargo test -p ledgerd --test first_day -- --nocapture
+# when: 2026-11-28T08:56:45Z
+# commit: 3319af7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/first_day.rs (target/debug/build/ledgerd/6867bc749c5b9514/out/first_day-6867bc749c5b9514)
+
+running 2 tests
+first run:
+replay: 16 steps run; 8 balances compared with the answer key
+not given in M1: 4 units (organisation comes in M2)
+not given in M1: the unit of 2 accounts
+not given in M1: 3 parties (parties come in M2)
+replay: PASSED
+
+two days:
+replay: 20 steps run; 9 balances compared with the answer key
+not given in M1: 4 units (organisation comes in M2)
+not given in M1: the unit of 2 accounts
+not given in M1: 3 parties (parties come in M2)
+replay: PASSED
+
+after one more sale by hand:
+replay: 16 steps run; 8 balances compared with the answer key
+not given in M1: 4 units (organisation comes in M2)
+not given in M1: the unit of 2 accounts
+not given in M1: 3 parties (parties come in M2)
+PROBLEM BND-CUSTOMERS quantity SHOE-38-BLK -: the answer key holds 20000, the record 30000
+PROBLEM LOC-BUGIS quantity SHOE-38-BLK -: the answer key holds 30000, the record 20000
+replay: FAILED
+
+test the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too ... ok
+test w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+# ----
+# exit code: 0

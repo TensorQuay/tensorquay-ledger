@@ -1,0 +1,22 @@
+# evidence: T5-documents (green)
+# command: scripts/capped cargo test -p ledger-gate --test documents
+# when: 2026-11-29T09:21:38Z
+# commit: f68a383 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.15s
+     Running tests/documents.rs (target/debug/build/ledger-gate/10f6b11b484c82cc/out/documents-10f6b11b484c82cc)
+
+running 5 tests
+test ker_012_only_a_move_the_workflow_lists ... ok
+test ker_025_a_document_does_not_change_behind_the_kernel ... ok
+test every_journal_is_a_numbered_document ... ok
+test a_hold_is_a_pending_document_until_it_is_resolved ... ok
+test ker_011_numbers_have_no_gap_whatever_is_refused_or_previewed ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+# ----
+# exit code: 0

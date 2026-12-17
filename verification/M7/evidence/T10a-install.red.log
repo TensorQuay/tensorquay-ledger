@@ -1,0 +1,83 @@
+# evidence: T10a-install (red)
+# command: scripts/tests/install_test.sh
+# when: 2026-12-08T15:37:42Z
+# commit: 0bb0aa2 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   clean: no container, network or volume of the test's name
+ok   clean: no volume of the test's name
+FAIL the install ends well: usage: scripts/install --business NAME --time-zone ZONE [--name NAME] [--port PORT] [--bin FOLDER]
+       scripts/install --remove NAME [--delete-the-record]
+FAIL the service's container runs
+FAIL the database's container runs
+FAIL the service's container is restarted unless stopped
+FAIL the database's container is restarted unless stopped
+FAIL the database has no port on the machine
+FAIL the database is on the install's network only
+FAIL the service's port is published on 127.0.0.1 only
+FAIL the service holds no capabilities
+FAIL the service gains no new privileges
+FAIL the service's file system is read-only
+FAIL the service says it is reached only as far as its port is published
+FAIL the database's image is the pinned one
+FAIL tql status: the schema is at migration 52
+FAIL tql status: the registry is m7.13
+FAIL the business is the one named
+FAIL tql is in the folder given
+FAIL the proxy's container runs
+FAIL the proxy's container is restarted unless stopped
+FAIL the proxy holds no capabilities
+FAIL the proxy gains no new privileges
+FAIL the proxy's file system is read-only
+FAIL the proxy's port is published on the address given only
+FAIL the proxy is on the install's network
+FAIL the authority's root is in the folder
+FAIL tql over https, trusting the root, reaches the same service
+FAIL without the root, tql says it is not trusted
+ok   plain http to the https port gets no answer of the ledger
+ok   a client of TLS 1.2 only is refused
+ok   a client of the classic key exchange only is refused
+FAIL the handshake works at all (the refusals above are not a closed port)
+FAIL the install's folder is its owner's only (0700)
+FAIL every file in it is its owner's only (0600)
+FAIL the folder holds the three passwords and the credential
+FAIL no password and no credential in the install's output
+FAIL no password and no credential in what Docker shows of the containers
+scripts/tests/install_test.sh: line 132: <tmp>/tmp.kzp8yB2Xbd/installs/t7c2674605/tls-root.crt: No such file or directory
+scripts/tests/install_test.sh: line 133: <tmp>/tmp.kzp8yB2Xbd/installs/t7c2674605/owner.credential: No such file or directory
+chmod: cannot access '<tmp>/tmp.kzp8yB2Xbd/installs/t7c2674605': No such file or directory
+chmod: cannot access '<tmp>/tmp.kzp8yB2Xbd/installs/t7c2674605/secrets': No such file or directory
+chmod: cannot access '<tmp>/tmp.kzp8yB2Xbd/installs/t7c2674605/ledger.env': No such file or directory
+chmod: cannot access '<tmp>/tmp.kzp8yB2Xbd/installs/t7c2674605/secrets/app': No such file or directory
+chmod: cannot access '<tmp>/tmp.kzp8yB2Xbd/installs/t7c2674605/owner.credential': No such file or directory
+FAIL run again, it ends well: usage: scripts/install --business NAME --time-zone ZONE [--name NAME] [--port PORT] [--bin FOLDER]
+       scripts/install --remove NAME [--delete-the-record]
+FAIL run again: the same containers
+FAIL run again: the folder made loose is its owner's only again
+FAIL run again: the same proxy
+FAIL run again: the same credential
+FAIL run again: nothing written to the record
+FAIL restarted, it answers with the record as it was
+FAIL stopped, the install starts both again, with the record as it was: usage: scripts/install --business NAME --time-zone ZONE [--name NAME] [--port PORT] [--bin FOLDER]
+       scripts/install --remove NAME [--delete-the-record]
+FAIL   and in the same containers
+FAIL it answers at 127.0.0.1
+FAIL it does not answer at this machine's address 192.168.1.112
+mv: cannot stat '<tmp>/tmp.kzp8yB2Xbd/installs/t7c2674605/owner.credential': No such file or directory
+FAIL a business with no credential file stops the install, naming reset-owner (exit 64:        scripts/install --remove NAME [--delete-the-record])
+mv: cannot stat '<tmp>/tmp.kzp8yB2Xbd/kept.credential': No such file or directory
+FAIL removed: no container and no network of it (it existed: no)
+FAIL removed: the record's volume is kept
+FAIL removed: the folder is kept
+FAIL removed: the proxy's authority is kept
+FAIL installed again, it serves the same record: usage: scripts/install --business NAME --time-zone ZONE [--name NAME] [--port PORT] [--bin FOLDER]
+       scripts/install --remove NAME [--delete-the-record]
+FAIL installed again: the same authority
+FAIL a backup through --name restores elsewhere: backup: no install named t7c2674605 in <tmp>/tmp.kzp8yB2Xbd/installs
+FAIL removed with the record: no container and no network (it existed: no)
+FAIL removed with the record: no volume
+FAIL removed with the record: no authority's volume
+FAIL removed with the record: no folder
+install: 5 passed, 56 failed
+# ----
+# exit code: 1

@@ -1,0 +1,25 @@
+target/
+node_modules/
+__pycache__/
+.DS_Store
+*.log
+.env
+.env.*
+
+# Evidence logs are part of the record and are kept
+!verification/**/*.log
+
+# Files that hold secrets are never tracked
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+.netrc
+.npmrc
+.htpasswd
+credentials.json
+
+# A developer's own settings and the passwords of the development database: never tracked
+.dev/

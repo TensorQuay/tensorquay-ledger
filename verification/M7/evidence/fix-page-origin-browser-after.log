@@ -1,0 +1,20 @@
+# The same rehearsal on the fix (the install made again from fix/page-origin, 14 Dec 2026 21:05 +08), a fresh enrolment link.
+# 21:07: the owner enrols and signs in. APR-000001 was asked by the owner's own agent, so the gate refuses the owner's
+# decision (decision 0007: a request a rule holds is decided by another person); not this fix's matter:
+enrol page title: Enrol your app - TensorQuay Ledger
+otpauth label: /Bugis Shoes:owner | algorithm SHA1 | digits 6 | period 30 | key length 32
+after confirm: Enrolled - TensorQuay Ledger | Enrolled owner is enrolled. The codes from your app now sign you in on the approval page, when an agent gives you a request's link.
+request page (signed out): Sign in - TensorQuay Ledger | Sign in Request APR-000001 waits for a person's decision. Sign in to see it. Your sign-in name The code your app shows now Sign in
+signed in: Request APR-000001 - TensorQuay Ledger | Request APR-000001 Post an entry that balances for each item and in each currency (journal.post) kind What the entry moves money lines The lines, at least two account amount_minor currency CASH 600000 SGD SALES -600000 SGD Held by the rule ref.country.journal.limit: ref.country.journal.limit: the amount is over SGD 5000.00, so it needs approval Proposed by owner-agent, for owner. It waits until 2026-12-21T12:55:12.33274+00:00. A reason, for a rejection Approve Reject
+decided: Not decided - TensorQuay Ledger | Not decided APR-000001 was not decided: owner proposed APR-000001: another person decides
+
+# 21:09: mei-agent (for mei, a manager) asks for the same S$6,000 journal: held, APR-000002; the owner signs in and approves:
+enrolled already
+request page (signed out): Sign in - TensorQuay Ledger | Sign in Request APR-000002 waits for a person's decision. Sign in to see it. Your sign-in name The code your app shows now Sign in
+signed in: Request APR-000002 - TensorQuay Ledger | Request APR-000002 Post an entry that balances for each item and in each currency (journal.post) kind What the entry moves money lines The lines, at least two account amount_minor currency CASH 600000 SGD SALES -600000 SGD Held by the rule ref.country.journal.limit: ref.country.journal.limit: the amount is over SGD 5000.00, so it needs approval Proposed by mei-agent, for mei. It waits until 2026-12-21T13:08:33.006959+00:00. A reason, for a rejection Approve Reject
+decided: Approved - TensorQuay Ledger | Approved APR-000002 is approved, and its command is recorded.
+
+# 21:1x: the headers again, on the direct port (code 000000, refused as a wrong code, after the origin check):
+GET referrer-policy: same-origin
+POST http://127.0.0.1:7461/approve/APR-000001 | Origin: http://127.0.0.1:7461 | Host: 127.0.0.1:7461 | Referer: http://127.0.0.1:7461/approve/APR-000001
+answer: Sign in - TensorQuay Ledger | Sign in Request APR-000001 waits for a person's decision. Sign in to see it. The name or the code is not right. Type you

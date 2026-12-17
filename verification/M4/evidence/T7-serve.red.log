@@ -1,0 +1,32 @@
+# evidence: T7-serve (red)
+# command: scripts/capped cargo test -p ledgerd --test serve -- the_statement_time_limit_is_read_at_start a_normal_build_never_reads_the_fault_point
+# when: 2026-11-30T13:07:10Z
+# commit: 1880553 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/serve.rs (target/debug/build/ledgerd/0aedef7cb7619421/out/serve-0aedef7cb7619421)
+
+running 2 tests
+test the_statement_time_limit_is_read_at_start ... FAILED
+test a_normal_build_never_reads_the_fault_point ... ok
+
+failures:
+
+---- the_statement_time_limit_is_read_at_start stdout ----
+
+thread 'the_statement_time_limit_is_read_at_start' (3823865) panicked at crates/ledgerd/tests/serve.rs:601:5:
+assertion `left == right` failed
+  left: Some(1)
+ right: Some(78)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_statement_time_limit_is_read_at_start
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.43s
+
+error: test failed, to rerun pass `-p ledgerd --test serve`
+# ----
+# exit code: 101

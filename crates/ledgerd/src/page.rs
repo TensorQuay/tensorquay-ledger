@@ -1,0 +1,758 @@
+//! The approval page (milestone M7, task 10b; decision 0014, item 2; `docs/design/m7-shared-services.md`, "Task 10b
+//! in detail"). Part 1: enrolment. Part 2: a person signs in with a code, sees a request in plain words, and decides it
+//! through the gate.
+//!
+//! A person enrols their authenticator app from a one-time link (`signin.enrol`): the page shows the secret once, as a
+//! QR code and as text, and takes one code from the app to confirm it. The gate does the work (`open_enrolment`,
+//! `confirm_enrolment`); this module turns it into pages.
+//!
+//! Every answer of the page: HTML with no script and nothing from elsewhere; a policy that allows only its own style
+//! (by its hash) and forms to itself, and no frames; nothing cached; no referrer to another site.
+
+use axum::body::Bytes;
+use axum::extract::{Path, State};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use ledger_gate::handlers::NO_PAGE_KEY;
+use ledger_gate::{Confirmation, Enrolment, PageDecision, PageSignIn, PageView, page_form_of};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::sync::OnceLock;
+
+use crate::serve::Shared;
+
+/// The page's one style, allowed by its hash and nothing else.
+const STYLE: &str = "body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;\
+line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;\
+background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;\
+margin:.8rem 0 .3rem}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;\
+padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;\
+width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;\
+text-align:left;vertical-align:top}";
+
+fn policy() -> &'static str {
+    static POLICY: OnceLock<String> = OnceLock::new();
+    POLICY.get_or_init(|| {
+        format!(
+            "default-src 'none'; style-src 'sha256-{}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+            base64(&Sha256::digest(STYLE.as_bytes()))
+        )
+    })
+}
+
+fn base64(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut text = String::new();
+    for chunk in bytes.chunks(3) {
+        let n =
+            chunk.iter().fold(0_u32, |n, b| (n << 8) | u32::from(*b)) << (8 * (3 - chunk.len()));
+        for i in 0..4 {
+            if i <= chunk.len() {
+                text.push(char::from(ALPHABET[((n >> (18 - 6 * i)) & 63) as usize]));
+            } else {
+                text.push('=');
+            }
+        }
+    }
+    text
+}
+
+/// Text made safe to stand in HTML.
+fn escaped(text: &str) -> String {
+    text.chars()
+        .map(|c| match c {
+            '&' => "&amp;".to_string(),
+            '<' => "&lt;".to_string(),
+            '>' => "&gt;".to_string(),
+            '"' => "&quot;".to_string(),
+            '\'' => "&#39;".to_string(),
+            c => c.to_string(),
+        })
+        .collect()
+}
+
+/// One page: its status, its title (escaped here) and its body (already HTML).
+fn page(status: StatusCode, title: &str, body: &str) -> Response {
+    let html = format!(
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
+         <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{title} - TensorQuay Ledger</title>\
+         <style>{STYLE}</style></head><body><h1>{title}</h1>{body}</body></html>",
+        title = escaped(title),
+    );
+    let mut response = (status, html).into_response();
+    response.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/html; charset=utf-8"),
+    );
+    guarded(response)
+}
+
+/// Every answer of the page, a redirect too: its policy, nothing cached, no referrer to another site, its type never
+/// guessed.
+fn guarded(mut response: Response) -> Response {
+    let headers = response.headers_mut();
+    if let Ok(value) = HeaderValue::from_str(policy()) {
+        headers.insert(header::CONTENT_SECURITY_POLICY, value);
+    }
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    // `same-origin`, not `no-referrer`: under `no-referrer` a browser sends the page's own forms with `Origin: null`,
+    // which `from_elsewhere` must refuse (APR-016). The link's token still never reaches another site.
+    headers.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("same-origin"),
+    );
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    response
+}
+
+fn words(status: StatusCode, title: &str, text: &str) -> Response {
+    page(status, title, &format!("<p>{}</p>", escaped(text)))
+}
+
+/// A token as a link carries it: 64 lower-case hexadecimal digits, or nothing.
+fn token_of(text: &str) -> Option<&str> {
+    (text.len() == 64 && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+        .then_some(text)
+}
+
+/// One field of a form sent as `application/x-www-form-urlencoded`.
+fn field(body: &[u8], name: &str) -> Option<String> {
+    let text = std::str::from_utf8(body).ok()?;
+    text.split('&').find_map(|pair| {
+        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+        (decoded(key)? == name).then(|| decoded(value)).flatten()
+    })
+}
+
+fn decoded(text: &str) -> Option<String> {
+    let mut bytes = Vec::with_capacity(text.len());
+    let mut input = text.bytes();
+    while let Some(b) = input.next() {
+        match b {
+            b'+' => bytes.push(b' '),
+            b'%' => {
+                let high = (input.next()? as char).to_digit(16)?;
+                let low = (input.next()? as char).to_digit(16)?;
+                bytes.push((high * 16 + low) as u8);
+            }
+            b => bytes.push(b),
+        }
+    }
+    String::from_utf8(bytes).ok()
+}
+
+/// A form sent from another site is refused: its `Origin`, when it has one, must be the page's own host.
+pub(crate) fn from_elsewhere(headers: &HeaderMap) -> bool {
+    let Some(origin) = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) else {
+        return false;
+    };
+    let host = headers
+        .get(header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default();
+    let named = origin.split_once("://").map_or("", |(_, rest)| rest);
+    origin == "null" || named != host
+}
+
+/// The QR code of the app's link, as SVG to stand in the page.
+fn qr(link: &str) -> String {
+    use qrcode::render::svg;
+    match qrcode::QrCode::new(link.as_bytes()) {
+        Ok(code) => {
+            let drawn = code
+                .render::<svg::Color<'_>>()
+                .min_dimensions(240, 240)
+                .dark_color(svg::Color("#000000"))
+                .light_color(svg::Color("#ffffff"))
+                .build();
+            // the drawing alone: the XML declaration has no place inside HTML
+            drawn
+                .find("<svg")
+                .map_or(drawn.clone(), |start| drawn[start..].to_string())
+        }
+        Err(_) => String::new(),
+    }
+}
+
+fn confirm_form(action: &str) -> String {
+    format!(
+        "<form method=\"post\" action=\"{action}\"><label for=\"code\">The code your app shows now</label>\
+         <input id=\"code\" name=\"code\" inputmode=\"numeric\" autocomplete=\"one-time-code\" maxlength=\"9\" required>\
+         <br><button type=\"submit\">Confirm</button></form>",
+        action = escaped(action),
+    )
+}
+
+/// `GET /approve/enrol/{token}`: the secret, once.
+pub(crate) async fn enrol_get(
+    State(service): State<Shared>,
+    Path(token): Path<String>,
+) -> Response {
+    let Some(token) = token_of(&token) else {
+        return words(
+            StatusCode::NOT_FOUND,
+            "No such link",
+            "There is no such enrolment link.",
+        );
+    };
+    match service.gate.open_enrolment(token).await {
+        Ok(Enrolment::Open {
+            actor,
+            otpauth,
+            secret,
+        }) => {
+            let grouped: Vec<String> = secret
+                .as_bytes()
+                .chunks(4)
+                .map(|chunk| String::from_utf8_lossy(chunk).into_owned())
+                .collect();
+            let body = format!(
+                "<p>Enrol <b>{actor}</b> to approve requests on this ledger with a code from an authenticator app.</p>\
+                 <p>1. In your authenticator app, add an account by scanning this code:</p><div class=\"qr\">{qr}</div>\
+                 <p class=\"note\">Or type this key into the app: <code>{grouped}</code><br>The app's link: \
+                 <code>{otpauth}</code></p>\
+                 <p class=\"note\">This is shown once. Do not send it to anyone, and never to an agent.</p>\
+                 <p>2. Type the code the app shows, to confirm:</p>{form}",
+                actor = escaped(&actor),
+                qr = qr(&otpauth),
+                grouped = escaped(&grouped.join(" ")),
+                otpauth = escaped(&otpauth),
+                form = confirm_form(&format!("/approve/enrol/{token}")),
+            );
+            page(StatusCode::OK, "Enrol your app", &body)
+        }
+        Ok(Enrolment::Opened) => words(
+            StatusCode::GONE,
+            "Link already opened",
+            "This link was already opened, and its key is shown once only. Finish on the screen where you opened it, \
+             or ask for a new link.",
+        ),
+        Ok(Enrolment::Expired) => words(
+            StatusCode::GONE,
+            "Link expired",
+            "This link has expired: a link works for 24 hours, until it is used or revoked. Ask for a new one.",
+        ),
+        Ok(Enrolment::Unknown) => words(
+            StatusCode::NOT_FOUND,
+            "No such link",
+            "There is no such enrolment link.",
+        ),
+        Ok(Enrolment::NoKey) => words(StatusCode::SERVICE_UNAVAILABLE, "Not ready", NO_PAGE_KEY),
+        Err(problem) => {
+            eprintln!(
+                "ledgerd: an enrolment link could not be opened: {}",
+                problem.message
+            );
+            words(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Something went wrong",
+                "The ledger could not open this link.",
+            )
+        }
+    }
+}
+
+/// `POST /approve/enrol/{token}`: the code that confirms it.
+pub(crate) async fn enrol_post(
+    State(service): State<Shared>,
+    Path(token): Path<String>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if from_elsewhere(&headers) {
+        return words(
+            StatusCode::FORBIDDEN,
+            "Refused",
+            "A form from another site is refused.",
+        );
+    }
+    let Some(token) = token_of(&token) else {
+        return words(
+            StatusCode::NOT_FOUND,
+            "No such link",
+            "There is no such enrolment link.",
+        );
+    };
+    let code = field(&body, "code").unwrap_or_default();
+    match service.gate.confirm_enrolment(token, &code).await {
+        Ok(Confirmation::Enrolled { actor }) => words(
+            StatusCode::OK,
+            "Enrolled",
+            &format!(
+                "{actor} is enrolled. The codes from your app now sign you in on the approval page, when an agent \
+                 gives you a request's link."
+            ),
+        ),
+        Ok(Confirmation::WrongCode) => page(
+            StatusCode::BAD_REQUEST,
+            "Code not right",
+            &format!(
+                "<p>That code is not right. Type the code your app shows now; it changes every 30 seconds.</p>{}",
+                confirm_form(&format!("/approve/enrol/{token}"))
+            ),
+        ),
+        Ok(Confirmation::Used) => words(
+            StatusCode::GONE,
+            "Link used",
+            "This link was already used: the app is enrolled.",
+        ),
+        Ok(Confirmation::Expired) => words(
+            StatusCode::GONE,
+            "Link expired",
+            "This link has expired: a link works for 24 hours, until it is used or revoked. Ask for a new one.",
+        ),
+        Ok(Confirmation::Unopened) => words(
+            StatusCode::CONFLICT,
+            "Open the link first",
+            "Open the link first, to see its key.",
+        ),
+        Ok(Confirmation::Unknown) => words(
+            StatusCode::NOT_FOUND,
+            "No such link",
+            "There is no such enrolment link.",
+        ),
+        Ok(Confirmation::NoKey) => words(StatusCode::SERVICE_UNAVAILABLE, "Not ready", NO_PAGE_KEY),
+        Err(problem) => {
+            eprintln!(
+                "ledgerd: an enrolment could not be confirmed: {}",
+                problem.message
+            );
+            words(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Something went wrong",
+                "The ledger could not confirm this.",
+            )
+        }
+    }
+}
+
+/// A request's number as the page's path carries it: `APR-` and six digits, or nothing.
+fn request_of(text: &str) -> Option<&str> {
+    let digits = text.strip_prefix("APR-")?;
+    (digits.len() == 6 && digits.bytes().all(|b| b.is_ascii_digit())).then_some(text)
+}
+
+/// The session's token from the page's cookie, if the request carries one.
+fn session_cookie(headers: &HeaderMap) -> Option<String> {
+    headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|line| line.split(';'))
+        .find_map(|pair| pair.trim().strip_prefix("ledger_page="))
+        .and_then(|token| token_of(token).map(str::to_string))
+}
+
+/// The words of every refused sign-in, whatever was wrong.
+const REFUSED: &str =
+    "The name or the code is not right. Type your sign-in name, and the code your app shows now.";
+
+fn sign_in_form(request: &str, note: Option<&str>) -> String {
+    let note = note.map_or(String::new(), |text| {
+        format!("<p><b>{}</b></p>", escaped(text))
+    });
+    format!(
+        "<p>Request {request} waits for a person's decision. Sign in to see it.</p>{note}\
+         <form method=\"post\" action=\"/approve/{request}\">\
+         <label for=\"actor\">Your sign-in name</label><input id=\"actor\" name=\"actor\" autocomplete=\"username\" \
+         autocapitalize=\"none\" required>\
+         <label for=\"code\">The code your app shows now</label><input id=\"code\" name=\"code\" inputmode=\"numeric\" \
+         autocomplete=\"one-time-code\" maxlength=\"9\" required><br><button type=\"submit\">Sign in</button></form>",
+        request = escaped(request),
+    )
+}
+
+/// A value of a request, in words: text as it is, a list of records as a small table, anything else as written.
+fn shown(value: &Value) -> String {
+    match value {
+        Value::String(text) => escaped(text),
+        Value::Array(items) if items.iter().all(Value::is_object) && !items.is_empty() => {
+            let mut columns: Vec<String> = Vec::new();
+            for item in items {
+                for key in item.as_object().into_iter().flatten().map(|(k, _)| k) {
+                    if !columns.contains(key) {
+                        columns.push(key.clone());
+                    }
+                }
+            }
+            let head: String = columns
+                .iter()
+                .map(|c| format!("<th>{}</th>", escaped(c)))
+                .collect();
+            let rows: String = items
+                .iter()
+                .map(|item| {
+                    let cells: String = columns
+                        .iter()
+                        .map(|c| format!("<td>{}</td>", item.get(c).map_or(String::new(), shown)))
+                        .collect();
+                    format!("<tr>{cells}</tr>")
+                })
+                .collect();
+            format!("<table><tr>{head}</tr>{rows}</table>")
+        }
+        Value::Null => String::new(),
+        other => escaped(&other.to_string()),
+    }
+}
+
+fn request_page(request: &Value, token: &str) -> String {
+    let text = |name: &str| request[name].as_str().unwrap_or_default().to_string();
+    let number = text("request");
+    let mut body = format!(
+        "<p>{summary} (<code>{command}</code>)</p>",
+        summary = escaped(&text("summary")),
+        command = escaped(&text("command")),
+    );
+    let inputs: String = request["inputs"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(name, value)| {
+            let words = request["input_words"][name].as_str().unwrap_or_default();
+            format!(
+                "<tr><th>{name}<br><span class=\"note\">{words}</span></th><td>{value}</td></tr>",
+                name = escaped(name),
+                words = escaped(words),
+                value = shown(value),
+            )
+        })
+        .collect();
+    body.push_str(&format!("<table>{inputs}</table>"));
+    let rule_words = request["rule_words"].as_str().unwrap_or_default();
+    body.push_str(&format!(
+        "<p>Held by the rule <code>{rule}</code>{said}</p>",
+        rule = escaped(&text("rule")),
+        said = if rule_words.is_empty() {
+            String::new()
+        } else {
+            format!(": {}", escaped(rule_words))
+        },
+    ));
+    let for_whom = text("on_behalf_of");
+    body.push_str(&format!(
+        "<p>Proposed by {by}{whom}. It waits until {until}.</p>",
+        by = escaped(&text("proposed_by")),
+        whom = if for_whom.is_empty() {
+            String::new()
+        } else {
+            format!(", for {}", escaped(&for_whom))
+        },
+        until = escaped(&text("expires_at")),
+    ));
+    if text("status") == "pending" {
+        body.push_str(&format!(
+            "<form method=\"post\" action=\"/approve/{number}/decision\"><input type=\"hidden\" name=\"form\" \
+             value=\"{form}\"><label for=\"reason\">A reason, for a rejection</label><input id=\"reason\" \
+             name=\"reason\" maxlength=\"500\"><br>\
+             <button type=\"submit\" name=\"decision\" value=\"approve\">Approve</button> \
+             <button type=\"submit\" name=\"decision\" value=\"reject\">Reject</button></form>",
+            number = escaped(&number),
+            form = page_form_of(token),
+        ));
+    } else {
+        body.push_str(&format!(
+            "<p>It is {status}, by {by}, at {at}.</p>",
+            status = escaped(&text("status")),
+            by = escaped(&text("decided_by")),
+            at = escaped(&text("decided_at")),
+        ));
+    }
+    body
+}
+
+/// `GET /approve/{request}`: the sign-in form; with a session, the request in plain words.
+pub(crate) async fn request_get(
+    State(service): State<Shared>,
+    Path(request): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let Some(request) = request_of(&request) else {
+        return words(
+            StatusCode::NOT_FOUND,
+            "No such request",
+            "There is no such request.",
+        );
+    };
+    let session = match session_cookie(&headers) {
+        Some(token) => match service.gate.page_session(&token, request, None).await {
+            Ok(Some(session)) => Some((token, session)),
+            Ok(None) => None,
+            Err(problem) => return trouble(&problem.message),
+        },
+        None => None,
+    };
+    let Some((token, session)) = session else {
+        return page(StatusCode::OK, "Sign in", &sign_in_form(request, None));
+    };
+    match service
+        .gate
+        .page_request(&session.principal.actor, request)
+        .await
+    {
+        Ok(PageView::Request(shown)) => page(
+            StatusCode::OK,
+            &format!("Request {request}"),
+            &request_page(&shown, &token),
+        ),
+        Ok(PageView::NotAmong) => words(
+            StatusCode::OK,
+            &format!("Request {request}"),
+            &format!(
+                "You are not among the people who may decide {request}, so the page shows nothing of it. Ask the person \
+                 who sent you the link."
+            ),
+        ),
+        Ok(PageView::Unknown) => words(
+            StatusCode::NOT_FOUND,
+            "No such request",
+            &format!("There is no request {request}."),
+        ),
+        Err(problem) => trouble(&problem.message),
+    }
+}
+
+/// `POST /approve/{request}`: sign in with a name and a code.
+pub(crate) async fn request_post(
+    State(service): State<Shared>,
+    Path(request): Path<String>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if from_elsewhere(&headers) {
+        return words(
+            StatusCode::FORBIDDEN,
+            "Refused",
+            "A form from another site is refused.",
+        );
+    }
+    let Some(request) = request_of(&request) else {
+        return words(
+            StatusCode::NOT_FOUND,
+            "No such request",
+            "There is no such request.",
+        );
+    };
+    let actor = field(&body, "actor").unwrap_or_default();
+    let code = field(&body, "code").unwrap_or_default();
+    match service
+        .gate
+        .sign_in_on_page(actor.trim(), &code, request)
+        .await
+    {
+        Ok(PageSignIn::Session { token }) => {
+            let mut response = StatusCode::SEE_OTHER.into_response();
+            let headers = response.headers_mut();
+            if let Ok(location) = HeaderValue::from_str(&format!("/approve/{request}")) {
+                headers.insert(header::LOCATION, location);
+            }
+            if let Ok(cookie) = HeaderValue::from_str(&format!(
+                "ledger_page={token}; Path=/approve/{request}; HttpOnly; Secure; SameSite=Strict; Max-Age=600"
+            )) {
+                headers.insert(header::SET_COOKIE, cookie);
+            }
+            guarded(response)
+        }
+        Ok(PageSignIn::Refused) => page(
+            StatusCode::UNAUTHORIZED,
+            "Sign in",
+            &sign_in_form(request, Some(REFUSED)),
+        ),
+        Ok(PageSignIn::NoKey) => words(StatusCode::SERVICE_UNAVAILABLE, "Not ready", NO_PAGE_KEY),
+        Err(problem) => trouble(&problem.message),
+    }
+}
+
+/// `POST /approve/{request}/decision`: approve or reject, through the gate, as the session's person.
+pub(crate) async fn decision_post(
+    State(service): State<Shared>,
+    Path(request): Path<String>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if from_elsewhere(&headers) {
+        return words(
+            StatusCode::FORBIDDEN,
+            "Refused",
+            "A form from another site is refused.",
+        );
+    }
+    let Some(request) = request_of(&request) else {
+        return words(
+            StatusCode::NOT_FOUND,
+            "No such request",
+            "There is no such request.",
+        );
+    };
+    let Some(token) = session_cookie(&headers) else {
+        return page(
+            StatusCode::UNAUTHORIZED,
+            "Sign in",
+            &sign_in_form(request, Some("Sign in again to decide.")),
+        );
+    };
+    let Some(form) = field(&body, "form").filter(|form| !form.is_empty()) else {
+        return words(
+            StatusCode::FORBIDDEN,
+            "Refused",
+            "This form is not the page's own: nothing was decided.",
+        );
+    };
+    let approve = match field(&body, "decision").as_deref() {
+        Some("approve") => true,
+        Some("reject") => false,
+        _ => {
+            return words(
+                StatusCode::BAD_REQUEST,
+                "Choose",
+                "Approve or reject: nothing was decided.",
+            );
+        }
+    };
+    let reason = field(&body, "reason");
+    match service
+        .gate
+        .decide_on_page(&token, request, &form, approve, reason.as_deref())
+        .await
+    {
+        Ok(PageDecision::Done(reply)) => {
+            if reply.is_ok() {
+                let what = if approve {
+                    format!("{request} is approved, and its command is recorded.")
+                } else {
+                    format!("{request} is rejected: nothing of it is recorded.")
+                };
+                words(
+                    StatusCode::OK,
+                    if approve { "Approved" } else { "Rejected" },
+                    &what,
+                )
+            } else {
+                let (status, message) = reply.error_body().map_or(
+                    (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        String::from("The ledger could not decide this."),
+                    ),
+                    |error| {
+                        let status = match error.code {
+                            ledger_api::ErrorCode::Forbidden => StatusCode::FORBIDDEN,
+                            ledger_api::ErrorCode::Invalid => StatusCode::BAD_REQUEST,
+                            ledger_api::ErrorCode::Error => StatusCode::INTERNAL_SERVER_ERROR,
+                            _ => StatusCode::CONFLICT,
+                        };
+                        (status, error.message.clone())
+                    },
+                );
+                words(
+                    status,
+                    "Not decided",
+                    &format!("{request} was not decided: {message}"),
+                )
+            }
+        }
+        Ok(PageDecision::Already { approved }) => {
+            if approved {
+                words(
+                    StatusCode::OK,
+                    "Approved",
+                    &format!("{request} is approved, and its command is recorded."),
+                )
+            } else {
+                words(
+                    StatusCode::OK,
+                    "Rejected",
+                    &format!("{request} is rejected: nothing of it is recorded."),
+                )
+            }
+        }
+        Ok(PageDecision::Other) => words(
+            StatusCode::CONFLICT,
+            "Decided already",
+            "This sign-in already decided once: sign in again to decide anew.",
+        ),
+        Ok(PageDecision::NoSession) => page(
+            StatusCode::UNAUTHORIZED,
+            "Sign in",
+            &sign_in_form(request, Some("Your sign-in has ended: sign in again.")),
+        ),
+        Ok(PageDecision::BadForm) => words(
+            StatusCode::FORBIDDEN,
+            "Refused",
+            "This form is not the page's own: nothing was decided.",
+        ),
+        Err(problem) => trouble(&problem.message),
+    }
+}
+
+fn trouble(problem: &str) -> Response {
+    eprintln!("ledgerd: the approval page could not answer: {problem}");
+    words(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "Something went wrong",
+        "The ledger could not answer this.",
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn base64_is_rfc_4648s() {
+        for (bytes, text) in [
+            ("", ""),
+            ("f", "Zg=="),
+            ("fo", "Zm8="),
+            ("foo", "Zm9v"),
+            ("foob", "Zm9vYg=="),
+            ("fooba", "Zm9vYmE="),
+            ("foobar", "Zm9vYmFy"),
+        ] {
+            assert_eq!(base64(bytes.as_bytes()), text);
+        }
+    }
+
+    #[test]
+    fn a_form_field_is_decoded() {
+        assert_eq!(field(b"code=492+117", "code").as_deref(), Some("492 117"));
+        assert_eq!(field(b"a=1&code=%34%39", "code").as_deref(), Some("49"));
+        assert_eq!(field(b"a=1", "code"), None);
+        assert_eq!(field(b"code=%zz", "code"), None);
+    }
+
+    #[test]
+    fn a_form_from_another_site_is_known() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::HOST,
+            HeaderValue::from_static("ledger.bugis.lan:7443"),
+        );
+        assert!(
+            !from_elsewhere(&headers),
+            "no Origin: a form of the page's own, or not a browser"
+        );
+        headers.insert(
+            header::ORIGIN,
+            HeaderValue::from_static("https://ledger.bugis.lan:7443"),
+        );
+        assert!(!from_elsewhere(&headers));
+        headers.insert(
+            header::ORIGIN,
+            HeaderValue::from_static("https://evil.example"),
+        );
+        assert!(from_elsewhere(&headers));
+        headers.insert(header::ORIGIN, HeaderValue::from_static("null"));
+        assert!(from_elsewhere(&headers));
+    }
+
+    #[test]
+    fn text_is_escaped() {
+        assert_eq!(
+            escaped("<a href=\"x\">&'"),
+            "&lt;a href=&quot;x&quot;&gt;&amp;&#39;"
+        );
+    }
+}

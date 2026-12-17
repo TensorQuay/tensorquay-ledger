@@ -1,0 +1,30 @@
+# evidence: T4-dictionary (green)
+# command: scripts/capped cargo test -p ledger-gate --test dictionary
+# when: 2026-12-04T18:54:46Z
+# commit: 2edbf0b with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/dictionary.rs (target/debug/build/ledger-gate/818157ff05d37fda/out/dictionary-818157ff05d37fda)
+
+running 15 tests
+test dic_003_a_core_field_cannot_be_retired_renamed_or_retyped ... ok
+test a_type_change_is_refused_while_values_are_stored ... ok
+test dic_005_a_required_field_is_named_when_missing_on_add_only ... ok
+test dic_002_an_update_keeps_the_values_it_does_not_give ... ok
+test custom_values_are_never_changed_once_written ... ok
+test dic_001_describe_shows_a_field_at_once_and_its_old_name_no_more ... ok
+test dic_001_a_field_added_is_taken_and_checked_by_the_next_command ... ok
+test dic_007_each_type_refuses_a_value_that_is_not_of_it ... ok
+test dic_011_an_agent_that_may_only_propose_has_its_field_held ... ok
+test dic_002_a_renamed_field_keeps_its_values_and_a_retired_one_takes_no_new_value ... ok
+test dic_006_a_value_outside_the_allowed_ones_is_refused_and_the_default_applied ... ok
+test dic_009_an_old_name_is_refused_pointing_to_the_new_one ... ok
+test dic_002_a_slot_is_never_used_again ... ok
+test dic_010_a_bad_line_is_named_and_nothing_is_written ... ok
+test the_kernel_refuses_a_slot_or_value_the_dictionary_does_not_allow ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+# ----
+# exit code: 0

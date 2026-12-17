@@ -1,0 +1,20 @@
+# evidence: T7-failures (green)
+# command: scripts/capped cargo test -p ledger-gate --test failures
+# when: 2026-11-30T13:22:47Z
+# commit: 1880553 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.74s
+     Running tests/failures.rs (target/debug/build/ledger-gate/881700ad533eb179/out/failures-881700ad533eb179)
+
+running 3 tests
+test the_statement_time_limit_is_ten_seconds_unless_the_gate_is_given_another ... ok
+test gat_024_a_command_past_the_time_limit_is_an_error_that_may_be_retried_and_writes_nothing ... ok
+test gat_025_the_database_away_is_an_error_that_may_be_retried_and_nothing_is_queued ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+
+# ----
+# exit code: 0

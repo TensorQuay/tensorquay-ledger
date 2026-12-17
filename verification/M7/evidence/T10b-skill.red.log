@@ -1,0 +1,30 @@
+# evidence: T10b-skill (red)
+# command: scripts/capped cargo test -p ledgerd --test agent_skill the_rules_of_the_architecture
+# when: 2026-12-09T09:36:19Z
+# commit: 7e9ab41 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+     Running tests/agent_skill.rs (target/debug/build/ledgerd/500d87cace0ea252/out/agent_skill-500d87cace0ea252)
+
+running 1 test
+test the_rules_of_the_architecture_are_there ... FAILED
+
+failures:
+
+---- the_rules_of_the_architecture_are_there stdout ----
+
+thread 'the_rules_of_the_architecture_are_there' (1000094) panicked at crates/ledgerd/tests/agent_skill.rs:269:9:
+the skill says a held answer's link goes to the person: "`approval_url`"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_rules_of_the_architecture_are_there
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_skill`
+# ----
+# exit code: 101

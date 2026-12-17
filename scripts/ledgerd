@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# scripts/ledgerd --name <install> <ledgerd arguments>: an operator's command of `ledgerd`, run as the schema's owner
+# on an install made by scripts/install (M7, task 11a; design m7-shared-services.md, "Task 11a in detail"; cases
+# OPC-001 to 005). For example:
+#   scripts/ledgerd --name bugis pack install ref-domain-1.0.toml
+#   scripts/ledgerd --name bugis job run reconcile
+#   scripts/ledgerd --name bugis credential reset-owner        # writes the install's owner.credential, never prints it
+#
+# It finds the install as scripts/backup --name does, and runs the image the install's service runs, once, locked as
+# scripts/install runs `migrate`: no capabilities, no new privileges, a read-only file system, never pulled, removed
+# after. The owner's password is given as one read-only file; a pack file is mounted alone, read-only. Nothing else of
+# this machine is visible to it. A job (`job run`) signs in as the service's role, with the service's password file
+# instead. Its exit code and its output are ledgerd's.
+set -u
+usage() {
+  echo "usage: scripts/ledgerd --name <install> <pack ...|job run <kind>|credential reset-owner>" >&2
+  exit 64
+}
+[ "${1:-}" = "--name" ] && [ $# -ge 3 ] || usage
+name="$2"; shift 2
+case "$name" in *[!a-z0-9-]* | "" | -*) echo "ledgerd: $name is not an install's name" >&2; exit 64 ;; esac
+folder="${LEDGER_HOME:-$HOME/.ledger}/$name"
+[ -f "$folder/ledger.env" ] && [ -f "$folder/secrets/owner" ] && [ -f "$folder/secrets/app" ] ||
+  { echo "ledgerd: no install named $name in ${folder%/*}" >&2; exit 78; }
+case "$1" in
+  migrate | init | serve) echo "ledgerd: $1 is not an operator's command here: scripts/install does this" >&2; exit 64 ;;
+esac
+
+service="ledger-$name"; network="ledger-$name"
+image="$(docker inspect -f '{{.Config.Image}}' "$service" 2>/dev/null)"
+[ -n "$image" ] || { echo "ledgerd: the install $name has no service: start the install first (scripts/install)" >&2; exit 78; }
+
+# As scripts/install runs its containers: as the user who installed them (Docker rootless makes the container's root
+# that user; Docker run as root is given the user's own number).
+if docker info -f '{{range .SecurityOptions}}{{.}} {{end}}' 2>/dev/null | grep -q rootless; then as="0:0"
+else as="$(id -u):$(id -g)"; fi
+run=(docker run --rm --user "$as" --cap-drop ALL --security-opt no-new-privileges --pull never --read-only
+     --network "$network" --env-file "$folder/ledger.env")
+# one password, as a read-only file: a job signs in as the service's role, as the service does; the rest as the
+# schema's owner (decision 0012)
+if [ "$1" = job ]; then
+  run+=(-e LEDGER_DB_APP_PASSWORD_FILE=/run/secrets/app -v "$folder/secrets/app:/run/secrets/app:ro")
+else
+  run+=(-e LEDGER_DB_OWNER_PASSWORD_FILE=/run/secrets/owner -v "$folder/secrets/owner:/run/secrets/owner:ro")
+fi
+
+args=("$@")
+# a pack file: mounted alone, read-only, and named by its place inside
+if [ "${args[0]}" = pack ] && { [ "${args[1]:-}" = install ] || [ "${args[1]:-}" = upgrade ]; }; then
+  for i in "${!args[@]}"; do
+    [ "$i" -ge 2 ] || continue
+    case "${args[$i]}" in -*) continue ;; esac
+    file="${args[$i]}"
+    [ -f "$file" ] || { echo "ledgerd: there is no pack file $file" >&2; exit 4; }
+    path="$(realpath "$file")"
+    case "$path" in *:*) echo "ledgerd: a pack file's path may not hold a colon: $path" >&2; exit 4 ;; esac
+    inside="/run/pack/$(basename "$path")"
+    run+=(-v "$path:$inside:ro")
+    args[$i]="$inside"
+  done
+fi
+
+# a lost owner's credential: written into a fresh folder of the install's, then put in owner.credential
+if [ "${args[0]}" = credential ] && [ "${args[1]:-}" = reset-owner ]; then
+  [ ${#args[@]} -eq 2 ] || { echo "ledgerd: reset-owner writes the install's owner.credential: give it no file" >&2; exit 64; }
+  fresh="$(mktemp -d "$folder/.reset-owner.XXXXXX")"
+  trap 'rm -rf "$fresh"' EXIT
+  chmod 700 "$fresh"
+  "${run[@]}" -v "$fresh:/run/out" "$image" credential reset-owner --credential-file /run/out/owner.credential
+  code=$?
+  if [ "$code" -eq 0 ] && [ -s "$fresh/owner.credential" ]; then
+    chmod 600 "$fresh/owner.credential"
+    mv -f "$fresh/owner.credential" "$folder/owner.credential"
+    echo "ledgerd: the new owner's credential is in $folder/owner.credential" >&2
+  fi
+  exit "$code"
+fi
+
+exec "${run[@]}" "$image" "${args[@]}"

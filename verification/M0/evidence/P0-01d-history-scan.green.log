@@ -1,0 +1,9 @@
+# evidence: P0-01d-history-scan (green)
+# command: scripts/scan-secrets --history
+# when: 2026-11-24T02:24:29Z
+# commit: b5bd764 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+secret scan: nothing found (history)
+# ----
+# exit code: 0

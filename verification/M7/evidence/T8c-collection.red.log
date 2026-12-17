@@ -1,0 +1,38 @@
+# evidence: T8c-collection (red)
+# command: scripts/capped cargo test -p ledger-services --lib exports::pdf
+# when: 2026-12-12T10:38:17Z
+# commit: 45938c5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized] target(s) in 2.00s
+     Running unittests src/lib.rs (target/debug/build/ledger-services/75cb30d76c7a022e/out/ledger_services-75cb30d76c7a022e)
+
+running 8 tests
+test exports::pdf::tests::a_collections_face_is_the_one_preferred_else_its_first ... FAILED
+test exports::pdf::tests::a_file_that_is_not_a_font_is_refused_naming_it ... ok
+test exports::pdf::tests::exd_012_a_character_no_font_has_is_refused_naming_its_script ... ok
+test exports::pdf::tests::widths_add_up_run_by_run ... ok
+test exports::pdf::tests::each_run_is_drawn_by_the_first_font_that_has_it ... ok
+test exports::pdf::tests::exd_012_the_reader_reads_latin_and_chinese_on_one_line ... ok
+test exports::pdf::tests::the_reader_keeps_columns_apart_and_pages_in_order ... ok
+test exports::pdf::tests::exd_006_the_same_lines_give_the_same_bytes ... ok
+
+failures:
+
+---- exports::pdf::tests::a_collections_face_is_the_one_preferred_else_its_first stdout ----
+
+thread 'exports::pdf::tests::a_collections_face_is_the_one_preferred_else_its_first' (3377633) panicked at crates/ledger-services/src/exports/pdf.rs:99:9:
+not yet implemented: Fonts::with_preference
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    exports::pdf::tests::a_collections_face_is_the_one_preferred_else_its_first
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p ledger-services --lib`
+# ----
+# exit code: 101

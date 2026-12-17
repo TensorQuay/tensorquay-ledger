@@ -1,0 +1,55 @@
+# evidence: T7a-versions (red)
+# command: scripts/capped cargo test -p ledger-gate --test versions --no-fail-fast
+# when: 2026-12-05T07:03:15Z
+# commit: a4be979 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.83s
+     Running tests/versions.rs (target/debug/build/ledger-gate/caf3ce0c4825d18a/out/versions-caf3ce0c4825d18a)
+
+running 5 tests
+test an_item_s_scheduled_name_keeps_a_unit_changed_before_it ... FAILED
+test a_scheduled_version_keeps_what_it_set_itself ... FAILED
+test a_join_date_corrected_before_a_scheduled_promotion_counts_in_every_part ... FAILED
+test a_change_before_a_scheduled_version_is_carried_into_it ... FAILED
+test a_change_before_the_record_existed_is_refused ... ok
+
+failures:
+
+---- an_item_s_scheduled_name_keeps_a_unit_changed_before_it stdout ----
+
+thread 'an_item_s_scheduled_name_keeps_a_unit_changed_before_it' (3539671) panicked at crates/ledger-gate/tests/versions.rs:50:5:
+item.update unit: Reply { kind: Error, correlation_id: "item.update-18ee499280a7551f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "item TEA: a version cannot take effect before the one it follows (2027-06-30 16:00:00+00)", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_scheduled_version_keeps_what_it_set_itself stdout ----
+
+thread 'a_scheduled_version_keeps_what_it_set_itself' (3539670) panicked at crates/ledger-gate/tests/versions.rs:50:5:
+party.update demote: Reply { kind: Error, correlation_id: "party.update-18ee4992827c1b30", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "party P-MEI: a version cannot take effect before the one it follows (2027-06-30 16:00:00+00)", facts: {}, retry: false }) }
+
+---- a_join_date_corrected_before_a_scheduled_promotion_counts_in_every_part stdout ----
+
+thread 'a_join_date_corrected_before_a_scheduled_promotion_counts_in_every_part' (3539669) panicked at crates/ledger-gate/tests/versions.rs:50:5:
+party.update fix: Reply { kind: Error, correlation_id: "party.update-18ee499283f3c179", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "party P-MEI: a version cannot take effect before the one it follows (2027-06-30 16:00:00+00)", facts: {}, retry: false }) }
+
+---- a_change_before_a_scheduled_version_is_carried_into_it stdout ----
+
+thread 'a_change_before_a_scheduled_version_is_carried_into_it' (3539667) panicked at crates/ledger-gate/tests/versions.rs:50:5:
+party.update fix: Reply { kind: Error, correlation_id: "party.update-18ee49928248dcec", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "party P-MEI: a version cannot take effect before the one it follows (2027-06-30 16:00:00+00)", facts: {}, retry: false }) }
+
+
+failures:
+    a_change_before_a_scheduled_version_is_carried_into_it
+    a_join_date_corrected_before_a_scheduled_promotion_counts_in_every_part
+    a_scheduled_version_keeps_what_it_set_itself
+    an_item_s_scheduled_name_keeps_a_unit_changed_before_it
+
+test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+error: test failed, to rerun pass `-p ledger-gate --test versions`
+error: 1 target failed:
+    `-p ledger-gate --test versions`
+# ----
+# exit code: 101

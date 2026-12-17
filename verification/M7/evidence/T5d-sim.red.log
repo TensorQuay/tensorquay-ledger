@@ -1,0 +1,66 @@
+# evidence: T5d-sim (red)
+# command: scripts/capped cargo test -p ledger-sim --test answer_key
+# when: 2026-12-06T08:59:34Z
+# commit: d7e670c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error[E0599]: no method named `on_day` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:369:9
+    |
+369 |     key.on_day("2027-01-04");
+    |         ^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `on_day` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:371:9
+    |
+371 |     key.on_day("2027-02-10");
+    |         ^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `on_day` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:374:9
+    |
+374 |     key.on_day("2027-01-04");
+    |         ^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `on_day` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:376:9
+    |
+376 |     key.on_day("2027-09-20");
+    |         ^^^^^^ method not found in `AnswerKey`
+
+error[E0599]: no method named `moved_as_of_of` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:378:33
+    |
+378 |     let leave = |day: &str| key.moved_as_of_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-MEI"), day);
+    |                                 ^^^^^^^^^^^^^^
+    |
+help: there is a method `moved_of` with a similar name, but with different arguments
+   --> crates/ledger-sim/src/answer.rs:682:5
+    |
+682 |     pub fn moved_of(&self, account: &str, item: &str, party: Option<&str>) -> (i64, i64) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `moved_as_of` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:391:13
+    |
+391 |         key.moved_as_of("2027-01-31"),
+    |             ^^^^^^^^^^^
+    |
+help: there is a method `moved_of` with a similar name, but with different arguments
+   --> crates/ledger-sim/src/answer.rs:682:5
+    |
+682 |     pub fn moved_of(&self, account: &str, item: &str, party: Option<&str>) -> (i64, i64) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `on_day` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:396:9
+    |
+396 |     key.on_day("2027-10-01");
+    |         ^^^^^^ method not found in `AnswerKey`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ledger-sim` (test "answer_key") due to 7 previous errors
+warning: build failed, waiting for other jobs to finish...
+# ----
+# exit code: 101

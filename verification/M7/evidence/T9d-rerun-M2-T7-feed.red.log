@@ -1,0 +1,53 @@
+# evidence: T9d-rerun-M2-T7-feed (red)
+# command: verification/M2/T7-feed-mutations.sh
+# when: 2026-12-08T12:38:45Z
+# commit: d6c1582 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the feed starts at the start whatever it is asked: 9 test(s) fail
+           a_play_made_through_mcp_scores_as_one_made_through_tql
+           a_read_takes_whole_numbers_from_the_query
+           a_wait_with_nothing_new_ends_at_its_time
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+           every_task_scores_as_its_plays_say
+           evt_015_the_events_after_a_number_in_order
+           evt_015_the_wait_returns_with_the_new_event
+           the_feed_names_the_person_an_agent_acted_for
+CAUGHT   the feed ignores its limit: 3 test(s) fail
+           a_read_takes_whole_numbers_from_the_query
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           evt_015_the_events_after_a_number_in_order
+CAUGHT   the feed comes newest first: 5 test(s) fail
+           a_read_takes_whole_numbers_from_the_query
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+           evt_015_the_events_after_a_number_in_order
+           the_feed_names_the_person_an_agent_acted_for
+CAUGHT   the wait never waits: 2 test(s) fail
+           a_wait_with_nothing_new_ends_at_its_time
+           evt_015_the_wait_returns_with_the_new_event
+CAUGHT   the wait waits to its end even when an event came: 1 test(s) fail
+           evt_015_the_wait_returns_with_the_new_event
+CAUGHT   any wait is allowed: 1 test(s) fail
+           a_wait_with_nothing_new_ends_at_its_time
+CAUGHT   any page is allowed: 1 test(s) fail
+           a_wait_with_nothing_new_ends_at_its_time
+CAUGHT   the query of a read stays text: 13 test(s) fail
+           a_play_made_through_mcp_scores_as_one_made_through_tql
+           a_read_takes_whole_numbers_from_the_query
+           describe_status_commands_and_pages_through_the_real_service
+           every_example_is_answered_by_the_service
+           every_task_scores_as_its_plays_say
+           m6_exit_the_nightly_jobs_through_tql
+           rpt_001_the_shop_s_four_weeks_as_of_every_day_end_equal_the_answer_key
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+           rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_answer_key
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+           rpt_007_a_measure_of_the_business_s_own_through_tql
+           rpt_012_saved_reports_through_tql_and_a_pack
+           the_feed_names_the_person_an_agent_acted_for
+restored: the tests pass again on the code as it is
+breaks caught: 8; missed: 0
+# ----
+# exit code: 1

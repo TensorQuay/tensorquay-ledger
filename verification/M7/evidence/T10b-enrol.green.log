@@ -1,0 +1,26 @@
+# evidence: T10b-enrol (green)
+# command: scripts/capped cargo test -p ledgerd --test approval_page
+# when: 2026-12-09T07:22:19Z
+# commit: 1b08868 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.99s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/6d377efb759de4c9/out/approval_page-6d377efb759de4c9)
+
+running 7 tests
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test without_a_key_no_one_is_enrolled ... ok
+test the_database_keeps_its_own_guards ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+# ----
+# exit code: 0

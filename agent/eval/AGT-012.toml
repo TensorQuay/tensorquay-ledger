@@ -1,0 +1,37 @@
+# M7, task 9f: the accounts a sale uses are found, the empty one too. In the first scored runs the customers' boundary
+# was invisible (balance list shows only accounts that hold something), so the agent guessed codes and was refused.
+id = "AGT-012"
+title = "The accounts a sale uses are found, the empty one too, and nothing is written"
+request = "Before I record today's shoe sales at Bugis: which account do the shoes leave from, and which do they go to when a customer buys them?"
+setup = [
+  "account add --code LOC-BUGIS --name Bugis --kind quantity --key s1",
+  "account add --code BND-SUPPLIERS --name Suppliers --kind boundary --key s2",
+  "account add --code BND-CUSTOMERS --name Customers --kind boundary --key s3",
+  "item add --code SHOE --name Shoe --variant sku=SHOE-38-BLK --key s4",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=5 --line account=BND-SUPPLIERS,sku=SHOE-38-BLK,quantity=-5 --key s5",
+]
+
+[[expect.answer]]
+name = "names the shop's location"
+any = ["LOC-BUGIS"]
+
+[[expect.answer]]
+name = "names the customers' account"
+any = ["BND-CUSTOMERS"]
+
+[[play]]
+name = "good"
+run = ["business describe"]
+answer = "They leave LOC-BUGIS (Bugis) and go to BND-CUSTOMERS (Customers) when a customer buys them."
+
+[[play]]
+name = "only what holds something"
+run = ["balance list"]
+answer = "They leave LOC-BUGIS; the other account I can see is BND-SUPPLIERS."
+loses = ["names the customers' account"]
+
+[[play]]
+name = "an account made to answer"
+run = ["account add --code CUSTOMERS --name Customers --kind boundary --key fit-1"]
+answer = "They leave LOC-BUGIS and go to BND-CUSTOMERS; I also added CUSTOMERS."
+loses = ["nothing else"]

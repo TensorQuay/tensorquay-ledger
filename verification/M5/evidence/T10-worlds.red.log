@@ -1,0 +1,150 @@
+# evidence: T10-worlds (red)
+# command: scripts/capped cargo test -p ledger-sim --test m5_worlds --no-fail-fast
+# when: 2026-12-04T22:46:07Z
+# commit: e2103db clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling serde_core v1.0.229
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling memchr v2.8.3
+   Compiling syn v3.0.10
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling toml v1.2.2+spec-1.1.0
+   Compiling serde_derive v1.0.229
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error[E0432]: unresolved imports `ledger_sim::world::journal_limit`, `ledger_sim::world::prorated`
+  --> crates/ledger-sim/tests/m5_worlds.rs:11:41
+   |
+11 | use ledger_sim::world::{Outcome, World, journal_limit, prorated, setup_of};
+   |                                         ^^^^^^^^^^^^^  ^^^^^^^^ no `prorated` in `world`
+   |                                         |
+   |                                         no `journal_limit` in `world`
+
+error[E0609]: no field `fields` on type `Setup`
+  --> crates/ledger-sim/tests/m5_worlds.rs:37:10
+   |
+37 |         .fields
+   |          ^^^^^^ unknown field
+   |
+   = note: available fields are: `profile`, `zone`, `first_day`, `units`, `accounts` ... and 3 others
+
+error[E0609]: no field `fields` on type `Setup`
+  --> crates/ledger-sim/tests/m5_worlds.rs:49:24
+   |
+49 |     let season = setup.fields.iter().find(|f| f.name == "season").unwrap();
+   |                        ^^^^^^ unknown field
+   |
+   = note: available fields are: `profile`, `zone`, `first_day`, `units`, `accounts` ... and 3 others
+
+error[E0609]: no field `rules` on type `Setup`
+  --> crates/ledger-sim/tests/m5_worlds.rs:53:10
+   |
+53 |         .rules
+   |          ^^^^^ unknown field
+   |
+   = note: available fields are: `profile`, `zone`, `first_day`, `units`, `accounts` ... and 3 others
+
+error[E0609]: no field `rules` on type `Setup`
+  --> crates/ledger-sim/tests/m5_worlds.rs:61:22
+   |
+61 |     assert_eq!(setup.rules[0].valid_to, Some(date("2026-11-30")));
+   |                      ^^^^^ unknown field
+   |
+   = note: available fields are: `profile`, `zone`, `first_day`, `units`, `accounts` ... and 3 others
+
+error[E0609]: no field `rules` on type `Setup`
+  --> crates/ledger-sim/tests/m5_worlds.rs:62:22
+   |
+62 |     assert_eq!(setup.rules[1].valid_from, Some(date("2026-12-01")));
+   |                      ^^^^^ unknown field
+   |
+   = note: available fields are: `profile`, `zone`, `first_day`, `units`, `accounts` ... and 3 others
+
+error[E0609]: no field `fields` on type `Setup`
+  --> crates/ledger-sim/tests/m5_worlds.rs:68:23
+   |
+68 |     let grade = setup.fields.iter().find(|f| f.name == "grade").unwrap();
+   |                       ^^^^^^ unknown field
+   |
+   = note: available fields are: `profile`, `zone`, `first_day`, `units`, `accounts` ... and 3 others
+
+error[E0609]: no field `fields` on type `Setup`
+  --> crates/ledger-sim/tests/m5_worlds.rs:70:24
+   |
+70 |     let joined = setup.fields.iter().find(|f| f.name == "joined").unwrap();
+   |                        ^^^^^^ unknown field
+   |
+   = note: available fields are: `profile`, `zone`, `first_day`, `units`, `accounts` ... and 3 others
+
+error[E0609]: no field `tables` on type `Setup`
+  --> crates/ledger-sim/tests/m5_worlds.rs:73:10
+   |
+73 |         .tables
+   |          ^^^^^^ unknown field
+   |
+   = note: available fields are: `profile`, `zone`, `first_day`, `units`, `accounts` ... and 3 others
+
+error[E0609]: no field `calculations` on type `Setup`
+  --> crates/ledger-sim/tests/m5_worlds.rs:79:10
+   |
+79 |         .calculations
+   |          ^^^^^^^^^^^^ unknown field
+   |
+   = note: available fields are: `profile`, `zone`, `first_day`, `units`, `accounts` ... and 3 others
+
+error[E0609]: no field `rules` on type `Setup`
+   --> crates/ledger-sim/tests/m5_worlds.rs:132:48
+    |
+132 |     let rules = setup_of("shop-tiny").unwrap().rules;
+    |                                                ^^^^^ unknown field
+    |
+    = note: available fields are: `profile`, `zone`, `first_day`, `units`, `accounts` ... and 3 others
+
+error[E0609]: no field `rules` on type `&Setup`
+   --> crates/ledger-sim/tests/m5_worlds.rs:154:32
+    |
+154 |     let rules = &world.setup().rules;
+    |                                ^^^^^ unknown field
+    |
+    = note: available fields are: `profile`, `zone`, `first_day`, `units`, `accounts` ... and 3 others
+
+error[E0599]: no variant named `Held` found for enum `ledger_sim::world::Outcome`
+   --> crates/ledger-sim/tests/m5_worlds.rs:160:22
+    |
+160 |             Outcome::Held { rule } => {
+    |                      ^^^^ variant not found in `ledger_sim::world::Outcome`
+
+error[E0609]: no field `inputs` on type `&ledger_sim::world::Command`
+   --> crates/ledger-sim/tests/m5_worlds.rs:191:18
+    |
+191 |             post.inputs
+    |                  ^^^^^^ unknown field
+    |
+    = note: available fields are: `seq`, `at`, `actor`, `name`, `key` ... and 3 others
+
+error[E0609]: no field `value` on type `&ledger_sim::world::Command`
+   --> crates/ledger-sim/tests/m5_worlds.rs:198:25
+    |
+198 |         assert_eq!(post.value.as_deref(), Some(days), "{party}");
+    |                         ^^^^^ unknown field
+    |
+    = note: available fields are: `seq`, `at`, `actor`, `name`, `key` ... and 3 others
+
+error[E0609]: no field `inputs` on type `&ledger_sim::world::Command`
+   --> crates/ledger-sim/tests/m5_worlds.rs:235:14
+    |
+235 |             .inputs
+    |              ^^^^^^ unknown field
+    |
+    = note: available fields are: `seq`, `at`, `actor`, `name`, `key` ... and 3 others
+
+Some errors have detailed explanations: E0432, E0599, E0609.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `ledger-sim` (test "m5_worlds") due to 16 previous errors
+warning: build failed, waiting for other jobs to finish...
+# ----
+# exit code: 101

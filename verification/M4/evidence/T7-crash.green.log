@@ -1,0 +1,16 @@
+# evidence: T7-crash (green)
+# command: scripts/capped cargo test -p ledgerd --features fault-points --test crash
+# when: 2026-11-30T13:22:49Z
+# commit: 1880553 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/crash.rs (target/debug/build/ledgerd/ac63898a17d8ff30/out/crash-ac63898a17d8ff30)
+
+running 1 test
+test gat_014_the_service_dies_in_the_middle_nothing_is_half_written_and_the_key_commits_once ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+# ----
+# exit code: 0

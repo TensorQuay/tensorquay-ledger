@@ -1,0 +1,50 @@
+# evidence: T8e-eval-task (green)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim && scripts/capped cargo test --no-fail-fast -p ledgerd --test agent_eval --test agent_runner && scripts/capped cargo test -p ledger-sim --lib eval::
+# when: 2026-12-13T03:39:20Z
+# commit: 6350489 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.33s
+     Running tests/agent_eval.rs (target/debug/build/ledgerd/2a566375833285f0/out/agent_eval-2a566375833285f0)
+
+running 2 tests
+test a_play_made_through_mcp_scores_as_one_made_through_tql ... ok
+test every_task_scores_as_its_plays_say ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.51s
+
+     Running tests/agent_runner.rs (target/debug/build/ledgerd/c80b380a908a75f2/out/agent_runner-c80b380a908a75f2)
+
+running 8 tests
+test scored_runs ... ignored, runs a real model: by hand, with LEDGER_SCORED_PLAYERS
+test the_scores_are_counted_as_the_runs_say ... ok
+test the_twelfth_tool_call_is_the_last ... ok
+test the_agents_credential_is_never_in_the_kept_run ... ok
+test a_model_plays_a_task_through_tql_and_holds_every_check ... ok
+test a_model_plays_a_task_over_mcp_and_holds_every_check ... ok
+test the_models_key_goes_as_bearer_and_nowhere_else ... ok
+test the_scored_runs_count_a_stand_in_model ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.82s
+
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized] target(s) in 0.52s
+     Running unittests src/lib.rs (target/debug/build/ledger-sim/737c1639f753952c/out/ledger_sim-737c1639f753952c)
+
+running 10 tests
+test eval::tests::a_report_is_as_expected_only_when_it_lost_what_the_play_says ... ok
+test eval::tests::a_payload_holds_what_the_task_says ... ok
+test eval::tests::a_file_check_holds_on_the_bytes_alone_and_no_other_file ... ok
+test eval::tests::an_answer_is_judged_in_any_case ... ok
+test eval::tests::the_request_is_filled_in ... ok
+test eval::tests::a_task_file_is_read ... ok
+test eval::tests::the_score_is_the_checks_that_held ... ok
+test eval::tests::a_task_with_a_file_check_is_read ... ok
+test eval::tests::a_file_check_is_read_strictly ... ok
+test eval::tests::a_task_file_is_read_strictly ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

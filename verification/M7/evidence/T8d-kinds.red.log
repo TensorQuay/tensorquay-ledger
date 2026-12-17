@@ -1,0 +1,32 @@
+# evidence: T8d-kinds (red)
+# command: scripts/capped cargo test -p ledger-gate --test measures exd_008
+# when: 2026-12-12T13:57:09Z
+# commit: e553f0a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 2.33s
+     Running tests/measures.rs (target/debug/build/ledger-gate/2d5919cbf18770c7/out/measures-2d5919cbf18770c7)
+
+running 1 test
+test exd_008_the_answer_says_what_kind_each_measure_is ... FAILED
+
+failures:
+
+---- exd_008_the_answer_says_what_kind_each_measure_is stdout ----
+
+thread 'exd_008_the_answer_says_what_kind_each_measure_is' (3370608) panicked at crates/ledger-gate/tests/measures.rs:418:5:
+assertion `left == right` failed: {"as_of":"2026-12-12T13:57:09Z","columns":["account","currency","avg_line","amount_total","quantity_total","line_count"],"fields_as_of":null,"filters":[],"measures":[{"code":"avg_line","definition":"amount_total / line_count","uses":[{"code":"amount_total","version":1},{"code":"line_count","version":1}],"version":1},{"code":"amount_total","definition":"the sum of amount_minor","version":1},{"code":"quantity_total","definition":"the sum of quantity","version":1},{"code":"line_count","definition":"how many lines","version":1}],"more":false,"notes":[],"period":{"from":null,"to":null},"row_count":5,"rows":[{"account":"BND-SUPPLIERS","amount_total":0,"avg_line":"0.0","currency":null,"line_count":2,"quantity_total":"-13.0000"},{"account":"CASH","amount_total":22500,"avg_line":"5625.0","currency":"SGD","line_count":4,"quantity_total":"0.0000"},{"account":"LOC-BUGIS","amount_total":0,"avg_line":"0.0","currency":null,"line_count":1,"quantity_total":"5.0000"},{"account":"LOC-WH","amount_total":0,"avg_line":"0.0","currency":null,"line_count":1,"quantity_total":"8.0000"},{"account":"SALES","amount_total":-22500,"avg_line":"-5625.0","currency":"SGD","line_count":4,"quantity_total":"0.0000"}],"subject":"journal_line"}
+  left: [(String("avg_line"), Null, Null), (String("amount_total"), Null, Null), (String("quantity_total"), Null, Null), (String("line_count"), Null, Null)]
+ right: [(String("avg_line"), String("number"), Number(1)), (String("amount_total"), String("money"), Null), (String("quantity_total"), String("quantity"), Null), (String("line_count"), String("number"), Null)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    exd_008_the_answer_says_what_kind_each_measure_is
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.49s
+
+error: test failed, to rerun pass `-p ledger-gate --test measures`
+# ----
+# exit code: 101

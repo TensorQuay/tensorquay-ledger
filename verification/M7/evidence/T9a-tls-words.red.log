@@ -1,0 +1,30 @@
+# evidence: T9a-tls-words (red)
+# command: scripts/capped cargo test -p tql --test tql an_authoritys_own
+# when: 2026-12-08T01:35:57Z
+# commit: 53393ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.63s
+     Running tests/tql.rs (target/debug/build/tql/308c07308c0c6c4a/out/tql-308c07308c0c6c4a)
+
+running 1 test
+test an_authoritys_own_certificate_used_as_the_services_is_named_as_such ... FAILED
+
+failures:
+
+---- an_authoritys_own_certificate_used_as_the_services_is_named_as_such stdout ----
+
+thread 'an_authoritys_own_certificate_used_as_the_services_is_named_as_such' (2705557) panicked at crates/tql/tests/tql.rs:2956:5:
+the words say what is wrong with it: the service at https://localhost:46713 is not trusted: its certificate was refused (Other(OtherError(CaUsedAsEndEntity))). A certificate is trusted when this machine trusts its authority: add it to the machine's store, or name a file of authorities in SSL_CERT_FILE
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_authoritys_own_certificate_used_as_the_services_is_named_as_such
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `-p tql --test tql`
+# ----
+# exit code: 101

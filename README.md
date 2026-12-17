@@ -1,0 +1,83 @@
+# TensorQuay Ledger
+
+**A small, strict system of record for a small business, built for AI agents to work through.** Stock, sales,
+invoices and customers first, on PostgreSQL. Open source, Apache-2.0.
+
+**Agent-native software:** the agent does the work; deterministic rules, policies and workflows decide what is
+allowed and what is true. The command-line interface is the first interface, for agents, scripts and people.
+
+## Status
+
+Version 1 is in development, test first, one milestone at a time. Each milestone's proof is kept in `verification/`:
+its reports, the red and green runs, the deliberate breaks that its tests catch, and a hand-check sheet.
+
+| Milestone | What it gives | State |
+|---|---|---|
+| M0, M1 | The ground: the crate graph, the guardrails, a walking skeleton from `tql` to the database | Done |
+| M2 | The kernel: entries that balance, holds, documents, history, an audit chain of every event | Done |
+| M3 | Access: units, dimensions, actors and credentials, roles, scope, limits, field classes | Done |
+| M4 | The gate and `tql`: one door for every command, state tokens, rules, approvals, failures | Done |
+| M5 | The business's own fields, expression rules, rate tables and calculations, each explained | Done |
+| M6 | The foundation's exit: nightly self-checks, attack tests, backup and restore, budgets measured | Done |
+| M7 | Shared services: packs, reports, guided set-up, import and export, documents as PDF, agent tools over the command line and MCP, an approval page with a code from an authenticator app | Done |
+| M8 | The first shop: stock valued at average cost, sales and invoices, customers, the Singapore GST pack, a fashion pack, running beside a shop's current tools | In progress |
+| M9 | People: employees, leave, hours | Next |
+
+This is an early preview, published while version 1 is built: everything above marked Done works and is proven in
+`verification/`. There is no release yet. It is not ready to keep a real business's books.
+
+## Trying it
+
+You need the Rust toolchain named in `rust-toolchain.toml`, Docker, `jq` and `git`.
+
+```
+. .dev/local.env 2>/dev/null; scripts/dev-db up      # a PostgreSQL of your own, on this machine only
+scripts/capped cargo build
+target/debug/ledgerd migrate
+target/debug/ledgerd init --business "Bugis Shoes" --time-zone Asia/Singapore --credential-file .dev/owner.credential
+LEDGER_LISTEN=127.0.0.1:7460 target/debug/ledgerd serve &
+
+export LEDGER_URL=http://127.0.0.1:7460 LEDGER_CREDENTIAL_FILE=.dev/owner.credential
+alias tql=target/debug/tql
+tql account add --code CASH --name Cash --kind money --currency SGD --key a1
+tql account add --code SALES --name Sales --kind money --currency SGD --allow-negative true --key a2
+tql journal post --kind money --line account=CASH,currency=SGD,amount_minor=4000 \
+                 --line account=SALES,currency=SGD,amount_minor=-4000 --key s1
+tql balance list
+tql commands                                           # every command, and `tql describe <command>` for one
+```
+
+Every answer is JSON. A command sent again with the same key is answered from the record, not done twice.
+
+`scripts/check` runs every test. The [operator notes](docs/OPERATING.md) say how to run Ledger for a business:
+the nightly checks, backup and restore, upgrades and the measured limits.
+
+## Documents
+
+- [Product requirements](docs/PRD.md): what Ledger is, who it is for, and the requirements for version 1
+- [High-level architecture](docs/ARCHITECTURE.md): the command gate, the kernel, rules, packs, the reporting model
+  and the `tql` command-line interface
+- [Verification plan](docs/VERIFICATION.md): end-to-end proof on whole-business scenarios, simulated and real
+- [Detailed design](docs/design/README.md): one document per phase, each with a development plan, database,
+  services, messages, audit, access control, diagrams, contracts, failure modes and operations
+- [Exploration](docs/design/EXPLORATION.md): what proven systems do, the options weighed and the choices made
+- [Design review](docs/design/DESIGN-REVIEW.md): every requirement traced to the design, and what is still open
+- [Development plan](docs/design/DEV-PLAN.md): the order of work, milestone by milestone
+- [Development rules](docs/DEV-RULES.md): test first, self-verification, a verification report with evidence for
+  every function and module
+
+## The family
+
+| Product | Its one job |
+|---|---|
+| TensorQuay Engine | Runs the models, on your own machine |
+| [TensorQuay Agent](https://github.com/TensorQuay/tensorquay-agent) | Does the work |
+| TensorQuay Ledger | Keeps the record and enforces the rules |
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, see [SECURITY.md](SECURITY.md).
+
+## Licence
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

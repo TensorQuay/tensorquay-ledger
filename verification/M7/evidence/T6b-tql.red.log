@@ -1,0 +1,59 @@
+# evidence: T6b-tql (red)
+# command: bash -c scripts/capped cargo test -p tql --test tql imp_002_describe; scripts/capped cargo test -p ledgerd --test imports imp_002_to_004
+# when: 2026-12-06T17:49:49Z
+# commit: f48ba43 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s
+     Running tests/tql.rs (target/debug/build/tql/6f02c3833162f2f1/out/tql-6f02c3833162f2f1)
+
+running 1 test
+test imp_002_describe_import_asks_for_a_batch_s_proposal ... FAILED
+
+failures:
+
+---- imp_002_describe_import_asks_for_a_batch_s_proposal stdout ----
+
+thread 'imp_002_describe_import_asks_for_a_batch_s_proposal' (3853385) panicked at crates/tql/tests/tql.rs:2147:5:
+assertion `left == right` failed: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18eebb6f332213f6-3acc4b","error":{"code":"invalid","message":"there is no command or read \"import.IMP-000007\" to describe (registry test.1); the service knows: account add, journal post, import upload, balance list, state hash, status get, import describe","facts":{},"retry":false}}
+
+  left: Some(4)
+ right: Some(0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    imp_002_describe_import_asks_for_a_batch_s_proposal
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p tql --test tql`
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.44s
+     Running tests/imports.rs (target/debug/build/ledgerd/ff7e501b63d18844/out/imports-ff7e501b63d18844)
+
+running 1 test
+test imp_002_to_004_a_file_is_mapped_through_tql ... FAILED
+
+failures:
+
+---- imp_002_to_004_a_file_is_mapped_through_tql stdout ----
+
+thread 'imp_002_to_004_a_file_is_mapped_through_tql' (3854385) panicked at crates/ledgerd/tests/imports.rs:50:5:
+assertion `left == right` failed: ["describe", "import", "IMP-000001"]: {"correlation_id":"tql-18eebb6f9d58c7bb-3ad088","error":{"code":"invalid","facts":{},"message":"there is no command or read \"import.IMP-000001\" to describe (registry m7.9); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    imp_002_to_004_a_file_is_mapped_through_tql
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.52s
+
+error: test failed, to rerun pass `-p ledgerd --test imports`
+# ----
+# exit code: 101

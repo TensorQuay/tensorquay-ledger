@@ -1,0 +1,72 @@
+# evidence: T6a-rerun-M1-T7-tql (red)
+# command: verification/M1/T7-tql-mutations.sh
+# when: 2026-12-06T15:46:59Z
+# commit: 5ab9938 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a dry run is sent as a commit: 3 test(s) fail
+           a_command_whose_result_holds_a_list_is_one_line_and_a_preview_says_nothing_was_written
+           a_line_keeps_its_own_key_a_preview_and_a_read_send_none
+           without_a_key_tql_makes_one_and_shows_it_and_a_dry_run_sends_none
+CAUGHT   the key given is not used: 6 test(s) fail
+           a_line_keeps_its_own_key_a_preview_and_a_read_send_none
+           cli_001_a_command_is_built_from_the_registry_and_its_reply_is_one_envelope
+           cli_012_a_file_of_twenty_commands_is_twenty_outcomes_in_one_report
+           cli_018_five_commands_the_third_refused_then_stop_on_error
+           import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part
+           the_same_file_applied_again_sends_the_same_keys_and_a_changed_file_new_ones
+CAUGHT   a command is sent without its key: 8 test(s) fail
+           a_command_as_a_table_is_one_line_and_its_exit_code_stays
+           a_line_keeps_its_own_key_a_preview_and_a_read_send_none
+           cli_001_a_command_is_built_from_the_registry_and_its_reply_is_one_envelope
+           cli_012_a_file_of_twenty_commands_is_twenty_outcomes_in_one_report
+           cli_018_five_commands_the_third_refused_then_stop_on_error
+           import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part
+           the_same_file_applied_again_sends_the_same_keys_and_a_changed_file_new_ones
+           without_a_key_tql_makes_one_and_shows_it_and_a_dry_run_sends_none
+CAUGHT   a read loses its inputs: 1 test(s) fail
+           a_read_is_a_get_with_its_inputs_in_the_query
+CAUGHT   the exit code does not follow the envelope: 8 test(s) fail
+           a_command_as_a_table_is_one_line_and_its_exit_code_stays
+           a_held_command_names_its_approvers_as_words
+           cli_002_a_refusal_leaves_with_exit_2_and_names_the_rule
+           cli_018_five_commands_the_third_refused_then_stop_on_error
+           import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part
+           the_exit_code_follows_the_envelope_for_every_error
+           the_exit_code_is_the_worst_outcome_in_its_order
+           the_report_as_a_table_is_a_row_a_line_then_the_counts
+CAUGHT   an error status is taken as a failed call: 7 test(s) fail
+           a_command_as_a_table_is_one_line_and_its_exit_code_stays
+           cli_002_a_refusal_leaves_with_exit_2_and_names_the_rule
+           cli_018_five_commands_the_third_refused_then_stop_on_error
+           import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part
+           the_exit_code_follows_the_envelope_for_every_error
+           the_exit_code_is_the_worst_outcome_in_its_order
+           the_report_as_a_table_is_a_row_a_line_then_the_counts
+CAUGHT   the service away may not be retried: 1 test(s) fail
+           cli_022_the_service_away_is_exit_1_with_an_error_that_may_be_retried
+CAUGHT   a list of records is named in the plural: 6 test(s) fail
+           a_command_whose_result_holds_a_list_is_one_line_and_a_preview_says_nothing_was_written
+           cli_001_a_command_is_built_from_the_registry_and_its_reply_is_one_envelope
+           describe_as_a_table_gives_everything_not_only_the_errors
+           each_input_is_sent_as_its_kind
+           import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part
+           input_that_is_not_right_is_named_before_anything_is_sent
+CAUGHT   a required input is not checked: 2 test(s) fail
+           a_line_that_is_wrong_before_sending_is_invalid_and_the_file_goes_on
+           cli_004_a_missing_input_is_named_and_nothing_waits
+CAUGHT   a whole number is sent as text: 2 test(s) fail
+           each_input_is_sent_as_its_kind
+           import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part
+CAUGHT   an unknown field of a record is sent: 1 test(s) fail
+           input_that_is_not_right_is_named_before_anything_is_sent
+CAUGHT   a flag at the end takes no value and is not named: 1 test(s) fail
+           input_that_is_not_right_is_named_before_anything_is_sent
+CAUGHT   a read takes a key: 1 test(s) fail
+           what_does_not_belong_together_is_refused_before_anything_is_sent
+CAUGHT   json and input flags are mixed: 1 test(s) fail
+           what_does_not_belong_together_is_refused_before_anything_is_sent
+restored: the tests pass again on the code as it is
+breaks caught: 14; missed: 0
+# ----
+# exit code: 1

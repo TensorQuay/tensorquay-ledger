@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# The tests' fonts (M7, task 8c): cut once from Noto Sans and Noto Sans CJK SC (both OFL-1.1) to the characters the
+# tests use, renamed as the OFL asks of a modified font ("Ledger Test Sans", "Ledger Test CJK"), and written with the
+# licence, each source's copyright notice and their digests into crates/ledger-services/tests/fixtures/fonts. Also a
+# collection of two faces, as Noto's own collection holds them (Japanese first, then Simplified Chinese: "Ledger Test
+# CJK JP", "Ledger Test CJK SC"), for the choice of a collection's face.
+#
+# A developer runs it once; the tests never need it. It installs fontTools, pinned, into a throwaway virtual
+# environment (krilla's own subsetter drops a font's character map, so its output cannot be drawn with).
+#
+#   scripts/make-test-fonts [LATIN.ttf] [CJK.ttc]
+#
+# The sources default to the Debian and Ubuntu packages fonts-noto-core and fonts-noto-cjk. The same sources and the
+# same fontTools give the same bytes: no timestamp is written.
+set -eu
+root="$(git rev-parse --show-toplevel)"
+latin="${1:-/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf}"
+cjk="${2:-/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc}"
+licence_source="${LICENCE_SOURCE:-/usr/share/doc/fonts-noto-cjk/copyright}"
+out="$root/crates/ledger-services/tests/fixtures/fonts"
+fonttools="fonttools==4.55.3"
+for f in "$latin" "$cjk" "$licence_source"; do [ -r "$f" ] || { echo "make-test-fonts: cannot read $f" >&2; exit 66; }; done
+
+env="$(mktemp -d)"; trap 'rm -rf "$env"' EXIT
+python3 -m venv "$env"
+"$env/bin/pip" install --quiet --disable-pip-version-check "$fonttools"
+mkdir -p "$out"
+
+"$env/bin/python" - "$latin" "$cjk" "$out" <<'PY'
+import sys
+from fontTools import subset
+from fontTools.ttLib import TTCollection, TTFont
+
+latin_path, cjk_path, out = sys.argv[1:4]
+# what the tests draw: printable ASCII and a few signs; the CJK test's characters (EXD-012) and one more for the reader
+LATIN = [*range(0x20, 0x7F), 0xA0, 0xB7, 0x2013, 0x2014, 0x2019]
+CJK = [0x20, *map(ord, "订金陈大文的中")]
+
+
+def name(font, nid):
+    record = font["name"].getName(nid, 3, 1, 0x409)
+    return record.toUnicode() if record else ""
+
+
+def cut(font, unicodes):
+    options = subset.Options()
+    options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 7, 13, 14]
+    options.name_languages = [0x409]
+    options.hinting = False
+    options.desubroutinize = True
+    options.notdef_outline = True
+    subsetter = subset.Subsetter(options)
+    subsetter.populate(unicodes=unicodes)
+    subsetter.subset(font)
+
+
+def rename(font, family, postscript, source):
+    table = font["name"]
+    for nid, text in ((1, family), (2, "Regular"), (3, f"{family} Regular; cut from {source}"),
+                      (4, f"{family} Regular"), (6, postscript)):
+        table.setName(text, nid, 3, 1, 0x409)
+        table.setName(text, nid, 1, 0, 0)
+    for nid in (16, 17, 21, 22):
+        table.removeNames(nameID=nid)
+    if "CFF " in font:
+        cff = font["CFF "].cff
+        top = cff[cff.fontNames[0]]
+        cff.fontNames = [postscript]
+        top.FullName = f"{family} Regular"
+        top.FamilyName = family
+        top.rawDict["FullName"] = top.FullName
+        top.rawDict["FamilyName"] = top.FamilyName
+
+
+notices = []
+latin = TTFont(latin_path, recalcTimestamp=False)
+notices.append(("LedgerTestSans-Regular.ttf", name(latin, 1), name(latin, 5), name(latin, 0), name(latin, 7)))
+cut(latin, LATIN)
+rename(latin, "Ledger Test Sans", "LedgerTestSans-Regular", "Noto Sans")
+latin.save(f"{out}/LedgerTestSans-Regular.ttf")
+
+collection = TTCollection(cjk_path, recalcTimestamp=False)
+sc = next(f for f in collection.fonts if name(f, 1).startswith("Noto Sans CJK SC"))
+notices.append(("LedgerTestCJK-Regular.otf", name(sc, 1), name(sc, 5), name(sc, 0), name(sc, 7)))
+cut(sc, CJK)
+rename(sc, "Ledger Test CJK", "LedgerTestCJK-Regular", "Noto Sans CJK SC")
+sc.save(f"{out}/LedgerTestCJK-Regular.otf")
+
+# the collection: each face cut and renamed on its own, Japanese first as in Noto's collection
+faces = []
+for tag in ("JP", "SC"):
+    source = TTCollection(cjk_path, recalcTimestamp=False)
+    face = next(f for f in source.fonts if name(f, 1).startswith(f"Noto Sans CJK {tag}"))
+    if tag == "JP":
+        notices.append(("LedgerTestCJK.ttc (face 0)", name(face, 1), name(face, 5), name(face, 0), name(face, 7)))
+    else:
+        notices.append(("LedgerTestCJK.ttc (face 1)", name(face, 1), name(face, 5), name(face, 0), name(face, 7)))
+    cut(face, CJK)
+    rename(face, f"Ledger Test CJK {tag}", f"LedgerTestCJK{tag}-Regular", f"Noto Sans CJK {tag}")
+    faces.append(face)
+collection = TTCollection()
+collection.fonts = faces
+collection.save(f"{out}/LedgerTestCJK.ttc")
+
+with open(f"{out}/NOTICE", "w", encoding="utf-8") as notice:
+    notice.write("The tests' fonts. Each is a modified version of an OFL-1.1 font (OFL.txt), cut to the characters the\n"
+                 "tests use and renamed, as the OFL asks of a modified font, by scripts/make-test-fonts.\n")
+    for file, family, version, copyright, trademark in notices:
+        notice.write(f"\n{file}: cut from {family}, {version}.\n{copyright}\n{trademark}\n")
+PY
+
+awk '/SIL OPEN FONT LICENSE Version 1.1/{f=1} f{print} /OTHER DEALINGS IN THE FONT SOFTWARE/{if(f) exit}' "$licence_source" \
+  | sed 's/^ //; s/^\.$//' > "$out/OFL.txt"
+grep -q 'SIL OPEN FONT LICENSE Version 1.1' "$out/OFL.txt" || { echo "make-test-fonts: no OFL text in $licence_source" >&2; exit 65; }
+(cd "$out" && sha256sum LedgerTestSans-Regular.ttf LedgerTestCJK-Regular.otf LedgerTestCJK.ttc NOTICE OFL.txt > SHA256SUMS)
+ls -l "$out" | awk 'NR > 1 {print $5, $9}'

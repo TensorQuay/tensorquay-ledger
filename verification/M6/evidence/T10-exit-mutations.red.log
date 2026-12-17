@@ -1,0 +1,14 @@
+# evidence: T10-exit-mutations (red)
+# command: verification/M6/T10-exit-mutations.sh
+# when: 2026-12-05T14:43:17Z
+# commit: dcfdff6 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the status leaves out the latest hash: 1 test(s) fail
+           m6_exit_the_nightly_jobs_through_tql
+CAUGHT   the status does not say where the chain broke: 1 test(s) fail
+           m6_exit_the_nightly_jobs_through_tql
+restored: the tests pass again on the code as it is
+breaks: 2 caught, 0 missed or not run
+# ----
+# exit code: 1

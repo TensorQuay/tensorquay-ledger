@@ -1,0 +1,56 @@
+# evidence: T5f-rerun-T1-pack-plan (red)
+# command: verification/M7/T1-pack-plan-mutations.sh
+# when: 2026-12-06T13:57:25Z
+# commit: 8a29764 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a step's key does not carry its pack's version: 5 test(s) fail
+           an_upgrade_changes_a_rule_a_calculation_or_a_permission_and_nothing_else_in_place
+           an_upgrade_is_the_difference_and_adds_under_the_new_version_s_keys
+           a_pack_s_measure_is_installed_after_its_field_and_uninstalled_before_it
+           a_pack_s_report_is_saved_and_retired_with_its_pack
+           pck_001_a_manifest_is_read_into_a_plan
+CAUGHT   an unknown section is let through: 1 test(s) fail
+           pck_002_a_faulty_manifest_is_named_not_half_read
+CAUGHT   an input the command does not take is let through: 3 test(s) fail
+           a_pack_s_measure_is_installed_after_its_field_and_uninstalled_before_it
+           a_pack_s_report_is_saved_and_retired_with_its_pack
+           pck_002_a_faulty_manifest_is_named_not_half_read
+CAUGHT   a required input may be missing: 3 test(s) fail
+           a_pack_s_measure_is_installed_after_its_field_and_uninstalled_before_it
+           a_pack_s_report_is_saved_and_retired_with_its_pack
+           pck_002_a_faulty_manifest_is_named_not_half_read
+CAUGHT   a value of the wrong kind is let through: 2 test(s) fail
+           a_pack_s_measure_is_installed_after_its_field_and_uninstalled_before_it
+           pck_002_a_faulty_manifest_is_named_not_half_read
+CAUGHT   an object may be in a pack twice: 1 test(s) fail
+           pck_002_a_faulty_manifest_is_named_not_half_read
+CAUGHT   a reference to nothing is let through: 4 test(s) fail
+           a_pack_s_measure_is_installed_after_its_field_and_uninstalled_before_it
+           a_pack_s_report_is_saved_and_retired_with_its_pack
+           a_reference_resolves_to_its_pack_a_required_pack_or_the_core
+           pck_002_a_faulty_manifest_is_named_not_half_read
+CAUGHT   a pack that is not required lends its objects: 1 test(s) fail
+           a_reference_resolves_to_its_pack_a_required_pack_or_the_core
+CAUGHT   a step needs nothing of its own pack: 3 test(s) fail
+           a_pack_s_measure_is_installed_after_its_field_and_uninstalled_before_it
+           a_pack_s_report_is_saved_and_retired_with_its_pack
+           pck_001_a_manifest_is_read_into_a_plan
+CAUGHT   an expression is not parsed: 1 test(s) fail
+           pck_002_a_faulty_manifest_is_named_not_half_read
+CAUGHT   a requirement not installed is let through: 1 test(s) fail
+           a_requirement_is_met_by_a_pack_installed_in_its_range
+CAUGHT   a pack still installing meets a requirement: 1 test(s) fail
+           a_requirement_is_met_by_a_pack_installed_in_its_range
+CAUGHT   a version of another major meets a requirement: 1 test(s) fail
+           a_requirement_is_met_by_a_pack_installed_in_its_range
+CAUGHT   every rule is a module rule: 1 test(s) fail
+           every_reference_pack_plans_and_takes_the_layer_of_its_kind
+CAUGHT   the digest is not of the file: 1 test(s) fail
+           pck_001_a_manifest_is_read_into_a_plan
+CAUGHT   a kind that is none of the three is taken for a domain: 1 test(s) fail
+           pck_002_a_faulty_manifest_is_named_not_half_read
+restored: the tests pass again on the code as it is
+breaks: 16 caught, 0 missed or not run
+# ----
+# exit code: 1

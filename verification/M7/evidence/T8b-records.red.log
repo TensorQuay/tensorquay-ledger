@@ -1,0 +1,44 @@
+# evidence: T8b-records (red)
+# command: scripts/capped cargo test -p ledgerd --test records
+# when: 2026-12-12T03:46:57Z
+# commit: 100bd2d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 2.77s
+     Running tests/records.rs (target/debug/build/ledgerd/39ef23b7932aa426/out/records-39ef23b7932aa426)
+
+running 2 tests
+test exd_005_records_round_trip ... FAILED
+test exd_004_the_parties_file_is_safe_and_reads_back ... FAILED
+
+failures:
+
+---- exd_005_records_round_trip stdout ----
+
+thread 'exd_005_records_round_trip' (275025) panicked at crates/ledgerd/tests/records.rs:55:5:
+assertion `left == right` failed: ["export", "records", "party", "--file", "<tmp>/ledgerd-records-275023-exd-005-1797047216865158415/parties-1.csv"]: {"correlation_id":"tql-18f064ec467a2a75-4338a","error":{"code":"invalid","facts":{},"message":"there is no command or read \"export records party\" (registry m7.16); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, entry list, export entries, signin list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- exd_004_the_parties_file_is_safe_and_reads_back stdout ----
+
+thread 'exd_004_the_parties_file_is_safe_and_reads_back' (275024) panicked at crates/ledgerd/tests/records.rs:55:5:
+assertion `left == right` failed: ["export", "records", "party", "--file", "<tmp>/ledgerd-records-275023-exd-004-1797047216864284973/parties.csv"]: {"correlation_id":"tql-18f064ec4668c67a-43388","error":{"code":"invalid","facts":{},"message":"there is no command or read \"export records party\" (registry m7.16); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, entry list, export entries, signin list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    exd_004_the_parties_file_is_safe_and_reads_back
+    exd_005_records_round_trip
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+error: test failed, to rerun pass `-p ledgerd --test records`
+# ----
+# exit code: 101

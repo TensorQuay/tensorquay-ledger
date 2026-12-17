@@ -1,0 +1,23 @@
+# evidence: T8b-records (green)
+# command: scripts/capped cargo test -p ledgerd --test records
+# when: 2026-12-12T03:57:00Z
+# commit: 100bd2d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.49s
+     Running tests/records.rs (target/debug/build/ledgerd/39021b07d56a41da/out/records-39021b07d56a41da)
+
+running 2 tests
+test exd_004_the_parties_file_is_safe_and_reads_back ... ok
+test exd_005_records_round_trip ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.72s
+
+# ----
+# exit code: 0

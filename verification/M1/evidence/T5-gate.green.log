@@ -1,0 +1,38 @@
+# evidence: T5-gate (green)
+# command: scripts/capped cargo test -p ledger-gate
+# when: 2026-11-28T03:35:01Z
+# commit: 1cc64b8 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/build/ledger-gate/bd487bcb62d5c81c/out/ledger_gate-bd487bcb62d5c81c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gate.rs (target/debug/build/ledger-gate/ef51d78010307517/out/gate-ef51d78010307517)
+
+running 11 tests
+test the_gate_alone_refuses_what_the_kernel_would_let_through ... ok
+test the_registry_names_the_three_commands_and_the_two_reads ... ok
+test gat_004_a_command_that_does_not_exist_is_invalid ... ok
+test a_command_needs_a_key_and_a_read_takes_none ... ok
+test gat_002_the_commit_equals_the_preview ... ok
+test ker_009_an_account_that_does_not_exist_is_invalid_and_named ... ok
+test evt_003_a_key_reused_with_other_inputs_is_a_conflict_and_writes_nothing ... ok
+test gat_003_malformed_input_is_refused_naming_the_field ... ok
+test evt_002_a_repeated_key_returns_the_stored_result_and_writes_nothing ... ok
+test gat_001_a_dry_run_writes_nothing ... ok
+test gat_005_a_dry_run_of_a_refusal_gives_the_same_refusal_as_the_commit ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+   Doc-tests ledger_gate
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

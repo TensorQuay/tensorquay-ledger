@@ -1,0 +1,42 @@
+# evidence: T11a-operator (red)
+# command: scripts/tests/ledgerd_test.sh
+# when: 2026-12-14T04:57:19Z
+# commit: 2c242c6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   the install ends well
+ok   the install's secrets are known to the test
+FAIL OPC-001 the dry run: exit 0, nothing written (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-001 the run is locked: read-only, no capabilities, no new privileges, never pulled, removed after
+FAIL OPC-001 the run is the service's own image
+FAIL OPC-001 the pack file alone, read-only, at /run/pack
+FAIL OPC-001 the owner's password as a read-only file
+FAIL OPC-001 the install: exit 0, its events written (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-001 the running service names the pack at once
+FAIL OPC-001 the list names it (exit 127)
+FAIL OPC-001 the upgrade to 1.1: exit 0 (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-001 the removal: exit 0 (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-002 the country pack installs (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-002 the loosening pack: exit 4, naming the rule, nothing written (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-003 job run verify: exit 0 (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-003 job run reconcile: exit 0 (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-004 reset-owner: exit 0 (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-004 a new credential in owner.credential, mode 600
+ok   OPC-004 the new credential works
+FAIL OPC-004 the old credential is refused
+ok   OPC-004 the new credential is not in the output
+ok   no secret in any Docker argument
+ok   no password given as an environment value
+ok   no container of the script left behind
+FAIL OPC-005 a name that is not an install's name: exit 64 (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-005 a name with no install: exit 78 (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-005 serve: exit 64 (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-005 migrate: exit 64 (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-005 init: exit 64 (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-005 a pack file that is not there: exit 4 (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-005 the caller's own --credential-file: exit 64 (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+FAIL OPC-005 no command: exit 64 (exit 127; scripts/tests/ledgerd_test.sh: line 30: scripts/ledgerd: No such file or directory)
+ok   OPC-005 no container of the script left behind
+ledgerd (operator): 8 passed, 25 failed
+# ----
+# exit code: 1

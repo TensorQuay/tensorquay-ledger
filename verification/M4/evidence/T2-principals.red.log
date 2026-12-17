@@ -1,0 +1,23 @@
+# evidence: T2-principals (red)
+# command: scripts/capped cargo test -p ledger-gate --test principals
+# when: 2026-11-30T07:55:50Z
+# commit: e7038a3 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+error[E0599]: no method named `principal_cache` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/principals.rs:100:20
+    |
+100 |     let before = g.principal_cache();
+    |                    ^^^^^^^^^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `principal_cache` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/principals.rs:103:19
+    |
+103 |     let after = g.principal_cache();
+    |                   ^^^^^^^^^^^^^^^ method not found in `Gate`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ledger-gate` (test "principals") due to 2 previous errors
+# ----
+# exit code: 101

@@ -1,0 +1,29 @@
+# evidence: T4-holds (red)
+# command: scripts/capped cargo test -p ledger-gate --test holds
+# when: 2026-11-29T07:16:13Z
+# commit: 80c0377 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+error[E0599]: no method named `expire_due` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/holds.rs:452:18
+    |
+452 |     assert_eq!(g.expire_due().await.unwrap(), 0, "not yet");
+    |                  ^^^^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `expire_due` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/holds.rs:459:18
+    |
+459 |     assert_eq!(g.expire_due().await.unwrap(), 1);
+    |                  ^^^^^^^^^^ method not found in `Gate`
+
+error[E0599]: no method named `expire_due` found for struct `Gate` in the current scope
+   --> crates/ledger-gate/tests/holds.rs:477:18
+    |
+477 |     assert_eq!(g.expire_due().await.unwrap(), 0, "once");
+    |                  ^^^^^^^^^^ method not found in `Gate`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ledger-gate` (test "holds") due to 3 previous errors
+# ----
+# exit code: 101

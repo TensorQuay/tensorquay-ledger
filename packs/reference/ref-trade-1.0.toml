@@ -1,0 +1,15 @@
+# The reference trade pack (M7, task 1): it tightens the country's limit.
+
+[pack]
+code = "ref-trade"
+kind = "trade"
+version = "1.0"
+publisher = "TensorQuay"
+requires = [{ code = "ref-country", version = "1.x" }]
+
+[[rules]]
+code = "ref.trade.journal.limit"
+applies_to = "group:journal"
+effect = "approval"
+condition = "amount > 3000.00"
+currency = "SGD"

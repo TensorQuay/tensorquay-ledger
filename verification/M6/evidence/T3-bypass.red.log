@@ -1,0 +1,74 @@
+# evidence: T3-bypass (red)
+# command: bash -c scripts/capped cargo test -p ledger-gate --test bypass; scripts/capped cargo test -p ledger-kernel --test functions byp_; scripts/capped cargo test -p ledgerd --test bypass --no-fail-fast
+# when: 2026-12-05T03:50:34Z
+# commit: b4adc09 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.90s
+     Running tests/bypass.rs (target/debug/build/ledger-gate/bd8aaf33f6b6bed6/out/bypass-bd8aaf33f6b6bed6)
+
+running 2 tests
+test byp_005_sql_in_a_custom_field_and_a_name_is_stored_as_text ... ok
+test byp_005_sql_in_a_rule_s_condition_is_refused_by_the_grammar_or_kept_as_a_string ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
+     Running tests/functions.rs (target/debug/build/ledger-kernel/8edd64a1dccacae7/out/functions-8edd64a1dccacae7)
+
+running 1 test
+test byp_002_a_transaction_that_writes_two_events_is_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.27s
+
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.26s
+     Running tests/bypass.rs (target/debug/build/ledgerd/caa6ba5a94d6493d/out/bypass-caa6ba5a94d6493d)
+
+running 5 tests
+test byp_002_two_credentials_in_one_request_are_refused ... FAILED
+test byp_002_the_actor_comes_from_the_credential_only ... ok
+test byp_007_a_body_too_large_or_too_deep_is_invalid_and_the_service_stays_up ... FAILED
+test byp_005_sql_in_a_tql_argument_is_stored_as_text ... ok
+test byp_003_the_same_keys_at_once_are_recorded_once ... FAILED
+
+failures:
+
+---- byp_002_two_credentials_in_one_request_are_refused stdout ----
+
+thread 'byp_002_two_credentials_in_one_request_are_refused' (828103) panicked at crates/ledgerd/tests/bypass.rs:184:9:
+assertion `left == right` failed: refused as unsigned: {"correlation_id":"journal.post-18ee3f0cbea88623","idempotency_key":"j1","ok":true,"result":{"balances":[{"account":"CASH","amount_minor":500,"available_minor":500,"currency":"SGD","pending_out_minor":0},{"account":"SALES","amount_minor":-500,"available_minor":-500,"currency":"SGD","pending_out_minor":0}],"document":"J-000001","entry_id":"01a24453-1541-7a85-9b44-92b915f17669","unit":"ROOT"},"schema_version":1,"state_token":null,"type":"result","warnings":[]}
+  left: 200
+ right: 403
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- byp_007_a_body_too_large_or_too_deep_is_invalid_and_the_service_stays_up stdout ----
+
+thread 'byp_007_a_body_too_large_or_too_deep_is_invalid_and_the_service_stays_up' (828106) panicked at crates/ledgerd/tests/bypass.rs:308:5:
+assertion `left == right` failed: {"correlation_id":"party.add-18ee3f0cc14d253b","idempotency_key":"big","ok":true,"result":{"code":"P-BIG","id":"01a24453-15cf-7fa2-b5d3-c76d19edd459","kind":"party","version":1},"schema_version":1,"state_token":null,"type":"result","warnings":[]}
+  left: 200
+ right: 400
+
+---- byp_003_the_same_keys_at_once_are_recorded_once stdout ----
+
+thread 'byp_003_the_same_keys_at_once_are_recorded_once' (828104) panicked at crates/ledgerd/tests/bypass.rs:224:9:
+assertion `left == right` failed: key 0: {"correlation_id":"journal.post-18ee3f0cc00a3c4b","error":{"code":"error","facts":{},"message":"the record could not be read or written","retry":true},"ok":false,"schema_version":1,"type":"error"}
+  left: 500
+ right: 200
+
+
+failures:
+    byp_002_two_credentials_in_one_request_are_refused
+    byp_003_the_same_keys_at_once_are_recorded_once
+    byp_007_a_body_too_large_or_too_deep_is_invalid_and_the_service_stays_up
+
+test result: FAILED. 2 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.13s
+
+error: test failed, to rerun pass `-p ledgerd --test bypass`
+error: 1 target failed:
+    `-p ledgerd --test bypass`
+# ----
+# exit code: 101

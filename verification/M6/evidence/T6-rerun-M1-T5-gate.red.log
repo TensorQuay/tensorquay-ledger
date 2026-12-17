@@ -1,0 +1,111 @@
+# evidence: T6-rerun-M1-T5-gate (red)
+# command: verification/M1/T5-gate-mutations.sh
+# when: 2026-12-05T06:11:07Z
+# commit: e7b826c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a dry run commits instead of undoing: 12 test(s) fail
+           a_credential_is_shown_once_and_never_kept
+           a_dry_run_of_a_hold_post_writes_nothing
+           a_preview_gives_a_token_and_a_commit_with_it_on_the_same_state_is_done
+           a_token_belongs_to_its_command_and_its_inputs
+           a_token_from_another_actors_preview_is_judged_the_same
+           cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing
+           gat_001_a_dry_run_writes_nothing
+           gat_011_a_stale_token_is_a_conflict_and_nothing_is_written
+           gat_015_a_commit_without_a_token_is_judged_on_the_state_as_it_is
+           gat_016_the_token_covers_records_too
+           gat_028_a_token_without_its_algorithm_is_a_stale_preview
+           ker_011_numbers_have_no_gap_whatever_is_refused_or_previewed
+CAUGHT   a dry run is called a result: 4 test(s) fail
+           a_dry_run_of_a_hold_post_writes_nothing
+           cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing
+           gat_001_a_dry_run_writes_nothing
+           ker_011_numbers_have_no_gap_whatever_is_refused_or_previewed
+CAUGHT   a repeated key is not looked up: 7 test(s) fail
+           a_credential_is_shown_once_and_never_kept
+           a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+           evt_002_a_repeated_key_returns_the_stored_result_and_writes_nothing
+           evt_003_a_key_reused_with_other_inputs_is_a_conflict_and_writes_nothing
+           gat_021_a_key_belongs_to_its_actor
+           gat_027_a_request_first_sent_before_the_switch_is_recognised_after_it
+CAUGHT   a key reused with other inputs is taken as a replay: 3 test(s) fail
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+           evt_003_a_key_reused_with_other_inputs_is_a_conflict_and_writes_nothing
+           gat_027_a_request_first_sent_before_the_switch_is_recognised_after_it
+CAUGHT   a key reused is not a conflict: 6 test(s) fail
+           a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+           evt_003_a_key_reused_with_other_inputs_is_a_conflict_and_writes_nothing
+           gat_021_a_key_belongs_to_its_actor
+           gat_027_a_request_first_sent_before_the_switch_is_recognised_after_it
+           other_inputs_or_another_actor_under_a_refused_key_conflict
+CAUGHT   a command may come without a key: 1 test(s) fail
+           a_command_needs_a_key_and_a_read_takes_none
+CAUGHT   the inputs are not checked: 5 test(s) fail
+           attributes_are_named_texts
+           dic_005_a_required_field_is_named_when_missing_on_add_only
+           dic_009_an_old_name_is_refused_pointing_to_the_new_one
+           dic_010_a_bad_line_is_named_and_nothing_is_written
+           the_gate_alone_refuses_what_the_kernel_would_let_through
+CAUGHT   a refusal of the kernel comes back as invalid input: 22 test(s) fail
+           a_business_is_born_with_its_root_and_units_build_a_tree
+           a_party_code_is_used_once_and_an_unknown_party_is_named
+           a_refused_command_sent_again_is_refused_again_even_when_it_would_pass_now
+           a_request_in_its_time_is_not_expired_by_hand
+           a_type_change_is_refused_while_values_are_stored
+           a_variant_is_added_to_an_item_and_a_barcode_is_used_once
+           a_variant_that_still_holds_stock_cannot_be_closed
+           cal_009_rows_of_the_same_keys_never_cover_the_same_day
+           dic_003_a_core_field_cannot_be_retired_renamed_or_retyped
+           evt_013_an_event_is_reversed_once
+           gat_005_a_dry_run_of_a_refusal_gives_the_same_refusal_as_the_commit
+           gat_015_a_commit_without_a_token_is_judged_on_the_state_as_it_is
+           gat_018_approved_but_no_longer_valid
+           ker_011_numbers_have_no_gap_whatever_is_refused_or_previewed
+           ker_012_only_a_move_the_workflow_lists
+           ker_015_two_callers_and_the_last_item
+           ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish
+           no_party_may_go_below_zero_where_the_account_may_not
+           org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new
+           org_006_a_unit_cannot_move_under_itself_or_below
+           org_013_the_root_stays
+           other_inputs_or_another_actor_under_a_refused_key_conflict
+CAUGHT   a refusal comes back without its facts: 12 test(s) fail
+           a_variant_is_added_to_an_item_and_a_barcode_is_used_once
+           a_variant_that_still_holds_stock_cannot_be_closed
+           evt_013_an_event_is_reversed_once
+           evt_014_a_reversal_that_would_break_an_invariant_is_refused
+           gat_005_a_dry_run_of_a_refusal_gives_the_same_refusal_as_the_commit
+           ker_012_only_a_move_the_workflow_lists
+           ker_015_a_posted_entry_may_not_take_what_a_hold_reserved
+           ker_019_a_hold_beyond_what_is_available_is_refused
+           ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged
+           ker_021_a_hold_is_resolved_once
+           ker_028_an_outside_id_maps_to_one_record_once
+           no_party_may_go_below_zero_where_the_account_may_not
+CAUGHT   the balances of one account show every account: 17 test(s) fail
+           a_dry_run_of_a_hold_post_writes_nothing
+           a_whole_post_posts_every_line_as_held_and_money_is_held_alike
+           evt_002_a_repeated_key_returns_the_stored_result_and_writes_nothing
+           evt_003_a_key_reused_with_other_inputs_is_a_conflict_and_writes_nothing
+           evt_011_a_reversal_restores_the_balances_and_both_events_remain
+           evt_013_an_event_is_reversed_once
+           evt_014_a_reversal_that_would_break_an_invariant_is_refused
+           gat_002_the_commit_equals_the_preview
+           gat_005_a_dry_run_of_a_refusal_gives_the_same_refusal_as_the_commit
+           ker_013_a_hold_reserves_what_it_takes_and_posts_nothing
+           ker_014_a_part_post_releases_the_rest_and_a_void_releases_all
+           ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then
+           ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged
+           ker_021_a_hold_is_resolved_once
+           ker_022_a_receivable_is_kept_for_the_party_who_owes_it
+           ker_023_numbers_are_exact
+           ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor
+CAUGHT   an unknown command has a handler of last resort: 1 test(s) fail
+           gat_004_a_command_that_does_not_exist_is_invalid
+restored: the tests pass again on the code as it is
+breaks caught: 11; missed: 0
+# ----
+# exit code: 1

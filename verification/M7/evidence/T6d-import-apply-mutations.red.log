@@ -1,0 +1,171 @@
+# evidence: T6d-import-apply-mutations (red)
+# command: verification/M7/T6d-import-apply-mutations.sh
+# when: 2026-12-07T04:55:23Z
+# commit: ebb1a75 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a held row is run again: 2 test(s) fail
+           a_row_held_for_approval_is_held_then_done_once_approved
+           imports::tests::imp_006_a_row_held_for_approval_is_held_after_done_and_before_a_duplicate
+CAUGHT   a held row is not said by the plan: 1 test(s) fail
+           a_row_held_for_approval_is_held_then_done_once_approved
+CAUGHT   a row done is recorded as failed: 6 test(s) fail
+           an_items_file_is_applied_with_its_variants
+           a_row_held_for_approval_is_held_then_done_once_approved
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+           imp_007_a_failing_row_does_not_stop_the_others
+           imp_009_duplicates_are_skipped_or_update_as_the_batch_says
+CAUGHT   a held row is recorded as failed: 1 test(s) fail
+           a_row_held_for_approval_is_held_then_done_once_approved
+CAUGHT   a duplicate is recorded as failed: 2 test(s) fail
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+           imp_009_duplicates_are_skipped_or_update_as_the_batch_says
+CAUGHT   a row whose command did not commit is recorded as applied: 3 test(s) fail
+           an_item_row_refused_fails_with_its_variants
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+           imp_007_a_failing_row_does_not_stop_the_others
+CAUGHT   a batch applied or cancelled is planned for apply: 2 test(s) fail
+           apply_is_refused_where_the_batch_does_not_take_it
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+CAUGHT   a batch mapped is not told to be previewed first: 1 test(s) fail
+           apply_is_refused_where_the_batch_does_not_take_it
+CAUGHT   apply has a dry run: 1 test(s) fail
+           apply_is_refused_where_the_batch_does_not_take_it
+CAUGHT   the record looks at no row: 6 test(s) fail
+           an_items_file_is_applied_with_its_variants
+           a_row_held_for_approval_is_held_then_done_once_approved
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+           imp_007_a_failing_row_does_not_stop_the_others
+           imp_009_duplicates_are_skipped_or_update_as_the_batch_says
+CAUGHT   the event of a page keeps its cells' count, not its rows: 3 test(s) fail
+           cli_022_the_service_away_is_exit_1_with_an_error_that_may_be_retried
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+           import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part
+CAUGHT   a row's own event does not make it done: 2 test(s) fail
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+           imp_007_a_failing_row_does_not_stop_the_others
+CAUGHT   a request for approval makes a row done: 2 test(s) fail
+           a_row_held_for_approval_is_held_in_the_answer
+           a_row_held_for_approval_is_held_then_done_once_approved
+CAUGHT   an approved request does not make its row done: 1 test(s) fail
+           a_row_held_for_approval_is_held_then_done_once_approved
+CAUGHT   a row done by its own event is recorded without it: 2 test(s) fail
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+           imp_007_a_failing_row_does_not_stop_the_others
+CAUGHT   a pending request is not said: 1 test(s) fail
+           a_row_held_for_approval_is_held_then_done_once_approved
+CAUGHT   a request is not found by its event: 1 test(s) fail
+           a_row_held_for_approval_is_held_then_done_once_approved
+CAUGHT   a batch partly applied takes no new mapping: 2 test(s) fail
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+           imp_007_a_failing_row_does_not_stop_the_others
+CAUGHT   a batch mapped is recorded as applied: 2 test(s) fail
+           apply_is_refused_where_the_batch_does_not_take_it
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+CAUGHT   a batch mapped is not told to be previewed first (database): 2 test(s) fail
+           apply_is_refused_where_the_batch_does_not_take_it
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+CAUGHT   a page after the last row is recorded: 1 test(s) fail
+           apply_is_refused_where_the_batch_does_not_take_it
+CAUGHT   a changed mapping is recorded all the same: 1 test(s) fail
+           apply_is_refused_where_the_batch_does_not_take_it
+CAUGHT   every row is recorded as failed: 9 test(s) fail
+           an_item_row_refused_fails_with_its_variants
+           an_items_file_is_applied_with_its_variants
+           a_row_held_for_approval_is_held_in_the_answer
+           a_row_held_for_approval_is_held_then_done_once_approved
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+           imp_007_a_failing_row_does_not_stop_the_others
+           imp_009_duplicates_are_skipped_or_update_as_the_batch_says
+           imp_011_formula_like_text_stays_text
+CAUGHT   an applied row keeps no event: 9 test(s) fail
+           an_item_row_refused_fails_with_its_variants
+           an_items_file_is_applied_with_its_variants
+           a_row_held_for_approval_is_held_in_the_answer
+           a_row_held_for_approval_is_held_then_done_once_approved
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+           imp_007_a_failing_row_does_not_stop_the_others
+           imp_009_duplicates_are_skipped_or_update_as_the_batch_says
+           imp_011_formula_like_text_stays_text
+CAUGHT   the page's counts are not counted: 2 test(s) fail
+           a_row_held_for_approval_is_held_then_done_once_approved
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+CAUGHT   no page is the last: 8 test(s) fail
+           an_item_row_refused_fails_with_its_variants
+           an_items_file_is_applied_with_its_variants
+           a_row_held_for_approval_is_held_in_the_answer
+           a_row_held_for_approval_is_held_then_done_once_approved
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+           imp_007_a_failing_row_does_not_stop_the_others
+           imp_009_duplicates_are_skipped_or_update_as_the_batch_says
+CAUGHT   a batch with a skipped row is partly applied: 2 test(s) fail
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+           imp_009_duplicates_are_skipped_or_update_as_the_batch_says
+CAUGHT   the batch's counts are the last page's: 1 test(s) fail
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+CAUGHT   the batch does not keep the event of its apply: 1 test(s) fail
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+CAUGHT   ledgerd gives the apply straight to the gate: 7 test(s) fail
+           an_item_row_refused_fails_with_its_variants
+           an_items_file_is_applied_with_its_variants
+           a_row_held_for_approval_is_held_in_the_answer
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+           imp_007_a_failing_row_does_not_stop_the_others
+           imp_009_duplicates_are_skipped_or_update_as_the_batch_says
+           imp_011_formula_like_text_stays_text
+CAUGHT   rows are run without a key, or as a dry run: 1 test(s) fail
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+CAUGHT   a dry run is refused as a request without a key: 1 test(s) fail
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+CAUGHT   a row is run under another key: 3 test(s) fail
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+           imp_007_a_failing_row_does_not_stop_the_others
+           imp_009_duplicates_are_skipped_or_update_as_the_batch_says
+CAUGHT   a held row is said to fail: 1 test(s) fail
+           a_row_held_for_approval_is_held_in_the_answer
+CAUGHT   an applied row is called done: 7 test(s) fail
+           an_item_row_refused_fails_with_its_variants
+           an_items_file_is_applied_with_its_variants
+           a_row_held_for_approval_is_held_in_the_answer
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+           imp_007_a_failing_row_does_not_stop_the_others
+           imp_009_duplicates_are_skipped_or_update_as_the_batch_says
+           imp_011_formula_like_text_stays_text
+CAUGHT   a failed row names no code: 1 test(s) fail
+           an_item_row_refused_fails_with_its_variants
+CAUGHT   a failed row names no rule: 1 test(s) fail
+           an_item_row_refused_fails_with_its_variants
+CAUGHT   the record is given another mapping: 7 test(s) fail
+           an_item_row_refused_fails_with_its_variants
+           an_items_file_is_applied_with_its_variants
+           a_row_held_for_approval_is_held_in_the_answer
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+           imp_007_a_failing_row_does_not_stop_the_others
+           imp_009_duplicates_are_skipped_or_update_as_the_batch_says
+           imp_011_formula_like_text_stays_text
+CAUGHT   the answer says the state before the record: 6 test(s) fail
+           an_item_row_refused_fails_with_its_variants
+           an_items_file_is_applied_with_its_variants
+           a_row_held_for_approval_is_held_in_the_answer
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+           imp_007_a_failing_row_does_not_stop_the_others
+           imp_009_duplicates_are_skipped_or_update_as_the_batch_says
+CAUGHT   a replayed record is not said: 1 test(s) fail
+           imp_007_a_failing_row_does_not_stop_the_others
+CAUGHT   a row's source is not its row: 1 test(s) fail
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+CAUGHT   tql pages a dry run of apply: 1 test(s) fail
+           imp_006_tql_import_apply_pages_and_adds_up
+CAUGHT   tql's apply keeps the rows applied out of view by another word: 3 test(s) fail
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+           imp_006_tql_import_apply_pages_and_adds_up
+           imp_007_a_failing_row_does_not_stop_the_others
+restored: the tests pass again on the code as it is
+breaks: 43 caught, 0 missed or not run
+# ----
+# exit code: 1

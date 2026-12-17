@@ -1,0 +1,39 @@
+# evidence: T8e-access (red)
+# command: scripts/capped cargo test --no-fail-fast -p ledgerd --test export_access
+# when: 2026-12-13T04:18:40Z
+# commit: 6350489 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized] target(s) in 0.06s
+     Running tests/export_access.rs (target/debug/build/ledgerd/f57cbe59d9b67eb9/out/export_access-f57cbe59d9b67eb9)
+
+running 3 tests
+test exd_011_mcp_gives_the_bytes_tql_wrote ... ok
+test a_file_read_past_the_time_limit_is_an_error_and_writes_no_file ... FAILED
+test exd_009_each_exports_what_they_may_read ... FAILED
+
+failures:
+
+---- a_file_read_past_the_time_limit_is_an_error_and_writes_no_file stdout ----
+
+thread 'a_file_read_past_the_time_limit_is_an_error_and_writes_no_file' (595253) panicked at crates/ledgerd/tests/export_access.rs:356:5:
+{"correlation_id":"export.entries-18f0b53bdf144141","error":{"code":"error","facts":{},"message":"the record could not be read or written","retry":true},"ok":false,"schema_version":1,"type":"error"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- exd_009_each_exports_what_they_may_read stdout ----
+
+thread 'exd_009_each_exports_what_they_may_read' (595254) panicked at crates/ledgerd/tests/export_access.rs:301:9:
+name withheld with its class: {"correlation_id":"export.records-18f0b53be964fbc7","ok":true,"result":{"bytes":39,"digest":"19120ef0da831622dc109e9a7a1d942d01f109dd7ddf8a96a5434823e3507fb2bebda63cbf50e184edcd6c2241d4b557dddc3c7d839bfac19ab88f847cec95fa","file":"<tmp>/ledger-export-access-009-595252-1797135520172901891/parties.csv","hash_alg":"sha512","media_type":"text/csv; charset=utf-8","rows":1},"schema_version":1,"state_token":null,"type":"result","warnings":[]}
+
+
+failures:
+    a_file_read_past_the_time_limit_is_an_error_and_writes_no_file
+    exd_009_each_exports_what_they_may_read
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+
+error: test failed, to rerun pass `-p ledgerd --test export_access`
+error: 1 target failed:
+    `-p ledgerd --test export_access`
+# ----
+# exit code: 101

@@ -1,0 +1,49 @@
+# evidence: T4-holds (green)
+# command: scripts/capped cargo test -p ledger-gate --test holds -p ledger-sim --test holds
+# when: 2026-11-29T08:15:43Z
+# commit: 80c0377 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.94s
+     Running tests/holds.rs (target/debug/build/ledger-gate/3fe81ef5e5774056/out/holds-3fe81ef5e5774056)
+
+running 13 tests
+test the_service_role_may_call_exactly_the_kernel_doors ... ok
+test ker_019_a_hold_beyond_what_is_available_is_refused ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test a_whole_post_posts_every_line_as_held_and_money_is_held_alike ... ok
+test a_dry_run_of_a_hold_post_writes_nothing ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test ker_015_two_callers_and_the_last_item ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.84s
+
+     Running tests/holds.rs (target/debug/build/ledger-sim/5b68f313e7fb4e87/out/holds-5b68f313e7fb4e87)
+
+running 12 tests
+test a_hold_kept_under_a_party_reserves_that_party_s_balance_only ... ok
+test a_hold_name_is_used_once_and_an_unknown_hold_is_named ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test a_whole_post_posts_every_line_as_held ... ok
+test ker_019_a_hold_for_more_than_is_available_is_refused ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test money_is_held_the_same_way ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test only_a_hold_whose_lines_move_alike_can_be_posted_in_part ... ok
+test the_pending_digest_lists_every_reservation ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+# ----
+# exit code: 0

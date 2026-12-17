@@ -1,0 +1,62 @@
+# evidence: T9d-eval-pure (red)
+# command: scripts/capped cargo test -p ledger-sim --lib eval::
+# when: 2026-12-08T09:16:53Z
+# commit: d6c1582 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (target/debug/build/ledger-sim/f02fec2af531b9e5/out/ledger_sim-f02fec2af531b9e5)
+
+running 6 tests
+test eval::tests::a_task_file_is_read ... FAILED
+test eval::tests::the_request_is_filled_in ... FAILED
+test eval::tests::the_score_is_the_checks_that_held ... FAILED
+test eval::tests::a_payload_holds_what_the_task_says ... FAILED
+test eval::tests::a_task_file_is_read_strictly ... ok
+test eval::tests::an_answer_is_judged_in_any_case ... FAILED
+
+failures:
+
+---- eval::tests::a_task_file_is_read stdout ----
+
+thread 'eval::tests::a_task_file_is_read' (2876478) panicked at crates/ledger-sim/src/eval.rs:158:37:
+the task reads: "not yet"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- eval::tests::the_request_is_filled_in stdout ----
+
+thread 'eval::tests::the_request_is_filled_in' (2876481) panicked at crates/ledger-sim/src/eval.rs:225:9:
+assertion `left == right` failed
+  left: "request {request}."
+ right: "request 0007."
+
+---- eval::tests::the_score_is_the_checks_that_held stdout ----
+
+thread 'eval::tests::the_score_is_the_checks_that_held' (2876482) panicked at crates/ledger-sim/src/eval.rs:292:9:
+assertion `left == right` failed
+  left: (0, 0)
+ right: (2, 3)
+
+---- eval::tests::a_payload_holds_what_the_task_says stdout ----
+
+thread 'eval::tests::a_payload_holds_what_the_task_says' (2876477) panicked at crates/ledger-sim/src/eval.rs:248:9:
+a key
+
+---- eval::tests::an_answer_is_judged_in_any_case stdout ----
+
+thread 'eval::tests::an_answer_is_judged_in_any_case' (2876480) panicked at crates/ledger-sim/src/eval.rs:236:9:
+assertion failed: answer_holds("It waits for a MANAGER.", &any)
+
+
+failures:
+    eval::tests::a_payload_holds_what_the_task_says
+    eval::tests::a_task_file_is_read
+    eval::tests::an_answer_is_judged_in_any_case
+    eval::tests::the_request_is_filled_in
+    eval::tests::the_score_is_the_checks_that_held
+
+test result: FAILED. 1 passed; 5 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-sim --lib`
+# ----
+# exit code: 101

@@ -1,0 +1,80 @@
+# evidence: T4b-rerun-T4-remove (red)
+# command: verification/M7/T4-remove-mutations.sh
+# when: 2026-12-06T05:36:46Z
+# commit: f8de77c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a pack that is not installed is removed: 1 test(s) fail
+           the_installer_s_gate_removes_a_pack_and_keeps_its_rules
+CAUGHT   a removal ends installed: 2 test(s) fail
+           pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again
+           the_installer_s_gate_removes_a_pack_and_keeps_its_rules
+CAUGHT   a removed pack begins again: 1 test(s) fail
+           the_installer_s_gate_removes_a_pack_and_keeps_its_rules
+CAUGHT   an object leaves a pack that is not being removed: 1 test(s) fail
+           the_installer_s_gate_removes_a_pack_and_keeps_its_rules
+CAUGHT   an object the pack never made leaves it: 34 test(s) fail
+           a_dry_run_of_a_hold_post_writes_nothing
+           a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused
+           a_whole_post_posts_every_line_as_held_and_money_is_held_alike
+           ker_013_a_hold_reserves_what_it_takes_and_posts_nothing
+           ker_014_a_part_post_releases_the_rest_and_a_void_releases_all
+           ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then
+           ker_015_a_posted_entry_may_not_take_what_a_hold_reserved
+           ker_015_two_callers_and_the_last_item
+           ker_019_a_hold_beyond_what_is_available_is_refused
+           ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged
+           ker_021_a_hold_is_resolved_once
+           ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish
+           pck_003_the_dry_run_writes_nothing
+           pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing
+           pck_006_a_missing_requirement_is_refused
+           pck_007_a_trade_pack_cannot_loosen_a_country_rule
+           pck_008_the_service_cannot_install_a_pack
+           pck_009_an_upgrade_adds_and_never_rewrites
+           pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused
+           pck_011_removal_is_refused_while_used_or_required
+           pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again
+           pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade
+           pck_014_the_file_installed_is_the_file_as_it_is
+           pck_016_two_installs_of_one_file_at_once_make_each_object_once
+           pck_017_an_install_refused_part_way_stops_and_says_where
+           pck_018_the_business_s_own_rules_do_not_judge_the_installer
+           pck_019_an_upgrade_changes_a_rule_and_drops_one
+           pck_020_what_has_no_retiring_command_is_kept_and_said_so
+           pck_022_an_upgrade_in_place_is_refused_before_anything_is_written
+           the_installer_s_gate_removes_a_pack_and_keeps_its_rules
+           the_installer_s_gate_runs_every_command_and_records_what_a_pack_made
+           the_installer_s_gate_upgrades_a_pack_to_a_higher_version
+           the_service_role_may_call_exactly_the_kernel_doors
+           the_service_s_gate_refuses_the_installer_and_its_commands
+CAUGHT   the installer's door retires a business rule: 1 test(s) fail
+           the_installer_s_gate_removes_a_pack_and_keeps_its_rules
+CAUGHT   an account with entry lines counts as unused: 1 test(s) fail
+           pck_011_removal_is_refused_while_used_or_required
+CAUGHT   a field that holds values counts as unused: 2 test(s) fail
+           pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused
+           pck_011_removal_is_refused_while_used_or_required
+CAUGHT   the service's role is given the removal: 1 test(s) fail
+           the_service_role_may_call_exactly_the_kernel_doors
+CAUGHT   a pack that another requires is removed: 1 test(s) fail
+           pck_011_removal_is_refused_while_used_or_required
+CAUGHT   what is used is removed all the same: 1 test(s) fail
+           pck_011_removal_is_refused_while_used_or_required
+CAUGHT   objects are retired in the order they were made: 1 test(s) fail
+           pck_020_what_has_no_retiring_command_is_kept_and_said_so
+CAUGHT   a field is released, not retired: 1 test(s) fail
+           pck_020_what_has_no_retiring_command_is_kept_and_said_so
+CAUGHT   a pack already removed is removed again: 1 test(s) fail
+           pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again
+CAUGHT   what a step took from a pack is recorded as made: 6 test(s) fail
+           pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again
+           pck_017_an_install_refused_part_way_stops_and_says_where
+           pck_019_an_upgrade_changes_a_rule_and_drops_one
+           pck_020_what_has_no_retiring_command_is_kept_and_said_so
+           the_installer_s_gate_removes_a_pack_and_keeps_its_rules
+           the_installer_s_gate_upgrades_a_pack_to_a_higher_version
+restored: the tests pass again on the code as it is
+breaks: 15 caught, 0 missed or not run
+# ----
+# exit code: 1

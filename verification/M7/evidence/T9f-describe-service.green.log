@@ -1,0 +1,31 @@
+# evidence: T9f-describe-service (green)
+# command: scripts/capped cargo test --no-fail-fast -p ledgerd --test business_describe --test mcp
+# when: 2026-12-13T08:56:59Z
+# commit: 8e5b7cf with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.37s
+     Running tests/business_describe.rs (target/debug/build/ledgerd/02c50eb9e3ea8e4b/out/business_describe-02c50eb9e3ea8e4b)
+
+running 1 test
+test tql_and_mcp_reach_business_describe_and_give_the_same_answer ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+
+     Running tests/mcp.rs (target/debug/build/ledgerd/9b83cede789c2942/out/mcp-9b83cede789c2942)
+
+running 8 tests
+test initialize_names_the_version_asked_for_and_the_newest_otherwise ... ok
+test a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once ... ok
+test a_read_through_mcp_is_the_reads_own_answer ... ok
+test through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person ... ok
+test a_notification_is_accepted_with_no_body ... ok
+test every_command_and_read_is_a_tool_made_from_the_business_as_it_stands ... ok
+test a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors ... ok
+test what_mcp_refuses_before_any_tool ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+# ----
+# exit code: 0

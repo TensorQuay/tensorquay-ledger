@@ -1,0 +1,42 @@
+# evidence: T6-day-ends (red)
+# command: scripts/capped cargo test -p ledger-sim --test replay
+# when: 2026-12-05T05:49:04Z
+# commit: e7b826c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling serde_core v1.0.229
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling toml v1.2.2+spec-1.1.0
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error[E0609]: no field `day` on type `&ledger_sim::replay::Step`
+   --> crates/ledger-sim/tests/replay.rs:528:49
+    |
+528 |     assert!(all[..setup].iter().all(|step| step.day.is_none()), "the set-up has no day");
+    |                                                 ^^^ unknown field
+    |
+    = note: available fields are: `args`, `expect`, `value`
+
+error[E0609]: no field `day` on type `&ledger_sim::replay::Step`
+   --> crates/ledger-sim/tests/replay.rs:530:25
+    |
+530 |         assert_eq!(step.day, Some(world.setup().zone.date_of(command.at)));
+    |                         ^^^ unknown field
+    |
+    = note: available fields are: `args`, `expect`, `value`
+
+error[E0609]: no field `day` on type `&ledger_sim::replay::Step`
+   --> crates/ledger-sim/tests/replay.rs:532:61
+    |
+532 |     let days: Vec<_> = all[setup..].iter().filter_map(|s| s.day).collect();
+    |                                                             ^^^ unknown field
+    |
+    = note: available fields are: `args`, `expect`, `value`
+
+For more information about this error, try `rustc --explain E0609`.
+error: could not compile `ledger-sim` (test "replay") due to 3 previous errors
+warning: build failed, waiting for other jobs to finish...
+# ----
+# exit code: 101

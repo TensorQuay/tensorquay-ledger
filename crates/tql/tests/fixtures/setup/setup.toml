@@ -1,0 +1,14 @@
+# The guided set-up's answers for a shoe shop at Bugis (M7, task 7b): the file `tql setup --answers` reads.
+[setup]
+format = 1
+currency = "SGD"
+first_day = "2026-12-14"
+money = ["CASH"]
+roles = ["manager", "cashier"]
+
+[[locations]]
+code = "BUGIS"
+name = "Bugis shop"
+
+[opening_cash]
+CASH = "200.00"

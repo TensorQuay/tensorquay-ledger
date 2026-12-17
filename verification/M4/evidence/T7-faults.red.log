@@ -1,0 +1,33 @@
+# evidence: T7-faults (red)
+# command: scripts/capped cargo test -p ledger-gate --features fault-points --test fault_points
+# when: 2026-11-30T13:06:58Z
+# commit: 1880553 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.93s
+     Running tests/fault_points.rs (target/debug/build/ledger-gate/cbc38399a06834f3/out/fault_points-cbc38399a06834f3)
+
+running 2 tests
+test without_its_point_the_same_gate_commits ... ok
+test gat_022_a_plan_of_two_entries_the_second_unbalanced_writes_nothing_of_the_first ... FAILED
+
+failures:
+
+---- gat_022_a_plan_of_two_entries_the_second_unbalanced_writes_nothing_of_the_first stdout ----
+
+thread 'gat_022_a_plan_of_two_entries_the_second_unbalanced_writes_nothing_of_the_first' (3821529) panicked at crates/ledger-gate/tests/fault_points.rs:78:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "journal.post-18ecd484c4ee1331", idempotency_key: Some("j1"), replayed: false, state_token: None, result: Some(Object {"balances": Array [Object {"account": String("CASH"), "amount_minor": Number(1000), "available_minor": Number(1000), "currency": String("SGD"), "pending_out_minor": Number(0)}, Object {"account": String("SALES"), "amount_minor": Number(-1000), "available_minor": Number(-1000), "currency": String("SGD"), "pending_out_minor": Number(0)}], "document": String("J-000001"), "entry_id": String("01a22c90-d1cd-7cf2-a033-0289c9970630"), "unit": String("ROOT")}), warnings: [], error: None }
+  left: 0
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gat_022_a_plan_of_two_entries_the_second_unbalanced_writes_nothing_of_the_first
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+error: test failed, to rerun pass `-p ledger-gate --test fault_points`
+# ----
+# exit code: 101

@@ -1,0 +1,20 @@
+# evidence: T7b-tql-setup (green)
+# command: scripts/capped cargo test -p ledgerd --test setup
+# when: 2026-12-10T07:01:54Z
+# commit: 76fa546 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/setup.rs (target/debug/build/ledgerd/e22711592c946704/out/setup-e22711592c946704)
+
+running 5 tests
+test set_015_and_017_a_dry_run_and_no_terminal ... ok
+test set_018_only_the_configuration_group_sets_up ... ok
+test set_016_and_023_the_questions_from_standard_input ... ok
+test set_012_and_014_a_business_set_up_from_its_answers_and_again ... ok
+test set_013_ready_for_the_first_sale ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+
+# ----
+# exit code: 0

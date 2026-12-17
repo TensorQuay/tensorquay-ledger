@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Check that the evidence is real: every hash in every manifest still matches,
+# every evidence file is in a manifest, and every report names evidence that exists.
+set -u
+root="$(git rev-parse --show-toplevel)"; cd "$root"
+bad=0
+capturing="${LEDGER_CAPTURING:-}"
+# The name of a log must tell the truth: green records a pass, red records a failure.
+for l in verification/*/evidence/*.green.log verification/*/evidence/*.red.log; do
+  [ -f "$l" ] || continue
+  [ "$l" = "$capturing.log" ] && continue
+  code="$(grep -E '^# exit code: [0-9]+$' "$l" | tail -1 | sed 's/^# exit code: //')"
+  case "$l" in
+    *.green.log) [ "$code" = 0 ] || { echo "audit: $l is named green but records exit code ${code:-none}"; bad=1; } ;;
+    *.red.log) [ -n "$code" ] && [ "$code" != 0 ] || { echo "audit: $l is named red but records exit code ${code:-none}"; bad=1; } ;;
+  esac
+done
+for m in verification/*/MANIFEST.sha256; do
+  [ -f "$m" ] || continue
+  d="$(dirname "$m")"
+  ( cd "$d" && sha256sum --quiet -c MANIFEST.sha256 ) || { echo "audit: evidence does not match its manifest in $d"; bad=1; }
+  while IFS= read -r f; do
+    grep -qF "  $f" "$m" || { echo "audit: evidence file not in the manifest: $d/$f"; bad=1; }
+    git ls-files --error-unmatch "$d/$f" >/dev/null 2>&1 || { echo "audit: evidence file is not tracked by git: $d/$f"; bad=1; }
+  done < <(cd "$d" && find evidence -type f 2>/dev/null | LC_ALL=C sort)
+done
+for r in verification/*/*.md; do
+  [ -f "$r" ] || continue
+  while IFS= read -r e; do
+    path="$(dirname "$r")/$e"
+    case "$path" in "$capturing".log|"$capturing".png) continue ;; esac
+    [ -f "$path" ] || { echo "audit: $r names missing evidence $e"; bad=1; }
+  done < <(grep -oE 'evidence/[A-Za-z0-9._-]+\.(log|png)' "$r" | LC_ALL=C sort -u)
+done
+[ $bad -eq 0 ] && echo "audit: evidence matches its manifests"
+exit $bad

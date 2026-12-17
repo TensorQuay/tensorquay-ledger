@@ -1,0 +1,158 @@
+# evidence: T9c-mcp-service (red)
+# command: scripts/capped cargo test -p ledgerd --test mcp
+# when: 2026-12-08T06:17:23Z
+# commit: 26f927a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+warning: constant `VERSIONS` is never used
+  --> crates/ledgerd/src/mcp.rs:10:11
+   |
+10 | pub const VERSIONS: [&str; 2] = ["2025-06-18", "2025-03-26"];
+   |           ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `SETTINGS` is never used
+  --> crates/ledgerd/src/mcp.rs:13:11
+   |
+13 | pub const SETTINGS: [&str; 4] = ["dry_run", "key", "change_reason", "state_token"];
+   |           ^^^^^^^^
+
+warning: struct `Settings` is never constructed
+  --> crates/ledgerd/src/mcp.rs:17:12
+   |
+17 | pub struct Settings {
+   |            ^^^^^^^^
+
+warning: function `version_for` is never used
+  --> crates/ledgerd/src/mcp.rs:25:8
+   |
+25 | pub fn version_for(asked: Option<&str>) -> &'static str {
+   |        ^^^^^^^^^^^
+
+warning: function `tool_name` is never used
+  --> crates/ledgerd/src/mcp.rs:33:8
+   |
+33 | pub fn tool_name(name: &str) -> String {
+   |        ^^^^^^^^^
+
+warning: function `named` is never used
+  --> crates/ledgerd/src/mcp.rs:38:8
+   |
+38 | pub fn named(registry: &Registry, tool: &str) -> Option<String> {
+   |        ^^^^^
+
+warning: function `schema_of` is never used
+  --> crates/ledgerd/src/mcp.rs:48:8
+   |
+48 | pub fn schema_of(spec: &InputSpec) -> Value {
+   |        ^^^^^^^^^
+
+warning: function `object_of` is never used
+  --> crates/ledgerd/src/mcp.rs:67:4
+   |
+67 | fn object_of(inputs: &[InputSpec], more: &[(&str, Value)]) -> Value {
+   |    ^^^^^^^^^
+
+warning: function `tool_of` is never used
+  --> crates/ledgerd/src/mcp.rs:85:8
+   |
+85 | pub fn tool_of(described: &Value) -> Value {
+   |        ^^^^^^^
+
+warning: function `split` is never used
+   --> crates/ledgerd/src/mcp.rs:146:8
+    |
+146 | pub fn split(arguments: &Map<String, Value>) -> Result<(Map<String, Value>, Settings), String> {
+    |        ^^^^^
+
+warning: `ledgerd` (bin "ledgerd") generated 10 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.01s
+     Running tests/mcp.rs (target/debug/build/ledgerd/7afa502b22c7c0e5/out/mcp-7afa502b22c7c0e5)
+
+running 8 tests
+test a_read_through_mcp_is_the_reads_own_answer ... FAILED
+test every_command_and_read_is_a_tool_made_from_the_business_as_it_stands ... FAILED
+test through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person ... FAILED
+test a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once ... FAILED
+test what_mcp_refuses_before_any_tool ... FAILED
+test initialize_names_the_version_asked_for_and_the_newest_otherwise ... FAILED
+test a_notification_is_accepted_with_no_body ... FAILED
+test a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors ... FAILED
+
+failures:
+
+---- a_read_through_mcp_is_the_reads_own_answer stdout ----
+
+thread 'a_read_through_mcp_is_the_reads_own_answer' (339203) panicked at crates/ledgerd/tests/mcp.rs:96:5:
+assertion `left == right` failed: tools/call balance_list: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18ef32cf9ca34436-39","error":{"code":"invalid","message":"there is nothing at POST /mcp","facts":{},"retry":false}}
+  left: 404
+ right: 200
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- every_command_and_read_is_a_tool_made_from_the_business_as_it_stands stdout ----
+
+thread 'every_command_and_read_is_a_tool_made_from_the_business_as_it_stands' (339205) panicked at crates/ledgerd/tests/mcp.rs:370:5:
+assertion `left == right` failed: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18ef32cf9e66ed6c-39","error":{"code":"invalid","message":"there is nothing at POST /mcp","facts":{},"retry":false}}
+  left: 404
+ right: 200
+
+---- through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person stdout ----
+
+thread 'through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person' (339207) panicked at crates/ledgerd/tests/mcp.rs:592:5:
+assertion `left == right` failed: {"correlation_id":"nowhere-18ef32cfa076bccd-39","error":{"code":"invalid","facts":{},"message":"there is nothing at POST /mcp","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: Null
+ right: Bool(false)
+
+---- a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once stdout ----
+
+thread 'a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once' (339201) panicked at crates/ledgerd/tests/mcp.rs:96:5:
+assertion `left == right` failed: tools/call journal_post: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18ef32cf9fa0c25b-39","error":{"code":"invalid","message":"there is nothing at POST /mcp","facts":{},"retry":false}}
+  left: 404
+ right: 200
+
+---- what_mcp_refuses_before_any_tool stdout ----
+
+thread 'what_mcp_refuses_before_any_tool' (339208) panicked at crates/ledgerd/tests/mcp.rs:622:5:
+assertion `left == right` failed: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18ef32cf9ddfb006-39","error":{"code":"invalid","message":"there is nothing at POST /mcp","facts":{},"retry":false}}
+  left: 404
+ right: 401
+
+---- initialize_names_the_version_asked_for_and_the_newest_otherwise stdout ----
+
+thread 'initialize_names_the_version_asked_for_and_the_newest_otherwise' (339206) panicked at crates/ledgerd/tests/mcp.rs:324:5:
+assertion `left == right` failed: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18ef32cf9dd7bf9d-39","error":{"code":"invalid","message":"there is nothing at POST /mcp","facts":{},"retry":false}}
+  left: 404
+ right: 200
+
+---- a_notification_is_accepted_with_no_body stdout ----
+
+thread 'a_notification_is_accepted_with_no_body' (339202) panicked at crates/ledgerd/tests/mcp.rs:362:5:
+assertion `left == right` failed: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18ef32cf9f86f24d-39","error":{"code":"invalid","message":"there is nothing at POST /mcp","facts":{},"retry":false}}
+  left: 404
+ right: 202
+
+---- a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors stdout ----
+
+thread 'a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors' (339204) panicked at crates/ledgerd/tests/mcp.rs:96:5:
+assertion `left == right` failed: tools/call journal_post: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18ef32cf9ee4ce82-39","error":{"code":"invalid","message":"there is nothing at POST /mcp","facts":{},"retry":false}}
+  left: 404
+ right: 200
+
+
+failures:
+    a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once
+    a_notification_is_accepted_with_no_body
+    a_read_through_mcp_is_the_reads_own_answer
+    a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors
+    every_command_and_read_is_a_tool_made_from_the_business_as_it_stands
+    initialize_names_the_version_asked_for_and_the_newest_otherwise
+    through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person
+    what_mcp_refuses_before_any_tool
+
+test result: FAILED. 0 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+error: test failed, to rerun pass `-p ledgerd --test mcp`
+# ----
+# exit code: 101

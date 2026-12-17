@@ -1,0 +1,37 @@
+# evidence: T5d-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test dated_postings
+# when: 2026-12-06T08:57:06Z
+# commit: d7e670c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.69s
+     Running tests/dated_postings.rs (target/debug/build/ledger-gate/be19d820fe689f47/out/dated_postings-be19d820fe689f47)
+
+running 2 tests
+test ker_033_a_posted_hold_says_when_it_takes_effect ... FAILED
+test ker_034_a_reversal_says_when_it_takes_effect ... FAILED
+
+failures:
+
+---- ker_033_a_posted_hold_says_when_it_takes_effect stdout ----
+
+thread 'ker_033_a_posted_hold_says_when_it_takes_effect' (3096136) panicked at crates/ledger-gate/tests/dated_postings.rs:74:5:
+hold.post p1: Reply { kind: Error, correlation_id: "hold.post-18ee9e5db77a0f51", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "effective_at: not an input of this command", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- ker_034_a_reversal_says_when_it_takes_effect stdout ----
+
+thread 'ker_034_a_reversal_says_when_it_takes_effect' (3096137) panicked at crates/ledger-gate/tests/dated_postings.rs:74:5:
+event.reverse r1: Reply { kind: Error, correlation_id: "event.reverse-18ee9e5db83b1e25", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "effective_at: not an input of this command", facts: {}, retry: false }) }
+
+
+failures:
+    ker_033_a_posted_hold_says_when_it_takes_effect
+    ker_034_a_reversal_says_when_it_takes_effect
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+error: test failed, to rerun pass `-p ledger-gate --test dated_postings`
+# ----
+# exit code: 101

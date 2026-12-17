@@ -1,0 +1,111 @@
+# evidence: T7b-setup-mutations (red)
+# command: verification/M7/T7b-setup-mutations.sh
+# when: 2026-12-10T10:08:03Z
+# commit: 76fa546 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a line answers another question: 3 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+           set_022_a_line_answers_its_question
+           set_022_the_set_up_s_three_reads
+CAUGHT   an empty line does not take the default: 2 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+           set_022_a_line_answers_its_question
+CAUGHT   the first day's empty line is not tomorrow: 2 test(s) fail
+           set_022_a_line_answers_its_question
+           set_022_the_set_up_s_three_reads
+CAUGHT   codes are split on commas only: 2 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+           set_022_a_line_answers_its_question
+CAUGHT   a place's name is its code: 2 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+           set_022_a_line_answers_its_question
+CAUGHT   one amount is never the one place's: 2 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+           set_022_a_line_answers_its_question
+CAUGHT   the amounts are put in [setup]: 2 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+           set_022_a_line_answers_its_question
+CAUGHT   a line's own faults are not told: 3 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+           set_022_a_line_answers_its_question
+           set_022_the_set_up_s_three_reads
+CAUGHT   the questions not answered yet are judged: 4 test(s) fail
+           every_example_is_answered_by_the_service
+           set_016_and_023_the_questions_from_standard_input
+           set_022_a_line_answers_its_question
+           set_022_the_set_up_s_three_reads
+CAUGHT   the plan has no openings: 6 test(s) fail
+           set_012_and_014_a_business_set_up_from_its_answers_and_again
+           set_013_ready_for_the_first_sale
+           set_015_and_017_a_dry_run_and_no_terminal
+           set_016_and_023_the_questions_from_standard_input
+           set_022_the_plan_of_whole_answers
+           set_022_the_set_up_s_three_reads
+CAUGHT   the openings take effect on the first day itself: 4 test(s) fail
+           set_010_the_openings_are_postings_on_the_day_before
+           set_015_and_017_a_dry_run_and_no_terminal
+           set_022_the_plan_of_whole_answers
+           set_022_the_set_up_s_three_reads
+CAUGHT   a cashier is granted everywhere: 1 test(s) fail
+           set_022_the_plan_of_whole_answers
+CAUGHT   the first day's default is today: 1 test(s) fail
+           set_022_the_set_up_s_three_reads
+CAUGHT   tomorrow is the day after: 1 test(s) fail
+           set_022_the_set_up_s_three_reads
+CAUGHT   the plan is at UTC, not the business's offset: 2 test(s) fail
+           set_015_and_017_a_dry_run_and_no_terminal
+           set_022_the_set_up_s_three_reads
+CAUGHT   a line is read as its question: 3 test(s) fail
+           every_example_is_answered_by_the_service
+           set_016_and_023_the_questions_from_standard_input
+           set_022_the_set_up_s_three_reads
+CAUGHT   the answers so far are dropped: 1 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+CAUGHT   an opening has no key: 4 test(s) fail
+           set_012_and_014_a_business_set_up_from_its_answers_and_again
+           set_013_ready_for_the_first_sale
+           set_016_and_023_the_questions_from_standard_input
+           set_022_the_set_up_s_three_reads
+CAUGHT   a fault is a refusal, not a bad input: 2 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+           set_022_the_set_up_s_three_reads
+CAUGHT   staff may set up: 1 test(s) fail
+           set_022_the_set_up_s_three_reads
+CAUGHT   an opening row is checked against no account: 1 test(s) fail
+           set_013_ready_for_the_first_sale
+CAUGHT   the set-up's reads are not reached by their words: 1 test(s) fail
+           every_example_is_answered_by_the_service
+CAUGHT   without a terminal, the questions are asked anyway: 1 test(s) fail
+           set_015_and_017_a_dry_run_and_no_terminal
+CAUGHT   --ask writes over a file: 1 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+CAUGHT   the answers asked are not written: 1 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+CAUGHT   a dry run applies: 1 test(s) fail
+           set_015_and_017_a_dry_run_and_no_terminal
+CAUGHT   a dry run asks instead of answering: 2 test(s) fail
+           set_015_and_017_a_dry_run_and_no_terminal
+           set_016_and_023_the_questions_from_standard_input
+CAUGHT   the profile's key differs each run: 1 test(s) fail
+           set_012_and_014_a_business_set_up_from_its_answers_and_again
+CAUGHT   an opening is posted as a dry run: 3 test(s) fail
+           set_012_and_014_a_business_set_up_from_its_answers_and_again
+           set_013_ready_for_the_first_sale
+           set_016_and_023_the_questions_from_standard_input
+CAUGHT   an opening is named by the account it comes from: 1 test(s) fail
+           set_012_and_014_a_business_set_up_from_its_answers_and_again
+CAUGHT   an opening replayed is not said: 1 test(s) fail
+           set_012_and_014_a_business_set_up_from_its_answers_and_again
+CAUGHT   the default is not shown in brackets: 1 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+CAUGHT   the answers so far are not sent: 1 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+CAUGHT   the answers kept are the answer alone: 1 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+CAUGHT   a refused answer stops the set-up: 1 test(s) fail
+           set_016_and_023_the_questions_from_standard_input
+restored: the tests pass again on the code as it is
+breaks: 35 caught, 0 missed or not run
+# ----
+# exit code: 1

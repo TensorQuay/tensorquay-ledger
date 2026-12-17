@@ -1,0 +1,119 @@
+# evidence: T5e-rerun-T2-installer (red)
+# command: verification/M7/T2-installer-mutations.sh
+# when: 2026-12-06T12:47:12Z
+# commit: 100843a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the service's gate gives the installer leave: 1 test(s) fail
+           the_service_s_gate_refuses_the_installer_and_its_commands
+CAUGHT   anyone may run the installer's commands: 2 test(s) fail
+           pck_008_the_service_cannot_install_a_pack
+           the_service_s_gate_refuses_the_installer_and_its_commands
+CAUGHT   the installer's gate opens over any connection: 1 test(s) fail
+           the_service_s_gate_refuses_the_installer_and_its_commands
+CAUGHT   what a pack's step made is not recorded: 14 test(s) fail
+           pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing
+           pck_009_an_upgrade_adds_and_never_rewrites
+           pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused
+           pck_011_removal_is_refused_while_used_or_required
+           pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again
+           pck_016_two_installs_of_one_file_at_once_make_each_object_once
+           pck_017_an_install_refused_part_way_stops_and_says_where
+           pck_019_an_upgrade_changes_a_rule_and_drops_one
+           pck_020_what_has_no_retiring_command_is_kept_and_said_so
+           pck_022_an_upgrade_in_place_is_refused_before_anything_is_written
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+           the_installer_s_gate_removes_a_pack_and_keeps_its_rules
+           the_installer_s_gate_runs_every_command_and_records_what_a_pack_made
+           the_installer_s_gate_upgrades_a_pack_to_a_higher_version
+CAUGHT   a dry run records what it would make: 16 test(s) fail
+           pck_003_the_dry_run_writes_nothing
+           pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing
+           pck_007_a_trade_pack_cannot_loosen_a_country_rule
+           pck_009_an_upgrade_adds_and_never_rewrites
+           pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused
+           pck_011_removal_is_refused_while_used_or_required
+           pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again
+           pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade
+           pck_014_the_file_installed_is_the_file_as_it_is
+           pck_016_two_installs_of_one_file_at_once_make_each_object_once
+           pck_017_an_install_refused_part_way_stops_and_says_where
+           pck_018_the_business_s_own_rules_do_not_judge_the_installer
+           pck_019_an_upgrade_changes_a_rule_and_drops_one
+           pck_020_what_has_no_retiring_command_is_kept_and_said_so
+           pck_022_an_upgrade_in_place_is_refused_before_anything_is_written
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+CAUGHT   a key that is not a step's is guessed: 1 test(s) fail
+           the_installer_s_gate_runs_every_command_and_records_what_a_pack_made
+CAUGHT   a pack's beginning is taken for an object: 17 test(s) fail
+           pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing
+           pck_007_a_trade_pack_cannot_loosen_a_country_rule
+           pck_009_an_upgrade_adds_and_never_rewrites
+           pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused
+           pck_011_removal_is_refused_while_used_or_required
+           pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again
+           pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade
+           pck_016_two_installs_of_one_file_at_once_make_each_object_once
+           pck_017_an_install_refused_part_way_stops_and_says_where
+           pck_018_the_business_s_own_rules_do_not_judge_the_installer
+           pck_019_an_upgrade_changes_a_rule_and_drops_one
+           pck_020_what_has_no_retiring_command_is_kept_and_said_so
+           pck_022_an_upgrade_in_place_is_refused_before_anything_is_written
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+           the_installer_s_gate_removes_a_pack_and_keeps_its_rules
+           the_installer_s_gate_runs_every_command_and_records_what_a_pack_made
+           the_installer_s_gate_upgrades_a_pack_to_a_higher_version
+CAUGHT   a pack begins again while it is installed: 2 test(s) fail
+           the_installer_s_gate_runs_every_command_and_records_what_a_pack_made
+           the_installer_s_gate_upgrades_a_pack_to_a_higher_version
+CAUGHT   a pack is finished with no install under way: 1 test(s) fail
+           the_installer_s_gate_runs_every_command_and_records_what_a_pack_made
+CAUGHT   an object is recorded for a pack not being installed: 1 test(s) fail
+           the_installer_s_gate_runs_every_command_and_records_what_a_pack_made
+CAUGHT   the installer's rule door takes a business rule: 1 test(s) fail
+           the_installer_s_gate_runs_every_command_and_records_what_a_pack_made
+CAUGHT   the service's role is given a pack function: 1 test(s) fail
+           the_service_s_gate_refuses_the_installer_and_its_commands
+CAUGHT   a refusal at the preview does not stop the install: 2 test(s) fail
+           pck_007_a_trade_pack_cannot_loosen_a_country_rule
+           pck_018_the_business_s_own_rules_do_not_judge_the_installer
+CAUGHT   a pack already installed is installed again: 1 test(s) fail
+           pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing
+CAUGHT   a lower version is taken for a higher: 1 test(s) fail
+           pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade
+CAUGHT   the installer holds nothing: 19 test(s) fail
+           pck_003_the_dry_run_writes_nothing
+           pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing
+           pck_007_a_trade_pack_cannot_loosen_a_country_rule
+           pck_009_an_upgrade_adds_and_never_rewrites
+           pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused
+           pck_011_removal_is_refused_while_used_or_required
+           pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again
+           pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade
+           pck_014_the_file_installed_is_the_file_as_it_is
+           pck_016_two_installs_of_one_file_at_once_make_each_object_once
+           pck_017_an_install_refused_part_way_stops_and_says_where
+           pck_018_the_business_s_own_rules_do_not_judge_the_installer
+           pck_019_an_upgrade_changes_a_rule_and_drops_one
+           pck_020_what_has_no_retiring_command_is_kept_and_said_so
+           pck_022_an_upgrade_in_place_is_refused_before_anything_is_written
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+           the_installer_s_gate_removes_a_pack_and_keeps_its_rules
+           the_installer_s_gate_runs_every_command_and_records_what_a_pack_made
+           the_installer_s_gate_upgrades_a_pack_to_a_higher_version
+CAUGHT   a step does not say which pack it is of: 11 test(s) fail
+           pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing
+           pck_009_an_upgrade_adds_and_never_rewrites
+           pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused
+           pck_011_removal_is_refused_while_used_or_required
+           pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again
+           pck_016_two_installs_of_one_file_at_once_make_each_object_once
+           pck_017_an_install_refused_part_way_stops_and_says_where
+           pck_019_an_upgrade_changes_a_rule_and_drops_one
+           pck_020_what_has_no_retiring_command_is_kept_and_said_so
+           pck_022_an_upgrade_in_place_is_refused_before_anything_is_written
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+restored: the tests pass again on the code as it is
+breaks: 17 caught, 0 missed or not run
+# ----
+# exit code: 1

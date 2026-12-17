@@ -1,0 +1,125 @@
+# evidence: T8d-rerun-T8c-voucher-mutations (red)
+# command: timeout 7200 verification/M7/T8c-voucher-mutations.sh
+# when: 2026-12-13T00:33:53Z
+# commit: e553f0a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   AND passes when one side is not accepted: 1 test(s) fail
+           BLD-017 AND fails when one side is not accepted (it was accepted)
+CAUGHT   OR is taken as AND: 2 test(s) fail
+           BLD-017 OR passes when one side is accepted (a 1.0.0: MIT OR GPL-3.0-only)
+           BLD-017 the packages the build may use carry licences the project accepts (winapi-util 0.1.11: Unlicense OR MIT)
+CAUGHT   the root certificates' exception covers every package of its licence: 1 test(s) fail
+           BLD-017 that data licence is not taken for any other package (it was accepted)
+CAUGHT   a package with only a licence file passes: 1 test(s) fail
+           BLD-017 a package with only a licence file is named for a person to read (it was accepted)
+CAUGHT   a graph that cannot be read passes: 1 test(s) fail
+           BLD-017 a graph that cannot be read fails, and says so (it was accepted)
+CAUGHT   only the first package not accepted is named: 1 test(s) fail
+           BLD-017 every package not accepted is named, not only the first (licences: 1 of 3 packages carry a licence the project does not accept (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, OFL-1.1)
+CAUGHT   the PDF's ID taken from the clock (two renders differ): 3 test(s) fail
+           exports::page::tests::the_same_answer_gives_the_same_bytes_and_a_later_one_other_bytes
+           exports::pdf::tests::exd_006_the_same_lines_give_the_same_bytes
+           exports::voucher::tests::exd_006_the_same_document_gives_the_same_bytes_and_another_other_bytes
+CAUGHT   the fonts tried in another order than the folder's: 3 test(s) fail
+           exports::pdf::tests::a_collections_face_is_the_one_preferred_else_its_first
+           exports::pdf::tests::each_run_is_drawn_by_the_first_font_that_has_it
+           exports::voucher::tests::a_long_reason_wraps_between_words
+CAUGHT   a run drawn by a font that lacks one of its characters: 5 test(s) fail
+           exports::pdf::tests::a_collections_face_is_the_one_preferred_else_its_first
+           exports::pdf::tests::each_run_is_drawn_by_the_first_font_that_has_it
+           exports::pdf::tests::exd_012_a_character_no_font_has_is_refused_naming_its_script
+           exports::pdf::tests::exd_012_the_reader_reads_latin_and_chinese_on_one_line
+           exports::voucher::tests::exd_012_chinese_reads_back_and_without_its_font_is_refused
+CAUGHT   a character no font has drawn, not refused: 2 test(s) fail
+           exports::pdf::tests::exd_012_a_character_no_font_has_is_refused_naming_its_script
+           exports::voucher::tests::exd_012_chinese_reads_back_and_without_its_font_is_refused
+CAUGHT   a width that ignores the size: 13 test(s) fail
+           exports::page::tests::a_quantity_and_a_business_measure_are_shown_as_answered
+           exports::page::tests::columns_wider_than_the_page_are_refused_and_a_wide_answer_set_smaller
+           exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says
+           exports::page::tests::money_is_shown_in_its_row_s_currency
+           exports::page::tests::more_rows_than_a_page_holds_are_refused_and_a_full_page_is_drawn
+           exports::voucher::tests::a_key_too_long_for_its_column_is_set_smaller_never_cut
+           exports::voucher::tests::a_long_journal_runs_onto_pages_each_with_the_head_and_its_page
+           exports::voucher::tests::a_long_reason_wraps_between_words
+           exports::voucher::tests::a_posted_hold_shows_its_posted_lines_and_a_pending_one_its_hold
+           exports::voucher::tests::a_text_too_long_for_its_column_is_cut
+           exports::voucher::tests::exd_006_the_totals_are_the_lines_sum_for_each_currency
+           exports::voucher::tests::exd_006_the_voucher_reads_back_as_the_document_says
+           exports::voucher::tests::exd_012_chinese_reads_back_and_without_its_font_is_refused
+CAUGHT   the page drawn upside down (the height not counted from the top): 10 test(s) fail
+           exports::page::tests::a_period_open_at_either_end_says_so
+           exports::page::tests::a_saved_report_is_named_by_its_name_else_its_code
+           exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says
+           exports::page::tests::more_rows_than_a_page_holds_are_refused_and_a_full_page_is_drawn
+           exports::pdf::tests::exd_012_the_reader_reads_latin_and_chinese_on_one_line
+           exports::pdf::tests::the_reader_keeps_columns_apart_and_pages_in_order
+           exports::voucher::tests::a_long_journal_runs_onto_pages_each_with_the_head_and_its_page
+           exports::voucher::tests::a_long_reason_wraps_between_words
+           exports::voucher::tests::every_reason_in_its_order
+           exports::voucher::tests::exd_006_the_voucher_reads_back_as_the_document_says
+CAUGHT   a collection's face chosen by a part of a word: 1 test(s) fail
+           exports::pdf::tests::a_collections_face_is_the_one_preferred_else_its_first
+CAUGHT   a voucher's number taken from elsewhere in the document: 2 test(s) fail
+           exports::voucher::tests::a_long_journal_runs_onto_pages_each_with_the_head_and_its_page
+           exports::voucher::tests::exd_006_the_voucher_reads_back_as_the_document_says
+CAUGHT   the totals not the lines' sum: 2 test(s) fail
+           exports::voucher::tests::a_long_journal_runs_onto_pages_each_with_the_head_and_its_page
+           exports::voucher::tests::exd_006_the_totals_are_the_lines_sum_for_each_currency
+CAUGHT   a debit set under Credit: 2 test(s) fail
+           exports::voucher::tests::a_debit_under_debit_and_a_credit_under_credit
+           exports::voucher::tests::a_text_too_long_for_its_column_is_cut
+CAUGHT   a party left off its line: 1 test(s) fail
+           exports::voucher::tests::a_party_by_its_code_and_a_quantity_journal_without_money_totals
+CAUGHT   a key cut like a name: 1 test(s) fail
+           exports::voucher::tests::a_key_too_long_for_its_column_is_set_smaller_never_cut
+CAUGHT   a posted hold shows its hold's lines: 9 test(s) fail
+           exports::voucher::tests::a_debit_under_debit_and_a_credit_under_credit
+           exports::voucher::tests::a_key_too_long_for_its_column_is_set_smaller_never_cut
+           exports::voucher::tests::a_long_journal_runs_onto_pages_each_with_the_head_and_its_page
+           exports::voucher::tests::a_party_by_its_code_and_a_quantity_journal_without_money_totals
+           exports::voucher::tests::a_posted_hold_shows_its_posted_lines_and_a_pending_one_its_hold
+           exports::voucher::tests::a_text_too_long_for_its_column_is_cut
+           exports::voucher::tests::exd_006_the_totals_are_the_lines_sum_for_each_currency
+           exports::voucher::tests::exd_006_the_voucher_reads_back_as_the_document_says
+           exports::voucher::tests::exd_012_chinese_reads_back_and_without_its_font_is_refused
+CAUGHT   a continued page without the table's head: 1 test(s) fail
+           exports::voucher::tests::a_long_journal_runs_onto_pages_each_with_the_head_and_its_page
+CAUGHT   the pages numbered wrong: 2 test(s) fail
+           exports::voucher::tests::a_long_journal_runs_onto_pages_each_with_the_head_and_its_page
+           exports::voucher::tests::exd_006_the_voucher_reads_back_as_the_document_says
+CAUGHT   the day as the database writes it, not the business's: 2 test(s) fail
+           exports::voucher::tests::a_posted_hold_shows_its_posted_lines_and_a_pending_one_its_hold
+           exports::voucher::tests::exd_006_the_voucher_reads_back_as_the_document_says
+CAUGHT   only the first reason: 1 test(s) fail
+           exports::voucher::tests::every_reason_in_its_order
+CAUGHT   a long reason cut inside a word: 1 test(s) fail
+           exports::voucher::tests::a_long_reason_wraps_between_words
+CAUGHT   a line's account named by its code: 1 test(s) fail
+           exd_006_a_document_names_its_accounts_and_gives_its_reasons
+CAUGHT   the reasons in the wrong order: 1 test(s) fail
+           exd_006_a_document_names_its_accounts_and_gives_its_reasons
+CAUGHT   the day in UTC, not the business's zone: 1 test(s) fail
+           exd_006_a_document_names_its_accounts_and_gives_its_reasons
+CAUGHT   document.render sent to the gate: 5 test(s) fail
+           exd_006_a_journal_renders_as_its_voucher
+           exd_007_numbers_without_a_gap_each_with_its_voucher
+           exd_012_other_scripts_and_a_party_by_its_code_only
+           no_such_document_no_file
+           without_a_fonts_folder_a_render_says_what_to_do_and_other_reads_go_on
+CAUGHT   tql takes no number word: 5 test(s) fail
+           exd_006_a_journal_renders_as_its_voucher
+           exd_007_numbers_without_a_gap_each_with_its_voucher
+           exd_012_other_scripts_and_a_party_by_its_code_only
+           no_such_document_no_file
+           without_a_fonts_folder_a_render_says_what_to_do_and_other_reads_go_on
+CAUGHT   the fonts folder not given to the service: 2 test(s) fail
+           a journal renders as its voucher through the install: ost-18f0a8f0bf40ca3d","idempotency_key":"t8c-sale","state_token":null,"result":{"balances":[{"account
+           the service reads the fonts folder at /fonts, read-only
+CAUGHT   the fonts copied again over what is there: 1 test(s) fail
+           run again: a font the owner added is kept, and the fonts given are not copied again
+
+31 caught, 0 missed or not run
+# ----
+# exit code: 1

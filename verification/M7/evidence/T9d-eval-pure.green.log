@@ -1,0 +1,23 @@
+# evidence: T9d-eval-pure (green)
+# command: scripts/capped cargo test -p ledger-sim --lib eval::
+# when: 2026-12-08T11:51:24Z
+# commit: d6c1582 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
+     Running unittests src/lib.rs (target/debug/build/ledger-sim/f02fec2af531b9e5/out/ledger_sim-f02fec2af531b9e5)
+
+running 7 tests
+test eval::tests::a_report_is_as_expected_only_when_it_lost_what_the_play_says ... ok
+test eval::tests::a_payload_holds_what_the_task_says ... ok
+test eval::tests::an_answer_is_judged_in_any_case ... ok
+test eval::tests::the_request_is_filled_in ... ok
+test eval::tests::the_score_is_the_checks_that_held ... ok
+test eval::tests::a_task_file_is_read ... ok
+test eval::tests::a_task_file_is_read_strictly ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

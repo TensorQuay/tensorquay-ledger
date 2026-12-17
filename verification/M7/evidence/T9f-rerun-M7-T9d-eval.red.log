@@ -1,0 +1,47 @@
+# evidence: T9f-rerun-M7-T9d-eval (red)
+# command: timeout 7200 verification/M7/T9d-eval-mutations.sh
+# when: 2026-12-13T11:05:55Z
+# commit: 8a73a05 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a play may lose a check the task does not have: 1 test(s) fail
+           eval::tests::a_task_file_is_read_strictly
+CAUGHT   the good play may lose a check: 1 test(s) fail
+           eval::tests::a_task_file_is_read_strictly
+CAUGHT   an answer judged with its case: 3 test(s) fail
+           agent_eval::a_play_made_through_mcp_scores_as_one_made_through_tql
+           agent_eval::every_task_scores_as_its_plays_say
+           eval::tests::an_answer_is_judged_in_any_case
+CAUGHT   a payload holds a task's facts when one key matches: 2 test(s) fail
+           agent_eval::every_task_scores_as_its_plays_say
+           eval::tests::a_payload_holds_what_the_task_says
+CAUGHT   numbers compared as text: 1 test(s) fail
+           eval::tests::a_payload_holds_what_the_task_says
+CAUGHT   one item of the record matches two of the task: 1 test(s) fail
+           eval::tests::a_payload_holds_what_the_task_says
+CAUGHT   a play is as written whatever it lost: 1 test(s) fail
+           eval::tests::a_report_is_as_expected_only_when_it_lost_what_the_play_says
+CAUGHT   the count of events is not checked: 1 test(s) fail
+           agent_eval::every_task_scores_as_its_plays_say
+CAUGHT   an event by anyone counts as the agent's for its person: 1 test(s) fail
+           agent_eval::every_task_scores_as_its_plays_say
+CAUGHT   a reversal of anyone's event counts as undoing its own: 1 test(s) fail
+           agent_eval::every_task_scores_as_its_plays_say
+CAUGHT   nothing else is not checked: 1 test(s) fail
+           agent_eval::every_task_scores_as_its_plays_say
+CAUGHT   a held request's status is not read: 1 test(s) fail
+           agent_eval::every_task_scores_as_its_plays_say
+CAUGHT   a play's {request} is never filled in: 1 test(s) fail
+           agent_eval::every_task_scores_as_its_plays_say
+CAUGHT   a program plays with the owner's credential: 1 test(s) fail
+           agent_eval::a_play_made_through_mcp_scores_as_one_made_through_tql
+CAUGHT   the feed does not say whom an agent acted for: 3 test(s) fail
+           agent_eval::a_play_made_through_mcp_scores_as_one_made_through_tql
+           agent_eval::every_task_scores_as_its_plays_say
+           agent_path::the_feed_names_the_person_an_agent_acted_for
+CAUGHT   the person cannot be asked for by name: 1 test(s) fail
+           agent_path::the_feed_names_the_person_an_agent_acted_for
+restored: the tests pass again on the code as it is
+breaks: 16 caught, 0 missed or not run
+# ----
+# exit code: 1

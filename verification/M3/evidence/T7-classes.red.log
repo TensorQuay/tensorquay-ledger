@@ -1,0 +1,59 @@
+# evidence: T7-classes (red)
+# command: scripts/capped cargo test -p ledger-gate --test classes --no-fail-fast
+# when: 2026-11-30T04:35:57Z
+# commit: 58d4d87 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
+     Running tests/classes.rs (target/debug/build/ledger-gate/2ebeda58e7f882cb/out/classes-2ebeda58e7f882cb)
+
+running 4 tests
+test a_class_is_held_by_permission ... FAILED
+test acc_021_sensitive_reads_are_logged ... FAILED
+test the_personal_fields_cells_of_the_table ... FAILED
+test a_wrong_query_cannot_read_a_personal_column ... FAILED
+
+failures:
+
+---- a_class_is_held_by_permission stdout ----
+
+thread 'a_class_is_held_by_permission' (538937) panicked at crates/ledger-gate/tests/classes.rs:53:5:
+permission.set c1: Reply { kind: Error, correlation_id: "permission.set-18ecb8a1eaeaf8fb", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "permission class:personal: a resource is command:<name>, read:<name>, group:<name> or group:*; a scope is all, unit, location or own", facts: {}, retry: false }) }
+
+---- acc_021_sensitive_reads_are_logged stdout ----
+
+thread 'acc_021_sensitive_reads_are_logged' (538939) panicked at crates/ledger-gate/tests/classes.rs:152:5:
+assertion `left == right` failed: []
+  left: 0
+ right: 1
+
+---- the_personal_fields_cells_of_the_table stdout ----
+
+thread 'the_personal_fields_cells_of_the_table' (538940) panicked at crates/ledger-gate/tests/classes.rs:128:5:
+the accountant sees no personal field: {"code":"P-ALICE","email":null,"kind":"person","merged_into":null,"name":"Alice Tan","phone":"+65 8000 0001","redacted":false,"roles":["customer"],"type":"party","valid_from":"2026-11-30 04:35:56.960404+00","version":1}
+
+---- a_wrong_query_cannot_read_a_personal_column stdout ----
+
+thread 'a_wrong_query_cannot_read_a_personal_column' (538938) panicked at crates/ledger-gate/tests/classes.rs:179:5:
+assertion `left == right` failed: the service role may not read the column: Ok([sqlx_postgres::row::PgRow {"phone": "+65 8000 0001"}])
+  left: None
+ right: Some("42501")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_class_is_held_by_permission
+    a_wrong_query_cannot_read_a_personal_column
+    acc_021_sensitive_reads_are_logged
+    the_personal_fields_cells_of_the_table
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+error: test failed, to rerun pass `-p ledger-gate --test classes`
+error: 1 target failed:
+    `-p ledger-gate --test classes`
+# ----
+# exit code: 101

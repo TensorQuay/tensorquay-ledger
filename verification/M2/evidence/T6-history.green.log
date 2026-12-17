@@ -1,0 +1,27 @@
+# evidence: T6-history (green)
+# command: scripts/capped cargo test -p ledger-gate --test history
+# when: 2026-11-29T11:15:01Z
+# commit: 74f2802 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.20s
+     Running tests/history.rs (target/debug/build/ledger-gate/b8abc0ea01847728/out/history-b8abc0ea01847728)
+
+running 10 tests
+test evt_018_the_chain_verifies_and_gives_the_latest_hash ... ok
+test the_service_role_cannot_write_an_entry_that_reverses_another ... ok
+test evt_013_an_event_is_reversed_once ... ok
+test only_a_posted_journal_can_be_reversed_and_an_unknown_event_is_named ... ok
+test ker_016_no_role_may_change_or_remove_history ... ok
+test evt_010_an_event_that_points_elsewhere_breaks_the_chain_there ... ok
+test evt_010_a_changed_event_breaks_the_chain_at_that_event ... ok
+test evt_014_a_reversal_that_would_break_an_invariant_is_refused ... ok
+test evt_011_a_reversal_restores_the_balances_and_both_events_remain ... ok
+test evt_017_a_removed_or_moved_event_is_found_and_named ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s
+
+# ----
+# exit code: 0

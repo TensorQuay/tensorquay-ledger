@@ -1,0 +1,52 @@
+# evidence: P0-03-answer-key-mutation (red)
+# command: scripts/capped cargo test --test answer_key
+# when: 2026-11-24T02:15:47Z
+# commit: 5b29fd3 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running tests/answer_key.rs (target/debug/build/ledger-sim/852d557033493411/out/answer_key-852d557033493411)
+
+running 11 tests
+test a_number_below_a_bound_is_below_it_and_a_pick_is_from_the_list ... ok
+test sim_001_the_same_seed_gives_the_same_numbers ... ok
+test sim_002_another_seed_gives_other_numbers ... ok
+test days_and_hours_are_counted_like_goods ... FAILED
+test a_movement_is_all_or_nothing ... FAILED
+test sim_007_the_answer_key_refuses_a_movement_that_does_not_balance ... ok
+test the_digest_is_the_same_for_the_same_state_whatever_the_order ... ok
+test the_random_source_matches_values_worked_out_independently ... ok
+test who_owes_is_kept_by_party ... ok
+test sim_003_the_answer_key_equals_figures_worked_by_hand ... ok
+test the_answer_key_refuses_to_take_more_than_there_is ... FAILED
+
+failures:
+
+---- days_and_hours_are_counted_like_goods stdout ----
+
+thread 'days_and_hours_are_counted_like_goods' (313893) panicked at crates/ledger-sim/tests/answer_key.rs:247:10:
+called `Result::unwrap_err()` on an `Ok` value: ()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_movement_is_all_or_nothing stdout ----
+
+thread 'a_movement_is_all_or_nothing' (313891) panicked at crates/ledger-sim/tests/answer_key.rs:201:5:
+assertion failed: key.apply(&movement).is_err()
+
+---- the_answer_key_refuses_to_take_more_than_there_is stdout ----
+
+thread 'the_answer_key_refuses_to_take_more_than_there_is' (313898) panicked at crates/ledger-sim/tests/answer_key.rs:168:10:
+called `Result::unwrap_err()` on an `Ok` value: ()
+
+
+failures:
+    a_movement_is_all_or_nothing
+    days_and_hours_are_counted_like_goods
+    the_answer_key_refuses_to_take_more_than_there_is
+
+test result: FAILED. 8 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test answer_key`
+# ----
+# exit code: 101

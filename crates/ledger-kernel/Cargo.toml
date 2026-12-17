@@ -1,0 +1,24 @@
+[package]
+name = "ledger-kernel"
+description = "The kernel of TensorQuay Ledger: the schema, its migrations and the access to the kernel functions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Help for tests that need a database of their own. Never switched on in the service.
+testing = []
+
+[dependencies]
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "json"] }
+tokio = { version = "1.54.1", default-features = false, features = ["rt-multi-thread", "macros"] }
+
+[dev-dependencies]
+# The crate's own tests use its help for tests.
+ledger-kernel = { path = ".", features = ["testing"] }
+serde_json = "1.0.154"

@@ -1,0 +1,50 @@
+# evidence: fix-night-service (red)
+# command: scripts/capped cargo test -p ledgerd --test jobs --no-fail-fast
+# when: 2026-12-06T20:02:24Z
+# commit: f48ba43 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.19s
+     Running tests/jobs.rs (target/debug/build/ledgerd/c51303a7c0a68511/out/jobs-c51303a7c0a68511)
+
+running 6 tests
+test a_test_service_runs_the_jobs_of_every_tick_only ... ok
+test an_unknown_kind_is_named ... ok
+test a_wrong_value_of_the_jobs_setting_is_refused_at_start ... FAILED
+test ledgerd_job_run_runs_a_kind_once_and_prints_the_run ... ok
+test without_the_setting_the_service_runs_every_kind_that_is_due ... ok
+test the_service_runs_the_jobs_it_is_told_and_no_other ... FAILED
+
+failures:
+
+---- a_wrong_value_of_the_jobs_setting_is_refused_at_start stdout ----
+
+thread 'a_wrong_value_of_the_jobs_setting_is_refused_at_start' (2897579) panicked at crates/ledgerd/tests/jobs.rs:233:9:
+assertion `left == right` failed: "": ledgerd: its input closed; stopping
+ledgerd: stopped
+
+  left: Some(0)
+ right: Some(78)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_service_runs_the_jobs_it_is_told_and_no_other stdout ----
+
+thread 'the_service_runs_the_jobs_it_is_told_and_no_other' (2897582) panicked at crates/ledgerd/tests/jobs.rs:258:5:
+assertion `left == right` failed: no run of another kind
+  left: ["expire", "follow-up", "reconcile", "verify"]
+ right: ["verify"]
+
+
+failures:
+    a_wrong_value_of_the_jobs_setting_is_refused_at_start
+    the_service_runs_the_jobs_it_is_told_and_no_other
+
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.11s
+
+error: test failed, to rerun pass `-p ledgerd --test jobs`
+error: 1 target failed:
+    `-p ledgerd --test jobs`
+# ----
+# exit code: 101

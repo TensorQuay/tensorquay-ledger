@@ -1,0 +1,44 @@
+# evidence: T9f-skill (red)
+# command: scripts/capped cargo test --no-fail-fast -p ledgerd --test agent_skill
+# when: 2026-12-13T09:56:45Z
+# commit: 8a73a05 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.26s
+     Running tests/agent_skill.rs (target/debug/build/ledgerd/17630e25f7b1cf5c/out/agent_skill-17630e25f7b1cf5c)
+
+running 5 tests
+test the_exit_codes_it_names_are_the_services ... ok
+test the_rules_of_the_architecture_are_there ... FAILED
+test the_skill_starts_with_business_describe ... FAILED
+test the_skill_has_its_front_matter_and_fits_its_budget ... ok
+test every_example_is_answered_by_the_service ... ok
+
+failures:
+
+---- the_rules_of_the_architecture_are_there stdout ----
+
+thread 'the_rules_of_the_architecture_are_there' (865116) panicked at crates/ledgerd/tests/agent_skill.rs:314:9:
+the skill says never guess a code: "never guess a code"
+
+---- the_skill_starts_with_business_describe stdout ----
+
+thread 'the_skill_starts_with_business_describe' (865118) panicked at crates/ledgerd/tests/agent_skill.rs:250:5:
+assertion `left == right` failed: the first example
+  left: Some("tql commands")
+ right: Some("tql business describe")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_rules_of_the_architecture_are_there
+    the_skill_starts_with_business_describe
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_skill`
+error: 1 target failed:
+    `-p ledgerd --test agent_skill`
+# ----
+# exit code: 101

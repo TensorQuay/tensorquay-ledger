@@ -1,0 +1,71 @@
+# evidence: T8b-records-csv (red)
+# command: scripts/capped cargo test -p ledger-services --lib exports::
+# when: 2026-12-12T03:45:41Z
+# commit: 100bd2d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized] target(s) in 2.15s
+     Running unittests src/lib.rs (target/debug/build/ledger-services/13cf0267fd1f8b07/out/ledger_services-13cf0267fd1f8b07)
+
+running 16 tests
+test exports::csv::tests::a_file_is_crlf_utf8_and_has_no_byte_order_mark ... ok
+test exports::csv::tests::exd_004_a_field_with_a_comma_a_quote_or_a_line_break_is_quoted ... ok
+test exports::csv::tests::exd_004_a_number_is_never_guarded ... ok
+test exports::csv::tests::exd_004_every_value_reads_back_as_it_was_written ... ok
+test exports::csv::tests::exd_004_text_that_starts_as_a_formula_is_guarded ... ok
+test exports::csv::tests::exd_004_the_guard_comes_off_and_nothing_else ... ok
+test exports::tests::exd_001_an_entry_that_does_not_balance_makes_no_file ... ok
+test exports::tests::a_number_field_is_written_as_a_number ... FAILED
+test exports::tests::a_withheld_field_has_no_column ... FAILED
+test exports::tests::exd_001_each_line_is_a_debit_or_a_credit ... ok
+test exports::tests::exd_001_each_entry_balances_not_only_its_document ... ok
+test exports::tests::exd_003_each_currency_balances_with_its_own_places ... ok
+test exports::tests::exd_004_a_party_or_reason_that_starts_as_a_formula_is_guarded ... ok
+test exports::tests::exd_005_an_accounts_file_holds_the_read_s_rows ... FAILED
+test exports::tests::exd_005_an_items_file_is_one_row_a_variant ... FAILED
+test exports::tests::exd_005_a_parties_file_has_the_import_s_columns ... FAILED
+
+failures:
+
+---- exports::tests::a_number_field_is_written_as_a_number stdout ----
+
+thread 'exports::tests::a_number_field_is_written_as_a_number' (266167) panicked at crates/ledger-services/src/exports/mod.rs:110:5:
+not yet implemented: records_csv
+
+---- exports::tests::a_withheld_field_has_no_column stdout ----
+
+thread 'exports::tests::a_withheld_field_has_no_column' (266168) panicked at crates/ledger-services/src/exports/mod.rs:110:5:
+not yet implemented: records_csv
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- exports::tests::exd_005_an_accounts_file_holds_the_read_s_rows stdout ----
+
+thread 'exports::tests::exd_005_an_accounts_file_holds_the_read_s_rows' (266175) panicked at crates/ledger-services/src/exports/mod.rs:110:5:
+not yet implemented: records_csv
+
+---- exports::tests::exd_005_an_items_file_is_one_row_a_variant stdout ----
+
+thread 'exports::tests::exd_005_an_items_file_is_one_row_a_variant' (266176) panicked at crates/ledger-services/src/exports/mod.rs:110:5:
+not yet implemented: records_csv
+
+---- exports::tests::exd_005_a_parties_file_has_the_import_s_columns stdout ----
+
+thread 'exports::tests::exd_005_a_parties_file_has_the_import_s_columns' (266174) panicked at crates/ledger-services/src/exports/mod.rs:110:5:
+not yet implemented: records_csv
+
+
+failures:
+    exports::tests::a_number_field_is_written_as_a_number
+    exports::tests::a_withheld_field_has_no_column
+    exports::tests::exd_005_a_parties_file_has_the_import_s_columns
+    exports::tests::exd_005_an_accounts_file_holds_the_read_s_rows
+    exports::tests::exd_005_an_items_file_is_one_row_a_variant
+
+test result: FAILED. 11 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-services --lib`
+# ----
+# exit code: 101

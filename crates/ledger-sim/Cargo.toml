@@ -1,0 +1,16 @@
+[package]
+name = "ledger-sim"
+description = "The business simulator, the answer-key ledger and the suite runner of TensorQuay Ledger"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+toml = "1.2.2"

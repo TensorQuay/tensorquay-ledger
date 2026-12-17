@@ -1,0 +1,56 @@
+# evidence: T9f-describe (green)
+# command: bash -c scripts/capped cargo test --no-fail-fast -p ledger-gate --test business_describe --test registry_version --test handlers --test describe && scripts/capped cargo test --no-fail-fast -p ledger-control --lib may_run
+# when: 2026-12-13T08:40:11Z
+# commit: 8e5b7cf with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized] target(s) in 0.08s
+     Running tests/business_describe.rs (target/debug/build/ledger-gate/362c18efb91a1995/out/business_describe-362c18efb91a1995)
+
+running 2 tests
+test an_agent_s_describe_is_what_it_and_its_person_may_both_do ... ok
+test set_024_business_describe_says_what_there_is_and_what_the_caller_may_do ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+
+     Running tests/describe.rs (target/debug/build/ledger-gate/fa6d20df3f0d125f/out/describe-fa6d20df3f0d125f)
+
+running 5 tests
+test describe_a_read_and_a_name_that_does_not_exist ... ok
+test cli_021_status_gives_versions_the_last_event_and_the_last_verification ... ok
+test cli_011_describe_a_command_with_its_permission_rules_example_and_errors ... ok
+test cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat ... ok
+test set_021_status_names_the_business_its_zone_its_day_and_its_offset ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+     Running tests/handlers.rs (target/debug/build/ledger-gate/0b72bc03c1b7ea7f/out/handlers-0b72bc03c1b7ea7f)
+
+running 3 tests
+test a_name_has_the_group_its_handler_declares ... ok
+test every_name_in_the_registry_has_one_handler_and_every_handler_is_in_the_registry ... ok
+test the_contract_of_m3_is_kept ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-gate/973cce396e22bbda/out/registry_version-973cce396e22bbda)
+
+running 1 test
+test the_registry_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/build/ledger-control/7806775ada94dffc/out/ledger_control-7806775ada94dffc)
+
+running 5 tests
+test tests::may_run_lists_nothing_for_nothing_granted_nor_a_grant_not_yet_live ... ok
+test tests::may_run_marks_what_may_only_be_proposed ... ok
+test tests::may_run_lists_what_a_plain_grant_allows_in_the_registry_s_order ... ok
+test tests::an_agent_may_run_only_what_it_and_its_person_both_may ... ok
+test tests::may_run_lists_a_permission_with_conditions_with_the_inputs_it_allows ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

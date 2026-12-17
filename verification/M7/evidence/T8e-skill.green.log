@@ -1,0 +1,36 @@
+# evidence: T8e-skill (green)
+# command: bash -c scripts/capped cargo build -q -p tql && scripts/capped cargo test --no-fail-fast -p ledgerd --test agent_skill --test agent_runner
+# when: 2026-12-13T04:36:47Z
+# commit: 6350489 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.32s
+     Running tests/agent_runner.rs (target/debug/build/ledgerd/c80b380a908a75f2/out/agent_runner-c80b380a908a75f2)
+
+running 10 tests
+test scored_runs ... ignored, runs a real model: by hand, with LEDGER_SCORED_PLAYERS
+test the_scores_are_counted_as_the_runs_say ... ok
+test the_runner_keeps_a_file_only_under_its_own_name_never_over_one_and_only_as_its_digest ... ok
+test the_twelfth_tool_call_is_the_last ... ok
+test a_model_plays_a_task_through_tql_and_holds_every_check ... ok
+test a_file_over_mcp_is_kept_for_the_person_and_its_bytes_never_reach_the_model ... ok
+test the_agents_credential_is_never_in_the_kept_run ... ok
+test a_model_plays_a_task_over_mcp_and_holds_every_check ... ok
+test the_models_key_goes_as_bearer_and_nowhere_else ... ok
+test the_scored_runs_count_a_stand_in_model ... ok
+
+test result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.94s
+
+     Running tests/agent_skill.rs (target/debug/build/ledgerd/17630e25f7b1cf5c/out/agent_skill-17630e25f7b1cf5c)
+
+running 4 tests
+test the_rules_of_the_architecture_are_there ... ok
+test the_exit_codes_it_names_are_the_services ... ok
+test the_skill_has_its_front_matter_and_fits_its_budget ... ok
+test every_example_is_answered_by_the_service ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+# ----
+# exit code: 0

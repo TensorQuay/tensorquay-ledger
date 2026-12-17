@@ -1,0 +1,20 @@
+# evidence: T8b-lists (green)
+# command: scripts/capped cargo test -p ledger-gate --test lists
+# when: 2026-12-12T03:56:52Z
+# commit: 100bd2d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
+     Running tests/lists.rs (target/debug/build/ledger-gate/3c823b4be584d6de/out/lists-3c823b4be584d6de)
+
+running 4 tests
+test record_list_gives_items_with_their_variants ... ok
+test a_list_longer_than_the_limit_is_refused_never_cut ... ok
+test record_list_gives_parties_within_the_caller_s_classes ... ok
+test acc_026_the_accounts_within_sight ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+# ----
+# exit code: 0

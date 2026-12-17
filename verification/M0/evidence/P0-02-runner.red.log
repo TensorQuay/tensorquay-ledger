@@ -1,0 +1,36 @@
+# evidence: P0-02-runner (red)
+# command: scripts/capped cargo test --workspace
+# when: 2026-11-24T01:14:41Z
+# commit: c481a4a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ Downloading crates ...
+  Downloaded itoa v1.0.19
+  Downloaded zmij v1.0.23
+  Downloaded memchr v2.8.3
+  Downloaded serde_json v1.0.154
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.154
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.19
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error[E0432]: unresolved import `ledger_sim::runner`
+ --> crates/ledger-sim/tests/runner.rs:5:17
+  |
+5 | use ledger_sim::runner::{Outcome, RunConfig, run_case, split_args};
+  |                 ^^^^^^ could not find `runner` in `ledger_sim`
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `ledger-sim` (test "runner") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+warning: unused dependency `serde_json`
+  --> crates/ledger-sim/Cargo.toml:15:1
+   |
+15 | serde_json = "1.0.154"
+   | ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `serde_json`
+warning: `ledger-sim` (manifest) generated 1 warning
+# ----
+# exit code: 101

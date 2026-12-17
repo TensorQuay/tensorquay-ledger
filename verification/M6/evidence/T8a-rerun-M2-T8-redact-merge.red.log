@@ -1,0 +1,28 @@
+# evidence: T8a-rerun-M2-T8-redact-merge (red)
+# command: verification/M2/T8-redact-merge-mutations.sh
+# when: 2026-12-05T11:58:13Z
+# commit: 78833f7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   only the current version is blanked: 1 test(s) fail
+           ker_018_erasing_a_person_blanks_every_version_and_the_chain_still_verifies
+CAUGHT   anyone may blank a version: 1 test(s) fail
+           a_version_is_changed_only_by_the_kernel
+CAUGHT   a merge moves no money: 1 test(s) fail
+           ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor
+CAUGHT   a merged code does not lead to the survivor: 1 test(s) fail
+           ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor
+CAUGHT   a party may be merged twice: 1 test(s) fail
+           a_party_is_merged_once_and_never_into_itself
+CAUGHT   a party may be merged into a merged one: 1 test(s) fail
+           a_party_is_merged_once_and_never_into_itself
+CAUGHT   a party may be merged into itself: 1 test(s) fail
+           a_party_is_merged_once_and_never_into_itself
+CAUGHT   a party with holds may be merged: 1 test(s) fail
+           a_party_with_a_hold_is_not_merged_until_it_is_resolved
+CAUGHT   a person may be erased without a reason: 1 test(s) fail
+           erasing_a_person_needs_a_reason
+restored: the tests pass again on the code as it is
+breaks caught: 9; missed: 0
+# ----
+# exit code: 1

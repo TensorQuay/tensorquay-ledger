@@ -1,0 +1,18 @@
+# evidence: T1-handlers (green)
+# command: scripts/capped cargo test -p ledger-gate --test handlers
+# when: 2026-11-30T06:40:49Z
+# commit: ca54f2c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/handlers.rs (target/debug/build/ledger-gate/762b2ba2f04f0d18/out/handlers-762b2ba2f04f0d18)
+
+running 3 tests
+test a_name_has_the_group_its_handler_declares ... ok
+test every_name_in_the_registry_has_one_handler_and_every_handler_is_in_the_registry ... ok
+test the_contract_is_the_same_as_before_the_move ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

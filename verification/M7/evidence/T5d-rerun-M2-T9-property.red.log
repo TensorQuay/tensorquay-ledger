@@ -1,0 +1,26 @@
+# evidence: T5d-rerun-M2-T9-property (red)
+# command: verification/M2/T9-property-mutations.sh
+# when: 2026-12-06T11:35:27Z
+# commit: d7e670c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a posted entry may take what a hold reserved: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   a hold may reserve beyond what is available: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   an entry need not balance for each item: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   resolving a hold releases nothing: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   a part post posts the whole hold: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   a hold may be resolved twice: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   a reversal repeats the lines: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   a journal may be reversed twice: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+restored: the tests pass again on the code as it is
+breaks caught: 8; missed: 0
+# ----
+# exit code: 1

@@ -1,0 +1,47 @@
+# evidence: T9d-eval-service (red)
+# command: scripts/capped cargo test -p ledgerd --test agent_eval
+# when: 2026-12-08T10:17:37Z
+# commit: d6c1582 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+     Running tests/agent_eval.rs (target/debug/build/ledgerd/e5f06870a00fb64b/out/agent_eval-e5f06870a00fb64b)
+
+running 2 tests
+test every_task_scores_as_its_plays_say ... FAILED
+test a_play_made_through_mcp_scores_as_one_made_through_tql ... FAILED
+
+failures:
+
+---- every_task_scores_as_its_plays_say stdout ----
+
+thread 'every_task_scores_as_its_plays_say' (3041043) panicked at crates/ledgerd/tests/agent_eval.rs:89:5:
+assertion `left == right` failed: the first word must be run-cases, world, tql-file, replay, property or bench
+usage: ledger-sim run-cases --program <path> [--state-hash "<arguments>"] [--time-limit-ms <n>] <directory of cases>
+       ledger-sim world --profile <shop-tiny|office-tiny> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of]
+       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)
+
+  left: Some(64)
+ right: Some(0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_play_made_through_mcp_scores_as_one_made_through_tql stdout ----
+
+thread 'a_play_made_through_mcp_scores_as_one_made_through_tql' (3041042) panicked at crates/ledgerd/tests/agent_eval.rs:182:5:
+assertion `left == right` failed: through /mcp, every check holds: "the first word must be run-cases, world, tql-file, replay, property or bench\nusage: ledger-sim run-cases --program <path> [--state-hash \"<arguments>\"] [--time-limit-ms <n>] <directory of cases>\n       ledger-sim world --profile <shop-tiny|office-tiny> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of]\n       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)\n"
+  left: 64
+ right: 0
+
+
+failures:
+    a_play_made_through_mcp_scores_as_one_made_through_tql
+    every_task_scores_as_its_plays_say
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_eval`
+# ----
+# exit code: 101

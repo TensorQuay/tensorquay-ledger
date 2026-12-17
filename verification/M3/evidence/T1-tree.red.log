@@ -1,0 +1,179 @@
+# evidence: T1-tree (red)
+# command: scripts/capped cargo test -p ledger-gate --test structure --test holds -p ledgerd --test migrate --test serve --no-fail-fast
+# when: 2026-11-30T02:03:19Z
+# commit: c0fd38a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
+     Running tests/holds.rs (target/debug/build/ledger-gate/7c00170d16736f7c/out/holds-7c00170d16736f7c)
+
+running 13 tests
+test the_service_role_may_call_exactly_the_kernel_doors ... FAILED
+test ker_021_a_hold_is_resolved_once ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_015_two_callers_and_the_last_item ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test ker_019_a_hold_beyond_what_is_available_is_refused ... ok
+test a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused ... ok
+test a_dry_run_of_a_hold_post_writes_nothing ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test a_whole_post_posts_every_line_as_held_and_money_is_held_alike ... ok
+test ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish ... ok
+test ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then ... ok
+
+failures:
+
+---- the_service_role_may_call_exactly_the_kernel_doors stdout ----
+
+thread 'the_service_role_may_call_exactly_the_kernel_doors' (1445574) panicked at crates/ledger-gate/tests/holds.rs:535:5:
+assertion `left == right` failed
+  left: ["kernel.add_record", "kernel.add_variant", "kernel.add_version", "kernel.append_event", "kernel.close_variant", "kernel.map_external_id", "kernel.merge_party", "kernel.post_entry", "kernel.redact_party", "kernel.resolve_hold", "kernel.reverse_event", "kernel.set_document_status", "kernel.verify_chain"]
+ right: ["kernel.add_record", "kernel.add_unit", "kernel.add_variant", "kernel.add_version", "kernel.append_event", "kernel.close_unit", "kernel.close_variant", "kernel.map_external_id", "kernel.merge_party", "kernel.move_unit", "kernel.post_entry", "kernel.redact_party", "kernel.resolve_hold", "kernel.reverse_event", "kernel.set_document_status", "kernel.update_unit", "kernel.verify_chain"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_service_role_may_call_exactly_the_kernel_doors
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.73s
+
+error: test failed, to rerun pass `-p ledger-gate --test holds`
+     Running tests/structure.rs (target/debug/build/ledger-gate/39438075dc04ea0e/out/structure-39438075dc04ea0e)
+
+running 9 tests
+test org_006_a_unit_cannot_move_under_itself_or_below ... FAILED
+test org_012_a_line_belongs_to_its_documents_unit ... FAILED
+test org_002_a_document_takes_the_unit_of_its_locations_or_the_root ... FAILED
+test org_004_a_unit_moves_and_its_documents_keep_their_unit ... FAILED
+test org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new ... FAILED
+test a_business_is_born_with_its_root_and_units_build_a_tree ... FAILED
+test org_013_the_root_stays ... FAILED
+test every_change_to_the_tree_raises_the_access_epoch ... FAILED
+test a_location_belongs_to_a_unit_and_money_to_the_whole_business ... FAILED
+
+failures:
+
+---- org_006_a_unit_cannot_move_under_itself_or_below stdout ----
+
+thread 'org_006_a_unit_cannot_move_under_itself_or_below' (1446358) panicked at crates/ledger-gate/tests/structure.rs:53:5:
+unit.add u1: Reply { kind: Error, correlation_id: "unit.add-18ecb04b59282825", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command unit.add", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- org_012_a_line_belongs_to_its_documents_unit stdout ----
+
+thread 'org_012_a_line_belongs_to_its_documents_unit' (1446359) panicked at crates/ledger-gate/tests/structure.rs:53:5:
+unit.add u1: Reply { kind: Error, correlation_id: "unit.add-18ecb04b59282821", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command unit.add", facts: {}, retry: false }) }
+
+---- org_002_a_document_takes_the_unit_of_its_locations_or_the_root stdout ----
+
+thread 'org_002_a_document_takes_the_unit_of_its_locations_or_the_root' (1446355) panicked at crates/ledger-gate/tests/structure.rs:53:5:
+unit.add u1: Reply { kind: Error, correlation_id: "unit.add-18ecb04b59296dae", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command unit.add", facts: {}, retry: false }) }
+
+---- org_004_a_unit_moves_and_its_documents_keep_their_unit stdout ----
+
+thread 'org_004_a_unit_moves_and_its_documents_keep_their_unit' (1446356) panicked at crates/ledger-gate/tests/structure.rs:53:5:
+unit.add u1: Reply { kind: Error, correlation_id: "unit.add-18ecb04b5962a9b0", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command unit.add", facts: {}, retry: false }) }
+
+---- org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new stdout ----
+
+thread 'org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new' (1446357) panicked at crates/ledger-gate/tests/structure.rs:53:5:
+unit.add u1: Reply { kind: Error, correlation_id: "unit.add-18ecb04b5ac4f845", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command unit.add", facts: {}, retry: false }) }
+
+---- a_business_is_born_with_its_root_and_units_build_a_tree stdout ----
+
+thread 'a_business_is_born_with_its_root_and_units_build_a_tree' (1446352) panicked at crates/ledger-gate/tests/structure.rs:80:5:
+unit.list: Reply { kind: Error, correlation_id: "unit.list-18ecb04b5b0a7416", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read unit.list", facts: {}, retry: false }) }
+
+---- org_013_the_root_stays stdout ----
+
+thread 'org_013_the_root_stays' (1446360) panicked at crates/ledger-gate/tests/structure.rs:53:5:
+unit.add u1: Reply { kind: Error, correlation_id: "unit.add-18ecb04b5b0f1c55", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command unit.add", facts: {}, retry: false }) }
+
+---- every_change_to_the_tree_raises_the_access_epoch stdout ----
+
+thread 'every_change_to_the_tree_raises_the_access_epoch' (1446354) panicked at crates/ledger-gate/tests/structure.rs:494:14:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42P01", message: "relation \"foundation.access_epoch\" does not exist", detail: None, hint: None, position: Some(Original(19)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_relation.c"), line: Some(1477), routine: Some("parserOpenTable") })
+
+---- a_location_belongs_to_a_unit_and_money_to_the_whole_business stdout ----
+
+thread 'a_location_belongs_to_a_unit_and_money_to_the_whole_business' (1446353) panicked at crates/ledger-gate/tests/structure.rs:256:6:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42P01", message: "relation \"foundation.org_unit\" does not exist", detail: None, hint: None, position: Some(Original(42)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_relation.c"), line: Some(1477), routine: Some("parserOpenTable") })
+
+
+failures:
+    a_business_is_born_with_its_root_and_units_build_a_tree
+    a_location_belongs_to_a_unit_and_money_to_the_whole_business
+    every_change_to_the_tree_raises_the_access_epoch
+    org_002_a_document_takes_the_unit_of_its_locations_or_the_root
+    org_004_a_unit_moves_and_its_documents_keep_their_unit
+    org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new
+    org_006_a_unit_cannot_move_under_itself_or_below
+    org_012_a_line_belongs_to_its_documents_unit
+    org_013_the_root_stays
+
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+error: test failed, to rerun pass `-p ledger-gate --test structure`
+     Running tests/migrate.rs (target/debug/build/ledgerd/a3a74b6a968437f2/out/migrate-a3a74b6a968437f2)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... FAILED
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+failures:
+
+---- ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did stdout ----
+
+thread 'ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did' (1446449) panicked at crates/ledgerd/tests/migrate.rs:30:5:
+applied 10 migrations (0001 foundation, 0002 kernel, 0003 kernel functions, 0004 parties, 0005 items, 0006 who owes, 0007 holds, 0008 documents, 0009 history, 0010 redact merge); the database is at version 10
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.19s
+
+error: test failed, to rerun pass `-p ledgerd --test migrate`
+     Running tests/serve.rs (target/debug/build/ledgerd/3f03715b34c3dd86/out/serve-3f03715b34c3dd86)
+
+running 10 tests
+test serve_without_its_settings_says_which_is_missing ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test the_registry_is_served ... FAILED
+test health_says_the_service_and_its_database_are_there ... ok
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test each_outcome_has_its_http_status ... ok
+
+failures:
+
+---- the_registry_is_served stdout ----
+
+thread 'the_registry_is_served' (1448452) panicked at crates/ledgerd/tests/serve.rs:166:5:
+assertion `left == right` failed
+  left: ["account.add", "item.add", "item.update", "variant.add", "variant.close", "externalid.map", "journal.post", "party.add", "party.update", "hold.post", "hold.void", "document.move", "event.reverse", "party.redact", "party.merge"]
+ right: ["account.add", "item.add", "item.update", "variant.add", "variant.close", "externalid.map", "journal.post", "party.add", "party.update", "hold.post", "hold.void", "document.move", "event.reverse", "party.redact", "party.merge", "unit.add", "unit.update", "unit.move", "unit.close"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_registry_is_served
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+error: test failed, to rerun pass `-p ledgerd --test serve`
+error: 4 targets failed:
+    `-p ledger-gate --test holds`
+    `-p ledger-gate --test structure`
+    `-p ledgerd --test migrate`
+    `-p ledgerd --test serve`
+# ----
+# exit code: 101

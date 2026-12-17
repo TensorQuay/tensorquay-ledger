@@ -1,0 +1,49 @@
+[package]
+name = "ledgerd"
+description = "The service of TensorQuay Ledger"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The HTTP interface (decision 0005): HTTP/1 only, no TLS in M1 (loopback alone).
+axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "query"] }
+# The envelope and the registry, as the wire carries them.
+ledger-api = { path = "../ledger-api" }
+# Every command passes the gate.
+ledger-gate = { path = "../ledger-gate" }
+ledger-kernel = { version = "0.1.0", path = "../ledger-kernel" }
+# The approval page's one-time code and the seal of its secret (M7, task 10b).
+ledger-control = { path = "../ledger-control" }
+# The QR code of the approval page's enrolment (M7, task 10b): drawn as SVG only, without its image features.
+qrcode = { version = "0.14.1", default-features = false, features = ["svg"] }
+# The hash of the page's one style, which its policy allows by that hash.
+sha2 = "0.11.1"
+# Packs: the manifest, the plan and the installer (M7, task 2; decision 0012).
+ledger-services = { path = "../ledger-services" }
+serde_json = "1.0.154"
+# One query of the health check.
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres"] }
+# "net" to listen, "signal" to stop cleanly on SIGTERM, "time" for the job worker's clock.
+tokio = { version = "1.54.1", default-features = false, features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
+
+[features]
+# The gate's fault points, for the test of a crash in the middle (M4, task 7): never in a normal build.
+fault-points = ["ledger-gate/fault-points"]
+
+[dev-dependencies]
+ledger-kernel = { path = "../ledger-kernel", features = ["testing"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres"] }
+# The stand-in gateway of the agent's path (M7, task 9a): TLS with certificates made by each run, never kept in the
+# repository.
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std"] }
+rcgen = { version = "0.13.2", default-features = false, features = ["aws_lc_rs", "pem"] }
+# An MCP client of the tests' own, through the stand-in gateway (M7, task 9c)
+ureq = { version = "3.5.2", default-features = false, features = ["rustls-no-provider"] }
+# The vouchers' tests read the PDF back with the reader of ledger-services' own tests, the same file (M7, task 8c)
+lopdf = "0.48.0"

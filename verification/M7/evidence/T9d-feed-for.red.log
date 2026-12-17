@@ -1,0 +1,32 @@
+# evidence: T9d-feed-for (red)
+# command: scripts/capped cargo test -p ledgerd --test agent_path the_feed_names
+# when: 2026-12-08T09:56:52Z
+# commit: d6c1582 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.99s
+     Running tests/agent_path.rs (target/debug/build/ledgerd/f8e6b9b80a1f6c15/out/agent_path-f8e6b9b80a1f6c15)
+
+running 1 test
+test the_feed_names_the_person_an_agent_acted_for ... FAILED
+
+failures:
+
+---- the_feed_names_the_person_an_agent_acted_for stdout ----
+
+thread 'the_feed_names_the_person_an_agent_acted_for' (2982164) panicked at crates/ledgerd/tests/agent_path.rs:498:5:
+assertion `left == right` failed: the agent's event names its person: {"actor":"mei-agent","command":"journal.post","hash":"7d1cde5e0eec9ef53e453054da75ea4a46d3ccf399ff228b3f70a00677fe538dc5bc5ac7cb2ac7f630019002c075b2ee3f40424cc5c73648f5a2946ee700f119","hash_alg":"sha512","inputs":{"kind":"quantity","lines":[{"account":"LOC-BUGIS","quantity":"-1","sku":"SHOE-38-BLK"},{"account":"BND-CUSTOMERS","quantity":"1","sku":"SHOE-38-BLK"}]},"key":"f1","reason":null,"recorded_at":"2026-12-08 09:56:52.239476+00","result":{"balances":[{"account":"BND-CUSTOMERS","available":"1.0000","pending_out":"0.0000","quantity":"1.0000","sku":"SHOE-38-BLK"},{"account":"LOC-BUGIS","available":"4.0000","pending_out":"0.0000","quantity":"4.0000","sku":"SHOE-38-BLK"}],"document":"J-000002","entry_id":"01a25515-a786-7969-b912-2c9bb1c21aa9","unit":"ROOT"},"reverses":null,"seq":17}
+  left: Null
+ right: "mei"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_feed_names_the_person_an_agent_acted_for
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 1.56s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_path`
+# ----
+# exit code: 101

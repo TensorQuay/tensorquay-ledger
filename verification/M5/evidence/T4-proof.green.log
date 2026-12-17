@@ -1,0 +1,83 @@
+# evidence: T4-proof (green)
+# command: verification/M5/T4-proof.sh
+# when: 2026-12-04T18:42:19Z
+# commit: 2edbf0b with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+
+### A business, and the service
+applied 24 migrations (0001 foundation, 0002 kernel, 0003 kernel functions, 0004 parties, 0005 items, 0006 who owes, 0007 holds, 0008 documents, 0009 history, 0010 redact merge, 0011 org units, 0012 dimensions, 0013 actors credentials, 0014 roles, 0015 scope, 0016 limits, 0017 field classes, 0018 state token, 0019 rules, 0020 approvals, 0021 expiry propose, 0022 status, 0023 hash alg, 0024 dictionary); the database is at version 24
+
+### DIC-001: a field is added, and describe shows it at once
+$ tql describe item.add
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"item.add-18ee2123cb609732-2","state_token":null,"result":{"errors":[{"code":"ok","exit":0},{"code":"error","exit":1},{"code":"refused","exit":2},{"code":"needs_approval","exit":3},{"code":"invalid","exit":4},{"code":"forbidden","exit":5},{"code":"conflict","exit":6}],"example":"tql item add --code <code> --name <text> --variant sku=<code>","inputs":[{"kind":"code","name":"code","required":true,"summary":"The item's code"},{"kind":"text","name":"name","required":true,"summary":"The item's name"},{"kind":"code","name":"kind","required":false,"summary":"good, day, hour: data, not a kind of the kernel"},{"fields":[{"kind":"code","name":"sku","required":true,"summary":"The variant's SKU"},{"kind":"code","name":"barcode","required":false,"summary":"Its barcode, used once in the business"},{"kind":"pairs","name":"attributes","required":false,"summary":"Such as size and colour"}],"kind":"records","name":"variants","required":true,"summary":"The variants, at least one"},{"kind":"code","name":"unit","required":false,"summary":"The unit it is counted in, such as pair"},{"kind":"time","name":"effective_at","required":false,"summary":"From when it holds; now when not given"}],"kind":"command","name":"item.add","permission":{"all":"group:*","group":"group:master-data","resource":"command:item.add"},"registry_version":"m5.4","rules":[],"summary":"Add an item and the variants that are counted"},"warnings":[]}
+  (exit 0, as expected)
+$ tql field add --record-type item --name season --data-type choice --allowed-values SS26,AW26 --default SS26 --key t4-1
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"field.add-18ee2123cbef2ca1","idempotency_key":"t4-1","state_token":null,"result":{"kind":"field","name":"season","record_type":"item","slot":"f1"},"warnings":[]}
+  (exit 0, as expected)
+$ tql describe item.add
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"item.add-18ee2123cd053865-8","state_token":null,"result":{"errors":[{"code":"ok","exit":0},{"code":"error","exit":1},{"code":"refused","exit":2},{"code":"needs_approval","exit":3},{"code":"invalid","exit":4},{"code":"forbidden","exit":5},{"code":"conflict","exit":6}],"example":"tql item add --code <code> --name <text> --variant sku=<code>","inputs":[{"kind":"code","name":"code","required":true,"summary":"The item's code"},{"kind":"text","name":"name","required":true,"summary":"The item's name"},{"kind":"code","name":"kind","required":false,"summary":"good, day, hour: data, not a kind of the kernel"},{"fields":[{"kind":"code","name":"sku","required":true,"summary":"The variant's SKU"},{"kind":"code","name":"barcode","required":false,"summary":"Its barcode, used once in the business"},{"kind":"pairs","name":"attributes","required":false,"summary":"Such as size and colour"}],"kind":"records","name":"variants","required":true,"summary":"The variants, at least one"},{"kind":"code","name":"unit","required":false,"summary":"The unit it is counted in, such as pair"},{"kind":"time","name":"effective_at","required":false,"summary":"From when it holds; now when not given"},{"choices":["SS26","AW26"],"custom":true,"kind":"choice","name":"season","required":false,"summary":"A field of the business's own (choice; slot f1)"}],"kind":"command","name":"item.add","permission":{"all":"group:*","group":"group:master-data","resource":"command:item.add"},"registry_version":"m5.4","rules":[],"summary":"Add an item and the variants that are counted"},"warnings":[]}
+  (exit 0, as expected)
+$ tql field list --record-type item
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"field.list-18ee2123cd654ee4","state_token":null,"result":{"epoch":1,"fields":[{"allowed_values":["SS26","AW26"],"currency":null,"data_type":"choice","default":"SS26","name":"season","old_names":[],"origin":"business","record_type":"item","required":false,"scale":null,"slot":"f1","status":"active"},{"allowed_values":[],"currency":null,"data_type":"core","default":null,"name":"code","old_names":[],"origin":"core","record_type":"item","required":false,"scale":null,"slot":null,"status":"active"},{"allowed_values":[],"currency":null,"data_type":"core","default":null,"name":"effective_at","old_names":[],"origin":"core","record_type":"item","required":false,"scale":null,"slot":null,"status":"active"},{"allowed_values":[],"currency":null,"data_type":"core","default":null,"name":"kind","old_names":[],"origin":"core","record_type":"item","required":false,"scale":null,"slot":null,"status":"active"},{"allowed_values":[],"currency":null,"data_type":"core","default":null,"name":"name","old_names":[],"origin":"core","record_type":"item","required":false,"scale":null,"slot":null,"status":"active"},{"allowed_values":[],"currency":null,"data_type":"core","default":null,"name":"unit","old_names":[],"origin":"core","record_type":"item","required":false,"scale":null,"slot":null,"status":"active"},{"allowed_values":[],"currency":null,"data_type":"core","default":null,"name":"variants","old_names":[],"origin":"core","record_type":"item","required":false,"scale":null,"slot":null,"status":"active"}]},"warnings":[]}
+  (exit 0, as expected)
+
+### DIC-006: a value outside the allowed ones; the default
+$ tql item add --code SHOE --name Black shoe --variant sku=SHOE-38 --season XX99 --key t4-2
+  {"ok":false,"type":"error","schema_version":1,"correlation_id":"item.add-18ee2123cdba445a","error":{"code":"invalid","message":"season: \"XX99\" is not one of SS26, AW26","facts":{},"retry":false}}
+  (exit 4, as expected)
+$ tql item add --code SHOE --name Black shoe --variant sku=SHOE-38 --key t4-3
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"item.add-18ee2123ce358997","idempotency_key":"t4-3","state_token":null,"result":{"code":"SHOE","id":"01a2425d-4731-7dfd-bc0a-e672c92172c8","kind":"item","variants":[{"id":"01a2425d-4732-75d0-b485-d379d6cdc9cf","sku":"SHOE-38"}]},"warnings":[]}
+  (exit 0, as expected)
+$ tql record get --type item --code SHOE --output json
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"record.get-18ee2123d04d7560","state_token":null,"result":{"found":true,"record":{"code":"SHOE","fields":{"season":"SS26"},"kind":"good","name":"Black shoe","type":"item","unit":null,"valid_from":"2026-12-04 18:42:19.058116+00","variants":[{"attributes":{},"barcode":null,"sku":"SHOE-38","status":"open"}],"version":1}},"warnings":[]}
+  (exit 0, as expected)
+$ tql item update --code SHOE --season AW26 --key t4-4
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"item.update-18ee2123d0c5f9b5","idempotency_key":"t4-4","state_token":null,"result":{"code":"SHOE","id":"01a2425d-4731-7dfd-bc0a-e672c92172c8","kind":"item","version":2},"warnings":[]}
+  (exit 0, as expected)
+
+### DIC-002 and DIC-009: renamed; the old name points to the new one
+$ tql field rename --record-type item --name season --new-name collection --key t4-5
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"field.rename-18ee2123d1de466b","idempotency_key":"t4-5","state_token":null,"result":{"kind":"field","name":"collection","record_type":"item","slot":"f1","was":"season"},"warnings":[]}
+  (exit 0, as expected)
+$ tql record get --type item --code SHOE --output json
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"record.get-18ee2123d287e7f2","state_token":null,"result":{"found":true,"record":{"code":"SHOE","fields":{"collection":"AW26"},"kind":"good","name":"Black shoe","type":"item","unit":null,"valid_from":"2026-12-04 18:42:19.082631+00","variants":[{"attributes":{},"barcode":null,"sku":"SHOE-38","status":"open"}],"version":2}},"warnings":[]}
+  (exit 0, as expected)
+$ tql describe item.update
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"item.update-18ee2123d322654c-32","state_token":null,"result":{"errors":[{"code":"ok","exit":0},{"code":"error","exit":1},{"code":"refused","exit":2},{"code":"needs_approval","exit":3},{"code":"invalid","exit":4},{"code":"forbidden","exit":5},{"code":"conflict","exit":6}],"example":"tql item update --code <code>","inputs":[{"kind":"code","name":"code","required":true,"summary":"The item's code"},{"kind":"text","name":"name","required":false,"summary":"The item's name"},{"kind":"code","name":"unit","required":false,"summary":"The unit it is counted in"},{"kind":"time","name":"effective_at","required":false,"summary":"From when it holds; now when not given"},{"choices":["SS26","AW26"],"custom":true,"kind":"choice","name":"collection","required":false,"summary":"A field of the business's own (choice; slot f1)"}],"kind":"command","name":"item.update","permission":{"all":"group:*","group":"group:master-data","resource":"command:item.update"},"registry_version":"m5.4","rules":[],"summary":"A new version of an item: what is given replaces, what is not is kept"},"warnings":[]}
+  (exit 0, as expected)
+$ tql item update --json {"code": "SHOE", "season": "SS26"} --key t4-6
+  {"ok":false,"type":"error","schema_version":1,"correlation_id":"item.update-18ee2123d3f62352","error":{"code":"invalid","message":"season: season is now called collection: use the new name","facts":{},"retry":false}}
+  (exit 4, as expected)
+
+### DIC-002: retired, then restored
+$ tql field retire --record-type item --name collection --key t4-7
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"field.retire-18ee2123d48a0e39","idempotency_key":"t4-7","state_token":null,"result":{"kind":"field","name":"collection","record_type":"item","slot":"f1","status":"retired"},"warnings":[]}
+  (exit 0, as expected)
+$ tql record get --type item --code SHOE --output json
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"record.get-18ee2123d5c4a2f2","state_token":null,"result":{"found":true,"record":{"code":"SHOE","fields":{"collection":"AW26"},"kind":"good","name":"Black shoe","retired_fields":["collection"],"type":"item","unit":null,"valid_from":"2026-12-04 18:42:19.082631+00","variants":[{"attributes":{},"barcode":null,"sku":"SHOE-38","status":"open"}],"version":2}},"warnings":[]}
+  (exit 0, as expected)
+$ tql item update --json {"code": "SHOE", "collection": "SS26"} --key t4-8
+  {"ok":false,"type":"error","schema_version":1,"correlation_id":"item.update-18ee2123d68c761c","error":{"code":"invalid","message":"collection: collection is retired: it takes no new value","facts":{},"retry":false}}
+  (exit 4, as expected)
+$ tql field restore --record-type item --name collection --key t4-9
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"field.restore-18ee2123d6e84262","idempotency_key":"t4-9","state_token":null,"result":{"kind":"field","name":"collection","record_type":"item","slot":"f1","status":"active"},"warnings":[]}
+  (exit 0, as expected)
+$ tql item update --code SHOE --collection SS26 --key t4-10
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"item.update-18ee2123d7cfc839","idempotency_key":"t4-10","state_token":null,"result":{"code":"SHOE","id":"01a2425d-4731-7dfd-bc0a-e672c92172c8","kind":"item","version":3},"warnings":[]}
+  (exit 0, as expected)
+
+### DIC-003: a core field stays
+$ tql field retire --record-type item --name name --key t4-11
+  {"ok":false,"type":"error","schema_version":1,"correlation_id":"field.retire-18ee2123d89d855d","error":{"code":"refused","rule":{"id":"field.core","layer":"kernel"},"message":"name of item is a core field: it cannot be retired","facts":{"field":"name","record_type":"item"},"retry":false}}
+  (exit 2, as expected)
+
+### The events of the fields
+$ tql event list --output json
+  {"ok":true,"type":"result","schema_version":1,"correlation_id":"event.list-18ee2123d9300172","state_token":null,"result":{"events":[{"actor":"owner","command":"credential.issue","hash":"182862ec8cbad0fa0074bfdd6361dbc5076610fb26e5c79d24631008b31325b77a99fecbf7eeff3d0a1f5313f8b3f8e5c3bbbbd5f9c6a869024a235a315f2437","hash_alg":"sha512","inputs":{"actor":"owner","label":"the owner's first credential"},"key":"init:owner-credential","reason":"the owner's first credential","recorded_at":"2026-12-04 18:42:18.867132+00","result":{"actor":"owner","credential_id":"01a2425d466f7f37bfa39828d84771cf","kind":"credential"},"reverses":null,"seq":1},{"actor":"owner","command":"field.add","hash":"a6e56158332e7a985fd03477c2672f33388f58220a0fa3515733bd570118d2d780f534141bd2f9d0c7f2a59f1af2edbf732c31dbf2bf7ad72015512239fa4672","hash_alg":"sha512","inputs":{"allowed_values":["SS26","AW26"],"data_type":"choice","default":"SS26","name":"season","record_type":"item"},"key":"t4-1","reason":null,"recorded_at":"2026-12-04 18:42:19.008526+00","result":{"kind":"field","name":"season","record_type":"item","slot":"f1"},"reverses":null,"seq":2},{"actor":"owner","command":"item.add","hash":"b06b43e4636171287e3342e42a62411cafd9afae6c260960efd00bf0568daa21a86c54b714aecec1c484a2747d4f12f2c6b739c5925954fc4e62914da740e137","hash_alg":"sha512","inputs":{"code":"SHOE","name":"Black shoe","season":"SS26","variants":[{"sku":"SHOE-38"}]},"key":"t4-3","reason":null,"recorded_at":"2026-12-04 18:42:19.061268+00","result":{"code":"SHOE","id":"01a2425d-4731-7dfd-bc0a-e672c92172c8","kind":"item","variants":[{"id":"01a2425d-4732-75d0-b485-d379d6cdc9cf","sku":"SHOE-38"}]},"reverses":null,"seq":3},{"actor":"owner","command":"item.update","hash":"119879caed008f0f01d767b26db12b3e5897837855aca2b7632b980bf20a9fb9051638a02373b3b24514ba1fd50a268ccaeb0ba3432f76ffbd866814068a9fb0","hash_alg":"sha512","inputs":{"code":"SHOE","season":"AW26"},"key":"t4-4","reason":null,"recorded_at":"2026-12-04 18:42:19.087716+00","result":{"code":"SHOE","id":"01a2425d-4731-7dfd-bc0a-e672c92172c8","kind":"item","version":2},"reverses":null,"seq":4},{"actor":"owner","command":"field.rename","hash":"b4ca708c98e565391e8b4e0996d866139d543c01673d5af028d46967a7631afbc2834dd98e93223afcbb857514f5b9f8ce6053c13bb24c912d57a7fd8f52db77","hash_alg":"sha512","inputs":{"name":"season","new_name":"collection","record_type":"item"},"key":"t4-5","reason":null,"recorded_at":"2026-12-04 18:42:19.099161+00","result":{"kind":"field","name":"collection","record_type":"item","slot":"f1","was":"season"},"reverses":null,"seq":5},{"actor":"owner","command":"field.retire","hash":"9aa7f3d0cd2f7161002cdf4c13a25032431084317646539edd392dccef762b31f34ca98a6285ba199feb5406f08858d4de335b074b9384cb1deccf8aa1186551","hash_alg":"sha512","inputs":{"name":"collection","record_type":"item"},"key":"t4-7","reason":null,"recorded_at":"2026-12-04 18:42:19.150843+00","result":{"kind":"field","name":"collection","record_type":"item","slot":"f1","status":"retired"},"reverses":null,"seq":6},{"actor":"owner","command":"field.restore","hash":"5235f1b004c001adae75bea7f7000014dc6211076944970536e5d189b292da0d7c15c1145657945e78ed7d37f88ce7be6fd6b2cd13588f3afbe22e6ea2969a40","hash_alg":"sha512","inputs":{"name":"collection","record_type":"item"},"key":"t4-9","reason":null,"recorded_at":"2026-12-04 18:42:19.185031+00","result":{"kind":"field","name":"collection","record_type":"item","slot":"f1","status":"active"},"reverses":null,"seq":7},{"actor":"owner","command":"item.update","hash":"4efebd89955832f43ef656a33928b1fe68023621a7eb4da6afa96055837246b12cd02d9aeb82214d62a323721b2bd4dfc438b894dcefeac1cf01b11cbb7e7636","hash_alg":"sha512","inputs":{"code":"SHOE","collection":"SS26"},"key":"t4-10","reason":null,"recorded_at":"2026-12-04 18:42:19.202782+00","result":{"code":"SHOE","id":"01a2425d-4731-7dfd-bc0a-e672c92172c8","kind":"item","version":3},"reverses":null,"seq":8}]},"warnings":[]}
+  (exit 0, as expected)
+
+PROOF PASSED
+tidied: the service stopped; the database and the credential file are gone
+# ----
+# exit code: 0

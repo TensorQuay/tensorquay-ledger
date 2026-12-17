@@ -1,0 +1,22 @@
+# evidence: T3-token (green)
+# command: scripts/capped cargo test -p ledger-gate --test token
+# when: 2026-11-30T08:42:10Z
+# commit: 03e221d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/token.rs (target/debug/build/ledger-gate/1883db5bb509363d/out/token-1883db5bb509363d)
+
+running 7 tests
+test the_versions_are_read_under_the_kernels_locks_until_the_command_ends ... ok
+test gat_016_the_token_covers_records_too ... ok
+test a_token_belongs_to_its_command_and_its_inputs ... ok
+test a_token_from_another_actors_preview_is_judged_the_same ... ok
+test gat_015_a_commit_without_a_token_is_judged_on_the_state_as_it_is ... ok
+test a_preview_gives_a_token_and_a_commit_with_it_on_the_same_state_is_done ... ok
+test gat_011_a_stale_token_is_a_conflict_and_nothing_is_written ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+# ----
+# exit code: 0

@@ -1,0 +1,14 @@
+# M7 hand-check rehearsal, 14 Dec 2026 ~20:57 +08: a real browser (Chrome 154, headless, its own profile) on the install's
+# https proxy (TLS 1.3, X25519MLKEM768 only; trust pinned to the install's leaf, which openssl verifies against tls-root.crt).
+# The owner opens the enrolment link, then the request's link; each form is refused:
+enrol page title: Enrol your app - TensorQuay Ledger
+otpauth label: /Bugis Shoes:owner | algorithm SHA1 | digits 6 | period 30 | key length 32
+after confirm: Refused - TensorQuay Ledger | Refused A form from another site is refused.
+request page (signed out): Sign in - TensorQuay Ledger | Sign in Request APR-000001 waits for a person's decision. Sign in to see it. Your sign-in name The code your app shows now Sign in
+signed in: Refused - TensorQuay Ledger | Refused A form from another site is refused.
+
+# 21:00 +08: the headers, captured from the browser (Network domain), on the direct port: the page's GET answer, then
+# the browser's POST of the page's own sign-in form (code 000000)
+GET referrer-policy: no-referrer
+POST http://127.0.0.1:7461/approve/APR-000001 | Origin: null | Host: 127.0.0.1:7461 | Referer: (none)
+answer: Refused - TensorQuay Ledger | Refused A form from another site is refused.

@@ -1,0 +1,43 @@
+# evidence: T4b-upgrade (red)
+# command: scripts/capped cargo test -p ledger-services --test pack_plan
+# when: 2026-12-06T05:15:49Z
+# commit: f8de77c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+error[E0609]: no field `inputs` on type `&mut InstalledObject`
+   --> crates/ledger-services/tests/pack_plan.rs:530:20
+    |
+530 |             object.inputs = Some(step.inputs.clone());
+    |                    ^^^^^^ unknown field
+    |
+    = note: available fields are: `pack`, `kind`, `code`, `used`
+
+error[E0599]: no associated function or constant named `for_upgrade` found for struct `Plan` in the current scope
+   --> crates/ledger-services/tests/pack_plan.rs:539:11
+    |
+539 |     Plan::for_upgrade(&manifest, installed, &ledger_gate::registry())
+    |           ^^^^^^^^^^^ associated function or constant not found in `Plan`
+    |
+note: if you're trying to build a new `Plan` consider using one of the following associated functions:
+      Plan::for_install
+      Plan::for_remove
+   --> crates/ledger-services/src/packs/plan.rs:401:5
+    |
+401 | /     pub fn for_install(
+402 | |         manifest: &Manifest,
+403 | |         installed: &Installed,
+404 | |         registry: &Registry,
+405 | |     ) -> Result<Self, Vec<Fault>> {
+    | |_________________________________^
+...
+568 |       pub fn for_remove(code: &str, installed: &Installed) -> Result<Self, Vec<Fault>> {
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Some errors have detailed explanations: E0599, E0609.
+For more information about an error, try `rustc --explain E0599`.
+error: could not compile `ledger-services` (test "pack_plan") due to 2 previous errors
+# ----
+# exit code: 101

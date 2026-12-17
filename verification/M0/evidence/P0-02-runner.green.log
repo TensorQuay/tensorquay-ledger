@@ -1,0 +1,59 @@
+# evidence: P0-02-runner (green)
+# command: scripts/capped cargo test --workspace
+# when: 2026-11-24T01:15:31Z
+# commit: c481a4a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s
+     Running unittests src/lib.rs (target/debug/build/ledger-sim/b7f9d18f407250af/out/ledger_sim-b7f9d18f407250af)
+
+running 1 test
+test tests::version_has_three_numeric_parts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/case_format.rs (target/debug/build/ledger-sim/a1632ad783de472f/out/case_format-a1632ad783de472f)
+
+running 14 tests
+test a_case_needs_at_least_one_step ... ok
+test a_broken_file_is_named_in_the_error ... ok
+test a_minimal_case_parses ... ok
+test a_case_without_an_id_is_refused_and_the_message_names_the_field ... ok
+test an_unknown_key_is_refused_and_named ... ok
+test covers_must_hold_requirement_ids ... ok
+test a_directory_loads_sorted_by_id ... ok
+test level_and_exit_code_must_be_in_range ... ok
+test an_id_is_never_used_twice ... ok
+test the_reference_case_parses_with_every_field ... ok
+test an_id_must_be_an_area_and_three_digits ... ok
+test a_file_must_be_named_after_its_id ... ok
+test the_expected_error_must_agree_with_the_exit_code ... ok
+test every_refusal_starts_with_the_field_at_fault ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/runner.rs (target/debug/build/ledger-sim/ea01916f05631aa0/out/runner-ea01916f05631aa0)
+
+running 10 tests
+test run_004_a_missing_program_is_an_error_not_a_pass ... ok
+test run_001_a_true_case_passes ... ok
+test an_earlier_step_must_succeed ... ok
+test arguments_are_split_as_a_shell_would ... ok
+test run_002_a_false_case_fails_and_shows_expected_against_actual ... ok
+test a_reply_must_agree_with_its_exit_code ... ok
+test steps_run_in_order_and_only_the_last_is_judged ... ok
+test a_refusal_with_the_right_rule_passes_and_with_the_wrong_rule_fails ... ok
+test run_006_a_reply_that_is_not_the_envelope_fails_and_says_why ... ok
+test run_005_a_step_that_hangs_is_stopped_and_fails ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+   Doc-tests ledger_sim
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

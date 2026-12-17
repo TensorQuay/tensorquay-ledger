@@ -1,0 +1,247 @@
+# evidence: T6-expiry-propose-mutation (red)
+# command: timeout 3600 verification/M4/T6-expiry-propose-mutations.sh
+# when: 2026-11-30T12:53:38Z
+# commit: 32b8de5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a command its asker may only propose runs: 3 test(s) fail
+           acc_015_an_agent_that_may_only_propose_has_its_role_held
+           a_person_who_may_only_propose_cannot_approve_its_own
+           the_person_an_agent_proposed_for_may_decide_it
+CAUGHT   a permission that only proposes counts as one that runs: 4 test(s) fail
+           acc_015_an_agent_that_may_only_propose_has_its_role_held
+           a_permission_to_decide_that_only_proposes_does_not_decide
+           a_person_who_may_only_propose_cannot_approve_its_own
+           the_person_an_agent_proposed_for_may_decide_it
+CAUGHT   a command landing on no unit runs on a permission that only proposes: 4 test(s) fail
+           acc_015_an_agent_that_may_only_propose_has_its_role_held
+           a_permission_to_decide_that_only_proposes_does_not_decide
+           a_person_who_may_only_propose_cannot_approve_its_own
+           the_person_an_agent_proposed_for_may_decide_it
+CAUGHT   the person an agent acted for may not decide what it proposed: 1 test(s) fail
+           the_person_an_agent_proposed_for_may_decide_it
+CAUGHT   the person an agent acted for may decide what a rule held: 1 test(s) fail
+           the_person_an_agent_acted_for_may_not_decide_what_a_rule_held
+CAUGHT   one who may only propose the command decides it: 1 test(s) fail
+           acc_015_an_agent_that_may_only_propose_has_its_role_held
+CAUGHT   a permission to decide that only proposes decides: 1 test(s) fail
+           a_permission_to_decide_that_only_proposes_does_not_decide
+CAUGHT   the person is left off the list of a proposal: 1 test(s) fail
+           the_person_an_agent_proposed_for_may_decide_it
+CAUGHT   a permission that only proposes is listed to decide: 1 test(s) fail
+           a_permission_to_decide_that_only_proposes_does_not_decide
+CAUGHT   propose is not kept: 4 test(s) fail
+           acc_015_an_agent_that_may_only_propose_has_its_role_held
+           a_permission_to_decide_that_only_proposes_does_not_decide
+           a_person_who_may_only_propose_cannot_approve_its_own
+           the_person_an_agent_proposed_for_may_decide_it
+CAUGHT   a request past its time moves at the door: 1 test(s) fail
+           a_request_past_its_time_does_not_move_even_at_the_door
+CAUGHT   a request is expired before its time: 1 test(s) fail
+           a_request_in_its_time_is_not_expired_by_hand
+CAUGHT   the job's round finds no request: 2 test(s) fail
+           a_request_past_its_time_cannot_be_decided_even_before_the_job_runs
+           gat_013_a_request_not_decided_in_time_expires_as_an_event_of_the_job
+CAUGHT   an expired request is closed as rejected: 2 test(s) fail
+           a_request_past_its_time_cannot_be_decided_even_before_the_job_runs
+           gat_013_a_request_not_decided_in_time_expires_as_an_event_of_the_job
+CAUGHT   the job's key is not expire:<request>: 2 test(s) fail
+           gat_013_a_request_not_decided_in_time_expires_as_an_event_of_the_job
+           ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then
+CAUGHT   the job may not expire requests: 181 test(s) fail
+           a_business_is_born_with_its_root_and_units_build_a_tree
+           acc_001_the_can_and_cannot_table_of_the_starter_roles_through_tql
+           acc_002_limits_per_command_and_per_day_reversed_ones_included
+           acc_003_an_expired_or_revoked_credential_is_refused
+           acc_003_a_refused_sign_in_through_tql_is_exit_5_and_says_only_not_permitted
+           acc_004_a_wrong_query_returns_only_what_the_actor_may_see
+           acc_006_an_agent_has_no_more_than_its_person
+           acc_009_no_credential_or_nonsense_is_refused_alike
+           acc_009_without_a_credential_nothing_but_health_answers
+           acc_015_an_agent_that_may_only_propose_has_its_role_held
+           acc_016_a_role_of_the_business_own_is_granted_used_revoked
+           acc_017_who_may_change_access
+           acc_018_an_approver_within_their_own_limits
+           acc_019_own_records_only
+           acc_020_a_grant_has_dates
+           acc_021_sensitive_reads_are_logged
+           acc_022_failed_sign_ins_are_logged
+           acc_023_a_disabled_actor_is_refused_and_keeps_its_history
+           acc_024_an_agent_whose_person_is_disabled_is_refused
+           a_changed_grant_and_a_moved_unit_are_seen_on_the_very_next_request
+           a_class_is_held_by_permission
+           a_command_cannot_land_outside_its_grants
+           a_command_its_preview_and_a_read_over_http
+           a_command_needs_a_key_and_a_read_takes_none
+           a_command_on_the_tree_lands_in_the_units_it_names
+           a_credential_is_shown_once_and_never_kept
+           actors_are_added_and_an_agent_works_for_one_person
+           a_decided_request_does_not_move_again_even_at_the_door
+           a_dimension_for_documents_only_is_refused_on_an_entry_line
+           a_dry_run_of_a_hold_post_writes_nothing
+           a_hold_is_a_pending_document_until_it_is_resolved
+           a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused
+           a_location_belongs_to_a_unit_and_money_to_the_whole_business
+           an_agent_cannot_decide_even_with_a_role_that_could
+           an_agents_commands_count_against_its_persons_limit
+           an_approver_must_reach_where_the_command_lands
+           an_input_narrowed_by_command_is_a_word_or_words
+           an_item_has_versions_read_as_of_a_time
+           a_party_code_is_used_once_and_an_unknown_party_is_named
+           a_party_is_merged_once_and_never_into_itself
+           a_party_that_does_not_exist_is_named
+           a_party_with_a_hold_is_not_merged_until_it_is_resolved
+           a_permission_that_runs_beside_one_that_proposes_lets_the_command_run
+           a_permission_to_decide_that_only_proposes_does_not_decide
+           a_person_who_may_only_propose_cannot_approve_its_own
+           approval_around_its_bound_and_only_for_its_roles
+           a_preview_gives_a_token_and_a_commit_with_it_on_the_same_state_is_done
+           a_quantity_limit_and_what_a_limit_may_name
+           a_read_takes_whole_numbers_from_the_query
+           a_refusal_around_its_bound
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+           a_request_from_another_address_of_this_machine_cannot_connect
+           a_request_in_its_time_does_not_expire
+           a_request_in_its_time_is_not_expired_by_hand
+           a_request_past_its_time_cannot_be_decided_even_before_the_job_runs
+           a_request_past_its_time_does_not_move_even_at_the_door
+           a_reversal_and_the_post_of_a_hold_carry_the_dims_of_their_lines
+           a_role_for_people_is_not_granted_to_an_agent_nor_the_reverse_and_the_owner_keeps_owner
+           a_rule_has_its_unit_and_its_dates
+           a_rule_in_one_currency_does_not_judge_another
+           a_rule_is_set_listed_in_words_and_retired_by_commands
+           a_second_request_with_the_same_credential_is_served_from_the_cache
+           a_sign_in_from_the_cache_does_not_ask_the_database_until_the_epoch_changes
+           a_token_belongs_to_its_command_and_its_inputs
+           a_token_from_another_actors_preview_is_judged_the_same
+           attributes_are_named_texts
+           a_variant_is_added_to_an_item_and_a_barcode_is_used_once
+           a_variant_that_still_holds_stock_cannot_be_closed
+           a_version_cannot_take_effect_before_the_one_it_follows
+           a_version_is_changed_only_by_the_kernel
+           a_wait_with_nothing_new_ends_at_its_time
+           a_whole_post_posts_every_line_as_held_and_money_is_held_alike
+           a_wrong_query_cannot_read_a_personal_column
+           a_wrong_secret_is_refused_even_for_a_credential_in_the_cache
+           dimensions_and_their_values_are_defined_by_commands_and_listed
+           each_outcome_has_its_http_status
+           erasing_a_person_needs_a_reason
+           every_change_to_access_is_seen_on_the_very_next_request
+           every_change_to_actors_and_credentials_raises_the_access_epoch
+           every_change_to_roles_and_grants_raises_the_access_epoch
+           every_change_to_the_tree_raises_the_access_epoch
+           every_journal_is_a_numbered_document
+           evt_002_a_repeated_key_returns_the_stored_result_and_writes_nothing
+           evt_003_a_key_reused_with_other_inputs_is_a_conflict_and_writes_nothing
+           evt_005_no_personal_value_is_kept_in_an_event
+           evt_010_a_changed_event_breaks_the_chain_at_that_event
+           evt_010_an_event_that_points_elsewhere_breaks_the_chain_there
+           evt_011_a_reversal_restores_the_balances_and_both_events_remain
+           evt_012_a_hundred_commits_at_once_are_numbered_1_to_100
+           evt_013_an_event_is_reversed_once
+           evt_014_a_reversal_that_would_break_an_invariant_is_refused
+           evt_015_the_events_after_a_number_in_order
+           evt_015_the_wait_returns_with_the_new_event
+           evt_016_as_of_a_time_before_it_existed_it_is_not_found
+           evt_017_a_removed_or_moved_event_is_found_and_named
+           evt_018_the_chain_verifies_and_gives_the_latest_hash
+           gat_001_a_dry_run_writes_nothing
+           gat_002_the_commit_equals_the_preview
+           gat_003_malformed_input_is_refused_naming_the_field
+           gat_004_a_command_that_does_not_exist_is_invalid
+           gat_005_a_dry_run_of_a_refusal_gives_the_same_refusal_as_the_commit
+           gat_011_a_stale_token_is_a_conflict_and_nothing_is_written
+           gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit
+           gat_012_a_journal_over_the_limit_is_held_and_its_request_is_an_event
+           gat_013_a_request_not_decided_in_time_expires_as_an_event_of_the_job
+           gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot
+           gat_015_a_commit_without_a_token_is_judged_on_the_state_as_it_is
+           gat_016_the_token_covers_records_too
+           gat_017_the_owner_approves_and_it_commits_naming_both
+           gat_018_approved_but_no_longer_valid
+           gat_019_rejected_then_approved
+           gat_021_a_key_belongs_to_its_actor
+           gat_023_a_warning_is_in_the_reply_and_the_command_is_done
+           gat_026_every_reply_is_the_envelope
+           health_says_the_service_and_its_database_are_there
+           init_creates_the_business_and_its_owner_once
+           init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it
+           ker_009_an_account_that_does_not_exist_is_invalid_and_named
+           ker_010_a_party_has_versions_and_the_one_in_force_is_read_as_of_a_time
+           ker_011_many_callers_at_once_get_numbers_without_gaps
+           ker_011_numbers_have_no_gap_whatever_is_refused_or_previewed
+           ker_012_only_a_move_the_workflow_lists
+           ker_013_a_hold_reserves_what_it_takes_and_posts_nothing
+           ker_014_a_part_post_releases_the_rest_and_a_void_releases_all
+           ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then
+           ker_015_a_posted_entry_may_not_take_what_a_hold_reserved
+           ker_015_two_callers_and_the_last_item
+           ker_016_no_role_may_change_or_remove_history
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+           ker_018_erasing_a_person_blanks_every_version_and_the_chain_still_verifies
+           ker_019_a_hold_beyond_what_is_available_is_refused
+           ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged
+           ker_021_a_hold_is_resolved_once
+           ker_022_a_receivable_is_kept_for_the_party_who_owes_it
+           ker_023_numbers_are_exact
+           ker_024_an_entry_has_the_time_it_takes_effect_and_the_time_it_was_recorded
+           ker_025_a_document_does_not_change_behind_the_kernel
+           ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish
+           ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor
+           ker_028_an_outside_id_maps_to_one_record_once
+           ker_029_every_balance_is_the_sum_of_its_lines
+           ker_030_days_of_leave_are_items_kept_for_each_employee
+           ker_031_a_party_role_is_data
+           ker_032_no_entry_may_name_a_closed_variant
+           no_party_may_go_below_zero_where_the_account_may_not
+           only_a_posted_journal_can_be_reversed_and_an_unknown_event_is_named
+           org_001_a_grant_at_a_unit_reaches_everything_under_it_and_nothing_else
+           org_002_a_document_takes_the_unit_of_its_locations_or_the_root
+           org_003_a_value_that_cannot_be_used_is_named
+           org_004_a_unit_moves_and_its_documents_keep_their_unit
+           org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new
+           org_006_a_unit_cannot_move_under_itself_or_below
+           org_007_a_grant_follows_the_tree_as_it_is_now
+           org_008_a_value_has_dates
+           org_009_one_value_for_each_dimension
+           org_010_a_retired_dimension_takes_no_new_line_and_old_lines_keep_theirs
+           org_012_a_line_belongs_to_its_documents_unit
+           org_013_the_root_stays
+           propose_only_is_not_a_way_around_the_person
+           reads_are_permitted_too
+           setting_a_rule_is_configuration_and_its_inputs_are_checked
+           setting_propose_only_is_access_and_is_checked
+           the_chain_covers_the_person_an_agent_acted_for
+           the_chain_covers_who_approved
+           the_gate_alone_refuses_what_the_kernel_would_let_through
+           the_kernel_itself_takes_one_value_per_dimension
+           the_personal_fields_cells_of_the_table
+           the_person_an_agent_acted_for_may_not_decide_what_a_rule_held
+           the_person_an_agent_proposed_for_may_decide_it
+           the_registry_is_served
+           the_registry_names_the_three_commands_and_the_two_reads
+           the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too
+           the_service_role_cannot_write_an_entry_that_reverses_another
+           the_starter_roles_ship_with_every_business_and_the_owner_holds_owner
+           the_strictest_effect_wins_and_a_preview_answers_as_the_commit_would
+           the_versions_are_read_under_the_kernels_locks_until_the_command_ends
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+           time_windows_are_checked_on_every_request_without_a_change_of_the_epoch
+           two_approvals_at_once_commit_once
+           two_at_once_cannot_both_be_the_last_one_allowed
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+CAUGHT   M3 T4: an agent may do more than its person: 2 test(s) fail
+           acc_006_an_agent_has_no_more_than_its_person
+           propose_only_is_not_a_way_around_the_person
+CAUGHT   M4 T5: the proposer may decide its own request: 2 test(s) fail
+           gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot
+           the_person_an_agent_acted_for_may_not_decide_what_a_rule_held
+CAUGHT   M4 T5: a decided request moves again: 1 test(s) fail
+           a_decided_request_does_not_move_again_even_at_the_door
+CAUGHT   M4 T5: nobody is listed to decide: 2 test(s) fail
+           gat_012_a_journal_over_the_limit_is_held_and_its_request_is_an_event
+           the_person_an_agent_proposed_for_may_decide_it
+restored: the tests pass again on the code as it is
+breaks caught: 20; missed: 0
+# ----
+# exit code: 1

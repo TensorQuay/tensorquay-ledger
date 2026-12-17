@@ -1,0 +1,109 @@
+# evidence: T8c-install-fonts (red)
+# command: scripts/tests/install_test.sh
+# when: 2026-12-12T10:59:29Z
+# commit: 45938c5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   clean: no container, network or volume of the test's name
+ok   clean: no volume of the test's name
+FAIL the install ends well: usage: scripts/install --business NAME --time-zone ZONE [--name NAME] [--port PORT] [--bin FOLDER]
+                        [--https HOST [--https-address ADDRESS] [--https-port PORT]]
+       scripts/install --remove NAME [--delete-the-record]
+FAIL the service's container runs
+FAIL the database's container runs
+FAIL the service's container is restarted unless stopped
+FAIL the database's container is restarted unless stopped
+FAIL the database has no port on the machine
+FAIL the database is on the install's network only
+FAIL the service's port is published on 127.0.0.1 only
+FAIL the service holds no capabilities
+FAIL the service gains no new privileges
+FAIL the service's file system is read-only
+FAIL the service says it is reached only as far as its port is published
+FAIL the database's image is the pinned one
+FAIL tql status: the schema is at migration 54
+FAIL tql status: the registry is m7.18
+FAIL the business is the one named
+FAIL tql is in the folder given
+FAIL the fonts folder holds the fonts given, with their licence
+FAIL the service reads the fonts folder at /fonts, read-only
+FAIL a journal renders as its voucher through the install
+FAIL the proxy's container runs
+FAIL the proxy's container is restarted unless stopped
+FAIL the proxy holds no capabilities
+FAIL the proxy gains no new privileges
+FAIL the proxy's file system is read-only
+FAIL the proxy's port is published on the address given only
+FAIL the proxy is on the install's network
+FAIL the authority's root is in the folder
+FAIL the page's key is made: 64 hexadecimal digits, its owner's only
+FAIL the service is given the page's key as a file
+FAIL the service knows its https address
+FAIL the owner's enrolment link is in the folder
+FAIL the approval page answers through the proxy, by the hybrid exchange
+FAIL   with the page's headers
+FAIL tql over https, trusting the root, reaches the same service
+FAIL without the root, tql says it is not trusted
+ok   plain http to the https port gets no answer of the ledger
+ok   a client of TLS 1.2 only is refused
+FAIL   for its version
+FAIL the proxy listens on its one port only
+FAIL the proxy's log holds no error
+ok   a client of the classic key exchange only is refused
+FAIL the handshake works at all (the refusals above are not a closed port)
+FAIL the install's folder is its owner's only (0700)
+ok   every file in it is its owner's only (0600)
+FAIL the folder holds the three passwords and the credential
+FAIL no password and no credential in the install's output
+FAIL no password and no credential in what Docker shows of the containers
+scripts/tests/install_test.sh: line 179: <tmp>/tmp.F97BfuZHBq/installs/t7c3545843/secrets/page: No such file or directory
+scripts/tests/install_test.sh: line 180: <tmp>/tmp.F97BfuZHBq/installs/t7c3545843/owner-enrol.url: No such file or directory
+scripts/tests/install_test.sh: line 181: <tmp>/tmp.F97BfuZHBq/installs/t7c3545843/owner.credential: No such file or directory
+chmod: cannot access '<tmp>/tmp.F97BfuZHBq/installs/t7c3545843/secrets': No such file or directory
+chmod: cannot access '<tmp>/tmp.F97BfuZHBq/installs/t7c3545843/ledger.env': No such file or directory
+chmod: cannot access '<tmp>/tmp.F97BfuZHBq/installs/t7c3545843/secrets/app': No such file or directory
+chmod: cannot access '<tmp>/tmp.F97BfuZHBq/installs/t7c3545843/owner.credential': No such file or directory
+cp: cannot create regular file '<tmp>/tmp.F97BfuZHBq/installs/t7c3545843/fonts/Owners-Own.otf': No such file or directory
+FAIL run again, it ends well: usage: scripts/install --business NAME --time-zone ZONE [--name NAME] [--port PORT] [--bin FOLDER]
+                        [--https HOST [--https-address ADDRESS] [--https-port PORT]]
+       scripts/install --remove NAME [--delete-the-record]
+FAIL run again: the same containers
+FAIL run again: the folder made loose is its owner's only again
+FAIL run again: the same page key, and no new enrolment link
+FAIL run again: a font the owner added is kept, and the fonts given are not copied again
+FAIL run again: the same proxy
+FAIL run again: the same credential
+FAIL run again: nothing written to the record
+FAIL restarted, it answers with the record as it was
+FAIL stopped, the install starts all three again, with the record as it was:                         [--https HOST [--https-address ADDRESS] [--https-port PORT]]
+       scripts/install --remove NAME [--delete-the-record]
+FAIL   and in the same containers
+FAIL --https-address 0.0.0.0 is refused (exit 64:        scripts/install --remove NAME [--delete-the-record])
+FAIL an https port in use stops the install before the proxy is touched (exit 64:        scripts/install --remove NAME [--delete-the-record])
+FAIL the proxy's admin endpoint is off
+ok   without --https, the proxy is removed
+FAIL   its authority is kept
+ok     and the service has no https address
+ok     and the service still answers
+FAIL with --https again, the proxy answers with the same authority
+FAIL   and tql reaches the service through it
+ok   it answers at 127.0.0.1
+ok   it does not answer at this machine's address 192.168.1.112
+FAIL a business with no credential file stops the install, naming reset-owner (exit 64:        scripts/install --remove NAME [--delete-the-record])
+sed: can't read <tmp>/tmp.F97BfuZHBq/installs/t7c3545843/owner-enrol.url: No such file or directory
+FAIL the owner's enrolment link opens through the proxy, with the app's link
+ok   removed: no container and no network of it
+ok   removed: the record's volume is kept
+ok   removed: the folder is kept
+FAIL removed: the proxy's authority is kept
+FAIL installed again, it serves the same record:                         [--https HOST [--https-address ADDRESS] [--https-port PORT]]
+       scripts/install --remove NAME [--delete-the-record]
+FAIL installed again: the same authority
+FAIL a backup through --name restores elsewhere: backup: pg_dump of ledger failed
+FAIL removed with the record: no container and no network (it existed: no)
+FAIL removed with the record: no volume
+FAIL removed with the record: no authority's volume
+FAIL removed with the record: no folder
+install: 14 passed, 71 failed
+# ----
+# exit code: 1

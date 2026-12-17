@@ -1,0 +1,32 @@
+# evidence: T6e-gate-apply (red)
+# command: scripts/capped cargo test -p ledger-gate --test import_apply
+# when: 2026-12-07T06:37:20Z
+# commit: 63927a4 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+     Running tests/import_apply.rs (target/debug/build/ledger-gate/6076b4868ef5f3a9/out/import_apply-6076b4868ef5f3a9)
+
+running 3 tests
+test apply_is_refused_where_the_batch_does_not_take_it ... ok
+test imp_006_the_command_records_each_row_as_the_database_finds_it ... FAILED
+test a_row_held_for_approval_is_held_then_done_once_approved ... ok
+
+failures:
+
+---- imp_006_the_command_records_each_row_as_the_database_finds_it stdout ----
+
+thread 'imp_006_the_command_records_each_row_as_the_database_finds_it' (1561160) panicked at crates/ledger-gate/tests/import_apply.rs:61:5:
+import.apply ap-4: Reply { kind: Error, correlation_id: "import.apply-18eee551a9c6480a", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "the batch IMP-000001 is applied: it is not applied again", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    imp_006_the_command_records_each_row_as_the_database_finds_it
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+error: test failed, to rerun pass `-p ledger-gate --test import_apply`
+# ----
+# exit code: 101

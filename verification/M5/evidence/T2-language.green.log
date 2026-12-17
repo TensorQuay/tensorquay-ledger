@@ -1,0 +1,44 @@
+# evidence: T2-language (green)
+# command: scripts/capped cargo test -p ledger-expr
+# when: 2026-12-04T16:23:11Z
+# commit: 295dc03 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (target/debug/build/ledger-expr/156ea20ad849065d/out/ledger_expr-156ea20ad849065d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/language.rs (target/debug/build/ledger-expr/1755c8d1b7633f90/out/language-1755c8d1b7633f90)
+
+running 17 tests
+test a_comparison_is_not_chained ... ok
+test a_parse_error_names_its_line_and_column ... ok
+test exp_004_characters_are_counted_not_bytes ... ok
+test exp_003_the_guard_sees_both_floating_point_types ... ok
+test every_node_keeps_the_span_of_its_text ... ok
+test exp_007_minus_takes_a_member_and_the_choice_is_lowest ... ok
+test exp_004_two_thousand_characters_and_no_more ... ok
+test exp_004_two_hundred_nodes_and_no_more ... ok
+test numbers_keep_their_digits_and_their_scale ... ok
+test exp_007_and_before_or_and_not_over_a_comparison ... ok
+test lists_calls_member_calls_and_members ... ok
+test text_takes_escaped_quotes_and_backslashes ... ok
+test exp_007_times_before_plus_and_brackets_first ... ok
+test exp_005_each_kind_of_node_says_what_it_does ... ok
+test exp_003_guard_no_floating_point_type_in_the_crate ... ok
+test a_thousand_random_strings_never_panic_and_name_a_place_in_the_text ... ok
+test a_thousand_random_trees_print_and_parse_back_the_same ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Doc-tests ledger_expr
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

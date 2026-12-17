@@ -1,0 +1,65 @@
+# evidence: T5-documents-mutation (red)
+# command: verification/M2/T5-documents-mutations.sh
+# when: 2026-11-29T09:24:44Z
+# commit: f68a383 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the counter does not move: 32 test(s) fail
+           a_dry_run_of_a_hold_post_writes_nothing
+           a_hold_is_a_pending_document_until_it_is_resolved
+           a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused
+           an_item_has_versions_read_as_of_a_time
+           attributes_are_named_texts
+           a_variant_is_added_to_an_item_and_a_barcode_is_used_once
+           a_variant_that_still_holds_stock_cannot_be_closed
+           a_whole_post_posts_every_line_as_held_and_money_is_held_alike
+           every_journal_is_a_numbered_document
+           evt_002_a_repeated_key_returns_the_stored_result_and_writes_nothing
+           evt_003_a_key_reused_with_other_inputs_is_a_conflict_and_writes_nothing
+           gat_001_a_dry_run_writes_nothing
+           gat_002_the_commit_equals_the_preview
+           gat_005_a_dry_run_of_a_refusal_gives_the_same_refusal_as_the_commit
+           ker_011_numbers_have_no_gap_whatever_is_refused_or_previewed
+           ker_013_a_hold_reserves_what_it_takes_and_posts_nothing
+           ker_014_a_part_post_releases_the_rest_and_a_void_releases_all
+           ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then
+           ker_015_a_posted_entry_may_not_take_what_a_hold_reserved
+           ker_015_two_callers_and_the_last_item
+           ker_019_a_hold_beyond_what_is_available_is_refused
+           ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged
+           ker_021_a_hold_is_resolved_once
+           ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish
+           ker_028_an_outside_id_maps_to_one_record_once
+           ker_029_every_balance_is_the_sum_of_its_lines
+           ker_030_days_of_leave_are_items_kept_for_each_employee
+           ker_032_no_entry_may_name_a_closed_variant
+           no_party_may_go_below_zero_where_the_account_may_not
+           the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+CAUGHT   the counter is read without its lock: 3 test(s) fail
+           ker_011_numbers_have_no_gap_whatever_is_refused_or_previewed
+           ker_015_two_callers_and_the_last_item
+           ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish
+CAUGHT   any move is allowed: 1 test(s) fail
+           ker_012_only_a_move_the_workflow_lists
+CAUGHT   a person may make the kernel's moves: 1 test(s) fail
+           ker_012_only_a_move_the_workflow_lists
+CAUGHT   the history keeps the old status: 1 test(s) fail
+           ker_012_only_a_move_the_workflow_lists
+CAUGHT   the post of a hold opens a document of its own: 1 test(s) fail
+           a_hold_is_a_pending_document_until_it_is_resolved
+CAUGHT   a posted hold's document stays pending: 1 test(s) fail
+           a_hold_is_a_pending_document_until_it_is_resolved
+CAUGHT   a voided hold's document stays pending: 1 test(s) fail
+           a_hold_is_a_pending_document_until_it_is_resolved
+CAUGHT   the reply of a journal names no document: 5 test(s) fail
+           a_hold_is_a_pending_document_until_it_is_resolved
+           every_journal_is_a_numbered_document
+           ker_011_numbers_have_no_gap_whatever_is_refused_or_previewed
+           ker_012_only_a_move_the_workflow_lists
+           ker_025_a_document_does_not_change_behind_the_kernel
+restored: the tests pass again on the code as it is
+breaks caught: 9; missed: 0
+# ----
+# exit code: 1

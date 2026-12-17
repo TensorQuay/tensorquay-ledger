@@ -1,0 +1,266 @@
+# evidence: T10b3-rerun-M7-T7c-install (red)
+# command: verification/M7/T7c-install-mutations.sh
+# when: 2026-12-09T11:01:23Z
+# commit: 7e9ab41 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the container form is taken on a machine: 2 test(s) fail
+           serve::tests::the_container_form_outside_a_container_is_refused
+           the_container_form_is_refused_on_a_machine
+CAUGHT   Docker's file does not say a container: 1 test(s) fail
+           serve::tests::a_container_is_known_by_the_file_its_runtime_leaves
+CAUGHT   Podman's file does not say a container: 1 test(s) fail
+           serve::tests::a_container_is_known_by_the_file_its_runtime_leaves
+CAUGHT   port 0 is taken: 1 test(s) fail
+           serve::tests::the_container_form_needs_a_port
+CAUGHT   a port written loosely is taken: 1 test(s) fail
+           serve::tests::the_container_form_needs_a_port
+CAUGHT   the container form listens on the container's loopback only: 1 test(s) fail
+           serve::tests::the_container_form_inside_a_container_is_every_address_on_its_port
+CAUGHT   the file is not read: 3 test(s) fail
+           a_password_file_that_cannot_be_used_is_refused_by_name_and_never_shown
+           a_password_given_both_ways_is_refused
+           a_password_may_be_given_as_a_file
+CAUGHT   a password given both ways is taken: 1 test(s) fail
+           a_password_given_both_ways_is_refused
+CAUGHT   the line's end is kept: 1 test(s) fail
+           a_password_may_be_given_as_a_file
+CAUGHT   a Windows line's end is kept: 1 test(s) fail
+           a_password_may_be_given_as_a_file
+CAUGHT   a file of two lines is taken: 1 test(s) fail
+           a_password_file_that_cannot_be_used_is_refused_by_name_and_never_shown
+CAUGHT   an empty file is taken: 1 test(s) fail
+           a_password_file_that_cannot_be_used_is_refused_by_name_and_never_shown
+CAUGHT   a missing password names one way only: 1 test(s) fail
+           a_missing_password_names_both_ways_to_give_it
+CAUGHT   the service says nothing of where its port is published: 1 test(s) fail
+           the service says it is reached only as far as its port is published
+CAUGHT   the image listens on its loopback: 18 test(s) fail
+           and the service still answers
+           and tql reaches the service through it
+           installed again, it serves the same record: install: building ledgerd and tql (cargo build --release)
+           restarted, it answers with the record as it was
+           run again, it ends well: install: building ledgerd and tql (cargo build --release)
+           run again: nothing written to the record
+           run again: the same page key, and no new enrolment link
+           the approval page answers through the proxy, by the hybrid exchange
+           the business is the one named
+           the install ends well: install: made the image tensorquay-ledgerd:0.1.0
+           the owner's enrolment link is in the folder
+           the owner's enrolment link opens through the proxy, with the app's link
+           the proxy's log holds no error
+           the service says it is reached only as far as its port is published
+           tql over https, trusting the root, reaches the same service
+           tql status: the registry is m7.14
+           tql status: the schema is at migration 54
+           with the page's headers
+CAUGHT   the service's port is published on every address: 10 test(s) fail
+           a business with no credential file stops the install, naming reset-owner (exit 1: install: the port 25910 of this machine is in use; choose another with --port)
+           and in the same containers
+           and the service has no https address
+           it does not answer at this machine's address 192.168.1.112
+           restarted, it answers with the record as it was
+           run again, it ends well: install: the port 25910 of this machine is in use; choose another with --port
+           run again: nothing written to the record
+           run again: the folder made loose is its owner's only again
+           the service's port is published on 127.0.0.1 only
+           without --https, the proxy is removed
+CAUGHT   the database gets a port on the machine: 1 test(s) fail
+           the database has no port on the machine
+CAUGHT   the database is not restarted: 1 test(s) fail
+           the database's container is restarted unless stopped
+CAUGHT   the service is not restarted: 1 test(s) fail
+           the service's container is restarted unless stopped
+CAUGHT   the service's file system is writable: 1 test(s) fail
+           the service's file system is read-only
+CAUGHT   the containers keep their capabilities: 2 test(s) fail
+           the proxy holds no capabilities
+           the service holds no capabilities
+CAUGHT   the containers may gain privileges: 2 test(s) fail
+           the proxy gains no new privileges
+           the service gains no new privileges
+CAUGHT   the containers are started with a pull: 58 test(s) fail
+           a backup through --name restores elsewhere and verifies: ledgerd: the database's schema is older than this program needs: run ledgerd migrate first
+           a business with no credential file stops the install, naming reset-owner (exit 1: install: ledgerd migrate failed)
+           and the service still answers
+           and tql reaches the service through it
+           an https port in use stops the install before the proxy is touched (exit 1: install: ledgerd migrate failed)
+           for its version
+           installed again, it serves the same record: Run 'docker run --help' for more information
+           installed again: the same authority
+           it answers at 127.0.0.1
+           it does not answer at this machine's address 192.168.1.112
+           its authority is kept
+           removed: no container and no network of it (it existed: no)
+           removed: the folder is kept
+           removed: the proxy's authority is kept
+           removed with the record: no authority's volume
+           removed with the record: no container and no network (it existed: no)
+           removed with the record: no folder
+           removed with the record: no volume
+           restarted, it answers with the record as it was
+           run again, it ends well: 
+           run again: nothing written to the record
+           run again: the same credential
+           run again: the same page key, and no new enrolment link
+           run again: the same proxy
+           stopped, the install starts all three again, with the record as it was: Run 'docker run --help' for more information
+           the approval page answers through the proxy, by the hybrid exchange
+           the authority's root is in the folder
+           the business is the one named
+           the handshake works at all (the refusals above are not a closed port)
+           the install ends well: 
+           the owner's enrolment link is in the folder
+           the owner's enrolment link opens through the proxy, with the app's link
+           the proxy gains no new privileges
+           the proxy holds no capabilities
+           the proxy is on the install's network
+           the proxy listens on its one port only
+           the proxy's admin endpoint is off
+           the proxy's container is restarted unless stopped
+           the proxy's container runs
+           the proxy's file system is read-only
+           the proxy's log holds no error
+           the proxy's port is published on the address given only
+           the service gains no new privileges
+           the service holds no capabilities
+           the service is given the page's key as a file
+           the service knows its https address
+           the service says it is reached only as far as its port is published
+           the service's container is restarted unless stopped
+           the service's container runs
+           the service's file system is read-only
+           the service's port is published on 127.0.0.1 only
+           tql is in the folder given
+           tql over https, trusting the root, reaches the same service
+           tql status: the registry is m7.14
+           tql status: the schema is at migration 54
+           with --https again, the proxy answers with the same authority
+           without the root, tql says it is not trusted
+           with the page's headers
+CAUGHT   the containers run as the image's own user: 58 test(s) fail
+           a backup through --name restores elsewhere and verifies: ledgerd: the database's schema is older than this program needs: run ledgerd migrate first
+           a business with no credential file stops the install, naming reset-owner (exit 1: install: ledgerd migrate failed)
+           and the service still answers
+           and tql reaches the service through it
+           an https port in use stops the install before the proxy is touched (exit 1: install: ledgerd migrate failed)
+           for its version
+           installed again, it serves the same record: ledgerd: the setting LEDGER_DB_OWNER_PASSWORD_FILE names /run/secrets/owner, which cannot be read: Permission denied (os error 13). Migrations are applied as the owner of the schema.
+           installed again: the same authority
+           it answers at 127.0.0.1
+           it does not answer at this machine's address 192.168.1.112
+           its authority is kept
+           removed: no container and no network of it (it existed: no)
+           removed: the folder is kept
+           removed: the proxy's authority is kept
+           removed with the record: no authority's volume
+           removed with the record: no container and no network (it existed: no)
+           removed with the record: no folder
+           removed with the record: no volume
+           restarted, it answers with the record as it was
+           run again, it ends well: install: building ledgerd and tql (cargo build --release)
+           run again: nothing written to the record
+           run again: the same credential
+           run again: the same page key, and no new enrolment link
+           run again: the same proxy
+           stopped, the install starts all three again, with the record as it was: ledgerd: the setting LEDGER_DB_OWNER_PASSWORD_FILE names /run/secrets/owner, which cannot be read: Permission denied (os error 13). Migrations are applied as the owner of the schema.
+           the approval page answers through the proxy, by the hybrid exchange
+           the authority's root is in the folder
+           the business is the one named
+           the handshake works at all (the refusals above are not a closed port)
+           the install ends well: install: building ledgerd and tql (cargo build --release)
+           the owner's enrolment link is in the folder
+           the owner's enrolment link opens through the proxy, with the app's link
+           the proxy gains no new privileges
+           the proxy holds no capabilities
+           the proxy is on the install's network
+           the proxy listens on its one port only
+           the proxy's admin endpoint is off
+           the proxy's container is restarted unless stopped
+           the proxy's container runs
+           the proxy's file system is read-only
+           the proxy's log holds no error
+           the proxy's port is published on the address given only
+           the service gains no new privileges
+           the service holds no capabilities
+           the service is given the page's key as a file
+           the service knows its https address
+           the service says it is reached only as far as its port is published
+           the service's container is restarted unless stopped
+           the service's container runs
+           the service's file system is read-only
+           the service's port is published on 127.0.0.1 only
+           tql is in the folder given
+           tql over https, trusting the root, reaches the same service
+           tql status: the registry is m7.14
+           tql status: the schema is at migration 54
+           with --https again, the proxy answers with the same authority
+           without the root, tql says it is not trusted
+           with the page's headers
+CAUGHT   the service's password is in its settings: 1 test(s) fail
+           no password and no credential in what Docker shows of the containers
+CAUGHT   the administrator's password is in the database's settings: 1 test(s) fail
+           no password and no credential in what Docker shows of the containers
+CAUGHT   a password is printed: 1 test(s) fail
+           no password and no credential in the install's output
+CAUGHT   the folder made loose stays loose: 2 test(s) fail
+           run again: the folder made loose is its owner's only again
+           the install's folder is its owner's only (0700)
+CAUGHT   the settings and passwords made loose stay loose: 3 test(s) fail
+           every file in it is its owner's only (0600)
+           run again: the folder made loose is its owner's only again
+           the page's key is made: 64 hexadecimal digits, its owner's only
+CAUGHT   the credential made loose stays loose: 15 test(s) fail
+           and tql reaches the service through it
+           every file in it is its owner's only (0600)
+           installed again, it serves the same record: install: building ledgerd and tql (cargo build --release)
+           run again, it ends well: install: building ledgerd and tql (cargo build --release)
+           run again: nothing written to the record
+           run again: the folder made loose is its owner's only again
+           run again: the same page key, and no new enrolment link
+           the business is the one named
+           the install ends well: install: building ledgerd and tql (cargo build --release)
+           the owner's enrolment link is in the folder
+           the owner's enrolment link opens through the proxy, with the app's link
+           tql over https, trusting the root, reaches the same service
+           tql status: the registry is m7.14
+           tql status: the schema is at migration 54
+           without the root, tql says it is not trusted
+CAUGHT   init is run on every install: 22 test(s) fail
+           a business with no credential file stops the install, naming reset-owner (exit 1: install: ledgerd init failed)
+           and the service has no https address
+           and the service still answers
+           and tql reaches the service through it
+           an https port in use stops the install before the proxy is touched (exit 1: install: <tmp>/tmp.JUWVx6KRJU/installs/t7c2352187/owner.credential is there but the database has no business: move it away first)
+           installed again, it serves the same record: install: building ledgerd and tql (cargo build --release)
+           it answers at 127.0.0.1
+           it does not answer at this machine's address 192.168.1.112
+           removed: no container and no network of it (it existed: no)
+           removed with the record: no authority's volume
+           removed with the record: no container and no network (it existed: no)
+           removed with the record: no folder
+           removed with the record: no volume
+           restarted, it answers with the record as it was
+           run again, it ends well: install: building ledgerd and tql (cargo build --release)
+           run again: nothing written to the record
+           run again: the folder made loose is its owner's only again
+           stopped, the install starts all three again, with the record as it was: install: building ledgerd and tql (cargo build --release)
+           the owner's enrolment link opens through the proxy, with the app's link
+           the proxy's admin endpoint is off
+           with --https again, the proxy answers with the same authority
+           without --https, the proxy is removed
+CAUGHT   a business without its credential file goes on: 1 test(s) fail
+           a business with no credential file stops the install, naming reset-owner (exit 1: install: tql status failed: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18ef90cc915ea956-245a1d","error":{"code":"forbidden","message":"not permitted","facts":{},"retry":false}})
+CAUGHT   the service is made again on every run: 2 test(s) fail
+           and in the same containers
+           run again: the same containers
+CAUGHT   a removal deletes the record: 1 test(s) fail
+           removed with the record: no volume
+CAUGHT   a removal with the record leaves the folder: 1 test(s) fail
+           removed with the record: no folder
+CAUGHT   a backup by name reads the development database: 1 test(s) fail
+           a backup through --name restores elsewhere: backup: pg_dump of ledger failed
+restored: the tests pass again on the code as it is
+breaks: 36 caught, 0 missed or not run
+# ----
+# exit code: 1

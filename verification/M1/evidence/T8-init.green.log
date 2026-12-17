@@ -1,0 +1,20 @@
+# evidence: T8-init (green)
+# command: scripts/capped cargo test -p ledgerd --test init
+# when: 2026-11-28T08:56:44Z
+# commit: 3319af7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/init.rs (target/debug/build/ledgerd/47f1076e550870ec/out/init-47f1076e550870ec)
+
+running 5 tests
+test init_signs_in_as_the_owner_of_the_schema ... ok
+test init_names_what_is_missing ... ok
+test serve_on_a_database_without_a_business_says_to_run_init ... ok
+test init_refuses_a_time_zone_the_database_does_not_know_and_writes_nothing ... ok
+test init_creates_the_business_and_its_owner_once ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+# ----
+# exit code: 0

@@ -1,0 +1,35 @@
+[package]
+name = "ledger-services"
+description = "The shared services of TensorQuay Ledger (ring 2): packs, and later reporting, import and export"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The registry's types: what each command takes, to check a pack's entries against (M7, task 1).
+ledger-api = { path = "../ledger-api" }
+# A rule's condition and a calculation's formula must parse (M7, task 1): asked of ring 1C, which holds the evaluator.
+ledger-control = { path = "../ledger-control" }
+serde_json = "1.0.154"
+# A pack's manifest is one TOML file, data only. Already in the tree: the simulator reads its profiles with it.
+toml = "1.2.2"
+
+# The installer runs each step of a plan as a command of the gate, and knows nothing else of the database (M7, task 2).
+ledger-gate = { path = "../ledger-gate" }
+# A document or a report as PDF (M7, task 8c): krilla writes it, the text only (no images, no threads), fonts embedded
+# as a subset. Pinned: the same data must give the same bytes, and a new version may write them differently.
+krilla = { version = "=0.8.1", default-features = false, features = ["simple-text"] }
+# Which characters a font has, before krilla draws (krilla cannot say): at the version krilla itself uses.
+skrifa = "0.42.1"
+
+# A document's PDF carries the digest of what it shows as its ID (M7, task 8c). Already in the tree, through ledger-api.
+sha2 = "0.11.1"
+
+[dev-dependencies]
+# The tests read a PDF's text back through its fonts' character maps (M7, task 8c).
+lopdf = "0.48.0"

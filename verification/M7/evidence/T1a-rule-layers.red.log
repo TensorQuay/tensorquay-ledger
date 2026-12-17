@@ -1,0 +1,72 @@
+# evidence: T1a-rule-layers (red)
+# command: scripts/capped cargo test -p ledger-gate --test rule_layers
+# when: 2026-12-06T03:38:26Z
+# commit: 32be1e7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.69s
+     Running tests/rule_layers.rs (target/debug/build/ledger-gate/b74dd5785ec82c32/out/rule_layers-b74dd5785ec82c32)
+
+running 6 tests
+test rul_017_the_same_for_a_rule_of_the_threshold_kind ... FAILED
+test rul_019_a_code_is_in_one_layer_at_a_time ... FAILED
+test rul_016_a_business_cannot_retire_a_higher_layer_s_rule ... FAILED
+test rul_018_a_layer_replaces_its_own_rule ... FAILED
+test rul_015_a_business_cannot_replace_a_higher_layer_s_rule ... FAILED
+test rul_020_the_installer_retires_a_rule_of_a_pack_s_layer ... FAILED
+
+failures:
+
+---- rul_017_the_same_for_a_rule_of_the_threshold_kind stdout ----
+
+thread 'rul_017_the_same_for_a_rule_of_the_threshold_kind' (1171097) panicked at crates/ledger-gate/tests/rule_layers.rs:220:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "rule.set-18ee8cf9e4bf480a", idempotency_key: Some("r1"), replayed: false, state_token: None, result: Some(Object {"code": String("journal.lines"), "kind": String("rule")}), warnings: [], error: None }
+  left: 0
+ right: 5
+
+---- rul_019_a_code_is_in_one_layer_at_a_time stdout ----
+
+thread 'rul_019_a_code_is_in_one_layer_at_a_time' (1171099) panicked at crates/ledger-gate/tests/rule_layers.rs:283:45:
+called `Result::unwrap_err()` on an `Ok` value: ()
+
+---- rul_016_a_business_cannot_retire_a_higher_layer_s_rule stdout ----
+
+thread 'rul_016_a_business_cannot_retire_a_higher_layer_s_rule' (1171096) panicked at crates/ledger-gate/tests/rule_layers.rs:193:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "rule.retire-18ee8cf9e47c93df", idempotency_key: Some("r1"), replayed: false, state_token: None, result: Some(Object {"code": String("journal.lines"), "kind": String("rule"), "retired": Bool(true)}), warnings: [], error: None }
+  left: 0
+ right: 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- rul_018_a_layer_replaces_its_own_rule stdout ----
+
+thread 'rul_018_a_layer_replaces_its_own_rule' (1171098) panicked at crates/ledger-gate/tests/rule_layers.rs:112:49:
+called `Result::unwrap()` on an `Err` value: ColumnDecode { index: "2", source: "mismatched types; Rust type `core::option::Option<alloc::string::String>` (as SQL type `TEXT`) is not compatible with SQL type `JSONB`" }
+
+---- rul_015_a_business_cannot_replace_a_higher_layer_s_rule stdout ----
+
+thread 'rul_015_a_business_cannot_replace_a_higher_layer_s_rule' (1171095) panicked at crates/ledger-gate/tests/rule_layers.rs:164:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "rule.set-18ee8cf9e4a18ff4", idempotency_key: Some("r1"), replayed: false, state_token: None, result: Some(Object {"code": String("journal.lines"), "kind": String("rule"), "layer": String("business")}), warnings: [], error: None }
+  left: 0
+ right: 5
+
+---- rul_020_the_installer_retires_a_rule_of_a_pack_s_layer stdout ----
+
+thread 'rul_020_the_installer_retires_a_rule_of_a_pack_s_layer' (1171100) panicked at crates/ledger-gate/tests/rule_layers.rs:337:6:
+called `Result::unwrap()` on an `Err` value: "error returned from database: function control.retire_installed_rule(text) does not exist at line 629"
+
+
+failures:
+    rul_015_a_business_cannot_replace_a_higher_layer_s_rule
+    rul_016_a_business_cannot_retire_a_higher_layer_s_rule
+    rul_017_the_same_for_a_rule_of_the_threshold_kind
+    rul_018_a_layer_replaces_its_own_rule
+    rul_019_a_code_is_in_one_layer_at_a_time
+    rul_020_the_installer_retires_a_rule_of_a_pack_s_layer
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+error: test failed, to rerun pass `-p ledger-gate --test rule_layers`
+# ----
+# exit code: 101

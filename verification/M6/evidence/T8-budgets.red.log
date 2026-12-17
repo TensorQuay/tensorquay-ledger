@@ -1,0 +1,18 @@
+# evidence: T8-budgets (red)
+# command: scripts/capped cargo test -p ledger-sim --test bench
+# when: 2026-12-05T08:45:50Z
+# commit: 78833f7 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error[E0432]: unresolved import `ledger_sim::bench`
+ --> crates/ledger-sim/tests/bench.rs:5:17
+  |
+5 | use ledger_sim::bench::{Shop, percentile};
+  |                 ^^^^^ could not find `bench` in `ledger_sim`
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `ledger-sim` (test "bench") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+# ----
+# exit code: 101

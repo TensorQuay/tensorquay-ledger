@@ -1,0 +1,39 @@
+CAUGHT   an old name is accepted: 1 test(s) fail
+           dic_009_an_old_name_is_refused_pointing_to_the_new_one
+CAUGHT   a retired field's name is not named as retired: 1 test(s) fail
+           dic_002_a_renamed_field_keeps_its_values_and_a_retired_one_takes_no_new_value
+CAUGHT   the default is not applied: 1 test(s) fail
+           dic_006_a_value_outside_the_allowed_ones_is_refused_and_the_default_applied
+CAUGHT   a required field is asked for on update too: 1 test(s) fail
+           dic_005_a_required_field_is_named_when_missing_on_add_only
+CAUGHT   a renamed field's values are read by the name it was added with: 1 test(s) fail
+           dic_002_a_renamed_field_keeps_its_values_and_a_retired_one_takes_no_new_value
+CAUGHT   a line's fault does not name its line: 1 test(s) fail
+           dic_010_a_bad_line_is_named_and_nothing_is_written
+CAUGHT   the dictionary is kept after it changed: 3 test(s) fail
+           dic_001_describe_shows_a_field_at_once_and_its_old_name_no_more
+           dic_002_a_renamed_field_keeps_its_values_and_a_retired_one_takes_no_new_value
+           dic_009_an_old_name_is_refused_pointing_to_the_new_one
+CAUGHT   the registry tql reads leaves the fields out: 1 test(s) fail
+           dic_001_describe_shows_a_field_at_once_and_its_old_name_no_more
+CAUGHT   a core field can be retired, renamed or changed: 1 test(s) fail
+           dic_003_a_core_field_cannot_be_retired_renamed_or_retyped
+CAUGHT   a retired field's slot is used again: 2 test(s) fail
+           dic_002_a_slot_is_never_used_again
+           the_kernel_refuses_a_slot_or_value_the_dictionary_does_not_allow
+CAUGHT   the kernel takes a slot no field has: 1 test(s) fail
+           the_kernel_refuses_a_slot_or_value_the_dictionary_does_not_allow
+CAUGHT   the kernel takes a value for a retired field: 1 test(s) fail
+           the_kernel_refuses_a_slot_or_value_the_dictionary_does_not_allow
+CAUGHT   the kernel takes a value that does not fit its field: 2 test(s) fail
+           dic_007_each_type_refuses_a_value_that_is_not_of_it
+           the_kernel_refuses_a_slot_or_value_the_dictionary_does_not_allow
+CAUGHT   an update loses the values it does not give: 1 test(s) fail
+           dic_002_an_update_keeps_the_values_it_does_not_give
+CAUGHT   a version another event made takes values: 1 test(s) fail
+           the_kernel_refuses_a_slot_or_value_the_dictionary_does_not_allow
+CAUGHT   a field's type changes while values are stored: 1 test(s) fail
+           a_type_change_is_refused_while_values_are_stored
+restored: the tests pass again on the code as it is
+breaks: 16 caught, 0 missed or not run
+# exit code: 1

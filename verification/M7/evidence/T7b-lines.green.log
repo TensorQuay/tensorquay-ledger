@@ -1,0 +1,22 @@
+# evidence: T7b-lines (green)
+# command: scripts/capped cargo test -p ledger-services --test setup_answers
+# when: 2026-12-10T06:54:04Z
+# commit: 76fa546 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/setup_answers.rs (target/debug/build/ledger-services/9ad9597453170392/out/setup_answers-9ad9597453170392)
+
+running 7 tests
+test set_007_the_questions_are_data ... ok
+test set_010_the_openings_are_postings_on_the_day_before ... ok
+test set_022_the_plan_of_whole_answers ... ok
+test set_008_answers_are_checked_by_their_question ... ok
+test set_011_the_same_answers_give_the_same_digest ... ok
+test set_009_the_answers_become_a_profile ... ok
+test set_022_a_line_answers_its_question ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

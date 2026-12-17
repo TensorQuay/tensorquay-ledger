@@ -1,0 +1,334 @@
+//! Import's steps that are more than one command (milestone M7, task 6b; design `m7-shared-services.md`, "Task 6b in
+//! detail"). One command makes one event: a mapping that brings a new field is `field.add` for each field, then
+//! `import.map`, each its own command with its own event, by the person, under their own permissions. This module runs
+//! them in order, as the installer runs a pack's steps.
+
+use ledger_api::{CommandRequest, ErrorBody, ErrorCode, Reply, Source};
+use ledger_control::imports::{RowPlan, command_of, row_key};
+use ledger_gate::{Gate, Principal};
+use serde_json::{Map, Value, json};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// `import.map`, with the fields it brings.
+///
+/// - **The mapping is checked first, as a preview,** with the new fields taken as if they were there: a mapping that
+///   would be refused adds no field.
+/// - **Each field is added by `field.add`,** key `<key>:field:<name>`: who may not add a field cannot add one through
+///   an import.
+/// - **Then the mapping itself,** with the caller's key. Sent again with its key, every step is a replay.
+pub async fn map(
+    gate: &Gate,
+    principal: &Principal,
+    request: &CommandRequest,
+    key: Option<&str>,
+    dry_run: bool,
+) -> Reply {
+    let fields: Vec<Value> = request
+        .inputs
+        .get("new_fields")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if fields.is_empty() {
+        return gate
+            .run_as(principal, "import.map", request, key, dry_run)
+            .await;
+    }
+    let would = gate
+        .run_as(principal, "import.map", request, None, true)
+        .await;
+    if !would.is_ok() {
+        // a request already done is answered from its key, whatever the batch has become since: only a replay can
+        // stand where the preview did not, as the command itself takes no field for granted
+        if let Some(key) = key.filter(|_| !dry_run) {
+            let stored = gate
+                .run_as(principal, "import.map", request, Some(key), false)
+                .await;
+            if stored.is_ok() {
+                return stored;
+            }
+        }
+        return would;
+    }
+    let record = would
+        .result_value()
+        .and_then(|result| result["kind"].as_str())
+        .and_then(command_of)
+        .map(|(_, record)| record);
+    for field in &fields {
+        let name = field["name"].as_str().unwrap_or_default();
+        let mut inputs = field.as_object().cloned().unwrap_or_default();
+        inputs.insert("record_type".into(), json!(record));
+        let step = CommandRequest {
+            inputs,
+            reason: request.reason.clone(),
+            source: request.source.clone(),
+            state_token: None,
+        };
+        let step_key = key.map(|key| format!("{key}:field:{name}"));
+        let added = gate
+            .run_as(principal, "field.add", &step, step_key.as_deref(), dry_run)
+            .await;
+        if !added.is_ok() {
+            return added;
+        }
+    }
+    if dry_run {
+        return would;
+    }
+    gate.run_as(principal, "import.map", request, key, false)
+        .await
+}
+
+/// `import.preview` (task 6c): what each row of a page would do. The gate plans the page (`Gate::import_plan`); each
+/// row that becomes a command is run as a dry run, as the caller, under their permissions and the business's rules;
+/// nothing a row would do is written. When the page reaches the last row and this is not a dry run, the gate's own
+/// `import.preview` marks the batch, with the caller's key.
+///
+/// - **A row's command says where it came from:** its source is the import, with the batch and the row.
+/// - **The reasons of a parties file** are given to who holds the class `personal`; to anyone else every reason is
+///   null and a note says why.
+/// - **Not replayed from its key:** a preview is worked out again each time; the key keeps the mark from being
+///   written twice. A page before the last writes nothing and needs no key; the mark, as every command, needs one.
+pub async fn preview(
+    gate: &Gate,
+    principal: &Principal,
+    request: &CommandRequest,
+    key: Option<&str>,
+    dry_run: bool,
+) -> Reply {
+    let correlation = correlation_id("import.preview");
+    let key = key.filter(|key| !key.is_empty());
+    let plan = match gate
+        .import_plan(principal, "import.preview", &request.inputs)
+        .await
+    {
+        Ok(plan) => plan,
+        Err(error) => return Reply::error(&correlation, error),
+    };
+    let mut rows = Vec::with_capacity(plan.rows.len());
+    for (row, what) in &plan.rows {
+        let outcome = match what {
+            RowPlan::Done => json!({"row": row, "outcome": "done"}),
+            RowPlan::Held(request) => json!({"row": row, "outcome": "held", "request": request}),
+            RowPlan::DuplicateOfRow(of) => {
+                json!({"row": row, "outcome": "duplicate_of_row", "of": of})
+            }
+            RowPlan::DuplicateOfRecord(of) => {
+                json!({"row": row, "outcome": "duplicate_of_record", "of": of})
+            }
+            RowPlan::Fault(fault) => {
+                json!({"row": row, "outcome": "invalid", "column": fault.column, "header": fault.header,
+                       "field": fault.field, "reason": fault.why})
+            }
+            RowPlan::Command(command) => {
+                // a variant of an earlier row's item is checked as that item with this variant alone
+                let (checked, inputs) = match &command.check_as {
+                    Some(check) => check.clone(),
+                    None => (command.command.clone(), command.inputs.clone()),
+                };
+                let step = CommandRequest {
+                    inputs,
+                    reason: None,
+                    source: Some(source_of(&plan.batch, *row)),
+                    state_token: None,
+                };
+                let would = gate.run_as(principal, &checked, &step, None, true).await;
+                match would.error_body() {
+                    None => {
+                        let mut one = json!({"row": row, "outcome": "would_be_done", "command": command.command});
+                        if let Some(of) = command.item_of_row {
+                            one["item_of_row"] = json!(of);
+                        }
+                        one
+                    }
+                    Some(error) => {
+                        let mut one = json!({"row": row, "outcome": error.code.as_str(),
+                                             "command": command.command, "reason": error.message});
+                        if let Some(rule) = &error.rule {
+                            one["rule"] = json!(rule.id);
+                        }
+                        one
+                    }
+                }
+            }
+        };
+        rows.push(outcome);
+    }
+    let counts = counted(&rows);
+    let note = hidden(&mut rows, plan.reasons_shown);
+    // the last row looked at, and not a dry run: the batch is marked, with the mapping the rows were looked at with
+    let (mut state, mut replayed) = (plan.state.clone(), false);
+    if plan.through == plan.total_rows && !dry_run {
+        let mut inputs = request.inputs.clone();
+        inputs.insert("mapping_digest".into(), json!(plan.mapping_digest));
+        let mark = CommandRequest {
+            inputs,
+            reason: request.reason.clone(),
+            source: request.source.clone(),
+            state_token: None,
+        };
+        let marked = gate
+            .run_as(principal, "import.preview", &mark, key, false)
+            .await;
+        let Some(result) = marked.result_value() else {
+            return marked;
+        };
+        state = result["state"].as_str().unwrap_or_default().to_string();
+        replayed = marked.is_replayed();
+    }
+    let answer = json!({"batch": plan.batch, "kind": plan.kind, "state": state, "mapping_digest": plan.mapping_digest,
+                        "total_rows": plan.total_rows, "from": plan.from, "through": plan.through, "more": plan.more,
+                        "counts": counts, "rows": rows, "note": note});
+    if !dry_run {
+        let mut reply = Reply::result(&correlation, answer);
+        if let Some(key) = key {
+            reply = reply.with_key(key);
+        }
+        return if replayed { reply.replayed() } else { reply };
+    }
+    Reply::preview(&correlation, answer)
+}
+
+/// `import.apply` (task 6d): a page applied. The gate plans the page; each row that becomes a command is run for real,
+/// in order, as the caller, with the row's key and the import as its source; a failing row does not stop the others.
+/// Then the gate's own `import.apply` records the page as the database finds it, with the caller's key.
+///
+/// - **No dry run:** the preview is the dry run.
+/// - **The key is asked for first:** rows are committed before the page is recorded, and the record needs a key; a
+///   request without one runs no row.
+/// - **A row done before** (its key's event, or its own) is not run again: `done`.
+pub async fn apply(
+    gate: &Gate,
+    principal: &Principal,
+    request: &CommandRequest,
+    key: Option<&str>,
+    dry_run: bool,
+) -> Reply {
+    let correlation = correlation_id("import.apply");
+    let Some(key) = key.filter(|key| !key.is_empty()).filter(|_| !dry_run) else {
+        let why = if dry_run {
+            "import.apply has no dry run: the preview is the dry run (import.preview)"
+        } else {
+            "a command needs an Idempotency-Key: apply commits rows before it records the page"
+        };
+        return Reply::error(&correlation, ErrorBody::new(ErrorCode::Invalid, why));
+    };
+    let plan = match gate
+        .import_plan(principal, "import.apply", &request.inputs)
+        .await
+    {
+        Ok(plan) => plan,
+        Err(error) => return Reply::error(&correlation, error),
+    };
+    let mut rows = Vec::with_capacity(plan.rows.len());
+    for (row, what) in &plan.rows {
+        let outcome = match what {
+            RowPlan::Done => json!({"row": row, "outcome": "done"}),
+            RowPlan::Held(request) => json!({"row": row, "outcome": "held", "request": request}),
+            RowPlan::DuplicateOfRow(of) => json!({"row": row, "outcome": "skipped", "of": of}),
+            RowPlan::DuplicateOfRecord(of) => json!({"row": row, "outcome": "skipped", "of": of}),
+            RowPlan::Fault(fault) => {
+                json!({"row": row, "outcome": "failed", "column": fault.column, "header": fault.header,
+                       "field": fault.field, "reason": fault.why})
+            }
+            RowPlan::Command(command) => {
+                let step = CommandRequest {
+                    inputs: command.inputs.clone(),
+                    reason: None,
+                    source: Some(source_of(&plan.batch, *row)),
+                    state_token: None,
+                };
+                let own_key = row_key(&plan.file_digest, &plan.mapping_digest, *row);
+                let ran = gate
+                    .run_as(principal, &command.command, &step, Some(&own_key), false)
+                    .await;
+                match ran.error_body() {
+                    // the same row's command, committed by another apply at the same moment (task 6e)
+                    None if ran.is_replayed() => json!({"row": row, "outcome": "done"}),
+                    None => json!({"row": row, "outcome": "applied", "command": command.command}),
+                    Some(error) if error.code == ErrorCode::NeedsApproval => {
+                        json!({"row": row, "outcome": "held", "command": command.command,
+                               "request": error.facts.get("request")})
+                    }
+                    Some(error) => {
+                        json!({"row": row, "outcome": "failed", "command": command.command,
+                                          "code": error.code.as_str(), "reason": error.message,
+                                          "rule": error.rule.as_ref().map(|rule| rule.id.as_str())})
+                    }
+                }
+            }
+        };
+        rows.push(outcome);
+    }
+    let counts = counted(&rows);
+    let note = hidden(&mut rows, plan.reasons_shown);
+    // the page recorded as the database finds it, with the caller's key
+    let mut asked = request.inputs.clone();
+    asked.insert("mapping_digest".into(), json!(plan.mapping_digest));
+    let record = CommandRequest {
+        inputs: asked,
+        reason: request.reason.clone(),
+        source: request.source.clone(),
+        state_token: None,
+    };
+    let recorded = gate
+        .run_as(principal, "import.apply", &record, Some(key), false)
+        .await;
+    let Some(result) = recorded.result_value() else {
+        return recorded;
+    };
+    let answer = json!({"batch": plan.batch, "kind": plan.kind, "state": result["state"],
+                        "mapping_digest": plan.mapping_digest, "total_rows": plan.total_rows, "from": plan.from,
+                        "through": plan.through, "more": plan.more, "counts": counts, "rows": rows, "note": note});
+    let reply = Reply::result(&correlation, answer).with_key(key);
+    if recorded.is_replayed() {
+        reply.replayed()
+    } else {
+        reply
+    }
+}
+
+/// Where a row's command came from: the import, its batch and the row.
+fn source_of(batch: &str, row: i64) -> Source {
+    Source {
+        kind: "import".into(),
+        reference: format!("{batch}:{row}"),
+    }
+}
+
+/// How many rows of each outcome.
+fn counted(rows: &[Value]) -> Map<String, Value> {
+    let mut counts = Map::new();
+    for one in rows {
+        let name = one["outcome"].as_str().unwrap_or_default().to_string();
+        let so_far = counts.get(&name).and_then(Value::as_i64).unwrap_or(0);
+        counts.insert(name, json!(so_far + 1));
+    }
+    counts
+}
+
+/// The reasons of a parties file are given to who holds the class `personal`: to anyone else every reason is null,
+/// and the note says why.
+fn hidden(rows: &mut [Value], shown: bool) -> Value {
+    if shown {
+        return Value::Null;
+    }
+    for one in rows.iter_mut() {
+        if one.get("reason").is_some() {
+            one["reason"] = Value::Null;
+        }
+    }
+    json!(
+        "the reasons of a parties file may quote personal values: they are given to who holds the class personal"
+    )
+}
+
+/// An id for one request, unique enough to follow it through the logs.
+fn correlation_id(name: &str) -> String {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|since| since.as_nanos())
+        .unwrap_or(0);
+    format!("{name}-{nanos:x}")
+}

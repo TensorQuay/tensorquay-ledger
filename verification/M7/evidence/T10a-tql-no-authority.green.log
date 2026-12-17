@@ -1,0 +1,17 @@
+# evidence: T10a-tql-no-authority (green)
+# command: scripts/capped cargo test -p tql --test tql a_machine_that_trusts_no
+# when: 2026-12-08T15:16:34Z
+# commit: 0bb0aa2 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+     Running tests/tql.rs (target/debug/build/tql/308c07308c0c6c4a/out/tql-308c07308c0c6c4a)
+
+running 1 test
+test a_machine_that_trusts_no_authority_is_told_so ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.04s
+
+# ----
+# exit code: 0

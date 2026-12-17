@@ -1,0 +1,30 @@
+# evidence: P0-01-audit-tracked (green)
+# command: scripts/tests/guard_test.sh
+# when: 2026-11-23T16:23:28Z
+# commit: 49ae17a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   BLD-002 a commit while the check fails is refused
+ok   BLD-002 a commit is accepted when the check passes
+ok   BLD-003 code without a Verified-by line is refused
+ok   BLD-003 a Verified-by line naming a missing report is refused
+ok   BLD-003 code with its report is accepted
+ok   BLD-003 a change to documents needs no report
+ok   BLD-004 a message with an attribution line is refused
+ok   BLD-004 a message that is not conventional is refused
+ok   BLD-004 a staged file with a private path is refused
+ok   BLD-005 untouched evidence passes the audit
+ok   BLD-005 changed evidence fails the audit and is named
+ok   BLD-005 an evidence file missing from the manifest fails the audit
+ok   BLD-005 evidence that git does not track fails the audit
+ok   BLD-005 the same evidence passes once it is tracked
+ok   BLD-006 the capped wrapper limits parallel jobs
+ok   BLD-006 the capped wrapper limits memory
+ok   BLD-007 the run and its exit code are kept
+ok   BLD-007 no private path is kept
+ok   BLD-007 a screenshot is made and every file is in the manifest
+ok   BLD-007 a red run that passes is an error
+ok   BLD-007 a red run that fails is recorded
+guard tests: 21 passed, 0 failed
+# ----
+# exit code: 0

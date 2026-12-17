@@ -1,0 +1,41 @@
+# evidence: T6d-pure (red)
+# command: scripts/capped cargo test -p ledger-control --lib imports::
+# when: 2026-12-07T03:39:11Z
+# commit: ebb1a75 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/build/ledger-control/7ae2d694a6c6870d/out/ledger_control-7ae2d694a6c6870d)
+
+running 11 tests
+test imports::tests::a_text_of_a_file_as_the_value_its_command_takes ... ok
+test imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update ... ok
+test imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal ... ok
+test imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field ... ok
+test imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column ... ok
+test imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add ... ok
+test imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place ... ok
+test imports::tests::imp_005_an_items_mapping_that_says_update_is_a_fault ... ok
+test imports::tests::imp_002_a_mapping_is_proposed ... ok
+test imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes ... ok
+test imports::tests::imp_006_a_row_held_for_approval_is_held_after_done_and_before_a_duplicate ... FAILED
+
+failures:
+
+---- imports::tests::imp_006_a_row_held_for_approval_is_held_after_done_and_before_a_duplicate stdout ----
+
+thread 'imports::tests::imp_006_a_row_held_for_approval_is_held_after_done_and_before_a_duplicate' (1867880) panicked at crates/ledger-control/src/imports.rs:1586:9:
+assertion `left == right` failed
+  left: DuplicateOfRow(1)
+ right: Held("APR-000001")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    imports::tests::imp_006_a_row_held_for_approval_is_held_after_done_and_before_a_duplicate
+
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-control --lib`
+# ----
+# exit code: 101

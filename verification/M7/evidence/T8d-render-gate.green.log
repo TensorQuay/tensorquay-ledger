@@ -1,0 +1,64 @@
+# evidence: T8d-render-gate (green)
+# command: scripts/capped cargo test --no-fail-fast -p ledger-gate --test saved_reports --test handlers --test registry_version --test measures --test reports
+# when: 2026-12-12T15:38:59Z
+# commit: e553f0a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 0.51s
+     Running tests/handlers.rs (target/debug/build/ledger-gate/0b72bc03c1b7ea7f/out/handlers-0b72bc03c1b7ea7f)
+
+running 3 tests
+test a_name_has_the_group_its_handler_declares ... ok
+test every_name_in_the_registry_has_one_handler_and_every_handler_is_in_the_registry ... ok
+test the_contract_of_m3_is_kept ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/measures.rs (target/debug/build/ledger-gate/2d5919cbf18770c7/out/measures-2d5919cbf18770c7)
+
+running 5 tests
+test exd_008_the_answer_says_what_kind_each_measure_is ... ok
+test a_row_a_measure_cannot_be_worked_out_for_is_empty_there_and_the_answer_says_so ... ok
+test rpt_008_a_business_measure_cannot_reach_outside_the_model ... ok
+test rpt_014_the_base_measures_are_the_installer_s ... ok
+test rpt_007_a_business_measure_combines_measures ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-gate/973cce396e22bbda/out/registry_version-973cce396e22bbda)
+
+running 1 test
+test the_registry_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/reports.rs (target/debug/build/ledger-gate/52c7aa6f8edca505/out/reports-52c7aa6f8edca505)
+
+running 10 tests
+test the_model_comes_with_the_business_and_the_service_cannot_write_it ... ok
+test rpt_003_a_unit_rolls_up_what_is_under_it ... ok
+test rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own ... ok
+test rpt_010_an_unknown_code_is_refused_and_named ... ok
+test rpt_005_a_scope_limits_the_rows ... ok
+test rpt_013_nothing_a_report_does_is_kept ... ok
+test rpt_009_a_filter_s_value_is_a_value ... ok
+test rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted ... ok
+test rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows ... ok
+test rpt_011_a_slow_question_stops_at_its_limit_and_returns_nothing ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+     Running tests/saved_reports.rs (target/debug/build/ledger-gate/5b673f1126702d4d/out/saved_reports-5b673f1126702d4d)
+
+running 5 tests
+test report_render_takes_a_saved_report_or_a_question_and_a_format ... ok
+test exd_008_report_render_answers_as_report_run_or_report_query_do ... ok
+test a_report_file_past_the_export_limit_is_refused_at_the_gate ... ok
+test a_report_is_checked_when_it_is_saved_and_again_when_it_is_run ... ok
+test rpt_012_a_saved_report_runs_as_saved ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+# ----
+# exit code: 0

@@ -1,0 +1,60 @@
+# evidence: T5-held-replay (red)
+# command: bash -c scripts/capped cargo test -p ledger-gate --test approvals a_held_command; scripts/capped cargo test -p ledgerd --test hard_stop
+# when: 2026-12-05T05:35:43Z
+# commit: 2bdc905 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.84s
+     Running tests/approvals.rs (target/debug/build/ledger-gate/038b4c0361c95584/out/approvals-038b4c0361c95584)
+
+running 1 test
+test a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request ... FAILED
+
+failures:
+
+---- a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request stdout ----
+
+thread 'a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request' (2378628) panicked at crates/ledger-gate/tests/approvals.rs:680:5:
+assertion `left == right` failed: held, not a conflict: Reply { kind: Error, correlation_id: "journal.post-18ee44ca7eefd7f0", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Conflict, rule: None, message: "the key p1 was used for another request", facts: {"idempotency_key": String("p1")}, retry: false }) }
+  left: 6
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.46s
+
+error: test failed, to rerun pass `-p ledger-gate --test approvals`
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.97s
+     Running tests/hard_stop.rs (target/debug/build/ledgerd/93fdbc246afb4040/out/hard_stop-93fdbc246afb4040)
+
+running 1 test
+kill: (2379128): No such process
+kill: (2379421): No such process
+kill: (2379820): No such process
+test ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written ... FAILED
+
+failures:
+
+---- ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written stdout ----
+
+thread 'ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written' (2379090) panicked at crates/ledgerd/tests/hard_stop.rs:106:5:
+replay: 108 steps run; 12 balances compared with the answer key
+PROBLEM shop-tiny-7-00041: the answer key holds it by journal.limit.dec, the program left with 6 (): the key shop-tiny-7-00041 was used for another request
+replay: FAILED
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.75s
+
+error: test failed, to rerun pass `-p ledgerd --test hard_stop`
+# ----
+# exit code: 101

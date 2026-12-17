@@ -1,0 +1,182 @@
+# evidence: T9-recheck (red)
+# command: bash -c scripts/capped cargo test -p ledger-gate --test recheck --no-fail-fast; r1=$?; scripts/capped cargo test -p ledger-gate --test calculations --no-fail-fast; r2=$?; [ $r1 -eq 0 ] && [ $r2 -eq 0 ]
+# when: 2026-12-04T21:01:11Z
+# commit: 115ca55 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling serde_core v1.0.229
+   Compiling form_urlencoded v1.2.3
+   Compiling tokio v1.54.1
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling smallvec v1.16.6
+   Compiling either v1.19.0
+   Compiling icu_normalizer v2.4.0
+   Compiling parking_lot_core v0.9.12
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling parking_lot v0.12.5
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling url v2.5.9
+   Compiling futures-intrusive v0.5.0
+   Compiling sqlx-core v0.9.1
+   Compiling tokio-stream v0.1.19
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx-macros-core v0.9.1
+   Compiling sqlx-macros v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.10s
+     Running tests/recheck.rs (target/debug/build/ledger-gate/aab3be318e84d988/out/recheck-aab3be318e84d988)
+
+running 13 tests
+test cal_008_explain_gives_the_formula_the_inputs_and_their_values ... FAILED
+test cal_015_a_corrected_join_date_adds_a_day_linked_to_the_correction ... FAILED
+test cal_006_flag_opens_one_task_and_writes_nothing_else ... FAILED
+test a_post_after_a_known_promotion_takes_the_period_in_parts ... FAILED
+test cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing ... FAILED
+test cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason ... FAILED
+test cal_011_the_recheck_does_not_repeat_itself ... FAILED
+test cal_012_two_inputs_changed_by_one_command_give_one_adjustment ... FAILED
+test cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause ... FAILED
+test cal_005_keep_changes_nothing_in_the_past ... FAILED
+test task_close_closes_an_open_task_with_a_note ... FAILED
+test a_row_taking_over_inside_the_period_adjusts_too ... FAILED
+test cal_013_a_value_is_explained_by_the_version_that_made_it ... FAILED
+
+failures:
+
+---- cal_008_explain_gives_the_formula_the_inputs_and_their_values stdout ----
+
+thread 'cal_008_explain_gives_the_formula_the_inputs_and_their_values' (3022943) panicked at crates/ledger-gate/tests/recheck.rs:59:5:
+calculation.explain: Reply { kind: Error, correlation_id: "calculation.explain-18ee28b7976f925e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read calculation.explain", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- cal_015_a_corrected_join_date_adds_a_day_linked_to_the_correction stdout ----
+
+thread 'cal_015_a_corrected_join_date_adds_a_day_linked_to_the_correction' (3022948) panicked at crates/ledger-gate/tests/recheck.rs:436:6:
+called `Result::unwrap()` on an `Err` value: RowNotFound
+
+---- cal_006_flag_opens_one_task_and_writes_nothing_else stdout ----
+
+thread 'cal_006_flag_opens_one_task_and_writes_nothing_else' (3022941) panicked at crates/ledger-gate/tests/recheck.rs:51:5:
+calculation.recheck r1: Reply { kind: Error, correlation_id: "calculation.recheck-18ee28b7983504d1", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command calculation.recheck", facts: {}, retry: false }) }
+
+---- a_post_after_a_known_promotion_takes_the_period_in_parts stdout ----
+
+thread 'a_post_after_a_known_promotion_takes_the_period_in_parts' (3022937) panicked at crates/ledger-gate/tests/recheck.rs:245:5:
+assertion `left == right` failed: 15 x 181 + 17 x 184 over 365: {"derivation":{"as_of":"2027-01-01","calculation":"leave_entitlement","id":"01a242dc-677b-72fe-b029-229d650b2277","party":"P-MEI","party_version":1,"rows":[{"keys":["G2"],"table":"leave_days","valid_from":"2026-01-01"}],"version":1},"entry_id":"01a242dc-6773-7e4f-9970-5c3f455c6085","value":"15.0"}
+  left: String("15.0")
+ right: "16.0"
+
+---- cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing stdout ----
+
+thread 'cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing' (3022942) panicked at crates/ledger-gate/tests/recheck.rs:353:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "calculation.recheck-18ee28b798581b18", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command calculation.recheck", facts: {}, retry: false }) }
+  left: Error
+ right: Preview
+
+---- cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason stdout ----
+
+thread 'cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason' (3022947) panicked at crates/ledger-gate/tests/recheck.rs:59:5:
+calculation.explain: Reply { kind: Error, correlation_id: "calculation.explain-18ee28b7988671a6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read calculation.explain", facts: {}, retry: false }) }
+
+---- cal_011_the_recheck_does_not_repeat_itself stdout ----
+
+thread 'cal_011_the_recheck_does_not_repeat_itself' (3022944) panicked at crates/ledger-gate/tests/recheck.rs:374:5:
+assertion `left == right` failed
+  left: 1
+ right: 2
+
+---- cal_012_two_inputs_changed_by_one_command_give_one_adjustment stdout ----
+
+thread 'cal_012_two_inputs_changed_by_one_command_give_one_adjustment' (3022945) panicked at crates/ledger-gate/tests/recheck.rs:401:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+
+---- cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause stdout ----
+
+thread 'cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause' (3022939) panicked at crates/ledger-gate/tests/recheck.rs:200:6:
+called `Result::unwrap()` on an `Err` value: RowNotFound
+
+---- cal_005_keep_changes_nothing_in_the_past stdout ----
+
+thread 'cal_005_keep_changes_nothing_in_the_past' (3022940) panicked at crates/ledger-gate/tests/recheck.rs:51:5:
+calculation.recheck r1: Reply { kind: Error, correlation_id: "calculation.recheck-18ee28b79b4afd1b", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command calculation.recheck", facts: {}, retry: false }) }
+
+---- task_close_closes_an_open_task_with_a_note stdout ----
+
+thread 'task_close_closes_an_open_task_with_a_note' (3022949) panicked at crates/ledger-gate/tests/recheck.rs:51:5:
+calculation.recheck r1: Reply { kind: Error, correlation_id: "calculation.recheck-18ee28b79ade0f16", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command calculation.recheck", facts: {}, retry: false }) }
+
+---- a_row_taking_over_inside_the_period_adjusts_too stdout ----
+
+thread 'a_row_taking_over_inside_the_period_adjusts_too' (3022938) panicked at crates/ledger-gate/tests/recheck.rs:265:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+
+---- cal_013_a_value_is_explained_by_the_version_that_made_it stdout ----
+
+thread 'cal_013_a_value_is_explained_by_the_version_that_made_it' (3022946) panicked at crates/ledger-gate/tests/recheck.rs:59:5:
+calculation.explain: Reply { kind: Error, correlation_id: "calculation.explain-18ee28b79a380db6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read calculation.explain", facts: {}, retry: false }) }
+
+
+failures:
+    a_post_after_a_known_promotion_takes_the_period_in_parts
+    a_row_taking_over_inside_the_period_adjusts_too
+    cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause
+    cal_005_keep_changes_nothing_in_the_past
+    cal_006_flag_opens_one_task_and_writes_nothing_else
+    cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing
+    cal_008_explain_gives_the_formula_the_inputs_and_their_values
+    cal_011_the_recheck_does_not_repeat_itself
+    cal_012_two_inputs_changed_by_one_command_give_one_adjustment
+    cal_013_a_value_is_explained_by_the_version_that_made_it
+    cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason
+    cal_015_a_corrected_join_date_adds_a_day_linked_to_the_correction
+    task_close_closes_an_open_task_with_a_note
+
+test result: FAILED. 0 passed; 13 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+error: test failed, to rerun pass `-p ledger-gate --test recheck`
+error: 1 target failed:
+    `-p ledger-gate --test recheck`
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.74s
+     Running tests/calculations.rs (target/debug/build/ledger-gate/044a20e3c8812687/out/calculations-044a20e3c8812687)
+
+running 8 tests
+test a_lookup_with_no_row_refuses_the_post ... ok
+test cal_013_a_new_version_takes_over_from_its_date_and_the_old_keeps_its_values ... ok
+test cal_003_the_entitlement_is_credited_with_where_it_came_from ... ok
+test an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now ... FAILED
+test cal_001_a_lookup_by_date_finds_the_row_in_force ... ok
+test cal_009_rows_of_the_same_keys_never_cover_the_same_day ... ok
+test cal_010_a_formula_reads_only_what_it_declares ... ok
+test the_value_is_rounded_half_to_even_at_its_scale ... ok
+
+failures:
+
+---- an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now stdout ----
+
+thread 'an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now' (3023402) panicked at crates/ledger-gate/tests/calculations.rs:310:5:
+assertion `left == right` failed: {"derivation":{"as_of":"2027-01-01","calculation":"leave_entitlement","id":"01a242dc-6c9d-7784-9482-c753afa02974","party":"P-MEI","party_version":1,"rows":[{"keys":["G2"],"table":"leave_days","valid_from":"2026-01-01"}],"version":1},"entry_id":"01a242dc-6c9a-778d-83ec-db4a22cb16c8","value":"16.0"}
+  left: String("16.0")
+ right: "17.0"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+error: test failed, to rerun pass `-p ledger-gate --test calculations`
+error: 1 target failed:
+    `-p ledger-gate --test calculations`
+# ----
+# exit code: 1

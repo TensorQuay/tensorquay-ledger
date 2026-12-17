@@ -1,0 +1,17 @@
+# evidence: T1-handlers (red)
+# command: scripts/capped cargo test -p ledger-gate --test handlers
+# when: 2026-11-30T06:36:58Z
+# commit: ca54f2c clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+error[E0432]: unresolved import `ledger_gate::handlers`
+  --> crates/ledger-gate/tests/handlers.rs:12:18
+   |
+12 | use ledger_gate::handlers::catalogue;
+   |                  ^^^^^^^^ could not find `handlers` in `ledger_gate`
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `ledger-gate` (test "handlers") due to 1 previous error
+# ----
+# exit code: 101

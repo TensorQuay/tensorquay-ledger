@@ -1,0 +1,77 @@
+# evidence: T8a-entries (red)
+# command: scripts/capped cargo test -p ledgerd --test exports
+# when: 2026-12-12T00:17:10Z
+# commit: d6a6734 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.19s
+     Running tests/exports.rs (target/debug/build/ledgerd/66092fdbadd29f36/out/exports-66092fdbadd29f36)
+
+running 6 tests
+test exd_003_amounts_by_their_currencys_digits ... FAILED
+test exd_002_only_posted_entries_by_the_day_they_take_effect ... FAILED
+test exd_004_the_entries_file_is_safe_and_reads_back ... FAILED
+test exd_001_the_entries_export_balances ... FAILED
+test exd_011_the_file_is_its_digest_and_never_written_over ... FAILED
+test exd_010_more_lines_than_the_limit_are_refused ... FAILED
+
+failures:
+
+---- exd_003_amounts_by_their_currencys_digits stdout ----
+
+thread 'exd_003_amounts_by_their_currencys_digits' (776765) panicked at crates/ledgerd/tests/exports.rs:74:5:
+assertion `left == right` failed: ["export", "entries", "--from", "2026-12-14", "--to", "2026-12-14", "--file", "<tmp>/ledger-exports-003-776762-1797034630102716945/day.csv"]: {"correlation_id":"tql-18f0597998b25e21-bdd4a","error":{"code":"invalid","facts":{},"message":"there is no command or read \"export entries\" (registry m7.15); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, signin list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- exd_002_only_posted_entries_by_the_day_they_take_effect stdout ----
+
+thread 'exd_002_only_posted_entries_by_the_day_they_take_effect' (776764) panicked at crates/ledgerd/tests/exports.rs:74:5:
+assertion `left == right` failed: ["export", "entries", "--from", "2026-12-14", "--to", "2026-12-14", "--file", "<tmp>/ledger-exports-002-776762-1797034630245856751/day.csv"]: {"correlation_id":"tql-18f05979a13d40b9-bde49","error":{"code":"invalid","facts":{},"message":"there is no command or read \"export entries\" (registry m7.15); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, signin list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- exd_004_the_entries_file_is_safe_and_reads_back stdout ----
+
+thread 'exd_004_the_entries_file_is_safe_and_reads_back' (776766) panicked at crates/ledgerd/tests/exports.rs:74:5:
+assertion `left == right` failed: ["export", "entries", "--from", "2026-12-14", "--to", "2026-12-14", "--file", "<tmp>/ledger-exports-004-776762-1797034630243577518/day.csv"]: {"correlation_id":"tql-18f05979a118234b-bde46","error":{"code":"invalid","facts":{},"message":"there is no command or read \"export entries\" (registry m7.15); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, signin list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- exd_001_the_entries_export_balances stdout ----
+
+thread 'exd_001_the_entries_export_balances' (776763) panicked at crates/ledgerd/tests/exports.rs:74:5:
+assertion `left == right` failed: ["export", "entries", "--from", "2026-12-13", "--to", "2026-12-14", "--file", "<tmp>/ledger-exports-001-776762-1797034630245883033/both.csv"]: {"correlation_id":"tql-18f05979a127b05d-bde4a","error":{"code":"invalid","facts":{},"message":"there is no command or read \"export entries\" (registry m7.15); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, signin list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- exd_011_the_file_is_its_digest_and_never_written_over stdout ----
+
+thread 'exd_011_the_file_is_its_digest_and_never_written_over' (776768) panicked at crates/ledgerd/tests/exports.rs:74:5:
+assertion `left == right` failed: ["export", "entries", "--from", "2026-12-14", "--to", "2026-12-14", "--file", "<tmp>/ledger-exports-011-776762-1797034630264117522/day.csv"]: {"correlation_id":"tql-18f05979a262e4ac-bde6f","error":{"code":"invalid","facts":{},"message":"there is no command or read \"export entries\" (registry m7.15); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, signin list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- exd_010_more_lines_than_the_limit_are_refused stdout ----
+
+thread 'exd_010_more_lines_than_the_limit_are_refused' (776767) panicked at crates/ledgerd/tests/exports.rs:401:9:
+assertion `left == right` failed: 0
+  left: Some(0)
+ right: Some(78)
+
+
+failures:
+    exd_001_the_entries_export_balances
+    exd_002_only_posted_entries_by_the_day_they_take_effect
+    exd_003_amounts_by_their_currencys_digits
+    exd_004_the_entries_file_is_safe_and_reads_back
+    exd_010_more_lines_than_the_limit_are_refused
+    exd_011_the_file_is_its_digest_and_never_written_over
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+error: test failed, to rerun pass `-p ledgerd --test exports`
+# ----
+# exit code: 101

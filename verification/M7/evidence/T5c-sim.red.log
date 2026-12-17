@@ -1,0 +1,102 @@
+# evidence: T5c-sim (red)
+# command: scripts/capped cargo test -p ledger-sim --test answer_key
+# when: 2026-12-06T07:40:48Z
+# commit: 7fd081b with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error[E0599]: no method named `moved_of` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:295:13
+    |
+295 |         key.moved_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-MEI")),
+    |             ^^^^^^^^
+    |
+help: there is a method `money_of` with a similar name
+    |
+295 -         key.moved_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-MEI")),
+295 +         key.money_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-MEI")),
+    |
+
+error[E0599]: no method named `moved_of` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:299:13
+    |
+299 |         key.moved_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-RAJ")),
+    |             ^^^^^^^^
+    |
+help: there is a method `money_of` with a similar name
+    |
+299 -         key.moved_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-RAJ")),
+299 +         key.money_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-RAJ")),
+    |
+
+error[E0599]: no method named `moved_of` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:303:13
+    |
+303 |         key.moved_of("BND-ENTITLEMENT", "LEAVE-DAY", None),
+    |             ^^^^^^^^
+    |
+help: there is a method `money_of` with a similar name
+    |
+303 -         key.moved_of("BND-ENTITLEMENT", "LEAVE-DAY", None),
+303 +         key.money_of("BND-ENTITLEMENT", "LEAVE-DAY", None),
+    |
+
+error[E0599]: no method named `moved_of` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:315:13
+    |
+315 |         key.moved_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-MEI")),
+    |             ^^^^^^^^
+    |
+help: there is a method `money_of` with a similar name
+    |
+315 -         key.moved_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-MEI")),
+315 +         key.money_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-MEI")),
+    |
+
+error[E0599]: no method named `moved_of` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:321:13
+    |
+321 |         key.moved_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-MEI")),
+    |             ^^^^^^^^
+    |
+help: there is a method `money_of` with a similar name
+    |
+321 -         key.moved_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-MEI")),
+321 +         key.money_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-MEI")),
+    |
+
+error[E0599]: no method named `moved_of` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:326:13
+    |
+326 |         key.moved_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-MEI")),
+    |             ^^^^^^^^
+    |
+help: there is a method `money_of` with a similar name
+    |
+326 -         key.moved_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-MEI")),
+326 +         key.money_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-MEI")),
+    |
+
+error[E0599]: no method named `moved_of` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:332:13
+    |
+332 |         key.moved_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-RAJ")),
+    |             ^^^^^^^^
+    |
+help: there is a method `money_of` with a similar name
+    |
+332 -         key.moved_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-RAJ")),
+332 +         key.money_of("LEAVE-ANNUAL", "LEAVE-DAY", Some("P-RAJ")),
+    |
+
+error[E0599]: no method named `moved` found for struct `AnswerKey` in the current scope
+   --> crates/ledger-sim/tests/answer_key.rs:340:21
+    |
+340 |     let moved = key.moved();
+    |                     ^^^^^ method not found in `AnswerKey`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ledger-sim` (test "answer_key") due to 8 previous errors
+warning: build failed, waiting for other jobs to finish...
+# ----
+# exit code: 101

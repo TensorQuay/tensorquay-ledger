@@ -1,0 +1,27 @@
+# evidence: P0-02-suite-report (green)
+# command: scripts/capped cargo test --test suite run_003 -- --nocapture
+# when: 2026-11-24T01:36:40Z
+# commit: b7a54ef with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running tests/suite.rs (target/debug/build/ledger-sim/30334d57bf752f49/out/suite-30334d57bf752f49)
+
+running 1 test
+cases: 5   passed: 3   failed: 2   could not run: 0   broken case files: 0
+FAIL EVT-003  exit code: expected 2, actual 0
+FAIL EVT-003  error code: expected `refused`, actual `none`
+FAIL EVT-003  rule: expected `entry.balances`, actual `none`
+FAIL KER-005  rule: expected `stock.no-negative`, actual `entry.balances`
+by requirement:
+  F-CM-1  2 passed, 0 failed
+  F-CM-5  1 passed, 1 failed (KER-005)
+  F-HI-1  1 passed, 1 failed (EVT-003)
+result: NOT all passed
+
+test run_003_the_report_is_by_case_and_by_requirement ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.06s
+
+# ----
+# exit code: 0

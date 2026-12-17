@@ -1,0 +1,277 @@
+//! A pack's manifest: one TOML file, data only. Here it is read and its header checked. Its sections are kept as they
+//! are; what a section may hold is the planner's to know (`plan.rs`), from the commands of the registry.
+
+use std::fmt;
+use toml::{Table, Value};
+
+/// What is wrong in a manifest, and where (the fault of any file of the set-up: `ledger-control::files`).
+pub use ledger_control::files::Fault;
+
+/// What a pack brings: a domain, a country or a trade. Its rules are written in the layer of its kind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Domain,
+    Country,
+    Trade,
+}
+
+impl Kind {
+    /// The layer of a pack's rules (M5): a domain pack writes module rules.
+    pub fn layer(self) -> &'static str {
+        match self {
+            Kind::Domain => "module",
+            Kind::Country => "country",
+            Kind::Trade => "trade",
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Kind::Domain => "domain",
+            Kind::Country => "country",
+            Kind::Trade => "trade",
+        }
+    }
+}
+
+/// A pack's version: `major.minor`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Version {
+    pub major: u32,
+    pub minor: u32,
+}
+
+impl Version {
+    pub fn parse(text: &str) -> Option<Self> {
+        let (major, minor) = text.split_once('.')?;
+        let plain = |part: &str| {
+            !part.is_empty() && part.len() <= 9 && part.bytes().all(|b| b.is_ascii_digit())
+        };
+        if !plain(major) || !plain(minor) {
+            return None;
+        }
+        Some(Self {
+            major: major.parse().ok()?,
+            minor: minor.parse().ok()?,
+        })
+    }
+}
+
+impl fmt::Display for Version {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}.{}", self.major, self.minor)
+    }
+}
+
+/// A pack this one requires: its code, and `1.x` (any minor of that major) or `1.2` (that version only).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Requirement {
+    pub code: String,
+    pub major: u32,
+    pub minor: Option<u32>,
+}
+
+impl Requirement {
+    pub fn is_met_by(&self, version: Version) -> bool {
+        version.major == self.major && self.minor.is_none_or(|minor| minor == version.minor)
+    }
+
+    /// The range as the manifest writes it.
+    pub fn range(&self) -> String {
+        match self.minor {
+            Some(minor) => format!("{}.{minor}", self.major),
+            None => format!("{}.x", self.major),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Header {
+    pub code: String,
+    pub kind: Kind,
+    pub version: Version,
+    pub publisher: String,
+    pub requires: Vec<Requirement>,
+}
+
+/// One section as the file has it: its name and its entries, in the file's order.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Section {
+    pub name: String,
+    pub entries: Vec<Table>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Manifest {
+    pub header: Header,
+    /// The SHA-512 of the file's bytes, in hexadecimal.
+    pub digest: String,
+    pub sections: Vec<Section>,
+}
+
+/// A pack's code: lower-case letters, digits and hyphens, a letter first.
+fn is_code(text: &str) -> bool {
+    let mut bytes = text.bytes();
+    bytes.next().is_some_and(|b| b.is_ascii_lowercase())
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        && text.len() <= 64
+}
+
+impl Manifest {
+    /// Read a manifest: the file as TOML, its header checked, its sections kept. Every fault of the header is given,
+    /// not only the first.
+    pub fn parse(text: &str) -> Result<Self, Vec<Fault>> {
+        let table: Table = text.parse().map_err(|problem: toml::de::Error| {
+            let line = problem
+                .span()
+                .map(|span| 1 + text[..span.start.min(text.len())].matches('\n').count())
+                .unwrap_or(1);
+            vec![Fault::new(
+                "the file",
+                "",
+                format!("line {line}: it is not TOML: {}", problem.message()),
+            )]
+        })?;
+        let mut faults = Vec::new();
+        let header = match table.get("pack") {
+            Some(Value::Table(pack)) => header(pack, &mut faults),
+            Some(_) => {
+                faults.push(Fault::new(
+                    "pack",
+                    "",
+                    "[pack] is a table: code, kind, version, publisher, requires",
+                ));
+                None
+            }
+            None => {
+                faults.push(Fault::new(
+                    "pack",
+                    "",
+                    "there is no [pack]: every manifest begins with its header",
+                ));
+                None
+            }
+        };
+        let mut sections = Vec::new();
+        for (name, value) in &table {
+            if name == "pack" {
+                continue;
+            }
+            let entries: Option<Vec<Table>> = value
+                .as_array()
+                .and_then(|items| items.iter().map(|item| item.as_table().cloned()).collect());
+            match entries {
+                Some(entries) => sections.push(Section {
+                    name: name.clone(),
+                    entries,
+                }),
+                None => faults.push(Fault::new(
+                    name,
+                    "",
+                    format!("a section is a list of entries: write [[{name}]]"),
+                )),
+            }
+        }
+        match header {
+            Some(header) if faults.is_empty() => Ok(Self {
+                header,
+                digest: digest(text.as_bytes()),
+                sections,
+            }),
+            _ => Err(faults),
+        }
+    }
+}
+
+fn header(pack: &Table, faults: &mut Vec<Fault>) -> Option<Header> {
+    let before = faults.len();
+    let mut fault = |what: String| faults.push(Fault::new("pack", "", what));
+    for key in pack.keys() {
+        if !["code", "kind", "version", "publisher", "requires"].contains(&key.as_str()) {
+            fault(format!(
+                "{key}: the header has code, kind, version, publisher and requires, nothing else"
+            ));
+        }
+    }
+    let text = |key: &str| pack.get(key).and_then(Value::as_str);
+    let code = match text("code") {
+        Some(code) if is_code(code) => code.to_string(),
+        _ => {
+            fault(
+                "code: a pack's code is lower-case letters, digits and hyphens, a letter first"
+                    .into(),
+            );
+            String::new()
+        }
+    };
+    let kind = match text("kind") {
+        Some("domain") => Kind::Domain,
+        Some("country") => Kind::Country,
+        Some("trade") => Kind::Trade,
+        _ => {
+            fault("kind: a pack is of the kind domain, country or trade".into());
+            Kind::Domain
+        }
+    };
+    let version = match text("version").and_then(Version::parse) {
+        Some(version) => version,
+        None => {
+            fault("version: a pack's version is major.minor, such as 1.0".into());
+            Version { major: 0, minor: 0 }
+        }
+    };
+    let publisher = match text("publisher") {
+        Some(publisher) if !publisher.trim().is_empty() => publisher.to_string(),
+        _ => {
+            fault("publisher: a pack names who publishes it".into());
+            String::new()
+        }
+    };
+    let mut requires = Vec::new();
+    match pack.get("requires") {
+        None => {}
+        Some(Value::Array(items)) => {
+            for item in items {
+                let code = item
+                    .get("code")
+                    .and_then(Value::as_str)
+                    .filter(|code| is_code(code));
+                let range = item
+                    .get("version")
+                    .and_then(Value::as_str)
+                    .and_then(|range| {
+                        let (major, minor) = range.split_once('.')?;
+                        let major = Version::parse(&format!("{major}.0"))?.major;
+                        if minor == "x" {
+                            Some((major, None))
+                        } else {
+                            Some((major, Some(Version::parse(range)?.minor)))
+                        }
+                    });
+                match (code, range) {
+                    (Some(code), Some((major, minor))) => requires.push(Requirement {
+                        code: code.to_string(),
+                        major,
+                        minor,
+                    }),
+                    _ => fault("requires: each is { code = \"a-pack\", version = \"1.x\" } or an exact version, \"1.2\"".into()),
+                }
+            }
+        }
+        Some(_) => {
+            fault("requires: a list, such as [{ code = \"a-pack\", version = \"1.x\" }]".into())
+        }
+    }
+    (faults.len() == before).then_some(Header {
+        code,
+        kind,
+        version,
+        publisher,
+        requires,
+    })
+}
+
+/// SHA-512 of the bytes, in hexadecimal (decision 0009), as every file of the set-up is digested.
+pub(crate) use ledger_control::files::digest;

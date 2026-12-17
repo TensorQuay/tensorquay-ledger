@@ -1,0 +1,458 @@
+//! The handlers of the gate (milestone M4, task 1; `docs/design/m4-gate-tql.md`, section 4.2): one for each command
+//! and each read. The pipeline (`crate::Gate`) knows only the two traits below. A new command is a new handler in its
+//! module and one line in the catalogue; the pipeline does not change (open for extension, closed for change).
+//!
+//! The modules follow the groups a permission may name: master data, journals, privacy, configuration, access, and
+//! the reads.
+
+use crate::{Gate, Principal, REGISTRY_VERSION, ReadSet, database, kernel_call};
+use ledger_api::{CommandInfo, CommandRequest, ErrorBody, InputKind, InputSpec, Registry};
+use serde_json::{Map, Value, json};
+use sqlx::{Postgres, Transaction};
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::OnceLock;
+
+mod access;
+mod approvals;
+mod calculations;
+mod configuration;
+mod dictionary;
+mod imports;
+mod journal;
+mod master_data;
+mod privacy;
+mod reads;
+mod reports;
+
+pub(crate) use access::ConfirmSignIn;
+pub use access::NO_PAGE_KEY;
+pub use approvals::Decision;
+
+/// The future a handler gives back: boxed, so that handlers of every kind sit in one catalogue.
+pub type Boxed<'a, T> = Pin<Box<dyn Future<Output = Result<T, ErrorBody>> + Send + 'a>>;
+
+/// What a command's handler is given: the command's transaction, already in the session of its actor, the business,
+/// the command's key, and whether it is a preview.
+pub struct Step<'a> {
+    pub tx: &'a mut Transaction<'static, Postgres>,
+    pub business: &'a str,
+    pub key: &'a str,
+    /// The command is a preview: whatever it writes is undone (M7, task 6b).
+    pub preview: bool,
+    /// The key that seals the approval page's secrets, when the service has one (M7, task 10b).
+    pub page: Option<&'a ledger_control::signin::Seal>,
+    /// The ledger's https address, when the service has one (M7, task 10b, part 3): links are whole with it.
+    pub public: Option<&'a str>,
+}
+
+/// What a command's handler did: its result, and a secret to show once in the reply of the commit, under its name (a
+/// credential, an enrolment link), which is never kept.
+pub struct Done {
+    pub result: Value,
+    pub shown_once: Option<(&'static str, String)>,
+}
+
+impl Done {
+    pub fn of(result: Value) -> Self {
+        Self {
+            result,
+            shown_once: None,
+        }
+    }
+}
+
+/// A command's handler. It writes through the kernel's functions in the transaction it is given, and nowhere else.
+pub trait Handler: Send + Sync {
+    /// The definition the contract shows: name, summary, inputs.
+    fn info(&self) -> CommandInfo;
+
+    /// The group a permission may name instead of the command.
+    fn group(&self) -> &'static str;
+
+    /// A check of the request beyond the form of its inputs, made before the transaction opens. None by default.
+    fn check(&self, _request: &CommandRequest) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// What the command's outcome depends on, named from its inputs: what its state token covers (M4, task 3).
+    /// Nothing by default; the token then binds the command and its inputs only.
+    fn reads(&self, _inputs: &Value) -> ReadSet {
+        ReadSet::default()
+    }
+
+    /// A decision on a held command (M4, task 5): the pipeline gives it to `Gate::decide`. None for every other command.
+    fn decision(&self) -> Option<Decision> {
+        None
+    }
+
+    /// Do the command.
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done>;
+
+    /// The units the command landed in, which the actor's permission must reach (M3, task 5). By default, those the
+    /// kernel wrote to in this transaction.
+    fn landing<'a>(&'a self, step: Step<'a>, _inputs: &'a Value) -> Boxed<'a, Vec<String>> {
+        Box::pin(async move {
+            sqlx::query_scalar("select kernel.units_written()")
+                .fetch_one(&mut **step.tx)
+                .await
+                .map_err(database)
+        })
+    }
+
+    /// The inputs the event keeps. All of them by default.
+    fn recorded(&self, inputs: &Value, _result: &Value) -> Value {
+        inputs.clone()
+    }
+}
+
+/// A read's handler. It writes nothing.
+pub trait ReadHandler: Send + Sync {
+    /// The definition the contract shows.
+    fn info(&self) -> CommandInfo;
+
+    /// The group a permission may name instead of the read.
+    fn group(&self) -> &'static str;
+
+    /// Do the read, as the principal.
+    fn run<'a>(
+        &'a self,
+        gate: &'a Gate,
+        principal: &'a Principal,
+        inputs: &'a Map<String, Value>,
+    ) -> Boxed<'a, Value>;
+}
+
+/// The one catalogue of handlers, in the order the contract lists them.
+pub struct Catalogue {
+    commands: Vec<(String, Box<dyn Handler>)>,
+    reads: Vec<(String, Box<dyn ReadHandler>)>,
+}
+
+/// The catalogue, made once.
+pub fn catalogue() -> &'static Catalogue {
+    static CATALOGUE: OnceLock<Catalogue> = OnceLock::new();
+    CATALOGUE.get_or_init(Catalogue::new)
+}
+
+impl Catalogue {
+    fn new() -> Self {
+        // in the contract's order, which is the order the commands came in: a new one is one more line here
+        let commands: Vec<Box<dyn Handler>> = vec![
+            Box::new(master_data::account_add()),
+            Box::new(master_data::item_add()),
+            Box::new(master_data::item_update()),
+            Box::new(master_data::variant_add()),
+            Box::new(master_data::variant_close()),
+            Box::new(master_data::externalid_map()),
+            Box::new(journal::PostJournal),
+            Box::new(master_data::party_add()),
+            Box::new(master_data::party_update()),
+            Box::new(journal::hold_post()),
+            Box::new(journal::hold_void()),
+            Box::new(journal::document_move()),
+            Box::new(journal::event_reverse()),
+            Box::new(privacy::party_redact()),
+            Box::new(master_data::party_merge()),
+            Box::new(configuration::unit_add()),
+            Box::new(configuration::unit_update()),
+            Box::new(configuration::unit_move()),
+            Box::new(configuration::unit_close()),
+            Box::new(configuration::dimension_define()),
+            Box::new(configuration::dimension_retire()),
+            Box::new(configuration::dimvalue_add()),
+            Box::new(configuration::dimvalue_update()),
+            Box::new(configuration::dimvalue_close()),
+            Box::new(access::actor_add()),
+            Box::new(access::actor_disable()),
+            Box::new(access::IssueCredential),
+            Box::new(access::credential_revoke()),
+            Box::new(access::role_add()),
+            Box::new(access::permission_set()),
+            Box::new(access::role_grant()),
+            Box::new(access::role_revoke()),
+            // M4
+            Box::new(configuration::rule_set()),
+            Box::new(configuration::rule_retire()),
+            Box::new(approvals::approval_approve()),
+            Box::new(approvals::approval_reject()),
+            Box::new(approvals::approval_expire()),
+            // M5
+            Box::new(dictionary::field_add()),
+            Box::new(dictionary::field_rename()),
+            Box::new(dictionary::field_retire()),
+            Box::new(dictionary::field_restore()),
+            Box::new(dictionary::field_update()),
+            Box::new(configuration::followup_close()),
+            Box::new(configuration::reconcile_report()),
+            Box::new(configuration::audit_checkpoint()),
+            Box::new(calculations::ratetable_define()),
+            Box::new(calculations::raterow_set()),
+            Box::new(calculations::DefineCalculation),
+            Box::new(calculations::PostCalculation),
+            Box::new(calculations::RecheckCalculations),
+            Box::new(calculations::task_close()),
+            // M7: the installer's own
+            Box::new(configuration::pack_begin()),
+            Box::new(configuration::pack_finish()),
+            Box::new(configuration::rule_install()),
+            Box::new(configuration::pack_retire()),
+            Box::new(configuration::pack_release()),
+            Box::new(configuration::rule_uninstall()),
+            Box::new(reports::DefineMeasure),
+            Box::new(reports::measure_retire()),
+            Box::new(reports::measure_install()),
+            Box::new(reports::measure_uninstall()),
+            Box::new(reports::SaveReport),
+            Box::new(reports::report_retire()),
+            Box::new(imports::import_upload()),
+            Box::new(imports::MapImport),
+            Box::new(imports::import_preview()),
+            Box::new(imports::ApplyImport),
+            Box::new(imports::import_cancel()),
+            Box::new(imports::profile_apply()),
+            // the approval page's sign-in (M7, task 10b)
+            Box::new(access::EnrolSignIn),
+            Box::new(access::signin_revoke()),
+        ];
+        let reads: Vec<Box<dyn ReadHandler>> = vec![
+            Box::new(reads::dimension_list()),
+            Box::new(reads::actor_me()),
+            Box::new(reads::unit_list()),
+            Box::new(reads::event_list()),
+            Box::new(reads::audit_verify()),
+            Box::new(reads::document_get()),
+            Box::new(reads::record_get()),
+            Box::new(reads::balance_list()),
+            Box::new(reads::state_hash()),
+            // M4
+            Box::new(reads::rule_list()),
+            Box::new(approvals::approval_get()),
+            Box::new(reads::status_get()),
+            // M5
+            Box::new(dictionary::field_list()),
+            Box::new(reads::rule_check()),
+            Box::new(reads::task_list()),
+            Box::new(calculations::raterow_find()),
+            Box::new(calculations::calculation_explain()),
+            // M7
+            Box::new(reads::pack_list()),
+            Box::new(reads::report_query()),
+            Box::new(reads::measure_list()),
+            Box::new(reads::report_run()),
+            Box::new(reads::report_list()),
+            Box::new(reads::import_list()),
+            Box::new(reads::import_describe()),
+            Box::new(reads::profile_export()),
+            Box::new(reads::setup_questions()),
+            Box::new(reads::setup_answer()),
+            Box::new(reads::setup_plan()),
+            // M7, task 8
+            Box::new(reads::entry_list()),
+            Box::new(reads::export_entries()),
+            Box::new(reads::account_list()),
+            Box::new(reads::record_list()),
+            Box::new(reads::export_records()),
+            Box::new(reads::document_render()),
+            Box::new(reads::report_render()),
+            Box::new(access::signin_list()),
+            // M7, task 9f
+            Box::new(reads::business_describe()),
+        ];
+        Self {
+            commands: commands
+                .into_iter()
+                .map(|handler| (handler.info().name, handler))
+                .collect(),
+            reads: reads
+                .into_iter()
+                .map(|handler| (handler.info().name, handler))
+                .collect(),
+        }
+    }
+
+    /// The handler of a command.
+    pub fn command(&self, name: &str) -> Option<&dyn Handler> {
+        self.commands
+            .iter()
+            .find(|(command, _)| command == name)
+            .map(|(_, handler)| handler.as_ref())
+    }
+
+    /// The handler of a read.
+    pub fn read(&self, name: &str) -> Option<&dyn ReadHandler> {
+        self.reads
+            .iter()
+            .find(|(read, _)| read == name)
+            .map(|(_, handler)| handler.as_ref())
+    }
+
+    /// Every command's name, in the contract's order.
+    pub fn command_names(&self) -> Vec<String> {
+        self.commands.iter().map(|(name, _)| name.clone()).collect()
+    }
+
+    /// Every read's name, in the contract's order.
+    pub fn read_names(&self) -> Vec<String> {
+        self.reads.iter().map(|(name, _)| name.clone()).collect()
+    }
+
+    /// The group of a command or read; "unlisted" for a name the catalogue does not know, which only `group:*`
+    /// covers.
+    /// Every command with its group: what a rule of the expression kind may apply to (M5, task 6).
+    pub fn command_groups(&self) -> Vec<(String, String)> {
+        self.commands
+            .iter()
+            .map(|(name, handler)| (name.clone(), handler.group().to_string()))
+            .collect()
+    }
+
+    pub fn group(&self, name: &str) -> &'static str {
+        if let Some(handler) = self.command(name) {
+            return handler.group();
+        }
+        self.read(name)
+            .map_or("unlisted", |handler| handler.group())
+    }
+
+    /// The contract: every command and read, as the handlers define them.
+    pub fn registry(&self) -> Registry {
+        Registry {
+            version: REGISTRY_VERSION.into(),
+            commands: self.commands.iter().map(|(_, h)| h.info()).collect(),
+            reads: self.reads.iter().map(|(_, h)| h.info()).collect(),
+        }
+    }
+}
+
+/// Where a command lands, for the check of reach.
+#[derive(Clone, Copy)]
+pub(crate) enum Landing {
+    /// The units the kernel wrote to.
+    Written,
+    /// The units the inputs name (`unit`, `under`), and the root for a new unit given no parent.
+    NamedUnits { root_without_parent: bool },
+}
+
+/// A command that is one call of a kernel or control function with its inputs as given: most commands are. The
+/// kernel applies its own defaults (an item's kind, whether an account may go negative).
+pub(crate) struct Call {
+    info: fn() -> CommandInfo,
+    group: &'static str,
+    sql: &'static str,
+    keep: fn(&Value, &Value) -> Value,
+    check: fn(&CommandRequest) -> Result<(), String>,
+    landing: Landing,
+    reading: fn(&Value) -> ReadSet,
+}
+
+impl Call {
+    pub(crate) fn new(info: fn() -> CommandInfo, group: &'static str, sql: &'static str) -> Self {
+        Self {
+            info,
+            group,
+            sql,
+            keep: |inputs, _| inputs.clone(),
+            check: |_| Ok(()),
+            landing: Landing::Written,
+            reading: |_| ReadSet::default(),
+        }
+    }
+
+    /// What the event keeps of the inputs.
+    pub(crate) fn keeping(mut self, keep: fn(&Value, &Value) -> Value) -> Self {
+        self.keep = keep;
+        self
+    }
+
+    /// A check of the request before the transaction.
+    pub(crate) fn checked(mut self, check: fn(&CommandRequest) -> Result<(), String>) -> Self {
+        self.check = check;
+        self
+    }
+
+    /// Where the command lands.
+    pub(crate) fn lands_on(mut self, landing: Landing) -> Self {
+        self.landing = landing;
+        self
+    }
+
+    /// What its outcome depends on, for the state token.
+    pub(crate) fn reading(mut self, reading: fn(&Value) -> ReadSet) -> Self {
+        self.reading = reading;
+        self
+    }
+}
+
+impl Handler for Call {
+    fn info(&self) -> CommandInfo {
+        (self.info)()
+    }
+
+    fn group(&self) -> &'static str {
+        self.group
+    }
+
+    fn check(&self, request: &CommandRequest) -> Result<(), String> {
+        (self.check)(request)
+    }
+
+    fn reads(&self, inputs: &Value) -> ReadSet {
+        (self.reading)(inputs)
+    }
+
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async move {
+            kernel_call(step.tx, self.sql, inputs.clone())
+                .await
+                .map(Done::of)
+        })
+    }
+
+    fn landing<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
+        Box::pin(async move {
+            match self.landing {
+                Landing::Written => sqlx::query_scalar("select kernel.units_written()")
+                    .fetch_one(&mut **step.tx)
+                    .await
+                    .map_err(database),
+                Landing::NamedUnits {
+                    root_without_parent,
+                } => {
+                    let codes: Vec<String> = ["unit", "under"]
+                        .iter()
+                        .filter_map(|field| inputs.get(*field).and_then(Value::as_str))
+                        .map(str::to_uppercase)
+                        .chain(
+                            (root_without_parent && inputs.get("under").is_none())
+                                .then(|| "ROOT".to_string()),
+                        )
+                        .collect();
+                    sqlx::query_scalar(
+                        "select coalesce(array_agg(id::text), '{}') from foundation.org_unit \
+                          where business_id = $1::uuid and code = any($2)",
+                    )
+                    .bind(step.business)
+                    .bind(&codes)
+                    .fetch_one(&mut **step.tx)
+                    .await
+                    .map_err(database)
+                }
+            }
+        })
+    }
+
+    fn recorded(&self, inputs: &Value, result: &Value) -> Value {
+        (self.keep)(inputs, result)
+    }
+}
+
+/// An input that is a code.
+fn code(name: &str, required: bool, summary: &str) -> InputSpec {
+    InputSpec::new(name, InputKind::Code, required, summary)
+}
+
+/// An input that is text.
+fn text(name: &str, required: bool, summary: &str) -> InputSpec {
+    InputSpec::new(name, InputKind::Text, required, summary)
+}

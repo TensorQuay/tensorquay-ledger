@@ -1,0 +1,101 @@
+# evidence: T8c-rerun-T10b-link-mutations (red)
+# command: verification/M7/T10b-link-mutations.sh
+# when: 2026-12-12T12:41:27Z
+# commit: 45938c5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an address of plain http is taken: 1 test(s) fail
+           a_public_address_with_more_than_https_and_a_host_stops_the_service
+CAUGHT   a trailing slash is refused: 1 test(s) fail
+           a_public_address_with_more_than_https_and_a_host_stops_the_service
+CAUGHT   a host with a user or a space is taken: 1 test(s) fail
+           a_public_address_with_more_than_https_and_a_host_stops_the_service
+CAUGHT   port 0 or 99999 is taken: 1 test(s) fail
+           a_public_address_with_more_than_https_and_a_host_stops_the_service
+CAUGHT   the service does not give the gate its address: 2 test(s) fail
+           a_held_answer_carries_the_link_when_the_address_is_set
+           a_public_address_with_more_than_https_and_a_host_stops_the_service
+CAUGHT   a held answer carries no link: 1 test(s) fail
+           a_held_answer_carries_the_link_when_the_address_is_set
+CAUGHT   a held command sent again carries no link: 1 test(s) fail
+           a_held_answer_carries_the_link_when_the_address_is_set
+CAUGHT   an enrolment link is only a path: 2 test(s) fail
+           a_held_answer_carries_the_link_when_the_address_is_set
+           a_public_address_with_more_than_https_and_a_host_stops_the_service
+CAUGHT   tql does not show the link: 1 test(s) fail
+           a_held_answer_carries_the_link_when_the_address_is_set
+CAUGHT   the skill does not give the person the link: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   the skill lets the agent open the link and ask for a code: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   the page's key is not made: 25 test(s) fail
+           a journal renders as its voucher through the install: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18f0813be2090dea-1063a8","error":{"code":"error","message":"the service at http://127.0.0.1:21148 does not answer: io: Connection refused (os error 111)","facts":{},"retry":true}}
+           and the service still answers
+           and tql reaches the service through it
+           an https port in use stops the install before the proxy is touched (exit 1: install: the service does not answer at 127.0.0.1:21148; see: docker logs ledger-t7c1062284)
+           installed again, it serves the same record: install: building ledgerd and tql (cargo build --release)
+           removed: no container and no network of it (it existed: no)
+           restarted, it answers with the record as it was
+           run again, it ends well: install: building ledgerd and tql (cargo build --release)
+           run again: nothing written to the record
+           run again: the same page key, and no new enrolment link
+           the approval page answers through the proxy, by the hybrid exchange
+           the business is the one named
+           the install ends well: install: building ledgerd and tql (cargo build --release)
+           the owner's enrolment link is in the folder
+           the owner's enrolment link opens through the proxy, with the app's link
+           the page's key is made: 64 hexadecimal digits, its owner's only
+           the proxy's log holds no error
+           the service says it is reached only as far as its port is published
+           the service's port is published on 127.0.0.1 only
+           tql over https, trusting the root, reaches the same service
+           tql status: the registry is m7.18
+           tql status: the schema is at migration 54
+           with --https again, the proxy answers with the same authority
+           without --https, the proxy is removed
+           with the page's headers
+CAUGHT   the page's key is made again on every run: 1 test(s) fail
+           run again: the same page key, and no new enrolment link
+CAUGHT   the service is not given the page's key: 25 test(s) fail
+           a journal renders as its voucher through the install: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18f081a81078a8ed-117ffc","error":{"code":"error","message":"the service at http://127.0.0.1:26291 does not answer: io: Connection refused (os error 111)","facts":{},"retry":true}}
+           and the service still answers
+           and tql reaches the service through it
+           an https port in use stops the install before the proxy is touched (exit 1: install: the service does not answer at 127.0.0.1:26291; see: docker logs ledger-t7c1136951)
+           installed again, it serves the same record: install: building ledgerd and tql (cargo build --release)
+           removed: no container and no network of it (it existed: no)
+           restarted, it answers with the record as it was
+           run again, it ends well: install: building ledgerd and tql (cargo build --release)
+           run again: nothing written to the record
+           run again: the same page key, and no new enrolment link
+           the approval page answers through the proxy, by the hybrid exchange
+           the business is the one named
+           the install ends well: install: building ledgerd and tql (cargo build --release)
+           the owner's enrolment link is in the folder
+           the owner's enrolment link opens through the proxy, with the app's link
+           the proxy's log holds no error
+           the service is given the page's key as a file
+           the service says it is reached only as far as its port is published
+           the service's port is published on 127.0.0.1 only
+           tql over https, trusting the root, reaches the same service
+           tql status: the registry is m7.18
+           tql status: the schema is at migration 54
+           with --https again, the proxy answers with the same authority
+           without --https, the proxy is removed
+           with the page's headers
+CAUGHT   the service is not given its https address: 2 test(s) fail
+           the owner's enrolment link is in the folder
+           the service knows its https address
+CAUGHT   the service keeps its address after a run without --https: 1 test(s) fail
+           and the service has no https address
+CAUGHT   the owner's enrolment link is made on every run: 5 test(s) fail
+           installed again, it serves the same record: install:   stop: docker stop ledger-t7c1219864 ledger-t7c1219864-db    start: docker start ledger-t7c1219864-db ledger-t7c1219864
+           restarted, it answers with the record as it was
+           run again: nothing written to the record
+           run again: the same page key, and no new enrolment link
+           stopped, the install starts all three again, with the record as it was: install:   stop: docker stop ledger-t7c1219864 ledger-t7c1219864-db    start: docker start ledger-t7c1219864-db ledger-t7c1219864
+CAUGHT   the owner's enrolment link is printed: 1 test(s) fail
+           no password and no credential in the install's output
+restored: the tests pass again on the code as it is
+breaks: 18 caught, 0 missed or not run
+# ----
+# exit code: 1

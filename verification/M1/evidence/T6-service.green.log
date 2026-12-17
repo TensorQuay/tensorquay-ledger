@@ -1,0 +1,40 @@
+# evidence: T6-service (green)
+# command: scripts/capped cargo test -p ledgerd
+# when: 2026-11-28T05:36:26Z
+# commit: 80adfce with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running unittests src/main.rs (target/debug/build/ledgerd/a0f4bad4f6cc60a3/out/ledgerd-a0f4bad4f6cc60a3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/migrate.rs (target/debug/build/ledgerd/935c84573ad19ee3/out/migrate-935c84573ad19ee3)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.18s
+
+     Running tests/serve.rs (target/debug/build/ledgerd/3befd7182fbbd711/out/serve-3befd7182fbbd711)
+
+running 9 tests
+test serve_without_its_settings_says_which_is_missing ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test the_registry_is_served ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test each_outcome_has_its_http_status ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+# ----
+# exit code: 0

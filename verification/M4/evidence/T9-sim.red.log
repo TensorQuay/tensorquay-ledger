@@ -1,0 +1,51 @@
+# evidence: T9-sim (red)
+# command: scripts/capped cargo test -p ledger-sim --test tql_file
+# when: 2026-11-30T19:26:19Z
+# commit: 7e2d191 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running tests/tql_file.rs (target/debug/build/ledger-sim/a21f224815e883dd/out/tql_file-a21f224815e883dd)
+
+running 3 tests
+test the_file_of_a_world_is_its_steps_one_a_line_with_what_the_answer_key_expects ... FAILED
+test the_program_prints_the_file_of_a_world ... FAILED
+test a_word_is_quoted_so_that_a_shell_reads_it_back ... FAILED
+
+failures:
+
+---- the_file_of_a_world_is_its_steps_one_a_line_with_what_the_answer_key_expects stdout ----
+
+thread 'the_file_of_a_world_is_its_steps_one_a_line_with_what_the_answer_key_expects' (1224858) panicked at crates/ledger-sim/tests/tql_file.rs:65:33:
+called `Result::unwrap()` on an `Err` value: "not built yet"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_program_prints_the_file_of_a_world stdout ----
+
+thread 'the_program_prints_the_file_of_a_world' (1224859) panicked at crates/ledger-sim/tests/tql_file.rs:114:5:
+assertion `left == right` failed: the first word must be run-cases, world or replay
+usage: ledger-sim run-cases --program <path> [--state-hash "<arguments>"] [--time-limit-ms <n>] <directory of cases>
+       ledger-sim world --profile <shop-tiny|office-tiny> [--seed <n>] [--days <n>] [--manifest | --day-ends]
+       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]
+
+  left: Some(64)
+ right: Some(0)
+
+---- a_word_is_quoted_so_that_a_shell_reads_it_back stdout ----
+
+thread 'a_word_is_quoted_so_that_a_shell_reads_it_back' (1224857) panicked at crates/ledger-sim/tests/tql_file.rs:49:9:
+assertion `left == right` failed: Bugis Shoes
+  left: "Bugis"
+ right: "Bugis Shoes"
+
+
+failures:
+    a_word_is_quoted_so_that_a_shell_reads_it_back
+    the_file_of_a_world_is_its_steps_one_a_line_with_what_the_answer_key_expects
+    the_program_prints_the_file_of_a_world
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-sim --test tql_file`
+# ----
+# exit code: 101

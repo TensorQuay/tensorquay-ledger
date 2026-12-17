@@ -1,0 +1,123 @@
+//! Deciding held commands (group `approval`; milestone M4, task 5): approve, reject, and the read of a request. The
+//! pipeline routes a decision to `Gate::decide`, which checks the approver and, for an approval, runs the held command
+//! again as its proposer on the state as it is now.
+
+use super::*;
+
+/// The group a permission may name instead of each command.
+const GROUP: &str = "approval";
+
+/// What a decision does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Decision {
+    Approve,
+    Reject,
+}
+
+/// `approval.approve` and `approval.reject`.
+pub(super) struct Decide {
+    info: fn() -> CommandInfo,
+    decision: Decision,
+}
+
+pub(super) fn approval_approve() -> Decide {
+    Decide {
+        info: info_approval_approve,
+        decision: Decision::Approve,
+    }
+}
+
+pub(super) fn approval_reject() -> Decide {
+    Decide {
+        info: info_approval_reject,
+        decision: Decision::Reject,
+    }
+}
+
+impl Handler for Decide {
+    fn info(&self) -> CommandInfo {
+        (self.info)()
+    }
+
+    fn group(&self) -> &'static str {
+        GROUP
+    }
+
+    fn decision(&self) -> Option<Decision> {
+        Some(self.decision)
+    }
+
+    fn execute<'a>(&'a self, _step: Step<'a>, _inputs: &'a Value) -> Boxed<'a, Done> {
+        // never reached: the pipeline gives a decision to Gate::decide
+        Box::pin(async move {
+            Err(ErrorBody::new(
+                ledger_api::ErrorCode::Error,
+                "a decision is made by the gate's decide",
+            ))
+        })
+    }
+}
+
+/// `approval.expire`: the job worker closes a pending request past its time (M4, task 6). Before its time, or once
+/// decided, the database refuses it.
+pub(super) fn approval_expire() -> Call {
+    Call::new(
+        info_approval_expire,
+        GROUP,
+        "select control.expire_request($1)",
+    )
+}
+
+pub(super) fn approval_get() -> super::reads::Read {
+    super::reads::Read::new(info_approval_get, GROUP, |gate, _, inputs| {
+        Box::pin(
+            gate.request(
+                inputs
+                    .get("request")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_string(),
+            ),
+        )
+    })
+}
+
+fn info_approval_approve() -> CommandInfo {
+    CommandInfo {
+        name: "approval.approve".into(),
+        summary: "Approve a held command: it runs again as its proposer, on the state as it is now"
+            .into(),
+        inputs: vec![code(
+            "request",
+            true,
+            "The request's number, such as APR-000001",
+        )],
+    }
+}
+
+fn info_approval_reject() -> CommandInfo {
+    CommandInfo {
+        name: "approval.reject".into(),
+        summary: "Reject a held command; it is never run".into(),
+        inputs: vec![
+            code("request", true, "The request's number, such as APR-000001"),
+            text("reason", false, "Why"),
+        ],
+    }
+}
+
+fn info_approval_expire() -> CommandInfo {
+    CommandInfo {
+        name: "approval.expire".into(),
+        summary: "Close a request past its time as expired; the job worker runs it".into(),
+        inputs: vec![code("request", true, "The request's number")],
+    }
+}
+
+fn info_approval_get() -> CommandInfo {
+    CommandInfo {
+        name: "approval.get".into(),
+        summary: "A request for approval: what it asks, who proposed it, its rule, who may decide, and its status".into(),
+        inputs: vec![code("request", true, "The request's number")],
+    }
+}

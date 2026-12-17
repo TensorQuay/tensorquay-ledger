@@ -1,0 +1,22 @@
+# The reference cost pack (M7, task 5e): a number field on a line, of the class cost, and a base measure over it.
+# A report that asks for the measure needs the class; a business measure over it needs it too.
+
+[pack]
+code = "ref-cost"
+kind = "domain"
+version = "1.0"
+publisher = "TensorQuay"
+
+[[fields]]
+record_type = "line"
+name = "unit_cost"
+data_type = "decimal"
+scale = 2
+field_class = "cost"
+
+[[measures]]
+code = "cost_total"
+subject = "journal_line"
+aggregate = "sum"
+field = "line.unit_cost"
+value_kind = "number"

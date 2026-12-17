@@ -1,0 +1,24 @@
+# evidence: T9c-mcp-pure (green)
+# command: scripts/capped cargo test -p ledgerd --bin ledgerd mcp::
+# when: 2026-12-08T06:38:49Z
+# commit: 26f927a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.05s
+     Running unittests src/main.rs (target/debug/build/ledgerd/83161d4ea320f4b8/out/ledgerd-83161d4ea320f4b8)
+
+running 8 tests
+test mcp::tests::a_calls_arguments_split_into_inputs_and_settings ... ok
+test mcp::tests::initialize_names_the_version_asked_for_when_known ... ok
+test mcp::tests::a_list_of_records_has_its_fields_and_their_requirements ... ok
+test mcp::tests::a_reads_tool_has_no_settings_and_reads_only ... ok
+test mcp::tests::each_kind_has_its_schema ... ok
+test mcp::tests::a_commands_tool_has_its_inputs_settings_rules_and_annotations ... ok
+test mcp::tests::no_input_of_the_registry_takes_a_settings_name ... ok
+test mcp::tests::tool_names_are_one_to_one_with_the_registry ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

@@ -1,0 +1,42 @@
+code,name,kind,phone,email,grade
+C-0001,Aisha Rahman,person,+65 8000 0001,c0001@example.com,A
+C-0002,Bugis Bakery,organisation,+65 8000 0002,c0002@example.com,B
+C-0003,Ben Koh,person,+65 8000 0003,c0003@example.com,C
+C-0004,Kallang Cycles,organisation,+65 8000 0004,c0004@example.com,
+C-0005,Chitra Nair,person,+65 8000 0005,,A
+C-0006,"Lim, Tan & Partners",organisation,+65 8000 0006,c0006@example.com,B
+C-0007,Daniel Wee,person,,c0007@example.com,C
+C-0008,Orchard Optics,organisation,+65 8000 0008,c0008@example.com,
+C-0009,Evelyn Tay,person,+65 8000 0009,c0009@example.com,A
+C-0010,Tiong Bahru Tailors,organisation,+65 8000 0010,,B
+C-0011,Farid Osman,person,+65 8000 0011,c0011@example.com,C
+C-0012,Marina Print Shop,organisation,+65 8000 0012,c0012@example.com,
+C-0013,Grace Lim,person,+65 8000 0013,c0013@example.com,A
+C-0014,"Ah Seng ""Uncle"" Trading",organisation,,c0014@example.com,B
+C-0015,Hui Min Goh,person,+65 8000 0015,,C
+C-0016,Changi Crates,organisation,+65 8000 0016,c0016@example.com,
+C-0017,Imran Yusof,person,+65 8000 0017,c0017@example.com,A
+C-0018,Sentosa Sails,organisation,+65 8000 0018,c0018@example.com,B
+C-0019,Jasmine Teo,person,+65 8000 0019,c0019@example.com,C
+C-0020,Novena Noodles,organisation,+65 8000 0020,,
+C-0021,Kumar Pillai,person,,c0021@example.com,A
+C-0022,Clementi Cables,organisation,+65 8000 0022,c0022@example.com,B
+C-0023,Li Na Chua,person,+65 8000 0023,c0023@example.com,C
+C-0024,"Harbour Supplies
+(Jurong branch)",organisation,+65 8000 0024,c0024@example.com,
+C-0025,Marcus Ong,person,+65 8000 0025,,A
+C-0026,Yishun Yarn,organisation,+65 8000 0026,c0026@example.com,B
+C-0027,Nadia Salleh,person,+65 8000 0027,c0027@example.com,C
+C-0028,Bedok Books,organisation,,c0028@example.com,
+C-0029,Oliver Seah,person,+65 8000 0029,c0029@example.com,A
+C-0030,Punggol Paints,organisation,+65 8000 0030,,B
+C-0031,Priya Menon,person,+65 8000 0031,c0031@example.com,C
+C-0032,Serangoon Spices,organisation,+65 8000 0032,c0032@example.com,
+C-0033,Qi Wen Loh,person,+65 8000 0033,c0033@example.com,A
+C-0034,Toa Payoh Tiles,organisation,+65 8000 0034,c0034@example.com,B
+C-0035,Rafael Santos,person,,,C
+C-0036,Bee; Hive Florist,organisation,+65 8000 0036,c0036@example.com,
+C-0037,Siti Hajar,person,+65 8000 0037,c0037@example.com,A
+C-0038,Woodlands Wheels,organisation,+65 8000 0038,c0038@example.com,B
+C-0039,Terence Yeo,person,+65 8000 0039,c0039@example.com,C
+C-0040,Pasir Ris Pets,organisation,+65 8000 0040,,

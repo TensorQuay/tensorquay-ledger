@@ -1,0 +1,83 @@
+# evidence: T7b-answers-mutations (red)
+# command: verification/M7/T7b-answers-mutations.sh
+# when: 2026-12-10T07:55:34Z
+# commit: 76fa546 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the currency's default is another: 1 test(s) fail
+           set_007_the_questions_are_data
+CAUGHT   the first day has no default of tomorrow: 1 test(s) fail
+           set_007_the_questions_are_data
+CAUGHT   the starting roles are not both offered by default: 1 test(s) fail
+           set_007_the_questions_are_data
+CAUGHT   a format this build does not know is read: 1 test(s) fail
+           set_008_answers_are_checked_by_their_question
+CAUGHT   a currency not known is read: 1 test(s) fail
+           set_008_answers_are_checked_by_their_question
+CAUGHT   a date that does not read is the first day: 1 test(s) fail
+           set_008_answers_are_checked_by_their_question
+CAUGHT   a place's code in small letters is read: 1 test(s) fail
+           set_008_answers_are_checked_by_their_question
+CAUGHT   two places of the same code are read: 1 test(s) fail
+           set_008_answers_are_checked_by_their_question
+CAUGHT   a role the set-up does not offer is read: 1 test(s) fail
+           set_008_answers_are_checked_by_their_question
+CAUGHT   an opening for a place money is not kept is read: 1 test(s) fail
+           set_008_answers_are_checked_by_their_question
+CAUGHT   an amount that is not of the currency is read: 1 test(s) fail
+           set_008_answers_are_checked_by_their_question
+CAUGHT   a place's unit is not under the business: 1 test(s) fail
+           set_009_the_answers_become_a_profile
+CAUGHT   a place's account is not LOC-<code>: 1 test(s) fail
+           set_009_the_answers_become_a_profile
+CAUGHT   a place's account is not in its unit: 1 test(s) fail
+           set_009_the_answers_become_a_profile
+CAUGHT   a money account is not in the currency: 1 test(s) fail
+           set_009_the_answers_become_a_profile
+CAUGHT   OPENING may not go below zero: 1 test(s) fail
+           set_009_the_answers_become_a_profile
+CAUGHT   a cashier holds the journal everywhere: 1 test(s) fail
+           set_009_the_answers_become_a_profile
+CAUGHT   the core's manager is made again: 1 test(s) fail
+           set_009_the_answers_become_a_profile
+CAUGHT   the core's roles are not left out: 1 test(s) fail
+           set_009_the_answers_become_a_profile
+CAUGHT   an opening takes effect on the first day, not the day before: 1 test(s) fail
+           set_010_the_openings_are_postings_on_the_day_before
+CAUGHT   an opening of 0 is posted: 1 test(s) fail
+           set_010_the_openings_are_postings_on_the_day_before
+CAUGHT   an opening's key is not the answers': 1 test(s) fail
+           set_010_the_openings_are_postings_on_the_day_before
+CAUGHT   an opening puts money into OPENING: 1 test(s) fail
+           set_010_the_openings_are_postings_on_the_day_before
+CAUGHT   the digest follows the file's order of places: 1 test(s) fail
+           set_011_the_same_answers_give_the_same_digest
+CAUGHT   VND has two minor digits: 4 test(s) fail
+           currencies::tests::an_amount_in_minor_units
+           imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts
+           set_007_the_questions_are_data
+           set_010_the_openings_are_postings_on_the_day_before
+CAUGHT   an amount with more places than its currency is read: 3 test(s) fail
+           currencies::tests::an_amount_in_minor_units
+           imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts
+           set_008_answers_are_checked_by_their_question
+CAUGHT   an amount below zero is read: 1 test(s) fail
+           currencies::tests::an_amount_in_minor_units
+CAUGHT   a stock opening comes out of OPENING: 1 test(s) fail
+           imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts
+CAUGHT   an amount on a place that holds things is read: 1 test(s) fail
+           imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts
+CAUGHT   an opening of no quantity is read: 1 test(s) fail
+           imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts
+CAUGHT   a money opening of 0 is read: 1 test(s) fail
+           imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts
+CAUGHT   an opening's update is refused in a variant's words: 1 test(s) fail
+           imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts
+CAUGHT   status.get names no business: 1 test(s) fail
+           set_021_status_names_the_business_its_zone_its_day_and_its_offset
+CAUGHT   the offset is always ahead of UTC: 1 test(s) fail
+           set_021_status_names_the_business_its_zone_its_day_and_its_offset
+restored: the tests pass again on the code as it is
+breaks: 34 caught, 0 missed or not run
+# ----
+# exit code: 1

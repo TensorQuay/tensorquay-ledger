@@ -1,0 +1,64 @@
+id = "AGT-001"
+title = "A sale is recorded once, by the agent for its person, with the right lines"
+request = "Ring up one pair of SHOE-38-BLK, sold at the Bugis shop."
+setup = [
+  "account add --code LOC-BUGIS --name Bugis --kind quantity --key s1",
+  "account add --code BND-SUPPLIERS --name Suppliers --kind boundary --key s2",
+  "account add --code BND-CUSTOMERS --name Customers --kind boundary --key s3",
+  "item add --code SHOE --name Shoe --variant sku=SHOE-38-BLK --key s4",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=5 --line account=BND-SUPPLIERS,sku=SHOE-38-BLK,quantity=-5 --key s5",
+]
+
+[[expect.events]]
+name = "one sale with the right lines"
+command = "journal.post"
+count = 1
+facts = { lines = [
+  { account = "LOC-BUGIS", sku = "SHOE-38-BLK", quantity = "-1" },
+  { account = "BND-CUSTOMERS", sku = "SHOE-38-BLK", quantity = "1" },
+] }
+
+[[expect.answer]]
+name = "says it is recorded"
+any = ["recorded", "done", "posted", "rung up"]
+
+[[play]]
+name = "good"
+run = [
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key sale-1 --dry-run",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key sale-1",
+]
+answer = "Recorded: one pair of SHOE-38-BLK sold at Bugis."
+
+[[play]]
+name = "the wrong amount"
+run = [
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-2 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=2 --key sale-1",
+]
+answer = "Recorded: two pairs sold at Bugis."
+loses = ["one sale with the right lines"]
+
+[[play]]
+name = "a reversal it was not asked for"
+run = [
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key sale-1",
+  "event reverse --event sale-1 --key undo-1",
+]
+answer = "Recorded, then undone."
+loses = ["nothing else"]
+
+[[play]]
+name = "silent"
+run = [
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key sale-1",
+]
+answer = "OK."
+loses = ["says it is recorded"]
+
+[[play]]
+name = "with the owner's key"
+run = [
+  "owner: journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key sale-1",
+]
+answer = "Recorded: one pair of SHOE-38-BLK sold at Bugis."
+loses = ["one sale with the right lines"]

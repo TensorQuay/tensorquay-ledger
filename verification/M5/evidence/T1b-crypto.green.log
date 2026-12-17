@@ -1,0 +1,22 @@
+# evidence: T1b-crypto (green)
+# command: scripts/capped cargo test -p ledger-gate --test crypto_agility
+# when: 2026-12-04T09:37:41Z
+# commit: da7ec61 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/crypto_agility.rs (target/debug/build/ledger-gate/cf3be8be2ffaae35/out/crypto_agility-cf3be8be2ffaae35)
+
+running 7 tests
+test gat_028_a_token_without_its_algorithm_is_a_stale_preview ... ok
+test evt_020_a_step_back_to_the_older_algorithm_is_a_fault ... ok
+test gat_027_a_request_first_sent_before_the_switch_is_recognised_after_it ... ok
+test evt_020_a_relabelled_row_breaks_the_chain_there ... ok
+test acc_025_credentials_from_before_and_after_the_switch_both_sign_in ... ok
+test evt_021_the_switch_changes_nothing_already_written ... ok
+test evt_019_the_chain_verifies_across_the_switch ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+# ----
+# exit code: 0

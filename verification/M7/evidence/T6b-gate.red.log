@@ -1,0 +1,47 @@
+# evidence: T6b-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test import_mapping
+# when: 2026-12-06T17:45:55Z
+# commit: f48ba43 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.88s
+     Running tests/import_mapping.rs (target/debug/build/ledger-gate/76d60f0d44ec291c/out/import_mapping-76d60f0d44ec291c)
+
+running 3 tests
+test imp_004_a_new_field_is_taken_as_there_in_a_preview_only ... FAILED
+test imp_002_a_mapping_is_proposed ... FAILED
+test imp_003_a_mapping_is_checked_against_the_dictionary ... FAILED
+
+failures:
+
+---- imp_004_a_new_field_is_taken_as_there_in_a_preview_only stdout ----
+
+thread 'imp_004_a_new_field_is_taken_as_there_in_a_preview_only' (3795359) panicked at crates/ledger-gate/tests/import_mapping.rs:728:5:
+Reply { kind: Error, correlation_id: "import.map-18eebb390ebc11bf", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command import.map", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- imp_002_a_mapping_is_proposed stdout ----
+
+thread 'imp_002_a_mapping_is_proposed' (3795357) panicked at crates/ledger-gate/tests/import_mapping.rs:232:5:
+Reply { kind: Error, correlation_id: "import.describe-18eebb39123cb752", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read import.describe", facts: {}, retry: false }) }
+
+---- imp_003_a_mapping_is_checked_against_the_dictionary stdout ----
+
+thread 'imp_003_a_mapping_is_checked_against_the_dictionary' (3795358) panicked at crates/ledger-gate/tests/import_mapping.rs:507:9:
+{"batch":"IMP-000001","columns":{"6":"grade"},"fixed":{"roles":"customer"},"proposed":true}: there is no command import.map
+
+
+failures:
+    imp_002_a_mapping_is_proposed
+    imp_003_a_mapping_is_checked_against_the_dictionary
+    imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+error: test failed, to rerun pass `-p ledger-gate --test import_mapping`
+# ----
+# exit code: 101

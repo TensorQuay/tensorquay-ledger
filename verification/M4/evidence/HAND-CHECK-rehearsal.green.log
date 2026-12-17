@@ -1,0 +1,120 @@
+# evidence: HAND-CHECK-rehearsal (green)
+# command: verification/M4/HAND-CHECK-rehearsal.sh
+# when: 2026-11-30T20:08:18Z
+# commit: 9303644 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+every command line of the sheet's section 2 is in this rehearsal: 37 lines
+
+### 1. Ready
+applied 22 migrations (0001 foundation, 0002 kernel, 0003 kernel functions, 0004 parties, 0005 items, 0006 who owes, 0007 holds, 0008 documents, 0009 history, 0010 redact merge, 0011 org units, 0012 dimensions, 0013 actors credentials, 0014 roles, 0015 scope, 0016 limits, 0017 field classes, 0018 state token, 0019 rules, 0020 approvals, 0021 expiry propose, 0022 status); the database is at version 22
+created the business Bugis Shoes (time zone Asia/Singapore) and its owner
+the owner's credential is in .dev/owner.credential, readable by its owner only
+the owner credential file: mode 600
+listening on 127.0.0.1:7460
+
+### You are the owner
+
+### The shop
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+{"ok":true}
+credentials issued and kept in variables: 2 of 2
+
+### 1. A preview, then a commit on a state that has changed.
+{"ok":true}
+{"ok":false,"rule":"gate.state-changed","message":"what the preview read has changed since: balance BND-CUSTOMERS SHOE-38-BLK, balance LOC-BUGIS SHOE-38-BLK"}
+exit 6
+{"ok":true}
+exit 0
+
+### 2. A held journal, approved.
+held: APR-000001, approvers owner: sale.big: a journal command over a quantity of 2 by a manager needs approval
+exit 3
+account    available  pending_out  quantity  sku
+LOC-BUGIS  7.0000     0.0000       7.0000    SHOE-38-BLK
+done: approval.approve
+exit 0
+account    available  pending_out  quantity  sku
+LOC-BUGIS  4.0000     0.0000       4.0000    SHOE-38-BLK
+ seq |   command    | actor | approved_by 
+-----+--------------+-------+-------------
+  18 | journal.post | mgr   | owner
+(1 row)
+
+
+### 3. An agent never decides.
+{"request":"APR-000002"}
+forbidden: access.not-permitted: agent-b may not decide APR-000002: a person decides
+exit 5
+{"ok":true}
+approvers: owner
+command: journal.post
+decided_at: 2026-11-30T20:08:18.337223+00:00
+decided_by: owner
+expires_at: 2026-12-07T20:08:18.307689+00:00
+inputs: {"kind":"quantity","lines":[{"account":"LOC-BUGIS","quantity":"-3","sku":"SHOE-38-BLK"},{"account":"BND-CUSTOMERS","quantity":"3","sku":"SHOE-38-BLK"}]}
+on_behalf_of: none
+proposed_by: mgr
+reason: Not before the stock count
+request: APR-000002
+rule: sale.big
+status: rejected
+
+### 4. Ask the service what a command needs.
+journal.post (command): Post an entry that balances for each item and in each currency
+permission: command:journal.post, group:journal or group:*
+inputs:
+  flag            kind               what
+  --pending       flag               A hold: what it takes is reserved, nothing is posted
+  --expires-at    time               For a hold: when the job worker voids it
+  --kind          choice   required  What the entry moves (quantity, money)
+  --effective-at  time               When it takes effect
+  --line          records  required  The lines, at least two
+  --unit          code               The document's unit; when not given, the nearest unit holding every location it touches
+rules:
+  sale.big: a journal command over a quantity of 2 by a manager needs approval
+example: tql journal post --kind quantity --line account=<code>
+errors: ok 0, error 1, refused 2, needs_approval 3, invalid 4, forbidden 5, conflict 6
+registry: m4.7
+last_backup: none
+last_event: {"command":"approval.reject","recorded_at":"2026-11-30 20:08:18.342152+00","seq":20}
+last_verification: none
+registry_version: m4.7
+schema_version: 22
+
+### 5. A file of commands, one report.
+line  outcome  words                                                         message
+2     done     journal post --kind quantity --line account=LOC-BUGIS,sku=S…
+3     done     journal post --kind quantity --line account=LOC-BUGIS,sku=S…
+4     refused  journal post --kind quantity --line account=LOC-BUGIS,sku=S…  account.no-negative: LOC-BUGIS has 7.0000 of SHOE-38-BLK available; the entry takes 50.0000
+5     done     balance list --account LOC-BUGIS
+counts: done 3, refused 1
+exit 2
+line  outcome   words                                                         message
+2     replayed  journal post --kind quantity --line account=LOC-BUGIS,sku=S…
+3     replayed  journal post --kind quantity --line account=LOC-BUGIS,sku=S…
+4     refused   journal post --kind quantity --line account=LOC-BUGIS,sku=S…  account.no-negative: LOC-BUGIS has 7.0000 of SHOE-38-BLK available; the entry takes 50.0000
+5     done      balance list --account LOC-BUGIS
+counts: done 1, replayed 2, refused 1
+exit 2
+line  outcome   words                                                         message
+2     replayed  journal post --kind quantity --line account=LOC-BUGIS,sku=S…
+3     replayed  journal post --kind quantity --line account=LOC-BUGIS,sku=S…
+4     refused   journal post --kind quantity --line account=LOC-BUGIS,sku=S…  account.no-negative: LOC-BUGIS has 7.0000 of SHOE-38-BLK available; the entry takes 50.0000
+stopped at line 4 (--stop-on-error)
+counts: replayed 2, refused 1
+exit 2
+
+### 3. Tidy up
+the service stopped; the database, the owner's credential file and the day's file are gone
+# ----
+# exit code: 0

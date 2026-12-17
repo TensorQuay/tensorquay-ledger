@@ -1,0 +1,32 @@
+[package]
+name = "ledger-gate"
+description = "The gate of TensorQuay Ledger: every command passes it, in the same steps, before the kernel writes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ledger-api = { path = "../ledger-api" }
+# Who is asking (M3): credentials and principals.
+ledger-control = { path = "../ledger-control" }
+serde_json = "1.0.154"
+# The digest of a credential's secret, kept by the cache of principals in place of the secret (M4, task 2).
+sha2 = "0.11.1"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "json"] }
+
+# The wait of the feed: a short sleep between looks.
+tokio = { version = "1.54.1", default-features = false, features = ["time"] }
+
+[features]
+# Fault points for the tests of failures (M4, task 7): never in a normal build.
+fault-points = []
+
+[dev-dependencies]
+# The tests make a database of their own with the kernel's help for tests.
+ledger-kernel = { path = "../ledger-kernel", features = ["testing"] }
+tokio = { version = "1.54.1", default-features = false, features = ["rt-multi-thread", "macros"] }

@@ -1,0 +1,29 @@
+# evidence: T7b-status (red)
+# command: cargo test -q -j 8 -p ledger-gate --test describe set_021
+# when: 2026-12-10T01:16:41Z
+# commit: 76fa546 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+
+running 1 test
+set_021_status_names_the_business_its_zone_its_day_and_its_offset --- FAILED
+
+failures:
+
+---- set_021_status_names_the_business_its_zone_its_day_and_its_offset stdout ----
+
+thread 'set_021_status_names_the_business_its_zone_its_day_and_its_offset' (2050954) panicked at crates/ledger-gate/tests/describe.rs:232:9:
+assertion `left == right` failed: Asia/Singapore
+  left: Null
+ right: "Bugis Shoes"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    set_021_status_names_the_business_its_zone_its_day_and_its_offset
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.32s
+
+error: test failed, to rerun pass `-p ledger-gate --test describe`
+# ----
+# exit code: 101

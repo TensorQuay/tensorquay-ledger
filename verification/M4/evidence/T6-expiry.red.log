@@ -1,0 +1,84 @@
+# evidence: T6-expiry (red)
+# command: scripts/capped cargo test -p ledger-gate --test expiry
+# when: 2026-11-30T11:46:09Z
+# commit: 32b8de5 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running tests/expiry.rs (target/debug/build/ledger-gate/98766c3ef71d8180/out/expiry-98766c3ef71d8180)
+
+running 9 tests
+test a_person_who_may_only_propose_cannot_approve_its_own ... FAILED
+test propose_only_is_not_a_way_around_the_person ... FAILED
+test setting_propose_only_is_access_and_is_checked ... FAILED
+test acc_015_an_agent_that_may_only_propose_has_its_role_held ... FAILED
+test a_permission_that_runs_beside_one_that_proposes_lets_the_command_run ... FAILED
+test a_request_in_its_time_does_not_expire ... ok
+test the_person_an_agent_proposed_for_may_decide_it ... FAILED
+test gat_013_a_request_not_decided_in_time_expires_as_an_event_of_the_job ... FAILED
+test a_request_past_its_time_cannot_be_decided_even_before_the_job_runs ... FAILED
+
+failures:
+
+---- a_person_who_may_only_propose_cannot_approve_its_own stdout ----
+
+thread 'a_person_who_may_only_propose_cannot_approve_its_own' (1705096) panicked at crates/ledger-gate/tests/expiry.rs:48:5:
+permission.set s1: Reply { kind: Error, correlation_id: "permission.set-18ecd01b6473b87e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "propose: not an input of this command", facts: {}, retry: false }) }
+
+---- propose_only_is_not_a_way_around_the_person stdout ----
+
+thread 'propose_only_is_not_a_way_around_the_person' (1705101) panicked at crates/ledger-gate/tests/expiry.rs:48:5:
+permission.set s2: Reply { kind: Error, correlation_id: "permission.set-18ecd01b64432cfa", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "propose: not an input of this command", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- setting_propose_only_is_access_and_is_checked stdout ----
+
+thread 'setting_propose_only_is_access_and_is_checked' (1705102) panicked at crates/ledger-gate/tests/expiry.rs:48:5:
+permission.set s0: Reply { kind: Error, correlation_id: "permission.set-18ecd01b69625418", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "propose: not an input of this command", facts: {}, retry: false }) }
+
+---- acc_015_an_agent_that_may_only_propose_has_its_role_held stdout ----
+
+thread 'acc_015_an_agent_that_may_only_propose_has_its_role_held' (1705099) panicked at crates/ledger-gate/tests/expiry.rs:48:5:
+permission.set s1: Reply { kind: Error, correlation_id: "permission.set-18ecd01b64a65d77", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "propose: not an input of this command", facts: {}, retry: false }) }
+
+---- a_permission_that_runs_beside_one_that_proposes_lets_the_command_run stdout ----
+
+thread 'a_permission_that_runs_beside_one_that_proposes_lets_the_command_run' (1705095) panicked at crates/ledger-gate/tests/expiry.rs:48:5:
+permission.set s2: Reply { kind: Error, correlation_id: "permission.set-18ecd01b6694c7fc", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "propose: not an input of this command", facts: {}, retry: false }) }
+
+---- the_person_an_agent_proposed_for_may_decide_it stdout ----
+
+thread 'the_person_an_agent_proposed_for_may_decide_it' (1705103) panicked at crates/ledger-gate/tests/expiry.rs:48:5:
+permission.set s2: Reply { kind: Error, correlation_id: "permission.set-18ecd01b6907948a", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "propose: not an input of this command", facts: {}, retry: false }) }
+
+---- gat_013_a_request_not_decided_in_time_expires_as_an_event_of_the_job stdout ----
+
+thread 'gat_013_a_request_not_decided_in_time_expires_as_an_event_of_the_job' (1705100) panicked at crates/ledger-gate/tests/expiry.rs:161:5:
+assertion `left == right` failed: the request is closed
+  left: 0
+ right: 1
+
+---- a_request_past_its_time_cannot_be_decided_even_before_the_job_runs stdout ----
+
+thread 'a_request_past_its_time_cannot_be_decided_even_before_the_job_runs' (1705098) panicked at crates/ledger-gate/tests/expiry.rs:319:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "approval.approve-18ecd01bc0cc6ba9", idempotency_key: Some("late"), replayed: false, state_token: None, result: Some(Object {"balances": Array [Object {"account": String("CASH"), "amount_minor": Number(60000), "available_minor": Number(60000), "currency": String("SGD"), "pending_out_minor": Number(0)}, Object {"account": String("SALES"), "amount_minor": Number(-60000), "available_minor": Number(-60000), "currency": String("SGD"), "pending_out_minor": Number(0)}], "document": String("J-000001"), "entry_id": String("01a22c46-d413-7b12-9e04-cd5d4f0af1aa"), "unit": String("ROOT")}), warnings: [], error: None }
+  left: 0
+ right: 2
+
+
+failures:
+    a_permission_that_runs_beside_one_that_proposes_lets_the_command_run
+    a_person_who_may_only_propose_cannot_approve_its_own
+    a_request_past_its_time_cannot_be_decided_even_before_the_job_runs
+    acc_015_an_agent_that_may_only_propose_has_its_role_held
+    gat_013_a_request_not_decided_in_time_expires_as_an_event_of_the_job
+    propose_only_is_not_a_way_around_the_person
+    setting_propose_only_is_access_and_is_checked
+    the_person_an_agent_proposed_for_may_decide_it
+
+test result: FAILED. 1 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.88s
+
+error: test failed, to rerun pass `-p ledger-gate --test expiry`
+# ----
+# exit code: 101

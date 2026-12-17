@@ -1,0 +1,131 @@
+# evidence: P0-02-suite (red)
+# command: scripts/capped cargo test --workspace
+# when: 2026-11-24T01:34:40Z
+# commit: b7a54ef with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error: environment variable `CARGO_BIN_EXE_ledger-sim` not defined at compile time
+   --> crates/ledger-sim/tests/suite.rs:248:31
+    |
+248 |     let output = Command::new(env!("CARGO_BIN_EXE_ledger-sim"))
+    |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: `CARGO_BIN_EXE_ledger-sim` may not be available for the current Cargo target
+    = help: Cargo sets build script variables at run time. Use `std::env::var("CARGO_BIN_EXE_ledger-sim")` instead
+
+error: environment variable `CARGO_BIN_EXE_ledger-sim` not defined at compile time
+   --> crates/ledger-sim/tests/suite.rs:265:31
+    |
+265 |     let output = Command::new(env!("CARGO_BIN_EXE_ledger-sim"))
+    |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: `CARGO_BIN_EXE_ledger-sim` may not be available for the current Cargo target
+    = help: Cargo sets build script variables at run time. Use `std::env::var("CARGO_BIN_EXE_ledger-sim")` instead
+
+error: environment variable `CARGO_BIN_EXE_ledger-sim` not defined at compile time
+   --> crates/ledger-sim/tests/suite.rs:277:30
+    |
+277 |     let usage = Command::new(env!("CARGO_BIN_EXE_ledger-sim"))
+    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: `CARGO_BIN_EXE_ledger-sim` may not be available for the current Cargo target
+    = help: Cargo sets build script variables at run time. Use `std::env::var("CARGO_BIN_EXE_ledger-sim")` instead
+
+error[E0432]: unresolved import `ledger_sim::runner::run_suite`
+ --> crates/ledger-sim/tests/suite.rs:4:37
+  |
+4 | use ledger_sim::runner::{RunConfig, run_suite};
+  |                                     ^^^^^^^^^ no `run_suite` in `runner`
+  |
+help: a similar name exists in the module
+  |
+4 - use ledger_sim::runner::{RunConfig, run_suite};
+4 + use ledger_sim::runner::{RunConfig, run_step};
+  |
+
+error[E0599]: no associated function or constant named `new` found for struct `RunConfig` in the current scope
+  --> crates/ledger-sim/tests/suite.rs:70:46
+   |
+70 |     let report = run_suite(&dir, &RunConfig::new(stub()));
+   |                                              ^^^ associated function or constant not found in `RunConfig`
+
+error[E0599]: no associated function or constant named `new` found for struct `RunConfig` in the current scope
+   --> crates/ledger-sim/tests/suite.rs:113:46
+    |
+113 |     let report = run_suite(&dir, &RunConfig::new(stub()));
+    |                                              ^^^ associated function or constant not found in `RunConfig`
+
+error[E0599]: no associated function or constant named `new` found for struct `RunConfig` in the current scope
+   --> crates/ledger-sim/tests/suite.rs:147:45
+    |
+147 |     let first = run_suite(&dir, &RunConfig::new(stub())).to_text();
+    |                                             ^^^ associated function or constant not found in `RunConfig`
+
+error[E0599]: no associated function or constant named `new` found for struct `RunConfig` in the current scope
+   --> crates/ledger-sim/tests/suite.rs:148:46
+    |
+148 |     let second = run_suite(&dir, &RunConfig::new(stub())).to_text();
+    |                                              ^^^ associated function or constant not found in `RunConfig`
+
+error[E0599]: no associated function or constant named `new` found for struct `RunConfig` in the current scope
+   --> crates/ledger-sim/tests/suite.rs:158:46
+    |
+158 |     let report = run_suite(&dir, &RunConfig::new(stub()));
+    |                                              ^^^ associated function or constant not found in `RunConfig`
+
+error[E0560]: struct `RunConfig` has no field named `state_hash`
+   --> crates/ledger-sim/tests/suite.rs:177:9
+    |
+177 |         state_hash: Some(String::from("state hash")),
+    |         ^^^^^^^^^^ `RunConfig` does not have this field
+    |
+    = note: available fields are: `program`, `time_limit`
+
+error[E0560]: struct `RunConfig` has no field named `env`
+   --> crates/ledger-sim/tests/suite.rs:178:9
+    |
+178 |         env: vec![(String::from("STUB_STATE"), state.display().to_string())],
+    |         ^^^ `RunConfig` does not have this field
+    |
+    = note: available fields are: `program`, `time_limit`
+
+error[E0599]: no associated function or constant named `new` found for struct `RunConfig` in the current scope
+   --> crates/ledger-sim/tests/suite.rs:179:22
+    |
+179 |         ..RunConfig::new(stub())
+    |                      ^^^ associated function or constant not found in `RunConfig`
+
+error[E0560]: struct `RunConfig` has no field named `env`
+   --> crates/ledger-sim/tests/suite.rs:219:13
+    |
+219 |             env: config.env.clone(),
+    |             ^^^ `RunConfig` does not have this field
+    |
+    = note: available fields are: `program`, `time_limit`
+
+error[E0609]: no field `env` on type `RunConfig`
+   --> crates/ledger-sim/tests/suite.rs:219:25
+    |
+219 |             env: config.env.clone(),
+    |                         ^^^ unknown field
+    |
+    = note: available fields are: `program`, `time_limit`
+
+error[E0599]: no associated function or constant named `new` found for struct `RunConfig` in the current scope
+   --> crates/ledger-sim/tests/suite.rs:220:26
+    |
+220 |             ..RunConfig::new(stub())
+    |                          ^^^ associated function or constant not found in `RunConfig`
+
+error[E0599]: no associated function or constant named `new` found for struct `RunConfig` in the current scope
+   --> crates/ledger-sim/tests/suite.rs:230:46
+    |
+230 |     let report = run_suite(&dir, &RunConfig::new(stub()));
+    |                                              ^^^ associated function or constant not found in `RunConfig`
+
+Some errors have detailed explanations: E0432, E0560, E0599, E0609.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `ledger-sim` (test "suite") due to 16 previous errors
+# ----
+# exit code: 101

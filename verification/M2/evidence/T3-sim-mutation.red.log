@@ -1,0 +1,21 @@
+# evidence: T3-sim-mutation (red)
+# command: verification/M2/T3-sim-mutations.sh
+# when: 2026-11-29T05:55:38Z
+# commit: 300fc2b with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a line is written without its party: 2 test(s) fail
+           a_line_kept_under_a_party_names_it
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+CAUGHT   no party is added in the setup: 3 test(s) fail
+           the_setup_comes_first_through_the_same_commands
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+CAUGHT   a supplier is added as a person: 1 test(s) fail
+           the_setup_comes_first_through_the_same_commands
+CAUGHT   the record is read without its parties: 1 test(s) fail
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+restored: the tests pass again on the code as it is
+breaks caught: 4; missed: 0
+# ----
+# exit code: 1

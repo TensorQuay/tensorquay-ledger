@@ -1,0 +1,31 @@
+# evidence: T6-expiry (green)
+# command: scripts/capped cargo test -p ledger-gate --test expiry
+# when: 2026-11-30T12:53:49Z
+# commit: 32b8de5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.70s
+     Running tests/expiry.rs (target/debug/build/ledger-gate/98766c3ef71d8180/out/expiry-98766c3ef71d8180)
+
+running 13 tests
+test propose_only_is_not_a_way_around_the_person ... ok
+test setting_propose_only_is_access_and_is_checked ... ok
+test acc_015_an_agent_that_may_only_propose_has_its_role_held ... ok
+test the_person_an_agent_proposed_for_may_decide_it ... ok
+test a_request_in_its_time_does_not_expire ... ok
+test a_request_in_its_time_is_not_expired_by_hand ... ok
+test the_person_an_agent_acted_for_may_not_decide_what_a_rule_held ... ok
+test a_permission_that_runs_beside_one_that_proposes_lets_the_command_run ... ok
+test a_permission_to_decide_that_only_proposes_does_not_decide ... ok
+test a_person_who_may_only_propose_cannot_approve_its_own ... ok
+test a_request_past_its_time_cannot_be_decided_even_before_the_job_runs ... ok
+test a_request_past_its_time_does_not_move_even_at_the_door ... ok
+test gat_013_a_request_not_decided_in_time_expires_as_an_event_of_the_job ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.91s
+
+# ----
+# exit code: 0

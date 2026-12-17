@@ -1,0 +1,74 @@
+# evidence: T4-rules (red)
+# command: scripts/capped cargo test -p ledger-gate --test rules
+# when: 2026-11-30T09:16:30Z
+# commit: 8723481 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running tests/rules.rs (target/debug/build/ledger-gate/58dd8cba60e2fe02/out/rules-58dd8cba60e2fe02)
+
+running 7 tests
+test approval_around_its_bound_and_only_for_its_roles ... FAILED
+test a_rule_is_set_listed_in_words_and_retired_by_commands ... FAILED
+test a_refusal_around_its_bound ... FAILED
+test setting_a_rule_is_configuration_and_its_inputs_are_checked ... FAILED
+test the_strictest_effect_wins_and_a_preview_answers_as_the_commit_would ... FAILED
+test a_rule_has_its_unit_and_its_dates ... FAILED
+test gat_023_a_warning_is_in_the_reply_and_the_command_is_done ... FAILED
+
+failures:
+
+---- approval_around_its_bound_and_only_for_its_roles stdout ----
+
+thread 'approval_around_its_bound_and_only_for_its_roles' (3008354) panicked at crates/ledger-gate/tests/rules.rs:52:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ecc7f1285cbef7", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command rule.set", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_rule_is_set_listed_in_words_and_retired_by_commands stdout ----
+
+thread 'a_rule_is_set_listed_in_words_and_retired_by_commands' (3008353) panicked at crates/ledger-gate/tests/rules.rs:52:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ecc7f128fbb73d", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command rule.set", facts: {}, retry: false }) }
+
+---- a_refusal_around_its_bound stdout ----
+
+thread 'a_refusal_around_its_bound' (3008351) panicked at crates/ledger-gate/tests/rules.rs:52:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ecc7f128b32d93", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command rule.set", facts: {}, retry: false }) }
+
+---- setting_a_rule_is_configuration_and_its_inputs_are_checked stdout ----
+
+thread 'setting_a_rule_is_configuration_and_its_inputs_are_checked' (3008356) panicked at crates/ledger-gate/tests/rules.rs:396:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "rule.set-18ecc7f12929e3f2", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command rule.set", facts: {}, retry: false }) }
+  left: 4
+ right: 5
+
+---- the_strictest_effect_wins_and_a_preview_answers_as_the_commit_would stdout ----
+
+thread 'the_strictest_effect_wins_and_a_preview_answers_as_the_commit_would' (3008357) panicked at crates/ledger-gate/tests/rules.rs:52:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ecc7f128bab11d", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command rule.set", facts: {}, retry: false }) }
+
+---- a_rule_has_its_unit_and_its_dates stdout ----
+
+thread 'a_rule_has_its_unit_and_its_dates' (3008352) panicked at crates/ledger-gate/tests/rules.rs:52:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ecc7f128d49056", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command rule.set", facts: {}, retry: false }) }
+
+---- gat_023_a_warning_is_in_the_reply_and_the_command_is_done stdout ----
+
+thread 'gat_023_a_warning_is_in_the_reply_and_the_command_is_done' (3008355) panicked at crates/ledger-gate/tests/rules.rs:52:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ecc7f128796f66", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command rule.set", facts: {}, retry: false }) }
+
+
+failures:
+    a_refusal_around_its_bound
+    a_rule_has_its_unit_and_its_dates
+    a_rule_is_set_listed_in_words_and_retired_by_commands
+    approval_around_its_bound_and_only_for_its_roles
+    gat_023_a_warning_is_in_the_reply_and_the_command_is_done
+    setting_a_rule_is_configuration_and_its_inputs_are_checked
+    the_strictest_effect_wins_and_a_preview_answers_as_the_commit_would
+
+test result: FAILED. 0 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+error: test failed, to rerun pass `-p ledger-gate --test rules`
+# ----
+# exit code: 101

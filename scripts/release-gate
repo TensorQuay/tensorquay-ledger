@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# scripts/release-gate: what must hold before the repository is made public (milestone M6, task 9; design
+# m6-foundation-exit.md, section 11). It names each piece that fails and exits 1 if any does:
+#   - the publish check (scripts/scan-secrets --publish-check): no secret, private path, private name, e-mail address
+#     but the project's, or real phone number anywhere in the history, and every commit made under the project's identity;
+#   - the licence is Apache-2.0;
+#   - the files a public project needs: README, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue templates, a pull
+#     request template;
+#   - the PRD's status line no longer says that no code exists.
+# What a script cannot settle stays with the founder: the name's trademark search, the protection of main on GitHub,
+# and the go itself.
+set -u
+root="$(git rev-parse --show-toplevel)"; cd "$root"
+failed=0
+fail() { echo "release gate: $1"; failed=1; }
+
+if ! out="$(scripts/scan-secrets --publish-check 2>&1)"; then
+  fail "the publish check fails:"; printf '%s\n' "$out" | sed 's/^/    /'
+fi
+if ! head -5 LICENSE 2>/dev/null | grep -q "Apache License" || ! head -5 LICENSE | grep -q "Version 2.0"; then
+  fail "the licence is not Apache-2.0 (LICENSE)"
+fi
+for f in README.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md .github/pull_request_template.md; do
+  [ -s "$f" ] || fail "$f is missing"
+done
+if [ -z "$(find .github/ISSUE_TEMPLATE -maxdepth 1 -type f -name '*.md' 2>/dev/null | head -1)" ]; then
+  fail "there is no issue template (.github/ISSUE_TEMPLATE/*.md)"
+fi
+if ! grep -qE '^\| Status \|' docs/PRD.md 2>/dev/null; then
+  fail "the PRD has no status line (docs/PRD.md)"
+elif grep -E '^\| Status \|' docs/PRD.md | grep -qi "no code exists"; then
+  fail "the PRD's status line still says that no code exists (docs/PRD.md)"
+fi
+
+if [ $failed -eq 0 ]; then
+  echo "release gate: passed. Still the founder's: the trademark search, the protection of main, the go."
+fi
+exit $failed

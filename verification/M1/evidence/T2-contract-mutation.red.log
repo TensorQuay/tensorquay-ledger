@@ -1,0 +1,27 @@
+# evidence: T2-contract-mutation (red)
+# command: verification/M1/T2-contract-mutations.sh
+# when: 2026-11-24T03:27:43Z
+# commit: 2765aff with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a conflict leaves with the exit code of 'not permitted': 2 test(s) fail
+           cli_014_each_error_code_has_its_own_exit_code
+           the_exit_codes_are_those_the_test_cases_state
+CAUGHT   ok and the type of a reply need not agree: 1 test(s) fail
+           a_reply_that_breaks_the_envelope_is_refused
+CAUGHT   a reply of a newer schema is read as if it were known: 1 test(s) fail
+           a_reply_that_breaks_the_envelope_is_refused
+CAUGHT   a success does not show its state token: 3 test(s) fail
+           a_preview_is_the_reply_of_the_design
+           a_reply_comes_back_from_its_text_unchanged
+           gat_026_a_result_has_the_envelope_and_then_its_result
+CAUGHT   an empty correlation id is accepted: 1 test(s) fail
+           a_reply_that_breaks_the_envelope_is_refused
+CAUGHT   a request may come with no inputs: 1 test(s) fail
+           a_request_needs_only_its_inputs_and_refuses_what_it_does_not_know
+CAUGHT   a success may come with no result: 1 test(s) fail
+           a_reply_that_breaks_the_envelope_is_refused
+restored: the tests pass again on the code as it is
+breaks caught: 7; missed: 0
+# ----
+# exit code: 1

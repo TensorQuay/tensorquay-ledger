@@ -1,0 +1,30 @@
+# evidence: T8c-document (red)
+# command: scripts/capped cargo test -p ledger-gate --test documents exd_006
+# when: 2026-12-12T09:17:02Z
+# commit: 45938c5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 1.97s
+     Running tests/documents.rs (target/debug/build/ledger-gate/6b964c2671710890/out/documents-6b964c2671710890)
+
+running 1 test
+test exd_006_a_document_names_its_accounts_and_gives_its_reasons ... FAILED
+
+failures:
+
+---- exd_006_a_document_names_its_accounts_and_gives_its_reasons stdout ----
+
+thread 'exd_006_a_document_names_its_accounts_and_gives_its_reasons' (2510666) panicked at crates/ledger-gate/tests/documents.rs:388:44:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    exd_006_a_document_names_its_accounts_and_gives_its_reasons
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.57s
+
+error: test failed, to rerun pass `-p ledger-gate --test documents`
+# ----
+# exit code: 101

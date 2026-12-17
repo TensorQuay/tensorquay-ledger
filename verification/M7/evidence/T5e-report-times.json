@@ -1,0 +1,16 @@
+{"step":"machine","cpu":"Intel(R) Core(TM) Ultra 7 270K Plus","cores":24,"memory_gb":62,"database":"2 CPUs, 2 GB, fsync on","service":"2 CPUs, 1 GB, release build","when":"2026-12-06T20:31:06+08:00"}
+{"commands":425,"customers":200,"failed":0,"problems":[],"seconds":3.105625279,"step":"setup","variants":2000}
+{"commands":500,"failed":0,"max_ms":26.392235,"p50_ms":7.71266,"p95_ms":16.390479,"p99_ms":21.769406,"refused":0,"step":"latency"}
+{"clients":16,"failed":0,"p95_ms_under_load":88.15650099999999,"per_second":208.06859066483116,"recorded":49950,"refused":0,"seconds":240.06506623799999,"step":"throughput"}
+{"as_of_p95_ms":5.716786,"balance_p95_ms":2.692632,"count":1000,"failed":0,"step":"reads"}
+{"step":"memory","ledgerd_peak_kb":12208}
+{"step":"report","question":"what every money account holds","runs":20,"median_ms":95,"worst_ms":116,"rows":2,"lines":104900}
+{"step":"report","question":"money in and lines, by day","runs":20,"median_ms":60,"worst_ms":78,"rows":1,"lines":104900}
+{"step":"report","question":"this month, by account","runs":20,"median_ms":229,"worst_ms":252,"rows":5,"lines":104900}
+{"step":"report","question":"as of today, by account and party","runs":20,"median_ms":403,"worst_ms":426,"rows":2,"lines":104900}
+{"step":"report","question":"lines by unit, rolled up to the root","runs":20,"median_ms":177,"worst_ms":197,"rows":1,"lines":104900}
+{"step":"report","question":"stock by item, the first 100","runs":20,"median_ms":72,"worst_ms":99,"rows":100,"lines":104900}
+{"step":"report","question":"one item's moves by day","runs":20,"median_ms":10,"worst_ms":16,"rows":1,"lines":104900}
+{"step":"verify","events":50876,"seconds":0.258487530,"ok":true}
+{"step":"memory_after","ledgerd_peak_kb":12208}
+{"step":"database","bytes":193959615}

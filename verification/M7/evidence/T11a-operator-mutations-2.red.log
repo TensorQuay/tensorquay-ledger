@@ -1,0 +1,48 @@
+# evidence: T11a-operator-mutations-2 (red)
+# command: timeout 7200 verification/M7/T11a-operator-mutations.sh
+# when: 2026-12-14T05:06:13Z
+# commit: 2c242c6 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the lost credential keeps working: 1 test(s) fail
+           the build
+CAUGHT   the new credential is revoked with the others: 1 test(s) fail
+           init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it
+CAUGHT   the pack file is named by this machine's path: 9 test(s) fail
+           OPC-001 a trade pack of its own rule installs (exit 4; ledgerd: the file ./packs/reference/ref-trade-1.0.toml cannot be read: No such file or directory (os error 2))
+           OPC-001 the dry run: exit 0, nothing written (exit 4; ledgerd: the file ./packs/reference/ref-domain-1.0.toml cannot be read: No such file or directory (os error 2))
+           OPC-001 the install: exit 0, its events written (exit 4; ledgerd: the file ./packs/reference/ref-domain-1.0.toml cannot be read: No such file or directory (os error 2))
+           OPC-001 the list names it (exit 0)
+           OPC-001 the removal: exit 0 (exit 4; ledgerd: there is no pack ref-trade)
+           OPC-001 the running service names the pack at once
+           OPC-001 the upgrade to 1.1: exit 0 (exit 4; ledgerd: the file ./packs/reference/ref-domain-1.1.toml cannot be read: No such file or directory (os error 2))
+           OPC-002 the country pack installs (exit 4; ledgerd: the file ./packs/reference/ref-country-1.0.toml cannot be read: No such file or directory (os error 2))
+           OPC-002 the loosening pack: exit 4, naming the rule, nothing written (exit 4; ledgerd: the file ./packs/reference/ref-trade-loose-1.0.toml cannot be read: No such file or directory (os error 2))
+CAUGHT   the owner's password is given as a value: 3 test(s) fail
+           no password given as an environment value
+           no secret in any Docker argument
+           OPC-001 the owner's password as a read-only file
+CAUGHT   the file system is writable: 1 test(s) fail
+           OPC-001 the run is locked: read-only, no capabilities, no new privileges, never pulled, removed after
+CAUGHT   the container is left behind: 3 test(s) fail
+           no container of the script left behind
+           OPC-001 the run is locked: read-only, no capabilities, no new privileges, never pulled, removed after
+           OPC-005 no container of the script left behind
+CAUGHT   a job is given the owner's password: 3 test(s) fail
+           OPC-003 a job is given the service's password, not the owner's
+           OPC-003 job run reconcile: exit 0 (exit 78; ledgerd: the setting LEDGER_DB_APP_PASSWORD is missing (or LEDGER_DB_APP_PASSWORD_FILE, a file that holds it). A job signs in as the service role.)
+           OPC-003 job run verify: exit 0 (exit 78; ledgerd: the setting LEDGER_DB_APP_PASSWORD is missing (or LEDGER_DB_APP_PASSWORD_FILE, a file that holds it). A job signs in as the service role.)
+CAUGHT   serve is let through: 1 test(s) fail
+           OPC-005 serve: exit 64 (exit 78; ledgerd: the setting LEDGER_DB_APP_PASSWORD is missing (or LEDGER_DB_APP_PASSWORD_FILE, a file that holds it). The service signs in as the service role.)
+CAUGHT   the new credential is printed: 1 test(s) fail
+           OPC-004 the new credential is not in the output
+CAUGHT   the caller's own credential file is taken: 1 test(s) fail
+           OPC-005 the caller's own --credential-file: exit 64 (exit 0; ledgerd: the new owner's credential is in <tmp>/tmp.DC8r2K4sIo/installs/t11a1742385/owner.credential)
+CAUGHT   a pack file that is not there is sent: 1 test(s) fail
+           OPC-005 a pack file that is not there: the script's words, no Docker run, nothing made in its place
+CAUGHT   a name that is not an install's name is taken: 1 test(s) fail
+           OPC-005 a name that is not an install's name: exit 64 (exit 78; ledgerd: no install named a/b in <tmp>/tmp.olxO6kvAkx/installs/a)
+restored: the tests pass again on the code as it is
+breaks: 12 caught, 0 missed or not run
+# ----
+# exit code: 1

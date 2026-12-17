@@ -1,0 +1,51 @@
+# evidence: fix-recheck-lock (green)
+# command: bash -c scripts/capped cargo test -p ledger-gate --test recheck --test calculations && scripts/capped cargo test -p ledgerd --test recheck
+# when: 2026-12-04T22:27:46Z
+# commit: 6844069 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/calculations.rs (target/debug/build/ledger-gate/044a20e3c8812687/out/calculations-044a20e3c8812687)
+
+running 8 tests
+test cal_009_rows_of_the_same_keys_never_cover_the_same_day ... ok
+test cal_003_the_entitlement_is_credited_with_where_it_came_from ... ok
+test cal_001_a_lookup_by_date_finds_the_row_in_force ... ok
+test cal_010_a_formula_reads_only_what_it_declares ... ok
+test a_lookup_with_no_row_refuses_the_post ... ok
+test the_value_is_rounded_half_to_even_at_its_scale ... ok
+test an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now ... ok
+test cal_013_a_new_version_takes_over_from_its_date_and_the_old_keeps_its_values ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+     Running tests/recheck.rs (target/debug/build/ledger-gate/aab3be318e84d988/out/recheck-aab3be318e84d988)
+
+running 14 tests
+test cal_013_a_value_is_explained_by_the_version_that_made_it ... ok
+test task_close_closes_an_open_task_with_a_note ... ok
+test cal_008_explain_gives_the_formula_the_inputs_and_their_values ... ok
+test cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason ... ok
+test a_post_after_a_known_promotion_takes_the_period_in_parts ... ok
+test cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause ... ok
+test a_row_taking_over_inside_the_period_adjusts_too ... ok
+test cal_005_keep_changes_nothing_in_the_past ... ok
+test cal_006_flag_opens_one_task_and_writes_nothing_else ... ok
+test cal_012_two_inputs_changed_by_one_command_give_one_adjustment ... ok
+test two_rechecks_at_once_adjust_once ... ok
+test cal_011_the_recheck_does_not_repeat_itself ... ok
+test cal_015_a_corrected_join_date_adds_a_day_linked_to_the_correction ... ok
+test cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/recheck.rs (target/debug/build/ledgerd/766fb5ca70822da7/out/recheck-766fb5ca70822da7)
+
+running 1 test
+test cal_004_015_011_014_the_job_rechecks_and_explain_shows_the_chain ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.53s
+
+# ----
+# exit code: 0

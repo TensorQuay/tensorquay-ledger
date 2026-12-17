@@ -1,0 +1,35 @@
+# evidence: T9f-steps (red)
+# command: scripts/capped cargo test --no-fail-fast -p ledgerd --test agent_runner the_twelfth
+# when: 2026-12-13T10:16:40Z
+# commit: 8a73a05 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.37s
+     Running tests/agent_runner.rs (target/debug/build/ledgerd/c80b380a908a75f2/out/agent_runner-c80b380a908a75f2)
+
+running 2 tests
+test the_twelfth_tool_call_is_the_last ... ok
+test the_twelfth_reply_is_the_last_however_many_tools_it_calls ... FAILED
+
+failures:
+
+---- the_twelfth_reply_is_the_last_however_many_tools_it_calls stdout ----
+
+thread 'the_twelfth_reply_is_the_last_however_many_tools_it_calls' (944623) panicked at crates/ledgerd/tests/agent_runner.rs:478:5:
+assertion `left == right` failed: twelve replies' tools run, then the thirteenth reply ends it
+  left: 5
+ right: 13
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_twelfth_reply_is_the_last_however_many_tools_it_calls
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.62s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_runner`
+error: 1 target failed:
+    `-p ledgerd --test agent_runner`
+# ----
+# exit code: 101

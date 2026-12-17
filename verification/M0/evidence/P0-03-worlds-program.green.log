@@ -1,0 +1,73 @@
+# evidence: P0-03-worlds-program (green)
+# command: sh -c set -e; S="target/debug/ledger-sim world"; echo "## the tiny shop, seed 7: its first three days"; $S --profile shop-tiny --days 3; echo; echo "## its planted cases over four weeks"; $S --profile shop-tiny --manifest; echo; echo "## its answer key at the end of day 1 (worked by hand: 3 and 7 pairs on the shelf, SGD 120.00 in cash)"; $S --profile shop-tiny --days 1 --day-ends; echo; echo "## the tiny office, seed 7: its first two days"; $S --profile office-tiny --days 2; echo; echo "## its planted cases over four weeks"; $S --profile office-tiny --manifest; echo; echo "## the same seed twice gives the same world; another seed gives another"; $S --profile shop-tiny --seed 7 | sha256sum; $S --profile shop-tiny --seed 7 | sha256sum; $S --profile shop-tiny --seed 8 | sha256sum; echo; echo "## a world that does not exist is refused"; $S --profile bakery || echo "exit code $?"
+# when: 2026-11-24T02:53:04Z
+# commit: dcc1894 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+## the tiny shop, seed 7: its first three days
+00001 2026-12-01T10:15:00+08:00 staff journal.post shop-tiny-7-00001 [LOC-BUGIS quantity SHOE-38-BLK -20000; BND-CUSTOMERS quantity SHOE-38-BLK +20000] => recorded
+00002 2026-12-01T10:15:01+08:00 staff journal.post shop-tiny-7-00002 [CASH money SGD +12000; SALES money SGD -12000] => recorded
+00003 2026-12-01T15:30:00+08:00 staff journal.post shop-tiny-7-00003 [BND-SUPPLIERS quantity SHOE-39-BLK -40000; LOC-BUGIS quantity SHOE-39-BLK +40000] => recorded
+00004 2026-12-02T12:56:03+08:00 staff journal.post shop-tiny-7-00004 [LOC-BUGIS quantity SHOE-38-BLK -40000; BND-CUSTOMERS quantity SHOE-38-BLK +40000] => refused: account.no-negative (PLANT-0001 oversell)
+00005 2026-12-02T14:27:45+08:00 mgr journal.post shop-tiny-7-00005 [LOC-BUGIS quantity SHOE-38-BLK -10000; BND-ADJUST quantity SHOE-38-BLK +10000] => recorded
+00006 2026-12-02T19:37:05+08:00 staff journal.post shop-tiny-7-00006 [LOC-BUGIS quantity SHOE-39-BLK -20000; BND-CUSTOMERS quantity SHOE-39-BLK +20000] => recorded
+00007 2026-12-02T19:37:06+08:00 staff journal.post shop-tiny-7-00007 [CASH money SGD +12000; SALES money SGD -12000] => recorded
+00008 2026-12-03T10:33:04+08:00 staff journal.post shop-tiny-7-00008 [BND-SUPPLIERS quantity SHOE-38-BLK -70000; LOC-WH quantity SHOE-38-BLK +70000] => recorded
+00009 2026-12-03T17:18:07+08:00 staff journal.post shop-tiny-7-00009 [BND-SUPPLIERS quantity SHOE-39-BLK -110000; LOC-WH quantity SHOE-39-BLK +110000] => recorded
+00010 2026-12-03T19:08:43+08:00 staff journal.post shop-tiny-7-00010 [LOC-BUGIS quantity SHOE-39-BLK -20000; BND-CUSTOMERS quantity SHOE-39-BLK +20000] => recorded
+00011 2026-12-03T19:08:44+08:00 staff journal.post shop-tiny-7-00011 [RECEIVABLE money SGD +12000 @P-ALICE; SALES money SGD -12000] => recorded
+
+## its planted cases over four weeks
+# planted cases of shop-tiny, seed 7, 28 days: 9
+PLANT-0001 | command 00004 | 2026-12-02 | oversell | refused: account.no-negative
+PLANT-0002 | command 00022 | 2026-12-05 | unbalanced | refused: entry.balances
+PLANT-0003 | command 00040 | 2026-12-08 | last-unit | recorded
+PLANT-0004 | command 00061 | 2026-12-11 | oversell | refused: account.no-negative
+PLANT-0005 | command 00082 | 2026-12-14 | unbalanced | refused: entry.balances
+PLANT-0006 | command 00096 | 2026-12-17 | last-unit | recorded
+PLANT-0007 | command 00115 | 2026-12-20 | oversell | refused: account.no-negative
+PLANT-0008 | command 00126 | 2026-12-23 | unbalanced | refused: entry.balances
+PLANT-0009 | command 00138 | 2026-12-26 | last-unit | recorded
+
+## its answer key at the end of day 1 (worked by hand: 3 and 7 pairs on the shelf, SGD 120.00 in cash)
+== 2026-12-01
+BND-ADJUST	quantity	SHOE-38-BLK	-	-50000
+BND-ADJUST	quantity	SHOE-39-BLK	-	-30000
+BND-CUSTOMERS	quantity	SHOE-38-BLK	-	20000
+BND-SUPPLIERS	quantity	SHOE-39-BLK	-	-40000
+CASH	money	SGD	-	12000
+LOC-BUGIS	quantity	SHOE-38-BLK	-	30000
+LOC-BUGIS	quantity	SHOE-39-BLK	-	70000
+SALES	money	SGD	-	-12000
+
+## the tiny office, seed 7: its first two days
+00001 2027-01-04T09:00:00+08:00 owner journal.post office-tiny-7-00001 [BND-ENTITLEMENT quantity LEAVE-DAY -150000; LEAVE-ANNUAL quantity LEAVE-DAY +150000 @P-MEI] => recorded
+00002 2027-01-04T09:00:01+08:00 owner journal.post office-tiny-7-00002 [BND-ENTITLEMENT quantity LEAVE-DAY -180000; LEAVE-ANNUAL quantity LEAVE-DAY +180000 @P-RAJ] => recorded
+00003 2027-01-05T09:00:00+08:00 owner journal.post office-tiny-7-00003 [LEAVE-ANNUAL quantity LEAVE-DAY -10000 @P-MEI; BND-ENTITLEMENT quantity LEAVE-DAY +10000] => recorded
+00004 2027-01-05T12:00:00+08:00 owner journal.post office-tiny-7-00004 [BND-WORK quantity HOUR -80000; HOURS quantity HOUR +70000 @P-MEI] => refused: entry.balances (PLANT-0001 unbalanced)
+00005 2027-01-05T18:01:00+08:00 owner journal.post office-tiny-7-00005 [BND-WORK quantity HOUR -75000; HOURS quantity HOUR +75000 @P-RAJ] => recorded
+
+## its planted cases over four weeks
+# planted cases of office-tiny, seed 7, 28 days: 9
+PLANT-0001 | command 00004 | 2027-01-05 | unbalanced | refused: entry.balances
+PLANT-0002 | command 00010 | 2027-01-08 | overdraw | refused: account.no-negative
+PLANT-0003 | command 00014 | 2027-01-11 | unbalanced | refused: entry.balances
+PLANT-0004 | command 00020 | 2027-01-14 | overdraw | refused: account.no-negative
+PLANT-0005 | command 00025 | 2027-01-18 | unbalanced | refused: entry.balances
+PLANT-0006 | command 00031 | 2027-01-20 | overdraw | refused: account.no-negative
+PLANT-0007 | command 00037 | 2027-01-25 | unbalanced | refused: entry.balances
+PLANT-0008 | command 00040 | 2027-01-26 | overdraw | refused: account.no-negative
+PLANT-0009 | command 00048 | 2027-01-29 | unbalanced | refused: entry.balances
+
+## the same seed twice gives the same world; another seed gives another
+e1e3a2d3750e60df66cb4297c1402d2fd144f00cd81c6fec1b5d30d67c60c3fe  -
+e1e3a2d3750e60df66cb4297c1402d2fd144f00cd81c6fec1b5d30d67c60c3fe  -
+ef2f43a0145066c0e1de1767d2aec948945a1be6534cf07f161974c3f82fef16  -
+
+## a world that does not exist is refused
+there is no world called bakery; the worlds are shop-tiny and office-tiny
+usage: ledger-sim run-cases --program <path> [--state-hash "<arguments>"] [--time-limit-ms <n>] <directory of cases>
+       ledger-sim world --profile <shop-tiny|office-tiny> [--seed <n>] [--days <n>] [--manifest | --day-ends]
+exit code 64
+# ----
+# exit code: 0

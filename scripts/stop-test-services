@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Stop the test services that a killed test run left behind (M5, task 1).
+#   scripts/stop-test-services [--binary <path of ledgerd>]
+# A test service runs this repository's target/debug/ledgerd with LEDGER_STOP_WITH_STDIN=1 in its environment. Since
+# M5's task 1 it stops by itself when its test ends, however the test ends. One started before that, by a test that
+# was then killed, is left running with no parent: process 1 adopts it. Those, and only those, are stopped. A service
+# started by a person (no mark), or by a test still running (a live parent), is never touched.
+set -u
+root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+binary="$root/target/debug/ledgerd"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --binary) binary="${2:-}"; shift 2 ;;
+    *) echo "usage: scripts/stop-test-services [--binary <path of ledgerd>]" >&2; exit 64 ;;
+  esac
+done
+[ -n "$binary" ] || { echo "stop-test-services: --binary needs a path" >&2; exit 64; }
+binary="$(readlink -f "$binary" 2>/dev/null || echo "$binary")"
+
+found=()
+for dir in /proc/[0-9]*; do
+  [ -O "$dir" ] || continue # this user's processes only
+  exe="$(readlink "$dir/exe" 2>/dev/null)" || continue
+  exe="${exe% (deleted)}" # a binary rebuilt since the service started
+  [ "$exe" = "$binary" ] || continue
+  parent="$(awk '/^PPid:/ { print $2 }' "$dir/status" 2>/dev/null)"
+  [ "$parent" = 1 ] || continue
+  tr '\0' '\n' < "$dir/environ" 2>/dev/null | grep -qx 'LEDGER_STOP_WITH_STDIN=1' || continue
+  found+=("${dir#/proc/}")
+done
+
+stopped=0
+for pid in "${found[@]}"; do
+  kill -TERM "$pid" 2>/dev/null && stopped=$((stopped + 1))
+done
+# a service stops within a second of SIGTERM; one that does not is stopped hard after five
+for _ in $(seq 1 50); do
+  left=0
+  for pid in "${found[@]}"; do kill -0 "$pid" 2>/dev/null && left=$((left + 1)); done
+  [ "$left" -eq 0 ] && break
+  sleep 0.1
+done
+for pid in "${found[@]}"; do kill -KILL "$pid" 2>/dev/null; done
+echo "stop-test-services: stopped $stopped test service(s) left by a killed run"

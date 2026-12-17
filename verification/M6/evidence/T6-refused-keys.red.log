@@ -1,0 +1,42 @@
+# evidence: T6-refused-keys (red)
+# command: scripts/capped cargo test -p ledger-gate --test keys
+# when: 2026-12-05T05:51:58Z
+# commit: e7b826c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.80s
+     Running tests/keys.rs (target/debug/build/ledger-gate/49919406319f5663/out/keys-49919406319f5663)
+
+running 3 tests
+test a_refusal_of_permission_is_not_kept ... ok
+test other_inputs_or_another_actor_under_a_refused_key_conflict ... FAILED
+test a_refused_command_sent_again_is_refused_again_even_when_it_would_pass_now ... FAILED
+
+failures:
+
+---- other_inputs_or_another_actor_under_a_refused_key_conflict stdout ----
+
+thread 'other_inputs_or_another_actor_under_a_refused_key_conflict' (2656660) panicked at crates/ledger-gate/tests/keys.rs:137:5:
+assertion `left == right` failed: other inputs: Reply { kind: Error, correlation_id: "journal.post-18ee45aedef8e254", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Refused, rule: Some(RuleRef { id: "account.no-negative", layer: "kernel" }), message: "LOC-BUGIS has 0.0000 of SHOE-38-BLK available; the entry takes 2.0000", facts: {"account": String("LOC-BUGIS"), "asked": String("2.0000"), "available": String("0.0000"), "sku": String("SHOE-38-BLK")}, retry: false }) }
+  left: 2
+ right: 6
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_refused_command_sent_again_is_refused_again_even_when_it_would_pass_now stdout ----
+
+thread 'a_refused_command_sent_again_is_refused_again_even_when_it_would_pass_now' (2656659) panicked at crates/ledger-gate/tests/keys.rs:99:5:
+assertion `left == right` failed: the first answer, not a new judgement: Reply { kind: Result, correlation_id: "journal.post-18ee45aedfbc090c", idempotency_key: Some("sale-1"), replayed: false, state_token: None, result: Some(Object {"balances": Array [Object {"account": String("BND-CUSTOMERS"), "available": String("1.0000"), "pending_out": String("0.0000"), "quantity": String("1.0000"), "sku": String("SHOE-38-BLK")}, Object {"account": String("LOC-BUGIS"), "available": String("4.0000"), "pending_out": String("0.0000"), "quantity": String("4.0000"), "sku": String("SHOE-38-BLK")}], "document": String("J-000002"), "entry_id": String("01a244c2-5f20-785f-8177-a1d110cd137c"), "unit": String("ROOT")}), warnings: [], error: None }
+  left: 0
+ right: 2
+
+
+failures:
+    a_refused_command_sent_again_is_refused_again_even_when_it_would_pass_now
+    other_inputs_or_another_actor_under_a_refused_key_conflict
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+error: test failed, to rerun pass `-p ledger-gate --test keys`
+# ----
+# exit code: 101

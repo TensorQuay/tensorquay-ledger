@@ -1,0 +1,64 @@
+CAUGHT   the parts are not weighted by their days: 11 test(s) fail
+           an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now
+           a_post_after_a_known_promotion_takes_the_period_in_parts
+           a_row_taking_over_inside_the_period_adjusts_too
+           cal_004_015_011_014_the_job_rechecks_and_explain_shows_the_chain
+           cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause
+           cal_005_keep_changes_nothing_in_the_past
+           cal_006_flag_opens_one_task_and_writes_nothing_else
+           cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing
+           cal_012_two_inputs_changed_by_one_command_give_one_adjustment
+           cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason
+           two_rechecks_at_once_adjust_once
+CAUGHT   a version taking effect does not cut the period: 12 test(s) fail
+           an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now
+           a_post_after_a_known_promotion_takes_the_period_in_parts
+           cal_004_015_011_014_the_job_rechecks_and_explain_shows_the_chain
+           cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause
+           cal_005_keep_changes_nothing_in_the_past
+           cal_006_flag_opens_one_task_and_writes_nothing_else
+           cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing
+           cal_011_the_recheck_does_not_repeat_itself
+           cal_012_two_inputs_changed_by_one_command_give_one_adjustment
+           cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason
+           task_close_closes_an_open_task_with_a_note
+           two_rechecks_at_once_adjust_once
+CAUGHT   a new version of a party makes no recheck due: 6 test(s) fail
+           cal_004_015_011_014_the_job_rechecks_and_explain_shows_the_chain
+           cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause
+           cal_011_the_recheck_does_not_repeat_itself
+           cal_012_two_inputs_changed_by_one_command_give_one_adjustment
+           cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason
+           cal_015_a_corrected_join_date_adds_a_day_linked_to_the_correction
+CAUGHT   a row closing makes no recheck due: 1 test(s) fail
+           a_row_taking_over_inside_the_period_adjusts_too
+CAUGHT   the adjustment posts the new value, not the difference: 8 test(s) fail
+           a_row_taking_over_inside_the_period_adjusts_too
+           cal_004_015_011_014_the_job_rechecks_and_explain_shows_the_chain
+           cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause
+           cal_011_the_recheck_does_not_repeat_itself
+           cal_012_two_inputs_changed_by_one_command_give_one_adjustment
+           cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason
+           cal_015_a_corrected_join_date_adds_a_day_linked_to_the_correction
+           two_rechecks_at_once_adjust_once
+CAUGHT   a zero difference is still written: 3 test(s) fail
+           cal_004_015_011_014_the_job_rechecks_and_explain_shows_the_chain
+           cal_011_the_recheck_does_not_repeat_itself
+           two_rechecks_at_once_adjust_once
+CAUGHT   what was posted so far counts the first value only (a recheck repeats itself): 3 test(s) fail
+           cal_004_015_011_014_the_job_rechecks_and_explain_shows_the_chain
+           cal_011_the_recheck_does_not_repeat_itself
+           two_rechecks_at_once_adjust_once
+CAUGHT   keep adjusts: 1 test(s) fail
+           cal_005_keep_changes_nothing_in_the_past
+CAUGHT   a flag opens a second task while one is open: 1 test(s) fail
+           cal_006_flag_opens_one_task_and_writes_nothing_else
+CAUGHT   an adjustment does not name its cause: 4 test(s) fail
+           cal_004_015_011_014_the_job_rechecks_and_explain_shows_the_chain
+           cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause
+           cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason
+           cal_015_a_corrected_join_date_adds_a_day_linked_to_the_correction
+CAUGHT   explain names the latest version, not the one that made the value: 1 test(s) fail
+           cal_013_a_value_is_explained_by_the_version_that_made_it
+restored: the tests pass again on the code as it is
+breaks: 11 caught, 0 missed or not run

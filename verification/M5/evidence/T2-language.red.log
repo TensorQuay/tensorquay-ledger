@@ -1,0 +1,140 @@
+# evidence: T2-language (red)
+# command: scripts/capped cargo test -p ledger-expr --no-fail-fast
+# when: 2026-12-04T16:19:44Z
+# commit: 295dc03 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (target/debug/build/ledger-expr/156ea20ad849065d/out/ledger_expr-156ea20ad849065d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/language.rs (target/debug/build/ledger-expr/1755c8d1b7633f90/out/language-1755c8d1b7633f90)
+
+running 16 tests
+test a_parse_error_names_its_line_and_column ... FAILED
+test every_node_keeps_the_span_of_its_text ... FAILED
+test a_comparison_is_not_chained ... FAILED
+test exp_004_two_thousand_characters_and_no_more ... FAILED
+test exp_004_two_hundred_nodes_and_no_more ... FAILED
+test exp_003_guard_no_floating_point_type_in_the_crate ... ok
+test exp_007_and_before_or_and_not_over_a_comparison ... FAILED
+test exp_007_minus_takes_a_member_and_the_choice_is_lowest ... FAILED
+test exp_004_characters_are_counted_not_bytes ... FAILED
+test exp_007_times_before_plus_and_brackets_first ... FAILED
+test exp_005_each_kind_of_node_says_what_it_does ... FAILED
+test lists_calls_member_calls_and_members ... FAILED
+test numbers_keep_their_digits_and_their_scale ... FAILED
+test a_thousand_random_trees_print_and_parse_back_the_same ... FAILED
+test text_takes_escaped_quotes_and_backslashes ... FAILED
+test a_thousand_random_strings_never_panic_and_name_a_place_in_the_text ... ok
+
+failures:
+
+---- a_parse_error_names_its_line_and_column stdout ----
+
+thread 'a_parse_error_names_its_line_and_column' (3904435) panicked at crates/ledger-expr/tests/language.rs:211:9:
+assertion `left == right` failed: the error of ""
+  left: "line 1, column 1: the parser is not built yet"
+ right: "line 1, column 1: expected a value, found the end"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- every_node_keeps_the_span_of_its_text stdout ----
+
+thread 'every_node_keeps_the_span_of_its_text' (3904438) panicked at crates/ledger-expr/tests/language.rs:12:33:
+"a + bb * 3" does not parse: line 1, column 1: the parser is not built yet
+
+---- a_comparison_is_not_chained stdout ----
+
+thread 'a_comparison_is_not_chained' (3904434) panicked at crates/ledger-expr/tests/language.rs:217:5:
+assertion `left == right` failed
+  left: "line 1, column 1: the parser is not built yet"
+ right: "line 1, column 7: expected the end, found `<`"
+
+---- exp_004_two_thousand_characters_and_no_more stdout ----
+
+thread 'exp_004_two_thousand_characters_and_no_more' (3904442) panicked at crates/ledger-expr/tests/language.rs:71:5:
+assertion failed: parse(&at_limit, &Limits::default()).is_ok()
+
+---- exp_004_two_hundred_nodes_and_no_more stdout ----
+
+thread 'exp_004_two_hundred_nodes_and_no_more' (3904441) panicked at crates/ledger-expr/tests/language.rs:12:33:
+"[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]" does not parse: line 1, column 1: the parser is not built yet
+
+---- exp_007_and_before_or_and_not_over_a_comparison stdout ----
+
+thread 'exp_007_and_before_or_and_not_over_a_comparison' (3904444) panicked at crates/ledger-expr/tests/language.rs:12:33:
+"a || b && c" does not parse: line 1, column 1: the parser is not built yet
+
+---- exp_007_minus_takes_a_member_and_the_choice_is_lowest stdout ----
+
+thread 'exp_007_minus_takes_a_member_and_the_choice_is_lowest' (3904445) panicked at crates/ledger-expr/tests/language.rs:12:33:
+"-a.b" does not parse: line 1, column 1: the parser is not built yet
+
+---- exp_004_characters_are_counted_not_bytes stdout ----
+
+thread 'exp_004_characters_are_counted_not_bytes' (3904440) panicked at crates/ledger-expr/tests/language.rs:81:5:
+2,000 characters in more bytes
+
+---- exp_007_times_before_plus_and_brackets_first stdout ----
+
+thread 'exp_007_times_before_plus_and_brackets_first' (3904446) panicked at crates/ledger-expr/tests/language.rs:12:33:
+"2 + 3 * 4" does not parse: line 1, column 1: the parser is not built yet
+
+---- exp_005_each_kind_of_node_says_what_it_does stdout ----
+
+thread 'exp_005_each_kind_of_node_says_what_it_does' (3904443) panicked at crates/ledger-expr/tests/language.rs:12:33:
+"amount > 500.00" does not parse: line 1, column 1: the parser is not built yet
+
+---- lists_calls_member_calls_and_members stdout ----
+
+thread 'lists_calls_member_calls_and_members' (3904447) panicked at crates/ledger-expr/tests/language.rs:12:33:
+"[]" does not parse: line 1, column 1: the parser is not built yet
+
+---- numbers_keep_their_digits_and_their_scale stdout ----
+
+thread 'numbers_keep_their_digits_and_their_scale' (3904448) panicked at crates/ledger-expr/tests/language.rs:12:33:
+"12.50" does not parse: line 1, column 1: the parser is not built yet
+
+---- a_thousand_random_trees_print_and_parse_back_the_same stdout ----
+
+thread 'a_thousand_random_trees_print_and_parse_back_the_same' (3904437) panicked at crates/ledger-expr/tests/language.rs:348:5:
+most random trees are trees: 0
+
+---- text_takes_escaped_quotes_and_backslashes stdout ----
+
+thread 'text_takes_escaped_quotes_and_backslashes' (3904449) panicked at crates/ledger-expr/tests/language.rs:12:33:
+"\"say \\\"hi\\\"\"" does not parse: line 1, column 1: the parser is not built yet
+
+
+failures:
+    a_comparison_is_not_chained
+    a_parse_error_names_its_line_and_column
+    a_thousand_random_trees_print_and_parse_back_the_same
+    every_node_keeps_the_span_of_its_text
+    exp_004_characters_are_counted_not_bytes
+    exp_004_two_hundred_nodes_and_no_more
+    exp_004_two_thousand_characters_and_no_more
+    exp_005_each_kind_of_node_says_what_it_does
+    exp_007_and_before_or_and_not_over_a_comparison
+    exp_007_minus_takes_a_member_and_the_choice_is_lowest
+    exp_007_times_before_plus_and_brackets_first
+    lists_calls_member_calls_and_members
+    numbers_keep_their_digits_and_their_scale
+    text_takes_escaped_quotes_and_backslashes
+
+test result: FAILED. 2 passed; 14 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-expr --test language`
+   Doc-tests ledger_expr
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p ledger-expr --test language`
+# ----
+# exit code: 101

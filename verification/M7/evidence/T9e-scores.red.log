@@ -1,0 +1,51 @@
+# evidence: T9e-scores (red)
+# command: scripts/capped cargo test -p ledgerd --test agent_runner the_scores
+# when: 2026-12-09T14:56:39Z
+# commit: fb7eea7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+warning: fields `player`, `task`, `passed`, `held`, `checks`, and `lost` are never read
+   --> crates/ledgerd/tests/agent_runner.rs:437:5
+    |
+436 | struct Run {
+    |        --- fields in this struct
+437 |     player: String,
+    |     ^^^^^^
+438 |     task: String,
+    |     ^^^^
+439 |     passed: bool,
+    |     ^^^^^^
+440 |     held: usize,
+    |     ^^^^
+441 |     checks: usize,
+    |     ^^^^^^
+442 |     lost: Vec<String>,
+    |     ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ledgerd` (test "agent_runner") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+     Running tests/agent_runner.rs (target/debug/build/ledgerd/01fdcee3848a6807/out/agent_runner-01fdcee3848a6807)
+
+running 1 test
+test the_scores_are_counted_as_the_runs_say ... FAILED
+
+failures:
+
+---- the_scores_are_counted_as_the_runs_say stdout ----
+
+thread 'the_scores_are_counted_as_the_runs_say' (3302279) panicked at crates/ledgerd/tests/agent_runner.rs:473:5:
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_scores_are_counted_as_the_runs_say
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_runner`
+# ----
+# exit code: 101

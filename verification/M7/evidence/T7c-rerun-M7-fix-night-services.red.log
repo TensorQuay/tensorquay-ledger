@@ -1,0 +1,46 @@
+# evidence: T7c-rerun-M7-fix-night-services (red)
+# command: verification/M7/fix-night-services-mutations.sh
+# when: 2026-12-07T14:54:09Z
+# commit: 2d1dfc7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a pass runs a kind it was not given: 2 test(s) fail
+           a_pass_runs_only_the_kinds_it_is_given
+           the_service_runs_the_jobs_it_is_told_and_no_other
+CAUGHT   a pass does not run a kind that is due: 5 test(s) fail
+           a_kind_whose_hour_cannot_be_read_is_not_run_and_says_so
+           a_pass_runs_only_the_kinds_it_is_given
+           one_pass_runs_each_kind_that_is_due_once
+           the_service_runs_the_jobs_it_is_told_and_no_other
+           without_the_setting_the_service_runs_every_kind_that_is_due
+CAUGHT   a kind whose hour cannot be read is passed over in silence: 1 test(s) fail
+           a_kind_whose_hour_cannot_be_read_is_not_run_and_says_so
+CAUGHT   a kind whose hour cannot be read does not say why: 1 test(s) fail
+           a_kind_whose_hour_cannot_be_read_is_not_run_and_says_so
+CAUGHT   the service runs every kind whatever it is told: 1 test(s) fail
+           the_service_runs_the_jobs_it_is_told_and_no_other
+CAUGHT   without the setting the service runs no job: 1 test(s) fail
+           without_the_setting_the_service_runs_every_kind_that_is_due
+CAUGHT   a word that is no kind is passed over: 1 test(s) fail
+           a_wrong_value_of_the_jobs_setting_is_refused_at_start
+CAUGHT   a space beside a comma is refused: 1 test(s) fail
+           the_service_runs_the_jobs_it_is_told_and_no_other
+CAUGHT   a wrong value is refused without naming the setting: 1 test(s) fail
+           a_wrong_value_of_the_jobs_setting_is_refused_at_start
+CAUGHT   the service does not say which jobs are its own: 1 test(s) fail
+           the_service_runs_the_jobs_it_is_told_and_no_other
+CAUGHT   the service says the jobs as written, not its own: 1 test(s) fail
+           the_service_runs_the_jobs_it_is_told_and_no_other
+CAUGHT   a test service runs the nightly jobs too: 1 test(s) fail
+           a_test_service_runs_the_jobs_of_every_tick_only
+CAUGHT   a test service does not stop with its input: 1 test(s) fail
+           a_test_service_runs_the_jobs_of_every_tick_only
+CAUGHT   the zone of a test is three hours off: 4 test(s) fail
+           a_pass_runs_only_the_kinds_it_is_given
+           one_pass_runs_each_kind_that_is_due_once
+           the_service_runs_the_jobs_it_is_told_and_no_other
+           without_the_setting_the_service_runs_every_kind_that_is_due
+restored: the tests pass again on the code as it is
+breaks: 14 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -1,0 +1,32 @@
+# evidence: T8-service (red)
+# command: scripts/capped cargo test -p ledgerd --test tql_service
+# when: 2026-11-30T13:33:21Z
+# commit: 2549b75 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/tql_service.rs (target/debug/build/ledgerd/03e23e154f5d8d7f/out/tql_service-03e23e154f5d8d7f)
+
+running 2 tests
+test describe_status_commands_and_pages_through_the_real_service ... FAILED
+test cli_010_every_command_and_read_of_the_registry_is_reached_through_tql ... ok
+
+failures:
+
+---- describe_status_commands_and_pages_through_the_real_service stdout ----
+
+thread 'describe_status_commands_and_pages_through_the_real_service' (350761) panicked at crates/ledgerd/tests/tql_service.rs:184:5:
+assertion `left == right` failed: {"correlation_id":"tql-18ecd5f52dff8057-55ada","error":{"code":"invalid","facts":{},"message":"there is no command or read \"commands\" (registry m4.6); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    describe_status_commands_and_pages_through_the_real_service
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+
+error: test failed, to rerun pass `-p ledgerd --test tql_service`
+# ----
+# exit code: 101

@@ -1,0 +1,48 @@
+CAUGHT   a role the business does not have is accepted: 1 test(s) fail
+           ker_031_a_party_role_is_data
+CAUGHT   a party code is not checked as used: 1 test(s) fail
+           a_party_code_is_used_once_and_an_unknown_party_is_named
+CAUGHT   the core ships one role only: 10 test(s) fail
+           a_party_that_does_not_exist_is_named
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+           ker_029_every_balance_is_the_sum_of_its_lines
+           ker_030_days_of_leave_are_items_kept_for_each_employee
+           ker_031_a_party_role_is_data
+           no_party_may_go_below_zero_where_the_account_may_not
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+CAUGHT   an update that gives nothing is accepted: 1 test(s) fail
+           a_party_code_is_used_once_and_an_unknown_party_is_named
+CAUGHT   a version may take effect before the one it follows: 1 test(s) fail
+           a_version_cannot_take_effect_before_the_one_it_follows
+CAUGHT   the version before is not superseded: 6 test(s) fail
+           a_version_is_changed_only_by_the_kernel
+           erasing_a_person_needs_a_reason
+           evt_005_no_personal_value_is_kept_in_an_event
+           gat_016_the_token_covers_records_too
+           ker_010_a_party_has_versions_and_the_one_in_force_is_read_as_of_a_time
+           ker_018_erasing_a_person_blanks_every_version_and_the_chain_still_verifies
+CAUGHT   what an update does not give is lost: 1 test(s) fail
+           ker_010_a_party_has_versions_and_the_one_in_force_is_read_as_of_a_time
+CAUGHT   the digest of the inputs is not kept: 4 test(s) fail
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+           evt_019_the_chain_verifies_across_the_switch
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+CAUGHT   a phone and an email are kept in the event: 1 test(s) fail
+           evt_005_no_personal_value_is_kept_in_an_event
+CAUGHT   the event does not name the party: 1 test(s) fail
+           evt_005_no_personal_value_is_kept_in_an_event
+CAUGHT   a repeat is compared by the inputs kept, not as sent: 3 test(s) fail
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+CAUGHT   as of a time reads the current version: 3 test(s) fail
+           an_item_has_versions_read_as_of_a_time
+           evt_016_as_of_a_time_before_it_existed_it_is_not_found
+           ker_010_a_party_has_versions_and_the_one_in_force_is_read_as_of_a_time
+restored: the tests pass again on the code as it is
+breaks caught: 12; missed: 0
+exit 1

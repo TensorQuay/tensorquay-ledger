@@ -1,0 +1,37 @@
+# evidence: T5-gate-mutation (red)
+# command: verification/M1/T5-gate-mutations.sh
+# when: 2026-11-28T03:35:10Z
+# commit: 1cc64b8 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a dry run commits instead of undoing: 2 test(s) fail
+           gat_001_a_dry_run_writes_nothing
+           gat_002_the_commit_equals_the_preview
+CAUGHT   a dry run is called a result: 1 test(s) fail
+           gat_001_a_dry_run_writes_nothing
+CAUGHT   a repeated key is not looked up: 2 test(s) fail
+           evt_002_a_repeated_key_returns_the_stored_result_and_writes_nothing
+           evt_003_a_key_reused_with_other_inputs_is_a_conflict_and_writes_nothing
+CAUGHT   a key reused with other inputs is taken as a replay: 1 test(s) fail
+           evt_003_a_key_reused_with_other_inputs_is_a_conflict_and_writes_nothing
+CAUGHT   a key reused is not a conflict: 1 test(s) fail
+           evt_003_a_key_reused_with_other_inputs_is_a_conflict_and_writes_nothing
+CAUGHT   a command may come without a key: 1 test(s) fail
+           a_command_needs_a_key_and_a_read_takes_none
+CAUGHT   the inputs are not checked: 1 test(s) fail
+           the_gate_alone_refuses_what_the_kernel_would_let_through
+CAUGHT   a refusal of the kernel comes back as invalid input: 1 test(s) fail
+           gat_005_a_dry_run_of_a_refusal_gives_the_same_refusal_as_the_commit
+CAUGHT   a refusal comes back without its facts: 1 test(s) fail
+           gat_005_a_dry_run_of_a_refusal_gives_the_same_refusal_as_the_commit
+CAUGHT   the balances of one account show every account: 4 test(s) fail
+           evt_002_a_repeated_key_returns_the_stored_result_and_writes_nothing
+           evt_003_a_key_reused_with_other_inputs_is_a_conflict_and_writes_nothing
+           gat_002_the_commit_equals_the_preview
+           gat_005_a_dry_run_of_a_refusal_gives_the_same_refusal_as_the_commit
+CAUGHT   an unknown command has a handler of last resort: 1 test(s) fail
+           gat_004_a_command_that_does_not_exist_is_invalid
+restored: the tests pass again on the code as it is
+breaks caught: 11; missed: 0
+# ----
+# exit code: 1

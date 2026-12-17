@@ -1,0 +1,71 @@
+# evidence: T9c-mcp-mutations (red)
+# command: verification/M7/T9c-mcp-mutations.sh
+# when: 2026-12-08T06:39:51Z
+# commit: 26f927a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the version asked for is not named: 2 test(s) fail
+           mcp::initialize_names_the_version_asked_for_and_the_newest_otherwise
+           mcp::tests::initialize_names_the_version_asked_for_when_known
+CAUGHT   tool names keep the dot: 8 test(s) fail
+           mcp::a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once
+           mcp::a_read_through_mcp_is_the_reads_own_answer
+           mcp::a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors
+           mcp::every_command_and_read_is_a_tool_made_from_the_business_as_it_stands
+           mcp::tests::a_commands_tool_has_its_inputs_settings_rules_and_annotations
+           mcp::tests::a_reads_tool_has_no_settings_and_reads_only
+           mcp::tests::tool_names_are_one_to_one_with_the_registry
+           mcp::through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person
+CAUGHT   a choice's words are left out: 2 test(s) fail
+           mcp::tests::a_commands_tool_has_its_inputs_settings_rules_and_annotations
+           mcp::tests::each_kind_has_its_schema
+CAUGHT   the required inputs are not listed: 2 test(s) fail
+           mcp::tests::a_commands_tool_has_its_inputs_settings_rules_and_annotations
+           mcp::tests::a_list_of_records_has_its_fields_and_their_requirements
+CAUGHT   inputs that are not there are taken: 2 test(s) fail
+           mcp::tests::a_commands_tool_has_its_inputs_settings_rules_and_annotations
+           mcp::tests::a_list_of_records_has_its_fields_and_their_requirements
+CAUGHT   a tool made without its live rules: 2 test(s) fail
+           mcp::every_command_and_read_is_a_tool_made_from_the_business_as_it_stands
+           mcp::tests::a_commands_tool_has_its_inputs_settings_rules_and_annotations
+CAUGHT   a command's tool does not say how to use it: 1 test(s) fail
+           mcp::tests::a_commands_tool_has_its_inputs_settings_rules_and_annotations
+CAUGHT   a read given a write's annotations: 2 test(s) fail
+           mcp::every_command_and_read_is_a_tool_made_from_the_business_as_it_stands
+           mcp::tests::a_reads_tool_has_no_settings_and_reads_only
+CAUGHT   a read given a command's settings: 1 test(s) fail
+           mcp::tests::a_reads_tool_has_no_settings_and_reads_only
+CAUGHT   a dry run written as text is taken: 1 test(s) fail
+           mcp::tests::a_calls_arguments_split_into_inputs_and_settings
+CAUGHT   tools listed from the bare registry, not describe: 1 test(s) fail
+           mcp::every_command_and_read_is_a_tool_made_from_the_business_as_it_stands
+CAUGHT   an unknown tool is run as another: 1 test(s) fail
+           mcp::what_mcp_refuses_before_any_tool
+CAUGHT   dry_run is ignored: 1 test(s) fail
+           mcp::a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once
+CAUGHT   the key is ignored: 3 test(s) fail
+           mcp::a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once
+           mcp::a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors
+           mcp::through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person
+CAUGHT   the change's reason is dropped: 1 test(s) fail
+           mcp::a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once
+CAUGHT   a refusal is not marked as an error: 1 test(s) fail
+           mcp::a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors
+CAUGHT   a request from a web page is taken: 1 test(s) fail
+           mcp::what_mcp_refuses_before_any_tool
+CAUGHT   a version it does not know is taken: 1 test(s) fail
+           mcp::what_mcp_refuses_before_any_tool
+CAUGHT   an unsigned request is answered 200: 1 test(s) fail
+           mcp::what_mcp_refuses_before_any_tool
+CAUGHT   the refusal does not name the bearer scheme: 1 test(s) fail
+           mcp::what_mcp_refuses_before_any_tool
+CAUGHT   a batch is taken as its first message: 1 test(s) fail
+           mcp::what_mcp_refuses_before_any_tool
+CAUGHT   a notification is answered: 1 test(s) fail
+           mcp::a_notification_is_accepted_with_no_body
+CAUGHT   GET is taken as a message: 1 test(s) fail
+           mcp::what_mcp_refuses_before_any_tool
+restored: the tests pass again on the code as it is
+breaks: 23 caught, 0 missed or not run
+# ----
+# exit code: 1

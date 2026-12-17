@@ -1,0 +1,61 @@
+# evidence: T8c-render (green)
+# command: bash -c scripts/capped cargo build -q -p tql && scripts/capped cargo test -p ledgerd --test vouchers --test mcp --test agent_skill -p ledger-gate --test registry_version --test handlers
+# when: 2026-12-12T10:21:34Z
+# commit: 45938c5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.41s
+     Running tests/handlers.rs (target/debug/build/ledger-gate/cd7a7157884e619c/out/handlers-cd7a7157884e619c)
+
+running 3 tests
+test a_name_has_the_group_its_handler_declares ... ok
+test every_name_in_the_registry_has_one_handler_and_every_handler_is_in_the_registry ... ok
+test the_contract_of_m3_is_kept ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-gate/2864d928816dd3b9/out/registry_version-2864d928816dd3b9)
+
+running 1 test
+test the_registry_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/agent_skill.rs (target/debug/build/ledgerd/17630e25f7b1cf5c/out/agent_skill-17630e25f7b1cf5c)
+
+running 4 tests
+test the_rules_of_the_architecture_are_there ... ok
+test the_exit_codes_it_names_are_the_services ... ok
+test the_skill_has_its_front_matter_and_fits_its_budget ... ok
+test every_example_is_answered_by_the_service ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+     Running tests/mcp.rs (target/debug/build/ledgerd/9b83cede789c2942/out/mcp-9b83cede789c2942)
+
+running 8 tests
+test what_mcp_refuses_before_any_tool ... ok
+test through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person ... ok
+test a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once ... ok
+test a_notification_is_accepted_with_no_body ... ok
+test a_read_through_mcp_is_the_reads_own_answer ... ok
+test initialize_names_the_version_asked_for_and_the_newest_otherwise ... ok
+test a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors ... ok
+test every_command_and_read_is_a_tool_made_from_the_business_as_it_stands ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+     Running tests/vouchers.rs (target/debug/build/ledgerd/88a94854a3ea71ec/out/vouchers-88a94854a3ea71ec)
+
+running 5 tests
+test no_such_document_no_file ... ok
+test exd_006_a_journal_renders_as_its_voucher ... ok
+test exd_007_numbers_without_a_gap_each_with_its_voucher ... ok
+test without_a_fonts_folder_a_render_says_what_to_do_and_other_reads_go_on ... ok
+test exd_012_other_scripts_and_a_party_by_its_code_only ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+# ----
+# exit code: 0

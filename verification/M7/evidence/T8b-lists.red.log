@@ -1,0 +1,52 @@
+# evidence: T8b-lists (red)
+# command: scripts/capped cargo test -p ledger-gate --test lists
+# when: 2026-12-12T03:48:36Z
+# commit: 100bd2d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 2.16s
+     Running tests/lists.rs (target/debug/build/ledger-gate/3651c196d5a804d9/out/lists-3651c196d5a804d9)
+
+running 4 tests
+test acc_026_the_accounts_within_sight ... FAILED
+test record_list_gives_items_with_their_variants ... FAILED
+test a_list_longer_than_the_limit_is_refused_never_cut ... FAILED
+test record_list_gives_parties_within_the_caller_s_classes ... FAILED
+
+failures:
+
+---- acc_026_the_accounts_within_sight stdout ----
+
+thread 'acc_026_the_accounts_within_sight' (290664) panicked at crates/ledger-gate/tests/lists.rs:159:32:
+mgr account.list {}: Invalid
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- record_list_gives_items_with_their_variants stdout ----
+
+thread 'record_list_gives_items_with_their_variants' (290665) panicked at crates/ledger-gate/tests/lists.rs:450:28:
+Reply { kind: Error, correlation_id: "record.list-18f065035a1e7f01", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read record.list", facts: {}, retry: false }) }
+
+---- a_list_longer_than_the_limit_is_refused_never_cut stdout ----
+
+thread 'a_list_longer_than_the_limit_is_refused_never_cut' (290663) panicked at crates/ledger-gate/tests/lists.rs:498:5:
+there is no read record.list
+
+---- record_list_gives_parties_within_the_caller_s_classes stdout ----
+
+thread 'record_list_gives_parties_within_the_caller_s_classes' (290666) panicked at crates/ledger-gate/tests/lists.rs:364:28:
+Reply { kind: Error, correlation_id: "record.list-18f065035b6afa3a", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read record.list", facts: {}, retry: false }) }
+
+
+failures:
+    a_list_longer_than_the_limit_is_refused_never_cut
+    acc_026_the_accounts_within_sight
+    record_list_gives_items_with_their_variants
+    record_list_gives_parties_within_the_caller_s_classes
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+error: test failed, to rerun pass `-p ledger-gate --test lists`
+# ----
+# exit code: 101

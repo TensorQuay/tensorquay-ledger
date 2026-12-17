@@ -1,0 +1,39 @@
+# evidence: T5f-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test saved_reports
+# when: 2026-12-06T13:44:27Z
+# commit: 8a29764 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.88s
+     Running tests/saved_reports.rs (target/debug/build/ledger-gate/e64a8bcb2a2fff2b/out/saved_reports-e64a8bcb2a2fff2b)
+
+running 2 tests
+test rpt_012_a_saved_report_runs_as_saved ... FAILED
+test a_report_is_checked_when_it_is_saved_and_again_when_it_is_run ... FAILED
+
+failures:
+
+---- rpt_012_a_saved_report_runs_as_saved stdout ----
+
+thread 'rpt_012_a_saved_report_runs_as_saved' (1642187) panicked at crates/ledger-gate/tests/saved_reports.rs:52:5:
+report.save r1: Reply { kind: Error, correlation_id: "report.save-18eeae0bdff785cb", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command report.save", facts: {}, retry: false }) }
+
+---- a_report_is_checked_when_it_is_saved_and_again_when_it_is_run stdout ----
+
+thread 'a_report_is_checked_when_it_is_saved_and_again_when_it_is_run' (1642186) panicked at crates/ledger-gate/tests/saved_reports.rs:434:9:
+{"code":"bad","group_by":["colour"],"measures":["profit"]}: there is no command report.save
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_report_is_checked_when_it_is_saved_and_again_when_it_is_run
+    rpt_012_a_saved_report_runs_as_saved
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+error: test failed, to rerun pass `-p ledger-gate --test saved_reports`
+# ----
+# exit code: 101

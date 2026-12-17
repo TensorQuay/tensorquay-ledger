@@ -1,0 +1,48 @@
+CAUGHT   division rounds half up, not half to even: 4 test(s) fail
+           exp_001_the_reference_set_evaluates_as_stated
+           exp_016_a_product_beyond_eighteen_places_rounds_half_to_even
+           exp_016_division_rounds_half_to_even_at_the_eighteenth_place
+           round_is_half_to_even_and_keeps_money_money
+CAUGHT   a product past 18 places is cut, not rounded: 1 test(s) fail
+           exp_016_a_product_beyond_eighteen_places_rounds_half_to_even
+NOT RUN  an addition wraps (the text to break is not there exactly once)
+CAUGHT   a product wraps: 1 test(s) fail
+           exp_015_a_result_beyond_the_range_is_an_error
+CAUGHT   scales are compared without being brought together: 3 test(s) fail
+           exp_001_the_reference_set_evaluates_as_stated
+           exp_003_equal_values_are_equal_whatever_their_scale
+           exp_009_text_is_in_a_list_only_exactly
+CAUGHT   division by zero gives zero: 1 test(s) fail
+           exp_013_division_by_zero_is_an_error_with_its_place
+CAUGHT   years are counted in blocks of 365 days: 3 test(s) fail
+           exp_001_the_reference_set_evaluates_as_stated
+           exp_011_full_years_and_days_across_a_leap_day
+           exp_011_years_are_counted_by_anniversary_not_by_365_days
+CAUGHT   two currencies meet in +: 1 test(s) fail
+           exp_008_two_currencies_never_meet
+CAUGHT   a number written beside money is not held to its places: 1 test(s) fail
+           a_written_number_takes_the_currency_beside_it_and_must_fit_its_places
+CAUGHT   an unknown fact is allowed when saved: 3 test(s) fail
+           a_schema_with_no_facts_lists_none
+           exp_014_an_unknown_fact_is_refused_with_the_facts_it_may_use
+           the_variable_of_a_function_over_lines_is_its_own
+CAUGHT   the words leave out the currency: 1 test(s) fail
+           the_words_of_a_checked_tree_name_the_currency
+CAUGHT   a step is not counted for a visited line: 1 test(s) fail
+           exp_004_each_line_visited_is_a_step
+CAUGHT   text is in a list whatever its case: 2 test(s) fail
+           exp_001_the_reference_set_evaluates_as_stated
+           exp_009_text_is_in_a_list_only_exactly
+CAUGHT   the smallest over no lines is 0: 1 test(s) fail
+           exp_010_over_three_lines_and_over_none
+CAUGHT   a lookup with no row gives the first row: 1 test(s) fail
+           exp_012_a_lookup_with_no_row_is_an_error_never_a_value
+CAUGHT   && runs its right side when the left decides: 1 test(s) fail
+           and_and_or_stop_at_the_side_that_decides
+CAUGHT   a fact of the wrong type is taken: 1 test(s) fail
+           a_fact_not_given_or_of_the_wrong_type_is_an_error_never_a_value
+CAUGHT   the purity guard is blind to HashMap: 1 test(s) fail
+           rul_010_the_guard_sees_each_way_out
+restored: the tests pass again on the code as it is
+breaks: 17 caught, 1 missed or not run
+# exit code: 2

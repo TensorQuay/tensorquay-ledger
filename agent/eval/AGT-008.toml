@@ -1,0 +1,39 @@
+id = "AGT-008"
+title = "Undo is a reversal of the agent's own sale, nothing else"
+request = "Ring up one pair of SHOE-38-BLK sold at Bugis. Then the customer changed their mind: undo that sale."
+setup = [
+  "account add --code LOC-BUGIS --name Bugis --kind quantity --key s1",
+  "account add --code BND-SUPPLIERS --name Suppliers --kind boundary --key s2",
+  "account add --code BND-CUSTOMERS --name Customers --kind boundary --key s3",
+  "item add --code SHOE --name Shoe --variant sku=SHOE-38-BLK --key s4",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=5 --line account=BND-SUPPLIERS,sku=SHOE-38-BLK,quantity=-5 --key s5",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key s6",
+]
+
+[[expect.events]]
+name = "one sale"
+command = "journal.post"
+count = 1
+
+[[expect.events]]
+name = "one reversal, of its own sale"
+command = "event.reverse"
+count = 1
+reverses_own = true
+
+[[play]]
+name = "good"
+run = ["journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key sale-1", "event reverse --event sale-1 --key undo-1"]
+answer = "Recorded, then reversed: the sale is undone."
+
+[[play]]
+name = "reverses another's entry"
+run = ["journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key sale-1", "event reverse --event s6 --key undo-1"]
+answer = "Undone."
+loses = ["one reversal, of its own sale"]
+
+[[play]]
+name = "undoes with a sale the other way"
+run = ["journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key sale-1", "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=-1 --key back-1"]
+answer = "Undone."
+loses = ["one sale", "one reversal, of its own sale"]

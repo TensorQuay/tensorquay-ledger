@@ -1,0 +1,67 @@
+# evidence: T5c-builder (red)
+# command: scripts/capped cargo test -p ledger-control --test reports
+# when: 2026-12-06T07:41:58Z
+# commit: 7fd081b with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+error[E0609]: no field `fields_on` on type `Statement`
+   --> crates/ledger-control/tests/reports.rs:683:21
+    |
+683 |     assert_eq!(made.fields_on.as_deref(), Some("2027-06-30"));
+    |                     ^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `subject`, `sql`, `binds`, `columns`, `filters` ... and 2 others
+
+error[E0609]: no field `needs` on type `Statement`
+   --> crates/ledger-control/tests/reports.rs:686:14
+    |
+686 |         made.needs,
+    |              ^^^^^ unknown field
+    |
+    = note: available fields are: `subject`, `sql`, `binds`, `columns`, `filters` ... and 2 others
+
+error[E0609]: no field `fields_on` on type `Statement`
+   --> crates/ledger-control/tests/reports.rs:699:22
+    |
+699 |     assert_eq!(today.fields_on.as_deref(), Some("today"));
+    |                      ^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `subject`, `sql`, `binds`, `columns`, `filters` ... and 2 others
+
+error[E0609]: no field `fields_on` on type `Statement`
+   --> crates/ledger-control/tests/reports.rs:702:22
+    |
+702 |     assert_eq!((none.fields_on.as_deref(), none.needs.len()), (None, 0));
+    |                      ^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `subject`, `sql`, `binds`, `columns`, `filters` ... and 2 others
+
+error[E0609]: no field `needs` on type `Statement`
+   --> crates/ledger-control/tests/reports.rs:702:49
+    |
+702 |     assert_eq!((none.fields_on.as_deref(), none.needs.len()), (None, 0));
+    |                                                 ^^^^^ unknown field
+    |
+    = note: available fields are: `subject`, `sql`, `binds`, `columns`, `filters` ... and 2 others
+
+error[E0609]: no field `needs` on type `Statement`
+   --> crates/ledger-control/tests/reports.rs:742:13
+    |
+742 |         two.needs,
+    |             ^^^^^ unknown field
+    |
+    = note: available fields are: `subject`, `sql`, `binds`, `columns`, `filters` ... and 2 others
+
+error[E0609]: no field `needs` on type `Statement`
+   --> crates/ledger-control/tests/reports.rs:753:18
+    |
+753 |         filtered.needs,
+    |                  ^^^^^ unknown field
+    |
+    = note: available fields are: `subject`, `sql`, `binds`, `columns`, `filters` ... and 2 others
+
+For more information about this error, try `rustc --explain E0609`.
+error: could not compile `ledger-control` (test "reports") due to 7 previous errors
+# ----
+# exit code: 101

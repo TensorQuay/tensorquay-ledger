@@ -1,0 +1,213 @@
+# evidence: T3-service (red)
+# command: scripts/capped cargo test -p ledgerd --test serve --test init --test migrate -p tql -p ledger-gate --test holds -p ledger-kernel --test schema --no-fail-fast
+# when: 2026-11-30T02:39:26Z
+# commit: ae11168 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.05s
+     Running tests/holds.rs (target/debug/build/ledger-gate/7c00170d16736f7c/out/holds-7c00170d16736f7c)
+
+running 13 tests
+test the_service_role_may_call_exactly_the_kernel_doors ... FAILED
+test ker_015_two_callers_and_the_last_item ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test a_dry_run_of_a_hold_post_writes_nothing ... ok
+test a_whole_post_posts_every_line_as_held_and_money_is_held_alike ... ok
+test ker_019_a_hold_beyond_what_is_available_is_refused ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish ... ok
+test ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then ... ok
+
+failures:
+
+---- the_service_role_may_call_exactly_the_kernel_doors stdout ----
+
+thread 'the_service_role_may_call_exactly_the_kernel_doors' (2207636) panicked at crates/ledger-gate/tests/holds.rs:535:5:
+assertion `left == right` failed
+  left: ["kernel.add_dimension_value", "kernel.add_record", "kernel.add_unit", "kernel.add_variant", "kernel.add_version", "kernel.append_event", "kernel.close_dimension_value", "kernel.close_unit", "kernel.close_variant", "kernel.define_dimension", "kernel.map_external_id", "kernel.merge_party", "kernel.move_unit", "kernel.post_entry", "kernel.redact_party", "kernel.resolve_hold", "kernel.retire_dimension", "kernel.reverse_event", "kernel.set_document_status", "kernel.update_dimension_value", "kernel.update_unit", "kernel.verify_chain"]
+ right: ["foundation.verify_credential", "kernel.add_actor", "kernel.add_dimension_value", "kernel.add_record", "kernel.add_unit", "kernel.add_variant", "kernel.add_version", "kernel.append_event", "kernel.close_dimension_value", "kernel.close_unit", "kernel.close_variant", "kernel.define_dimension", "kernel.disable_actor", "kernel.issue_credential", "kernel.map_external_id", "kernel.merge_party", "kernel.move_unit", "kernel.post_entry", "kernel.redact_party", "kernel.resolve_hold", "kernel.retire_dimension", "kernel.revoke_credential", "kernel.reverse_event", "kernel.set_document_status", "kernel.update_dimension_value", "kernel.update_unit", "kernel.verify_chain"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_service_role_may_call_exactly_the_kernel_doors
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.67s
+
+error: test failed, to rerun pass `-p ledger-gate --test holds`
+     Running tests/schema.rs (target/debug/build/ledger-kernel/4ac6bb530c769b7b/out/schema-4ac6bb530c769b7b)
+
+running 9 tests
+test migrations_apply_to_an_empty_database_and_again_without_change ... FAILED
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test the_business_of_a_session_must_be_set ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test each_test_has_a_database_of_its_own ... ok
+
+failures:
+
+---- migrations_apply_to_an_empty_database_and_again_without_change stdout ----
+
+thread 'migrations_apply_to_an_empty_database_and_again_without_change' (2209125) panicked at crates/ledger-kernel/tests/schema.rs:51:5:
+assertion `left == right` failed
+  left: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+ right: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    migrations_apply_to_an_empty_database_and_again_without_change
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+error: test failed, to rerun pass `-p ledger-kernel --test schema`
+     Running tests/init.rs (target/debug/build/ledgerd/32aa4d9cb8c435f1/out/init-32aa4d9cb8c435f1)
+
+running 6 tests
+test init_signs_in_as_the_owner_of_the_schema ... ok
+test serve_on_a_database_without_a_business_says_to_run_init ... ok
+test init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it ... FAILED
+test init_names_what_is_missing ... ok
+test init_refuses_a_time_zone_the_database_does_not_know_and_writes_nothing ... ok
+test init_creates_the_business_and_its_owner_once ... ok
+
+failures:
+
+---- init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it stdout ----
+
+thread 'init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it' (2209255) panicked at crates/ledgerd/tests/init.rs:250:5:
+assertion `left == right` failed: ledgerd: --credential-file is not a word of ledgerd init
+usage: ledgerd init --business <name> --time-zone <zone, such as Asia/Singapore>
+
+  left: Some(64)
+ right: Some(0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+error: test failed, to rerun pass `-p ledgerd --test init`
+     Running tests/migrate.rs (target/debug/build/ledgerd/a3a74b6a968437f2/out/migrate-a3a74b6a968437f2)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... FAILED
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+failures:
+
+---- ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did stdout ----
+
+thread 'ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did' (2209611) panicked at crates/ledgerd/tests/migrate.rs:30:5:
+applied 12 migrations (0001 foundation, 0002 kernel, 0003 kernel functions, 0004 parties, 0005 items, 0006 who owes, 0007 holds, 0008 documents, 0009 history, 0010 redact merge, 0011 org units, 0012 dimensions); the database is at version 12
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.35s
+
+error: test failed, to rerun pass `-p ledgerd --test migrate`
+     Running tests/serve.rs (target/debug/build/ledgerd/3f03715b34c3dd86/out/serve-3f03715b34c3dd86)
+
+running 11 tests
+test serve_without_its_settings_says_which_is_missing ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test the_registry_is_served ... FAILED
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... FAILED
+test health_says_the_service_and_its_database_are_there ... FAILED
+test a_request_from_another_address_of_this_machine_cannot_connect ... FAILED
+test gat_026_every_reply_is_the_envelope ... FAILED
+test a_command_its_preview_and_a_read_over_http ... FAILED
+test a_read_takes_whole_numbers_from_the_query ... FAILED
+test each_outcome_has_its_http_status ... FAILED
+test acc_009_without_a_credential_nothing_but_health_answers ... FAILED
+
+failures:
+
+---- the_registry_is_served stdout ----
+
+thread 'the_registry_is_served' (2211849) panicked at crates/ledger-kernel/src/testing.rs:109:35:
+a credential for owner: error returned from database: relation "foundation.credential" does not exist at line 1477
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- ker_011_many_callers_at_once_get_numbers_without_gaps stdout ----
+
+thread 'ker_011_many_callers_at_once_get_numbers_without_gaps' (2211847) panicked at crates/ledger-kernel/src/testing.rs:109:35:
+a credential for owner: error returned from database: relation "foundation.credential" does not exist at line 1477
+
+---- health_says_the_service_and_its_database_are_there stdout ----
+
+thread 'health_says_the_service_and_its_database_are_there' (2211846) panicked at crates/ledger-kernel/src/testing.rs:109:35:
+a credential for owner: error returned from database: relation "foundation.credential" does not exist at line 1477
+
+---- a_request_from_another_address_of_this_machine_cannot_connect stdout ----
+
+thread 'a_request_from_another_address_of_this_machine_cannot_connect' (2211841) panicked at crates/ledger-kernel/src/testing.rs:109:35:
+a credential for owner: error returned from database: relation "foundation.credential" does not exist at line 1477
+
+---- gat_026_every_reply_is_the_envelope stdout ----
+
+thread 'gat_026_every_reply_is_the_envelope' (2211845) panicked at crates/ledger-kernel/src/testing.rs:109:35:
+a credential for owner: error returned from database: relation "foundation.credential" does not exist at line 1477
+
+---- a_command_its_preview_and_a_read_over_http stdout ----
+
+thread 'a_command_its_preview_and_a_read_over_http' (2211839) panicked at crates/ledger-kernel/src/testing.rs:109:35:
+a credential for owner: error returned from database: relation "foundation.credential" does not exist at line 1477
+
+---- a_read_takes_whole_numbers_from_the_query stdout ----
+
+thread 'a_read_takes_whole_numbers_from_the_query' (2211840) panicked at crates/ledger-kernel/src/testing.rs:109:35:
+a credential for owner: error returned from database: relation "foundation.credential" does not exist at line 1477
+
+---- each_outcome_has_its_http_status stdout ----
+
+thread 'each_outcome_has_its_http_status' (2211844) panicked at crates/ledger-kernel/src/testing.rs:109:35:
+a credential for owner: error returned from database: relation "foundation.credential" does not exist at line 1477
+
+---- acc_009_without_a_credential_nothing_but_health_answers stdout ----
+
+thread 'acc_009_without_a_credential_nothing_but_health_answers' (2211842) panicked at crates/ledger-kernel/src/testing.rs:109:35:
+a credential for owner: error returned from database: relation "foundation.credential" does not exist at line 1477
+
+
+failures:
+    a_command_its_preview_and_a_read_over_http
+    a_read_takes_whole_numbers_from_the_query
+    a_request_from_another_address_of_this_machine_cannot_connect
+    acc_009_without_a_credential_nothing_but_health_answers
+    each_outcome_has_its_http_status
+    gat_026_every_reply_is_the_envelope
+    health_says_the_service_and_its_database_are_there
+    ker_011_many_callers_at_once_get_numbers_without_gaps
+    the_registry_is_served
+
+test result: FAILED. 2 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+error: test failed, to rerun pass `-p ledgerd --test serve`
+error: 5 targets failed:
+    `-p ledger-gate --test holds`
+    `-p ledger-kernel --test schema`
+    `-p ledgerd --test init`
+    `-p ledgerd --test migrate`
+    `-p ledgerd --test serve`
+# ----
+# exit code: 101

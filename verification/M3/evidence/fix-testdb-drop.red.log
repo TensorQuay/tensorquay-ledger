@@ -1,0 +1,34 @@
+# evidence: fix-testdb-drop (red)
+# command: scripts/capped cargo test -p ledger-kernel --test test_databases --no-fail-fast
+# when: 2026-11-30T03:26:41Z
+# commit: 20ab375 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.31s
+     Running tests/test_databases.rs (target/debug/build/ledger-kernel/7e51e7f94d9c6e1f/out/test_databases-7e51e7f94d9c6e1f)
+
+running 3 tests
+test a_test_database_is_dropped_when_its_test_is_done ... FAILED
+test making_a_test_database_drops_no_template ... ok
+test each_half_of_the_cleanup_rule_keeps_what_is_not_a_stale_test_database ... ok
+
+failures:
+
+---- a_test_database_is_dropped_when_its_test_is_done stdout ----
+
+thread 'a_test_database_is_dropped_when_its_test_is_done' (3497820) panicked at crates/ledger-kernel/tests/test_databases.rs:126:5:
+dropped when the test is done
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_test_database_is_dropped_when_its_test_is_done
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+error: test failed, to rerun pass `-p ledger-kernel --test test_databases`
+error: 1 target failed:
+    `-p ledger-kernel --test test_databases`
+# ----
+# exit code: 101

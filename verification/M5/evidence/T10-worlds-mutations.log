@@ -1,0 +1,31 @@
+CAUGHT   the answer key never holds a journal: 2 test(s) fail
+           a_journal_is_held_only_above_the_limit_in_force_on_its_day
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+CAUGHT   the answer key holds a journal at exactly its limit: 1 test(s) fail
+           a_journal_is_held_only_above_the_limit_in_force_on_its_day
+CAUGHT   the generator records a journal over the limit: 2 test(s) fail
+           the_shop_month_holds_what_passes_the_limit_and_records_the_rest
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+CAUGHT   the pro rata is not weighted by days: 4 test(s) fail
+           four_weeks_of_the_office_hold_leave_and_hours_on_working_days_only
+           prorated_weighs_each_part_by_its_days_and_rounds_half_to_even
+           the_office_month_credits_leave_by_calculation_and_agrees_with_the_answer_key
+           the_office_plants_a_promotion_and_rechecks_it
+CAUGHT   the answer key works out another value than the service (the replay must see it): 2 test(s) fail
+           day_one_credits_leave_with_calculation_post_as_the_answer_key_works_it_out
+           the_office_month_credits_leave_by_calculation_and_agrees_with_the_answer_key
+CAUGHT   the set-up writes no fields: 7 test(s) fail
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           the_office_month_credits_leave_by_calculation_and_agrees_with_the_answer_key
+           the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too
+           the_setup_comes_first_through_the_same_commands
+           the_set_up_writes_fields_before_the_records_that_carry_them
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+CAUGHT   the parties are not in force from the first of the year: 2 test(s) fail
+           the_setup_comes_first_through_the_same_commands
+           the_set_up_writes_fields_before_the_records_that_carry_them
+CAUGHT   tql apply does not read the registry again after a field line: 1 test(s) fail
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+restored: the tests pass again on the code as it is
+breaks: 8 caught, 0 missed or not run

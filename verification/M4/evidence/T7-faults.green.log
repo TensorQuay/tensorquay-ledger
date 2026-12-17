@@ -1,0 +1,18 @@
+# evidence: T7-faults (green)
+# command: scripts/capped cargo test -p ledger-gate --features fault-points --test fault_points
+# when: 2026-11-30T13:22:48Z
+# commit: 1880553 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+     Running tests/fault_points.rs (target/debug/build/ledger-gate/cbc38399a06834f3/out/fault_points-cbc38399a06834f3)
+
+running 2 tests
+test gat_022_a_plan_of_two_entries_the_second_unbalanced_writes_nothing_of_the_first ... ok
+test without_its_point_the_same_gate_commits ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+# ----
+# exit code: 0

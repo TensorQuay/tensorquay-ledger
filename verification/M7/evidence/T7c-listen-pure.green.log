@@ -1,0 +1,23 @@
+# evidence: T7c-listen-pure (green)
+# command: scripts/capped cargo test -p ledgerd --bin ledgerd tests::
+# when: 2026-12-07T13:55:50Z
+# commit: 2d1dfc7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.17s
+     Running unittests src/main.rs (target/debug/build/ledgerd/5811ad24170a56d5/out/ledgerd-5811ad24170a56d5)
+
+running 6 tests
+test serve::tests::an_address_of_this_machine_is_taken_anywhere ... ok
+test serve::tests::other_addresses_another_machine_could_reach_are_refused_in_a_container_too ... ok
+test serve::tests::the_container_form_inside_a_container_is_every_address_on_its_port ... ok
+test serve::tests::the_container_form_needs_a_port ... ok
+test serve::tests::the_container_form_outside_a_container_is_refused ... ok
+test serve::tests::a_container_is_known_by_the_file_its_runtime_leaves ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

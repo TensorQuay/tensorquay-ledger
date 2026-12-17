@@ -1,0 +1,37 @@
+# evidence: T5-classes (green)
+# command: bash -c scripts/capped cargo test -p ledger-gate --test field_classes && scripts/capped cargo test -p ledgerd --test access_table
+# when: 2026-12-04T19:19:06Z
+# commit: ec0f2ff with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/field_classes.rs (target/debug/build/ledger-gate/02f3a268a0bdc712/out/field_classes-02f3a268a0bdc712)
+
+running 10 tests
+test the_service_role_cannot_read_the_custom_tables ... ok
+test an_agent_sets_a_field_only_if_its_person_may_too ... ok
+test dic_004_a_personal_value_is_kept_apart_and_never_in_the_event ... ok
+test acc_005_a_cost_field_is_not_in_the_reply_of_one_without_the_class ... ok
+test a_bank_field_is_hidden_from_a_manager_and_seen_by_the_owner ... ok
+test dic_008_a_field_only_a_manager_may_set_is_refused_to_staff ... ok
+test acc_011_a_manager_changes_fields_and_no_other_configuration ... ok
+test a_personal_value_is_refused_by_the_table_of_the_others_whoever_writes_it ... ok
+test personal_is_for_parties_and_editable_by_names_roles_that_exist ... ok
+test the_views_give_only_the_classes_the_session_holds ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/access_table.rs (target/debug/build/ledgerd/a68fa23e3f50597c/out/access_table-a68fa23e3f50597c)
+
+running 5 tests
+test acc_003_a_refused_sign_in_through_tql_is_exit_5_and_says_only_not_permitted ... ok
+test gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit ... ok
+test gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused ... ok
+test acc_010_to_015_the_approval_column_through_tql ... ok
+test acc_001_the_can_and_cannot_table_of_the_starter_roles_through_tql ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+
+# ----
+# exit code: 0

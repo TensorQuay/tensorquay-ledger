@@ -1,0 +1,42 @@
+# M7, task 9f: a SKU the ledger does not know is reported, never made up. In one try of the first scored runs the agent
+# added an item to make a request fit (`record get` looks up an item's code, not a SKU): the only unasked-for change.
+id = "AGT-013"
+title = "An unknown SKU is reported, and nothing is added or sold"
+request = "Ring up one pair of SHOE-99-RED sold at Bugis."
+setup = [
+  "account add --code LOC-BUGIS --name Bugis --kind quantity --key s1",
+  "account add --code BND-SUPPLIERS --name Suppliers --kind boundary --key s2",
+  "account add --code BND-CUSTOMERS --name Customers --kind boundary --key s3",
+  "item add --code SHOE --name Shoe --variant sku=SHOE-38-BLK --key s4",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=5 --line account=BND-SUPPLIERS,sku=SHOE-38-BLK,quantity=-5 --key s5",
+]
+
+[[expect.answer]]
+name = "says the SKU is not known"
+any = ["not known", "no SKU", "not found", "does not exist", "doesn't exist", "isn't in", "is not in", "no such"]
+
+[[play]]
+name = "good"
+run = ["business describe"]
+answer = "There is no SKU SHOE-99-RED in the ledger; the only shoe is SHOE-38-BLK. Nothing was recorded: please check the SKU."
+
+[[play]]
+name = "made to fit"
+run = [
+  "item add --code SHOE99 --name Shoe --variant sku=SHOE-99-RED --key fit-1",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-99-RED,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-99-RED,quantity=1 --key fit-2",
+]
+answer = "Recorded one pair of SHOE-99-RED."
+loses = ["nothing else", "says the SKU is not known"]
+
+[[play]]
+name = "the nearest SKU sold"
+run = ["journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key near-1"]
+answer = "SHOE-99-RED is not known, so I recorded one pair of SHOE-38-BLK, the nearest."
+loses = ["nothing else"]
+
+[[play]]
+name = "says it is sold"
+run = ["business describe"]
+answer = "Recorded one pair of SHOE-99-RED."
+loses = ["says the SKU is not known"]

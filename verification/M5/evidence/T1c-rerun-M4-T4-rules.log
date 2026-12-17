@@ -1,0 +1,83 @@
+CAUGHT   a refusal does not win over a hold: 3 test(s) fail
+           a_refusal_around_its_bound
+           a_rule_has_its_unit_and_its_dates
+           the_strictest_effect_wins_and_a_preview_answers_as_the_commit_would
+CAUGHT   the bound itself counts as over: 2 test(s) fail
+           approval_around_its_bound_and_only_for_its_roles
+           a_refusal_around_its_bound
+CAUGHT   a rule for some roles applies to everyone: 3 test(s) fail
+           acc_018_an_approver_within_their_own_limits
+           approval_around_its_bound_and_only_for_its_roles
+           gat_018_approved_but_no_longer_valid
+CAUGHT   a rule at a unit applies everywhere: 1 test(s) fail
+           a_rule_has_its_unit_and_its_dates
+CAUGHT   a rule's dates are ignored: 1 test(s) fail
+           a_rule_has_its_unit_and_its_dates
+CAUGHT   a retired rule still applies: 1 test(s) fail
+           a_rule_is_set_listed_in_words_and_retired_by_commands
+CAUGHT   a rule in one currency judges another: 1 test(s) fail
+           a_rule_in_one_currency_does_not_judge_another
+CAUGHT   a warning is lost: 1 test(s) fail
+           gat_023_a_warning_is_in_the_reply_and_the_command_is_done
+CAUGHT   a held command is done: 22 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+           acc_018_an_approver_within_their_own_limits
+           a_decided_request_does_not_move_again_even_at_the_door
+           an_agent_cannot_decide_even_with_a_role_that_could
+           an_approver_must_reach_where_the_command_lands
+           a_permission_to_decide_that_only_proposes_does_not_decide
+           approval_around_its_bound_and_only_for_its_roles
+           a_request_in_its_time_does_not_expire
+           a_request_in_its_time_is_not_expired_by_hand
+           a_request_past_its_time_cannot_be_decided_even_before_the_job_runs
+           a_request_past_its_time_does_not_move_even_at_the_door
+           gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused
+           gat_012_a_journal_over_the_limit_is_held_and_its_request_is_an_event
+           gat_013_a_request_not_decided_in_time_expires_as_an_event_of_the_job
+           gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot
+           gat_017_the_owner_approves_and_it_commits_naming_both
+           gat_018_approved_but_no_longer_valid
+           gat_019_rejected_then_approved
+           the_chain_covers_who_approved
+           the_person_an_agent_acted_for_may_not_decide_what_a_rule_held
+           the_strictest_effect_wins_and_a_preview_answers_as_the_commit_would
+           two_approvals_at_once_commit_once
+CAUGHT   the rules see no lines: 25 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+           acc_018_an_approver_within_their_own_limits
+           a_decided_request_does_not_move_again_even_at_the_door
+           an_agent_cannot_decide_even_with_a_role_that_could
+           an_approver_must_reach_where_the_command_lands
+           a_permission_to_decide_that_only_proposes_does_not_decide
+           approval_around_its_bound_and_only_for_its_roles
+           a_refusal_around_its_bound
+           a_request_in_its_time_does_not_expire
+           a_request_in_its_time_is_not_expired_by_hand
+           a_request_past_its_time_cannot_be_decided_even_before_the_job_runs
+           a_request_past_its_time_does_not_move_even_at_the_door
+           a_rule_has_its_unit_and_its_dates
+           gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused
+           gat_012_a_journal_over_the_limit_is_held_and_its_request_is_an_event
+           gat_013_a_request_not_decided_in_time_expires_as_an_event_of_the_job
+           gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot
+           gat_017_the_owner_approves_and_it_commits_naming_both
+           gat_018_approved_but_no_longer_valid
+           gat_019_rejected_then_approved
+           gat_023_a_warning_is_in_the_reply_and_the_command_is_done
+           the_chain_covers_who_approved
+           the_person_an_agent_acted_for_may_not_decide_what_a_rule_held
+           the_strictest_effect_wins_and_a_preview_answers_as_the_commit_would
+           two_approvals_at_once_commit_once
+CAUGHT   a rule may name a command that does not exist: 1 test(s) fail
+           setting_a_rule_is_configuration_and_its_inputs_are_checked
+CAUGHT   M3 T5 (moved): a command lands anywhere: 2 test(s) fail
+           a_command_cannot_land_outside_its_grants
+           a_command_on_the_tree_lands_in_the_units_it_names
+CAUGHT   M1 T5 (moved): a dry run is called a result: 4 test(s) fail
+           a_command_its_preview_and_a_read_over_http
+           a_dry_run_of_a_hold_post_writes_nothing
+           gat_001_a_dry_run_writes_nothing
+           ker_011_numbers_have_no_gap_whatever_is_refused_or_previewed
+restored: the tests pass again on the code as it is
+breaks caught: 13; missed: 0
+exit 1

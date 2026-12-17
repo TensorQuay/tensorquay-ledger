@@ -1,0 +1,40 @@
+# evidence: T6b-rerun-M5-T5-classes (red)
+# command: verification/M5/T5-classes-mutations.sh
+# when: 2026-12-06T22:26:48Z
+# commit: 18800eb with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a personal value is written into the event: 1 test(s) fail
+           dic_004_a_personal_value_is_kept_apart_and_never_in_the_event
+CAUGHT   a personal value is sent with the others: 1 test(s) fail
+           dic_004_a_personal_value_is_kept_apart_and_never_in_the_event
+CAUGHT   the table of the others takes a personal value: 1 test(s) fail
+           a_personal_value_is_refused_by_the_table_of_the_others_whoever_writes_it
+CAUGHT   the personal view shows values without the class: 1 test(s) fail
+           dic_004_a_personal_value_is_kept_apart_and_never_in_the_event
+CAUGHT   the views give every class: 3 test(s) fail
+           a_bank_field_is_hidden_from_a_manager_and_seen_by_the_owner
+           acc_005_a_cost_field_is_not_in_the_reply_of_one_without_the_class
+           the_views_give_only_the_classes_the_session_holds
+CAUGHT   editable_by is not checked: 2 test(s) fail
+           an_agent_sets_a_field_only_if_its_person_may_too
+           dic_008_a_field_only_a_manager_may_set_is_refused_to_staff
+CAUGHT   an agent passes on its own role alone: 1 test(s) fail
+           an_agent_sets_a_field_only_if_its_person_may_too
+CAUGHT   the owner's every class leaves out bank: 1 test(s) fail
+           a_bank_field_is_hidden_from_a_manager_and_seen_by_the_owner
+CAUGHT   every group does not let the owner set a field: 1 test(s) fail
+           dic_008_a_field_only_a_manager_may_set_is_refused_to_staff
+CAUGHT   a redaction leaves the personal values: 1 test(s) fail
+           dic_004_a_personal_value_is_kept_apart_and_never_in_the_event
+CAUGHT   the manager gets no field permissions: 2 test(s) fail
+           acc_001_the_can_and_cannot_table_of_the_starter_roles_through_tql
+           acc_011_a_manager_changes_fields_and_no_other_configuration
+CAUGHT   a new field is internal unless it says otherwise: 1 test(s) fail
+           acc_005_a_cost_field_is_not_in_the_reply_of_one_without_the_class
+CAUGHT   an item's field may be personal: 1 test(s) fail
+           personal_is_for_parties_and_editable_by_names_roles_that_exist
+restored: the tests pass again on the code as it is
+breaks: 13 caught, 0 missed or not run
+# ----
+# exit code: 1

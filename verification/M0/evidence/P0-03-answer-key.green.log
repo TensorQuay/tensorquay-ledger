@@ -1,0 +1,96 @@
+# evidence: P0-03-answer-key (green)
+# command: scripts/capped cargo test --workspace
+# when: 2026-11-24T02:15:36Z
+# commit: 5b29fd3 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.61s
+     Running unittests src/lib.rs (target/debug/build/ledger-sim/b7f9d18f407250af/out/ledger_sim-b7f9d18f407250af)
+
+running 1 test
+test tests::version_has_three_numeric_parts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/ledger-sim/218ca68a64a5e4f2/out/ledger_sim-218ca68a64a5e4f2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/answer_key.rs (target/debug/build/ledger-sim/852d557033493411/out/answer_key-852d557033493411)
+
+running 11 tests
+test a_movement_is_all_or_nothing ... ok
+test sim_001_the_same_seed_gives_the_same_numbers ... ok
+test a_number_below_a_bound_is_below_it_and_a_pick_is_from_the_list ... ok
+test sim_002_another_seed_gives_other_numbers ... ok
+test sim_003_the_answer_key_equals_figures_worked_by_hand ... ok
+test sim_007_the_answer_key_refuses_a_movement_that_does_not_balance ... ok
+test days_and_hours_are_counted_like_goods ... ok
+test the_answer_key_refuses_to_take_more_than_there_is ... ok
+test the_digest_is_the_same_for_the_same_state_whatever_the_order ... ok
+test the_random_source_matches_values_worked_out_independently ... ok
+test who_owes_is_kept_by_party ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/case_format.rs (target/debug/build/ledger-sim/c99fb11207e0929b/out/case_format-c99fb11207e0929b)
+
+running 14 tests
+test a_broken_file_is_named_in_the_error ... ok
+test a_case_needs_at_least_one_step ... ok
+test a_case_without_an_id_is_refused_and_the_message_names_the_field ... ok
+test a_file_must_be_named_after_its_id ... ok
+test an_unknown_key_is_refused_and_named ... ok
+test a_minimal_case_parses ... ok
+test covers_must_hold_requirement_ids ... ok
+test a_directory_loads_sorted_by_id ... ok
+test level_and_exit_code_must_be_in_range ... ok
+test an_id_is_never_used_twice ... ok
+test the_reference_case_parses_with_every_field ... ok
+test an_id_must_be_an_area_and_three_digits ... ok
+test the_expected_error_must_agree_with_the_exit_code ... ok
+test every_refusal_starts_with_the_field_at_fault ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/runner.rs (target/debug/build/ledger-sim/b87a0a11f4a5b536/out/runner-b87a0a11f4a5b536)
+
+running 11 tests
+test run_004_a_missing_program_is_an_error_not_a_pass ... ok
+test an_earlier_step_must_succeed ... ok
+test run_001_a_true_case_passes ... ok
+test arguments_are_split_as_a_shell_would ... ok
+test run_002_a_false_case_fails_and_shows_expected_against_actual ... ok
+test a_reply_must_agree_with_its_exit_code ... ok
+test run_006_a_reply_that_is_not_the_envelope_fails_and_says_why ... ok
+test a_refusal_with_the_right_rule_passes_and_with_the_wrong_rule_fails ... ok
+test steps_run_in_order_and_only_the_last_is_judged ... ok
+test every_difference_is_listed_in_words_a_person_can_act_on ... ok
+test run_005_a_step_that_hangs_is_stopped_and_fails ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/suite.rs (target/debug/build/ledger-sim/30334d57bf752f49/out/suite-30334d57bf752f49)
+
+running 7 tests
+test an_empty_suite_is_not_a_pass ... ok
+test run_010_a_broken_case_file_is_counted_apart_and_the_rest_still_run ... ok
+test the_program_runs_a_directory_of_cases_and_reports ... ok
+test run_009_the_same_suite_twice_gives_the_same_report ... ok
+test run_003_the_report_is_by_case_and_by_requirement ... ok
+test run_008_record_unchanged_is_checked_not_assumed ... ok
+test run_007_one_failure_does_not_hide_the_rest ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+   Doc-tests ledger_sim
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

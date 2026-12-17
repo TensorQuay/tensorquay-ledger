@@ -1,0 +1,48 @@
+# evidence: T4-rules-mutation (red)
+# command: timeout 3600 verification/M4/T4-rules-mutations.sh
+# when: 2026-11-30T09:36:21Z
+# commit: 8723481 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a refusal does not win over a hold: 3 test(s) fail
+           a_refusal_around_its_bound
+           a_rule_has_its_unit_and_its_dates
+           the_strictest_effect_wins_and_a_preview_answers_as_the_commit_would
+CAUGHT   the bound itself counts as over: 2 test(s) fail
+           approval_around_its_bound_and_only_for_its_roles
+           a_refusal_around_its_bound
+CAUGHT   a rule for some roles applies to everyone: 1 test(s) fail
+           approval_around_its_bound_and_only_for_its_roles
+CAUGHT   a rule at a unit applies everywhere: 1 test(s) fail
+           a_rule_has_its_unit_and_its_dates
+CAUGHT   a rule's dates are ignored: 1 test(s) fail
+           a_rule_has_its_unit_and_its_dates
+CAUGHT   a retired rule still applies: 1 test(s) fail
+           a_rule_is_set_listed_in_words_and_retired_by_commands
+CAUGHT   a rule in one currency judges another: 1 test(s) fail
+           a_rule_in_one_currency_does_not_judge_another
+CAUGHT   a warning is lost: 1 test(s) fail
+           gat_023_a_warning_is_in_the_reply_and_the_command_is_done
+CAUGHT   a held command is done: 2 test(s) fail
+           approval_around_its_bound_and_only_for_its_roles
+           the_strictest_effect_wins_and_a_preview_answers_as_the_commit_would
+CAUGHT   the rules see no lines: 5 test(s) fail
+           approval_around_its_bound_and_only_for_its_roles
+           a_refusal_around_its_bound
+           a_rule_has_its_unit_and_its_dates
+           gat_023_a_warning_is_in_the_reply_and_the_command_is_done
+           the_strictest_effect_wins_and_a_preview_answers_as_the_commit_would
+CAUGHT   a rule may name a command that does not exist: 1 test(s) fail
+           setting_a_rule_is_configuration_and_its_inputs_are_checked
+CAUGHT   M3 T5 (moved): a command lands anywhere: 2 test(s) fail
+           a_command_cannot_land_outside_its_grants
+           a_command_on_the_tree_lands_in_the_units_it_names
+CAUGHT   M1 T5 (moved): a dry run is called a result: 4 test(s) fail
+           a_command_its_preview_and_a_read_over_http
+           a_dry_run_of_a_hold_post_writes_nothing
+           gat_001_a_dry_run_writes_nothing
+           ker_011_numbers_have_no_gap_whatever_is_refused_or_previewed
+restored: the tests pass again on the code as it is
+breaks caught: 13; missed: 0
+# ----
+# exit code: 1

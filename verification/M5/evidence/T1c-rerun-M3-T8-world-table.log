@@ -1,0 +1,21 @@
+CAUGHT   the setup gives no unit: 5 test(s) fail
+           the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too
+           the_setup_builds_the_tree_and_gives_each_location_its_unit
+           the_setup_comes_first_through_the_same_commands
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+CAUGHT   a location is given no unit: 3 test(s) fail
+           the_setup_builds_the_tree_and_gives_each_location_its_unit
+           the_setup_comes_first_through_the_same_commands
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+CAUGHT   the audit trail is anyone's: 1 test(s) fail
+           acc_001_the_can_and_cannot_table_of_the_starter_roles_through_tql
+CAUGHT   staff post journals: 1 test(s) fail
+           acc_001_the_can_and_cannot_table_of_the_starter_roles_through_tql
+CAUGHT   the accountant reads no audit trail: 1 test(s) fail
+           acc_001_the_can_and_cannot_table_of_the_starter_roles_through_tql
+CAUGHT   the accountant sees personal fields: 1 test(s) fail
+           acc_001_the_can_and_cannot_table_of_the_starter_roles_through_tql
+restored: the tests pass again on the code as it is
+breaks caught: 6; missed: 0
+exit 1

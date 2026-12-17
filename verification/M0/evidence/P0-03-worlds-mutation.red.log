@@ -1,0 +1,43 @@
+# evidence: P0-03-worlds-mutation (red)
+# command: verification/M0/P0-03-worlds-mutations.sh
+# when: 2026-11-24T02:53:08Z
+# commit: dcc1894 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the day is taken by the clock of Greenwich, not of the business: 2 test(s) fail
+           a_moment_reads_with_its_offset
+           sim_008_the_day_ends_at_midnight_business_time
+CAUGHT   every fourth year is a leap year, 2100 too: 1 test(s) fail
+           a_date_that_does_not_exist_is_refused
+CAUGHT   the day of the anniversary does not count as a full year: 1 test(s) fail
+           full_years_count_anniversaries
+CAUGHT   leave has no upper limit: 3 test(s) fail
+           four_weeks_of_the_office_hold_leave_and_hours_on_working_days_only
+           the_first_day_of_the_tiny_office_credits_the_leave_worked_by_hand
+           the_program_prints_a_world_its_planted_cases_and_its_day_ends
+CAUGHT   the shop ignores the seed: 1 test(s) fail
+           sim_002_another_seed_gives_other_commands
+CAUGHT   the office works at the weekend: 1 test(s) fail
+           four_weeks_of_the_office_hold_leave_and_hours_on_working_days_only
+CAUGHT   any refusal will do for a planted case, whatever the rule named: 1 test(s) fail
+           a_refusal_for_another_reason_than_the_one_named_is_a_fault_of_the_world
+CAUGHT   a refusal need not be a planted case: 1 test(s) fail
+           a_refusal_that_is_not_a_planted_case_is_a_fault_of_the_world
+CAUGHT   a day ends before its own commands are counted: 4 test(s) fail
+           sim_008_a_sale_at_the_last_second_and_one_at_midnight_fall_on_different_days
+           the_first_day_of_the_tiny_office_credits_the_leave_worked_by_hand
+           the_first_day_of_the_tiny_shop_is_the_day_worked_by_hand
+           the_program_prints_a_world_its_planted_cases_and_its_day_ends
+CAUGHT   the planted oversell asks for exactly what is there: 8 test(s) fail
+           a_refused_command_changes_nothing
+           every_seed_gives_a_sound_world
+           four_weeks_of_the_shop_hold_sales_deliveries_and_money_that_add_up
+           sim_001_the_same_seed_gives_the_same_world
+           sim_002_another_seed_gives_other_commands
+           sim_009_planted_cases_are_listed_with_position_and_right_outcome
+           the_last_unit_case_leaves_exactly_nothing_on_the_shelf
+           the_program_prints_a_world_its_planted_cases_and_its_day_ends
+restored: the tests pass again on the code as it is
+breaks caught: 10; missed: 0
+# ----
+# exit code: 1

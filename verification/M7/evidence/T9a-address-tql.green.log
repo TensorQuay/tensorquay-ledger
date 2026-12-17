@@ -1,0 +1,17 @@
+# evidence: T9a-address-tql (green)
+# command: scripts/capped cargo test -p tql --test tql http_to_another_machine
+# when: 2026-12-08T00:56:22Z
+# commit: 53393ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
+     Running tests/tql.rs (target/debug/build/tql/d4668579851da4d6/out/tql-d4668579851da4d6)
+
+running 1 test
+test http_to_another_machine_is_refused_before_connecting ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 43 filtered out; finished in 0.02s
+
+# ----
+# exit code: 0

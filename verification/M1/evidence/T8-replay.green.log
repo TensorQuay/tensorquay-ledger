@@ -1,0 +1,27 @@
+# evidence: T8-replay (green)
+# command: scripts/capped cargo test -p ledger-sim --test replay
+# when: 2026-11-28T08:56:44Z
+# commit: 3319af7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running tests/replay.rs (target/debug/build/ledger-sim/6570b089b9510e87/out/replay-6570b089b9510e87)
+
+running 12 tests
+test a_line_kept_under_a_party_cannot_be_written_in_m1_and_is_named ... ok
+test a_movement_of_quantities_and_money_together_cannot_be_one_entry ... ok
+test a_quantity_is_written_as_the_shortest_exact_decimal ... ok
+test the_first_command_of_day_one_is_the_example_of_the_design ... ok
+test a_program_that_cannot_be_run_fails_the_replay_plainly ... ok
+test the_setup_comes_first_through_the_same_commands ... ok
+test a_refusal_where_the_answer_key_records_fails_the_replay ... ok
+test the_replay_passes_when_every_outcome_and_the_record_agree_with_the_answer_key ... ok
+test a_balance_the_answer_key_does_not_have_fails_the_replay ... ok
+test sim_006_a_command_the_program_finds_invalid_fails_the_replay ... ok
+test a_balance_that_differs_fails_the_replay_and_is_named ... ok
+test a_planted_refusal_must_come_back_refused_by_its_own_rule ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+# ----
+# exit code: 0

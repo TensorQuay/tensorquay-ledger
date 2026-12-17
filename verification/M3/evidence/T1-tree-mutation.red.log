@@ -1,0 +1,41 @@
+# evidence: T1-tree-mutation (red)
+# command: timeout 1800 verification/M3/T1-tree-mutations.sh
+# when: 2026-11-30T02:11:08Z
+# commit: c0fd38a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a unit may move under itself or below: 1 test(s) fail
+           org_006_a_unit_cannot_move_under_itself_or_below
+CAUGHT   the root may move: 1 test(s) fail
+           org_013_the_root_stays
+CAUGHT   the root may close: 1 test(s) fail
+           org_013_the_root_stays
+CAUGHT   a unit with open documents may close: 1 test(s) fail
+           org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new
+CAUGHT   a unit with open units under it may close: 1 test(s) fail
+           org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new
+CAUGHT   a closed unit takes a new document: 1 test(s) fail
+           org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new
+CAUGHT   a location of a closed unit takes a new document: 1 test(s) fail
+           org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new
+CAUGHT   a line may name another unit: 1 test(s) fail
+           org_012_a_line_belongs_to_its_documents_unit
+CAUGHT   a unit given need not hold the locations: 1 test(s) fail
+           org_012_a_line_belongs_to_its_documents_unit
+CAUGHT   the farthest unit instead of the nearest: 4 test(s) fail
+           org_002_a_document_takes_the_unit_of_its_locations_or_the_root
+           org_004_a_unit_moves_and_its_documents_keep_their_unit
+           org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new
+           org_012_a_line_belongs_to_its_documents_unit
+CAUGHT   a move leaves what is under the unit behind: 1 test(s) fail
+           org_004_a_unit_moves_and_its_documents_keep_their_unit
+CAUGHT   a line forgets its document's unit: 1 test(s) fail
+           org_002_a_document_takes_the_unit_of_its_locations_or_the_root
+CAUGHT   the access epoch is not raised: 1 test(s) fail
+           every_change_to_the_tree_raises_the_access_epoch
+CAUGHT   money may belong to a unit: 1 test(s) fail
+           a_location_belongs_to_a_unit_and_money_to_the_whole_business
+restored: the tests pass again on the code as it is
+breaks caught: 14; missed: 0
+# ----
+# exit code: 1

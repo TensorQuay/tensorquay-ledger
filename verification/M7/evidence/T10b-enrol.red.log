@@ -1,0 +1,77 @@
+# evidence: T10b-enrol (red)
+# command: scripts/capped cargo test -p ledgerd --test approval_page
+# when: 2026-12-09T03:18:43Z
+# commit: 1b08868 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/981df0e686e65425/out/approval_page-981df0e686e65425)
+
+running 6 tests
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... FAILED
+test an_enrolment_link_works_once_for_24_hours ... FAILED
+test without_a_key_no_one_is_enrolled ... FAILED
+test a_revoked_enrolment_stops_at_once ... FAILED
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... FAILED
+test an_enrolment_counts_once_a_code_confirms_it ... FAILED
+
+failures:
+
+---- a_key_file_not_of_64_hexadecimal_digits_stops_the_service stdout ----
+
+thread 'a_key_file_not_of_64_hexadecimal_digits_stops_the_service' (2062856) panicked at crates/ledgerd/tests/approval_page.rs:649:9:
+assertion `left != right` failed: ""
+  left: Some(0)
+ right: Some(0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_enrolment_link_works_once_for_24_hours stdout ----
+
+thread 'an_enrolment_link_works_once_for_24_hours' (2062862) panicked at crates/ledgerd/tests/approval_page.rs:239:5:
+assertion `left == right` failed: signin enrol mei: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18ef77a40c4261f4-1f7bf5","error":{"code":"invalid","message":"there is no command or read \"signin enrol\" (registry m7.13); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export","facts":{},"retry":false}}
+
+  left: 4
+ right: 0
+
+---- without_a_key_no_one_is_enrolled stdout ----
+
+thread 'without_a_key_no_one_is_enrolled' (2062863) panicked at crates/ledgerd/tests/approval_page.rs:605:5:
+{"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18ef77a40ca62eef-1f7bfa","error":{"code":"invalid","message":"there is no command or read \"signin enrol\" (registry m7.13); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export","facts":{},"retry":false}}
+
+
+---- a_revoked_enrolment_stops_at_once stdout ----
+
+thread 'a_revoked_enrolment_stops_at_once' (2062857) panicked at crates/ledgerd/tests/approval_page.rs:239:5:
+assertion `left == right` failed: signin enrol mei: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18ef77a40cd2f594-1f7bfe","error":{"code":"invalid","message":"there is no command or read \"signin enrol\" (registry m7.13); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export","facts":{},"retry":false}}
+
+  left: 4
+ right: 0
+
+---- an_agent_a_job_and_a_disabled_person_cannot_be_enrolled stdout ----
+
+thread 'an_agent_a_job_and_a_disabled_person_cannot_be_enrolled' (2062859) panicked at crates/ledgerd/tests/approval_page.rs:417:9:
+mei-agent: there is no command or read "signin enrol" (registry m7.13); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export
+
+---- an_enrolment_counts_once_a_code_confirms_it stdout ----
+
+thread 'an_enrolment_counts_once_a_code_confirms_it' (2062860) panicked at crates/ledgerd/tests/approval_page.rs:239:5:
+assertion `left == right` failed: signin enrol mei: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18ef77a40cca7f8d-1f7bfd","error":{"code":"invalid","message":"there is no command or read \"signin enrol\" (registry m7.13); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export","facts":{},"retry":false}}
+
+  left: 4
+ right: 0
+
+
+failures:
+    a_key_file_not_of_64_hexadecimal_digits_stops_the_service
+    a_revoked_enrolment_stops_at_once
+    an_agent_a_job_and_a_disabled_person_cannot_be_enrolled
+    an_enrolment_counts_once_a_code_confirms_it
+    an_enrolment_link_works_once_for_24_hours
+    without_a_key_no_one_is_enrolled
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+# ----
+# exit code: 101

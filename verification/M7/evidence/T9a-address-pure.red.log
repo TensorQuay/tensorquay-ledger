@@ -1,0 +1,54 @@
+# evidence: T9a-address-pure (red)
+# command: scripts/capped cargo test -p tql --bin tql tests::
+# when: 2026-12-08T00:55:49Z
+# commit: 53393ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.91s
+     Running unittests src/main.rs (target/debug/build/tql/ed5a8fd39adfb006/out/tql-ed5a8fd39adfb006)
+
+running 13 tests
+test csv::tests::a_short_row_is_filled_and_a_long_one_is_refused ... ok
+test csv::tests::a_file_that_cannot_be_read_says_why ... ok
+test csv::tests::blank_lines_are_skipped_and_values_are_trimmed ... ok
+test csv::tests::imp_001_a_messy_file_reads_into_the_same_rows_as_a_clean_one ... ok
+test csv::tests::imp_011_every_value_is_text ... ok
+test csv::tests::line_ends_of_every_kind_and_no_line_end_at_the_end ... ok
+test csv::tests::quotes_hold_the_separator_a_line_break_and_a_doubled_quote ... ok
+test csv::tests::the_separator_is_the_one_the_header_uses_most_outside_quotes ... ok
+test tests::an_address_without_its_scheme_is_refused ... FAILED
+test tests::https_anywhere_and_http_on_this_machine_are_taken ... ok
+test tests::the_refusal_names_the_rule_and_the_https_form ... FAILED
+test tests::http_to_another_machine_is_refused ... FAILED
+test csv::tests::a_file_has_its_limits ... ok
+
+failures:
+
+---- tests::an_address_without_its_scheme_is_refused stdout ----
+
+thread 'tests::an_address_without_its_scheme_is_refused' (2598482) panicked at crates/tql/src/main.rs:1775:13:
+"127.0.0.1:7460" is refused
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tests::the_refusal_names_the_rule_and_the_https_form stdout ----
+
+thread 'tests::the_refusal_names_the_rule_and_the_https_form' (2598485) panicked at crates/tql/src/main.rs:1781:64:
+called `Result::unwrap_err()` on an `Ok` value: ()
+
+---- tests::http_to_another_machine_is_refused stdout ----
+
+thread 'tests::http_to_another_machine_is_refused' (2598483) panicked at crates/tql/src/main.rs:1768:13:
+http://192.168.1.10 is refused
+
+
+failures:
+    tests::an_address_without_its_scheme_is_refused
+    tests::http_to_another_machine_is_refused
+    tests::the_refusal_names_the_rule_and_the_https_form
+
+test result: FAILED. 10 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `-p tql --bin tql`
+# ----
+# exit code: 101

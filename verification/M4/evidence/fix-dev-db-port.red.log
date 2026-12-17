@@ -1,0 +1,59 @@
+# evidence: fix-dev-db-port (red)
+# command: scripts/tests/tools_test.sh
+# when: 2026-11-30T20:16:55Z
+# commit: 67f00d9 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   DEP-001 the workspace as it is has only edges the design allows
+ok   DEP-001 the crates of the design, wired as the design says, pass
+ok   DEP-001 the command line may not use the kernel
+ok   DEP-001 the simulator may use nothing of the workspace
+ok   DEP-001 a module may not use another module
+ok   DEP-001 nothing depends upward
+ok   DEP-001 a dependency of the tests counts too
+ok   DEP-001 the service may not use the simulator
+ok   DEP-001 the service may not use the command line
+ok   DEP-001 a crate the design does not know is refused
+ok   DEP-001 the shared services may not use the service itself
+ok   DEP-001 every edge that is not allowed is named, not only the first
+FAIL free-port: a port from 20000, below the range of outgoing connections (32768), every time (none scripts/tests/tools_test.sh: line 73: ./scripts/free-port: No such file or directory )
+FAIL free-port: a port that is listening is never given (it failed for another reason: scripts/tests/tools_test.sh: line 16: ./scripts/free-port: No such file or directory)
+FAIL free-port: an empty range is named (it failed for another reason: scripts/tests/tools_test.sh: line 16: ./scripts/free-port: No such file or directory)
+scripts/tests/tools_test.sh: line 89: ./scripts/free-port: No such file or directory
+ok   dev-db: status says so when nothing runs
+FAIL dev-db: up starts the database (dev-db: the container did not start)
+ok   dev-db: the settings file is readable by its owner only
+ok   dev-db: the settings file names the host, the port and the three roles
+ok   dev-db: each password is long, and none is shown
+ok   dev-db: each role has its own password
+FAIL dev-db: it listens on this machine only ()
+FAIL dev-db: from this machine, every role is asked for its password (Traceback (most recent call last):
+  File "./scripts/tests/first_answer.py", line 12, in <module>
+    port, role = int(sys.argv[1]), sys.argv[2].encode()
+                 ^^^^^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: '')
+FAIL dev-db: the owner and the service role sign in with their passwords
+FAIL dev-db: the service role has no special rights
+FAIL dev-db: the database is PostgreSQL 18
+FAIL dev-db: it takes enough connections for tests that run side by side (Error response from daemon: container 681a941be8ce45f2c0d001a9f0a2ab34bdf8d0b511ae7923ff037ecf9fa1df4e is not running)
+FAIL dev-db: its shared memory holds many test databases (? kB)
+FAIL dev-db: a wrong password is refused (Error response from daemon: container 681a941be8ce45f2c0d001a9f0a2ab34bdf8d0b511ae7923ff037ecf9fa1df4e is not running)
+FAIL dev-db: up a second time changes nothing (docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint ledger-dev-db-test-2801032 (715aefdce744f3cda850da64c17cccea4565d0b93c763483fd7b2df8f439ad8e): Bind for 127.0.0.1:55432 failed: port is already allocated
+
+Run 'docker run --help' for more information
+dev-db: the container did not start)
+FAIL dev-db: status says it runs (dev-db: not running (ledger-dev-db-test-2801032))
+ok   dev-db: down stops it
+ok   dev-db: after down nothing runs
+ok   dev-db: down keeps the settings, so the next up uses the same passwords
+ok   dev-db: an unknown word is refused with the usage
+ok   dev-db: git ignores the settings file
+ok   BLD-012 every break of every script finds its text once, in the repository as it is
+ok   BLD-012 the older form of a break, without a file, reads the script's src
+ok   BLD-012 files named by variables, a folder and a break over three lines are read
+ok   BLD-012 a break whose text is gone is named
+ok   BLD-012 a break whose text is on two lines is named
+ok   BLD-012 every stale break is named, not only the first
+tool tests: 28 passed, 14 failed
+# ----
+# exit code: 1

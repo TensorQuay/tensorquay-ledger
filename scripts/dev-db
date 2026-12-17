@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# A PostgreSQL for development and for the tests: the developer's own, in a container, listening on this machine
+# only. Its passwords are made here, kept in a file that git ignores, and never shown.
+#
+#   scripts/dev-db up       start it (and make the settings file the first time)
+#   scripts/dev-db down     stop it and remove its data; the settings stay
+#   scripts/dev-db status   say whether it runs (exit 0) or not (exit 1)
+#
+# The settings file is .dev/db.env: the host, the port, and the name and password of three roles: the
+# administrator of the container, the owner of the schema, and the role of the service.
+# For development only: the server is started with its safety against power loss switched off, for speed.
+set -u
+root="$(cd "$(dirname "$0")/.." && pwd)"
+[ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
+image="${LEDGER_DEV_DB_IMAGE:-postgres:18@sha256:f5cbc081c25690710f3fc6f4c61a7565382bae01ca0d0f2028a53d7926b85a20}"
+name="${LEDGER_DEV_DB_NAME:-ledger-dev-db}"
+port="${LEDGER_DEV_DB_PORT:-55432}"
+dir="${LEDGER_DEV_DIR:-$root/.dev}"
+settings="$dir/db.env"
+
+running() { [ "$(docker inspect -f '{{.State.Running}}' "$name" 2>/dev/null)" = true ]; }
+made() { head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32; }
+setting() { grep -E "^$1=" "$settings" | head -1 | cut -d= -f2-; }
+where="$name, 127.0.0.1:$port"
+
+case "${1:-}" in
+  up)
+    if ! docker info >/dev/null 2>&1; then
+      echo "dev-db: Docker does not answer. Is it running, and is DOCKER_HOST set (.dev/local.env)?" >&2; exit 1
+    fi
+    mkdir -p "$dir"
+    if [ ! -s "$settings" ]; then
+      ( umask 077
+        { echo "# Made by scripts/dev-db, for development only. Never commit this file."
+          echo "LEDGER_DB_HOST=127.0.0.1"
+          echo "LEDGER_DB_PORT=$port"
+          echo "LEDGER_DB_ADMIN_USER=postgres"
+          echo "LEDGER_DB_ADMIN_PASSWORD=$(made)"
+          echo "LEDGER_DB_OWNER_USER=ledger_owner"
+          echo "LEDGER_DB_OWNER_PASSWORD=$(made)"
+          echo "LEDGER_DB_APP_USER=ledger_app"
+          echo "LEDGER_DB_APP_PASSWORD=$(made)"
+        } > "$settings" )
+    fi
+    chmod 600 "$settings"
+    if running; then echo "dev-db: already running ($where)"; exit 0; fi
+    docker rm -f -v "$name" >/dev/null 2>&1
+    # The administrator's password goes to the container through the environment, not on the command line.
+    if ! POSTGRES_PASSWORD="$(setting LEDGER_DB_ADMIN_PASSWORD)" docker run -d --name "$name" \
+        --shm-size 1g -p "127.0.0.1:$port:5432" -e POSTGRES_PASSWORD "$image" \
+        -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=400 >/dev/null; then
+      echo "dev-db: the container did not start" >&2; exit 1
+    fi
+    ready=0
+    for _ in $(seq 1 120); do
+      if docker exec "$name" pg_isready -q -h 127.0.0.1 -U postgres >/dev/null 2>&1; then ready=1; break; fi
+      sleep 0.5
+    done
+    if [ $ready -ne 1 ]; then echo "dev-db: the database did not come up within a minute" >&2; exit 1; fi
+    # The two roles of Ledger. The statements go in on standard input, so no password is on a command line.
+    if ! docker exec -i "$name" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q >/dev/null <<SQL
+do \$\$ begin
+  if not exists (select from pg_roles where rolname = 'ledger_owner') then create role ledger_owner login; end if;
+  if not exists (select from pg_roles where rolname = 'ledger_app') then create role ledger_app login; end if;
+end \$\$;
+alter role ledger_owner password '$(setting LEDGER_DB_OWNER_PASSWORD)';
+alter role ledger_app password '$(setting LEDGER_DB_APP_PASSWORD)';
+SQL
+    then echo "dev-db: the roles could not be made" >&2; exit 1; fi
+    case "$settings" in "$root"/*) shown="${settings#"$root"/}" ;; *) shown="$settings" ;; esac
+    echo "dev-db: running ($where); its settings are in $shown" ;;
+  down)
+    docker rm -f -v "$name" >/dev/null 2>&1
+    echo "dev-db: stopped ($name); the settings are kept" ;;
+  status)
+    if running; then echo "dev-db: running ($where)"; else echo "dev-db: not running ($name)"; exit 1; fi ;;
+  *)
+    echo "usage: scripts/dev-db up | down | status" >&2; exit 64 ;;
+esac

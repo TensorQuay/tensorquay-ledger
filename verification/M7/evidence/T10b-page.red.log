@@ -1,0 +1,100 @@
+# evidence: T10b-page (red)
+# command: scripts/capped cargo test -p ledgerd --test approval_page
+# when: 2026-12-09T07:36:50Z
+# commit: 1dc18b2 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/6d377efb759de4c9/out/approval_page-6d377efb759de4c9)
+
+running 15 tests
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test without_a_key_no_one_is_enrolled ... ok
+test the_database_keeps_its_own_guards ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test a_code_works_once ... FAILED
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... FAILED
+test an_approval_from_the_page_is_the_gates_own ... FAILED
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... FAILED
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... FAILED
+test nothing_of_the_request_shows_before_sign_in ... FAILED
+test a_session_serves_one_person_one_request_for_10_minutes ... FAILED
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... FAILED
+
+failures:
+
+---- a_code_works_once stdout ----
+
+thread 'a_code_works_once' (3172880) panicked at crates/ledgerd/tests/approval_page.rs:984:5:
+assertion `left == right` failed: owner signs in: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18ef85b9e3a53b65-51","error":{"code":"invalid","message":"there is nothing at POST /approve/APR-000001","facts":{},"retry":false}}
+  left: 404
+ right: 303
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_secret_moved_to_another_persons_row_signs_no_one_in stdout ----
+
+thread 'a_secret_moved_to_another_persons_row_signs_no_one_in' (3172884) panicked at crates/ledgerd/tests/approval_page.rs:1352:5:
+assertion `left == right` failed: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18ef85b9e41f9ba1-51","error":{"code":"invalid","message":"there is nothing at POST /approve/APR-000001","facts":{},"retry":false}}
+  left: 404
+ right: 401
+
+---- an_approval_from_the_page_is_the_gates_own stdout ----
+
+thread 'an_approval_from_the_page_is_the_gates_own' (3172887) panicked at crates/ledgerd/tests/approval_page.rs:984:5:
+assertion `left == right` failed: owner signs in: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18ef85b9e4dcef32-51","error":{"code":"invalid","message":"there is nothing at POST /approve/APR-000001","facts":{},"retry":false}}
+  left: 404
+ right: 303
+
+---- five_wrong_codes_lock_the_person_out_for_15_minutes stdout ----
+
+thread 'five_wrong_codes_lock_the_person_out_for_15_minutes' (3172890) panicked at crates/ledgerd/tests/approval_page.rs:1109:9:
+assertion `left == right` failed: wrong code 0
+  left: 404
+ right: 401
+
+---- a_post_from_another_site_or_without_the_forms_token_decides_nothing stdout ----
+
+thread 'a_post_from_another_site_or_without_the_forms_token_decides_nothing' (3172882) panicked at crates/ledgerd/tests/approval_page.rs:984:5:
+assertion `left == right` failed: owner signs in: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18ef85b9e714e6fd-51","error":{"code":"invalid","message":"there is nothing at POST /approve/APR-000001","facts":{},"retry":false}}
+  left: 404
+ right: 303
+
+---- nothing_of_the_request_shows_before_sign_in stdout ----
+
+thread 'nothing_of_the_request_shows_before_sign_in' (3172891) panicked at crates/ledgerd/tests/approval_page.rs:73:5:
+the sign-in form: {"connection": "close", "date": "Wed, 09 Dec 2026 07:36:49 GMT", "content-type": "application/json", "content-length": "201"}
+
+---- a_session_serves_one_person_one_request_for_10_minutes stdout ----
+
+thread 'a_session_serves_one_person_one_request_for_10_minutes' (3172885) panicked at crates/ledgerd/tests/approval_page.rs:984:5:
+assertion `left == right` failed: owner signs in: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18ef85b9e5b38cc7-54","error":{"code":"invalid","message":"there is nothing at POST /approve/APR-000001","facts":{},"retry":false}}
+  left: 404
+ right: 303
+
+---- the_proposer_and_the_agents_person_are_refused_and_others_see_nothing stdout ----
+
+thread 'the_proposer_and_the_agents_person_are_refused_and_others_see_nothing' (3172893) panicked at crates/ledgerd/tests/approval_page.rs:984:5:
+assertion `left == right` failed: mei signs in: {"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18ef85b9e54e87b5-51","error":{"code":"invalid","message":"there is nothing at POST /approve/APR-000001","facts":{},"retry":false}}
+  left: 404
+ right: 303
+
+
+failures:
+    a_code_works_once
+    a_post_from_another_site_or_without_the_forms_token_decides_nothing
+    a_secret_moved_to_another_persons_row_signs_no_one_in
+    a_session_serves_one_person_one_request_for_10_minutes
+    an_approval_from_the_page_is_the_gates_own
+    five_wrong_codes_lock_the_person_out_for_15_minutes
+    nothing_of_the_request_shows_before_sign_in
+    the_proposer_and_the_agents_person_are_refused_and_others_see_nothing
+
+test result: FAILED. 7 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+# ----
+# exit code: 101

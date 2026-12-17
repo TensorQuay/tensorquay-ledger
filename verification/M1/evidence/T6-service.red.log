@@ -1,0 +1,83 @@
+# evidence: T6-service (red)
+# command: scripts/capped cargo test -p ledgerd --test serve
+# when: 2026-11-28T04:36:12Z
+# commit: 80adfce with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
+     Running tests/serve.rs (target/debug/build/ledgerd/eb7a121b3be3fed2/out/serve-eb7a121b3be3fed2)
+
+running 8 tests
+test serve_without_its_settings_says_which_is_missing ... FAILED
+test an_address_beyond_this_machine_is_refused_at_start ... FAILED
+test a_request_from_another_address_of_this_machine_cannot_connect ... FAILED
+test each_outcome_has_its_http_status ... FAILED
+test a_command_its_preview_and_a_read_over_http ... FAILED
+test gat_026_every_reply_is_the_envelope ... FAILED
+test health_says_the_service_and_its_database_are_there ... FAILED
+test the_registry_is_served ... FAILED
+
+failures:
+
+---- serve_without_its_settings_says_which_is_missing stdout ----
+
+thread 'serve_without_its_settings_says_which_is_missing' (3547433) panicked at crates/ledgerd/tests/serve.rs:359:5:
+assertion `left == right` failed
+  left: Some(64)
+ right: Some(78)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_address_beyond_this_machine_is_refused_at_start stdout ----
+
+thread 'an_address_beyond_this_machine_is_refused_at_start' (3547429) panicked at crates/ledgerd/tests/serve.rs:324:9:
+assertion `left == right` failed: 0.0.0.0:0
+  left: Some(64)
+ right: Some(78)
+
+---- a_request_from_another_address_of_this_machine_cannot_connect stdout ----
+
+thread 'a_request_from_another_address_of_this_machine_cannot_connect' (3547428) panicked at crates/ledgerd/tests/serve.rs:57:32:
+the first line names the address: ""
+
+---- each_outcome_has_its_http_status stdout ----
+
+thread 'each_outcome_has_its_http_status' (3547430) panicked at crates/ledgerd/tests/serve.rs:57:32:
+the first line names the address: ""
+
+---- a_command_its_preview_and_a_read_over_http stdout ----
+
+thread 'a_command_its_preview_and_a_read_over_http' (3547427) panicked at crates/ledgerd/tests/serve.rs:57:32:
+the first line names the address: ""
+
+---- gat_026_every_reply_is_the_envelope stdout ----
+
+thread 'gat_026_every_reply_is_the_envelope' (3547431) panicked at crates/ledgerd/tests/serve.rs:57:32:
+the first line names the address: ""
+
+---- health_says_the_service_and_its_database_are_there stdout ----
+
+thread 'health_says_the_service_and_its_database_are_there' (3547432) panicked at crates/ledgerd/tests/serve.rs:57:32:
+the first line names the address: ""
+
+---- the_registry_is_served stdout ----
+
+thread 'the_registry_is_served' (3547434) panicked at crates/ledgerd/tests/serve.rs:57:32:
+the first line names the address: ""
+
+
+failures:
+    a_command_its_preview_and_a_read_over_http
+    a_request_from_another_address_of_this_machine_cannot_connect
+    an_address_beyond_this_machine_is_refused_at_start
+    each_outcome_has_its_http_status
+    gat_026_every_reply_is_the_envelope
+    health_says_the_service_and_its_database_are_there
+    serve_without_its_settings_says_which_is_missing
+    the_registry_is_served
+
+test result: FAILED. 0 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+error: test failed, to rerun pass `-p ledgerd --test serve`
+# ----
+# exit code: 101

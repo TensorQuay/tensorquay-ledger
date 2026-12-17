@@ -1,0 +1,49 @@
+# evidence: T8a-narrowed (red)
+# command: scripts/capped cargo test -p ledgerd --test exports
+# when: 2026-12-12T03:07:32Z
+# commit: d6a6734 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 2.34s
+     Running tests/exports.rs (target/debug/build/ledgerd/cf7d4fc3b8b87f6c/out/exports-cf7d4fc3b8b87f6c)
+
+running 8 tests
+test exd_003_amounts_by_their_currencys_digits ... ok
+test exd_004_the_entries_file_is_safe_and_reads_back ... ok
+test exd_002_only_posted_entries_by_the_day_they_take_effect ... ok
+test exd_014_a_code_that_names_nothing_is_refused ... FAILED
+test exd_011_the_file_is_its_digest_and_never_written_over ... ok
+test exd_001_the_entries_export_balances ... ok
+test exd_013_narrowed_by_account_unit_or_document ... FAILED
+test exd_010_more_lines_than_the_limit_are_refused ... ok
+
+failures:
+
+---- exd_014_a_code_that_names_nothing_is_refused stdout ----
+
+thread 'exd_014_a_code_that_names_nothing_is_refused' (3524653) panicked at crates/ledgerd/tests/exports.rs:780:9:
+assertion `left == right` failed: --account: {"correlation_id":"entry.list-18f062c5746dd366","ok":true,"result":{"from":"2026-12-14","rows":[],"to":"2026-12-14"},"schema_version":1,"state_token":null,"type":"result","warnings":[]}
+  left: 0
+ right: 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- exd_013_narrowed_by_account_unit_or_document stdout ----
+
+thread 'exd_013_narrowed_by_account_unit_or_document' (3524652) panicked at crates/ledgerd/tests/exports.rs:74:5:
+assertion `left == right` failed: ["export", "entries", "--from", "2026-12-14", "--to", "2026-12-14", "--file", "<tmp>/ledger-exports-013-3524645-1797044851563901589/cash.csv", "--account", "CASH"]: {"correlation_id":"export.entries-18f062c57b850477","error":{"code":"error","facts":{},"message":"the entry of event 18 does not balance in SGD (off by 12000 minor units): no file was made","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 1
+ right: 0
+
+
+failures:
+    exd_013_narrowed_by_account_unit_or_document
+    exd_014_a_code_that_names_nothing_is_refused
+
+test result: FAILED. 6 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+
+error: test failed, to rerun pass `-p ledgerd --test exports`
+# ----
+# exit code: 101

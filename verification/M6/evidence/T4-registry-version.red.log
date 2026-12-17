@@ -1,0 +1,32 @@
+# evidence: T4-registry-version (red)
+# command: scripts/capped cargo test -p ledger-gate --test registry_version
+# when: 2026-12-05T05:12:14Z
+# commit: 991492e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+     Running tests/registry_version.rs (target/debug/build/ledger-gate/0ca4e0534e3cfafa/out/registry_version-0ca4e0534e3cfafa)
+
+running 1 test
+test the_registry_s_version_changes_with_its_commands ... FAILED
+
+failures:
+
+---- the_registry_s_version_changes_with_its_commands stdout ----
+
+thread 'the_registry_s_version_changes_with_its_commands' (2073643) panicked at crates/ledger-gate/tests/registry_version.rs:20:5:
+assertion `left == right` failed: a command or an input changed: give REGISTRY_VERSION a new value and write both here
+  left: ("m5.9", "43bb9965e671d094b6a904d92fb5648ce3dfd6851e53a33c09c714e83ff28889")
+ right: ("m6.4", "43bb9965e671d094b6a904d92fb5648ce3dfd6851e53a33c09c714e83ff28889")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_registry_s_version_changes_with_its_commands
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-gate --test registry_version`
+# ----
+# exit code: 101

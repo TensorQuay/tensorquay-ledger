@@ -1,0 +1,62 @@
+# evidence: T4-operations (red)
+# command: scripts/capped cargo test -p ledgerd --test operations --no-fail-fast
+# when: 2026-12-05T05:10:13Z
+# commit: 991492e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
+     Running tests/operations.rs (target/debug/build/ledgerd/cced22a977899f33/out/operations-cced22a977899f33)
+
+running 6 tests
+test ops_003_migrate_refuses_a_newer_schema_in_words ... FAILED
+test ops_005_health_and_status_say_how_the_service_stands ... FAILED
+test ops_004_the_logs_of_both_worlds_hold_no_personal_data_or_credential ... ok
+test ops_007_a_wrong_address_stops_with_a_clear_error ... ok
+test ops_003_a_newer_schema_stops_the_service ... FAILED
+test ops_003_an_older_schema_stops_the_service_until_it_is_migrated ... FAILED
+
+failures:
+
+---- ops_003_migrate_refuses_a_newer_schema_in_words stdout ----
+
+thread 'ops_003_migrate_refuses_a_newer_schema_in_words' (2060861) panicked at crates/ledgerd/tests/operations.rs:149:5:
+ledgerd: the migrations were not applied to ledger_owner@127.0.0.1:55432/ledger_t_1796447398_1f723a_0: migration 9999 was previously applied but is missing in the resolved migrations
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- ops_005_health_and_status_say_how_the_service_stands stdout ----
+
+thread 'ops_005_health_and_status_say_how_the_service_stands' (2060863) panicked at crates/ledgerd/tests/operations.rs:189:5:
+assertion `left == right` failed: {"last_backup":null,"last_event":{"command":"audit.checkpoint","recorded_at":"2026-12-05 05:09:58.477881+00","seq":1},"last_verification":null,"registry_version":"m5.9","schema_version":32}
+  left: Null
+ right: true
+
+---- ops_003_a_newer_schema_stops_the_service stdout ----
+
+thread 'ops_003_a_newer_schema_stops_the_service' (2060859) panicked at crates/ledgerd/tests/operations.rs:109:5:
+assertion `left == right` failed: it stops: 
+  left: None
+ right: Some(1)
+
+---- ops_003_an_older_schema_stops_the_service_until_it_is_migrated stdout ----
+
+thread 'ops_003_an_older_schema_stops_the_service_until_it_is_migrated' (2060860) panicked at crates/ledgerd/tests/operations.rs:125:5:
+assertion `left == right` failed: it stops: 
+  left: None
+ right: Some(1)
+
+
+failures:
+    ops_003_a_newer_schema_stops_the_service
+    ops_003_an_older_schema_stops_the_service_until_it_is_migrated
+    ops_003_migrate_refuses_a_newer_schema_in_words
+    ops_005_health_and_status_say_how_the_service_stands
+
+test result: FAILED. 2 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.39s
+
+error: test failed, to rerun pass `-p ledgerd --test operations`
+error: 1 target failed:
+    `-p ledgerd --test operations`
+# ----
+# exit code: 101

@@ -1,0 +1,170 @@
+# evidence: T6-rules (red)
+# command: bash -c scripts/capped cargo test -p ledger-gate --test expression_rules --no-fail-fast; a=$?; scripts/capped cargo test -p ledger-expr --test satisfy --no-fail-fast; b=$?; exit $((a|b))
+# when: 2026-12-04T19:42:08Z
+# commit: efba368 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.85s
+     Running tests/expression_rules.rs (target/debug/build/ledger-gate/785fd5eba43528ce/out/expression_rules-785fd5eba43528ce)
+
+running 15 tests
+test rul_006_a_refusal_explains_itself ... FAILED
+test rul_004_a_lower_layer_cannot_loosen_a_higher ... FAILED
+test rul_001_around_a_limit ... FAILED
+test rul_012_a_change_to_a_bank_field_needs_approval ... FAILED
+test rul_013_an_agent_that_may_only_propose_has_its_rule_held ... FAILED
+test a_rule_for_a_group_or_every_command_reads_only_what_each_gives ... FAILED
+test a_condition_that_does_not_check_is_refused_when_saved_with_its_place ... FAILED
+test rul_002_a_rule_changes_on_a_date ... FAILED
+test rule_check_words_a_condition_without_saving_it ... FAILED
+test rul_005_a_rule_at_a_unit_and_below ... FAILED
+test rul_003_the_strictest_effect_wins ... FAILED
+test rul_009_every_refusing_rule_is_named_the_stricter_layer_first ... FAILED
+test rul_007_a_rule_ended_on_a_date ... FAILED
+test rul_011_a_rule_that_cannot_be_evaluated_never_allows ... FAILED
+test rul_008_a_rule_not_yet_in_force ... FAILED
+
+failures:
+
+---- rul_006_a_refusal_explains_itself stdout ----
+
+thread 'rul_006_a_refusal_explains_itself' (1631348) panicked at crates/ledger-gate/tests/expression_rules.rs:53:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ee2467655987ef", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "condition: not an input of this command", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- rul_004_a_lower_layer_cannot_loosen_a_higher stdout ----
+
+thread 'rul_004_a_lower_layer_cannot_loosen_a_higher' (1631346) panicked at crates/ledger-gate/tests/expression_rules.rs:160:33:
+install {"applies_to":"group:journal","code":"journal.lines","condition":"lines.count() > 100","effect":"refuse","layer":"module"}: error returned from database: function control.install_rule(jsonb) does not exist at line 629
+
+---- rul_001_around_a_limit stdout ----
+
+thread 'rul_001_around_a_limit' (1631343) panicked at crates/ledger-gate/tests/expression_rules.rs:53:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ee2467660bce52", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "condition: not an input of this command", facts: {}, retry: false }) }
+
+---- rul_012_a_change_to_a_bank_field_needs_approval stdout ----
+
+thread 'rul_012_a_change_to_a_bank_field_needs_approval' (1631353) panicked at crates/ledger-gate/tests/expression_rules.rs:53:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ee2467670f0c9f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "condition: not an input of this command", facts: {}, retry: false }) }
+
+---- rul_013_an_agent_that_may_only_propose_has_its_rule_held stdout ----
+
+thread 'rul_013_an_agent_that_may_only_propose_has_its_rule_held' (1631354) panicked at crates/ledger-gate/tests/expression_rules.rs:580:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "rule.set-18ee24676797d753", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "condition: not an input of this command", facts: {}, retry: false }) }
+  left: 4
+ right: 3
+
+---- a_rule_for_a_group_or_every_command_reads_only_what_each_gives stdout ----
+
+thread 'a_rule_for_a_group_or_every_command_reads_only_what_each_gives' (1631342) panicked at crates/ledger-gate/tests/expression_rules.rs:53:5:
+rule.set ok: Reply { kind: Error, correlation_id: "rule.set-18ee246766a61b55", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "condition: not an input of this command", facts: {}, retry: false }) }
+
+---- a_condition_that_does_not_check_is_refused_when_saved_with_its_place stdout ----
+
+thread 'a_condition_that_does_not_check_is_refused_when_saved_with_its_place' (1631341) panicked at crates/ledger-gate/tests/expression_rules.rs:607:13:
+amount > "500": condition: not an input of this command lacks "line 1, column 1"
+
+---- rul_002_a_rule_changes_on_a_date stdout ----
+
+thread 'rul_002_a_rule_changes_on_a_date' (1631344) panicked at crates/ledger-gate/tests/expression_rules.rs:53:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ee24676697a6e3", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "condition: not an input of this command", facts: {}, retry: false }) }
+
+---- rule_check_words_a_condition_without_saving_it stdout ----
+
+thread 'rule_check_words_a_condition_without_saving_it' (1631355) panicked at crates/ledger-gate/tests/expression_rules.rs:658:5:
+Reply { kind: Error, correlation_id: "rule.check-18ee2467678eabb6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read rule.check", facts: {}, retry: false }) }
+
+---- rul_005_a_rule_at_a_unit_and_below stdout ----
+
+thread 'rul_005_a_rule_at_a_unit_and_below' (1631347) panicked at crates/ledger-gate/tests/expression_rules.rs:53:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ee2467675a581c", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "condition: not an input of this command", facts: {}, retry: false }) }
+
+---- rul_003_the_strictest_effect_wins stdout ----
+
+thread 'rul_003_the_strictest_effect_wins' (1631345) panicked at crates/ledger-gate/tests/expression_rules.rs:53:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ee24676612334c", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "condition: not an input of this command", facts: {}, retry: false }) }
+
+---- rul_009_every_refusing_rule_is_named_the_stricter_layer_first stdout ----
+
+thread 'rul_009_every_refusing_rule_is_named_the_stricter_layer_first' (1631351) panicked at crates/ledger-gate/tests/expression_rules.rs:53:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ee24676777156c", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "condition: not an input of this command", facts: {}, retry: false }) }
+
+---- rul_007_a_rule_ended_on_a_date stdout ----
+
+thread 'rul_007_a_rule_ended_on_a_date' (1631349) panicked at crates/ledger-gate/tests/expression_rules.rs:53:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ee2467667f07c9", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "condition: not an input of this command", facts: {}, retry: false }) }
+
+---- rul_011_a_rule_that_cannot_be_evaluated_never_allows stdout ----
+
+thread 'rul_011_a_rule_that_cannot_be_evaluated_never_allows' (1631352) panicked at crates/ledger-gate/tests/expression_rules.rs:53:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ee246766ac8d74", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "condition: not an input of this command", facts: {}, retry: false }) }
+
+---- rul_008_a_rule_not_yet_in_force stdout ----
+
+thread 'rul_008_a_rule_not_yet_in_force' (1631350) panicked at crates/ledger-gate/tests/expression_rules.rs:53:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18ee246766925804", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "condition: not an input of this command", facts: {}, retry: false }) }
+
+
+failures:
+    a_condition_that_does_not_check_is_refused_when_saved_with_its_place
+    a_rule_for_a_group_or_every_command_reads_only_what_each_gives
+    rul_001_around_a_limit
+    rul_002_a_rule_changes_on_a_date
+    rul_003_the_strictest_effect_wins
+    rul_004_a_lower_layer_cannot_loosen_a_higher
+    rul_005_a_rule_at_a_unit_and_below
+    rul_006_a_refusal_explains_itself
+    rul_007_a_rule_ended_on_a_date
+    rul_008_a_rule_not_yet_in_force
+    rul_009_every_refusing_rule_is_named_the_stricter_layer_first
+    rul_011_a_rule_that_cannot_be_evaluated_never_allows
+    rul_012_a_change_to_a_bank_field_needs_approval
+    rul_013_an_agent_that_may_only_propose_has_its_rule_held
+    rule_check_words_a_condition_without_saving_it
+
+test result: FAILED. 0 passed; 15 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+error: test failed, to rerun pass `-p ledger-gate --test expression_rules`
+error: 1 target failed:
+    `-p ledger-gate --test expression_rules`
+   Compiling ledger-expr v0.1.0 (./crates/ledger-expr)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running tests/satisfy.rs (target/debug/build/ledger-expr/00b6b27388a04297/out/satisfy-00b6b27388a04297)
+
+running 3 tests
+test rul_006_comparisons_joined_by_and_say_that_any_one_would_do ... FAILED
+test rul_006_one_comparison_says_its_opposite ... FAILED
+test rul_006_other_conditions_say_nothing_they_cannot_say_plainly ... ok
+
+failures:
+
+---- rul_006_comparisons_joined_by_and_say_that_any_one_would_do stdout ----
+
+thread 'rul_006_comparisons_joined_by_and_say_that_any_one_would_do' (1631772) panicked at crates/ledger-expr/tests/satisfy.rs:41:5:
+assertion `left == right` failed
+  left: None
+ right: Some("the amount would have to be at most SGD 500.00, or the quantity would have to be under 3")
+
+---- rul_006_one_comparison_says_its_opposite stdout ----
+
+thread 'rul_006_one_comparison_says_its_opposite' (1631773) panicked at crates/ledger-expr/tests/satisfy.rs:31:9:
+assertion `left == right` failed: amount > 500.00
+  left: None
+ right: Some("the amount would have to be at most SGD 500.00")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    rul_006_comparisons_joined_by_and_say_that_any_one_would_do
+    rul_006_one_comparison_says_its_opposite
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-expr --test satisfy`
+error: 1 target failed:
+    `-p ledger-expr --test satisfy`
+# ----
+# exit code: 101

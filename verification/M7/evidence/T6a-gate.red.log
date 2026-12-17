@@ -1,0 +1,54 @@
+# evidence: T6a-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test imports
+# when: 2026-12-06T15:23:05Z
+# commit: 5ab9938 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.90s
+     Running tests/imports.rs (target/debug/build/ledger-gate/805adc7d9a73d373/out/imports-805adc7d9a73d373)
+
+running 4 tests
+test an_upload_is_checked_before_anything_is_kept ... FAILED
+test imp_001_a_file_is_kept_as_its_rows_and_never_as_the_file ... FAILED
+test imp_012_a_file_goes_in_parts_and_a_row_is_kept_once ... FAILED
+test an_upload_is_its_person_s ... FAILED
+
+failures:
+
+---- an_upload_is_checked_before_anything_is_kept stdout ----
+
+thread 'an_upload_is_checked_before_anything_is_kept' (85340) panicked at crates/ledger-gate/tests/imports.rs:535:9:
+{"file_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","file_name":"parties.csv","headers":["code","name","gr: there is no command import.upload
+
+---- imp_001_a_file_is_kept_as_its_rows_and_never_as_the_file stdout ----
+
+thread 'imp_001_a_file_is_kept_as_its_rows_and_never_as_the_file' (85342) panicked at crates/ledger-gate/tests/imports.rs:50:5:
+import.upload up-1: Reply { kind: Error, correlation_id: "import.upload-18eeb36da95f256c", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command import.upload", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- imp_012_a_file_goes_in_parts_and_a_row_is_kept_once stdout ----
+
+thread 'imp_012_a_file_goes_in_parts_and_a_row_is_kept_once' (85343) panicked at crates/ledger-gate/tests/imports.rs:50:5:
+import.upload p-1: Reply { kind: Error, correlation_id: "import.upload-18eeb36daac489c2", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command import.upload", facts: {}, retry: false }) }
+
+---- an_upload_is_its_person_s stdout ----
+
+thread 'an_upload_is_its_person_s' (85341) panicked at crates/ledger-gate/tests/imports.rs:588:9:
+assertion `left == right` failed: staff: Reply { kind: Error, correlation_id: "import.upload-18eeb36db14e0f2f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command import.upload", facts: {}, retry: false }) }
+  left: 4
+ right: 5
+
+
+failures:
+    an_upload_is_checked_before_anything_is_kept
+    an_upload_is_its_person_s
+    imp_001_a_file_is_kept_as_its_rows_and_never_as_the_file
+    imp_012_a_file_goes_in_parts_and_a_row_is_kept_once
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+error: test failed, to rerun pass `-p ledger-gate --test imports`
+# ----
+# exit code: 101

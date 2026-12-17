@@ -1,0 +1,26 @@
+# evidence: T5-approvals (green)
+# command: scripts/capped cargo test -p ledger-gate --test approvals
+# when: 2026-11-30T10:24:23Z
+# commit: 1211ac0 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/approvals.rs (target/debug/build/ledger-gate/815ba4a24064288f/out/approvals-815ba4a24064288f)
+
+running 11 tests
+test gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot ... ok
+test gat_019_rejected_then_approved ... ok
+test an_agent_cannot_decide_even_with_a_role_that_could ... ok
+test the_chain_covers_who_approved ... ok
+test an_approver_must_reach_where_the_command_lands ... ok
+test gat_018_approved_but_no_longer_valid ... ok
+test acc_018_an_approver_within_their_own_limits ... ok
+test gat_017_the_owner_approves_and_it_commits_naming_both ... ok
+test two_approvals_at_once_commit_once ... ok
+test a_decided_request_does_not_move_again_even_at_the_door ... ok
+test gat_012_a_journal_over_the_limit_is_held_and_its_request_is_an_event ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+# ----
+# exit code: 0

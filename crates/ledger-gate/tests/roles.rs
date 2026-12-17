@@ -1,0 +1,604 @@
+//! Tests of roles, permissions and grants (milestone M3, task 4: cases ACC-006, ACC-016, ACC-017, ACC-020, GAT-021),
+//! through the gate. Written before the code, from `docs/design/m3-access-structure.md`, sections 6.1 and 10.
+//!
+//! As these tests use them:
+//!   Six starter roles and `job` ship with every business; the built-in owner holds `owner` at the root.
+//!   role.add       {code, name, for_kind?}              for_kind: person, agent or any (any when not given)
+//!   permission.set {role, resource, scope?, allowed_inputs?, remove?}
+//!                  resource: command:<name>, group:<name>, group:*, read:<name>
+//!   role.grant     {actor, role, units?, valid_from?, valid_to?}   gives the grant's id
+//!   role.revoke    {grant}
+//!   actor.me       (read)   who signed in, for whom, which roles where
+//!   Gate::run_as / read_as refuse what the principal may not do: `forbidden`, exit 5, rule `access.not-permitted`,
+//!   and say nothing of the inputs. An agent may do only what it and its person may both do. The event names the
+//!   agent and, in `on_behalf_of`, its person; the hash chain covers both.
+
+use ledger_api::{CommandRequest, ErrorCode, Reply};
+use ledger_gate::{Gate, Principal};
+use ledger_kernel::testing::TestDb;
+use ledger_kernel::{Role, Settings, connect};
+use serde_json::{Map, Value, json};
+use sqlx::Row;
+
+fn request(inputs: Value) -> CommandRequest {
+    CommandRequest {
+        inputs: inputs.as_object().cloned().unwrap_or_default(),
+        reason: None,
+        source: None,
+        state_token: None,
+    }
+}
+
+async fn gate(db: &TestDb) -> Gate {
+    let id: String = sqlx::query(
+        "insert into foundation.business (name, time_zone) values ('Bugis Shoes', 'Asia/Singapore') returning id::text",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap()
+    .get(0);
+    sqlx::query("insert into foundation.actor (business_id, code, kind) values ($1::uuid, 'owner', 'person')")
+        .bind(&id)
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    Gate::open(db.app.clone()).await.unwrap()
+}
+
+fn person(code: &str) -> Principal {
+    Principal {
+        actor: code.into(),
+        kind: "person".into(),
+        on_behalf_of: None,
+    }
+}
+
+fn agent(code: &str, for_person: &str) -> Principal {
+    Principal {
+        actor: code.into(),
+        kind: "agent".into(),
+        on_behalf_of: Some(for_person.into()),
+    }
+}
+
+async fn run_as(g: &Gate, who: &Principal, command: &str, inputs: Value, key: &str) -> Reply {
+    g.run_as(who, command, &request(inputs), Some(key), false)
+        .await
+}
+
+async fn ok(g: &Gate, command: &str, inputs: Value, key: &str) -> Value {
+    let reply = g.run(command, &request(inputs), Some(key), false).await;
+    assert!(reply.is_ok(), "{command} {key}: {reply:?}");
+    reply.result_value().unwrap().clone()
+}
+
+fn not_permitted(reply: &Reply) {
+    let error = reply
+        .error_body()
+        .unwrap_or_else(|| panic!("refused: {reply:?}"));
+    assert_eq!(error.code, ErrorCode::Forbidden, "{reply:?}");
+    assert_eq!(
+        error.rule.as_ref().map(|r| r.id.as_str()),
+        Some("access.not-permitted"),
+        "{reply:?}"
+    );
+    assert_eq!(reply.exit_code(), 5);
+}
+
+/// The shop's people and their grants (fixtures, section 2.1): `mgr` Manager at RETAIL, `staff` Staff at SHOP-BUGIS,
+/// `acct` Accountant, `agent-a` the Assistant agent of `staff`, `agent-b` the Back-office agent of `mgr`.
+async fn shop(g: &Gate) {
+    ok(
+        g,
+        "unit.add",
+        json!({"code": "RETAIL", "name": "Retail"}),
+        "u1",
+    )
+    .await;
+    ok(
+        g,
+        "unit.add",
+        json!({"code": "SHOP-BUGIS", "name": "Bugis", "under": "RETAIL"}),
+        "u2",
+    )
+    .await;
+    for (code, kind, for_person) in [
+        ("mgr", "person", None),
+        ("staff", "person", None),
+        ("acct", "person", None),
+        ("agent-a", "agent", Some("staff")),
+        ("agent-b", "agent", Some("mgr")),
+    ] {
+        let mut inputs = json!({"code": code, "kind": kind});
+        if let Some(for_person) = for_person {
+            inputs["for"] = json!(for_person);
+        }
+        ok(g, "actor.add", inputs, &format!("actor-{code}")).await;
+    }
+    for (actor, role, units) in [
+        ("mgr", "manager", json!(["RETAIL"])),
+        ("staff", "staff", json!(["SHOP-BUGIS"])),
+        ("acct", "accountant", json!(null)),
+        ("agent-a", "assistant-agent", json!(["SHOP-BUGIS"])),
+        ("agent-b", "back-office-agent", json!(["RETAIL"])),
+    ] {
+        ok(
+            g,
+            "role.grant",
+            {
+                let mut inputs = json!({"actor": actor, "role": role});
+                if !units.is_null() {
+                    inputs["units"] = units;
+                }
+                inputs
+            },
+            &format!("grant-{actor}"),
+        )
+        .await;
+    }
+    for (code, kind) in [("CASH", "money"), ("SALES", "money")] {
+        ok(g, "account.add", json!({"code": code, "name": code, "kind": kind, "currency": "SGD", "allow_negative": true}), code).await;
+    }
+}
+
+/// A cash sale in RETAIL, where the manager and its agent are granted: since task 5 a journal with no location
+/// lands at the root unless it names its unit.
+fn cash_sale(minor: i64) -> Value {
+    json!({"kind": "money", "unit": "RETAIL", "lines": [
+        {"account": "CASH", "amount_minor": minor, "currency": "SGD"},
+        {"account": "SALES", "amount_minor": -minor, "currency": "SGD"}
+    ]})
+}
+
+#[tokio::test]
+async fn the_starter_roles_ship_with_every_business_and_the_owner_holds_owner() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    let roles: Vec<String> = sqlx::query_scalar("select code from control.role order by code")
+        .fetch_all(&db.owner)
+        .await
+        .unwrap();
+    assert_eq!(
+        roles,
+        [
+            "accountant",
+            "assistant-agent",
+            "back-office-agent",
+            "job",
+            "manager",
+            "owner",
+            "staff"
+        ]
+    );
+    let me = g.read_as(&person("owner"), "actor.me", &Map::new()).await;
+    assert!(me.is_ok(), "{me:?}");
+    let text = me.result_value().unwrap().to_string();
+    assert!(
+        text.contains("\"owner\"") && text.contains("ROOT"),
+        "the owner holds owner at the root: {text}"
+    );
+}
+
+#[tokio::test]
+async fn acc_017_who_may_change_access() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let set = json!({"role": "staff", "resource": "command:journal.post"});
+    not_permitted(&run_as(&g, &person("mgr"), "permission.set", set.clone(), "p1").await);
+    let done = run_as(&g, &person("owner"), "permission.set", set, "p2").await;
+    assert!(done.is_ok(), "{done:?}");
+    let events: i64 =
+        sqlx::query_scalar("select count(*) from kernel.event where command = 'permission.set'")
+            .fetch_one(&db.owner)
+            .await
+            .unwrap();
+    assert_eq!(
+        events, 1,
+        "the owner's change is an event; the manager's attempt is none"
+    );
+}
+
+#[tokio::test]
+async fn acc_016_a_role_of_the_business_own_is_granted_used_revoked() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    ok(
+        &g,
+        "role.add",
+        json!({"code": "stock-keeper", "name": "Stock keeper", "for_kind": "person"}),
+        "r1",
+    )
+    .await;
+    ok(
+        &g,
+        "permission.set",
+        json!({"role": "stock-keeper", "resource": "command:account.add"}),
+        "r2",
+    )
+    .await;
+    ok(
+        &g,
+        "actor.add",
+        json!({"code": "keeper", "kind": "person"}),
+        "r3",
+    )
+    .await;
+    let granted = ok(
+        &g,
+        "role.grant",
+        json!({"actor": "keeper", "role": "stock-keeper"}),
+        "r4",
+    )
+    .await;
+    let keeper = person("keeper");
+    let used = run_as(
+        &g,
+        &keeper,
+        "account.add",
+        json!({"code": "LOC-A", "name": "A", "kind": "quantity"}),
+        "k1",
+    )
+    .await;
+    assert!(used.is_ok(), "{used:?}");
+    not_permitted(
+        &run_as(
+            &g,
+            &keeper,
+            "item.add",
+            json!({"code": "SHOE", "name": "Shoe", "variants": [{"sku": "S-1"}]}),
+            "k2",
+        )
+        .await,
+    );
+    ok(&g, "role.revoke", json!({"grant": granted["grant"]}), "r5").await;
+    not_permitted(
+        &run_as(
+            &g,
+            &keeper,
+            "account.add",
+            json!({"code": "LOC-B", "name": "B", "kind": "quantity"}),
+            "k3",
+        )
+        .await,
+    );
+}
+
+#[tokio::test]
+async fn acc_020_a_grant_has_dates() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    ok(
+        &g,
+        "role.add",
+        json!({"code": "temp", "name": "Temporary"}),
+        "t1",
+    )
+    .await;
+    ok(
+        &g,
+        "permission.set",
+        json!({"role": "temp", "resource": "command:account.add"}),
+        "t2",
+    )
+    .await;
+    let days: (String, String, String) = sqlx::query_as(
+        "select to_char((now() + interval '1 day') at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), \
+                to_char((now() - interval '2 days') at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), \
+                to_char((now() - interval '1 day') at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    for code in ["later", "earlier"] {
+        ok(
+            &g,
+            "actor.add",
+            json!({"code": code, "kind": "person"}),
+            &format!("a-{code}"),
+        )
+        .await;
+    }
+    ok(
+        &g,
+        "role.grant",
+        json!({"actor": "later", "role": "temp", "valid_from": days.0}),
+        "g1",
+    )
+    .await;
+    ok(
+        &g,
+        "role.grant",
+        json!({"actor": "earlier", "role": "temp", "valid_from": days.1, "valid_to": days.2}),
+        "g2",
+    )
+    .await;
+    for code in ["later", "earlier"] {
+        let reply = run_as(
+            &g,
+            &person(code),
+            "account.add",
+            json!({"code": format!("LOC-{code}"), "name": "x", "kind": "quantity"}),
+            &format!("x-{code}"),
+        )
+        .await;
+        not_permitted(&reply);
+    }
+}
+
+#[tokio::test]
+async fn acc_006_an_agent_has_no_more_than_its_person() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let agent_a = agent("agent-a", "staff");
+    not_permitted(&run_as(&g, &agent_a, "journal.post", cash_sale(6000), "j1").await);
+    let customer =
+        json!({"code": "P-ALICE", "kind": "person", "name": "Alice", "roles": ["customer"]});
+    let added = run_as(&g, &agent_a, "party.add", customer, "c1").await;
+    assert!(added.is_ok(), "{added:?}");
+    let row = sqlx::query(
+        "select a.code, o.code from kernel.event e join foundation.actor a on a.business_id = e.business_id and a.id = e.actor_id \
+           left join foundation.actor o on o.business_id = e.business_id and o.id = e.on_behalf_of where e.idempotency_key = 'c1'",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    assert_eq!(
+        (row.get::<String, _>(0), row.get::<Option<String>, _>(1)),
+        ("agent-a".into(), Some("staff".into()))
+    );
+    // a supplier is not a customer: staff may add customers only
+    let supplier = json!({"code": "P-SUPPLY", "kind": "organisation", "name": "Supply", "roles": ["supplier"]});
+    not_permitted(&run_as(&g, &agent_a, "party.add", supplier, "c2").await);
+    // more for the agent is still no more than its person: give agent-a the back-office role, which posts journals
+    ok(
+        &g,
+        "role.grant",
+        json!({"actor": "agent-a", "role": "back-office-agent", "units": ["SHOP-BUGIS"]}),
+        "more",
+    )
+    .await;
+    // in SHOP-BUGIS, where the agent's own grant reaches, so that only its person can refuse it (a break of 30
+    // November found that a journal in RETAIL was refused for where it landed, whatever the person may do)
+    let mut in_bugis = cash_sale(6000);
+    in_bugis["unit"] = json!("SHOP-BUGIS");
+    not_permitted(&run_as(&g, &agent_a, "journal.post", in_bugis, "j2").await);
+    // and the person's own role works through its agent where both may: agent-b for mgr posts a journal
+    let posted = run_as(
+        &g,
+        &agent("agent-b", "mgr"),
+        "journal.post",
+        cash_sale(6000),
+        "j3",
+    )
+    .await;
+    assert!(posted.is_ok(), "{posted:?}");
+}
+
+#[tokio::test]
+async fn a_role_for_people_is_not_granted_to_an_agent_nor_the_reverse_and_the_owner_keeps_owner() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let refused = |reply: Reply| {
+        assert_eq!(
+            reply.error_body().map(|e| e.code),
+            Some(ErrorCode::Invalid),
+            "{reply:?}"
+        )
+    };
+    refused(
+        g.run(
+            "role.grant",
+            &request(json!({"actor": "agent-a", "role": "manager"})),
+            Some("x1"),
+            false,
+        )
+        .await,
+    );
+    refused(
+        g.run(
+            "role.grant",
+            &request(json!({"actor": "mgr", "role": "assistant-agent"})),
+            Some("x2"),
+            false,
+        )
+        .await,
+    );
+    let owners_grant: String = sqlx::query_scalar(
+        "select replace(g.id::text, '-', '') from control.role_grant g join foundation.actor a on a.business_id = g.business_id \
+            and a.id = g.actor_id where a.code = 'owner' and g.role_code = 'owner'",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    let kept = g
+        .run(
+            "role.revoke",
+            &request(json!({"grant": owners_grant})),
+            Some("x3"),
+            false,
+        )
+        .await;
+    assert_eq!(
+        kept.error_body().unwrap().rule.as_ref().unwrap().id,
+        "grant.built-in",
+        "{kept:?}"
+    );
+    // and the built-in roles keep their permissions
+    let fixed = g
+        .run(
+            "permission.set",
+            &request(json!({"role": "owner", "resource": "group:audit", "remove": true})),
+            Some("x4"),
+            false,
+        )
+        .await;
+    assert_eq!(
+        fixed.error_body().unwrap().rule.as_ref().unwrap().id,
+        "role.built-in",
+        "{fixed:?}"
+    );
+}
+
+#[tokio::test]
+async fn reads_are_permitted_too() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let refused = g.read_as(&person("staff"), "event.list", &Map::new()).await;
+    not_permitted(&refused);
+    assert!(
+        g.read_as(&person("acct"), "event.list", &Map::new())
+            .await
+            .is_ok(),
+        "the accountant reads the audit trail"
+    );
+    assert!(
+        g.read_as(&person("staff"), "actor.me", &Map::new())
+            .await
+            .is_ok(),
+        "everyone may ask who they are"
+    );
+}
+
+#[tokio::test]
+async fn gat_021_a_key_belongs_to_its_actor() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let first = run_as(
+        &g,
+        &person("mgr"),
+        "journal.post",
+        cash_sale(1000),
+        "same-key",
+    )
+    .await;
+    assert!(first.is_ok(), "{first:?}");
+    let again = run_as(
+        &g,
+        &person("mgr"),
+        "journal.post",
+        cash_sale(1000),
+        "same-key",
+    )
+    .await;
+    assert!(
+        again.is_replayed(),
+        "the same actor gets its answer again: {again:?}"
+    );
+    let other = run_as(
+        &g,
+        &person("owner"),
+        "journal.post",
+        cash_sale(1000),
+        "same-key",
+    )
+    .await;
+    assert_eq!(
+        other.error_body().map(|e| e.code),
+        Some(ErrorCode::Conflict),
+        "{other:?}"
+    );
+    assert_eq!(other.exit_code(), 6);
+}
+
+async fn verified(g: &Gate) -> Value {
+    g.read("audit.verify", &Map::new())
+        .await
+        .result_value()
+        .unwrap()["ok"]
+        .clone()
+}
+
+#[tokio::test]
+async fn the_chain_covers_the_person_an_agent_acted_for() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let customer =
+        json!({"code": "P-ALICE", "kind": "person", "name": "Alice", "roles": ["customer"]});
+    assert!(
+        run_as(&g, &agent("agent-a", "staff"), "party.add", customer, "c1")
+            .await
+            .is_ok()
+    );
+    assert_eq!(verified(&g).await, json!(true));
+    // someone with every key says another person asked: the chain finds it
+    let values = db.env(Role::Admin);
+    let settings = Settings::from_lookup(Role::Admin, |name| {
+        values
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| v.clone())
+    })
+    .unwrap();
+    let admin = connect(&settings, 1).await.unwrap();
+    let mut tx = admin.begin().await.unwrap();
+    sqlx::query("set local session_replication_role = replica")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    sqlx::query(
+        "update kernel.event set on_behalf_of = (select id from foundation.actor where code = 'mgr') where idempotency_key = 'c1'",
+    )
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    tx.commit().await.unwrap();
+    admin.close().await;
+    assert_eq!(
+        verified(&g).await,
+        json!(false),
+        "a changed on_behalf_of breaks the chain"
+    );
+}
+
+#[tokio::test]
+async fn every_change_to_roles_and_grants_raises_the_access_epoch() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    let epoch = || async {
+        sqlx::query_scalar::<_, i64>("select value from foundation.access_epoch")
+            .fetch_one(&db.owner)
+            .await
+            .unwrap()
+    };
+    ok(
+        &g,
+        "actor.add",
+        json!({"code": "keeper", "kind": "person"}),
+        "e0",
+    )
+    .await;
+    let mut seen = vec![epoch().await];
+    ok(
+        &g,
+        "role.add",
+        json!({"code": "keeper-role", "name": "Keeper"}),
+        "e1",
+    )
+    .await;
+    seen.push(epoch().await);
+    ok(
+        &g,
+        "permission.set",
+        json!({"role": "keeper-role", "resource": "group:master-data"}),
+        "e2",
+    )
+    .await;
+    seen.push(epoch().await);
+    let granted = ok(
+        &g,
+        "role.grant",
+        json!({"actor": "keeper", "role": "keeper-role"}),
+        "e3",
+    )
+    .await;
+    seen.push(epoch().await);
+    ok(&g, "role.revoke", json!({"grant": granted["grant"]}), "e4").await;
+    seen.push(epoch().await);
+    assert!(seen.windows(2).all(|pair| pair[0] < pair[1]), "{seen:?}");
+}

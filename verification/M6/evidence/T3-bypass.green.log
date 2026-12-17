@@ -1,0 +1,39 @@
+# evidence: T3-bypass (green)
+# command: bash -c scripts/capped cargo test -p ledger-gate --test bypass && scripts/capped cargo test -p ledger-kernel --test functions byp_ && scripts/capped cargo test -p ledgerd --test bypass
+# when: 2026-12-05T03:50:42Z
+# commit: b4adc09 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.87s
+     Running tests/bypass.rs (target/debug/build/ledger-gate/bd8aaf33f6b6bed6/out/bypass-bd8aaf33f6b6bed6)
+
+running 2 tests
+test byp_005_sql_in_a_custom_field_and_a_name_is_stored_as_text ... ok
+test byp_005_sql_in_a_rule_s_condition_is_refused_by_the_grammar_or_kept_as_a_string ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/functions.rs (target/debug/build/ledger-kernel/8edd64a1dccacae7/out/functions-8edd64a1dccacae7)
+
+running 1 test
+test byp_002_a_transaction_that_writes_two_events_is_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.29s
+
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.16s
+     Running tests/bypass.rs (target/debug/build/ledgerd/caa6ba5a94d6493d/out/bypass-caa6ba5a94d6493d)
+
+running 5 tests
+test byp_002_the_actor_comes_from_the_credential_only ... ok
+test byp_005_sql_in_a_tql_argument_is_stored_as_text ... ok
+test byp_002_two_credentials_in_one_request_are_refused ... ok
+test byp_007_a_body_too_large_or_too_deep_is_invalid_and_the_service_stays_up ... ok
+test byp_003_the_same_keys_at_once_are_recorded_once ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.89s
+
+# ----
+# exit code: 0

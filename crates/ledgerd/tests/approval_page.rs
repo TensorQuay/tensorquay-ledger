@@ -1,0 +1,1716 @@
+//! The approval page, through the real service (milestone M7, task 10b; decision 0014, item 2). Written before the
+//! code, from `docs/design/m7-shared-services.md`, "Task 10b in detail", and the case file's section 8.
+//!
+//! Part 2, the page (APR-005 to APR-012): a person signs in with their name and a code, sees the request in plain
+//! words if they are among those it names, and decides it through the gate, as `tql approval approve` does.
+//!
+//! Part 1, enrolment (APR-001 to APR-004): `signin.enrol` gives a one-time link; the page shows the secret once, as a
+//! QR code and as text; a code from it confirms the enrolment; `signin.revoke` ends it. The codes are made here by
+//! `ledger_control::signin::Totp`, from the secret the page shows, as the person's app would make them.
+
+use ledger_control::signin::Totp;
+use ledger_kernel::Role;
+use ledger_kernel::testing::TestDb;
+use serde_json::Value;
+use std::collections::HashMap;
+use std::io::{Read, Write};
+use std::net::TcpStream;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+mod support;
+use support::{Service, service_command};
+
+const KEY: &str = "4f1c2a9d7e3b5c6a8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e";
+
+/// An answer of the service: its status, its headers (names in lower case) and its body.
+struct Answer {
+    status: u16,
+    headers: HashMap<String, String>,
+    text: String,
+}
+
+fn http(service: &Service, method: &str, path: &str, form: Option<&str>) -> Answer {
+    let address = service.url.trim_start_matches("http://");
+    let mut stream = TcpStream::connect(address).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(30)))
+        .unwrap();
+    let body = form.unwrap_or_default();
+    let mut head = format!("{method} {path} HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n");
+    if form.is_some() {
+        head.push_str("Content-Type: application/x-www-form-urlencoded\r\n");
+    }
+    head.push_str(&format!("Content-Length: {}\r\n\r\n", body.len()));
+    stream.write_all(head.as_bytes()).unwrap();
+    stream.write_all(body.as_bytes()).unwrap();
+    let mut answer = Vec::new();
+    let _ = stream.read_to_end(&mut answer);
+    let answer = String::from_utf8_lossy(&answer).into_owned();
+    let (head, text) = answer.split_once("\r\n\r\n").unwrap_or((&answer, ""));
+    let mut lines = head.lines();
+    let status = lines
+        .next()
+        .and_then(|line| line.split(' ').nth(1))
+        .and_then(|code| code.parse().ok())
+        .unwrap_or(0);
+    let headers = lines
+        .filter_map(|line| line.split_once(':'))
+        .map(|(name, value)| (name.trim().to_ascii_lowercase(), value.trim().to_string()))
+        .collect();
+    Answer {
+        status,
+        headers,
+        text: text.to_string(),
+    }
+}
+
+/// What every answer of the page holds, whatever it says (the case file, section 8): no script, nothing from
+/// elsewhere, no frames, nothing cached, no referrer to another site.
+fn assert_a_page(answer: &Answer, what: &str) {
+    let header = |name: &str| answer.headers.get(name).cloned().unwrap_or_default();
+    assert!(
+        header("content-type").starts_with("text/html; charset=utf-8"),
+        "{what}: {:?}",
+        answer.headers
+    );
+    let policy = header("content-security-policy");
+    for part in [
+        "default-src 'none'",
+        "frame-ancestors 'none'",
+        "form-action 'self'",
+        "base-uri 'none'",
+    ] {
+        assert!(
+            policy.contains(part),
+            "{what}: the policy lacks {part}: {policy}"
+        );
+    }
+    assert!(
+        !policy.contains("unsafe-inline") && !policy.contains("http"),
+        "{what}: {policy}"
+    );
+    assert_eq!(header("cache-control"), "no-store", "{what}");
+    assert_eq!(header("referrer-policy"), "same-origin", "{what}");
+    assert_eq!(header("x-content-type-options"), "nosniff", "{what}");
+    let lower = answer.text.to_ascii_lowercase();
+    assert!(
+        !lower.contains("<script") && !lower.contains("<iframe"),
+        "{what}: {}",
+        answer.text
+    );
+    assert!(
+        !lower.contains("src=\"http") && !lower.contains("href=\"http"),
+        "{what}: nothing from elsewhere"
+    );
+}
+
+fn program(name: &str) -> PathBuf {
+    let path = PathBuf::from(env!("CARGO_BIN_EXE_ledgerd")).with_file_name(name);
+    assert!(
+        path.exists(),
+        "{name} is not built: run the whole check first"
+    );
+    path
+}
+
+fn tql(service: &Service, credential: &str, arguments: &[&str]) -> (i32, Value, String) {
+    let out = Command::new(program("tql"))
+        .args(arguments)
+        .env_clear()
+        .env("LEDGER_URL", &service.url)
+        .env("LEDGER_CREDENTIAL", credential)
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    (
+        out.status.code().unwrap_or(-1),
+        serde_json::from_str(&text).unwrap_or(Value::Null),
+        text,
+    )
+}
+
+fn key_file(folder: &Path, text: &str) -> PathBuf {
+    let path = folder.join("page.key");
+    std::fs::write(&path, text).unwrap();
+    path
+}
+
+/// A business with the owner, the manager `mei`, her agent `mei-agent` and a disabled person `lee`; the service has a
+/// key for the page unless `with_key` is false.
+async fn business(with_key: bool) -> (TestDb, Service, String, tempfile_dir::Dir) {
+    business_at(with_key, None).await
+}
+
+/// The same, with the ledger's https address set (`LEDGER_PUBLIC_URL`, task 10b, part 3), or not.
+async fn business_at(
+    with_key: bool,
+    public: Option<&str>,
+) -> (TestDb, Service, String, tempfile_dir::Dir) {
+    let db = TestDb::fresh().await;
+    let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
+        .args([
+            "init",
+            "--business",
+            "Bugis Shoes",
+            "--time-zone",
+            "Asia/Singapore",
+        ])
+        .env_clear()
+        .envs(db.env(Role::Owner))
+        .output()
+        .unwrap();
+    assert_eq!(init.status.code(), Some(0));
+    let folder = tempfile_dir::Dir::new();
+    let mut command = service_command(&db);
+    if with_key {
+        command.env(
+            "LEDGER_PAGE_KEY_FILE",
+            key_file(folder.path(), &format!("{KEY}\n")),
+        );
+    }
+    if let Some(public) = public {
+        command.env("LEDGER_PUBLIC_URL", public);
+    }
+    let service = Service::start_from(command, Stdio::null());
+    let owner = db.credential("owner").await;
+    for (step, arguments) in [
+        &[
+            "actor", "add", "--code", "mei", "--kind", "person", "--key", "a1",
+        ][..],
+        &[
+            "actor",
+            "add",
+            "--code",
+            "mei-agent",
+            "--kind",
+            "agent",
+            "--for",
+            "mei",
+            "--key",
+            "a2",
+        ],
+        &[
+            "actor", "add", "--code", "lee", "--kind", "person", "--key", "a3",
+        ],
+        &["actor", "disable", "--actor", "lee", "--key", "a4"],
+    ]
+    .iter()
+    .enumerate()
+    {
+        let (code, _, text) = tql(&service, &owner, arguments);
+        assert_eq!(code, 0, "set-up step {step}: {text}");
+    }
+    (db, service, owner, folder)
+}
+
+/// A small folder of the test's own, removed when it ends.
+mod tempfile_dir {
+    pub struct Dir(std::path::PathBuf);
+    impl Dir {
+        pub fn new() -> Self {
+            let path = std::env::temp_dir().join(format!(
+                "approval-page-{}-{}",
+                std::process::id(),
+                super::now_nanos()
+            ));
+            std::fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+        pub fn path(&self) -> &std::path::Path {
+            &self.0
+        }
+    }
+    impl Drop for Dir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+}
+
+fn now_nanos() -> u128 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos()
+}
+
+fn unix_now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+}
+
+/// An enrolment link for `actor`, by the owner: its path on the page.
+fn enrol(service: &Service, owner: &str, actor: &str, key: &str) -> String {
+    let (code, reply, text) = tql(
+        service,
+        owner,
+        &["signin", "enrol", "--actor", actor, "--key", key],
+    );
+    assert_eq!(code, 0, "signin enrol {actor}: {text}");
+    // the whole link when the ledger knows its address (part 3), its path otherwise: the test asks by the path
+    let whole = reply["result"]["link"].as_str().unwrap_or_default();
+    let link = whole[whole.find("/approve/enrol/").unwrap_or(0)..].to_string();
+    let token = link.strip_prefix("/approve/enrol/").unwrap_or_default();
+    assert!(
+        token.len() == 64 && token.bytes().all(|b| b.is_ascii_hexdigit()),
+        "the link is the page's path with a token of 256 bits: {text}"
+    );
+    link
+}
+
+/// The secret a page shows, read from the app's link on it, as bytes.
+fn secret_on(page: &str) -> Vec<u8> {
+    let start = page.find("secret=").expect("the app's link on the page") + "secret=".len();
+    let text: String = page[start..]
+        .chars()
+        .take_while(|c| c.is_ascii_uppercase() || ('2'..='7').contains(c))
+        .collect();
+    from_base32(&text)
+}
+
+fn from_base32(text: &str) -> Vec<u8> {
+    let (mut buffer, mut bits, mut bytes) = (0_u32, 0_u32, Vec::new());
+    for c in text.bytes() {
+        let value = match c {
+            b'A'..=b'Z' => c - b'A',
+            b'2'..=b'7' => c - b'2' + 26,
+            _ => panic!("not base32: {text}"),
+        };
+        buffer = (buffer << 5) | u32::from(value);
+        bits += 5;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push((buffer >> bits) as u8);
+        }
+    }
+    bytes
+}
+
+fn right_code(seed: &[u8]) -> String {
+    Totp::DEFAULT.code(seed, Totp::DEFAULT.step(unix_now()))
+}
+
+fn wrong_code(seed: &[u8]) -> String {
+    let right = right_code(seed);
+    let digit = (right.as_bytes()[0] - b'0' + 1) % 10;
+    format!("{digit}{}", &right[1..])
+}
+
+/// The last event of the record, with its command, actor and inputs.
+fn last_event(service: &Service, owner: &str) -> Value {
+    let (code, reply, text) = tql(
+        service,
+        owner,
+        &[
+            "event",
+            "list",
+            "--limit",
+            "1000",
+            "--fields",
+            "seq,command,actor,inputs",
+        ],
+    );
+    assert_eq!(code, 0, "event list: {text}");
+    reply["result"]["events"]
+        .as_array()
+        .and_then(|rows| rows.last())
+        .cloned()
+        .unwrap_or_default()
+}
+
+async fn count(db: &TestDb, sql: &'static str) -> i64 {
+    sqlx::query_scalar(sql).fetch_one(&db.owner).await.unwrap()
+}
+
+fn enrolled(service: &Service, owner: &str) -> Vec<Value> {
+    let (code, reply, text) = tql(service, owner, &["signin", "list"]);
+    assert_eq!(code, 0, "signin list: {text}");
+    reply["result"]["rows"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+}
+
+#[tokio::test]
+async fn an_enrolment_link_works_once_for_24_hours() {
+    // APR-001
+    let (db, service, owner, _folder) = business(true).await;
+    let link = enrol(&service, &owner, "mei", "e1");
+    let event = last_event(&service, &owner);
+    assert_eq!(event["command"], "signin.enrol", "{event}");
+    assert!(
+        !event
+            .to_string()
+            .contains(link.trim_start_matches("/approve/enrol/")),
+        "the event keeps no token: {event}"
+    );
+    // in seconds: an interval printed as hours of the day would read 23:59 for ten days less a minute too (found by
+    // the break "a link lasts ten days")
+    let expires: f64 = sqlx::query_scalar(
+        "select extract(epoch from expires_at - clock_timestamp())::float8 from foundation.sign_in_link",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    assert!(
+        (86_340.0..=86_400.0).contains(&expires),
+        "valid for 24 hours: {expires} seconds left"
+    );
+
+    let first = http(&service, "GET", &link, None);
+    assert_a_page(&first, "the link opened");
+    assert_eq!(first.status, 200, "{}", first.text);
+    let seed = secret_on(&first.text);
+    assert_eq!(seed.len(), 20, "a secret of SHA-1's length");
+    assert!(
+        first
+            .text
+            .contains("otpauth://totp/Bugis%20Shoes:mei?secret="),
+        "the app's link: {}",
+        first.text
+    );
+    assert!(
+        first.text.contains("<svg"),
+        "the QR code, drawn in the page"
+    );
+
+    let again = http(&service, "GET", &link, None);
+    assert_a_page(&again, "the link opened again");
+    assert_eq!(again.status, 410, "{}", again.text);
+    assert!(again.text.contains("already opened"), "{}", again.text);
+    assert!(!again.text.contains("secret="), "no secret the second time");
+
+    let late = enrol(&service, &owner, "mei", "e2");
+    sqlx::query("update foundation.sign_in_link set expires_at = clock_timestamp() - interval '1 second' where opened_at is null")
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    let expired = http(&service, "GET", &late, None);
+    assert_a_page(&expired, "a link past its 24 hours");
+    assert_eq!(expired.status, 410, "{}", expired.text);
+    assert!(expired.text.contains("expired"), "{}", expired.text);
+    assert!(!expired.text.contains("secret="));
+
+    // a link opened but not confirmed within its 24 hours confirms nothing
+    let opened_late = enrol(&service, &owner, "mei", "e3");
+    let shown = secret_on(&http(&service, "GET", &opened_late, None).text);
+    sqlx::query(
+        "update foundation.sign_in_link set expires_at = clock_timestamp() - interval '1 second' \
+          where confirmed_event_id is null",
+    )
+    .execute(&db.owner)
+    .await
+    .unwrap();
+    let too_late = http(
+        &service,
+        "POST",
+        &opened_late,
+        Some(&format!("code={}", right_code(&shown))),
+    );
+    assert_a_page(&too_late, "a code after the link's 24 hours");
+    assert_eq!(too_late.status, 410, "{}", too_late.text);
+    assert!(too_late.text.contains("expired"), "{}", too_late.text);
+    assert!(enrolled(&service, &owner).is_empty(), "nothing enrolled");
+
+    let unknown = http(
+        &service,
+        "GET",
+        &format!("/approve/enrol/{}", "0".repeat(64)),
+        None,
+    );
+    assert_eq!(unknown.status, 404, "{}", unknown.text);
+    assert!(!unknown.text.contains("secret="));
+}
+
+#[tokio::test]
+async fn an_agent_a_job_and_a_disabled_person_cannot_be_enrolled() {
+    // APR-002
+    let (db, service, owner, _folder) = business(true).await;
+    for (actor, words) in [
+        ("mei-agent", "only a person"),
+        ("job", "only a person"),
+        ("lee", "not active"),
+        ("nobody", "there is no actor"),
+    ] {
+        let (code, reply, text) = tql(
+            &service,
+            &owner,
+            &[
+                "signin",
+                "enrol",
+                "--actor",
+                actor,
+                "--key",
+                &format!("x-{actor}"),
+            ],
+        );
+        assert_eq!(code, 4, "{actor}: {text}");
+        let message = reply["error"]["message"].as_str().unwrap_or_default();
+        assert!(message.contains(words), "{actor}: {message}");
+        assert!(reply["result"]["link"].is_null(), "{actor}: no link");
+    }
+    assert_eq!(
+        count(&db, "select count(*) from foundation.sign_in_link").await,
+        0
+    );
+    // and the agent cannot enrol anyone, itself included: enrolment is a matter of access
+    let agent = db.credential("mei-agent").await;
+    let (code, _, text) = tql(
+        &service,
+        &agent,
+        &["signin", "enrol", "--actor", "mei", "--key", "x-agent"],
+    );
+    assert_eq!(code, 5, "{text}");
+}
+
+#[tokio::test]
+async fn an_enrolment_counts_once_a_code_confirms_it() {
+    // APR-003
+    let (db, service, owner, _folder) = business(true).await;
+    let link = enrol(&service, &owner, "mei", "e1");
+    let page = http(&service, "GET", &link, None);
+    let seed = secret_on(&page.text);
+    let base32_secret: String = {
+        let start = page.text.find("secret=").unwrap() + 7;
+        page.text[start..]
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric())
+            .collect()
+    };
+
+    let wrong = http(
+        &service,
+        "POST",
+        &link,
+        Some(&format!("code={}", wrong_code(&seed))),
+    );
+    assert_a_page(&wrong, "a wrong code");
+    assert_eq!(wrong.status, 400, "{}", wrong.text);
+    assert!(wrong.text.contains("not right"), "{}", wrong.text);
+    assert!(
+        enrolled(&service, &owner).is_empty(),
+        "not enrolled on a wrong code"
+    );
+    assert_eq!(
+        count(
+            &db,
+            "select count(*) from control.access_log where what = 'sign-in-code-failed'"
+        )
+        .await,
+        1,
+        "a wrong code is in the access log"
+    );
+
+    let right = http(
+        &service,
+        "POST",
+        &link,
+        Some(&format!("code={}", right_code(&seed))),
+    );
+    assert_a_page(&right, "the right code");
+    assert_eq!(right.status, 200, "{}", right.text);
+    assert!(right.text.contains("enrolled"), "{}", right.text);
+
+    let rows = enrolled(&service, &owner);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["actor"], "mei");
+    assert_eq!(rows[0]["hash_alg"], "sha1");
+    let (_, listed, listed_text) = tql(&service, &owner, &["signin", "list"]);
+    assert!(
+        !listed_text.contains(&base32_secret),
+        "never the secret: {listed}"
+    );
+    assert!(
+        !listed_text.contains("sealed") && !listed_text.contains("digest"),
+        "{listed}"
+    );
+    for row in listed["result"]["rows"].as_array().into_iter().flatten() {
+        let fields: Vec<&String> = row
+            .as_object()
+            .map(|o| o.keys().collect())
+            .unwrap_or_default();
+        for field in &fields {
+            assert!(
+                [
+                    "actor",
+                    "hash_alg",
+                    "digits",
+                    "period",
+                    "enrolled_at",
+                    "locked_until"
+                ]
+                .contains(&field.as_str()),
+                "signin.list gives {field}: {row}"
+            );
+        }
+    }
+
+    let event = last_event(&service, &owner);
+    assert_eq!(event["command"], "signin.confirm", "{event}");
+    assert_eq!(
+        event["actor"], "mei",
+        "the person confirms, through the page"
+    );
+    let kept = event["inputs"].to_string();
+    assert!(
+        !kept.contains(link.trim_start_matches("/approve/enrol/")) && !kept.contains("code"),
+        "{kept}"
+    );
+    let names: Vec<&String> = event["inputs"]
+        .as_object()
+        .map(|o| o.keys().collect())
+        .unwrap_or_default();
+    assert_eq!(names, ["link"], "the event keeps the link only: {event}");
+
+    // the same link again: used
+    let replay = http(
+        &service,
+        "POST",
+        &link,
+        Some(&format!("code={}", right_code(&seed))),
+    );
+    assert_eq!(replay.status, 410, "{}", replay.text);
+
+    // confirmation is the page's only: no command of the API confirms
+    let (code, _, text) = tql(&service, &owner, &["describe", "signin.confirm"]);
+    assert_ne!(
+        code, 0,
+        "signin.confirm is not a command of the API: {text}"
+    );
+
+    // a second enrolment replaces the first only when it is confirmed
+    let sealed = || async {
+        sqlx::query_scalar::<_, Vec<u8>>("select secret_sealed from foundation.sign_in_code")
+            .fetch_one(&db.owner)
+            .await
+            .unwrap()
+    };
+    let before = sealed().await;
+    let second = enrol(&service, &owner, "mei", "e2");
+    let opened = http(&service, "GET", &second, None);
+    let new_seed = secret_on(&opened.text);
+    assert_ne!(new_seed, seed);
+    assert_eq!(
+        sealed().await,
+        before,
+        "opened, not yet confirmed: the first still stands"
+    );
+    // the next step, so that the code is not the one already used
+    let next = Totp::DEFAULT.code(&new_seed, Totp::DEFAULT.step(unix_now()));
+    let confirmed = http(&service, "POST", &second, Some(&format!("code={next}")));
+    assert_eq!(confirmed.status, 200, "{}", confirmed.text);
+    assert_ne!(
+        sealed().await,
+        before,
+        "confirmed: the second replaces the first"
+    );
+    assert_eq!(enrolled(&service, &owner).len(), 1);
+}
+
+#[tokio::test]
+async fn a_revoked_enrolment_stops_at_once() {
+    // APR-004
+    let (db, service, owner, _folder) = business(true).await;
+    let link = enrol(&service, &owner, "mei", "e1");
+    let seed = secret_on(&http(&service, "GET", &link, None).text);
+    let done = http(
+        &service,
+        "POST",
+        &link,
+        Some(&format!("code={}", right_code(&seed))),
+    );
+    assert_eq!(done.status, 200, "{}", done.text);
+    let open_link = enrol(&service, &owner, "mei", "e2");
+
+    let (code, _, text) = tql(
+        &service,
+        &owner,
+        &["signin", "revoke", "--actor", "mei", "--key", "r1"],
+    );
+    assert_eq!(code, 0, "{text}");
+    assert!(enrolled(&service, &owner).is_empty());
+    assert_eq!(
+        count(&db, "select count(*) from foundation.sign_in_code").await,
+        0
+    );
+    let after = http(&service, "GET", &open_link, None);
+    assert_eq!(
+        after.status, 410,
+        "an open link stops with the revocation: {}",
+        after.text
+    );
+    assert!(!after.text.contains("secret="));
+
+    let (code, reply, text) = tql(
+        &service,
+        &owner,
+        &["signin", "revoke", "--actor", "mei", "--key", "r2"],
+    );
+    assert_eq!(code, 0, "revoking again changes nothing: {text}");
+    assert_eq!(reply["result"]["revoked"], false, "{reply}");
+}
+
+#[tokio::test]
+async fn without_a_key_no_one_is_enrolled() {
+    let (_db, service, owner, _folder) = business(false).await;
+    let (code, reply, text) = tql(
+        &service,
+        &owner,
+        &["signin", "enrol", "--actor", "mei", "--key", "e1"],
+    );
+    assert_eq!(code, 4, "{text}");
+    assert!(
+        reply["error"]["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("LEDGER_PAGE_KEY_FILE"),
+        "{text}"
+    );
+    let page = http(
+        &service,
+        "GET",
+        &format!("/approve/enrol/{}", "0".repeat(64)),
+        None,
+    );
+    assert_eq!(page.status, 503, "{}", page.text);
+    assert_a_page(&page, "no key");
+}
+
+#[tokio::test]
+async fn a_key_file_not_of_64_hexadecimal_digits_stops_the_service() {
+    let db = TestDb::fresh().await;
+    let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
+        .args([
+            "init",
+            "--business",
+            "Bugis Shoes",
+            "--time-zone",
+            "Asia/Singapore",
+        ])
+        .env_clear()
+        .envs(db.env(Role::Owner))
+        .output()
+        .unwrap();
+    assert_eq!(
+        init.status.code(),
+        Some(0),
+        "the business first, so that the key is all that is wrong"
+    );
+    let folder = tempfile_dir::Dir::new();
+    for text in ["", "abc\n", &format!("{KEY}{KEY}\n")] {
+        let out = service_command(&db)
+            .env("LEDGER_PAGE_KEY_FILE", key_file(folder.path(), text))
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        assert_ne!(out.status.code(), Some(0), "{text:?}");
+        let said = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            said.contains("LEDGER_PAGE_KEY_FILE") && said.contains("64 hexadecimal"),
+            "{said}"
+        );
+        assert!(!said.contains(KEY), "the key is never written out");
+    }
+    let missing = service_command(&db)
+        .env("LEDGER_PAGE_KEY_FILE", folder.path().join("no-such-file"))
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert_ne!(missing.status.code(), Some(0));
+}
+
+#[tokio::test]
+async fn the_database_keeps_its_own_guards() {
+    // level 1, past the page: the service role reaches the tables only through their functions, a link is opened once
+    // and not after its 24 hours, whoever asks
+    let (db, service, owner, _folder) = business(true).await;
+    for table in ["foundation.sign_in_code", "foundation.sign_in_link"] {
+        let read = sqlx::query(sqlx::AssertSqlSafe(format!("select count(*) from {table}")))
+            .fetch_one(&db.app)
+            .await;
+        let problem = read.err().map(|e| e.to_string()).unwrap_or_default();
+        assert!(problem.contains("permission denied"), "{table}: {problem}");
+    }
+    let link = enrol(&service, &owner, "mei", "e1");
+    let token = link.trim_start_matches("/approve/enrol/").to_string();
+    let business: String = sqlx::query_scalar("select id::text from foundation.business")
+        .fetch_one(&db.owner)
+        .await
+        .unwrap();
+    let open = |token: String| {
+        let (app, business) = (db.app.clone(), business.clone());
+        async move {
+            let mut tx = app.begin().await.unwrap();
+            sqlx::query("select set_config('ledger.business_id', $1, true)")
+                .bind(&business)
+                .execute(&mut *tx)
+                .await
+                .unwrap();
+            let status: String = sqlx::query_scalar(
+                "select status from foundation.open_enrolment($1, '\\x00'::bytea, 'aes-256-gcm', 'k', 'sha1')",
+            )
+            .bind(ledger_control::signin::token_digest(&token))
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+            tx.commit().await.unwrap();
+            status
+        }
+    };
+    assert_eq!(open(token.clone()).await, "open");
+    assert_eq!(open(token.clone()).await, "opened", "once, whoever asks");
+    let late = enrol(&service, &owner, "mei", "e2");
+    sqlx::query(
+        "update foundation.sign_in_link set expires_at = clock_timestamp() - interval '1 second' \
+          where opened_at is null",
+    )
+    .execute(&db.owner)
+    .await
+    .unwrap();
+    assert_eq!(
+        open(late.trim_start_matches("/approve/enrol/").to_string()).await,
+        "expired"
+    );
+    assert_eq!(open("0".repeat(64)).await, "unknown");
+}
+
+// Part 2, the page (APR-005 to APR-012): sign in with a code, see the request, decide it through the gate.
+
+/// An answer with extra request headers (a cookie, an Origin).
+fn http_with(
+    service: &Service,
+    method: &str,
+    path: &str,
+    headers: &[(&str, &str)],
+    form: Option<&str>,
+) -> Answer {
+    let address = service.url.trim_start_matches("http://");
+    let mut stream = TcpStream::connect(address).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(30)))
+        .unwrap();
+    let body = form.unwrap_or_default();
+    let mut head = format!("{method} {path} HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n");
+    for (name, value) in headers {
+        head.push_str(&format!("{name}: {value}\r\n"));
+    }
+    if form.is_some() {
+        head.push_str("Content-Type: application/x-www-form-urlencoded\r\n");
+    }
+    head.push_str(&format!("Content-Length: {}\r\n\r\n", body.len()));
+    stream.write_all(head.as_bytes()).unwrap();
+    stream.write_all(body.as_bytes()).unwrap();
+    let mut answer = Vec::new();
+    let _ = stream.read_to_end(&mut answer);
+    let answer = String::from_utf8_lossy(&answer).into_owned();
+    let (head, text) = answer.split_once("\r\n\r\n").unwrap_or((&answer, ""));
+    let mut lines = head.lines();
+    let status = lines
+        .next()
+        .and_then(|l| l.split(' ').nth(1))
+        .and_then(|c| c.parse().ok())
+        .unwrap_or(0);
+    let headers = lines
+        .filter_map(|line| line.split_once(':'))
+        .map(|(name, value)| (name.trim().to_ascii_lowercase(), value.trim().to_string()))
+        .collect();
+    Answer {
+        status,
+        headers,
+        text: text.to_string(),
+    }
+}
+
+/// A shop whose manager's agent asked for three pairs: APR-000001 waits for a person (the owner may decide it).
+/// The owner and `mei` are enrolled; `kim`, a person with no role, is enrolled too. Their seeds, by name.
+async fn shop_with_request() -> (
+    TestDb,
+    Service,
+    String,
+    HashMap<String, Vec<u8>>,
+    tempfile_dir::Dir,
+) {
+    let (db, service, owner, seeds, folder, held) = shop_with_request_at(None).await;
+    assert!(
+        held["error"]["facts"]["approval_url"].is_null(),
+        "no address, no link: {held}"
+    );
+    (db, service, owner, seeds, folder)
+}
+
+/// The same shop, with the ledger's https address set or not; with the held answer of the first sale.
+async fn shop_with_request_at(
+    public: Option<&str>,
+) -> (
+    TestDb,
+    Service,
+    String,
+    HashMap<String, Vec<u8>>,
+    tempfile_dir::Dir,
+    Value,
+) {
+    let (db, service, owner, folder) = business_at(true, public).await;
+    let steps: &[&[&str]] = &[
+        &[
+            "account",
+            "add",
+            "--code",
+            "LOC-BUGIS",
+            "--name",
+            "Bugis",
+            "--kind",
+            "quantity",
+            "--key",
+            "s1",
+        ],
+        &[
+            "account",
+            "add",
+            "--code",
+            "BND-SUPPLIERS",
+            "--name",
+            "Suppliers",
+            "--kind",
+            "boundary",
+            "--key",
+            "s3",
+        ],
+        &[
+            "account",
+            "add",
+            "--code",
+            "BND-CUSTOMERS",
+            "--name",
+            "Customers",
+            "--kind",
+            "boundary",
+            "--key",
+            "s4",
+        ],
+        &[
+            "item",
+            "add",
+            "--code",
+            "SHOE",
+            "--name",
+            "Shoe",
+            "--variant",
+            "sku=SHOE-38-BLK",
+            "--key",
+            "s5",
+        ],
+        &[
+            "journal",
+            "post",
+            "--kind",
+            "quantity",
+            "--key",
+            "s6",
+            "--line",
+            "account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=5",
+            "--line",
+            "account=BND-SUPPLIERS,sku=SHOE-38-BLK,quantity=-5",
+        ],
+        &[
+            "rule",
+            "set",
+            "--code",
+            "sale.big",
+            "--applies-to",
+            "group:journal",
+            "--effect",
+            "approval",
+            "--fact",
+            "quantity",
+            "--over",
+            "2",
+            "--roles",
+            "manager",
+            "--key",
+            "s7",
+        ],
+        &[
+            "role", "grant", "--actor", "mei", "--role", "manager", "--units", "ROOT", "--key",
+            "s10",
+        ],
+        &[
+            "role",
+            "grant",
+            "--actor",
+            "mei-agent",
+            "--role",
+            "back-office-agent",
+            "--units",
+            "ROOT",
+            "--key",
+            "s12",
+        ],
+        &[
+            "actor", "add", "--code", "kim", "--kind", "person", "--key", "s13",
+        ],
+    ];
+    for (n, step) in steps.iter().enumerate() {
+        let (code, _, text) = tql(&service, &owner, step);
+        assert_eq!(code, 0, "shop step {n}: {text}");
+    }
+    let agent = db.credential("mei-agent").await;
+    let (code, reply, text) = tql(
+        &service,
+        &agent,
+        &[
+            "journal",
+            "post",
+            "--kind",
+            "quantity",
+            "--key",
+            "sale-1",
+            "--line",
+            "account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-3",
+            "--line",
+            "account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=3",
+        ],
+    );
+    assert_eq!(code, 3, "the sale is held: {text}");
+    assert_eq!(reply["error"]["facts"]["request"], "APR-000001", "{reply}");
+    let mut seeds = HashMap::new();
+    for (n, actor) in ["owner", "mei", "kim"].iter().enumerate() {
+        let link = enrol(&service, &owner, actor, &format!("en-{n}"));
+        let seed = secret_on(&http(&service, "GET", &link, None).text);
+        let done = http(
+            &service,
+            "POST",
+            &link,
+            Some(&format!("code={}", right_code(&seed))),
+        );
+        assert_eq!(done.status, 200, "{actor}: {}", done.text);
+        seeds.insert(actor.to_string(), seed);
+    }
+    (db, service, owner, seeds, folder, reply)
+}
+
+/// The code of the next step: the enrolment used this step's, and a code works once.
+fn next_code(seed: &[u8]) -> String {
+    Totp::DEFAULT.code(seed, Totp::DEFAULT.step(unix_now()) + 1)
+}
+
+fn sign_in(service: &Service, request: &str, actor: &str, code: &str) -> Answer {
+    http_with(
+        service,
+        "POST",
+        &format!("/approve/{request}"),
+        &[],
+        Some(&format!("actor={actor}&code={code}")),
+    )
+}
+
+/// The session's cookie, as the page set it, and the form's token from the page it leads to.
+fn session(service: &Service, request: &str, actor: &str, code: &str) -> (String, String, Answer) {
+    let signed = sign_in(service, request, actor, code);
+    assert_eq!(signed.status, 303, "{actor} signs in: {}", signed.text);
+    let set = signed
+        .headers
+        .get("set-cookie")
+        .cloned()
+        .unwrap_or_default();
+    for part in [
+        format!("Path=/approve/{request}"),
+        "HttpOnly".into(),
+        "Secure".into(),
+        "SameSite=Strict".into(),
+        "Max-Age=600".into(),
+    ] {
+        assert!(set.contains(&part), "the cookie has {part}: {set}");
+    }
+    let cookie = set.split(';').next().unwrap_or_default().to_string();
+    assert!(cookie.starts_with("ledger_page="), "{set}");
+    let page = http_with(
+        service,
+        "GET",
+        &format!("/approve/{request}"),
+        &[("Cookie", &cookie)],
+        None,
+    );
+    assert_a_page(&page, "the request, signed in");
+    let start = page
+        .text
+        .find("name=\"form\" value=\"")
+        .map(|i| i + 19)
+        .unwrap_or(0);
+    let form: String = page.text[start..]
+        .chars()
+        .take_while(|c| c.is_ascii_hexdigit())
+        .collect();
+    (cookie, form, page)
+}
+
+fn decide(service: &Service, request: &str, cookie: &str, form: &str, decision: &str) -> Answer {
+    http_with(
+        service,
+        "POST",
+        &format!("/approve/{request}/decision"),
+        &[("Cookie", cookie)],
+        Some(&format!("form={form}&decision={decision}&reason=too+many")),
+    )
+}
+
+const REFUSED: &str = "The name or the code is not right";
+
+#[tokio::test]
+async fn nothing_of_the_request_shows_before_sign_in() {
+    // APR-005
+    let (_db, service, _owner, seeds, _folder) = shop_with_request().await;
+    let form = http(&service, "GET", "/approve/APR-000001", None);
+    assert_a_page(&form, "the sign-in form");
+    assert_eq!(form.status, 200, "{}", form.text);
+    assert!(form.text.contains("APR-000001"));
+    for hidden in [
+        "journal",
+        "SHOE",
+        "mei-agent",
+        "mei",
+        "owner",
+        "LOC-BUGIS",
+        "sale.big",
+    ] {
+        assert!(
+            !form.text.contains(hidden),
+            "before sign-in the page shows {hidden}: {}",
+            form.text
+        );
+    }
+    let wrong = format!(
+        "{:06}",
+        (next_code(&seeds["owner"]).parse::<u32>().unwrap() + 1) % 1_000_000
+    );
+    for (actor, code) in [
+        ("owner", wrong.as_str()),
+        ("nobody", "123456"),
+        ("lee", "123456"),
+        ("mei-agent", "123456"),
+    ] {
+        let refused = sign_in(&service, "APR-000001", actor, code);
+        assert_a_page(&refused, "a refused sign-in");
+        assert_eq!(refused.status, 401, "{actor}: {}", refused.text);
+        assert!(
+            refused.text.contains(REFUSED),
+            "{actor}: the same words: {}",
+            refused.text
+        );
+        assert!(
+            !refused.headers.contains_key("set-cookie"),
+            "{actor}: no session"
+        );
+        for hidden in ["journal", "SHOE", "mei-agent", "LOC-BUGIS"] {
+            assert!(!refused.text.contains(hidden), "{actor}: {hidden}");
+        }
+    }
+    // an unknown request: the form says so after sign-in only, never before
+    let unknown = http(&service, "GET", "/approve/APR-999999", None);
+    assert_eq!(unknown.status, 200, "{}", unknown.text);
+    let malformed = http(&service, "GET", "/approve/not-a-request", None);
+    assert_eq!(malformed.status, 404);
+}
+
+#[tokio::test]
+async fn a_code_works_once() {
+    // APR-006 (the window of the clock is tested at level 0: signin::tests)
+    let (_db, service, _owner, seeds, _folder) = shop_with_request().await;
+    let code = next_code(&seeds["owner"]);
+    let (_cookie, _form, page) = session(&service, "APR-000001", "owner", &code);
+    assert!(page.text.contains("journal.post"), "{}", page.text);
+    let again = sign_in(&service, "APR-000001", "owner", &code);
+    assert_eq!(again.status, 401, "a code works once: {}", again.text);
+    assert!(again.text.contains(REFUSED));
+}
+
+#[tokio::test]
+async fn five_wrong_codes_lock_the_person_out_for_15_minutes() {
+    // APR-007
+    let (db, service, _owner, seeds, _folder) = shop_with_request().await;
+    let right = next_code(&seeds["owner"]);
+    let wrong = format!("{:06}", (right.parse::<u32>().unwrap() + 1) % 1_000_000);
+    for n in 0..5 {
+        let refused = sign_in(&service, "APR-000001", "owner", &wrong);
+        assert_eq!(refused.status, 401, "wrong code {n}");
+    }
+    let locked = sign_in(&service, "APR-000001", "owner", &right);
+    assert_eq!(
+        locked.status, 401,
+        "locked out, the right code is refused: {}",
+        locked.text
+    );
+    assert!(locked.text.contains(REFUSED), "in the same words");
+    assert_eq!(
+        count(
+            &db,
+            "select count(*) from control.access_log where what = 'sign-in-code-failed'"
+        )
+        .await,
+        6,
+        "five wrong codes, and the right one refused while locked out: each refusal is in the access log"
+    );
+    assert_eq!(
+        count(
+            &db,
+            "select count(*) from control.access_log where what = 'sign-in-locked'"
+        )
+        .await,
+        1
+    );
+    // 15 minutes later
+    sqlx::query(
+        "update foundation.sign_in_code set locked_until = clock_timestamp() - interval '1 second'",
+    )
+    .execute(&db.owner)
+    .await
+    .unwrap();
+    let (_cookie, _form, page) = session(&service, "APR-000001", "owner", &right);
+    assert!(page.text.contains("journal.post"));
+}
+
+#[tokio::test]
+async fn a_session_serves_one_person_one_request_for_10_minutes() {
+    // APR-008
+    let (db, service, owner, seeds, _folder) = shop_with_request().await;
+    // a second request
+    let agent = db.credential("mei-agent").await;
+    let (code, _, text) = tql(
+        &service,
+        &agent,
+        &[
+            "journal",
+            "post",
+            "--kind",
+            "quantity",
+            "--key",
+            "sale-2",
+            "--line",
+            "account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-4",
+            "--line",
+            "account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=4",
+        ],
+    );
+    assert_eq!(code, 3, "{text}");
+    let (cookie, form, _) = session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    let other = http_with(
+        &service,
+        "GET",
+        "/approve/APR-000002",
+        &[("Cookie", &cookie)],
+        None,
+    );
+    assert!(
+        !other.text.contains("journal.post"),
+        "another request's page shows nothing: {}",
+        other.text
+    );
+    assert!(other.text.contains("Sign in"), "{}", other.text);
+    let left: f64 = sqlx::query_scalar(
+        "select extract(epoch from expires_at - clock_timestamp())::float8 from foundation.page_session",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    assert!(
+        (590.0..=600.0).contains(&left),
+        "a session lasts 10 minutes: {left} seconds left"
+    );
+    let elsewhere = decide(&service, "APR-000002", &cookie, &form, "approve");
+    assert_eq!(elsewhere.status, 401, "{}", elsewhere.text);
+    // another decision after one decision
+    let first = decide(&service, "APR-000001", &cookie, &form, "reject");
+    assert_eq!(first.status, 200, "{}", first.text);
+    let second = decide(&service, "APR-000001", &cookie, &form, "approve");
+    assert_eq!(second.status, 409, "{}", second.text);
+    assert!(second.text.contains("sign in again"), "{}", second.text);
+    // after 10 minutes: the same session shows nothing, and decides nothing (a person signs in once a step of 30
+    // seconds, so the test ages this session rather than open another)
+    let _ = &owner;
+    sqlx::query(
+        "update foundation.page_session set expires_at = clock_timestamp() - interval '1 second'",
+    )
+    .execute(&db.owner)
+    .await
+    .unwrap();
+    let late = http_with(
+        &service,
+        "GET",
+        "/approve/APR-000001",
+        &[("Cookie", &cookie)],
+        None,
+    );
+    assert!(
+        !late.text.contains("journal.post") && late.text.contains("Sign in"),
+        "{}",
+        late.text
+    );
+    let late_decision = decide(&service, "APR-000001", &cookie, &form, "reject");
+    assert_eq!(late_decision.status, 401, "{}", late_decision.text);
+}
+
+#[tokio::test]
+async fn an_approval_from_the_page_is_the_gates_own() {
+    // APR-009 and APR-011
+    let (db, service, _owner, seeds, _folder) = shop_with_request().await;
+    let (cookie, form, page) =
+        session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    for shown in [
+        "journal.post",
+        "SHOE-38-BLK",
+        "LOC-BUGIS",
+        "mei-agent",
+        "mei",
+        "sale.big",
+    ] {
+        assert!(
+            page.text.contains(shown),
+            "the request in plain words shows {shown}: {}",
+            page.text
+        );
+    }
+    let events_before = count(&db, "select count(*) from kernel.event").await;
+    let done = decide(&service, "APR-000001", &cookie, &form, "approve");
+    assert_a_page(&done, "approved");
+    assert_eq!(done.status, 200, "{}", done.text);
+    assert!(done.text.contains("approved"), "{}", done.text);
+    let row = sqlx::query(
+        "select a.code, x.code from kernel.event e \
+           join foundation.actor a on a.business_id = e.business_id and a.id = e.actor_id \
+           left join foundation.actor x on x.business_id = e.business_id and x.id = e.approved_by \
+          where e.command = 'journal.post' order by e.seq desc limit 1",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    use sqlx::Row;
+    assert_eq!(
+        (row.get::<String, _>(0), row.get::<Option<String>, _>(1)),
+        ("mei-agent".to_string(), Some("owner".to_string()))
+    );
+    assert_eq!(
+        count(&db, "select count(*) from kernel.event").await,
+        events_before + 1,
+        "one event"
+    );
+    // APR-011: the same form again
+    let again = decide(&service, "APR-000001", &cookie, &form, "approve");
+    assert_eq!(again.status, 200, "{}", again.text);
+    assert_eq!(
+        count(&db, "select count(*) from kernel.event").await,
+        events_before + 1,
+        "still one event"
+    );
+}
+
+#[tokio::test]
+async fn the_proposer_and_the_agents_person_are_refused_and_others_see_nothing() {
+    // APR-010
+    let (_db, service, owner, seeds, _folder) = shop_with_request().await;
+    let (cookie, form, page) = session(&service, "APR-000001", "mei", &next_code(&seeds["mei"]));
+    assert!(
+        page.text.contains("journal.post"),
+        "her agent's request: she sees it: {}",
+        page.text
+    );
+    let refused = decide(&service, "APR-000001", &cookie, &form, "approve");
+    assert_eq!(refused.status, 403, "{}", refused.text);
+    assert!(
+        refused.text.contains("another person decides"),
+        "the gate's own words: {}",
+        refused.text
+    );
+    let (_, reply, _) = tql(
+        &service,
+        &owner,
+        &["approval", "get", "--request", "APR-000001"],
+    );
+    assert_eq!(reply["result"]["status"], "pending", "{reply}");
+    // kim may not decide it, and sees nothing of it
+    let (_c, _f, seen) = session(&service, "APR-000001", "kim", &next_code(&seeds["kim"]));
+    assert!(
+        !seen.text.contains("journal.post") && !seen.text.contains("SHOE"),
+        "{}",
+        seen.text
+    );
+    assert!(seen.text.contains("not among"), "{}", seen.text);
+}
+
+#[tokio::test]
+async fn a_post_from_another_site_or_without_the_forms_token_decides_nothing() {
+    // APR-012
+    let (_db, service, owner, seeds, _folder) = shop_with_request().await;
+    let (cookie, form, _) = session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    let from_elsewhere = http_with(
+        &service,
+        "POST",
+        "/approve/APR-000001/decision",
+        &[("Cookie", &cookie), ("Origin", "https://evil.example")],
+        Some(&format!("form={form}&decision=approve")),
+    );
+    assert_eq!(from_elsewhere.status, 403, "{}", from_elsewhere.text);
+    let wrong_token = decide(&service, "APR-000001", &cookie, &"0".repeat(64), "approve");
+    assert_eq!(wrong_token.status, 403, "{}", wrong_token.text);
+    let no_token = http_with(
+        &service,
+        "POST",
+        "/approve/APR-000001/decision",
+        &[("Cookie", &cookie)],
+        Some("decision=approve"),
+    );
+    assert_eq!(no_token.status, 403, "{}", no_token.text);
+    let no_cookie = http_with(
+        &service,
+        "POST",
+        "/approve/APR-000001/decision",
+        &[],
+        Some(&format!("form={form}&decision=approve")),
+    );
+    assert_eq!(no_cookie.status, 401, "{}", no_cookie.text);
+    let (_, reply, _) = tql(
+        &service,
+        &owner,
+        &["approval", "get", "--request", "APR-000001"],
+    );
+    assert_eq!(
+        reply["result"]["status"], "pending",
+        "nothing decided: {reply}"
+    );
+}
+
+/// The `Origin` a browser sends with a form of the page to the page itself, under the referrer policy the page answered
+/// with (the Fetch standard, "serializing a request origin"): with `no-referrer` it is "null" even on the page's own
+/// form; with any policy that keeps a same-origin referrer it is the page's own origin.
+fn browser_origin(page: &Answer, own: &str) -> String {
+    match page.headers.get("referrer-policy").map(String::as_str) {
+        Some("no-referrer") => "null".to_string(),
+        _ => own.to_string(),
+    }
+}
+
+#[tokio::test]
+async fn a_browsers_own_forms_are_taken() {
+    // APR-016: found by M7's hand check, where a real browser could neither enrol nor sign in ("A form from another
+    // site is refused"): the page answered `Referrer-Policy: no-referrer`, so the browser sent its own forms with
+    // `Origin: null`. The page's forms, sent as a browser sends them, are taken; another site's still are not.
+    let (_db, service, owner, seeds, _folder) = shop_with_request().await;
+    let own = service.url.clone();
+    // enrolment of a new person: the link opened, then the app's first code, as the browser sends it
+    let (code, _, text) = tql(
+        &service,
+        &owner,
+        &[
+            "actor", "add", "--code", "noor", "--kind", "person", "--key", "s-noor",
+        ],
+    );
+    assert_eq!(code, 0, "{text}");
+    let link = enrol(&service, &owner, "noor", "e-noor");
+    let opened = http(&service, "GET", &link, None);
+    assert_a_page(&opened, "the enrolment link");
+    let seed = secret_on(&opened.text);
+    let origin = browser_origin(&opened, &own);
+    let confirmed = http_with(
+        &service,
+        "POST",
+        &link,
+        &[("Origin", &origin)],
+        Some(&format!("code={}", right_code(&seed))),
+    );
+    assert_eq!(
+        confirmed.status, 200,
+        "the browser's own confirmation (Origin {origin}): {}",
+        confirmed.text
+    );
+    // sign-in: the request's page, then its form, as the browser sends it
+    let shown = http(&service, "GET", "/approve/APR-000001", None);
+    let origin = browser_origin(&shown, &own);
+    let signed = http_with(
+        &service,
+        "POST",
+        "/approve/APR-000001",
+        &[("Origin", &origin)],
+        Some(&format!("actor=owner&code={}", next_code(&seeds["owner"]))),
+    );
+    assert_eq!(
+        signed.status, 303,
+        "the browser's own sign-in (Origin {origin}): {}",
+        signed.text
+    );
+    let cookie = signed
+        .headers
+        .get("set-cookie")
+        .cloned()
+        .unwrap_or_default();
+    let cookie = cookie.split(';').next().unwrap_or_default().to_string();
+    // the decision: the signed-in page, then its form, as the browser sends it
+    let page = http_with(
+        &service,
+        "GET",
+        "/approve/APR-000001",
+        &[("Cookie", &cookie)],
+        None,
+    );
+    assert_a_page(&page, "the request, signed in");
+    let start = page
+        .text
+        .find("name=\"form\" value=\"")
+        .map_or(0, |i| i + 19);
+    let form: String = page.text[start..]
+        .chars()
+        .take_while(char::is_ascii_hexdigit)
+        .collect();
+    let origin = browser_origin(&page, &own);
+    let decided = http_with(
+        &service,
+        "POST",
+        "/approve/APR-000001/decision",
+        &[("Cookie", &cookie), ("Origin", &origin)],
+        Some(&format!("form={form}&decision=approve")),
+    );
+    assert_eq!(
+        decided.status, 200,
+        "the browser's own decision (Origin {origin}): {}",
+        decided.text
+    );
+    // another site's form, and a page in a sandbox ("null"), are still refused
+    for foreign in ["https://evil.example", "null"] {
+        let refused = http_with(
+            &service,
+            "POST",
+            "/approve/APR-000001",
+            &[("Origin", foreign)],
+            Some(&format!("actor=owner&code={}", next_code(&seeds["owner"]))),
+        );
+        assert_eq!(refused.status, 403, "Origin {foreign}: {}", refused.text);
+    }
+}
+
+#[tokio::test]
+async fn a_secret_moved_to_another_persons_row_signs_no_one_in() {
+    // the seal is bound to its person: a row copied in the database opens for no one else
+    let (db, service, _owner, seeds, _folder) = shop_with_request().await;
+    sqlx::query(
+        "update foundation.sign_in_code o set secret_sealed = m.secret_sealed, last_step = 0 \
+           from foundation.sign_in_code m, foundation.actor ma, foundation.actor oa \
+          where ma.id = m.actor_id and ma.code = 'mei' and oa.id = o.actor_id and oa.code = 'owner'")
+        .execute(&db.owner).await.unwrap();
+    let refused = sign_in(&service, "APR-000001", "owner", &next_code(&seeds["mei"]));
+    assert_eq!(refused.status, 401, "{}", refused.text);
+}
+
+#[tokio::test]
+async fn the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks() {
+    // level 1, past the gate: the service role cannot read the sessions; the database refuses a step already used and
+    // a right step while the person is locked out, and says nothing of a locked-out person's secret
+    let (db, _service, _owner, _seeds, _folder) = shop_with_request().await;
+    let read = sqlx::query("select count(*) from foundation.page_session")
+        .fetch_one(&db.app)
+        .await;
+    let problem = read.err().map(|e| e.to_string()).unwrap_or_default();
+    assert!(problem.contains("permission denied"), "{problem}");
+    let business: String = sqlx::query_scalar("select id::text from foundation.business")
+        .fetch_one(&db.owner)
+        .await
+        .unwrap();
+    let last: i64 = sqlx::query_scalar(
+        "select s.last_step from foundation.sign_in_code s join foundation.actor a on a.id = s.actor_id \
+          where a.code = 'owner'",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    let record = |step: i64| {
+        let (app, business) = (db.app.clone(), business.clone());
+        async move {
+            let mut tx = app.begin().await.unwrap();
+            sqlx::query("select set_config('ledger.business_id', $1, true)")
+                .bind(&business)
+                .execute(&mut *tx)
+                .await
+                .unwrap();
+            let said: String = sqlx::query_scalar("select foundation.record_sign_in('owner', $1)")
+                .bind(step)
+                .fetch_one(&mut *tx)
+                .await
+                .unwrap();
+            let of: String = sqlx::query_scalar("select status || coalesce(length(secret_sealed)::text, '') from foundation.sign_in_code_of('owner')")
+                .fetch_one(&mut *tx)
+                .await
+                .unwrap();
+            tx.commit().await.unwrap();
+            (said, of)
+        }
+    };
+    assert_eq!(record(last).await.0, "wrong", "a step already used");
+    assert_eq!(record(last + 1).await.0, "ok");
+    assert_eq!(record(last + 1).await.0, "wrong", "once, whoever asks");
+    sqlx::query("update foundation.sign_in_code set locked_until = clock_timestamp() + interval '15 minutes'")
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    let (said, of) = record(last + 5).await;
+    assert_eq!(said, "locked", "a right step while locked out");
+    assert_eq!(of, "locked", "nothing of the secret while locked out");
+}
+
+// ---- part 3, the link (APR-013) ----
+
+const PUBLIC: &str = "https://ledger.bugis.lan:7443";
+
+/// One JSON-RPC call to `/mcp`, as a credential.
+fn mcp_call(service: &Service, credential: &str, tool: &str, arguments: Value) -> Value {
+    let address = service.url.trim_start_matches("http://");
+    let body = serde_json::json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+        "params": {"name": tool, "arguments": arguments}})
+    .to_string();
+    let mut stream = TcpStream::connect(address).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(30)))
+        .unwrap();
+    let head = format!(
+        "POST /mcp HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\nAuthorization: Bearer {credential}\r\n\
+         Content-Type: application/json\r\nAccept: application/json, text/event-stream\r\nContent-Length: {}\r\n\r\n",
+        body.len()
+    );
+    stream.write_all(head.as_bytes()).unwrap();
+    stream.write_all(body.as_bytes()).unwrap();
+    let mut answer = String::new();
+    let _ = stream.read_to_string(&mut answer);
+    let text = answer.split_once("\r\n\r\n").map_or("", |(_, t)| t);
+    serde_json::from_str(text).unwrap_or(Value::Null)
+}
+
+#[tokio::test]
+async fn a_held_answer_carries_the_link_when_the_address_is_set() {
+    // APR-013
+    let (db, service, owner, _seeds, _folder, held) = shop_with_request_at(Some(PUBLIC)).await;
+    let link = format!("{PUBLIC}/approve/APR-000001");
+    assert_eq!(
+        held["error"]["facts"]["approval_url"],
+        link.as_str(),
+        "the first hold: {held}"
+    );
+    let agent = db.credential("mei-agent").await;
+    let again = [
+        "journal",
+        "post",
+        "--kind",
+        "quantity",
+        "--key",
+        "sale-1",
+        "--line",
+        "account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-3",
+        "--line",
+        "account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=3",
+    ];
+    let (code, reply, text) = tql(&service, &agent, &again);
+    assert_eq!(code, 3, "{text}");
+    assert_eq!(
+        reply["error"]["facts"]["approval_url"],
+        link.as_str(),
+        "sent again with its key: {reply}"
+    );
+    // tql's words for a person
+    let shown = Command::new(program("tql"))
+        .args(["--output", "table"])
+        .args(again)
+        .env_clear()
+        .env("LEDGER_URL", &service.url)
+        .env("LEDGER_CREDENTIAL", &agent)
+        .output()
+        .unwrap();
+    let words = String::from_utf8_lossy(&shown.stdout);
+    assert!(words.contains(&format!("approve at {link}")), "{words}");
+    // over MCP
+    let result = mcp_call(
+        &service,
+        &agent,
+        "journal_post",
+        serde_json::json!({
+        "kind": "quantity", "key": "mcp-1", "lines": [
+            {"account": "LOC-BUGIS", "sku": "SHOE-38-BLK", "quantity": "-4"},
+            {"account": "BND-CUSTOMERS", "sku": "SHOE-38-BLK", "quantity": "4"}]}),
+    );
+    let facts = &result["result"]["structuredContent"]["error"]["facts"];
+    assert_eq!(
+        facts["approval_url"],
+        format!("{PUBLIC}/approve/APR-000002").as_str(),
+        "over MCP: {result}"
+    );
+    // an enrolment link is whole too
+    let (code, reply, text) = tql(
+        &service,
+        &owner,
+        &["signin", "enrol", "--actor", "kim", "--key", "whole-1"],
+    );
+    assert_eq!(code, 0, "{text}");
+    let whole = reply["result"]["link"].as_str().unwrap_or_default();
+    assert!(
+        whole.starts_with(&format!("{PUBLIC}/approve/enrol/"))
+            && whole.len() == PUBLIC.len() + 15 + 64,
+        "{whole}"
+    );
+}
+
+#[tokio::test]
+async fn a_public_address_with_more_than_https_and_a_host_stops_the_service() {
+    let db = TestDb::fresh().await;
+    let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
+        .args([
+            "init",
+            "--business",
+            "Bugis Shoes",
+            "--time-zone",
+            "Asia/Singapore",
+        ])
+        .env_clear()
+        .envs(db.env(Role::Owner))
+        .output()
+        .unwrap();
+    assert_eq!(init.status.code(), Some(0));
+    for bad in [
+        "http://ledger.bugis.lan:7443",
+        "ledger.bugis.lan",
+        "https://",
+        "https://ledger.bugis.lan:7443/approve",
+        "https://mei@example.com",
+        "https://ledger.bugis.lan?x=1",
+        "https://ledger.bugis.lan:0",
+        "https://ledger.bugis.lan:99999",
+        "https://ledger bugis.lan",
+    ] {
+        let out = service_command(&db)
+            .env("LEDGER_PUBLIC_URL", bad)
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(78), "{bad}");
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains("LEDGER_PUBLIC_URL"),
+            "{bad}"
+        );
+    }
+    // a trailing slash is taken, and links have no double slash
+    let mut command = service_command(&db);
+    command.env("LEDGER_PUBLIC_URL", format!("{PUBLIC}/"));
+    let folder = tempfile_dir::Dir::new();
+    command.env("LEDGER_PAGE_KEY_FILE", key_file(folder.path(), KEY));
+    let service = Service::start_from(command, Stdio::null());
+    let owner = db.credential("owner").await;
+    let (code, reply, text) = tql(
+        &service,
+        &owner,
+        &["signin", "enrol", "--actor", "owner", "--key", "s1"],
+    );
+    assert_eq!(code, 0, "{text}");
+    assert!(
+        reply["result"]["link"]
+            .as_str()
+            .unwrap_or_default()
+            .starts_with(&format!("{PUBLIC}/approve/enrol/")),
+        "{reply}"
+    );
+}

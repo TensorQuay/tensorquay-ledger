@@ -1,0 +1,89 @@
+# evidence: T5-classes (red)
+# command: scripts/capped cargo test -p ledger-gate --test field_classes
+# when: 2026-12-04T19:10:16Z
+# commit: ec0f2ff clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.94s
+     Running tests/field_classes.rs (target/debug/build/ledger-gate/02f3a268a0bdc712/out/field_classes-02f3a268a0bdc712)
+
+running 9 tests
+test the_service_role_cannot_read_the_custom_tables ... FAILED
+test personal_is_for_parties_and_editable_by_names_roles_that_exist ... FAILED
+test the_views_give_only_the_classes_the_session_holds ... FAILED
+test an_agent_sets_a_field_only_if_its_person_may_too ... FAILED
+test acc_011_a_manager_changes_fields_and_no_other_configuration ... FAILED
+test acc_005_a_cost_field_is_not_in_the_reply_of_one_without_the_class ... FAILED
+test dic_008_a_field_only_a_manager_may_set_is_refused_to_staff ... FAILED
+test dic_004_a_personal_value_is_kept_apart_and_never_in_the_event ... FAILED
+test a_bank_field_is_hidden_from_a_manager_and_seen_by_the_owner ... FAILED
+
+failures:
+
+---- the_service_role_cannot_read_the_custom_tables stdout ----
+
+thread 'the_service_role_cannot_read_the_custom_tables' (1053065) panicked at crates/ledger-gate/tests/field_classes.rs:422:14:
+called `Result::unwrap_err()` on an `Ok` value: sqlx_postgres::row::PgRow {"count": 0}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- personal_is_for_parties_and_editable_by_names_roles_that_exist stdout ----
+
+thread 'personal_is_for_parties_and_editable_by_names_roles_that_exist' (1053064) panicked at crates/ledger-gate/tests/field_classes.rs:239:5:
+Reply { kind: Error, correlation_id: "field.add-18ee22aa604fb9eb", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "editable_by: not an input of this command", facts: {}, retry: false }) }
+
+---- the_views_give_only_the_classes_the_session_holds stdout ----
+
+thread 'the_views_give_only_the_classes_the_session_holds' (1053066) panicked at crates/ledger-gate/tests/field_classes.rs:61:5:
+field.add cost_note: Reply { kind: Error, correlation_id: "field.add-18ee22aa5fb64a53", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "field_class: not an input of this command", facts: {}, retry: false }) }
+
+---- an_agent_sets_a_field_only_if_its_person_may_too stdout ----
+
+thread 'an_agent_sets_a_field_only_if_its_person_may_too' (1053061) panicked at crates/ledger-gate/tests/field_classes.rs:61:5:
+field.add f1: Reply { kind: Error, correlation_id: "field.add-18ee22aa5f50f41f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "editable_by: not an input of this command", facts: {}, retry: false }) }
+
+---- acc_011_a_manager_changes_fields_and_no_other_configuration stdout ----
+
+thread 'acc_011_a_manager_changes_fields_and_no_other_configuration' (1053060) panicked at crates/ledger-gate/tests/field_classes.rs:545:5:
+Reply { kind: Error, correlation_id: "field.add-18ee22aa5e8e9d27", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "mgr may not field.add", facts: {}, retry: false }) }
+
+---- acc_005_a_cost_field_is_not_in_the_reply_of_one_without_the_class stdout ----
+
+thread 'acc_005_a_cost_field_is_not_in_the_reply_of_one_without_the_class' (1053059) panicked at crates/ledger-gate/tests/field_classes.rs:61:5:
+field.add f1: Reply { kind: Error, correlation_id: "field.add-18ee22aa5f5dc33c", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "field_class: not an input of this command", facts: {}, retry: false }) }
+
+---- dic_008_a_field_only_a_manager_may_set_is_refused_to_staff stdout ----
+
+thread 'dic_008_a_field_only_a_manager_may_set_is_refused_to_staff' (1053063) panicked at crates/ledger-gate/tests/field_classes.rs:61:5:
+field.add f1: Reply { kind: Error, correlation_id: "field.add-18ee22aa5f429e9f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "editable_by: not an input of this command", facts: {}, retry: false }) }
+
+---- dic_004_a_personal_value_is_kept_apart_and_never_in_the_event stdout ----
+
+thread 'dic_004_a_personal_value_is_kept_apart_and_never_in_the_event' (1053062) panicked at crates/ledger-gate/tests/field_classes.rs:61:5:
+field.add f1: Reply { kind: Error, correlation_id: "field.add-18ee22aa5f282070", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "field_class: not an input of this command", facts: {}, retry: false }) }
+
+---- a_bank_field_is_hidden_from_a_manager_and_seen_by_the_owner stdout ----
+
+thread 'a_bank_field_is_hidden_from_a_manager_and_seen_by_the_owner' (1053058) panicked at crates/ledger-gate/tests/field_classes.rs:61:5:
+field.add f1: Reply { kind: Error, correlation_id: "field.add-18ee22aa61032097", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "field_class: not an input of this command", facts: {}, retry: false }) }
+
+
+failures:
+    a_bank_field_is_hidden_from_a_manager_and_seen_by_the_owner
+    acc_005_a_cost_field_is_not_in_the_reply_of_one_without_the_class
+    acc_011_a_manager_changes_fields_and_no_other_configuration
+    an_agent_sets_a_field_only_if_its_person_may_too
+    dic_004_a_personal_value_is_kept_apart_and_never_in_the_event
+    dic_008_a_field_only_a_manager_may_set_is_refused_to_staff
+    personal_is_for_parties_and_editable_by_names_roles_that_exist
+    the_service_role_cannot_read_the_custom_tables
+    the_views_give_only_the_classes_the_session_holds
+
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+error: test failed, to rerun pass `-p ledger-gate --test field_classes`
+# ----
+# exit code: 101

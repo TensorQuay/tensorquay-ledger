@@ -1,0 +1,86 @@
+# evidence: T1-tree (green)
+# command: scripts/capped cargo test -p ledger-gate --test structure --test holds -p ledgerd --test migrate --test serve -p ledger-kernel --test schema
+# when: 2026-11-30T02:10:55Z
+# commit: c0fd38a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.66s
+     Running tests/holds.rs (target/debug/build/ledger-gate/7c00170d16736f7c/out/holds-7c00170d16736f7c)
+
+running 13 tests
+test the_service_role_may_call_exactly_the_kernel_doors ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test ker_015_two_callers_and_the_last_item ... ok
+test ker_019_a_hold_beyond_what_is_available_is_refused ... ok
+test a_dry_run_of_a_hold_post_writes_nothing ... ok
+test a_whole_post_posts_every_line_as_held_and_money_is_held_alike ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused ... ok
+test ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish ... ok
+test ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.76s
+
+     Running tests/structure.rs (target/debug/build/ledger-gate/39438075dc04ea0e/out/structure-39438075dc04ea0e)
+
+running 9 tests
+test a_location_belongs_to_a_unit_and_money_to_the_whole_business ... ok
+test every_change_to_the_tree_raises_the_access_epoch ... ok
+test org_012_a_line_belongs_to_its_documents_unit ... ok
+test org_006_a_unit_cannot_move_under_itself_or_below ... ok
+test org_004_a_unit_moves_and_its_documents_keep_their_unit ... ok
+test org_013_the_root_stays ... ok
+test org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new ... ok
+test a_business_is_born_with_its_root_and_units_build_a_tree ... ok
+test org_002_a_document_takes_the_unit_of_its_locations_or_the_root ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/schema.rs (target/debug/build/ledger-kernel/4ac6bb530c769b7b/out/schema-4ac6bb530c769b7b)
+
+running 9 tests
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test the_business_of_a_session_must_be_set ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... ok
+test each_test_has_a_database_of_its_own ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/migrate.rs (target/debug/build/ledgerd/a3a74b6a968437f2/out/migrate-a3a74b6a968437f2)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.16s
+
+     Running tests/serve.rs (target/debug/build/ledgerd/3f03715b34c3dd86/out/serve-3f03715b34c3dd86)
+
+running 10 tests
+test serve_without_its_settings_says_which_is_missing ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test the_registry_is_served ... ok
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test each_outcome_has_its_http_status ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+# ----
+# exit code: 0

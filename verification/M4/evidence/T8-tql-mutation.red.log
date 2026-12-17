@@ -1,0 +1,81 @@
+# evidence: T8-tql-mutation (red)
+# command: timeout 3600 verification/M4/T8-tql-mutations.sh
+# when: 2026-11-30T14:22:20Z
+# commit: 2549b75 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   describe lists every rule, not those that apply: 1 test(s) fail
+           cli_011_describe_a_command_with_its_permission_rules_example_and_errors
+CAUGHT   describe gives a read a command's error codes: 1 test(s) fail
+           describe_a_read_and_a_name_that_does_not_exist
+CAUGHT   the example leaves out the required inputs: 1 test(s) fail
+           cli_011_describe_a_command_with_its_permission_rules_example_and_errors
+CAUGHT   status forgets the last verification: 1 test(s) fail
+           cli_021_status_gives_versions_the_last_event_and_the_last_verification
+CAUGHT   the cursor repeats the last event: 2 test(s) fail
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   a full page says it is the last: 2 test(s) fail
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   fields keeps every field: 2 test(s) fail
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   the cursor is not read: 2 test(s) fail
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   the service has no describe: 1 test(s) fail
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   the query keeps codes as text: 1 test(s) fail
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   a pipe gets a table: 21 test(s) fail
+           acc_001_the_can_and_cannot_table_of_the_starter_roles_through_tql
+           acc_003_a_refused_sign_in_through_tql_is_exit_5_and_says_only_not_permitted
+           an_answer_that_is_not_an_envelope_is_exit_1_and_says_so
+           cli_001_a_command_is_built_from_the_registry_and_its_reply_is_one_envelope
+           cli_002_a_refusal_leaves_with_exit_2_and_names_the_rule
+           cli_003_on_a_terminal_a_table
+           cli_003_piped_the_envelope_and_asked_a_table
+           cli_004_a_missing_input_is_named_and_nothing_waits
+           cli_010_every_command_and_read_of_the_registry_is_reached_through_tql
+           cli_015_a_replay_is_shown_as_the_service_sends_it_and_leaves_with_0
+           cli_022_the_service_away_is_exit_1_with_an_error_that_may_be_retried
+           gat_004_a_command_that_does_not_exist_leaves_with_exit_4
+           gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit
+           input_that_is_not_right_is_named_before_anything_is_sent
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+           the_exit_code_follows_the_envelope_for_every_error
+           the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+           what_does_not_belong_together_is_refused_before_anything_is_sent
+           without_a_key_tql_makes_one_and_shows_it_and_a_dry_run_sends_none
+CAUGHT   --output table is ignored: 2 test(s) fail
+           a_command_as_a_table_is_one_line_and_its_exit_code_stays
+           cli_003_piped_the_envelope_and_asked_a_table
+CAUGHT   commands lists no read: 2 test(s) fail
+           cli_016_commands_lists_every_command_and_read_with_its_one_line
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   describe asks by words, not the name: 2 test(s) fail
+           cli_011_describe_asks_the_service_by_either_name
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   status is not status.get: 2 test(s) fail
+           cli_021_status_is_the_read_status_get
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   a refusal's line has no rule: 1 test(s) fail
+           a_command_as_a_table_is_one_line_and_its_exit_code_stays
+CAUGHT   codes go to a read as JSON text: 1 test(s) fail
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   M1 T7: the exit code does not follow the envelope: 8 test(s) fail
+           acc_001_the_can_and_cannot_table_of_the_starter_roles_through_tql
+           a_command_as_a_table_is_one_line_and_its_exit_code_stays
+           cli_002_a_refusal_leaves_with_exit_2_and_names_the_rule
+           gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+           the_exit_code_follows_the_envelope_for_every_error
+           the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too
+           the_whole_month_of_the_shop_agrees_with_the_answer_key
+restored: the tests pass again on the code as it is
+breaks caught: 18; missed: 0
+# ----
+# exit code: 1

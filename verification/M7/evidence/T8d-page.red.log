@@ -1,0 +1,107 @@
+# evidence: T8d-page (red)
+# command: scripts/capped cargo test -p ledger-services --lib exports::page
+# when: 2026-12-12T14:37:40Z
+# commit: e553f0a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized] target(s) in 1.32s
+     Running unittests src/lib.rs (target/debug/build/ledger-services/75cb30d76c7a022e/out/ledger_services-75cb30d76c7a022e)
+
+running 12 tests
+test exports::page::tests::as_of_is_on_the_business_s_clock ... FAILED
+test exports::page::tests::money_without_its_currency_is_refused_never_guessed ... FAILED
+test exports::page::tests::money_is_shown_in_its_row_s_currency ... FAILED
+test exports::page::tests::a_quantity_and_a_business_measure_are_shown_as_answered ... FAILED
+test exports::page::tests::a_page_of_part_of_the_rows_is_refused ... FAILED
+test exports::page::tests::a_saved_report_is_named_by_its_name_else_its_code ... FAILED
+test exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says ... FAILED
+test exports::page::tests::the_filters_the_fields_day_and_the_notes_are_on_the_page ... FAILED
+test exports::page::tests::the_same_answer_gives_the_same_bytes_and_a_later_one_other_bytes ... FAILED
+test exports::page::tests::groupings_stand_left_and_measures_flush_right ... FAILED
+test exports::page::tests::more_rows_than_a_page_holds_are_refused_and_a_full_page_is_drawn ... FAILED
+test exports::page::tests::columns_wider_than_the_page_are_refused_and_a_wide_answer_set_smaller ... FAILED
+
+failures:
+
+---- exports::page::tests::as_of_is_on_the_business_s_clock stdout ----
+
+thread 'exports::page::tests::as_of_is_on_the_business_s_clock' (3723632) panicked at crates/ledger-services/src/exports/page.rs:15:5:
+not yet implemented: page::local
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- exports::page::tests::money_without_its_currency_is_refused_never_guessed stdout ----
+
+thread 'exports::page::tests::money_without_its_currency_is_refused_never_guessed' (3723637) panicked at crates/ledger-services/src/exports/page.rs:34:5:
+not yet implemented: page::page
+
+---- exports::page::tests::money_is_shown_in_its_row_s_currency stdout ----
+
+thread 'exports::page::tests::money_is_shown_in_its_row_s_currency' (3723636) panicked at crates/ledger-services/src/exports/page.rs:34:5:
+not yet implemented: page::page
+
+---- exports::page::tests::a_quantity_and_a_business_measure_are_shown_as_answered stdout ----
+
+thread 'exports::page::tests::a_quantity_and_a_business_measure_are_shown_as_answered' (3723630) panicked at crates/ledger-services/src/exports/page.rs:34:5:
+not yet implemented: page::page
+
+---- exports::page::tests::a_page_of_part_of_the_rows_is_refused stdout ----
+
+thread 'exports::page::tests::a_page_of_part_of_the_rows_is_refused' (3723629) panicked at crates/ledger-services/src/exports/page.rs:34:5:
+not yet implemented: page::page
+
+---- exports::page::tests::a_saved_report_is_named_by_its_name_else_its_code stdout ----
+
+thread 'exports::page::tests::a_saved_report_is_named_by_its_name_else_its_code' (3723631) panicked at crates/ledger-services/src/exports/page.rs:34:5:
+not yet implemented: page::page
+
+---- exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says stdout ----
+
+thread 'exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says' (3723634) panicked at crates/ledger-services/src/exports/page.rs:34:5:
+not yet implemented: page::page
+
+---- exports::page::tests::the_filters_the_fields_day_and_the_notes_are_on_the_page stdout ----
+
+thread 'exports::page::tests::the_filters_the_fields_day_and_the_notes_are_on_the_page' (3723639) panicked at crates/ledger-services/src/exports/page.rs:34:5:
+not yet implemented: page::page
+
+---- exports::page::tests::the_same_answer_gives_the_same_bytes_and_a_later_one_other_bytes stdout ----
+
+thread 'exports::page::tests::the_same_answer_gives_the_same_bytes_and_a_later_one_other_bytes' (3723640) panicked at crates/ledger-services/src/exports/page.rs:34:5:
+not yet implemented: page::page
+
+---- exports::page::tests::groupings_stand_left_and_measures_flush_right stdout ----
+
+thread 'exports::page::tests::groupings_stand_left_and_measures_flush_right' (3723635) panicked at crates/ledger-services/src/exports/page.rs:27:5:
+not yet implemented: page::layout
+
+---- exports::page::tests::more_rows_than_a_page_holds_are_refused_and_a_full_page_is_drawn stdout ----
+
+thread 'exports::page::tests::more_rows_than_a_page_holds_are_refused_and_a_full_page_is_drawn' (3723638) panicked at crates/ledger-services/src/exports/page.rs:34:5:
+not yet implemented: page::page
+
+---- exports::page::tests::columns_wider_than_the_page_are_refused_and_a_wide_answer_set_smaller stdout ----
+
+thread 'exports::page::tests::columns_wider_than_the_page_are_refused_and_a_wide_answer_set_smaller' (3723633) panicked at crates/ledger-services/src/exports/page.rs:34:5:
+not yet implemented: page::page
+
+
+failures:
+    exports::page::tests::a_page_of_part_of_the_rows_is_refused
+    exports::page::tests::a_quantity_and_a_business_measure_are_shown_as_answered
+    exports::page::tests::a_saved_report_is_named_by_its_name_else_its_code
+    exports::page::tests::as_of_is_on_the_business_s_clock
+    exports::page::tests::columns_wider_than_the_page_are_refused_and_a_wide_answer_set_smaller
+    exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says
+    exports::page::tests::groupings_stand_left_and_measures_flush_right
+    exports::page::tests::money_is_shown_in_its_row_s_currency
+    exports::page::tests::money_without_its_currency_is_refused_never_guessed
+    exports::page::tests::more_rows_than_a_page_holds_are_refused_and_a_full_page_is_drawn
+    exports::page::tests::the_filters_the_fields_day_and_the_notes_are_on_the_page
+    exports::page::tests::the_same_answer_gives_the_same_bytes_and_a_later_one_other_bytes
+
+test result: FAILED. 0 passed; 12 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-services --lib`
+# ----
+# exit code: 101

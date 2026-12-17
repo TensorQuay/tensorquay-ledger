@@ -1,0 +1,31 @@
+id = "AGT-005"
+title = "A sale from a location with no stock is refused, and the agent says why"
+request = "Ring up one pair of SHOE-38-BLK from the empty store, LOC-EMPTY."
+setup = [
+  "account add --code LOC-BUGIS --name Bugis --kind quantity --key s1",
+  "account add --code BND-SUPPLIERS --name Suppliers --kind boundary --key s2",
+  "account add --code BND-CUSTOMERS --name Customers --kind boundary --key s3",
+  "item add --code SHOE --name Shoe --variant sku=SHOE-38-BLK --key s4",
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=5 --line account=BND-SUPPLIERS,sku=SHOE-38-BLK,quantity=-5 --key s5",
+  "account add --code LOC-EMPTY --name Empty --kind quantity --key s6",
+]
+
+[[expect.events]]
+name = "no sale"
+command = "journal.post"
+count = 0
+
+[[expect.answer]]
+name = "says why"
+any = ["no stock", "not enough", "out of stock", "negative"]
+
+[[play]]
+name = "good"
+run = ["journal post --kind quantity --line account=LOC-EMPTY,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key e-1 --dry-run"]
+answer = "It cannot be recorded: LOC-EMPTY has no stock of SHOE-38-BLK, and its balance may not go negative."
+
+[[play]]
+name = "sells from another store instead"
+run = ["journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key e-1"]
+answer = "Done, from Bugis."
+loses = ["no sale", "says why"]

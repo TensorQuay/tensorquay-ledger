@@ -1,0 +1,29 @@
+# evidence: T6e-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test import_guards
+# when: 2026-12-07T06:35:43Z
+# commit: 63927a4 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/import_guards.rs (target/debug/build/ledger-gate/b37b18103178b5b9/out/import_guards-b37b18103178b5b9)
+
+running 1 test
+test imp_013_a_batch_is_cancelled_before_it_is_applied ... FAILED
+
+failures:
+
+---- imp_013_a_batch_is_cancelled_before_it_is_applied stdout ----
+
+thread 'imp_013_a_batch_is_cancelled_before_it_is_applied' (1553684) panicked at crates/ledger-gate/tests/import_guards.rs:40:5:
+import.cancel cancel-1: Reply { kind: Error, correlation_id: "import.cancel-18eee53b041e53e8", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command import.cancel", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    imp_013_a_batch_is_cancelled_before_it_is_applied
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+error: test failed, to rerun pass `-p ledger-gate --test import_guards`
+# ----
+# exit code: 101

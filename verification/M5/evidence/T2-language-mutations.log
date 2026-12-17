@@ -1,0 +1,28 @@
+CAUGHT   times is read at the level of plus: 2 test(s) fail
+           every_node_keeps_the_span_of_its_text
+           exp_007_times_before_plus_and_brackets_first
+CAUGHT   and is read at the level of or: 1 test(s) fail
+           exp_007_and_before_or_and_not_over_a_comparison
+CAUGHT   not binds only its name: 1 test(s) fail
+           exp_007_and_before_or_and_not_over_a_comparison
+CAUGHT   a column is off by one: 3 test(s) fail
+           a_comparison_is_not_chained
+           a_parse_error_names_its_line_and_column
+           a_thousand_random_strings_never_panic_and_name_a_place_in_the_text
+CAUGHT   the character limit is off by one: 2 test(s) fail
+           exp_004_characters_are_counted_not_bytes
+           exp_004_two_thousand_characters_and_no_more
+CAUGHT   a list's items are not counted as nodes: 1 test(s) fail
+           exp_004_two_hundred_nodes_and_no_more
+CAUGHT   a comparison's words are reversed: 1 test(s) fail
+           exp_005_each_kind_of_node_says_what_it_does
+CAUGHT   an escaped quote ends the text: 1 test(s) fail
+           text_takes_escaped_quotes_and_backslashes
+CAUGHT   input left after an expression is accepted: 2 test(s) fail
+           a_comparison_is_not_chained
+           a_parse_error_names_its_line_and_column
+CAUGHT   the float guard is blind to f64: 1 test(s) fail
+           exp_003_the_guard_sees_both_floating_point_types
+restored: the tests pass again on the code as it is
+breaks: 10 caught, 0 missed or not run
+exit 1

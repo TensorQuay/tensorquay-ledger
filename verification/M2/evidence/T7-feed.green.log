@@ -1,0 +1,35 @@
+# evidence: T7-feed (green)
+# command: scripts/capped cargo test -p ledger-gate --test feed -p ledgerd --test serve
+# when: 2026-11-29T12:49:11Z
+# commit: f79b2ae with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s
+     Running tests/feed.rs (target/debug/build/ledger-gate/8f4cb7fe5e37d1ea/out/feed-8f4cb7fe5e37d1ea)
+
+running 4 tests
+test evt_015_the_events_after_a_number_in_order ... ok
+test evt_012_a_hundred_commits_at_once_are_numbered_1_to_100 ... ok
+test a_wait_with_nothing_new_ends_at_its_time ... ok
+test evt_015_the_wait_returns_with_the_new_event ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s
+
+     Running tests/serve.rs (target/debug/build/ledgerd/3f03715b34c3dd86/out/serve-3f03715b34c3dd86)
+
+running 10 tests
+test serve_without_its_settings_says_which_is_missing ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test the_registry_is_served ... ok
+test each_outcome_has_its_http_status ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+# ----
+# exit code: 0

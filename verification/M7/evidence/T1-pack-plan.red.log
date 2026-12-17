@@ -1,0 +1,27 @@
+# evidence: T1-pack-plan (red)
+# command: scripts/capped cargo test -p ledger-services --test pack_plan
+# when: 2026-12-06T03:47:32Z
+# commit: 38818ee with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling serde v1.0.229
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling toml v1.2.2+spec-1.1.0
+   Compiling sqlx-core v0.9.1
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+error[E0432]: unresolved import `ledger_services::packs`
+  --> crates/ledger-services/tests/pack_plan.rs:11:22
+   |
+11 | use ledger_services::packs::{Fault, Installed, InstalledObject, InstalledPack, Manifest, Plan};
+   |                      ^^^^^ could not find `packs` in `ledger_services`
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `ledger-services` (test "pack_plan") due to 1 previous error
+# ----
+# exit code: 101

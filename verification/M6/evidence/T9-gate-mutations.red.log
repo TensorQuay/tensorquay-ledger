@@ -1,0 +1,36 @@
+# evidence: T9-gate-mutations (red)
+# command: verification/M6/T9-gate-mutations.sh
+# when: 2026-12-05T14:32:10Z
+# commit: 219ce7e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a key may point one schema up: 1 test(s) fail
+           dep_002_a_key_from_foundation_to_kernel_is_named
+CAUGHT   a module may point to another module: 1 test(s) fail
+           dep_002_a_module_points_down_to_control_but_never_across_to_another_module
+CAUGHT   a table in reporting is not looked for: 1 test(s) fail
+           dep_002_a_table_in_reporting_is_named
+CAUGHT   a private path is let through: 4 test(s) fail
+           BLD-010 the check before publishing passes when every commit carries the identity
+           BLD-014 digits without a country code are not taken for a phone number
+           BLD-014 the project's address, the example domains and the made-up numbers pass
+           BLD-015 the gate passes with every public file, the licence and a true status line
+CAUGHT   any e-mail address is let through: 2 test(s) fail
+           BLD-014 another e-mail address in the history is refused (it was accepted)
+           BLD-015 the gate fails when the publish check fails (it was accepted)
+CAUGHT   any phone number is let through: 1 test(s) fail
+           BLD-014 a real-looking phone number in the history is refused (it was accepted)
+CAUGHT   the list of private names is looked for in .git only: 1 test(s) fail
+           BLD-014 the list of private names is read in a worktree too (it failed for another reason: secret scan: this machine has no list of private names (.git/info/guard-deny), so names were not checked)
+CAUGHT   the gate ignores the publish check: 1 test(s) fail
+           BLD-015 the gate fails when the publish check fails (it was accepted)
+CAUGHT   the gate takes any licence: 1 test(s) fail
+           BLD-015 the gate refuses an Apache licence of another version (it was accepted)
+CAUGHT   the gate forgets the code of conduct: 1 test(s) fail
+           BLD-015 the gate names CODE_OF_CONDUCT.md when it is missing (it was accepted)
+CAUGHT   the gate takes the stale status line: 1 test(s) fail
+           BLD-015 the gate refuses the PRD's stale status line (it was accepted)
+restored: the tests pass again on the code as it is
+breaks: 11 caught, 0 missed or not run
+# ----
+# exit code: 1

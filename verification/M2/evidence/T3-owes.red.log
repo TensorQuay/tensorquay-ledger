@@ -1,0 +1,60 @@
+# evidence: T3-owes (red)
+# command: scripts/capped cargo test -p ledger-gate --test owes
+# when: 2026-11-29T04:35:45Z
+# commit: 588f8c7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.53s
+     Running tests/owes.rs (target/debug/build/ledger-gate/8c7e7cb5a0a8713c/out/owes-8c7e7cb5a0a8713c)
+
+running 5 tests
+test ker_022_a_receivable_is_kept_for_the_party_who_owes_it ... FAILED
+test a_party_that_does_not_exist_is_named ... FAILED
+test ker_030_days_of_leave_are_items_kept_for_each_employee ... FAILED
+test ker_029_every_balance_is_the_sum_of_its_lines ... FAILED
+test no_party_may_go_below_zero_where_the_account_may_not ... FAILED
+
+failures:
+
+---- ker_022_a_receivable_is_kept_for_the_party_who_owes_it stdout ----
+
+thread 'ker_022_a_receivable_is_kept_for_the_party_who_owes_it' (114510) panicked at crates/ledger-gate/tests/owes.rs:44:5:
+journal.post sale-on-credit: Reply { kind: Error, correlation_id: "journal.post-18ec6a0a9d8479b5", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].party: not an input of this command", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_party_that_does_not_exist_is_named stdout ----
+
+thread 'a_party_that_does_not_exist_is_named' (114509) panicked at crates/ledger-gate/tests/owes.rs:236:5:
+lines[2].party: not an input of this command
+
+---- ker_030_days_of_leave_are_items_kept_for_each_employee stdout ----
+
+thread 'ker_030_days_of_leave_are_items_kept_for_each_employee' (114512) panicked at crates/ledger-gate/tests/owes.rs:44:5:
+journal.post grant-mei: Reply { kind: Error, correlation_id: "journal.post-18ec6a0a9db683e1", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[2].party: not an input of this command", facts: {}, retry: false }) }
+
+---- ker_029_every_balance_is_the_sum_of_its_lines stdout ----
+
+thread 'ker_029_every_balance_is_the_sum_of_its_lines' (114511) panicked at crates/ledger-gate/tests/owes.rs:44:5:
+journal.post g1: Reply { kind: Error, correlation_id: "journal.post-18ec6a0a9ddaf6b0", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[2].party: not an input of this command", facts: {}, retry: false }) }
+
+---- no_party_may_go_below_zero_where_the_account_may_not stdout ----
+
+thread 'no_party_may_go_below_zero_where_the_account_may_not' (114513) panicked at crates/ledger-gate/tests/owes.rs:44:5:
+journal.post grant-mei: Reply { kind: Error, correlation_id: "journal.post-18ec6a0a9ddf4130", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[2].party: not an input of this command", facts: {}, retry: false }) }
+
+
+failures:
+    a_party_that_does_not_exist_is_named
+    ker_022_a_receivable_is_kept_for_the_party_who_owes_it
+    ker_029_every_balance_is_the_sum_of_its_lines
+    ker_030_days_of_leave_are_items_kept_for_each_employee
+    no_party_may_go_below_zero_where_the_account_may_not
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+error: test failed, to rerun pass `-p ledger-gate --test owes`
+# ----
+# exit code: 101

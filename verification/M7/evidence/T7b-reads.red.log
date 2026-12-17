@@ -1,0 +1,29 @@
+# evidence: T7b-reads (red)
+# command: scripts/capped cargo test -p ledger-gate --test setup_reads
+# when: 2026-12-10T06:55:02Z
+# commit: 76fa546 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/setup_reads.rs (target/debug/build/ledger-gate/f3c6bdab11bd319e/out/setup_reads-f3c6bdab11bd319e)
+
+running 1 test
+test set_022_the_set_up_s_three_reads ... FAILED
+
+failures:
+
+---- set_022_the_set_up_s_three_reads stdout ----
+
+thread 'set_022_the_set_up_s_three_reads' (1917028) panicked at crates/ledger-gate/tests/setup_reads.rs:58:5:
+setup.questions: Reply { kind: Error, correlation_id: "setup.questions-18efd206c3825f3c", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read setup.questions", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    set_022_the_set_up_s_three_reads
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+error: test failed, to rerun pass `-p ledger-gate --test setup_reads`
+# ----
+# exit code: 101

@@ -1,0 +1,29 @@
+# evidence: T6-day-ends-mutations (red)
+# command: verification/M6/T6-day-ends-mutations.sh
+# when: 2026-12-05T06:51:28Z
+# commit: e7b826c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a day end before the last is not compared: 3 test(s) fail
+           a_first_day_that_differs_stops_the_comparisons_there
+           every_day_end_is_compared_and_the_first_that_differs_is_named
+           w1_010_and_w1_011_four_weeks_at_every_day_end_and_the_same_seed_gives_the_same_tables
+CAUGHT   a run is never told apart as resumed: 2 test(s) fail
+           a_resumed_run_compares_only_the_last_day_end
+           ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written
+CAUGHT   a step does not know its day: 3 test(s) fail
+           every_day_end_is_compared_and_the_first_that_differs_is_named
+           steps_carry_their_business_day
+           w1_010_and_w1_011_four_weeks_at_every_day_end_and_the_same_seed_gives_the_same_tables
+CAUGHT   a refusal is not kept: 3 test(s) fail
+           a_refused_command_sent_again_is_refused_again_even_when_it_would_pass_now
+           other_inputs_or_another_actor_under_a_refused_key_conflict
+           w1_012_the_same_file_applied_twice_changes_nothing
+CAUGHT   a refusal of permission is kept too: 1 test(s) fail
+           a_command_that_lands_outside_its_grants_is_not_kept
+CAUGHT   a kept refusal answers another actor: 1 test(s) fail
+           other_inputs_or_another_actor_under_a_refused_key_conflict
+restored: the tests pass again on the code as it is
+breaks: 6 caught, 0 missed or not run
+# ----
+# exit code: 1

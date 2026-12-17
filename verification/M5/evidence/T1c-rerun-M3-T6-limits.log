@@ -1,0 +1,26 @@
+CAUGHT   no amount is too much: 2 test(s) fail
+           acc_002_limits_per_command_and_per_day_reversed_ones_included
+           an_agents_commands_count_against_its_persons_limit
+CAUGHT   no quantity is too much: 1 test(s) fail
+           a_quantity_limit_and_what_a_limit_may_name
+CAUGHT   no day is too busy: 3 test(s) fail
+           acc_002_limits_per_command_and_per_day_reversed_ones_included
+           an_agents_commands_count_against_its_persons_limit
+           two_at_once_cannot_both_be_the_last_one_allowed
+CAUGHT   the last allowed is one more: 3 test(s) fail
+           acc_002_limits_per_command_and_per_day_reversed_ones_included
+           an_agents_commands_count_against_its_persons_limit
+           two_at_once_cannot_both_be_the_last_one_allowed
+CAUGHT   two at once are counted apart: 1 test(s) fail
+           two_at_once_cannot_both_be_the_last_one_allowed
+CAUGHT   an agent's commands are not its person's: 1 test(s) fail
+           an_agents_commands_count_against_its_persons_limit
+CAUGHT   a reversed command no longer counts: 1 test(s) fail
+           acc_002_limits_per_command_and_per_day_reversed_ones_included
+CAUGHT   a word narrows nothing: 1 test(s) fail
+           an_input_narrowed_by_command_is_a_word_or_words
+CAUGHT   a limit may name anything: 1 test(s) fail
+           a_quantity_limit_and_what_a_limit_may_name
+restored: the tests pass again on the code as it is
+breaks caught: 9; missed: 0
+exit 1

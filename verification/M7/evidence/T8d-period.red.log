@@ -1,0 +1,33 @@
+# evidence: T8d-period (red)
+# command: scripts/capped cargo test -p ledger-services --lib exports::page::tests::a_period
+# when: 2026-12-12T16:19:04Z
+# commit: e553f0a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized] target(s) in 2.11s
+     Running unittests src/lib.rs (target/debug/build/ledger-services/75cb30d76c7a022e/out/ledger_services-75cb30d76c7a022e)
+
+running 1 test
+test exports::page::tests::a_period_open_at_either_end_says_so ... FAILED
+
+failures:
+
+---- exports::page::tests::a_period_open_at_either_end_says_so stdout ----
+
+thread 'exports::page::tests::a_period_open_at_either_end_says_so' (332195) panicked at crates/ledger-services/src/exports/page.rs:600:13:
+assertion `left == right` failed: ["Bugis Shoes", "journal_line", "Period: to", "As of: 2026-12-12 21:57 (+08:00)", "party currency amount_total line_count", "CHAN SGD 120.00 2", "LIM SGD 1,234,567.89 1234", "SGD -3.50 1", "journal_line · as of 2026-12-12 21:57 (+08:00)"]
+  left: "Period: to"
+ right: "Period: every day"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    exports::page::tests::a_period_open_at_either_end_says_so
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 56 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p ledger-services --lib`
+# ----
+# exit code: 101

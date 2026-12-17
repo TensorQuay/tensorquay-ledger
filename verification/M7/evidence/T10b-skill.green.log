@@ -1,0 +1,19 @@
+# evidence: T10b-skill (green)
+# command: scripts/capped cargo test -p ledgerd --test agent_skill
+# when: 2026-12-09T09:36:26Z
+# commit: 7e9ab41 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/agent_skill.rs (target/debug/build/ledgerd/500d87cace0ea252/out/agent_skill-500d87cace0ea252)
+
+running 4 tests
+test the_rules_of_the_architecture_are_there ... ok
+test the_exit_codes_it_names_are_the_services ... ok
+test the_skill_has_its_front_matter_and_fits_its_budget ... ok
+test every_example_is_answered_by_the_service ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+# ----
+# exit code: 0
