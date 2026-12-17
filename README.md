@@ -76,7 +76,10 @@ the nightly checks, backup and restore, upgrades and the measured limits.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, see [SECURITY.md](SECURITY.md).
+If you know a business function well (HR and payroll, stock, sales, customers, a country's tax and filing rules),
+you can add to Ledger without changing its core: packs, rules written as test cases, and modules once their plug-in
+point is merged. See [CONTRIBUTING.md](CONTRIBUTING.md). Every commit is signed off ([DCO](DCO)). To report a security
+problem, see [SECURITY.md](SECURITY.md).
 
 ## Licence
 

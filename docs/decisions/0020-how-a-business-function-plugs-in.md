@@ -24,9 +24,9 @@ This record says what is built where, so that each new function and each new cou
    | Kind | Holds | Written by | Example |
    |---|---|---|---|
    | Foundation building block | A general piece many modules need, in the core | Us, once | Calendars and working days; clock times and durations |
-   | Module | A business function's commands, records, jobs and reports | Us, once, for every business | People, Leave, Payroll, Stock, Sales, Customers |
-   | Pack | Data: a module's domain pack, a country pack, a trade pack | Anyone (a text file); installed by the business | The People starter; Singapore; fashion retail |
-   | Country adapter | A government's file format and channel, for one filing | Us, once per format | Singapore's IR8A for the Auto-Inclusion Scheme |
+   | Module | A business function's commands, records, jobs and reports | Us or a contributor, once, for every business | People, Leave, Payroll, Stock, Sales, Customers |
+   | Pack | Data: a module's domain pack, a country pack, a trade pack | Anyone, a contributor included (a text file); installed by the business | The People starter; Singapore; fashion retail |
+   | Country adapter | A government's file format and channel, for one filing | Us or a contributor, once per format | Singapore's IR8A for the Auto-Inclusion Scheme |
    | The business's own set-up | Its fields, rules, rate tables, roles, reports | The business, through its agent, approved by the owner | "Two extra days of leave after three years" |
 
    Nothing is written in code for one customer.
@@ -104,6 +104,11 @@ This record says what is built where, so that each new function and each new cou
   agent.
 - The PRD gains F-PE-5 to F-PE-7.
 - Adding a function stays a new crate and a line in `ledgerd`; adding a country stays a pack and its adapters.
+- Modules, packs and country adapters may come from outside contributors (the founder's direction, 17 December 2026),
+  under the same rules as ours: test first, a verification report, its breaks caught, one door through the gate, and a
+  maintainer's review against this decision. `../../CONTRIBUTING.md` says what is open and how to propose an
+  extension; a module is proposed before it is built, and modules open to contributors once the module plug-in point
+  (decision 0018, M8 task T2c) is merged. Every commit is signed off under the Developer Certificate of Origin.
 
 ## What was considered and not chosen
 
