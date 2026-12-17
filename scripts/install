@@ -263,9 +263,13 @@ if [ -n "$https" ]; then
     rm -rf "$context"
     say "made the image $tls_image"
   fi
+  # a client that reaches the proxy by an IP address sends no server name (SNI); with none, the proxy has no
+  # certificate to choose and ends the handshake with an internal error. For an address, the address is the default.
+  sni=()
+  if [[ "$https" =~ ^[0-9]+(\.[0-9]+){3}$ ]]; then sni=("	default_sni $https"); fi
   ( umask 077
     printf '%s\n' "# Made by scripts/install: the proxy in front of $service. TLS 1.3, the hybrid key exchange only." \
-      "{" "	admin off" "	auto_https disable_redirects" "	skip_install_trust" "	persist_config off" "}" "https://$https:8443 {" "	tls internal {" \
+      "{" "	admin off" "${sni[@]}" "	auto_https disable_redirects" "	skip_install_trust" "	persist_config off" "}" "https://$https:8443 {" "	tls internal {" \
       "		protocols tls1.3" "		curves x25519mlkem768" "	}" "	reverse_proxy $service:7460" "}" > "$folder/Caddyfile" )
   chmod 600 "$folder/Caddyfile"
   docker volume inspect "$tls_volume" >/dev/null 2>&1 || docker volume create "$tls_volume" >/dev/null || stop 1 "cannot make the volume $tls_volume"
