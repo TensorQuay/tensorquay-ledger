@@ -1,0 +1,470 @@
+# evidence: H1-own-requests (red)
+# command: bash -c scripts/capped cargo build -p ledgerd -p tql || exit 3; scripts/capped cargo test -p ledger-gate --test own_requests --no-fail-fast; a=$?; scripts/capped cargo test -p ledgerd --test agent_path --test mcp --test agent_skill --no-fail-fast; b=$?; exit $((a|b))
+# when: 2026-12-17T06:52:38Z
+# commit: b7b9d00 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling serde v1.0.229
+   Compiling serde_core v1.0.229
+   Compiling cfg-if v1.0.5
+   Compiling itoa v1.0.19
+   Compiling typenum v1.20.1
+   Compiling bytes v1.12.2
+   Compiling cmov v0.5.4
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling ctutils v0.4.8
+   Compiling pin-project-lite v0.2.18
+   Compiling utf_types v1.0.0
+   Compiling syn v3.0.10
+   Compiling hybrid-array v0.4.15
+   Compiling futures-core v0.3.34
+   Compiling utf8_iter v1.1.0
+   Compiling stable_deref_trait v1.2.1
+   Compiling icu_properties_data v2.4.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling log v0.4.35
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling memchr v2.8.3
+   Compiling mio v1.2.5
+   Compiling socket2 v0.6.5
+   Compiling percent-encoding v2.3.2
+   Compiling parking_lot_core v0.9.12
+   Compiling cpufeatures v0.3.1
+   Compiling zmij v1.0.23
+   Compiling once_cell v1.21.4
+   Compiling equivalent v1.0.3
+   Compiling jobserver v0.1.35
+   Compiling scopeguard v1.2.0
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.17
+   Compiling serde_json v1.0.154
+   Compiling lock_api v0.4.14
+   Compiling cc v1.13.0
+   Compiling const-oid v0.10.3
+   Compiling futures-sink v0.3.34
+   Compiling hashbrown v0.17.2
+   Compiling autocfg v1.5.1
+   Compiling digest v0.11.3
+   Compiling errno v0.3.15
+   Compiling num-traits v0.2.19
+   Compiling pkg-config v0.3.34
+   Compiling futures-io v0.3.34
+   Compiling dunce v1.0.5
+   Compiling futures-task v0.3.34
+   Compiling fs_extra v1.3.0
+   Compiling indexmap v2.14.2
+   Compiling crossbeam-utils v0.8.23
+   Compiling slab v0.4.12
+   Compiling signal-hook-registry v1.4.8
+   Compiling cmake v0.1.58
+   Compiling futures-util v0.3.34
+   Compiling synstructure v0.14.0
+   Compiling syn v2.0.119
+   Compiling foldhash v0.2.0
+   Compiling allocator-api2 v0.2.21
+   Compiling thiserror v2.0.21
+   Compiling aws-lc-sys v0.47.0
+   Compiling hashbrown v0.16.1
+   Compiling tracing-core v0.1.36
+   Compiling serde_derive v1.0.229
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling tokio-macros v2.7.2
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling smallvec v1.16.6
+   Compiling tracing-attributes v0.1.31
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling tokio v1.54.1
+   Compiling thiserror-impl v2.0.21
+   Compiling rand_core v0.10.1
+   Compiling bitflags v2.13.2
+   Compiling getrandom v0.4.3
+   Compiling unicode-properties v0.1.5
+   Compiling parking v2.2.1
+   Compiling crc-catalog v2.5.0
+   Compiling crc v3.4.0
+   Compiling event-listener v5.4.2
+   Compiling idna_adapter v1.2.2
+   Compiling tracing v0.1.44
+   Compiling crossbeam-queue v0.3.14
+   Compiling hashlink v0.11.1
+   Compiling aws-lc-rs v1.19.0
+   Compiling tinyvec v1.13.3
+   Compiling zeroize v1.9.2
+   Compiling parking_lot v0.12.5
+   Compiling idna v1.1.0
+   Compiling unicode-normalization v0.1.26
+   Compiling chacha20 v0.10.2
+   Compiling bytemuck_derive v1.12.1
+   Compiling form_urlencoded v1.2.3
+   Compiling unicode-bidi v0.3.18
+   Compiling bytemuck v1.25.2
+   Compiling stringprep v0.1.5
+   Compiling url v2.5.9
+   Compiling rand v0.10.4
+   Compiling futures-intrusive v0.5.0
+   Compiling either v1.19.0
+   Compiling atoi v2.0.0
+   Compiling hmac v0.13.0
+   Compiling sha2 v0.11.1
+   Compiling futures-channel v0.3.34
+   Compiling whoami v2.1.3
+   Compiling http v1.5.0
+   Compiling dotenvy v0.15.7
+   Compiling tokio-stream v0.1.19
+   Compiling base64 v0.22.1
+   Compiling byteorder v1.5.0
+   Compiling hex v0.4.3
+   Compiling sqlx-core v0.9.1
+   Compiling hkdf v0.13.0
+   Compiling md-5 v0.11.0
+   Compiling httparse v1.10.1
+   Compiling libm v0.2.16
+   Compiling heck v0.5.0
+   Compiling base64 v0.23.1
+   Compiling font-types v0.11.3
+   Compiling arrayvec v0.7.9
+   Compiling winnow v1.0.5
+   Compiling read-fonts v0.39.2
+   Compiling polycool v0.4.0
+   Compiling toml_parser v1.1.6+spec-1.1.0
+   Compiling sqlx-postgres v0.9.1
+   Compiling http-body v1.1.0
+   Compiling rustls-pki-types v1.16.0
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling crc32fast v1.5.6
+   Compiling ryu v1.0.23
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling core_maths v0.1.1
+   Compiling kurbo v0.13.1
+   Compiling toml v1.2.2+spec-1.1.0
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling rustls v0.23.48
+   Compiling sqlx-macros-core v0.9.1
+   Compiling tower-service v0.3.3
+   Compiling untrusted v0.9.0
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling miniz_oxide v0.9.1
+   Compiling write-fonts v0.48.1
+   Compiling skrifa v0.42.1
+   Compiling sqlx-macros v0.9.1
+   Compiling ttf-parser v0.25.1
+   Compiling sqlx v0.9.1
+   Compiling sha1 v0.11.0
+   Compiling arrayref v0.3.9
+   Compiling httpdate v1.0.3
+   Compiling subtle v2.6.1
+   Compiling atomic-waker v1.1.2
+   Compiling rustc-hash v2.1.4
+   Compiling unicode-script v0.5.9
+   Compiling unicode-bidi-mirroring v0.4.0
+   Compiling unicode-ccc v0.4.0
+   Compiling strict-num v0.1.1
+   Compiling sync_wrapper v1.0.2
+   Compiling ledger-expr v0.1.0 (./crates/ledger-expr)
+   Compiling tower-layer v0.3.3
+   Compiling openssl-probe v0.2.2
+   Compiling rustls-native-certs v0.8.5
+   Compiling rustybuzz v0.20.1
+   Compiling tiny-skia-path v0.12.0
+   Compiling subsetter v0.2.6
+   Compiling hyper v1.13.0
+   Compiling flate2 v1.1.11
+   Compiling pdf-writer v0.15.0
+   Compiling http-body-util v0.1.5
+   Compiling float-cmp v0.9.0
+   Compiling mime v0.3.18
+   Compiling xmp-writer v0.3.3
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling bumpalo v3.20.4
+   Compiling siphasher v1.0.5
+   Compiling axum-core v0.5.6
+   Compiling krilla v0.8.1
+   Compiling hyper-util v0.1.21
+   Compiling tower v0.5.3
+   Compiling serde_urlencoded v0.7.1
+   Compiling ureq-proto v0.7.1
+   Compiling serde_path_to_error v0.1.20
+   Compiling utf8-zero v0.8.1
+   Compiling matchit v0.8.4
+   Compiling axum v0.8.9
+   Compiling qrcode v0.14.1
+   Compiling rustls-webpki v0.103.17
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling rustls-platform-verifier v0.7.1
+   Compiling ureq v3.5.2
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling tql v0.1.0 (./crates/tql)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 21.32s
+   Compiling serde_core v1.0.229
+   Compiling stable_deref_trait v1.2.1
+   Compiling zerofrom v0.1.8
+   Compiling form_urlencoded v1.2.3
+   Compiling base64 v0.22.1
+   Compiling tokio v1.54.1
+   Compiling aws-lc-sys v0.47.0
+   Compiling yoke v0.8.4
+   Compiling aws-lc-rs v1.19.0
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling serde v1.0.229
+   Compiling icu_provider v2.4.0
+   Compiling serde_json v1.0.154
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling icu_properties v2.4.0
+   Compiling serde_spanned v1.1.3
+   Compiling smallvec v1.16.6
+   Compiling either v1.19.0
+   Compiling icu_normalizer v2.4.0
+   Compiling parking_lot_core v0.9.12
+   Compiling parking_lot v0.12.5
+   Compiling futures-intrusive v0.5.0
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling toml v1.2.2+spec-1.1.0
+   Compiling url v2.5.9
+   Compiling tokio-stream v0.1.19
+   Compiling sqlx-core v0.9.1
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx-macros-core v0.9.1
+   Compiling sqlx-macros v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.93s
+     Running tests/own_requests.rs (target/debug/build/ledger-gate/da9577ef8f4f54d5/out/own_requests-da9577ef8f4f54d5)
+
+running 10 tests
+test gat_029_a_person_s_own_request_is_the_person_s_not_their_agent_s ... FAILED
+test gat_029_no_one_else_reads_it_nor_learns_whether_it_exists ... ok
+test gat_029_the_approval_right_reads_every_request_as_before ... ok
+test gat_029_once_rejected_they_read_why ... FAILED
+test gat_029_while_it_waits_its_proposer_and_its_person_read_it ... FAILED
+test gat_029_describe_says_who_may_read_it ... FAILED
+test gat_029_once_approved_they_read_who_decided_and_the_event_it_made ... FAILED
+test gat_029_to_read_it_is_not_to_decide_it ... ok
+test gat_029_approved_but_no_longer_valid_they_read_that_it_was_refused ... FAILED
+test gat_029_once_expired_they_read_that ... FAILED
+
+failures:
+
+---- gat_029_a_person_s_own_request_is_the_person_s_not_their_agent_s stdout ----
+
+thread 'gat_029_a_person_s_own_request_is_the_person_s_not_their_agent_s' (1290159) panicked at crates/ledger-gate/tests/own_requests.rs:287:5:
+Reply { kind: Error, correlation_id: "approval.get-18f1f7f22c83cd86", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "cleo may not approval.get", facts: {}, retry: false }) }
+
+---- gat_029_once_rejected_they_read_why stdout ----
+
+thread 'gat_029_once_rejected_they_read_why' (1290165) panicked at crates/ledger-gate/tests/own_requests.rs:165:5:
+its proposer reads it: Reply { kind: Error, correlation_id: "approval.get-18f1f7f22cf8e9e8", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "cleo-agent (for cleo) may not approval.get", facts: {}, retry: false }) }
+
+---- gat_029_while_it_waits_its_proposer_and_its_person_read_it stdout ----
+
+thread 'gat_029_while_it_waits_its_proposer_and_its_person_read_it' (1290168) panicked at crates/ledger-gate/tests/own_requests.rs:165:5:
+its proposer reads it: Reply { kind: Error, correlation_id: "approval.get-18f1f7f22dcb4f69", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "cleo-agent (for cleo) may not approval.get", facts: {}, retry: false }) }
+
+---- gat_029_describe_says_who_may_read_it stdout ----
+
+thread 'gat_029_describe_says_who_may_read_it' (1290161) panicked at crates/ledger-gate/tests/own_requests.rs:360:5:
+A request for approval: what it asks, who proposed it, its rule, who may decide, and its status
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- gat_029_once_approved_they_read_who_decided_and_the_event_it_made stdout ----
+
+thread 'gat_029_once_approved_they_read_who_decided_and_the_event_it_made' (1290163) panicked at crates/ledger-gate/tests/own_requests.rs:165:5:
+its proposer reads it: Reply { kind: Error, correlation_id: "approval.get-18f1f7f22dceceea", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "cleo-agent (for cleo) may not approval.get", facts: {}, retry: false }) }
+
+---- gat_029_approved_but_no_longer_valid_they_read_that_it_was_refused stdout ----
+
+thread 'gat_029_approved_but_no_longer_valid_they_read_that_it_was_refused' (1290160) panicked at crates/ledger-gate/tests/own_requests.rs:165:5:
+its proposer reads it: Reply { kind: Error, correlation_id: "approval.get-18f1f7f22f1c34b7", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "cleo-agent (for cleo) may not approval.get", facts: {}, retry: false }) }
+
+---- gat_029_once_expired_they_read_that stdout ----
+
+thread 'gat_029_once_expired_they_read_that' (1290164) panicked at crates/ledger-gate/tests/own_requests.rs:165:5:
+its proposer reads it: Reply { kind: Error, correlation_id: "approval.get-18f1f7f286f3dfa7", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "cleo-agent (for cleo) may not approval.get", facts: {}, retry: false }) }
+
+
+failures:
+    gat_029_a_person_s_own_request_is_the_person_s_not_their_agent_s
+    gat_029_approved_but_no_longer_valid_they_read_that_it_was_refused
+    gat_029_describe_says_who_may_read_it
+    gat_029_once_approved_they_read_who_decided_and_the_event_it_made
+    gat_029_once_expired_they_read_that
+    gat_029_once_rejected_they_read_why
+    gat_029_while_it_waits_its_proposer_and_its_person_read_it
+
+test result: FAILED. 3 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.20s
+
+error: test failed, to rerun pass `-p ledger-gate --test own_requests`
+error: 1 target failed:
+    `-p ledger-gate --test own_requests`
+   Compiling crossbeam-utils v0.8.23
+   Compiling thiserror v2.0.21
+   Compiling md-5 v0.11.0
+   Compiling block-padding v0.4.2
+   Compiling rustversion v1.0.23
+   Compiling crossbeam-epoch v0.9.21
+   Compiling inout v0.2.6
+   Compiling crossbeam-deque v0.8.8
+   Compiling cipher v0.5.2
+   Compiling rayon-core v1.13.0
+   Compiling crossbeam-queue v0.3.14
+   Compiling powerfmt v0.2.1
+   Compiling time-core v0.1.9
+   Compiling sqlx-core v0.9.1
+   Compiling alloc-no-stdlib v2.0.4
+   Compiling deranged v0.5.9
+   Compiling num-conv v0.2.2
+   Compiling encoding_rs v0.8.44
+   Compiling alloc-stdlib v0.2.4
+   Compiling iana-time-zone v0.1.65
+   Compiling cpubits v0.1.1
+   Compiling core_detect v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling multiversion_no_op v1.0.0
+   Compiling chrono v0.4.46
+   Compiling time v0.3.55
+   Compiling rayon v1.12.0
+   Compiling yasna v0.5.2
+   Compiling sqlx-postgres v0.9.1
+   Compiling aes v0.9.4
+   Compiling brotli-decompressor v5.0.3
+   Compiling ecb v0.2.1
+   Compiling cbc v0.2.1
+   Compiling pem v3.0.6
+   Compiling nom v8.0.0
+   Compiling rangemap v1.9.0
+   Compiling weezl v0.2.1
+   Compiling rcgen v0.13.2
+   Compiling ureq v3.5.2
+   Compiling lopdf v0.48.0
+   Compiling sqlx-macros-core v0.9.1
+   Compiling sqlx-macros v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.92s
+     Running tests/agent_path.rs (target/debug/build/ledgerd/c0a392fc3c54679c/out/agent_path-c0a392fc3c54679c)
+
+running 7 tests
+test the_stand_in_is_worth_nothing_at_the_service ... ok
+test an_agent_reads_how_the_request_it_made_ended ... FAILED
+test the_feed_names_the_person_an_agent_acted_for ... ok
+test an_agent_through_its_gateway_acts_as_itself_for_its_person ... ok
+test an_agent_cannot_approve_and_the_command_stays_held ... ok
+test an_agent_can_do_nothing_its_person_cannot ... ok
+test a_revoked_key_and_a_disabled_agent_stop_at_once ... ok
+
+failures:
+
+---- an_agent_reads_how_the_request_it_made_ended stdout ----
+
+thread 'an_agent_reads_how_the_request_it_made_ended' (1293416) panicked at crates/ledgerd/tests/agent_path.rs:393:5:
+assertion `left == right` failed: it reads its own request: {"correlation_id":"approval.get-18f1f7f4cb94ddc0","error":{"code":"forbidden","facts":{},"message":"mei-agent (for mei) may not approval.get","retry":false,"rule":{"id":"access.not-permitted","layer":"access"}},"ok":false,"schema_version":1,"type":"error"}
+  left: 5
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_agent_reads_how_the_request_it_made_ended
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_path`
+     Running tests/agent_skill.rs (target/debug/build/ledgerd/8b60fc6a8fffc4fd/out/agent_skill-8b60fc6a8fffc4fd)
+
+running 5 tests
+test the_exit_codes_it_names_are_the_services ... ok
+test the_skill_starts_with_business_describe ... ok
+test the_rules_of_the_architecture_are_there ... FAILED
+test the_skill_has_its_front_matter_and_fits_its_budget ... ok
+test every_example_is_answered_by_the_service ... ok
+
+failures:
+
+---- the_rules_of_the_architecture_are_there stdout ----
+
+thread 'the_rules_of_the_architecture_are_there' (1294384) panicked at crates/ledgerd/tests/agent_skill.rs:323:9:
+the skill says one's own request may be read: "the person who made a request, and their agent, may read that request"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_rules_of_the_architecture_are_there
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_skill`
+     Running tests/mcp.rs (target/debug/build/ledgerd/069581d847390b88/out/mcp-069581d847390b88)
+
+running 8 tests
+test a_notification_is_accepted_with_no_body ... ok
+test a_read_through_mcp_is_the_reads_own_answer ... ok
+test every_command_and_read_is_a_tool_made_from_the_business_as_it_stands ... FAILED
+test initialize_names_the_version_asked_for_and_the_newest_otherwise ... ok
+test through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person ... ok
+test what_mcp_refuses_before_any_tool ... ok
+test a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors ... FAILED
+test a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once ... ok
+
+failures:
+
+---- every_command_and_read_is_a_tool_made_from_the_business_as_it_stands stdout ----
+
+thread 'every_command_and_read_is_a_tool_made_from_the_business_as_it_stands' (1294573) panicked at crates/ledgerd/tests/mcp.rs:432:5:
+"A request for approval: what it asks, who proposed it, its rule, who may decide, and its status\nThe same in tql: tql approval get --request <code>"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors stdout ----
+
+thread 'a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors' (1294572) panicked at crates/ledgerd/tests/mcp.rs:575:5:
+assertion `left == right` failed: {"content":[{"text":"{\"ok\":false,\"type\":\"error\",\"schema_version\":1,\"correlation_id\":\"approval.get-18f1f7f52c21938e\",\"error\":{\"code\":\"forbidden\",\"rule\":{\"id\":\"access.not-permitted\",\"layer\":\"access\"},\"message\":\"mei-agent (for mei) may not approval.get\",\"facts\":{},\"retry\":false}}","type":"text"}],"isError":true,"structuredContent":{"correlation_id":"approval.get-18f1f7f52c21938e","error":{"code":"forbidden","facts":{},"message":"mei-agent (for mei) may not approval.get","retry":false,"rule":{"id":"access.not-permitted","layer":"access"}},"ok":false,"schema_version":1,"type":"error"}}
+  left: Bool(true)
+ right: Bool(false)
+
+
+failures:
+    a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors
+    every_command_and_read_is_a_tool_made_from_the_business_as_it_stands
+
+test result: FAILED. 6 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+error: test failed, to rerun pass `-p ledgerd --test mcp`
+error: 3 targets failed:
+    `-p ledgerd --test agent_path`
+    `-p ledgerd --test agent_skill`
+    `-p ledgerd --test mcp`
+# ----
+# exit code: 101

@@ -68,18 +68,43 @@ pub(super) fn approval_expire() -> Call {
     )
 }
 
-pub(super) fn approval_get() -> super::reads::Read {
-    super::reads::Read::new(info_approval_get, GROUP, |gate, _, inputs| {
-        Box::pin(
-            gate.request(
-                inputs
-                    .get("request")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_string(),
-            ),
-        )
-    })
+/// `approval.get`: for those who hold the approval right, and for whoever made the request (GAT-029).
+pub(super) struct GetRequest;
+
+/// The number of the request a read names.
+fn number(inputs: &Map<String, Value>) -> &str {
+    inputs
+        .get("request")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+}
+
+impl ReadHandler for GetRequest {
+    fn info(&self) -> CommandInfo {
+        info_approval_get()
+    }
+
+    fn group(&self) -> &'static str {
+        GROUP
+    }
+
+    fn own<'a>(
+        &'a self,
+        gate: &'a Gate,
+        principal: &'a Principal,
+        inputs: &'a Map<String, Value>,
+    ) -> Boxed<'a, bool> {
+        Box::pin(gate.made_request(principal, number(inputs)))
+    }
+
+    fn run<'a>(
+        &'a self,
+        gate: &'a Gate,
+        _principal: &'a Principal,
+        inputs: &'a Map<String, Value>,
+    ) -> Boxed<'a, Value> {
+        Box::pin(gate.request(number(inputs).to_string()))
+    }
 }
 
 fn info_approval_approve() -> CommandInfo {
@@ -117,7 +142,7 @@ fn info_approval_expire() -> CommandInfo {
 fn info_approval_get() -> CommandInfo {
     CommandInfo {
         name: "approval.get".into(),
-        summary: "A request for approval: what it asks, who proposed it, its rule, who may decide, and its status".into(),
+        summary: "A request for approval: what it asks, who proposed it, its rule, who may decide, its status and the event that decided it; whoever made the request may read it, and the person their agent made it for".into(),
         inputs: vec![code("request", true, "The request's number")],
     }
 }

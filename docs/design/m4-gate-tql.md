@@ -318,6 +318,14 @@ rejection `approval.reject`; an approval that is refused on the state at that mo
 status refused. The request is locked by `control.open_request` inside the command's transaction. **Expire.** The job worker (which already expires holds) closes every `pending` request past `expires_at` as
 `expired`, with an event `approval.expire` by the job actor (GAT-013).
 
+**Reading one's own request** (M8, GAT-029). `approval.get` is for those who hold the approval right and, for that one
+request, for whoever made it: the actor that proposed it (an agent, while it acts for the same person) and the person
+an agent proposed it for. So a clerk's agent can tell "approved" from "still waiting". Anyone else is refused
+(`access.not-permitted`), in the same words whether or not the request exists. To read is not to decide: who may
+approve or reject is unchanged. The answer names the event that decided the request, `event {seq, command, key}` (null
+while it waits): of an approval, the held command's own. A request past its time reads `pending`, with its
+`expires_at`, until the job closes it.
+
 *As built, task 6:* the job's round runs `approval.expire {request}` (key `expire:<request>`) for each pending request
 past its time; the command is refused before that time (`approval.not-due`) and once decided. A request past its time
 is never decided, even before the round closes it: the gate answers `approval.not-pending`, and the table's trigger
@@ -387,7 +395,7 @@ the clock where it needs them (three small reads); one read a request is left fo
 |---|---|
 | `POST /v1/commands/{name}` with `state_token` | As before; the token is checked at step 7 |
 | `approval.approve {request}`, `approval.reject {request, reason}` | Decide a held command (group `approval`) |
-| `approval.list {status?}`, `approval.get {request}` | Reads, in the session's scope |
+| `approval.list {status?}`, `approval.get {request}` | Reads (group `approval`). `approval.get` also answers whoever made the request (section 6.2, "Reading one's own request") |
 | `rule.set {code, applies_to, effect, over, currency?, fact?, roles?, unit?, valid_from?, valid_to?, expires_after?}`, `rule.retire {code}`, `rule.list` | The business's rules, threshold kind (group `config`) |
 | `status.get` | Schema version, the last event, the last chain verification, the last backup (none yet) |
 | `event.list {after?, limit?, fields?}` | Paged by event number; the cursor is opaque |

@@ -378,6 +378,35 @@ async fn an_agent_cannot_approve_and_the_command_stays_held() {
 }
 
 #[tokio::test]
+async fn an_agent_reads_how_the_request_it_made_ended() {
+    // GAT-029 through the agent's path: its own request, and no one else's
+    let (_db, service, owner, keys) = shop_with_agents().await;
+    let gateway = Gateway::start(NAME, address_of(&service), keys);
+    let (code, reply) = agent_tql(&gateway, MEI_STAND_IN, &words(&sale("3", "h1")));
+    assert_eq!(code, 3, "a sale of three pairs is held: {reply}");
+    let request = reply["error"]["facts"]["request"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no request in {reply}"))
+        .to_string();
+    let asked = ["approval", "get", "--request", &request];
+    let (code, reply) = agent_tql(&gateway, MEI_STAND_IN, &asked);
+    assert_eq!(code, 0, "it reads its own request: {reply}");
+    assert_eq!(reply["result"]["status"], "pending", "{reply}");
+    let (code, reply) = agent_tql(&gateway, KIM_STAND_IN, &asked);
+    assert_eq!(code, 5, "another agent does not: {reply}");
+    let (code, reply) = tql(
+        &service,
+        &owner,
+        &["approval", "approve", "--request", &request, "--key", "o1"],
+    );
+    assert_eq!(code, 0, "{reply}");
+    let (code, reply) = agent_tql(&gateway, MEI_STAND_IN, &asked);
+    assert_eq!(code, 0, "{reply}");
+    assert_eq!(reply["result"]["status"], "committed", "{reply}");
+    assert_eq!(reply["result"]["decided_by"], "owner", "{reply}");
+}
+
+#[tokio::test]
 async fn the_stand_in_is_worth_nothing_at_the_service() {
     let (db, service, _owner, _keys) = shop_with_agents().await;
     let before = events(&db).await;

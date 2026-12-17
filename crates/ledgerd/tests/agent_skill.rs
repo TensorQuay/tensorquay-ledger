@@ -14,7 +14,7 @@ use std::process::Command;
 mod support;
 use support::Service;
 
-const BUDGET: usize = 900;
+const BUDGET: usize = 950;
 /// `tql`'s own words, which name no command of the registry.
 const OWN_WORDS: [&str; 5] = ["commands", "describe", "status", "apply", "setup"];
 
@@ -290,6 +290,15 @@ fn the_rules_of_the_architecture_are_there() {
             "never add items, accounts or fields to make a request fit",
         ),
         ("a held command: tell the person, and stop", "and stop."),
+        // how a request ended (GAT-029)
+        (
+            "one's own request may be read",
+            "the person who made a request, and their agent, may read that request",
+        ),
+        (
+            "a held command is not sent again with a new key",
+            "never send a held command again with a new key",
+        ),
         (
             "a sale of goods moves stock from the shop to the customers",
             "account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1",

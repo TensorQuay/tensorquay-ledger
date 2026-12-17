@@ -427,6 +427,12 @@ async fn every_command_and_read_is_a_tool_made_from_the_business_as_it_stands() 
             "{rule:?} is in the tool's description: {description}"
         );
     }
+    // GAT-029: the tool says who may read a request
+    let asked = tool("approval_get")["description"].to_string();
+    assert!(
+        asked.contains("whoever made the request may read it"),
+        "{asked}"
+    );
     assert_eq!(
         tool("balance_list")["annotations"]["readOnlyHint"],
         json!(true)
@@ -563,6 +569,30 @@ async fn a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors()
         "an agent cannot approve: {approved}"
     );
     assert_eq!(events(&db).await, before, "nothing is written");
+    // GAT-029: the agent reads how its own request stands, then how it ended, though it may not decide
+    let asked = json!({"request": request});
+    let waits = call(&service, &agent, "approval_get", asked.clone());
+    assert_eq!(waits["isError"], json!(false), "{waits}");
+    assert_eq!(
+        waits["structuredContent"]["result"]["status"], "pending",
+        "{waits}"
+    );
+    let by_owner = call(
+        &service,
+        &owner,
+        "approval_approve",
+        json!({"request": request, "key": "a2"}),
+    );
+    assert_eq!(by_owner["isError"], json!(false), "{by_owner}");
+    let ended = call(&service, &agent, "approval_get", asked);
+    assert_eq!(
+        ended["structuredContent"]["result"]["status"], "committed",
+        "{ended}"
+    );
+    assert_eq!(
+        ended["structuredContent"]["result"]["event"]["command"], "journal.post",
+        "{ended}"
+    );
 }
 
 #[tokio::test]

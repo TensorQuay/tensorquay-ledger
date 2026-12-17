@@ -114,6 +114,17 @@ pub trait ReadHandler: Send + Sync {
     /// The group a permission may name instead of the read.
     fn group(&self) -> &'static str;
 
+    /// Whether what is asked for is the principal's own, so that it may be read without a permission (GAT-029). Asked
+    /// only once the permission is refused. Nothing is anyone's own by default.
+    fn own<'a>(
+        &'a self,
+        _gate: &'a Gate,
+        _principal: &'a Principal,
+        _inputs: &'a Map<String, Value>,
+    ) -> Boxed<'a, bool> {
+        Box::pin(async { Ok(false) })
+    }
+
     /// Do the read, as the principal.
     fn run<'a>(
         &'a self,
@@ -227,7 +238,7 @@ impl Catalogue {
             Box::new(reads::state_hash()),
             // M4
             Box::new(reads::rule_list()),
-            Box::new(approvals::approval_get()),
+            Box::new(approvals::GetRequest),
             Box::new(reads::status_get()),
             // M5
             Box::new(dictionary::field_list()),
