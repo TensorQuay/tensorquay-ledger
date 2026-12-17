@@ -148,9 +148,9 @@ trait.
 | Phase | Work packages | Estimated effort |
 |---|---|---|
 | 0. Foundation | 15 | About 71 working days |
-| 1. First shop | 14 | About 84 working days |
+| 1. First shop | 15 | About 84 working days, and about 6 for P1-15 (the Agent as the face, added 17 December 2026) |
 | 2. Connected | 12 | About 72 working days |
-| 3. Platform | 10 | About 56 working days |
+| 3. Platform | 15 | About 56 working days, and about 36 for P3-11 to P3-15 (People in depth, added 17 December 2026) |
 
 The phases follow the first niche. Underneath them the design has layers (`ARCHITECTURE.md`, section 4): the core
 and the shared services serve every industry; domain modules, country packs and trade packs are added in tracks.
@@ -159,8 +159,8 @@ and the shared services serve every industry; domain modules, country packs and 
 |---|---|---|
 | Core and shared services | Nothing | Phase 0; the shared packages of phase 1 (P1-01, P1-07 to P1-12) |
 | Shop: ERP and CRM modules, the Singapore and fashion packs | Core and shared services | Phase 1 (P1-02 to P1-06, P1-13, P1-14) and phase 2 |
-| People (HR): employees, leave, hours | Core and shared services only | Phase 3 (P3-07); can be pulled forward |
-| Payroll, per country | People, Accounts, a reviewed country pack | Not planned; how it fits is in phase 3, section 17 |
+| People (HR): employees, leave, hours, with calendars in the foundation | Core and shared services only | Phase 3 (P3-07); can be pulled forward |
+| Time and attendance; payroll, per country; government filings | People, a reviewed country pack and its adapters | Phase 3 (P3-11 to P3-15, milestone M12); decision 0020; how payroll fits is in phase 3, section 17 |
 | Another industry | A trade pack, sometimes a module, and a simulator world | `EXPLORATION.md`, E20 |
 
 These are estimates of focused development time, before any real measurement. Calendar time depends on how much of

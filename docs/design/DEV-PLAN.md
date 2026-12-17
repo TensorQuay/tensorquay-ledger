@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Refined plan v0.2, after the founder's go for the foundation (24 November 2026) |
-| Date | 24 November 2026 |
+| Status | Refined plan v0.3: the Agent as the face, how functions plug in, People in depth (17 December 2026). v0.2 was the founder's go for the foundation (24 November 2026) |
+| Date | 17 December 2026 (v0.3); 24 November 2026 (v0.2) |
 | Author | The Ledger team |
 | Reads with | `README.md` (index), the four phase designs (what each part is), `EXPLORATION.md` (why) |
 
@@ -12,6 +12,21 @@ follows the layers of `../ARCHITECTURE.md`, section 4: the foundation first, the
 domain tracks.
 
 ## 1. What changed in this refinement
+
+### 1.1 17 December 2026 (v0.3)
+
+The founder's direction of 17 December 2026, with decisions 0019 and 0020:
+
+| Before | Now | Why |
+|---|---|---|
+| The agent reaches the Ledger by `tql` or one MCP tool per command; how people talk to it was left to the agent | TensorQuay Agent is the face: the model set at its install, the chat, people's keys. The Ledger is its business plugin, installed in one step. New package P1-15 in M8, about 6 days | An agent-native product has its model from install; a person guides the agent, and the Ledger keeps the record and the rules (decision 0019) |
+| Every tool in the agent's prompt | Tools on demand: a compact MCP (list, describe, run) and a reference generated from the installed Ledger | The prompt must not grow with every module and pack |
+| Keys for agents issued by the owner by hand | The owner is bound at install from their Agent account; each person collects their own agent's key; nobody holds another's | Who a person is in the Agent decides who they are in the Ledger |
+| HR was one module, with payroll "later" | HR is a family: People (with leave and hours) in version 1; Time (rosters, shifts, attendance) and Payroll in a new milestone, M12 | A business installs only what it needs; HR holds many parts |
+| Calendars were not designed | Calendars and working days are a foundation building block, in M9 (+4 days) | Leave, due dates and attendance count working days |
+| Countries were packs | Countries are packs and country adapters (one per government filing), files first | Not only Singapore; a new country changes no module (decision 0020) |
+
+### 1.2 24 November 2026 (v0.2)
 
 | Before | Now | Why |
 |---|---|---|
@@ -60,6 +75,7 @@ flowchart LR
   M8 --> M10["M10 Connected and live"]
   M10 --> M11["M11 Platform"]
   M9 --> M11
+  M9 --> M12["M12 People in depth"]
 ```
 
 | Milestone | Layer | Work packages | What runs at the end | Effort |
@@ -72,15 +88,18 @@ flowchart LR
 | M5 Dictionary, rules, calculations | Core | P0-08, P0-14, P0-09, P0-15 | Custom fields; our expression evaluator; rules with dates; rate tables, calculations, derivations | 20 |
 | M6 Foundation exit | Core | P0-11, rest of P0-03, P0-12 | Both worlds, the shop subset and the goods-free one, run end to end and match their answer keys; bypass tests pass | 10 |
 | M7 Shared services | Shared | P1-01, P1-07, P1-08, P1-09, P1-10, P1-11, P1-12 | Packs, the reporting model, set-up, import, exports and pages, agent tools, approval in chat; proven on the goods-free world with a reference pack | 44 |
-| M8 Shop track: version 1 | Domain, country, trade | P1-02 to P1-06, P1-13, P1-14 | Stock, Sales and invoices, Customers; the Singapore and fashion packs; our own books; a simulated pilot in shadow mode | 47 (re-estimated in `m8-shop-track.md`) |
-| M9 People track | Domain | P3-07 | Employees, leave from calculations, hours; the office world | 8 |
+| M8 Shop track: version 1 | Domain, country, trade, agent | P1-02 to P1-06, P1-13, P1-14, P1-15 | Stock, Sales and invoices, Customers; the Singapore and fashion packs; our own books; a simulated pilot in shadow mode; the Ledger used through TensorQuay Agent | 53 (47 re-estimated in `m8-shop-track.md`, and 6 for P1-15) |
+| M9 People track | Foundation, domain | P3-07, calendars | Calendars and working days; employees, leave from calculations, hours; the office world | 12 |
 | M10 Connected and live | Domain and shared | P2-01 to P2-12 | Purchases, Accounts, connectors, the counter till, single sign-on; a pilot live for four weeks | 72 |
 | M11 Platform | Hosting | P3-01 to P3-06, P3-08 to P3-10 | The hosted service, the pack registry, the Malaysia pack, groups | 48 |
+| M12 People in depth | Foundation, domain, country | P3-11 to P3-15 | Clock times; the Time and Payroll modules; the Singapore payroll pack; the IR8A and CPF files | 36 (first estimate) |
 
-Effort is in working days. M0 to M6 are phase 0 (71). M7 and M8 are phase 1 (84). M9 and M11
-are phase 3 (56). M10 is phase 2 (72). The total is 283.
+Effort is in working days. M0 to M6 are phase 0 (71). M7 and M8 were planned as phase 1 (84). M9 and M11 are phase 3
+(56). M10 is phase 2 (72). The total was 283. With M8's re-estimate (+7), P1-15 (+6), calendars (+4) and M12 (36), it
+is 336.
 
-**Version 1 is M0 to M9** (163 working days): the foundation, the shared services, ERP and CRM basics, and HR basics.
+**Version 1 is M0 to M9** (163 working days in v0.2, 180 now): the foundation, the shared services, ERP and CRM basics,
+HR basics, and the Ledger used through TensorQuay Agent.
 The goal is free, agent-native ERP, CRM and HR, so the People track (M9) is part of version 1, not an extra.
 
 **The one choice of order.** With one developer, M8 and M9 follow one another. The default is ERP and CRM first,
@@ -176,11 +195,20 @@ calendar time from the pace actually achieved.
 | 4 | P1-04 Customers | P1-01 | |
 | 5 | P1-05 Singapore pack | P1-03 | Reviewed by an accountant before the exit |
 | 6 | P1-06 Fashion retail pack | P1-02, P1-04 | |
-| 7 | P1-14 Our own books, the pilot in shadow mode, the exit | all | The pilot is a simulated online shop (the founder, 12 December 2026); a real shop follows version 1 |
+| 7 | P1-15 The Agent as the face (decision 0019) | P1-11, P1-12 | New, 17 December 2026: the compact MCP, the generated reference, `scripts/agent-plugin` and the static `tql`, the owner bound at install, "Connect my agent", a requester reads their own request, the joint test with the Agent (task T14 of `m8-shop-track.md`) |
+| 8 | P1-14 Our own books, the pilot in shadow mode, the exit | all | The pilot is a simulated online shop (the founder, 12 December 2026); a real shop follows version 1 |
 
 ### M9 People track (phase 3, P3-07)
 
-The office world first, then employees, leave from calculations, and hours. It needs M7 only.
+| Order | Part | Note |
+|---|---|---|
+| 1 | The office world | Cases before code |
+| 2 | Calendars and working days | A foundation building block (decision 0020): weekly patterns, public holidays from the country pack, a business's own closures, one calendar per unit if needed; "is a working day", "working days between", "add working days" in the expression language. About 4 days |
+| 3 | The People module: profile and employment | Salary, identity numbers and bank accounts in field classes only named roles read |
+| 4 | Leave from calculations, counted in working days | The People starter pack; the Singapore pack's People section (statutory leave, public holidays) |
+| 5 | Hours on timesheets | |
+
+It needs M7 only.
 
 ### M10 Connected and live (phase 2)
 
@@ -200,6 +228,23 @@ The office world first, then employees, leave from calculations, and hours. It n
 Control plane and isolation first (P3-01, P3-02), then Redis (P3-03), the registry and the partner toolkit (P3-04,
 P3-05), groups and sign-in per business (P3-10), the Malaysia pack (P3-06), operations (P3-08), the exit (P3-09).
 
+### M12 People in depth (new, 17 December 2026; decision 0020)
+
+After version 1. Its place against M10 and M11 is a business choice: it needs M9 only. Each package gets its detailed
+design, and these first estimates are re-made then.
+
+| Order | Package | Size | Note |
+|---|---|---|---|
+| 1 | P3-11 Clock times and durations | 2 | A time-of-day field type; minutes between; the part of a window inside a span; day of week; totals over a period. The office world gains shifts and clock records |
+| 2 | P3-12 The Time module | 10 | Shift types, rosters, clock records and their import from clock machines, attendance policies as rules and rate tables (breaks by project, lateness, overtime). The agent drafts a roster; the rules check it |
+| 3 | P3-13 The Payroll module | 12 | Pay runs as documents (drafted, approved by a person, posted as entries); payslips; every figure a calculation with its derivation; a pay run reversed by a new event |
+| 4 | P3-14 The Singapore payroll pack | 5 | CPF rates by age and wage band with their dates, SDL, the self-help group funds; reviewed by a payroll professional before any business relies on it (F-PE-4) |
+| 5 | P3-15 The first filing adapters, as files | 4 | The IR8A and its appendices for IRAS's Auto-Inclusion Scheme; the monthly CPF contribution file. Sending through the government's API later, each an account and the founder's decision |
+| 6 | The exit | 3 | The office world's payroll and attendance match their answer key for a year, through a promotion and a rate change |
+
+A second country's payroll is a pack and its adapters (Malaysia: EPF, SOCSO, EIS, the monthly tax deduction), sized
+when a user asks.
+
 ## 6. Checkpoints and decisions for the founder
 
 | When | What can be seen or tried | Decision asked |
@@ -211,6 +256,8 @@ P3-05), groups and sign-in per business (P3-10), the Malaysia pack (P3-06), oper
 | End of M8 | ERP and CRM basics: our own books in Ledger; a simulated pilot in shadow mode | When to look for a real pilot shop |
 | End of M9 | Version 1: free, agent-native ERP, CRM and HR basics, for one business in one database | Whether to make the repository public now, if it is not yet |
 | End of M10 | A shop running live with its month end accepted | Whether, and when, to run a hosted service |
+| 17 December 2026 | | The Agent as the face (decision 0019); the proxy also accepting X25519 beside the hybrid; an early public preview of the repository |
+| Start of M12 | | Which country's payroll first (Singapore assumed); a payroll professional to review the pack; whether to register for any government's API |
 
 ## 7. Estimates
 
@@ -229,6 +276,9 @@ P3-05), groups and sign-in per business (P3-10), the Malaysia pack (P3-06), oper
 | The agent's gateway is not ready for M7 | `tql` and `tql approval approve` need no gateway; only P1-12's button waits |
 | No pilot shop by M8 | Our own books are the first real use; the search starts at M7 |
 | One developer | The order is strictly serial; every milestone ends in a state that can be handed on |
+| TensorQuay Agent's release slips | The Ledger's MCP and `tql` work with any agent; only the joint test moves |
+| A government's API needs registration or changes | Filings are files first; an adapter is one format, replaced alone |
+| A payroll mistake costs people money | The pack is reviewed by a payroll professional; a pay run is approved by a person; a business runs one month beside its current payroll before relying on it |
 
 ## 9. The repository
 

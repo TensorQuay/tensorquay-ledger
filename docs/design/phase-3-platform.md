@@ -13,12 +13,13 @@ partners to ship packs.
 
 | In | Still later |
 |---|---|
-| The hosted service: sign-up, provisioning, isolation, limits, live push | Payroll calculation (country rules) |
+| The hosted service: sign-up, provisioning, isolation, limits, live push | Payroll for a second country; sending filings through a government's API |
 | Redis for caches, rate limits and live push | Manufacturing, multi-company consolidation |
 | The pack registry: publishers, signing, review, distribution | A mobile app |
 | The partner toolkit: pack linter and pack test harness | |
 | The Malaysia country pack | |
-| The People module (HR): employees, leave, hours | |
+| The People module (HR): employees, leave, hours; calendars and working days | |
+| People in depth (M12, decision 0020): clock times; the Time and Payroll modules; the Singapore payroll pack; the first filing adapters as files | |
 | Groups: several businesses under one owner; one person in several businesses; sign-in set up per business | Combined reports, shared master data and transactions across a group; a Projects module |
 
 **Exit test:** a partner ships a pack without our help, and a business runs on the hosted service.
@@ -37,8 +38,14 @@ partners to ship packs.
 | P3-08 | Operations at scale: observability, support access, limits, status | M | P3-02 | A support grant is time-boxed, read-only and visible to the owner |
 | P3-09 | Phase exit | M | all | The exit test above |
 | P3-10 | Groups of businesses; one person in several businesses; sign-in per business | M | P3-01 | An owner of two businesses switches between them with one sign-in; nothing of one is visible from the other |
+| P3-11 | Clock times and durations: a time-of-day field type and its functions (M12) | S | P3-07 | Minutes worked equal the answer key across midnight, breaks inside and outside a shift, and a public holiday |
+| P3-12 | The Time module: shift types, rosters, clock records, attendance policies (M12) | L | P3-11 | A roster that breaks a rule is refused naming the rule; a year of the office world's attendance equals the answer key |
+| P3-13 | The Payroll module: pay runs, payslips, posting (M12) | L | P3-07, P3-12 | A year of pay runs equals the answer key to the cent, through a promotion, a rate change and a reversed run |
+| P3-14 | The Singapore payroll pack (M12) | M | P3-13 | Its cases pass; a payroll professional has reviewed it |
+| P3-15 | The first filing adapters, as files: IR8A with its appendices, the CPF contribution file (M12) | M | P3-14 | The files equal the answer key's and the government's published format, field by field |
 
-Estimated effort: 6 M, 4 L, about 56 working days. The numbers are names, not an order.
+Estimated effort: 6 M, 4 L, about 56 working days for P3-01 to P3-10. P3-11 to P3-15, added on 17 December 2026 as
+milestone M12 (`DEV-PLAN.md`), are about 36 more. The numbers are names, not an order.
 
 P3-07 needs only the shared services of phase 1 (P1-01, P1-07, P1-09, P1-11). It stands in this phase because of
 the order of the first niche, not because of any dependency, and can be pulled forward if a customer needs HR
@@ -139,6 +146,18 @@ A rule of the country pack refuses a business table that falls below the statuto
 
 **Document types added:** `leave_request`, `timesheet`. Timesheet lines carry dimensions like any other line, so
 hours by project are a report from the first day (the project tag exists since phase 0).
+
+**Calendars and working days (M9).** Leave is counted in working days, so M9 adds calendars to the foundation
+(decision 0020): a weekly pattern, the country pack's public holidays and the business's own closures, one calendar
+per unit if needed, and three functions of the expression language: "is a working day", "working days between" and
+"add working days". Due dates and delivery dates use the same calendars.
+
+**The HR family (decision 0020).** HR is several modules, each installed alone: People (profile, employment, leave,
+hours) in version 1; Time (shift types, rosters, clock records, attendance policies) and Payroll (pay runs, payslips,
+contributions) in M12. They share no code: an employee is a party with the employee role; Payroll reads hours through
+a measure that Time registers and leave through balances. A policy such as "breaks by project" is a rate table keyed
+by project with dates, read by one calculation. A country's rates and filings are its pack and its adapters, never
+code in a module.
 
 **Structure in the hosted service.** A business is a tenant, isolated in a shared cell or alone in its own. A group links the businesses of
 one owner; each still has its own books, tax registration and numbering. One account can be a member of several
@@ -674,7 +693,8 @@ F-OR-7 (isolation between businesses in one database, built and tested here) and
 databases, and moving between them);
 the hosted half of F-ID-3 (each hosted business connects its own identity provider); the hosted service of the
 non-functional requirements (deployment, privacy, upgrades); the Malaysia pack; and People: F-PE-1, F-PE-2 and
-F-PE-3. F-PE-4 (payroll) is not planned in phases 0 to 3; how it would fit is described below. Like phase 2, the
+F-PE-3. F-PE-4 to F-PE-7 (payroll, calendars, time and attendance, filings) were added on 17 December 2026 as
+P3-11 to P3-15 and milestone M12 (decision 0020); how payroll fits is described below. Like phase 2, the
 hosted-service requirements are not yet numbered in the PRD; this document is their first statement.
 
 | Risk or open point | Response |
@@ -683,7 +703,7 @@ hosted-service requirements are not yet numbered in the PRD; this document is th
 | Restoring or erasing one tenant of a shared cell | A restore goes through a scratch database and an export of that business; erasure leaves old backups until they expire. Both are stated in the service terms; a business that needs more takes a cell of its own |
 | Running a hosted service is a business decision as well as a design | The founder decides whether and when; nothing in phases 0 to 2 depends on it |
 | Pack review does not scale by hand | The linter and harness do most of it; reviewers look at findings, not whole manifests |
-| Payroll (F-PE-4) | Not built in phases 0 to 3, and nothing new is needed in the core to carry it. A pay run is a document with a line per employee. Each figure on it (gross, each contribution, tax, net) is a calculation of the country pack over the employee's record and the country's rate tables. A person approves the run; posting writes money entries with the employee as the party and the cost centre or project as dimensions; a payslip is a rendered page. What it does need is one country's rules entered and checked by a payroll professional, so it is a separate step per country. Until then Ledger exports hours and leave to a payroll provider |
+| Payroll (F-PE-4) | Planned as P3-13 and P3-14 (M12, decision 0020), and nothing new is needed in the core to carry it beyond calendars and clock times. A pay run is a document with a line per employee. Each figure on it (gross, each contribution, tax, net) is a calculation of the country pack over the employee's record and the country's rate tables. A person approves the run; posting writes money entries with the employee as the party and the cost centre or project as dimensions; a payslip is a rendered page. What it does need is one country's rules entered and checked by a payroll professional, so it is a separate step per country. Until then Ledger exports hours and leave to a payroll provider |
 | Malaysia tax and e-invoice rules | Confirmed with an accountant there before the pack ships |
 | MongoDB | Still not needed (`README.md`, section 2.1) |
 | People created and removed automatically from the provider's directory | Later. Until then a person removed at the provider can no longer sign in, and the Owner disables the actor |

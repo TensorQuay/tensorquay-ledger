@@ -92,13 +92,15 @@ disagree.
 
 ```mermaid
 flowchart TB
-  W["Interfaces: tql, HTTP API, MCP tools, later a counter till"]
+  A["TensorQuay Agent: the face; the model, the chat, people's keys (decision 0019)"]
+  W["Interfaces: tql, HTTP API, MCP tools (one per command, or compact), the approval page; later a counter till"]
   G["Command gate: identity, permissions, rules, dry run, approvals"]
   Q["Query service: reporting model, scope, provenance"]
-  M["Domain modules: Stock, Sales and invoices, Customers, later Purchases, Accounts, People"]
+  M["Domain modules: Stock, Sales and invoices, Customers, People; later Purchases, Accounts, Time, Payroll"]
   K["Kernel: parties, items, accounts, documents, entries, events"]
-  F["Foundation services: identity and roles, data dictionary, master data, rules engine, workflow, numbering, attachments"]
+  F["Foundation services: identity and roles, data dictionary, master data, rules engine, calendars, workflow, numbering, attachments"]
   D[("PostgreSQL")]
+  A --> W
   W --> G
   W --> Q
   G --> M
@@ -116,10 +118,10 @@ the most general at the top:
 
 | Layer | What is in it | Changed by | What it knows |
 |---|---|---|---|
-| 1. Core: kernel and foundation | The six kinds of record. Sign-in and identity; roles, permissions and scope; organisation units and dimensions; data dictionary and master data; rules, calculations and rate tables; workflow and approvals; audit history; security; numbering; attachments | A release | No trade, no country, no business function |
+| 1. Core: kernel and foundation | The six kinds of record. Sign-in and identity; roles, permissions and scope; organisation units and dimensions; data dictionary and master data; rules, calculations and rate tables; calendars and working days; workflow and approvals; audit history; security; numbering; attachments | A release | No trade, no country, no business function |
 | 2. Shared services | The command gate and `tql`; packs; the reporting model; import and export; pages and documents; connectors; agent tools | A release | The same |
-| 3. Domain modules | ERP: Stock, Sales and invoices, Purchases, Accounts. CRM: Customers. HR: People, later Payroll | A release | One business function, not a trade |
-| 4. Country packs | Tax, statutory rates and bands, required fields, public holidays, e-invoice formats | A pack version | One country |
+| 3. Domain modules | ERP: Stock, Sales and invoices, Purchases, Accounts. CRM: Customers. HR: People; later Time and Payroll (decision 0020) | A release | One business function, not a trade |
+| 4. Country packs | Tax, statutory rates and bands, required fields, public holidays, e-invoice formats, the fields of each government filing; with its country adapters (code, one per filing format) | A pack version | One country |
 | 5. Trade packs | Fashion retail first; later, for example, a clinic or a law firm | A pack version | One kind of business |
 | 6. The business's own set-up | Its units, dimensions, fields, rules, rate tables and roles | The owner, through commands | One business |
 
@@ -316,6 +318,13 @@ write only through commands.
 
 ## 12. Agent integration
 
+- **TensorQuay Agent is the face (decision 0019).** Its install sets up the model; people talk to it on the web. The
+  Ledger is its business plugin, installed in one step: a connector, a skill, a profile, an environment with `tql`.
+  The Ledger holds no model and has no screen but the approval page.
+- **Tools on demand.** Besides one MCP tool per command, a compact MCP offers three tools (list, describe, run), and
+  the skill carries a reference generated from the installed Ledger. The prompt stays small whatever the Ledger holds.
+- **Who is who.** The person who installs the Ledger from their Agent account is its owner. Each person collects their
+  own agent's key from the approval page and keeps it in their own Agent keys; nobody holds another's.
 - **Two paths, one gate.** The agent's first path is `tql`, run in its sandbox shell. Each command and the report
   query are also published as tools over MCP, with inputs, an example and the applicable rules. Both are generated
   from one registry and hit the same gate.
@@ -328,8 +337,9 @@ write only through commands.
   promises.
 - **Containment.** Text from customers and files is data. It cannot grant permissions; the worst it can do is make
   the agent propose a command the gate then judges like any other.
-- **Approvals come from people, outside the model.** A person approves in `tql`, or by a button in chat that the
-  agent's gateway hands straight to Ledger as that person. An agent actor cannot hold an approval permission.
+- **Approvals come from people, outside the model.** A person approves in `tql`, or on the Ledger's approval page with
+  their authenticator, reached by the link the chat shows (decision 0014). An agent actor cannot hold an approval
+  permission.
 - **Without a model,** `tql` does everything.
 
 ## 13. Connectors and events
@@ -341,6 +351,10 @@ write only through commands.
 - **Version 1:** spreadsheet import and export; an entries export for accounting packages; PDF receipts and invoices.
 - **Later:** marketplaces, e-invoice networks, accounting sync, WhatsApp. Each is a separate process with its own
   actor and permissions.
+- **Country adapters (decision 0020).** A government filing (Singapore's IR8A for the Auto-Inclusion Scheme, the CPF
+  contribution file, the GST return) is an adapter: one format, made from the Ledger's records with the country
+  pack's field mapping. It makes a file first; sending through a government's API comes later. Each filing is
+  approved by a person and kept as a document.
 
 ## 14. PostgreSQL design
 
@@ -425,14 +439,14 @@ Each becomes a short decision record before the related code is written.
    needs it.
 10. Offline till: none in version 1 (assumed) versus local-first sync.
 11. Costing method for stock in version 1: average cost (assumed).
-12. How the agent's sandbox authenticates to `ledgerd` through the agent gateway (to agree with the TensorQuay Agent
-    team).
+12. Decided (decision 0019, 17 December 2026): each person's agent has its own Ledger key, held by the Agent's
+    gateway, which swaps it in for a stand-in on the way out; the owner is bound at install from their Agent account.
 13. Decided (the founder, 24 November 2026): no web application in version 1; one screen, the counter till, when a
     shop runs live.
 14. Decided (the founder, 24 November 2026): the structure of group, business, organisation units, locations and
     dimensions; single sign-on through the business's own identity provider.
-15. How a person's approval in chat reaches `ledgerd` without passing through the model (to agree with the
-    TensorQuay Agent team).
+15. Decided (decision 0014, 8 December 2026): a person approves on the Ledger's approval page with their
+    authenticator; the chat shows the link (decision 0019).
 16. Decided (the founder, 24 November 2026): the architect designs the layers and their dependencies
     (`design/DEPENDENCIES.md`). The core knows no trade; industries are tracks of packs and modules on shared
     services.
