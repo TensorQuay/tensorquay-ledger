@@ -1000,8 +1000,10 @@ impl Gate {
             if asked["decided_by"] == json!(session.principal.actor)
                 && asked["status"] != json!("pending")
             {
+                // an approved request is stored as `committed` (the statuses: pending, committed, refused, rejected,
+                // expired); there is no `approved`
                 return Ok(PageDecision::Already {
-                    approved: asked["status"] == json!("approved"),
+                    approved: asked["status"] == json!("committed"),
                 });
             }
         }
