@@ -50,7 +50,7 @@ breaks "a table in reporting is not looked for" $T \
 breaks "a private path is let through" $S \
   "      hits=\"\$(grep -IcE -- '/(home|Users)/[a-z][A-Za-z0-9._-]*/|/srv/[A-Za-z0-9]' \"\$work\")\"" "      hits=\"\$(grep -IcE -- '/nowhere-at-all/' \"\$work\")\""
 breaks "any e-mail address is let through" $S \
-  "              | grep -viE -- '^dev@tensorquay\\.com\$|@example\\.(com|org|net|invalid)\$' | grep -c .)\"" "              | grep -viE -- '.' | grep -c .)\""
+  "              | grep -viE -- '^dev@tensorquay\\.com\$|@example\\.(com|org|net|invalid)\$' | grep -vixF -f \"\$work.own\" | grep -c .)\"" "              | grep -viE -- '.' | grep -vixF -f \"\$work.own\" | grep -c .)\""
 breaks "any phone number is let through" $S \
   "              | sed -E 's/^[^+]*//; s/[^0-9]\$//' | grep -vE -- '^\\+65[ -]?[89]000[ -]?[0-9]{4}\$' | grep -c .)\"" "              | sed -E 's/^[^+]*//; s/[^0-9]\$//' | grep -vE -- '^\\+' | grep -c .)\""
 breaks "the list of private names is looked for in .git only" $S \

@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Refuse a commit message with an attribution line or a loose first line, and
-# a commit that changes code without naming its verification report.
+# Refuse a commit message with an attribution line or a loose first line, a
+# commit that changes code without naming its verification report, and a
+# commit its author has not signed off (the Developer Certificate of Origin).
 set -u
 msg="$1"; root="$(git rev-parse --show-toplevel)"; cd "$root"
 attribution='Co-Autho''red-By|Generated wi''th'
 if grep -qiE "$attribution" "$msg"; then echo "refused: attribution lines are not allowed"; exit 1; fi
-if [ -f .git/info/guard-deny ] && grep -qiEf .git/info/guard-deny "$msg"; then
+# the list of private names is kept in the repository's common folder: in a worktree, .git is a file, not a folder
+deny="$(git rev-parse --path-format=absolute --git-common-dir)/info/guard-deny"
+if [ -f "$deny" ] && grep -qiEf "$deny" "$msg"; then
   echo "refused: the message holds a name on the local deny list"; exit 1
 fi
 if ! head -1 "$msg" | grep -qE '^(feat|fix|docs|test|build|chore|refactor|perf)(\([a-z0-9-]+\))?: .+'; then
@@ -19,4 +22,9 @@ if git diff --cached --name-only | grep -qE '^(crates|migrations|scripts|\.githo
   for r in $reports; do
     if ! git cat-file -e ":$r" 2>/dev/null; then echo "refused: verification report $r is not in the repository"; exit 1; fi
   done
+fi
+# Every commit is signed off by its author: "git commit -s" (DCO, CONTRIBUTING.md)
+author="$(git var GIT_AUTHOR_IDENT | sed -E 's/ [0-9]+ [+-][0-9]{4}$//')"
+if ! grep -qxF "Signed-off-by: $author" "$msg"; then
+  echo "refused: the commit is not signed off by its author: add \"Signed-off-by: $author\" (git commit -s; see DCO)"; exit 1
 fi
