@@ -1,0 +1,8 @@
+CAUGHT   the skill sends the person to the approval page for a new key: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   the skill tells the agent to ask for the key itself: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+CAUGHT   the skill grows past its budget with the line said twice: 1 test(s) fail
+           the_skill_has_its_front_matter_and_fits_its_budget
+caught 3, missed 0
+exit 1

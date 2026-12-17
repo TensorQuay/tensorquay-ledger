@@ -64,10 +64,10 @@ Sent again with the same key, a change is not made twice, so you may send it aga
   Tell the person; do not try to get round the rule.
 - 3 (`needs_approval`): held for a person's approval. Tell the person the request number and who may approve it,
   and stop.
-  When the answer has `approval_url`, give them that link: they open it, sign in with a code from their own app, and
-  decide there.
+  When the answer has `approval_url`, give them that link: they decide there.
 - 4 (`invalid`): an input is wrong. Fix it and try again.
 - 5 (`forbidden`): you, or your person, may not do this. Tell the person; never look for another way.
+  If even `business describe` is forbidden, tell your person to make you a new key at `/connect`.
 - 6 (`conflict`): the record changed since you read it. Read again, then decide again.
 
 ```

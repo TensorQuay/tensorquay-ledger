@@ -299,6 +299,11 @@ fn the_rules_of_the_architecture_are_there() {
             "a held command is not sent again with a new key",
             "never send a held command again with a new key",
         ),
+        // a refused key answers as a forbidden action does: the skill names the sign (CON-004, M8 task T14d)
+        (
+            "a person makes their agent a new key at /connect",
+            "if even `business describe` is forbidden, tell your person to make you a new key at `/connect`",
+        ),
         (
             "a sale of goods moves stock from the shop to the customers",
             "account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1",
