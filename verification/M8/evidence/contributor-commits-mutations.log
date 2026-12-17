@@ -1,0 +1,29 @@
+CAUGHT   the project's identity is asked of every clone, a contributor's too: 1 test(s) fail
+           BLD-010 outside a maintainer's clone, a contributor's own identity is accepted
+CAUGHT   the project's identity is asked of no clone, a maintainer's neither: 2 test(s) fail
+           BLD-010 a commit under another identity is refused (it was accepted)
+           BLD-010 the same commit under the project's identity is accepted
+CAUGHT   a commit needs no sign-off: 3 test(s) fail
+           BLD-018 a commit without a sign-off is refused (it was accepted)
+           BLD-018 a sign-off by someone else than the author is refused (it failed for another reason: nothing to commit, working tree clean)
+           BLD-018 the author's own sign-off is accepted
+CAUGHT   a commit signed off by anyone is taken: 2 test(s) fail
+           BLD-018 a sign-off by someone else than the author is refused (it was accepted)
+           BLD-018 the author's own sign-off is accepted
+CAUGHT   a range is taken whoever signed it off: 1 test(s) fail
+           BLD-018 a range with a commit signed off by someone else than its author is refused (it was accepted)
+CAUGHT   a range with an unsigned commit passes: 2 test(s) fail
+           BLD-018 a range with a commit its author did not sign off is refused, naming it (it was accepted)
+           BLD-018 a range with a commit signed off by someone else than its author is refused (it was accepted)
+CAUGHT   the check before publishing takes any other identity: 2 test(s) fail
+           BLD-010 the check before publishing fails on a commit by another identity (it was accepted)
+           BLD-018 and still refuses one its author did not sign off (it was accepted)
+CAUGHT   the check before publishing refuses a signed-off contributor's own address: 1 test(s) fail
+           BLD-018 the check before publishing accepts a contributor's commit signed off by its author
+CAUGHT   the commit hook reads the list of private names from .git/info, which a worktree does not have: 1 test(s) fail
+           BLD-004 a staged file holding a private name is refused (worktree) (it was accepted)
+CAUGHT   the message hook reads the list of private names from .git/info, which a worktree does not have: 1 test(s) fail
+           BLD-004 a message holding a private name is refused (worktree) (it was accepted)
+restored: the tests pass again on the code as it is
+breaks: 10 caught, 0 missed or not run
+exit 1

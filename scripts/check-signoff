@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Every commit of a range is signed off by its author (the Developer Certificate of Origin; CONTRIBUTING.md). CI runs
+# it on a pull request's commits; the commit-msg hook asks the same of each commit made with the project's hooks.
+#   scripts/check-signoff <base>..<head>        for example origin/main..HEAD
+set -u
+range="${1:-}"
+[ -n "$range" ] || { echo "usage: scripts/check-signoff <base>..<head>" >&2; exit 64; }
+commits="$(git rev-list --no-merges "$range")" || { echo "check-signoff: $range is not a range of this repository" >&2; exit 64; }
+bad=0
+for c in $commits; do
+  author="$(git log -1 --format='%an <%ae>' "$c")"
+  if ! git log -1 --format='%B' "$c" | grep -qxF "Signed-off-by: $author"; then
+    echo "check-signoff: $(git log -1 --format='%h %s' "$c") is not signed off by its author ($author)"; bad=1
+  fi
+done
+[ "$bad" -eq 0 ] && echo "check-signoff: every commit of $range is signed off by its author"
+exit "$bad"

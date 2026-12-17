@@ -35,8 +35,11 @@
     in a document, not in evidence. Tests that need a secret build a false one from pieces. Configuration that needs a
     real one reads it from the environment at run time.
 12. **Commits.** Commits made by the team carry the project's identity, `TensorQuay <dev@tensorquay.com>`, as author
-    and as committer. One task, one commit. A commit that changes code or migrations names its report in a
-    `Verified-by:` line. Hooks are never bypassed. No attribution lines; no private names or paths in any file.
+    and as committer; a maintainer's clone says so with `git config ledger.maintainer true`, and its commit hook then
+    refuses any other identity. A contributor commits under their own name. Every commit, ours included, is signed off
+    by its author (`git commit -s`; the Developer Certificate of Origin, `DCO`). One task, one commit. A commit that
+    changes code or migrations names its report in a `Verified-by:` line. Hooks are never bypassed. No attribution
+    lines; no private names or paths in any file.
 
 ## 2. The verification report
 
@@ -84,7 +87,8 @@ changes one thing in a log: the repository's own path, the home directory and th
 | Evidence tells the truth | A log named green must record a pass and a log named red a failure; a report may name only evidence that exists |
 | The developer reads the evidence | Before a commit, the developer reads the captured logs and looks at the images; a passing exit code is not enough |
 | No secret, no file that holds secrets | The commit hook scans what is staged, and the check scans every tracked file, with `scripts/scan-secrets`. It names the file and line and never prints the secret |
-| The project's identity on every commit | The commit hook refuses a commit made under any other identity than the one in `.githooks/identity`; the check before publishing reads the author and committer of every commit |
+| The project's identity on every commit of ours | In a maintainer's clone, the commit hook refuses a commit made under any other identity than the one in `.githooks/identity`; the check before publishing reads the author and committer of every commit, and accepts another identity only on a commit its author signed off |
+| Every commit signed off | The commit-msg hook refuses a commit without its author's `Signed-off-by:` line; `scripts/check-signoff <range>` checks a pull request's commits |
 | The history is clean before it is public | `scripts/scan-secrets --publish-check` scans every version of every file and every commit message, for secrets and for the names on the machine's own list. It must pass before the repository is first pushed |
 | No attribution lines, no private names or paths | The hooks scan the message and the staged files. Private paths are refused by the hook itself; private names by a list kept on each machine, outside the repository |
 | Capped builds | Builds and tests are started through `scripts/capped` |

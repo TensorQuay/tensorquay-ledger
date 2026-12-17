@@ -25,10 +25,11 @@ scratch() {
   git -C "$t" config user.name Test; git -C "$t" config user.email test@example.invalid
   mkdir -p "$t/.githooks" "$t/scripts" "$t/crates/x/src" "$t/verification/M0/evidence"
   cp "$root"/.githooks/* "$t/.githooks/" 2>/dev/null
-  cp "$root/scripts/audit-evidence" "$root/scripts/scan-secrets" "$root/scripts/release-gate" "$t/scripts/" 2>/dev/null
+  cp "$root/scripts/audit-evidence" "$root/scripts/scan-secrets" "$root/scripts/release-gate" "$root/scripts/check-signoff" \
+    "$t/scripts/" 2>/dev/null
   printf '#!/bin/sh\nexit "${STUB_CHECK:-0}"\n' > "$t/scripts/check"; chmod +x "$t/scripts/check"
   echo "Test <test@example.invalid>" > "$t/.githooks/identity"   # the scratch repository's own project identity
-  echo seed > "$t/README.md"; git -C "$t" add -A; git -C "$t" commit -q -m "docs: seed" >/dev/null 2>&1
+  echo seed > "$t/README.md"; git -C "$t" add -A; git -C "$t" commit -s -q -m "docs: seed" >/dev/null 2>&1
   git -C "$t" config core.hooksPath .githooks   # the hooks start after the seed commit
   echo "$t"
 }
@@ -38,33 +39,48 @@ code_change() { mkdir -p "$1/crates/x/src"; echo "pub fn f$RANDOM$RANDOM() {}" >
 
 # BLD-002: a commit while the check fails is refused
 t="$(scratch)"; change "$t"
-expect_refused "BLD-002 a commit while the check fails is refused" "refused: the check failed" env STUB_CHECK=1 git -C "$t" commit -m "docs: change"
+expect_refused "BLD-002 a commit while the check fails is refused" "refused: the check failed" env STUB_CHECK=1 git -C "$t" commit -s -m "docs: change"
 change "$t"
-expect_accepted "BLD-002 a commit is accepted when the check passes" git -C "$t" commit -m "docs: change"
+expect_accepted "BLD-002 a commit is accepted when the check passes" git -C "$t" commit -s -m "docs: change"
 
 # BLD-003: code without a verification report is refused
 t="$(scratch)"; code_change "$t"
-expect_refused "BLD-003 code without a Verified-by line is refused" "refused: code changed without" git -C "$t" commit -m "feat: add a"
+expect_refused "BLD-003 code without a Verified-by line is refused" "refused: code changed without" git -C "$t" commit -s -m "feat: add a"
 git -C "$t" reset -q --hard; code_change "$t"
 expect_refused "BLD-003 a Verified-by line naming a missing report is refused" "refused: verification report .* is not in the repository" \
-  git -C "$t" commit -m "feat: add a" -m "Verified-by: verification/M0/none.md"
+  git -C "$t" commit -s -m "feat: add a" -m "Verified-by: verification/M0/none.md"
 git -C "$t" reset -q --hard; code_change "$t"
 echo "# report" > "$t/verification/M0/x.md"; git -C "$t" add -A
 expect_accepted "BLD-003 code with its report is accepted" \
-  git -C "$t" commit -m "feat: add a" -m "Verified-by: verification/M0/x.md"
+  git -C "$t" commit -s -m "feat: add a" -m "Verified-by: verification/M0/x.md"
 change "$t"
-expect_accepted "BLD-003 a change to documents needs no report" git -C "$t" commit -m "docs: change"
+expect_accepted "BLD-003 a change to documents needs no report" git -C "$t" commit -s -m "docs: change"
 
 # BLD-004: attribution lines, loose messages and private paths are refused
 t="$(scratch)"; change "$t"
 attribution="Co-Autho""red-By: Someone <someone@example.invalid>"
-expect_refused "BLD-004 a message with an attribution line is refused" "refused: attribution lines" git -C "$t" commit -m "docs: change" -m "$attribution"
+expect_refused "BLD-004 a message with an attribution line is refused" "refused: attribution lines" git -C "$t" commit -s -m "docs: change" -m "$attribution"
 git -C "$t" reset -q --hard; change "$t"
-expect_refused "BLD-004 a message that is not conventional is refused" "refused: the first line must be" git -C "$t" commit -m "changed things"
+expect_refused "BLD-004 a message that is not conventional is refused" "refused: the first line must be" git -C "$t" commit -s -m "changed things"
 git -C "$t" reset -q --hard
 private="/ho""me/someone/notes.txt"
 echo "see $private" >> "$t/README.md"; git -C "$t" add -A
-expect_refused "BLD-004 a staged file with a private path is refused" "refused: .* holds a private path" git -C "$t" commit -m "docs: change"
+expect_refused "BLD-004 a staged file with a private path is refused" "refused: .* holds a private path" git -C "$t" commit -s -m "docs: change"
+
+# BLD-004: a name on the local list of private names is refused, in a clone and in a worktree, where .git is a file and
+# the list is in the common folder
+t="$(scratch)"; name="zz-private""-name-zz"; echo "$name" > "$t/.git/info/guard-deny"
+w="$t.worktree"; git -C "$t" worktree add -q "$w" -b side >/dev/null 2>&1
+for d in "$t" "$w"; do
+  where=clone; [ "$d" = "$w" ] && where=worktree
+  echo "about $name" >> "$d/README.md"; git -C "$d" add -A
+  expect_refused "BLD-004 a staged file holding a private name is refused ($where)" "refused: .* holds a name on the local deny list" \
+    git -C "$d" commit -s -m "docs: change"
+  git -C "$d" reset -q --hard; change "$d"
+  expect_refused "BLD-004 a message holding a private name is refused ($where)" "refused: the message holds a name on the local deny list" \
+    git -C "$d" commit -s -m "docs: about $name"
+  git -C "$d" reset -q --hard
+done
 
 # BLD-005: evidence changed after it was hashed fails the audit, which names the file
 t="$(scratch)"; printf 'run output\n# ----\n# exit code: 0\n' > "$t/verification/M0/evidence/a.green.log"
@@ -100,7 +116,7 @@ expect_accepted "BLD-008 the run being captured may be named by its report" bash
 secret_commit() { # name, file name, content
   local t; t="$(scratch)"
   printf '%s\n' "$3" > "$t/$2"; git -C "$t" add -f "$2"
-  expect_refused "BLD-009 $1 is refused" "secret scan: " git -C "$t" commit -m "docs: change"
+  expect_refused "BLD-009 $1 is refused" "secret scan: " git -C "$t" commit -s -m "docs: change"
 }
 secret_commit "a private key" notes.md "-----BEG""IN RSA PRIV""ATE KEY-----"
 secret_commit "a cloud access key id" notes.md "key id AK""IA""ABCDEFGHIJKLMNOP"
@@ -115,7 +131,7 @@ secret_commit "a password inside an address" notes.md "see https://deploy:hunter
 secret_commit "an environment file" .env "MODE=test"
 secret_commit "a key file" deploy.pem "not even a real key"
 t="$(scratch)"; printf 'Set your pass''word in the service configuration.\npass''word = "<your pass''word>"\nidempotency key: abc\n' > "$t/guide.md"; git -C "$t" add -A
-expect_accepted "BLD-009 words about secrets, and a placeholder, are accepted" git -C "$t" commit -m "docs: guide"
+expect_accepted "BLD-009 words about secrets, and a placeholder, are accepted" git -C "$t" commit -s -m "docs: guide"
 # an old commit that held a secret, removed since: the tree is clean, the history is not
 t="$(scratch)"; printf 'token gh''p_''abcdefghijklmnopqrstuvwxyz0123456789\n' > "$t/old.md"; git -C "$t" add -A
 git -C "$t" -c core.hooksPath=/dev/null commit -q -m "docs: an old mistake" >/dev/null 2>&1
@@ -123,16 +139,54 @@ git -C "$t" rm -q old.md; git -C "$t" -c core.hooksPath=/dev/null commit -q -m "
 expect_accepted "BLD-009 the tree is clean after the secret is removed" bash -c "cd '$t' && scripts/scan-secrets --tree"
 expect_refused "BLD-009 the history still holds it, and the history scan says so" "secret scan: " bash -c "cd '$t' && scripts/scan-secrets --history"
 
-# BLD-010: commits made here carry the project's identity, and the check before publishing reads every commit
+# BLD-010: commits made in a maintainer's clone carry the project's identity, and the check before publishing reads
+# every commit
 t="$(scratch)"; change "$t"
+git -C "$t" config ledger.maintainer true
 git -C "$t" config user.email other@example.invalid
-expect_refused "BLD-010 a commit under another identity is refused" "refused: this commit would be made as" git -C "$t" commit -m "docs: change"
+expect_refused "BLD-010 a commit under another identity is refused" "refused: this commit would be made as" git -C "$t" commit -s -m "docs: change"
 git -C "$t" config user.email test@example.invalid
-expect_accepted "BLD-010 the same commit under the project's identity is accepted" git -C "$t" commit -m "docs: change"
+expect_accepted "BLD-010 the same commit under the project's identity is accepted" git -C "$t" commit -s -m "docs: change"
 echo "zz-no-such-name-zz" > "$t/.git/info/guard-deny"
 expect_accepted "BLD-010 the check before publishing passes when every commit carries the identity" bash -c "cd '$t' && scripts/scan-secrets --publish-check"
 change "$t"; git -C "$t" -c core.hooksPath=/dev/null -c user.email=stranger@example.invalid commit -q -m "docs: by someone else" >/dev/null 2>&1
 expect_refused "BLD-010 the check before publishing fails on a commit by another identity" "secret scan: .* commit.* another author or committer" bash -c "cd '$t' && scripts/scan-secrets --publish-check"
+
+# BLD-010: outside a maintainer's clone, a contributor commits under their own name
+t="$(scratch)"; change "$t"
+git -C "$t" config user.name Contributor; git -C "$t" config user.email contributor@example.org
+expect_accepted "BLD-010 outside a maintainer's clone, a contributor's own identity is accepted" \
+  git -C "$t" commit -s -m "docs: change"
+
+# BLD-018: every commit is signed off by its author (the DCO)
+t="$(scratch)"; change "$t"
+expect_refused "BLD-018 a commit without a sign-off is refused" "refused: the commit is not signed off by its author" \
+  git -C "$t" commit -m "docs: change"
+expect_refused "BLD-018 a sign-off by someone else than the author is refused" "refused: the commit is not signed off by its author" \
+  git -C "$t" commit -m "docs: change" -m "Signed-off-by: Someone <someone@example.org>"
+expect_accepted "BLD-018 the author's own sign-off is accepted" git -C "$t" commit -s -m "docs: change"
+base="$(git -C "$t" rev-parse HEAD)"
+change "$t"; git -C "$t" -c core.hooksPath=/dev/null commit -q -m "docs: unsigned" >/dev/null 2>&1
+expect_refused "BLD-018 a range with a commit its author did not sign off is refused, naming it" \
+  "check-signoff: .* docs: unsigned is not signed off by its author" bash -c "cd '$t' && scripts/check-signoff $base..HEAD"
+git -C "$t" reset -q --hard "$base"; change "$t"
+git -C "$t" -c core.hooksPath=/dev/null commit -q -m "docs: signed by another" -m "Signed-off-by: Someone <someone@example.org>" >/dev/null 2>&1
+expect_refused "BLD-018 a range with a commit signed off by someone else than its author is refused" \
+  "check-signoff: .* docs: signed by another is not signed off by its author" bash -c "cd '$t' && scripts/check-signoff $base..HEAD"
+git -C "$t" reset -q --hard "$base"; change "$t"; git -C "$t" commit -s -q -m "docs: signed" >/dev/null 2>&1
+expect_accepted "BLD-018 a range whose every commit is signed off by its author passes" \
+  bash -c "cd '$t' && scripts/check-signoff $base..HEAD"
+expect_refused "BLD-018 check-signoff without a range is refused with its usage" "usage: scripts/check-signoff" \
+  bash -c "cd '$t' && scripts/check-signoff"
+echo "zz-no-such-name-zz" > "$t/.git/info/guard-deny"
+change "$t"; git -C "$t" -c core.hooksPath=/dev/null -c user.name=Contributor -c user.email=contributor@contrib.test \
+  commit -q -s -m "docs: a contribution" >/dev/null 2>&1
+expect_accepted "BLD-018 the check before publishing accepts a contributor's commit signed off by its author" \
+  bash -c "cd '$t' && scripts/scan-secrets --publish-check"
+change "$t"; git -C "$t" -c core.hooksPath=/dev/null -c user.name=Other -c user.email=other@contrib.test \
+  commit -q -m "docs: not signed" >/dev/null 2>&1
+expect_refused "BLD-018 and still refuses one its author did not sign off" "secret scan: .* commit.* another author or committer" \
+  bash -c "cd '$t' && scripts/scan-secrets --publish-check"
 
 # BLD-006: the capped wrapper sets the limits
 out="$(LEDGER_JOBS=3 LEDGER_MEM_MAX=2G "$root/scripts/capped" sh -c 'echo "jobs=$CARGO_BUILD_JOBS"; cat "/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.max"' 2>/dev/null)"
@@ -157,7 +211,7 @@ expect_accepted "BLD-007 a red run that fails is recorded" bash -c "cd '$t' && s
 # domains, and no phone number outside the fixtures' made-up ranges
 t="$(scratch)"; echo "zz-no-such-name-zz" > "$t/.git/info/guard-deny"
 printf 'contact dev@tensorquay.com or alice@example.com, test@example.invalid\nphone +65 8000 0001, +65 9000 0042\n' >> "$t/README.md"
-git -C "$t" add -A; git -C "$t" commit -q -m "docs: fixtures" >/dev/null 2>&1
+git -C "$t" add -A; git -C "$t" commit -s -q -m "docs: fixtures" >/dev/null 2>&1
 expect_accepted "BLD-014 the project's address, the example domains and the made-up numbers pass" bash -c "cd '$t' && scripts/scan-secrets --publish-check"
 plant() { # the scratch repository, a line to commit
   echo "$2" >> "$1/README.md"; git -C "$1" add -A; git -C "$1" -c core.hooksPath=/dev/null commit -q -m "docs: a line" >/dev/null 2>&1
@@ -183,21 +237,21 @@ public() { # a scratch repository with every file a public project needs
   echo "# a problem" > "$r/.github/ISSUE_TEMPLATE/problem.md"; echo "# a change" > "$r/.github/pull_request_template.md"
   echo "| Status | v1 in progress: the foundation is built. |" > "$r/docs/PRD.md"
   echo "zz-no-such-name-zz" > "$r/.git/info/guard-deny"
-  git -C "$r" add -A; git -C "$r" commit -q -m "docs: public files" >/dev/null 2>&1
+  git -C "$r" add -A; git -C "$r" commit -s -q -m "docs: public files" >/dev/null 2>&1
 }
 t="$(scratch)"; public "$t"
 expect_accepted "BLD-015 the gate passes with every public file, the licence and a true status line" bash -c "cd '$t' && scripts/release-gate"
 for missing in CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md .github/pull_request_template.md; do
-  t="$(scratch)"; public "$t"; git -C "$t" rm -q "$missing"; git -C "$t" commit -q -m "docs: remove" >/dev/null 2>&1
+  t="$(scratch)"; public "$t"; git -C "$t" rm -q "$missing"; git -C "$t" commit -s -q -m "docs: remove" >/dev/null 2>&1
   expect_refused "BLD-015 the gate names $missing when it is missing" "release gate: .*$missing" bash -c "cd '$t' && scripts/release-gate"
 done
-t="$(scratch)"; public "$t"; git -C "$t" rm -rq .github/ISSUE_TEMPLATE; git -C "$t" commit -q -m "docs: remove" >/dev/null 2>&1
+t="$(scratch)"; public "$t"; git -C "$t" rm -rq .github/ISSUE_TEMPLATE; git -C "$t" commit -s -q -m "docs: remove" >/dev/null 2>&1
 expect_refused "BLD-015 the gate names the missing issue templates" "release gate: .*issue template" bash -c "cd '$t' && scripts/release-gate"
-t="$(scratch)"; public "$t"; echo "MIT License" > "$t/LICENSE"; git -C "$t" commit -qam "docs: licence" >/dev/null 2>&1
+t="$(scratch)"; public "$t"; echo "MIT License" > "$t/LICENSE"; git -C "$t" commit -s -qam "docs: licence" >/dev/null 2>&1
 expect_refused "BLD-015 the gate refuses a licence other than Apache-2.0" "release gate: .*licen" bash -c "cd '$t' && scripts/release-gate"
-t="$(scratch)"; public "$t"; printf '                                 Apache License\n                           Version 1.1, 2000\n' > "$t/LICENSE"; git -C "$t" commit -qam "docs: licence" >/dev/null 2>&1
+t="$(scratch)"; public "$t"; printf '                                 Apache License\n                           Version 1.1, 2000\n' > "$t/LICENSE"; git -C "$t" commit -s -qam "docs: licence" >/dev/null 2>&1
 expect_refused "BLD-015 the gate refuses an Apache licence of another version" "release gate: .*licen" bash -c "cd '$t' && scripts/release-gate"
-t="$(scratch)"; public "$t"; echo "| Status | Draft v0.1 for the founder's review. No code exists yet. |" > "$t/docs/PRD.md"; git -C "$t" commit -qam "docs: prd" >/dev/null 2>&1
+t="$(scratch)"; public "$t"; echo "| Status | Draft v0.1 for the founder's review. No code exists yet. |" > "$t/docs/PRD.md"; git -C "$t" commit -s -qam "docs: prd" >/dev/null 2>&1
 expect_refused "BLD-015 the gate refuses the PRD's stale status line" "release gate: .*status line" bash -c "cd '$t' && scripts/release-gate"
 t="$(scratch)"; public "$t"; plant "$t" "ask someone@shop"".test"   # built at run time, so that no address is in this file
 expect_refused "BLD-015 the gate fails when the publish check fails" "release gate: .*publish check" bash -c "cd '$t' && scripts/release-gate"

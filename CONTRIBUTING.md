@@ -69,6 +69,7 @@ You need the Rust toolchain named in `rust-toolchain.toml`, Docker (for a local 
 ```
 . .dev/local.env 2>/dev/null; scripts/dev-db up     # a PostgreSQL of your own, on this machine only
 scripts/check                                       # format, lints, every test, the tools' tests, the scans
+git config core.hooksPath .githooks                 # the project's hooks: the check and the message rules, at each commit
 ```
 
 `scripts/check` must pass before a pull request is reviewed. `scripts/capped` runs a command with limits on memory
