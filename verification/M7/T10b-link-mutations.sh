@@ -79,8 +79,8 @@ breaks "tql does not show the link" $T \
 # --- the skill (its own tests) --------------------------------------------------------------------------------------
 runner=skill
 breaks "the skill does not give the person the link" $K \
-  '  When the answer has `approval_url`, give them that link: they open it, sign in with a code from their own app, and' \
-  '  When the answer has a link, give them that link: they open it, sign in with a code from their own app, and'
+  '  When the answer has `approval_url`, give them that link: they decide there.' \
+  '  When the answer has a link, give them that link: they decide there.'
 breaks "the skill lets the agent open the link and ask for a code" $K \
   "- Never open the approval link yourself, and never ask anyone for a sign-in code: both are the person's alone." \
   "- Leave the approval link to the person: it is theirs alone."

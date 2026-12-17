@@ -1,0 +1,34 @@
+# evidence: T14d-skill (red)
+# command: scripts/capped cargo test -p ledgerd --test agent_skill
+# when: 2026-12-17T10:01:55Z
+# commit: ecf7109 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.13s
+     Running tests/agent_skill.rs (target/debug/build/ledgerd/8b60fc6a8fffc4fd/out/agent_skill-8b60fc6a8fffc4fd)
+
+running 5 tests
+test the_skill_starts_with_business_describe ... ok
+test the_exit_codes_it_names_are_the_services ... ok
+test the_rules_of_the_architecture_are_there ... FAILED
+test the_skill_has_its_front_matter_and_fits_its_budget ... ok
+test every_example_is_answered_by_the_service ... ok
+
+failures:
+
+---- the_rules_of_the_architecture_are_there stdout ----
+
+thread 'the_rules_of_the_architecture_are_there' (4058725) panicked at crates/ledgerd/tests/agent_skill.rs:328:9:
+the skill says a person makes their agent a new key at /connect: "if even `business describe` is forbidden, tell your person to make you a new key at `/connect`"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_rules_of_the_architecture_are_there
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_skill`
+# ----
+# exit code: 101
