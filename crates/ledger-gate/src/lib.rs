@@ -1075,8 +1075,9 @@ impl Gate {
         }
         if kept == "same" {
             let asked = self.request(request.to_string()).await?;
+            // a refused one goes to the gate again under the session's key, whose replay gives the first refusal (H3)
             if asked["decided_by"] == json!(session.principal.actor)
-                && asked["status"] != json!("pending")
+                && (asked["status"] == json!("committed") || asked["status"] == json!("rejected"))
             {
                 // an approved request is stored as `committed` (the statuses: pending, committed, refused, rejected,
                 // expired); there is no `approved`
@@ -1314,7 +1315,14 @@ impl Gate {
                 );
             }
             return self
-                .decide(principal, decision, request, key, &correlation)
+                .decide(
+                    principal,
+                    decision,
+                    request,
+                    key,
+                    &correlation,
+                    digest.as_deref(),
+                )
                 .await;
         }
         let outcome = self
@@ -1432,6 +1440,36 @@ impl Gate {
                 )
                 .with_key(key)
                 .replayed(),
+            ));
+        }
+        // an approval the gate refused: its event under the key is the approver's, with the status refused; it answers
+        // the refusal kept under the key, as it was given (H3: it was replayed as done, exit 0)
+        if stored_command == "approval.approve"
+            && result["status"] == "refused"
+            && command == "approval.approve"
+            && same
+            && stored_actor == principal.actor
+        {
+            if let Some(kept) = self
+                .refusal_replay(key, command, digest, principal, correlation)
+                .await?
+            {
+                return Ok(Some(kept));
+            }
+            // refused before the refusal was kept with it: its first code was not kept, so it is answered as Refused,
+            // with the rule its event names
+            let number = result["request"].as_str().unwrap_or("?");
+            let mut refusal = ErrorBody::new(
+                ErrorCode::Refused,
+                format!("the request {number} was refused when it was approved"),
+            )
+            .with_fact("request", number)
+            .with_fact("status", "refused");
+            if let Some(rule) = result["rule"].as_str() {
+                refusal = refusal.with_rule(rule, "gate");
+            }
+            return Ok(Some(
+                Reply::error(correlation, refusal).with_key(key).replayed(),
             ));
         }
         // a key belongs to the actor who used it: another gets a conflict, never its answer (GAT-021)
@@ -2307,6 +2345,7 @@ impl Gate {
         request: &CommandRequest,
         key: &str,
         correlation: &str,
+        digest: Option<&str>,
     ) -> Reply {
         let number = request
             .inputs
@@ -2315,7 +2354,15 @@ impl Gate {
             .unwrap_or_default()
             .to_string();
         match self
-            .decided(principal, decision, &number, request, key, correlation)
+            .decided(
+                principal,
+                decision,
+                &number,
+                request,
+                key,
+                correlation,
+                digest,
+            )
             .await
         {
             Ok(done) => done.warnings.into_iter().fold(
@@ -2326,6 +2373,7 @@ impl Gate {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn decided(
         &self,
         principal: &Principal,
@@ -2334,6 +2382,7 @@ impl Gate {
         request: &CommandRequest,
         key: &str,
         correlation: &str,
+        sent_digest: Option<&str>,
     ) -> Result<Executed, ErrorBody> {
         // what is asked, looked at without holding it: the checks need no lock, and the decision below takes it
         let mut look = self.session(principal).await?;
@@ -2536,6 +2585,16 @@ impl Gate {
                            "actor": principal.actor, "idempotency_key": key, "correlation_id": correlation}),
                 )
                 .await?;
+                // the refusal is kept under the approver's key, in this same transaction, so that the approval sent
+                // again answers it as it was given, its code too (H3: it was replayed as done); none on a dry run
+                if let Some(digest) = sent_digest {
+                    sqlx::query("select control.keep_refusal($1)")
+                        .bind(json!({"key": key, "command": "approval.approve", "inputs_digest": digest,
+                                     "actor": principal.actor, "refusal": &error}))
+                        .execute(&mut *tx)
+                        .await
+                        .map_err(database)?;
+                }
                 tx.commit().await.map_err(database)?;
                 Err(error)
             }

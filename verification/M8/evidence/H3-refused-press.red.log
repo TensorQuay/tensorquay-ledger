@@ -1,0 +1,108 @@
+# evidence: H3-refused-press (red)
+# command: bash -c scripts/capped cargo build -p ledgerd -p tql || exit 3; scripts/capped cargo test -p ledger-gate --test approvals --no-fail-fast; a=$?; scripts/capped cargo test -p ledgerd --test approval_page --no-fail-fast; b=$?; exit $((a|b))
+# when: 2026-12-17T15:20:44Z
+# commit: 76d05f0 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.95s
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.84s
+     Running tests/approvals.rs (target/debug/build/ledger-gate/e7ee09354d0076cc/out/approvals-e7ee09354d0076cc)
+
+running 13 tests
+test two_approvals_at_once_commit_once ... ok
+test a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request ... ok
+test gat_012_a_journal_over_the_limit_is_held_and_its_request_is_an_event ... ok
+test gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot ... ok
+test acc_018_an_approver_within_their_own_limits ... ok
+test gat_017_the_owner_approves_and_it_commits_naming_both ... ok
+test a_decided_request_does_not_move_again_even_at_the_door ... ok
+test the_chain_covers_who_approved ... ok
+test an_approver_must_reach_where_the_command_lands ... ok
+test gat_018_a_refused_approval_sent_again_gives_its_first_refusal ... FAILED
+test gat_019_rejected_then_approved ... ok
+test an_agent_cannot_decide_even_with_a_role_that_could ... ok
+test gat_018_approved_but_no_longer_valid ... ok
+
+failures:
+
+---- gat_018_a_refused_approval_sent_again_gives_its_first_refusal stdout ----
+
+thread 'gat_018_a_refused_approval_sent_again_gives_its_first_refusal' (2228577) panicked at crates/ledger-gate/tests/approvals.rs:435:5:
+assertion `left == right` failed: the same code, kept: Reply { kind: Result, correlation_id: "approval.approve-18f213ae3b6447e8", idempotency_key: Some("o1"), replayed: true, state_token: None, result: Some(Object {"request": String("APR-000001"), "rule": String("access.not-permitted"), "status": String("refused")}), warnings: [], error: None }
+  left: 0
+ right: 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gat_018_a_refused_approval_sent_again_gives_its_first_refusal
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+error: test failed, to rerun pass `-p ledger-gate --test approvals`
+error: 1 target failed:
+    `-p ledger-gate --test approvals`
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.70s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/4f60795225f11943/out/approval_page-4f60795225f11943)
+
+running 22 tests
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test without_a_key_no_one_is_enrolled ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test the_database_keeps_its_own_guards ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test a_second_reject_press_says_rejected_again ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... FAILED
+test a_code_works_once ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... FAILED
+test a_browsers_own_forms_are_taken ... ok
+
+failures:
+
+---- an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal stdout ----
+
+thread 'an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal' (2229780) panicked at crates/ledgerd/tests/approval_page.rs:1459:5:
+assertion `left == right` failed: the same exit: {"ok":true,"type":"result","schema_version":1,"correlation_id":"approval.approve-18f213af27623b8c","idempotency_key":"approve-1","replayed":true,"state_token":null,"result":{"request":"APR-000001","rule":"account.no-negative","status":"refused"},"warnings":[]}
+
+  left: 0
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_second_press_after_a_refused_approval_gives_the_first_answer stdout ----
+
+thread 'a_second_press_after_a_refused_approval_gives_the_first_answer' (2229774) panicked at crates/ledgerd/tests/approval_page.rs:1394:5:
+assertion `left == right` failed: the second press gives the first answer
+  left: (200, "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Rejected - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Rejected</h1><p>APR-000001 is rejected: nothing of it is recorded.</p></body></html>")
+ right: (409, "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Not decided - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Not decided</h1><p>APR-000001 was not decided: LOC-BUGIS has 2.0000 of SHOE-38-BLK available; the entry takes 3.0000</p></body></html>")
+
+
+failures:
+    a_second_press_after_a_refused_approval_gives_the_first_answer
+    an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal
+
+test result: FAILED. 20 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.33s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+error: 1 target failed:
+    `-p ledgerd --test approval_page`
+# ----
+# exit code: 101

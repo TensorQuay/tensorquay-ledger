@@ -406,6 +406,68 @@ async fn gat_018_approved_but_no_longer_valid() {
     assert_eq!(status(&g, &number).await, "refused");
 }
 
+/// An approval the gate refused, sent again under its key, answers its first refusal: the same code (here forbidden,
+/// exit 5: the proposer lost its right before the approval), the same words, marked as a replay, and nothing written.
+/// Before, the approver's event under the key was replayed as done (exit 0).
+#[tokio::test]
+async fn gat_018_a_refused_approval_sent_again_gives_its_first_refusal() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let number = held(&g, &db).await;
+    // meanwhile the proposer loses its role (the grant's id: role.grant's own answer, under its key, again)
+    let grant = ok(
+        &g,
+        "role.grant",
+        json!({"actor": "mgr", "role": "manager", "units": ["ROOT"]}),
+        "g1",
+    )
+    .await;
+    ok(&g, "role.revoke", json!({"grant": grant["grant"]}), "rv1").await;
+    let first = decide(&g, &person("owner"), "approval.approve", &number, "o1").await;
+    assert_eq!(first.exit_code(), 5, "{first:?}");
+    assert_eq!(status(&g, &number).await, "refused");
+    let events: i64 = sqlx::query_scalar("select count(*) from kernel.event")
+        .fetch_one(&db.owner)
+        .await
+        .unwrap();
+    let again = decide(&g, &person("owner"), "approval.approve", &number, "o1").await;
+    assert_eq!(again.exit_code(), 5, "the same code, kept: {again:?}");
+    assert!(again.is_replayed(), "{again:?}");
+    let (first, again) = (first.error_body().unwrap(), again.error_body().unwrap());
+    assert_eq!(
+        (&again.code, &again.message, &again.rule),
+        (&first.code, &first.message, &first.rule),
+        "the same refusal"
+    );
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>("select count(*) from kernel.event")
+            .fetch_one(&db.owner)
+            .await
+            .unwrap(),
+        events,
+        "nothing written"
+    );
+    // a refusal recorded before the refusal was kept with it (none kept under the key): still a refusal, never done;
+    // its first code was not kept, so it is answered as refused (exit 2), with the rule its event names
+    sqlx::query("delete from control.refused_key where key = 'o1'")
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    let old = decide(&g, &person("owner"), "approval.approve", &number, "o1").await;
+    assert_eq!(old.exit_code(), 2, "{old:?}");
+    assert!(old.is_replayed(), "{old:?}");
+    assert_eq!(
+        old.error_body()
+            .unwrap()
+            .rule
+            .as_ref()
+            .map(|r| r.id.as_str()),
+        first.rule.as_ref().map(|r| r.id.as_str()),
+        "the rule the event names"
+    );
+}
+
 #[tokio::test]
 async fn gat_019_rejected_then_approved() {
     let db = TestDb::fresh().await;
