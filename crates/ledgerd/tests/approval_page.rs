@@ -1368,6 +1368,114 @@ async fn a_second_reject_press_says_rejected_again() {
 }
 
 #[tokio::test]
+async fn a_second_press_after_a_refused_approval_gives_the_first_answer() {
+    // APR-011, an approval the gate refused: the held sale is no longer valid when the owner approves it, so the
+    // request closes as refused; the same form again gives the first answer, and records nothing
+    let (db, service, owner, seeds, _folder) = shop_with_request().await;
+    let (cookie, form, _page) =
+        session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    sell_three_meanwhile(&service, &owner);
+    let first = decide(&service, "APR-000001", &cookie, &form, "approve");
+    assert!(
+        first.text.contains("APR-000001 was not decided: "),
+        "the gate refused the approval: {}",
+        first.text
+    );
+    let (_, reply, _) = tql(
+        &service,
+        &owner,
+        &["approval", "get", "--request", "APR-000001"],
+    );
+    assert_eq!(reply["result"]["status"], "refused", "{reply}");
+    let events = count(&db, "select count(*) from kernel.event").await;
+    let posts = "select count(*) from kernel.event where command = 'journal.post'";
+    let posts_before = count(&db, posts).await;
+    let again = decide(&service, "APR-000001", &cookie, &form, "approve");
+    assert_eq!(
+        (again.status, again.text.as_str()),
+        (first.status, first.text.as_str()),
+        "the second press gives the first answer"
+    );
+    assert!(
+        !again.text.contains("rejected") && !again.text.contains("is approved"),
+        "{}",
+        again.text
+    );
+    assert_a_page(&again, "refused again");
+    assert_eq!(
+        count(&db, "select count(*) from kernel.event").await,
+        events,
+        "the second press records nothing"
+    );
+    assert_eq!(count(&db, posts).await, posts_before, "nor the sale");
+    let (_, reply, _) = tql(
+        &service,
+        &owner,
+        &["approval", "get", "--request", "APR-000001"],
+    );
+    assert_eq!(reply["result"]["status"], "refused", "{reply}");
+}
+
+/// Meanwhile the shop sells three of its five pairs (each sale under the rule's limit), so two are left for the held
+/// sale of three: approving it, the gate refuses it.
+fn sell_three_meanwhile(service: &Service, owner: &str) {
+    for (key, quantity) in [("meanwhile-1", 2), ("meanwhile-2", 1)] {
+        let out = format!("account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-{quantity}");
+        let to = format!("account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity={quantity}");
+        let (code, _, text) = tql(
+            service,
+            owner,
+            &[
+                "journal", "post", "--kind", "quantity", "--key", key, "--line", &out, "--line",
+                &to,
+            ],
+        );
+        assert_eq!(code, 0, "{text}");
+    }
+}
+
+#[tokio::test]
+async fn an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal() {
+    // a command sent again under its key answers what it answered the first time, on every route: here tql. A refused
+    // approval was replayed as done (exit 0), which a script or an agent reads as success
+    let (db, service, owner, _seeds, _folder) = shop_with_request().await;
+    sell_three_meanwhile(&service, &owner);
+    let approve = [
+        "approval",
+        "approve",
+        "--request",
+        "APR-000001",
+        "--key",
+        "approve-1",
+    ];
+    let (code, first, text) = tql(&service, &owner, &approve);
+    assert_eq!(code, 2, "the gate refuses the approval: {text}");
+    assert_eq!(
+        first["error"]["rule"]["id"], "account.no-negative",
+        "{first}"
+    );
+    let events = count(&db, "select count(*) from kernel.event").await;
+    let (again_code, again, again_text) = tql(&service, &owner, &approve);
+    assert_eq!(again_code, code, "the same exit: {again_text}");
+    assert_eq!(again["ok"], false, "{again}");
+    assert_eq!(
+        again["error"], first["error"],
+        "the same refusal, word for word"
+    );
+    assert_eq!(
+        count(&db, "select count(*) from kernel.event").await,
+        events,
+        "nothing written"
+    );
+    let (_, reply, _) = tql(
+        &service,
+        &owner,
+        &["approval", "get", "--request", "APR-000001"],
+    );
+    assert_eq!(reply["result"]["status"], "refused", "{reply}");
+}
+
+#[tokio::test]
 async fn the_proposer_and_the_agents_person_are_refused_and_others_see_nothing() {
     // APR-010
     let (_db, service, owner, seeds, _folder) = shop_with_request().await;
