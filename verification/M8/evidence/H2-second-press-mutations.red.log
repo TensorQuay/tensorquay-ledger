@@ -1,0 +1,20 @@
+# evidence: H2-second-press-mutations (red)
+# command: verification/M8/H2-second-press-mutations.sh
+# when: 2026-12-17T08:11:38Z
+# commit: a653b23 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the second press looks for a status the table never holds (the bug): 1 test(s) fail
+           an_approval_from_the_page_is_the_gates_own
+CAUGHT   every second press says approved: 1 test(s) fail
+           a_second_reject_press_says_rejected_again
+CAUGHT   every second press says rejected: 1 test(s) fail
+           an_approval_from_the_page_is_the_gates_own
+CAUGHT   the second press is sent to the gate again: 1 test(s) fail
+           an_approval_from_the_page_is_the_gates_own
+CAUGHT   the page words the second answer the other way round: 2 test(s) fail
+           an_approval_from_the_page_is_the_gates_own
+           a_second_reject_press_says_rejected_again
+caught 5, missed 0
+# ----
+# exit code: 1

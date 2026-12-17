@@ -1304,6 +1304,67 @@ async fn an_approval_from_the_page_is_the_gates_own() {
         events_before + 1,
         "still one event"
     );
+    // the same answer, in the same words: an approved request is stored as committed, and a second press once read
+    // that as rejected
+    assert!(
+        again
+            .text
+            .contains("APR-000001 is approved, and its command is recorded."),
+        "the second press says approved, as the first: {}",
+        again.text
+    );
+    assert!(
+        !again.text.contains("rejected"),
+        "the second press never says rejected: {}",
+        again.text
+    );
+    assert_a_page(&again, "approved again");
+}
+
+#[tokio::test]
+async fn a_second_reject_press_says_rejected_again() {
+    // APR-011, the other decision: the same rejection sent again
+    let (db, service, owner, seeds, _folder) = shop_with_request().await;
+    let (cookie, form, _page) =
+        session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    let events_before = count(&db, "select count(*) from kernel.event").await;
+    let posts = "select count(*) from kernel.event where command = 'journal.post'";
+    let posts_before = count(&db, posts).await;
+    let first = decide(&service, "APR-000001", &cookie, &form, "reject");
+    assert_eq!(first.status, 200, "{}", first.text);
+    assert_eq!(
+        count(&db, "select count(*) from kernel.event").await,
+        events_before + 1,
+        "a rejection records its own event (approval.reject), nothing of the held command"
+    );
+    let again = decide(&service, "APR-000001", &cookie, &form, "reject");
+    assert_eq!(again.status, 200, "{}", again.text);
+    for answer in [&first, &again] {
+        assert!(
+            answer
+                .text
+                .contains("APR-000001 is rejected: nothing of it is recorded."),
+            "{}",
+            answer.text
+        );
+        assert!(!answer.text.contains("approved"), "{}", answer.text);
+    }
+    assert_eq!(
+        count(&db, "select count(*) from kernel.event").await,
+        events_before + 1,
+        "the second press records nothing more"
+    );
+    assert_eq!(
+        count(&db, posts).await,
+        posts_before,
+        "nothing of the held command is recorded"
+    );
+    let (_, reply, _) = tql(
+        &service,
+        &owner,
+        &["approval", "get", "--request", "APR-000001"],
+    );
+    assert_eq!(reply["result"]["status"], "rejected", "{reply}");
 }
 
 #[tokio::test]
