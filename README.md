@@ -65,6 +65,7 @@ the nightly checks, backup and restore, upgrades and the measured limits.
 - [Development plan](docs/design/DEV-PLAN.md): the order of work, milestone by milestone
 - [Development rules](docs/DEV-RULES.md): test first, self-verification, a verification report with evidence for
   every function and module
+- [Writing a pack](docs/PACKS.md): a pack's file, section by section, for anyone bringing a country or a trade
 
 ## The family
 

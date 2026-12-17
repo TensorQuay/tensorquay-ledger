@@ -14,7 +14,7 @@ Each has its own place, and none of them changes the core.
 
 | Kind | What it holds | Where | Open |
 |---|---|---|---|
-| **Pack** | Data, not code, in one text file: a country's rates, bands, holidays and required fields; a trade's document types, roles and fields; a module's starter set-up | `packs/` (see `packs/reference/`) | Now |
+| **Pack** | Data, not code, in one text file: a country's rates, bands, holidays and required fields; a trade's document types, roles and fields; a module's starter set-up | `packs/`: how to write one is in [docs/PACKS.md](docs/PACKS.md) | Now |
 | **Rules as test cases** | A business rule written as a case: what is given, what is done, what must follow. You need no code for this: someone can build from your case | `docs/design/test-cases/` | Now |
 | **Module** | One business function (for example Leave, Purchases, a customer pipeline): its commands, records, jobs and reports, in its own crate and its own schema, plugged into the command gate | `crates/ledger-mod-<name>` ([decision 0018](docs/decisions/0018-modules-plug-into-the-gate.md)) | When the module plug-in point is merged (task T2c of [M8](docs/design/m8-shop-track.md)); propose now |
 | **Country adapter** | One government's file format and the way it is sent, for one filing | With its design | Propose first |

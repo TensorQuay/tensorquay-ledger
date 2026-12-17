@@ -1,0 +1,119 @@
+# Writing a pack
+
+A pack brings a domain, a country or a trade to a business: its accounts, fields, roles, permissions, rate tables,
+calculations, measures, reports and rules. It is one TOML file of data. It holds no code, and no flow: a flow (an
+exchange, a payout) is a module's command, and a pack only sets it up.
+
+This page is for the person writing a pack. How an operator installs, upgrades and removes one is in
+[OPERATING.md, Packs](OPERATING.md#packs).
+
+## The header
+
+Every pack begins with `[pack]`, and the header holds these five keys and nothing else:
+
+```toml
+[pack]
+code = "ref-country"          # the pack's name, unique
+kind = "country"              # domain, country or trade
+version = "1.0"               # major.minor
+publisher = "TensorQuay"      # who stands behind it
+requires = [{ code = "ref-domain", version = "1.x" }]   # optional
+```
+
+- **`kind`** says the layer its rules are written in: a domain pack writes module rules, a country pack country rules,
+  a trade pack trade rules.
+- **`requires`** names the packs this one needs: `"1.x"` is any 1.something, `"1.2"` that version only.
+- **A fault in the header** is said with every other fault of the header, not only the first, and before anything is
+  written.
+
+## The sections
+
+After the header come sections. Each is a list of entries, written `[[name]]`. **An entry holds the inputs of one
+command,** the same inputs a person gives that command through `tql`. `tql describe <command>` lists them, with
+examples. A section that is not one of these is refused, with the list of the ones there are.
+
+| Section | Command | One entry makes | Named by | May refer to |
+|---|---|---|---|---|
+| `units` | `unit.add` | a unit of the organisation | `code` | a unit (`under`) |
+| `dimensions` | `dimension.define` | a dimension, such as a channel | `code` | |
+| `dimension_values` | `dimvalue.add` | one value of a dimension | `dimension` / `code` | a dimension |
+| `roles` | `role.add` | a role | `code` | |
+| `permissions` | `permission.set` | one permission of a role | `role` / `resource` | a role |
+| `accounts` | `account.add` | an account | `code` | a unit |
+| `fields` | `field.add` | a field on a record type | `record_type` . `name` | |
+| `measures` | `measure.install` | a base measure for reports | `code` | a field |
+| `reports` | `report.save` | a saved report | `code` | measures |
+| `rate_tables` | `ratetable.define` | a rate table | `code` | |
+| `rate_rows` | `raterow.set` | one row of a table, from a day | `table` / keys / `valid_from` | a rate table |
+| `calculations` | `calculation.define` | a calculation, with its `formula` | `code` | rate tables |
+| `rules` | `rule.set` | a rule, in the pack's own layer | `code` | roles, a unit |
+
+**The order in the file doesn't matter.** The installer makes the sections in the order of this table, so each
+object comes after what it refers to. An entry may refer to an object of its own pack, of a pack it `requires`, or of
+the core (such as the root unit). Anything else is a fault, said before anything is written.
+
+**Still to come:** templates, such as a receipt that prints size and colour (milestone 8), and calendars with public
+holidays (milestone 9). Until they exist, a pack that needs them can begin as cases (see "Sending a pack").
+
+## An example
+
+From the reference packs in [`packs/reference/`](../packs/reference/), which the tests install:
+
+```toml
+[[fields]]                    # a choice field on every party
+record_type = "party"
+name = "grade"
+data_type = "choice"
+allowed_values = ["G1", "G2", "G3"]
+
+[[rate_tables]]               # days of leave, by grade
+code = "leave_days"
+name = "Days of annual leave by grade"
+keys = { grade = "text" }
+values = { days = "number" }
+
+[[rate_rows]]                 # one row, valid from a day: a new rate is a new row, never an edit
+table = "leave_days"
+keys = { grade = "G2" }
+values = { days = "14" }
+valid_from = "2026-01-01"
+
+[[rules]]                     # a journal over S$5,000.00 needs approval
+code = "ref.country.journal.limit"
+applies_to = "group:journal"
+effect = "approval"
+condition = "amount > 5000.00"
+currency = "SGD"
+```
+
+## Rules
+
+- **Effects:** `refuse`, `approval` (the command waits for a person's yes), `warn`, and `follow-up` (another
+  command of the catalogue runs after it, named in `follow_command`).
+- **A rule that cannot be evaluated never allows.** For example, a condition that looks up a missing rate-table row is
+  an error, never a yes.
+- **The layers apply together:** module, country, trade, business. A pack's rule can only add to what a higher layer
+  asks. It can't loosen it, and it can't replace or retire another layer's rule.
+- **A refusal names the rule and its facts,** so write the `code` for a reader, such as `sg.gst.invoice.number`.
+
+## Upgrades and removal
+
+Write a pack so it can be upgraded and removed (the operator's commands are in OPERATING.md):
+
+- **An upgrade adds and never rewrites.** A higher version may add objects, set a changed rule, calculation or
+  permission again, and drop a rule or a permission. It may not change a field, an account, a role or a table in
+  place, or drop a field that holds values. A new rate is a new row with its own `valid_from`.
+- **Removal retires** the pack's rules, fields, permissions, units and dimensions. Its accounts, roles, rate tables,
+  rows and calculations are kept, and no longer belong to the pack. Removal is refused while anything uses what the
+  pack made, or another pack requires it.
+
+## Sending a pack
+
+A pack is sent as a pull request (see [CONTRIBUTING.md](../CONTRIBUTING.md)), with:
+
+1. **The cases first:** what the pack must make true, as rows in `docs/design/test-cases/`, each with its source.
+   A rate or a rule of a country gives the law or the authority's page it comes from.
+2. **The pack file,** in `packs/<kind>/<code>-<version>.toml`.
+3. **A test that installs it** and proves each case.
+
+Try it on your own install first: `ledgerd pack install <file> --dry-run` shows each step and writes nothing.
