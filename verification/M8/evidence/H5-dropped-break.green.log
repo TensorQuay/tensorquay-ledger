@@ -1,0 +1,79 @@
+# evidence: H5-dropped-break (green)
+# command: bash -c set -u; G=crates/ledger-gate/src/lib.rs; trap "git checkout -q -- $G" EXIT; FROM="                && (asked[\"status\"] == json!(\"committed\") || asked[\"status\"] == json!(\"rejected\"))" TO="                && asked[\"status\"] == json!(\"rejected\")" perl -0pi -e "s/\\Q\$ENV{FROM}\\E/\$ENV{TO}/" $G; git diff -U0 -- $G; git diff --quiet -- $G && { echo "the break changed nothing"; exit 3; }; scripts/capped cargo test -p ledgerd --test approval_page --no-fail-fast && scripts/capped cargo test -p ledger-gate --test approvals --no-fail-fast
+# when: 2026-12-18T01:21:01Z
+# commit: 63c404a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+diff --git a/crates/ledger-gate/src/lib.rs b/crates/ledger-gate/src/lib.rs
+index ea67286..d28dc2c 100644
+--- a/crates/ledger-gate/src/lib.rs
++++ b/crates/ledger-gate/src/lib.rs
+@@ -1094 +1094 @@ impl Gate {
+-                && (asked["status"] == json!("committed") || asked["status"] == json!("rejected"))
++                && asked["status"] == json!("rejected")
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.53s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/4f60795225f11943/out/approval_page-4f60795225f11943)
+
+running 28 tests
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... ok
+test a_code_works_once ... ok
+test a_dry_run_approval_through_tql_leaves_the_request_pending ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test a_committed_approval_sent_again_with_its_key_gives_its_first_answer ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test a_dry_run_rejection_through_tql_leaves_the_request_pending ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test a_second_reject_press_says_rejected_again ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test a_browsers_own_forms_are_taken ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... ok
+test the_database_keeps_its_own_guards ... ok
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test without_a_key_no_one_is_enrolled ... ok
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.86s
+
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.56s
+     Running tests/approvals.rs (target/debug/build/ledger-gate/e7ee09354d0076cc/out/approvals-e7ee09354d0076cc)
+
+running 18 tests
+test gat_012_a_journal_over_the_limit_is_held_and_its_request_is_an_event ... ok
+test an_approver_must_reach_where_the_command_lands ... ok
+test gat_019_rejected_then_approved ... ok
+test gat_030_a_dry_run_rejection_decides_nothing ... ok
+test a_decided_request_does_not_move_again_even_at_the_door ... ok
+test gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot ... ok
+test acc_018_an_approver_within_their_own_limits ... ok
+test gat_018_approved_but_no_longer_valid ... ok
+test two_approvals_at_once_commit_once ... ok
+test gat_017_a_committed_approvals_key_answers_no_one_else ... ok
+test a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request ... ok
+test an_agent_cannot_decide_even_with_a_role_that_could ... ok
+test gat_017_a_committed_approval_sent_again_gives_its_first_answer ... ok
+test gat_030_a_dry_run_approval_decides_nothing ... ok
+test the_chain_covers_who_approved ... ok
+test gat_030_a_dry_run_of_an_approval_the_gate_would_refuse_closes_nothing ... ok
+test gat_017_the_owner_approves_and_it_commits_naming_both ... ok
+test gat_018_a_refused_approval_sent_again_gives_its_first_refusal ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+
+# ----
+# exit code: 0

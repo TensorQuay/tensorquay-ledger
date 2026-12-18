@@ -1,0 +1,50 @@
+# evidence: H5-committed-replay (red)
+# command: scripts/capped cargo test -p ledger-gate --test approvals --no-fail-fast
+# when: 2026-12-18T00:36:29Z
+# commit: 63c404a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.04s
+     Running tests/approvals.rs (target/debug/build/ledger-gate/e7ee09354d0076cc/out/approvals-e7ee09354d0076cc)
+
+running 17 tests
+test a_decided_request_does_not_move_again_even_at_the_door ... ok
+test an_agent_cannot_decide_even_with_a_role_that_could ... ok
+test gat_017_a_committed_approval_sent_again_gives_its_first_answer ... FAILED
+test gat_030_a_dry_run_approval_decides_nothing ... ok
+test gat_017_the_owner_approves_and_it_commits_naming_both ... ok
+test acc_018_an_approver_within_their_own_limits ... ok
+test gat_012_a_journal_over_the_limit_is_held_and_its_request_is_an_event ... ok
+test gat_018_approved_but_no_longer_valid ... ok
+test gat_030_a_dry_run_of_an_approval_the_gate_would_refuse_closes_nothing ... ok
+test the_chain_covers_who_approved ... ok
+test gat_030_a_dry_run_rejection_decides_nothing ... ok
+test gat_018_a_refused_approval_sent_again_gives_its_first_refusal ... ok
+test gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot ... ok
+test an_approver_must_reach_where_the_command_lands ... ok
+test a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request ... ok
+test gat_019_rejected_then_approved ... ok
+test two_approvals_at_once_commit_once ... ok
+
+failures:
+
+---- gat_017_a_committed_approval_sent_again_gives_its_first_answer stdout ----
+
+thread 'gat_017_a_committed_approval_sent_again_gives_its_first_answer' (3810386) panicked at crates/ledger-gate/tests/approvals.rs:365:5:
+assertion `left == right` failed: its first answer, not a conflict: Reply { kind: Error, correlation_id: "approval.approve-18f23202d72ff2dd", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Conflict, rule: None, message: "the key approve-1 was used for another request", facts: {"idempotency_key": String("approve-1")}, retry: false }) }
+  left: 6
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gat_017_a_committed_approval_sent_again_gives_its_first_answer
+
+test result: FAILED. 16 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+error: test failed, to rerun pass `-p ledger-gate --test approvals`
+error: 1 target failed:
+    `-p ledger-gate --test approvals`
+# ----
+# exit code: 101

@@ -1,0 +1,39 @@
+# evidence: H5-h3-breaks (red)
+# command: verification/M8/H3-refused-press-mutations.sh
+# when: 2026-12-18T01:20:51Z
+# commit: 63c404a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a refused approval keeps no refusal: 3 test(s) fail
+           an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal
+           a_second_press_after_a_refused_approval_gives_the_first_answer
+           gat_018_a_refused_approval_sent_again_gives_its_first_refusal
+CAUGHT   the refusal is kept in another actor's name: 3 test(s) fail
+           an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal
+           a_second_press_after_a_refused_approval_gives_the_first_answer
+           gat_018_a_refused_approval_sent_again_gives_its_first_refusal
+CAUGHT   the refusal is kept with another digest of the inputs: 3 test(s) fail
+           an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal
+           a_second_press_after_a_refused_approval_gives_the_first_answer
+           gat_018_a_refused_approval_sent_again_gives_its_first_refusal
+CAUGHT   the refusal's code is not kept: every one is kept as refused: 1 test(s) fail
+           gat_018_a_refused_approval_sent_again_gives_its_first_refusal
+CAUGHT   a refused approval is replayed as done again: 3 test(s) fail
+           an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal
+           a_second_press_after_a_refused_approval_gives_the_first_answer
+           gat_018_a_refused_approval_sent_again_gives_its_first_refusal
+CAUGHT   the kept refusal is passed over for the fallback: 3 test(s) fail
+           an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal
+           a_second_press_after_a_refused_approval_gives_the_first_answer
+           gat_018_a_refused_approval_sent_again_gives_its_first_refusal
+CAUGHT   the fallback is not a refusal: 1 test(s) fail
+           gat_018_a_refused_approval_sent_again_gives_its_first_refusal
+CAUGHT   the fallback names no rule: 1 test(s) fail
+           gat_018_a_refused_approval_sent_again_gives_its_first_refusal
+CAUGHT   the page answers a refused request itself, as rejected: 1 test(s) fail
+           a_second_press_after_a_refused_approval_gives_the_first_answer
+CAUGHT   the page tells a committed request as rejected: 1 test(s) fail
+           an_approval_from_the_page_is_the_gates_own
+caught 10, missed 0
+# ----
+# exit code: 1

@@ -45,7 +45,7 @@ breaks "a dry run commits instead of undoing" $F \
 breaks "a dry run is called a result" $F \
   'Reply::preview(&correlation, done.result)' 'Reply::result(&correlation, done.result)'
 breaks "a repeated key is not looked up" $F \
-  '            self.stored(key).await?' '            None::<(String, Value, Option<String>, Value, String, String)>'
+  '        }) = self.stored(key).await?' '        }) = None::<Stored>'
 breaks "a key reused with other inputs is taken as a replay" $F \
   'if stored_command == command && same && stored_actor == principal.actor {' 'if stored_command == command && stored_actor == principal.actor {'
 breaks "a key reused is not a conflict" $F \
