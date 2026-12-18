@@ -908,6 +908,15 @@ month or a year is refused with one. A question of measures without either build
 period" is the pack's). The registry's version moves to `m8.3`. A pack's business measures (`sell_through`,
 `weeks_of_cover`) are T8b's: a pack's `measures` section installs base measures only.
 
+*As built, task 8b-1:* a pack's business measures are its manifest's `business_measures`, each the inputs of
+`measure.define`, which the installer runs after the measures its expression reads (the plan reads the expression's
+names: one of the pack, of a pack it requires, or of the core). Run by the installer, `control.define_measure`
+(migration 0057) keeps the measure as the pack's (origin `pack`), as a pack's saved report is kept (0046): the business
+can't define one under its code or retire it, and it goes when the pack is removed, before the measures it reads; an
+upgrade that changes it makes its next version. A pack's measures don't hold back their own pack's removal; the
+business's own measures that read them do. One code is one measure in a manifest, whichever section names it. A
+business measure reads base measures only (M7, 5b), so `weeks_of_cover` is written over them, not over `on_hand_end`.
+
 **Starter reports** (saved reports, M7): sell-through by season; sell-through by size for one item; the size curve of the
 best sellers; slow stock; stock at cost by season.
 

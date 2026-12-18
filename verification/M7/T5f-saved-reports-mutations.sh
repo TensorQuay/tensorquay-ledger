@@ -70,7 +70,7 @@ breaks "a pack's report is kept when the pack is removed" $P \
 breaks "a changed report stops an upgrade" $P \
   "                        \"rule\" | \"calculation\" | \"permission\" | \"measure\" | \"report\"" "                        \"rule\" | \"calculation\" | \"permission\" | \"measure\""
 breaks "the core's measures are not known to the planner" $P \
-  "            core: CORE_MEASURES," "            core: &[\"cost_total\"],"
+  "            core: CORE_MEASURES, // a report may ask for the core's measures" "            core: &[\"cost_total\"],"
 
 if run_tests | grep -qE '^FAIL '; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"

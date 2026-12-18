@@ -232,7 +232,7 @@ const SECTIONS: &[SectionDef] = &[
         kind: "measure",
         command: "measure.install",
         checked_as: "measure.install",
-        business: "measure.define",
+        business: "measure.define", // a profile's measure is the business's own
         identity: &[Part::Input("code")],
         references: &[Reference {
             input: "field",
@@ -240,6 +240,23 @@ const SECTIONS: &[SectionDef] = &[
             core: &[],
         }],
         expressions: &[],
+        groupings: false,
+    },
+    // a business measure of the pack (M8, task 8b-1): measure.define, run by the installer, which keeps it as the
+    // pack's; after the measures its expression reads
+    SectionDef {
+        name: "business_measures",
+        kind: "measure",
+        command: "measure.define",
+        checked_as: "measure.define",
+        business: "measure.define",
+        identity: &[Part::Input("code")],
+        references: &[Reference {
+            input: "expression",
+            kind: "measure",
+            core: CORE_MEASURES,
+        }],
+        expressions: &["expression"],
         groupings: false,
     },
     // a saved report of the pack (task 5f): after the measures it asks for
@@ -253,7 +270,7 @@ const SECTIONS: &[SectionDef] = &[
         references: &[Reference {
             input: "measures",
             kind: "measure",
-            core: CORE_MEASURES,
+            core: CORE_MEASURES, // a report may ask for the core's measures
         }],
         expressions: &[],
         groupings: true,
@@ -628,6 +645,8 @@ fn steps_of(
         .collect();
 
     let mut steps = Vec::new();
+    // the objects named so far, of every section: one code is one object of its kind, whichever section makes it
+    let mut seen: Vec<(&str, String)> = Vec::new();
     for def in SECTIONS {
         // the command that makes an entry, and the one it is checked against
         let (command, checked) = match mode {
@@ -642,7 +661,6 @@ fn steps_of(
             ));
             continue;
         };
-        let mut seen: Vec<String> = Vec::new();
         for section in sections.iter().filter(|section| section.name == def.name) {
             for (place, entry) in section.entries.iter().enumerate() {
                 let code = identity(def.identity, entry);
@@ -650,18 +668,27 @@ fn steps_of(
                 let before = faults.len();
                 check_entry(def, info, entry, &label, &mut faults);
                 if let Some(code) = &code {
-                    if seen.contains(code) {
+                    if seen.contains(&(def.kind, code.clone())) {
                         faults.push(Fault::new(
                             def.name,
                             &label,
                             format!("this {} is in the {} twice", words(def.kind), mode.what()),
                         ));
                     }
-                    seen.push(code.clone());
+                    seen.push((def.kind, code.clone()));
                 }
                 let mut needs = Vec::new();
                 for reference in def.references {
-                    for target in named(entry, reference.input) {
+                    let targets = if def.expressions.contains(&reference.input) {
+                        entry
+                            .get(reference.input)
+                            .and_then(toml::Value::as_str)
+                            .map(ledger_control::expressions::names)
+                            .unwrap_or_default()
+                    } else {
+                        named(entry, reference.input)
+                    };
+                    for target in targets {
                         if own
                             .iter()
                             .any(|(kind, code)| *kind == reference.kind && *code == target)

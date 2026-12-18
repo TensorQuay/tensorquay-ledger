@@ -1,0 +1,44 @@
+# The reference stock pack (M8, task 8b-1): base measures with their own filter and window (decision 0017), and
+# business measures over them, as a pack's data. The tests install it; the fashion pack's are the same kind.
+
+[pack]
+code = "ref-stock"
+kind = "domain"
+version = "1.0"
+publisher = "TensorQuay"
+
+[[measures]]
+code = "units_sold"
+subject = "journal_line"
+aggregate = "sum"
+column = "quantity"
+value_kind = "quantity"
+filter = "account = BND-CUSTOMERS"
+
+[[measures]]
+code = "on_hand_start"
+subject = "journal_line"
+aggregate = "sum"
+column = "quantity"
+value_kind = "quantity"
+filter = "account_kind = quantity"
+window = "before_period"
+
+[[measures]]
+code = "on_hand_change"
+subject = "journal_line"
+aggregate = "sum"
+column = "quantity"
+value_kind = "quantity"
+filter = "account_kind = quantity"
+
+[[business_measures]]
+code = "on_hand_end"
+expression = "on_hand_start + on_hand_change"
+places = 0
+
+[[business_measures]]
+code = "sell_through"
+expression = "units_sold / on_hand_start"
+places = 4
+empty_note = "No stock in the period"

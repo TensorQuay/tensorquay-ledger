@@ -1,0 +1,48 @@
+# evidence: T8b1-rerun-M7-T5f-saved-reports (red)
+# command: verification/M7/T5f-saved-reports-mutations.sh
+# when: 2026-12-18T06:01:53Z
+# commit: 05dc989 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a report saved again leaves its earlier version live: 1 test(s) fail
+           rpt_012_a_saved_report_runs_as_saved
+CAUGHT   a retired report still runs: 2 test(s) fail
+           rpt_012_a_saved_report_runs_as_saved
+           rpt_012_saved_reports_through_tql_and_a_pack
+CAUGHT   a report the installer saves is the business's: 1 test(s) fail
+           rpt_012_saved_reports_through_tql_and_a_pack
+CAUGHT   the next version of a report is not the next: 2 test(s) fail
+           rpt_012_a_saved_report_runs_as_saved
+           rpt_012_saved_reports_through_tql_and_a_pack
+CAUGHT   a report's name is kept when it is empty: 1 test(s) fail
+           rpt_012_a_saved_report_runs_as_saved
+CAUGHT   a period given at the run is ignored: 2 test(s) fail
+           rpt_012_a_saved_report_runs_as_saved
+           rpt_012_saved_reports_through_tql_and_a_pack
+CAUGHT   the answer does not name the report: 2 test(s) fail
+           rpt_012_a_saved_report_runs_as_saved
+           rpt_012_saved_reports_through_tql_and_a_pack
+CAUGHT   a retired report is run: 2 test(s) fail
+           rpt_012_a_saved_report_runs_as_saved
+           rpt_012_saved_reports_through_tql_and_a_pack
+CAUGHT   the list shows retired reports: 1 test(s) fail
+           rpt_012_a_saved_report_runs_as_saved
+CAUGHT   a question that does not build is saved: 2 test(s) fail
+           a_report_is_checked_when_it_is_saved_and_again_when_it_is_run
+           rpt_012_saved_reports_through_tql_and_a_pack
+CAUGHT   the report's own code is kept in its question: 2 test(s) fail
+           rpt_012_a_saved_report_runs_as_saved
+           rpt_012_saved_reports_through_tql_and_a_pack
+CAUGHT   a pack's report is kept when the pack is removed: 2 test(s) fail
+           a_pack_s_report_is_saved_and_retired_with_its_pack
+           rpt_012_saved_reports_through_tql_and_a_pack
+CAUGHT   a changed report stops an upgrade: 1 test(s) fail
+           a_pack_s_report_is_saved_and_retired_with_its_pack
+CAUGHT   the core's measures are not known to the planner: 3 test(s) fail
+           a_pack_s_report_is_saved_and_retired_with_its_pack
+           a_pack_s_report_over_its_own_field_needs_the_field
+           rpt_012_saved_reports_through_tql_and_a_pack
+restored: the tests pass again on the code as it is
+breaks: 14 caught, 0 missed or not run
+# ----
+# exit code: 1

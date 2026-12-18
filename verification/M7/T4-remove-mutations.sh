@@ -16,8 +16,9 @@ P=crates/ledger-services/src/packs/plan.rs
 I=crates/ledger-services/src/packs/installer.rs
 # the latest definition of pack.begin (task 4b replaced task 4's)
 U=migrations/0040_pack_upgrade.sql
-# the latest definition of what uses an object (task 5e replaced task 4's, with a line's field and a measure)
-F=migrations/0045_field_measures.sql
+# the latest definition of what uses an object (task 5e replaced task 4's, with a line's field and a measure; M8,
+# task 8b-1, again: a pack's measure is held back by the business's own measures only)
+F=migrations/0057_pack_business_measures.sql
 files="$R $G $P $I $U $F"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi

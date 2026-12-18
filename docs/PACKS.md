@@ -42,6 +42,7 @@ examples. A section that is not one of these is refused, with the list of the on
 | `accounts` | `account.add` | an account | `code` | a unit |
 | `fields` | `field.add` | a field on a record type | `record_type` . `name` | |
 | `measures` | `measure.install` | a base measure for reports, with its own `filter` and `window` if it has them (decision 0017) | `code` | a field |
+| `business_measures` | `measure.define` | a business measure: an expression over base measures, such as `units_sold / on_hand_start`, with its `places` and `empty_note` | `code` | the measures its expression reads |
 | `reports` | `report.save` | a saved report | `code` | measures; the pack's own fields it groups by or filters on |
 | `rate_tables` | `ratetable.define` | a rate table | `code` | |
 | `rate_rows` | `raterow.set` | one row of a table, from a day | `table` / keys / `valid_from` | a rate table |

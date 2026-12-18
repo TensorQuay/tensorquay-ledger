@@ -1,0 +1,39 @@
+# evidence: T8b1-ledgerd (red)
+# command: scripts/capped cargo test -p ledgerd --test packs --no-fail-fast -- a_pack_s_business_measures
+# when: 2026-12-18T04:04:18Z
+# commit: 365616f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.00s
+     Running tests/packs.rs (target/debug/build/ledgerd/55a19590f86bee56/out/packs-55a19590f86bee56)
+
+running 1 test
+test a_pack_s_business_measures_install_upgrade_and_go_with_it ... FAILED
+
+failures:
+
+---- a_pack_s_business_measures_install_upgrade_and_go_with_it stdout ----
+
+thread 'a_pack_s_business_measures_install_upgrade_and_go_with_it' (213226) panicked at crates/ledgerd/tests/packs.rs:53:5:
+assertion `left == right` failed: ref-stock-1.0.toml: ledgerd: business_measures: there is no section of that name: a pack has units, dimensions, dimension_values, roles, permissions, accounts, fields, measures, reports, rate_tables, rate_rows, calculations, rules
+
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_pack_s_business_measures_install_upgrade_and_go_with_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.49s
+
+error: test failed, to rerun pass `-p ledgerd --test packs`
+error: 1 target failed:
+    `-p ledgerd --test packs`
+# ----
+# exit code: 101

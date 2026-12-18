@@ -105,6 +105,51 @@ pub fn parses(text: &str) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
+/// The names an expression reads, as written, each once in the order first met: for what must be read before the facts
+/// are known, such as the measures a pack's business measure reads (M8, task 8b-1). A name before a dot (`item` in
+/// `item.season`) is a name; a function's is not. An expression that does not parse reads nothing here: its fault is
+/// `parses`'s.
+pub fn names(text: &str) -> Vec<String> {
+    fn walk(node: &ledger_expr::Node, found: &mut Vec<String>) {
+        use ledger_expr::Kind;
+        match &node.kind {
+            Kind::Name(name) => {
+                if !found.contains(name) {
+                    found.push(name.clone());
+                }
+            }
+            Kind::Number { .. } | Kind::Text(_) | Kind::Bool(_) => {}
+            Kind::List(items) | Kind::Call { args: items, .. } => {
+                items.iter().for_each(|item| walk(item, found))
+            }
+            Kind::Member { of, .. } => walk(of, found),
+            Kind::MethodCall { of, args, .. } => {
+                walk(of, found);
+                args.iter().for_each(|arg| walk(arg, found));
+            }
+            Kind::Not(inner) | Kind::Neg(inner) => walk(inner, found),
+            Kind::Binary { left, right, .. } => {
+                walk(left, found);
+                walk(right, found);
+            }
+            Kind::Choice {
+                cond,
+                then,
+                otherwise,
+            } => {
+                walk(cond, found);
+                walk(then, found);
+                walk(otherwise, found);
+            }
+        }
+    }
+    let mut found = Vec::new();
+    if let Ok(node) = ledger_expr::parse(text, &Limits::default()) {
+        walk(&node, &mut found);
+    }
+    found
+}
+
 /// A condition checked for what it applies to: it must be true or false. The error names its line and column.
 pub fn check_condition(
     text: &str,
