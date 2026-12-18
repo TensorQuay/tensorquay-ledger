@@ -59,6 +59,7 @@ in the manifest or a refusal, 1 anything else.
 | PCK-020 | What has no retiring command is kept, and said so | `ref-domain` installed, unused, required by none | `ledgerd pack remove ref-domain` | Its rule, fields and permission are retired or removed. Its accounts, role, rate table, rows and calculation are kept as they are, each released by its own event `pack.release`; the answer counts them as kept. The pack is Removed | 2 | P |
 | PCK-021 | A removed pack is not installed again | PCK-012 done | `ledgerd pack install ref-trade-1.0.toml` | Exit 4, saying it was removed; nothing written | 2 | N |
 | PCK-022 | An upgrade interrupted is finished by running it again; an upgrade in place is refused | `ref-domain` 1.0; the upgrade to 1.1 stopped after its first step (a fault point). A 1.1 that changes a field's type | `ledgerd pack list`; the same upgrade again; the changing upgrade | Upgrading, then Installed at 1.1 with nothing made twice. The changing upgrade is refused before anything is written, naming the field | 2 | F |
+| PCK-023 | A pack's saved report may group by, or filter on, a field the same pack adds | A pack with the field `party.channel` and reports grouped by it and filtered on it | `ledgerd pack install` | The plan makes each such report need the field, so it is tried and made after it; the pack installs (exit 0). A core grouping, or a field of no pack of this one, is not a need: the gate's own check says whether it exists | 2 | P |
 
 ## 4. The reporting model (P1-07)
 

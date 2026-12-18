@@ -986,3 +986,68 @@ fn a_pack_s_report_is_saved_and_retired_with_its_pack() {
         )]
     );
 }
+
+/// A pack whose saved reports group by, and filter on, a field the same pack adds.
+const CHANNELS: &str = r#"
+[pack]
+code = "ref-channels"
+kind = "trade"
+version = "1.0"
+publisher = "TensorQuay"
+
+[[fields]]
+record_type = "party"
+name = "channel"
+data_type = "choice"
+allowed_values = ["website", "stall"]
+
+[[reports]]
+code = "takings-by-channel"
+name = "Takings, by channel"
+measures = ["amount_in"]
+group_by = ["party.channel"]
+
+[[reports]]
+code = "website-takings"
+name = "Website takings"
+measures = ["amount_in"]
+where = "party.channel = website"
+
+[[reports]]
+code = "money-by-grade"
+name = "Money, by grade"
+measures = ["amount_in"]
+group_by = ["account", "party.grade"]
+"#;
+
+/// A saved report that groups by, or filters on, a field of its own pack needs that field: it comes after the field,
+/// and the installer's preview tries it only once the field is made (else the preview, a dry run of each step on its
+/// own, finds no such grouping and refuses the pack). A grouping of the core, or a field of no pack of this one, is no
+/// need: the gate's own check says whether it exists.
+#[test]
+fn a_pack_s_report_over_its_own_field_needs_the_field() {
+    let plan = planned(CHANNELS, &Installed::default());
+    let needs = |code: &str| {
+        plan.steps
+            .iter()
+            .find(|step| step.kind == "report" && step.code == code)
+            .unwrap_or_else(|| panic!("no step for the report {code}: {:?}", steps_of(&plan)))
+            .needs
+            .clone()
+    };
+    let field = vec![("field".to_string(), "party.channel".to_string())];
+    assert_eq!(
+        needs("takings-by-channel"),
+        field,
+        "grouped by the pack's field"
+    );
+    assert_eq!(
+        needs("website-takings"),
+        field,
+        "filtered on the pack's field"
+    );
+    assert!(
+        needs("money-by-grade").is_empty(),
+        "a core grouping and a field of no pack of this one are not needs"
+    );
+}

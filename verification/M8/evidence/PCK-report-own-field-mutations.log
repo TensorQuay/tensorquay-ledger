@@ -1,0 +1,10 @@
+CAUGHT   a report's groupings are not looked at: 1 test(s) fail
+           a_pack_s_report_over_its_own_field_needs_the_field
+CAUGHT   the fields it groups by are not taken: 1 test(s) fail
+           a_pack_s_report_over_its_own_field_needs_the_field
+CAUGHT   the fields it filters on are not taken: 1 test(s) fail
+           a_pack_s_report_over_its_own_field_needs_the_field
+CAUGHT   any field of the pack is taken as a need, named or not: 2 test(s) fail
+           a_pack_s_report_is_saved_and_retired_with_its_pack
+           a_pack_s_report_over_its_own_field_needs_the_field
+caught 4, missed 0
