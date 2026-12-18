@@ -385,7 +385,7 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | FSH-006 | Items holding season values | The pack removed | Refused, naming how many items hold one | 2 | N |
 | FSH-007 | The same shop world | Run with and without the pack | Money and stock balances equal, entry by entry | 2 | P |
 | FSH-008 | A 14-day window | Upgraded to 30 days from 1 Mar | Exchanges before 1 Mar keep 14 days | 2 | B |
-| RPT-016 | A season's sales, receipts and opening stock | Sell-through asked | Equals the key to 0.1 % | 2 | P |
+| RPT-016 | A season's sales, receipts and opening stock | Sell-through asked | Equals the key to 0.1 %. Part: task 8a proves it on a small world of its own, its key summed from its movements; against `shop-small`'s answer key once the world has seasons (T8b, T10) | 2 | P |
 | RPT-017 | Nothing on hand and nothing received | Sell-through asked | "No stock in the period", not an error | 2 | B |
 | RPT-018 | A person limited to one shop | Sell-through asked | That shop's only: the fixed filter never widens the scope | 2 | S |
 | RPT-019 | No lines before the period | A `before_period` measure | 0 | 2 | B |

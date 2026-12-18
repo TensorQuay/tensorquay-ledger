@@ -212,7 +212,7 @@ impl Catalogue {
             Box::new(configuration::rule_uninstall()),
             Box::new(reports::DefineMeasure),
             Box::new(reports::measure_retire()),
-            Box::new(reports::measure_install()),
+            Box::new(reports::InstallMeasure),
             Box::new(reports::measure_uninstall()),
             Box::new(reports::SaveReport),
             Box::new(reports::report_retire()),

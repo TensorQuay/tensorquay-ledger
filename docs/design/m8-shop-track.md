@@ -896,6 +896,18 @@ slow_stock       = variants with on_hand_end > 0 and no sale in the last 60 days
   counts as a return of one size and a sale of the other, so per variant it is right, and per item it is zero.
 - **A location is a `quantity` account** (0011). "On hand" sums every one, in transit included.
 
+*As built, task 8a:* a base measure keeps its filter and window as words (`control.report_measure.filter` and
+`window_words`, migration 0056; `window` is a word of SQL). `measure.install` takes `filter` and `window` and reads them
+against the subject before anything is written; the database checks their shape again. The filter is on one of the
+subject's own groupings, a column's or a unit's: not a dimension, a field or a day. Each such measure is summed with its
+own `FILTER (WHERE ...)`; the question's filters stay in the statement's `WHERE`, for every measure, so a measure's
+filter only narrows. The statement's days are the period's, reaching back as far as its measures do (from the
+beginning, with a `before_period` one). A window needs its side of the period, and a question that groups by a day, a
+month or a year is refused with one. A question of measures without either builds the statement it built before.
+`measure.define` takes `empty_note`: the words beside an empty value when the measure divides by zero ("No stock in the
+period" is the pack's). The registry's version moves to `m8.3`. A pack's business measures (`sell_through`,
+`weeks_of_cover`) are T8b's: a pack's `measures` section installs base measures only.
+
 **Starter reports** (saved reports, M7): sell-through by season; sell-through by size for one item; the size curve of the
 best sellers; slow stock; stock at cost by season.
 
@@ -1075,7 +1087,7 @@ verification report; one pull request.
 | T6 | Customers: notes, consent, contacts, merge and redaction rules, purchase history | CUS-001 to 010 |
 | T7a | The Singapore pack: rates, codes, accounts, the F5 return, rounding, registered and not | SGP-001 to 003, 005 to 010 |
 | T7b | The Singapore pack's invoice templates, after reading IRAS's field lists word for word | SGP-004 |
-| T8a | A measure's own filter and window (decision 0017) | RPT-016 to 020 |
+| T8a | A measure's own filter and window (decision 0017) | RPT-016 (part), RPT-017 to 020 |
 | T8b | The fashion pack | FSH-001 to 008 |
 | T9a | The grouped orders kind: one order, one event; the key; changes to known orders; the opening | IMP-015 to 020 |
 | T9b | The refunds, payout transactions and stock levels kinds | SAL-012 (by file), IMP |

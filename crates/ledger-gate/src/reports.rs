@@ -22,7 +22,8 @@ const MODEL: &str = "select jsonb_build_object( \
         'measures', coalesce((select jsonb_agg(jsonb_build_object( \
             'code', m.code, 'version', m.version, 'kind', m.kind, 'aggregate', m.aggregate, \
             'column', m.column_name, 'sign', m.sign, 'value_kind', m.value_kind, 'expression', m.expression, \
-            'places', m.places, 'origin', m.origin, \
+            'places', m.places, 'origin', m.origin, 'filter', m.filter, 'window', m.window_words, \
+            'empty_note', m.empty_note, \
             'field', (select jsonb_build_object('record_type', f.record_type, 'name', f.name, 'slot', f.slot, \
                                                 'class', f.field_class) \
                         from foundation.field_def f \

@@ -1,0 +1,17 @@
+# evidence: T8a-timing (green)
+# command: scripts/capped cargo test -p ledger-gate --test measure_windows -- timing_of_a_before_period_question --nocapture
+# when: 2026-12-18T02:05:35Z
+# commit: d38bcac with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/measure_windows.rs (target/debug/build/ledger-gate/e386312bb7a36650/out/measure_windows-e386312bb7a36650)
+
+running 1 test
+timing: a before_period question: 4 ms
+test timing_of_a_before_period_question ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.73s
+
+# ----
+# exit code: 0
