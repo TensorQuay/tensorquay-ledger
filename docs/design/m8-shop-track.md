@@ -1419,3 +1419,138 @@ taken; every press sends the same key; a connect sign-in opens a request; a requ
 the cookie goes to every path; a key form from another site is taken.
 
 **Size:** about half a day of T14d's day and a half; part 2 keeps the rest.
+
+## 16. Task 2b in detail: valuation in the kernel
+
+Written before T2b's tests (section 12). It turns decision 0016 (section 4.3) and the lock rule (section 4.4) into
+tables, functions and refusals, read against the kernel with task 2a (migration 0055). The answer key's book
+(`ledger-sim`'s `valuation.rs`, task 1a) is the oracle: the kernel must give its figures to the cent.
+
+### 16.1 The changes (migration 0059)
+
+```mermaid
+erDiagram
+  account ||--o{ valuation : "values, when flagged"
+  item_variant ||--|| valuation : "has one"
+  entry_line }o--o| item_variant : "values (money lines)"
+  account {
+    boolean valued_by_variant "new"
+    uuid cost_account_id "new: where a cost goes"
+  }
+  entry_line {
+    uuid values_variant_id "new, money lines only"
+    numeric values_quantity "new: the units the amount values"
+  }
+  valuation {
+    uuid variant_id "key, with the business"
+    uuid account_id
+    text currency
+    bigint amount_minor
+    bigint last_receipt_cost_minor "a unit's cost at the last receipt"
+    bigint below_zero_cost_minor "the cost units below zero were sold at"
+    bigint version
+    uuid updated_event_id
+  }
+```
+
+1. **The account flag.** `kernel.account.valued_by_variant` (default false), only on a money account, with
+   `cost_account_id`: the account a cost goes to (cost of goods). The installer's accounts section sets both (task 3).
+   A variant is valued in one account and one currency, the business's: `kernel.valuation`'s key is (business,
+   variant).
+2. **A valued money line** names its variant and the units it values: `"values": {"sku": "...", "quantity": "10"}`.
+   - On a flagged account a money line must have it, and on any other account it is refused (STK-008), so Inventory
+     moves only with a variant and Inventory's balance is always the sum of the valuations.
+   - A quantity line with it is invalid input (STK-009).
+   - **Three ways**: a **receipt** gives `amount_minor` and a quantity above zero; a **restock** (a refund that puts
+     the goods back) gives the sale's own cost, a quantity above zero and `"restock": true`; **at cost** gives a
+     quantity below zero and no amount: the kernel works the amount out, writes it on the line and adds the opposite
+     line on the account's cost account. Only a receipt sets the last receipt's cost.
+   - `post_entry` refuses valued lines: only the kernel's `record_*` functions (tasks 4 and 5) value a variant.
+3. **`kernel.lock_valuations(skus jsonb)`** locks the valuation rows of the variants, sorted by variant id
+   (`for update`), making a missing row, and keeps for the event, in a temporary table, each variant's book as it
+   stands: on hand (the posted quantity over every `quantity` account), the amount, the last receipt's cost, the
+   below-zero cost and the average. It is called before any entry; a second call in one event may only add variants
+   that sort after those it holds (else invalid input), as next_number does for types.
+4. **The figures, as the answer key's book**: the average is the amount ÷ on hand, rounded to the cent, half away
+   from zero; the cost of n is the average × n, rounded the same way; when n is all that is on hand, the cost is the
+   whole amount (the last units take the remainder). At zero on hand the cost is the last receipt's; below zero, the
+   below-zero cost. A receipt covers units below zero first: its share for them less what they were sold at goes to
+   the cost account, on a line the kernel adds. Each valued line moves the event's book, so two lines of one variant
+   in one event see each other.
+5. **The boundary-crossing check.** In a business that values its stock (an account flagged), a posted quantity line
+   between a `quantity` account and a `boundary` account (received, sold, refunded, counted, written off) is refused
+   unless the event holds that variant's valuation lock:
+   rule `valuation.not-locked`, naming the variant (STK-011). A move between two locations needs none (STK-012). A
+   hold's pending lines need none; its post does.
+6. **The units agree.** When the event is appended, for each variant the event locked, the units its valued lines
+   moved must equal the units its quantity lines moved across the boundary, or the event is refused: rule
+   `valuation.units-agree`, naming the variant and both figures. A receipt can't value 10 and bring in 9.
+7. **The event's result** gains `valuation`, written by `append_event` from the event's book before it hashes the
+   event: per variant, the SKU, on hand and the amount before, the unit cost used, and the amount after (STK-018). An
+   event before the migration keeps its result and still verifies.
+8. **Reversal.** `reverse_event` locks the valuations of the variants it reverses (step 1 of the lock order), and each
+   reversing line carries its line's `values_variant_id` and the negative of its `values_quantity` and amount, so a
+   reversed receipt takes its value back exactly (STK-006). It is not re-costed. It reverses every entry of the
+   event: until now it reversed only the first, and a stock or sales event writes two.
+9. **The nightly rebuild.** `kernel.reconcile` compares each valuation's amount with the sum of the posted valued
+   lines of its variant: a difference is reported as figure `valuation`, and the nightly job opens a task for it as
+   for a balance (STK-007).
+10. **Nothing granted to `ledger_app`**, as in task 2a: `lock_valuations` is for the kernel's own functions.
+
+```mermaid
+sequenceDiagram
+  participant K as Kernel (record_sale, task 5a)
+  participant V as Valuation
+  participant T as Tables
+  K->>V: lock_valuations([SHOE-43]): on hand 10, S$230.00, average S$23.00
+  K->>T: write_entry(quantity): LOC-BUGIS -4, customers +4 (crosses: the lock is held)
+  K->>T: write_entry(money, document S-000131): payment, sales, GST; Inventory values SHOE-43 x -4 at cost
+  T->>V: cost of 4 at S$23.00 = S$92.00: Inventory -S$92.00, cost of goods +S$92.00 (added)
+  V->>T: valuation S$138.00
+  K->>T: append_event: units agree (-4 and -4); result names SHOE-43, 10, S$230.00, S$23.00, S$138.00
+```
+
+**Fixed by the tests** (`crates/ledger-kernel/tests/valuation.rs`, written before the code):
+
+- the rules: `valuation.account-not-valued` and `valuation.needs-variant` (STK-008), `valuation.not-locked` (STK-011),
+  `valuation.units-agree`; a valued line through `post_entry`, or a quantity line with `values`, is invalid input;
+- `write_entry`'s answer gains `valued`: per valued line, the SKU, the units (`values_quantity` as text, `10.0000`) and
+  the amount written, so a `record_*` function keeps each sale line's cost for its refund;
+- a receipt that covers units below zero writes the cost account's share on a line of its own and the rest on the
+  valued line (S$260.00 in: Inventory S$248.00, cost of goods S$12.00);
+- the event's `valuation` result: `sku`, `on_hand_before` (text), `amount_before_minor`, `unit_cost_minor`,
+  `amount_after_minor`;
+- a reversing line carries an amount and a quantity below zero: written only by `reverse_event`, it is not re-costed;
+- the hold of a sale holds no cost line: the post's event locks the variant and writes the cost at that moment
+  (STK-013).
+
+### 16.2 What it must do (the task's tests, level 1)
+
+| Test | Expected |
+|---|---|
+| STK-001: receive 10 at S$20.00, 10 at S$26.00, sell 4 | Average S$23.00; cost of goods S$92.00; Inventory −S$92.00 on the variant; valuation S$368.00 |
+| STK-005: the last unit sold, after an average with a remainder (3 for S$100.00, sell 1, 1, 1) | S$33.33 (average of S$100.00 over 3), S$33.34 (S$66.67 over 2, half up), S$33.33 (the last takes the rest); valuation and quantity both zero |
+| STK-006: a receipt reversed | The valuation as before the receipt; the reversal's lines value the variant |
+| STK-007: a valuation row changed behind Ledger's back | `reconcile` reports it as figure `valuation` |
+| STK-008: a valued line on an unflagged account; a flagged account's line with no variant | Refused, naming the account |
+| STK-009: a quantity line with `values` | Invalid input |
+| STK-010: a sale and a receipt of the same two variants, in opposite orders, 200 rounds, two connections | No deadlock; the averages equal the answer key's |
+| STK-011: a receipt written without `lock_valuations` | Refused, `valuation.not-locked`, naming the variant |
+| STK-012: a move between two locations, no lock | Recorded; the average unchanged |
+| STK-013: a sale held, a dearer receipt, the hold posted with its cost at that moment | Costed at the average when posted |
+| STK-018: a valued event's result; an event from before | The result names the cost; both verify |
+| STK-019 at the kernel: last cost S$20.00, nothing on hand, back-orders on: sell 2, receive 10 at S$26.00 | Cost S$40.00, valuation −S$40.00; at the receipt cost of goods +S$12.00 (added line), valuation S$208.00 |
+| A restock after a dearer receipt (STK-003 at the kernel) | The sale's cost goes back; the last receipt's cost unchanged |
+| Units that don't agree (value 10, bring in 9) | Refused, `valuation.units-agree`, naming both |
+| `post_entry` with a valued line | Refused |
+| `ledger_app` calling `lock_valuations` | Permission denied |
+| 200 random receipts, sales and restocks, back-orders on | Every cost and every valuation equal the book's: decision 0016 written again in the test, since the kernel may not use `ledger-sim` (`DEPENDENCIES.md`, section 4); the key checks the same through the service in task 4 |
+| Every earlier kernel case | Unchanged |
+
+**Breaks** (each must be caught): the cost at the last receipt instead of the average; the remainder dropped; the
+flag check removed; `lock_valuations` in the order given (STK-010 deadlocks); the boundary-crossing check removed;
+the units check removed; a reversal without the valuation; the rebuild leaving the valuation out; the result without
+the cost; a restock setting the last receipt's cost; the below-zero correction left out.
+
+**Size:** the 2 days section 4.6 gives the valuation and the lock rule. The record functions that call it are tasks
+4 (stock) and 5 (sales).

@@ -13,7 +13,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0004_parties.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/master_data.rs migrations/0005_items.sql migrations/0011_org_units.sql migrations/0023_hash_alg.sql migrations/0034_versions_carried.sql"
+files="migrations/0004_parties.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/master_data.rs migrations/0005_items.sql migrations/0011_org_units.sql migrations/0023_hash_alg.sql migrations/0034_versions_carried.sql migrations/0059_valuation.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -46,6 +46,8 @@ L0023=migrations/0023_hash_alg.sql
 L0005=migrations/0005_items.sql
 L0011=migrations/0011_org_units.sql
 L0034=migrations/0034_versions_carried.sql
+# M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
+L0059=migrations/0059_valuation.sql
 breaks "a role the business does not have is accepted" $L0011 \
   'if not exists (select 1 from kernel.party_role_kind k where k.business_id = b and k.role = role_word) then' 'if false then'
 breaks "a party code is not checked as used" $L0011 \
@@ -60,7 +62,7 @@ breaks "the version before is not superseded" $L0034 \
   '   where v.business_id = b and v.party_id = pid and v.version = cur.version;' '   where false;'
 breaks "what an update does not give is lost" $L0034 \
   "case when change ? 'phone' then nullif(change ->> 'phone', '') else base.phone end," "nullif(change ->> 'phone', ''),"
-breaks "the digest of the inputs is not kept" $L0023 \
+breaks "the digest of the inputs is not kept" $L0059 \
   "event ->> 'inputs_digest', nullif(pg_catalog.current_setting('ledger.reverses_event_id', true), '')::uuid, for_whom," "null, nullif(pg_catalog.current_setting('ledger.reverses_event_id', true), '')::uuid, for_whom,"
 G=crates/ledger-gate/src/lib.rs
 MD=crates/ledger-gate/src/handlers/master_data.rs

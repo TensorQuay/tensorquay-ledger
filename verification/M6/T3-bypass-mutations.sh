@@ -17,7 +17,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 G=crates/ledger-gate/src/lib.rs
 S=crates/ledgerd/src/serve.rs
 E=migrations/0023_hash_alg.sql
-files="$G $S $E"
+# M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
+L0059=migrations/0059_valuation.sql
+files="$G $S $E migrations/0059_valuation.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -46,7 +48,7 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "a transaction writes two events" $E \
+breaks "a transaction writes two events" $L0059 \
   "  if pg_catalog.current_setting('ledger.event_written', true) = 'yes' then" "  if false then"
 breaks "a request with two credentials is signed by the first" $S \
   '    if given.next().is_some() {' '    if false && given.next().is_some() {'

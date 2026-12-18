@@ -11,7 +11,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0010_redact_merge.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/privacy.rs migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql"
+files="migrations/0010_redact_merge.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/privacy.rs migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -43,6 +43,8 @@ M=migrations/0010_redact_merge.sql
 # M5 task 1c: a break that names $Lnnnn is re-pointed to the definition in force (a later migration replaced the first)
 L0012=migrations/0012_dimensions.sql
 L0035=migrations/0035_hot_path.sql
+# M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
+L0059=migrations/0059_valuation.sql
 breaks "only the current version is blanked" $M \
   '   where v.business_id = b and v.party_id = pid;' '   where v.business_id = b and v.party_id = pid and v.superseded_by_event_id is null;'
 breaks "anyone may blank a version" $M \
@@ -51,7 +53,7 @@ breaks "a merge moves no money" $M \
   '  if m_lines is not null then' '  if false then'
 # M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
 L0055=migrations/0055_documents.sql
-breaks "a merged code does not lead to the survivor" $L0055 \
+breaks "a merged code does not lead to the survivor" $L0059 \
   '      select coalesce(p.merged_into_id, p.id) into pid from kernel.party p' '      select p.id into pid from kernel.party p'
 breaks "a party may be merged twice" $M \
   '  if d.merged_into_id is not null then' '  if false then'

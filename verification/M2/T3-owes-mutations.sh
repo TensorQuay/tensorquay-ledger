@@ -9,7 +9,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0006_who_owes.sql crates/ledger-gate/src/lib.rs migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql"
+files="migrations/0006_who_owes.sql crates/ledger-gate/src/lib.rs migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -43,15 +43,17 @@ L0012=migrations/0012_dimensions.sql
 L0035=migrations/0035_hot_path.sql
 # M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
 L0055=migrations/0055_documents.sql
-breaks "a party that does not exist is let through" $L0055 \
+# M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
+L0059=migrations/0059_valuation.sql
+breaks "a party that does not exist is let through" $L0059 \
   "perform kernel.invalid(pg_catalog.format('line %s: the party %s does not exist', n, line ->> 'party'));" 'perform 1;'
-breaks "a balance is updated for every party at once" $L0055 \
+breaks "a balance is updated for every party at once" $L0059 \
   "and coalesce(k.party_id, '00000000-0000-0000-0000-000000000000'::uuid) = coalesce(bal.party_id, '00000000-0000-0000-0000-000000000000'::uuid);" ';'
-breaks "the line forgets its party" $L0055 \
+breaks "the line forgets its party" $L0059 \
   'select b, entry_id, l.line_no, l.account_id, l.variant_id, l.quantity, l.amount_minor, l.currency, l.party_id' 'select b, entry_id, l.line_no, l.account_id, l.variant_id, l.quantity, l.amount_minor, l.currency, null::uuid'
-breaks "a refusal does not say for whom" $L0055 \
+breaks "a refusal does not say for whom" $L0059 \
   "'asked', asked_q::numeric(28, 4)::text, 'party', bal.party_code))," "'asked', asked_q::numeric(28, 4)::text)),"
-breaks "a new balance is opened for no party" $L0055 \
+breaks "a new balance is opened for no party" $L0059 \
   'values (b, bal.account_id, bal.variant_id, bal.currency, bal.party_id, 0, 0, ev);' 'values (b, bal.account_id, bal.variant_id, bal.currency, null, 0, 0, ev);'
 G=crates/ledger-gate/src/lib.rs
 breaks "balance.list ignores the party asked for" $G \

@@ -14,7 +14,9 @@ K=migrations/0044_dated_postings.sql
 A=crates/ledger-sim/src/answer.rs
 W=crates/ledger-sim/src/world.rs
 P=crates/ledger-sim/src/replay.rs
-files="$K $A $W $P"
+# M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
+L0059=migrations/0059_valuation.sql
+files="$K $A $W $P migrations/0059_valuation.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -46,7 +48,7 @@ breaks() { # description, file, the text as it is (one line), the text broken
 
 breaks "a posted hold takes effect at the service's clock, whatever day it is given" $K \
   "                                                               'effective_at', resolution -> 'effective_at'), h.id);" "                                                               'effective_at', null::jsonb), h.id);"
-breaks "a reversal takes effect at the service's clock, whatever day it is given" $K \
+breaks "a reversal takes effect at the service's clock, whatever day it is given" $L0059 \
   "                                                              'effective_at', reversal -> 'effective_at'), null);" "                                                              'effective_at', null::jsonb), null);"
 breaks "the replay does not give the world's time to a posted hold" $P \
   "    if matches!(command.name.as_str(), \"hold.post\" | \"event.reverse\") {" "    if false {"
