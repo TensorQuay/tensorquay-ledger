@@ -11,7 +11,9 @@ set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 M=migrations/0055_documents.sql
-files="$M"
+# M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
+L0059=migrations/0059_valuation.sql
+files="$M migrations/0059_valuation.sql"
 for f in $files; do
   # restore is `git checkout`: a file git does not know would keep its break (found in task 1a)
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
@@ -43,10 +45,10 @@ breaks() { # description, file, the text as it is (one line), the text broken; r
 }
 
 runner=kernel
-breaks "write_entry takes a document of any event" $M \
+breaks "write_entry takes a document of any event" $L0059 \
   '    if doc.created_event_id <> ev then' \
   '    if false then'
-breaks "post_entry does not strip document_id" $M \
+breaks "post_entry does not strip document_id" $L0059 \
   "  return kernel.write_entry(entry - 'reverses_entry_id' - 'document_id', null);" \
   "  return kernel.write_entry(entry - 'reverses_entry_id', null);"
 breaks "the type-order check dropped" $M \

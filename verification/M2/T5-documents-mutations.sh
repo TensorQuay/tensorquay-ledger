@@ -11,7 +11,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0008_documents.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/journal.rs migrations/0011_org_units.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql"
+files="migrations/0008_documents.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/journal.rs migrations/0011_org_units.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -48,6 +48,8 @@ L0035=migrations/0035_hot_path.sql
 L0044=migrations/0044_dated_postings.sql
 # M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
 L0055=migrations/0055_documents.sql
+# M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
+L0059=migrations/0059_valuation.sql
 breaks "the counter does not move" $L0055 \
   'update kernel.numbering n set next_no = n.next_no + 1 where n.business_id = b and n.doc_type = doc_type;' 'perform 1;'
 breaks "the counter is read without its lock" $L0055 \
@@ -58,7 +60,7 @@ breaks "a person may make the kernel's moves" $M \
   'and m.to_status = to_status and m.by_kernel = by_kernel) then' 'and m.to_status = to_status) then'
 breaks "the history keeps the old status" $M \
   'select b, doc_id, pg_catalog.max(s.seq) + 1, to_status, ev from kernel.document_status s' 'select b, doc_id, pg_catalog.max(s.seq) + 1, d.status, ev from kernel.document_status s'
-breaks "the post of a hold opens a document of its own" $L0055 \
+breaks "the post of a hold opens a document of its own" $L0059 \
   "  elsif resolves is null then" "  elsif true then"
 breaks "a posted hold's document stays pending" $L0044 \
   "doc_number := kernel.move_document(h.document_id, 'posted', true);" 'doc_number := null;'

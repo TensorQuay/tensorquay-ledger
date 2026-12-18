@@ -12,7 +12,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 M=migrations/0023_hash_alg.sql
 G=crates/ledger-gate/src/lib.rs
 T=crates/ledger-gate/src/token.rs
-files="$M $G $T"
+# M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
+L0059=migrations/0059_valuation.sql
+files="$M $G $T migrations/0059_valuation.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -40,13 +42,13 @@ breaks() { # description, file, the text as it is, the text broken
   fi
 }
 
-breaks "the label is not hashed with a new event" $M \
+breaks "the label is not hashed with a new event" $L0059 \
   "|| coalesce('|approved:' || approver, '') || '|alg:sha512'," "|| coalesce('|approved:' || approver, ''),"
 breaks "the verifier uses one algorithm for every row" $M \
   "    if e.hash_alg = 'sha256' then" "    if false then"
 breaks "a step back to sha256 is allowed" $M \
   "      if switched then" "      if false then"
-breaks "a new event is still labelled sha256" $M \
+breaks "a new event is still labelled sha256" $L0059 \
   "            approver, 'sha512');" "            approver, 'sha256');"
 breaks "the old rows are labelled as the new algorithm" $M \
   "alter table kernel.event add column hash_alg text not null default 'sha256'" \

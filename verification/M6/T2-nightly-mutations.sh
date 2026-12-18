@@ -19,7 +19,9 @@ J=crates/ledger-gate/src/jobs.rs
 G=crates/ledger-gate/src/lib.rs
 S=crates/ledgerd/src/serve.rs
 N=migrations/0032_nightly.sql
-files="$J $G $S $N"
+# M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
+L0059=migrations/0059_valuation.sql
+files="$J $G $S $N migrations/0059_valuation.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -47,13 +49,13 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "posted money is not reconciled" $N \
+breaks "posted money is not reconciled" $L0059 \
   '        or coalesce(c.amount_posted_minor, 0) <> coalesce(c.posted_m, 0)' '        or false'
-breaks "posted quantities are not reconciled" $N \
+breaks "posted quantities are not reconciled" $L0059 \
   '   where coalesce(c.quantity_posted, 0) <> coalesce(c.posted_q, 0)' '   where false'
-breaks "pending-out money is not reconciled" $N \
+breaks "pending-out money is not reconciled" $L0059 \
   '        or coalesce(c.amount_pending_out_minor, 0) <> coalesce(c.pending_m, 0))' '        or false)'
-breaks "a resolved hold still counts as open" $N \
+breaks "a resolved hold still counts as open" $L0059 \
   '       and not exists (select 1 from kernel.entry r where r.business_id = e.business_id and r.resolves_entry_id = e.id)' '       and true'
 breaks "clean data writes a report" $J \
   '        if count == 0 {' '        if count == usize::MAX {'

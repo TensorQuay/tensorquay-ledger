@@ -27,7 +27,7 @@ async fn ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_di
     let first = ledgerd(&["migrate"], &settings);
     assert_eq!(first.status.code(), Some(0), "{}", text(&first.stderr));
     let said = text(&first.stdout);
-    assert!(said.contains("applied 58 migrations"), "{said}");
+    assert!(said.contains("applied 59 migrations"), "{said}");
     assert!(
         said.contains("0001")
             && said.contains("0002")
@@ -61,7 +61,7 @@ async fn ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_di
             && said.contains("0030"),
         "{said}"
     );
-    assert!(said.contains("version 58"), "{said}");
+    assert!(said.contains("version 59"), "{said}");
     let tables: i64 =
         sqlx::query("select count(*) from pg_tables where schemaname in ('foundation', 'kernel')")
             .fetch_one(&db.owner)
@@ -69,15 +69,15 @@ async fn ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_di
             .unwrap()
             .get(0);
     assert_eq!(
-        tables, 36,
-        "M1's nine; party, party_version, party_role, party_role_kind; item_version, external_id; numbering, document, document_line, document_status, workflow_move; M3: org_unit, access_epoch, dimension, dimension_value, credential; M5: field_def, field_name, dictionary_epoch, record_custom, line_custom, record_custom_personal; M7: sign_in_link, sign_in_code, page_session; M8: link_kind, document_link (control's follow_up and task are not counted here)"
+        tables, 37,
+        "M1's nine; party, party_version, party_role, party_role_kind; item_version, external_id; numbering, document, document_line, document_status, workflow_move; M3: org_unit, access_epoch, dimension, dimension_value, credential; M5: field_def, field_name, dictionary_epoch, record_custom, line_custom, record_custom_personal; M7: sign_in_link, sign_in_code, page_session; M8: link_kind, document_link, valuation (control's follow_up and task are not counted here)"
     );
 
     let second = ledgerd(&["migrate"], &settings);
     assert_eq!(second.status.code(), Some(0));
     let said = text(&second.stdout);
     assert!(said.contains("nothing to apply"), "{said}");
-    assert!(said.contains("version 58"), "{said}");
+    assert!(said.contains("version 59"), "{said}");
     db.drop().await;
 }
 

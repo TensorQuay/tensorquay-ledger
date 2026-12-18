@@ -1,0 +1,59 @@
+CAUGHT   a sale costs the last receipt's cost, not the average: 5 test(s) fail
+           stk_001_a_sale_costs_the_average
+           stk_005_the_last_unit_takes_the_remainder
+           stk_010_opposite_orders_never_deadlock_and_cost_as_the_book
+           stk_013_a_held_sale_costs_the_average_when_posted
+           two_hundred_random_moves_cost_as_the_book
+CAUGHT   the last units leave the remainder behind: 1 test(s) fail
+           two_hundred_random_moves_cost_as_the_book
+CAUGHT   an account not flagged takes a valued line: 1 test(s) fail
+           stk_008_only_a_flagged_account_is_valued_and_always_with_its_variant
+CAUGHT   a flagged account takes a line with no variant: 1 test(s) fail
+           stk_008_only_a_flagged_account_is_valued_and_always_with_its_variant
+CAUGHT   lock_valuations locks in the order given: 14 test(s) fail
+           a_restock_puts_back_the_sales_cost_and_is_not_a_receipt
+           stk_001_a_sale_costs_the_average
+           stk_005_the_last_unit_takes_the_remainder
+           stk_006_a_reversed_receipt_takes_its_value_back
+           stk_007_the_rebuild_finds_a_changed_valuation
+           stk_008_only_a_flagged_account_is_valued_and_always_with_its_variant
+           stk_009_a_quantity_line_with_values_is_invalid
+           stk_010_opposite_orders_never_deadlock_and_cost_as_the_book
+           stk_012_a_move_between_locations_is_not_valued
+           stk_013_a_held_sale_costs_the_average_when_posted
+           stk_018_the_result_names_the_cost_and_old_events_verify
+           stk_019_a_receipt_covers_units_sold_below_zero_first
+           two_hundred_random_moves_cost_as_the_book
+           valued_units_must_agree_with_the_units_that_cross
+CAUGHT   units cross the boundary without the lock: 1 test(s) fail
+           stk_011_crossing_the_boundary_needs_the_lock
+CAUGHT   the units need not agree: 1 test(s) fail
+           valued_units_must_agree_with_the_units_that_cross
+CAUGHT   a reversal leaves the valuation as it was: 1 test(s) fail
+           stk_006_a_reversed_receipt_takes_its_value_back
+CAUGHT   a reversal reverses only the event's first entry: 1 test(s) fail
+           stk_006_a_reversed_receipt_takes_its_value_back
+CAUGHT   the nightly rebuild leaves the valuations out: 1 test(s) fail
+           stk_007_the_rebuild_finds_a_changed_valuation
+CAUGHT   the event's result leaves out the cost: 1 test(s) fail
+           stk_018_the_result_names_the_cost_and_old_events_verify
+CAUGHT   a restock sets the last receipt's cost: 1 test(s) fail
+           a_restock_puts_back_the_sales_cost_and_is_not_a_receipt
+CAUGHT   a receipt does not cover units sold below zero: 2 test(s) fail
+           stk_019_a_receipt_covers_units_sold_below_zero_first
+           two_hundred_random_moves_cost_as_the_book
+CAUGHT   the cost account's line is not added: 9 test(s) fail
+           a_restock_puts_back_the_sales_cost_and_is_not_a_receipt
+           stk_001_a_sale_costs_the_average
+           stk_005_the_last_unit_takes_the_remainder
+           stk_010_opposite_orders_never_deadlock_and_cost_as_the_book
+           stk_012_a_move_between_locations_is_not_valued
+           stk_013_a_held_sale_costs_the_average_when_posted
+           stk_018_the_result_names_the_cost_and_old_events_verify
+           stk_019_a_receipt_covers_units_sold_below_zero_first
+           two_hundred_random_moves_cost_as_the_book
+CAUGHT   a journal may value a variant: 1 test(s) fail
+           post_entry_refuses_a_valued_line
+CAUGHT   lock_valuations granted to ledger_app: 1 test(s) fail
+           the_service_cannot_lock_valuations
+caught 16, missed 0

@@ -9,7 +9,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0003_kernel_functions.sql migrations/0011_org_units.sql migrations/0023_hash_alg.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql"
+files="migrations/0003_kernel_functions.sql migrations/0011_org_units.sql migrations/0023_hash_alg.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -39,21 +39,23 @@ L0023=migrations/0023_hash_alg.sql
 L0035=migrations/0035_hot_path.sql
 # M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
 L0055=migrations/0055_documents.sql
-breaks "an entry need not balance for an item" $L0055 \
+# M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
+L0059=migrations/0059_valuation.sql
+breaks "an entry need not balance for an item" $L0059 \
   'group by l.variant_id, l.sku having pg_catalog.sum(l.quantity) <> 0' 'group by l.variant_id, l.sku having false'
-breaks "an entry need not balance in a currency" $L0055 \
+breaks "an entry need not balance in a currency" $L0059 \
   'group by l.currency having pg_catalog.sum(l.amount_minor) <> 0' 'group by l.currency having false'
-breaks "an account may go below zero whatever it allows" $L0055 \
+breaks "an account may go below zero whatever it allows" $L0059 \
   "if not bal.allow_negative and short then" "if false then"
-breaks "a balance moves by the opposite of its lines" $L0055 \
+breaks "a balance moves by the opposite of its lines" $L0059 \
   "set quantity_posted = k.quantity_posted + case when is_pending then 0 else bal.dq end," "set quantity_posted = k.quantity_posted - case when is_pending then 0 else bal.dq end,"
 breaks "a refusal leaves without its facts" $F \
   "detail = pg_catalog.jsonb_build_object('rule', rule, 'facts', facts)::text;" "detail = pg_catalog.jsonb_build_object('rule', rule)::text;"
-breaks "a transaction may write two events" $L0023 \
+breaks "a transaction may write two events" $L0059 \
   "if pg_catalog.current_setting('ledger.event_written', true) = 'yes' then" 'if false then'
-breaks "a used key may be used again" $L0023 \
+breaks "a used key may be used again" $L0059 \
   'if exists (select 1 from kernel.event e where e.business_id = b and e.idempotency_key = key) then' 'if false then'
-breaks "an event does not carry the hash of the one before" $L0023 \
+breaks "an event does not carry the hash of the one before" $L0059 \
   "actor, event ->> 'reason', event -> 'source', key, event ->> 'correlation_id', prev, h," "actor, event ->> 'reason', event -> 'source', key, event ->> 'correlation_id', null, h,"
 breaks "a code may be used twice" $L0011 \
   "if exists (select 1 from kernel.account a where a.business_id = b and pg_catalog.upper(a.code) = pg_catalog.upper(code)) then" 'if false then'
@@ -61,7 +63,7 @@ breaks "a code may be used twice" $L0011 \
 # the table's rule refuses the row and the function reports that as invalid input. Defence in depth, not a gap.)
 breaks "a record the table refuses comes back as a raw database error" $L0011 \
   "perform kernel.invalid(pg_catalog.format('account %s is not well formed', code));" 'raise;'
-breaks "an unknown account is not named" $L0055 \
+breaks "an unknown account is not named" $L0059 \
   "perform kernel.invalid(pg_catalog.format('line %s: the account %s does not exist', n, coalesce(line ->> 'account', '(none)')));" "perform kernel.invalid('a line is wrong');"
 breaks "the service role may not call the functions" $F \
   'grant execute on function kernel.post_entry(jsonb) to ledger_app;' '-- (no grant)'

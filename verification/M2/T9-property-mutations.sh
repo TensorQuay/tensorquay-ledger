@@ -10,7 +10,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0008_documents.sql migrations/0009_history.sql migrations/0010_redact_merge.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql"
+files="migrations/0008_documents.sql migrations/0009_history.sql migrations/0010_redact_merge.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -47,11 +47,13 @@ L0035=migrations/0035_hot_path.sql
 L0044=migrations/0044_dated_postings.sql
 # M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
 L0055=migrations/0055_documents.sql
-breaks "a posted entry may take what a hold reserved" $L0055 \
+# M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
+L0059=migrations/0059_valuation.sql
+breaks "a posted entry may take what a hold reserved" $L0059 \
   'short := old_q + bal.dq - old_pq < 0 or old_m + bal.dm - old_pm < 0;' 'short := old_q + bal.dq < 0 or old_m + bal.dm < 0;'
-breaks "a hold may reserve beyond what is available" $L0055 \
+breaks "a hold may reserve beyond what is available" $L0059 \
   'short := old_q - old_pq - bal.out_q < 0 or old_m - old_pm - bal.out_m < 0;' 'short := false;'
-breaks "an entry need not balance for each item" $L0055 \
+breaks "an entry need not balance for each item" $L0059 \
   'group by l.variant_id, l.sku having pg_catalog.sum(l.quantity) <> 0' 'group by l.variant_id, l.sku having false'
 H=migrations/0008_documents.sql
 breaks "resolving a hold releases nothing" $L0044 \
@@ -61,10 +63,10 @@ breaks "a part post posts the whole hold" $L0044 \
 breaks "a hold may be resolved twice" $L0044 \
   'where r.business_id = b and r.resolves_entry_id = h.id;' 'where false;'
 R=migrations/0009_history.sql
-breaks "a reversal repeats the lines" $L0044 \
-  "'quantity', (-l.quantity)::text, 'amount_minor', -l.amount_minor)) order by l.line_no)" "'quantity', l.quantity::text, 'amount_minor', l.amount_minor)) order by l.line_no)"
-breaks "a journal may be reversed twice" $L0044 \
-  'select v.idempotency_key into done from kernel.entry r join kernel.event v on v.business_id = r.business_id and v.id = r.event_id' 'select null into done from kernel.entry r join kernel.event v on v.business_id = r.business_id and v.id = r.event_id'
+breaks "a reversal repeats the lines" $L0059 \
+  "'quantity', (-l.quantity)::text, 'amount_minor', -l.amount_minor," "'quantity', l.quantity::text, 'amount_minor', l.amount_minor,"
+breaks "a journal may be reversed twice" $L0059 \
+  '  select v.idempotency_key into done' '  select null into done'
 
 if run_tests | grep -qE '^test .* \.\.\. FAILED$'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"

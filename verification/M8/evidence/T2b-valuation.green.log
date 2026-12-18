@@ -1,0 +1,33 @@
+# evidence: T2b-valuation (green)
+# command: scripts/capped cargo test -p ledger-kernel --test valuation
+# when: 2026-12-18T08:43:14Z
+# commit: 2115598 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.75s
+     Running tests/valuation.rs (target/debug/build/ledger-kernel/b0c3a98aa52b7797/out/valuation-b0c3a98aa52b7797)
+
+running 17 tests
+test stk_008_only_a_flagged_account_is_valued_and_always_with_its_variant ... ok
+test post_entry_refuses_a_valued_line ... ok
+test stk_009_a_quantity_line_with_values_is_invalid ... ok
+test stk_018_the_result_names_the_cost_and_old_events_verify ... ok
+test stk_007_the_rebuild_finds_a_changed_valuation ... ok
+test stk_011_crossing_the_boundary_needs_the_lock ... ok
+test stk_001_a_sale_costs_the_average ... ok
+test stk_006_a_reversed_receipt_takes_its_value_back ... ok
+test the_service_cannot_lock_valuations ... ok
+test stk_005_the_last_unit_takes_the_remainder ... ok
+test a_restock_puts_back_the_sales_cost_and_is_not_a_receipt ... ok
+test stk_019_a_receipt_covers_units_sold_below_zero_first ... ok
+test valued_units_must_agree_with_the_units_that_cross ... ok
+test stk_012_a_move_between_locations_is_not_valued ... ok
+test stk_013_a_held_sale_costs_the_average_when_posted ... ok
+test two_hundred_random_moves_cost_as_the_book ... ok
+test stk_010_opposite_orders_never_deadlock_and_cost_as_the_book ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.44s
+
+# ----
+# exit code: 0
