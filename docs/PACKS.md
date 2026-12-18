@@ -104,8 +104,10 @@ Write a pack so it can be upgraded and removed (the operator's commands are in O
   permission again, and drop a rule or a permission. It may not change a field, an account, a role or a table in
   place, or drop a field that holds values. A new rate is a new row with its own `valid_from`.
 - **Removal retires** the pack's rules, fields, permissions, units and dimensions. Its accounts, roles, rate tables,
-  rows and calculations are kept, and no longer belong to the pack. Removal is refused while anything uses what the
-  pack made, or another pack requires it.
+  rows and calculations are kept, and no longer belong to the pack. Saved reports and measures retire too. Removal is
+  refused, naming each, while anything uses what the pack made: an account with entry lines, a field that holds
+  values, a role that is granted, a calculation with values posted. It is also refused while another pack requires
+  it.
 
 ## Sending a pack
 

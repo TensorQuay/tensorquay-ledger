@@ -1,0 +1,23 @@
+# evidence: ONL-online-seller (green)
+# command: scripts/capped cargo test -p ledgerd --test pack_online_seller
+# when: 2026-12-18T06:18:42Z
+# commit: 05dc989 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/pack_online_seller.rs (target/debug/build/ledgerd/7ac925af1e5607f7/out/pack_online_seller-7ac925af1e5607f7)
+
+running 8 tests
+test onl_001_the_pack_previews_installs_and_installs_again_changing_nothing ... ok
+test onl_003_a_journal_over_two_thousand_dollars_waits_for_the_owner ... ok
+test onl_002_a_customer_s_sales_channel_is_one_of_the_list ... ok
+test onl_004_the_business_s_own_rule_cannot_loosen_the_trade_s ... ok
+test onl_006_a_part_time_helper_reads_customers_and_posts_nothing ... ok
+test onl_005_takings_by_channel ... ok
+test onl_008_removal_is_refused_while_the_pack_s_field_and_role_are_used ... ok
+test onl_007_removal_retires_what_the_pack_made_and_keeps_the_role ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+# ----
+# exit code: 0
