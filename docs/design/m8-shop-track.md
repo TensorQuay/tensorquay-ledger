@@ -1099,7 +1099,7 @@ verification report; one pull request.
 | T1 | The shop world first: `shop-small` on the shop commands (`shop-tiny` untouched), the key's figures, the planted cases as expected outcomes (red until their packages land) | SIM-010 to 015 |
 | T2a | Kernel, documents: the kernel-only `document_id`, `source` and `outside_ref`, `document_link`, counters in type order, document lines with tax and discounts | SAL-005, SAL-008 (kernel part) |
 | T2b | Kernel, valuation: `values_variant_id`, the account flag, `kernel.valuation`, `lock_valuations`, the boundary-crossing check, the nightly rebuild, the cost in the event's result | STK-001, 005 to 013, 018 |
-| T2c | The module seam (decision 0018): the `Module` trait, the catalogue per gate, three crates and their domain packs, module-scoped pack sections; task, import and job kinds as registries; the feed cursor | MOD-001, MOD-002 |
+| T2c | The module seam (decision 0018): the `Module` trait, the catalogue per gate, three crates and their domain packs, module-scoped pack sections; task, import and job kinds as registries; the feed cursor | MOD-001 to MOD-004, DEP-003 |
 | T3 | The installer's five new sections: tax codes, numbering, link kinds, templates (data, rendered by one generic layout), settings | SGP-010 (part) |
 | T4 | Stock: `location.add`, receive, move, adjust, counts, reorder and its task, back-orders | STK-003, 004, 014 to 017, 019 |
 | T5a | Sales: `kernel.record_sale`, `sale.record`, tax per line, discounts and their limits, payment methods | SAL-001, 002, 009 to 011 |
@@ -1558,3 +1558,420 @@ the cost; a restock setting the last receipt's cost; the below-zero correction l
 
 **Size:** the 2 days section 4.6 gives the valuation and the lock rule. The record functions that call it are tasks
 4 (stock) and 5 (sales).
+
+## 17. Task 2c in detail: the module seam
+
+Written before T2c's tests (section 12). It turns decision 0018 and section 13 into a trait, registries, tables and a
+migration runner, read against main with task 2b (branch `m8/t2b-valuation`). Its first two users are drafted
+already: stock (section 18) and customers (section 19). The seam must serve both as they are written.
+
+### 17.1 What exists
+
+- **The gate's catalogue is one static list.** `handlers::catalogue()` is a `OnceLock` built from about a hundred
+  `Box::new(...)` lines in `handlers/mod.rs`. Twenty places across the gate call it: the pipeline (`Gate::run_as`,
+  `Gate::read_as`), `describe`, the approval page, the expression rules' judge (`command_groups`), the imports and the
+  registry. Nothing outside the gate crate can add a command or a read.
+- **The handler traits are ready to be shared.** `Handler` (info, group, check, reads, decision, execute, landing,
+  recorded) and `ReadHandler` (info, group, own, run) are public. `Step` gives a handler the command's transaction.
+  Their helpers (`kernel_call`, `database`, the `InputSpec` builders) are crate-private.
+- **The registry's version** is a constant, `REGISTRY_VERSION` (`m8.4`), paired with a digest of the catalogue in
+  `tests/registry_version.rs`. It must change whenever a command or an input changes.
+- **Commands only the job may run** are a constant, `jobs::JOB_ONLY` (`reconcile.report`, `audit.checkpoint`).
+- **Job kinds** are a closed enum, `jobs::JobKind` (`expire`, `follow-up`, `reconcile`, `verify`), with a `match`
+  in `run_job` and a closed check on `control.job_run.kind` (0031, 0032). Nightly kinds have a time of day
+  (`nightly_at`) and `control.nightly_due`.
+- **Task kinds** are a closed check on `control.task.kind` (0027, 0032: `follow-up`, `flag`, `reconcile`, `chain`).
+- **Import kinds** are a closed list in `ledger-control` (`command_of`, `key_target`, `update_of`, `SYNONYMS`:
+  `parties`, `items`, `opening_balances`) and a closed check on `control.import_batch.kind` (0047).
+- **The installer's sections** are a private constant, `SECTIONS` of `SectionDef`, in `ledger-services`
+  (`packs/plan.rs`), in the order their objects are made. A manifest's header has `code`, `kind` (domain, country,
+  trade), `version`, `publisher`, `requires`, nothing else.
+- **The feed** is `event.list` (`after`, `limit`, `wait`, `cursor`): events in number order. No consumer keeps a place
+  in it inside the service.
+- **Migrations** are one folder, `migrations/`, embedded by `sqlx::migrate!` in `ledger-kernel` and recorded in
+  sqlx's `_sqlx_migrations`. sqlx refuses a database holding a version its migrator doesn't know. `schema_fits`
+  refuses to serve a database at another version than the program's. `TestDb` keeps a template database named after
+  the migrations' checksums.
+- **The crate rule** is already written for modules: `scripts/check-crate-graph` reads `DEPENDENCIES.md` section 4,
+  whose `ledger-mod-<name>` row matches any `ledger-mod-*` crate: the gate, control, the kernel and the API, never
+  another module and never `ledger-services`. `ledgerd` may use everything. DEP-002 reads the catalog for foreign
+  keys that point upward or across modules.
+- **Report subjects** are rows of `control.report_subject` (0041), per business, with origin `core` or `pack`, each
+  naming a view of the schema `reporting`.
+
+### 17.2 The changes
+
+#### 17.2.1 The trait and what a module registers
+
+```mermaid
+classDiagram
+  class Module {
+    <<trait, ledger_gate::module>>
+    name() str
+    version() str
+    commands() Vec~Handler~
+    reads() Vec~ReadHandler~
+    migrations() Migrations
+    domain_pack() str
+    sections() Vec~SectionDef~
+    task_kinds() Vec~TaskKind~
+    import_kinds() Vec~ImportKind~
+    jobs() Vec~Job~
+    held(tx) Vec~String~
+  }
+  class Modules {
+    new(list) Result
+    names()
+  }
+  class Catalogue {
+    build(core, modules) Result
+    command(name)
+    read(name)
+    owner(name)
+    registry()
+  }
+  class SectionDef {
+    owner
+    name
+    kind
+    command
+    identity
+    references
+  }
+  class ImportKind {
+    kind
+    command
+    key_target
+    update
+    synonyms
+    group_key
+  }
+  class TaskKind {
+    kind
+    subject_key: bool
+  }
+  class Job {
+    <<trait>>
+    kind() str
+    nightly_at() Option
+    run(gate, worker) Result
+  }
+  class FeedConsumer {
+    <<trait>>
+    name() str
+    commands() list
+    on_event(gate, event) Result
+  }
+  class Gate {
+    open_with(pool, modules)
+  }
+  Module --> SectionDef
+  Module --> ImportKind
+  Module --> TaskKind
+  Module --> Job
+  FeedConsumer ..|> Job : "run as one, by FeedJob"
+  Modules o-- Module
+  Gate --> Catalogue
+  Catalogue --> Modules
+```
+
+- **`ledger_gate::module`** is the seam: the trait, and everything a module needs and may see. That is `Handler`,
+  `ReadHandler`, `Step`, `Done`, `CommandInfo`, `InputSpec`, `ReadSet`, `kernel_call` and `database` (made public
+  here), `SectionDef`, `ImportKind`, `TaskKind`, `Job` and `FeedConsumer`. A module uses nothing else of the gate.
+- **`name()`** is the module's word (`stock`): its schema is `mod_<name>`, its domain pack's code is `<name>`, and its
+  migrations are recorded under it.
+- **`version()`** is the module's own registry version (`1`), changed whenever its commands or inputs change. Each
+  module crate has its own `registry_version` test pairing it with a digest of its commands and reads.
+- **`commands()` and `reads()`** are ordinary handlers. A handler gains `fn job_only(&self) -> bool` (false by
+  default). `JOB_ONLY` goes: the core's two handlers say true, and so does Stock's `reorder.flag`.
+- **`migrations()`**: the module's folder, embedded (17.2.5).
+- **`domain_pack()`**: its manifest's text, embedded with `include_str!`. Its header has `module = "<name>"` (17.2.4).
+- **`sections()`**: the installer's sections for the module's own data (Stock `location_kinds`; Customers
+  `contact_reasons`, `channels`). `SectionDef` moves from `ledger-services` to the gate, with `Part` and
+  `Reference`, and gains `owner` (`core` or the module's name).
+- **`task_kinds()`, `import_kinds()`, `jobs()`**: the registries (17.2.3). `ImportKind` lives in `ledger-control`,
+  where the pure import planner is, and the gate re-exports it.
+- **`held(tx)`**: words for what the business holds in the module's tables ("12 counts, 3 open transfers"). The
+  installer refuses to remove the domain pack while there are any (question 10).
+
+#### 17.2.2 The catalogue is built per gate
+
+- `Gate::open_with(pool, modules)` and `Gate::open_as_installer_with(...)`. `Gate::open(pool)` stays, as
+  `open_with(pool, Modules::none())`, so every existing test is unchanged.
+- **`Modules::new(list)`** checks the modules among themselves and against the core before anything opens. It refuses,
+  naming both owners:
+  - a command or read name claimed twice (MOD-001): "stock.move is claimed by stock and by sales";
+  - a module name claimed twice; a name that is not `[a-z][a-z0-9]{0,30}`;
+  - a group used by the core or by another module (a module's commands use their own groups, by convention its name);
+  - a task kind, an import kind, a job kind or a pack section claimed twice.
+  `ledgerd` stops at start-up with those words and exit 1. Nothing is half-wired.
+- **`Catalogue::build(core, modules)`** puts the core's handlers first, in the contract's order, then each module's,
+  modules by name. `catalogue()` and its `OnceLock` go. The twenty callers ask `self.catalogue()` of their gate; the
+  free functions that used it are given the catalogue.
+- **`owner(name)`** says `core` or the module's name. `describe` shows it, and so do `tql describe` and the agent's
+  tool list, which read the same catalogue (decision 0013).
+- **The registry's version** becomes the core's version followed by each module's, by name:
+  `m8.5+customers.1+sales.1+stock.1`. A build without a module has a shorter version, so a `tql` or an agent that kept
+  an old registry sees a change. The core's `registry_version` test keeps its pair, on the core alone.
+- **A module's command in a business that has not installed the module** is refused before its handler runs: rule
+  `module.not-installed`, exit 2, naming the module and the pack to install (MOD-003). "Installed" means the module's
+  domain pack is installed in the business (17.2.4). The answer is kept in the principals' cache, keyed by the
+  business and the pack epoch, and dropped by any pack install, upgrade or removal.
+
+```mermaid
+sequenceDiagram
+  participant T as tql
+  participant L as ledgerd
+  participant G as Gate
+  participant C as Catalogue
+  participant H as Stock's handler
+  participant K as Kernel
+  T->>L: POST /commands stock.receive
+  L->>G: run(request)
+  G->>C: command("stock.receive"): handler, owner stock
+  G->>G: authenticate, authorize (group stock), check inputs
+  G->>G: stock installed in this business? (cached by pack epoch)
+  G->>G: rules (module, country, trade, business layers); approval if one holds it
+  G->>K: begin the event, in the command's transaction
+  G->>H: execute(step, inputs)
+  H->>K: kernel.record_stock(...)
+  K-->>H: document, valuation
+  H-->>G: Done
+  G->>K: landing, append the event, commit
+  G-->>T: the reply, with the registry version m8.5+stock.1
+```
+
+#### 17.2.3 The registries in the database
+
+```mermaid
+erDiagram
+  business ||--o{ task_kind : has
+  business ||--o{ job_kind : has
+  business ||--o{ import_kind : has
+  task_kind ||--o{ task : "kind of"
+  job_kind ||--o{ job_run : "kind of"
+  import_kind ||--o{ import_batch : "kind of"
+  job_kind ||--o| feed_cursor : "keeps its place"
+  task_kind {
+    text kind
+    text owner "core or a module"
+  }
+  job_kind {
+    text kind
+    text owner
+  }
+  import_kind {
+    text kind
+    text owner
+  }
+  task {
+    text kind "now a foreign key"
+    text subject_key "new: one open task per kind and subject"
+  }
+  feed_cursor {
+    text consumer "a job kind"
+    bigint last_event_no
+    timestamptz moved_at
+  }
+```
+
+Migration `0060_module_seam.sql` (the core's):
+- `control.task_kind`, `control.job_kind`, `control.import_kind`: (business, kind, owner), key (business, kind). The
+  three closed checks go; `control.task.kind`, `control.job_run.kind` and `control.import_batch.kind` become foreign
+  keys to them. Each table carries the business (EXT-001), so the core's kinds are shipped to every business by a
+  trigger on `foundation.business`, as 0004 ships the party roles.
+- **A module's kinds** are shipped the same way, by the module's own migration: its rows for every business, and a
+  trigger for a business made later. So a kind exists exactly when the module's schema does. With Customers absent,
+  no `contact` task can be written: the foreign key refuses it (section 6.3).
+- **`control.task.subject_key`** (nullable) and a unique index on (business, kind, subject_key) where the task is
+  open and the key is not null. `control.open_task(kind, subject, subject_key, sentence)` opens one, or answers the
+  task already open; a race's unique violation becomes that answer. It is the only way a module writes a task,
+  granted to `ledger_app`. Stock's reorder task (section 18.2.8) is its first user.
+- **`control.feed_cursor`** (business, consumer, last event number, when). `control.move_feed_cursor(consumer, from,
+  to)` moves it only if it is still at `from`, else it refuses, naming where it is.
+- Nothing here is granted for writing to `ledger_app` except through those two functions.
+
+**Jobs** become a registry of `Job`s, the core's four and the modules'. `JobKind` the enum goes; `run_job(kind)`
+finds the job by its word, and `run_due_jobs` runs the registry in order: the core's first, then the modules' by
+name.
+
+**A feed consumer** is a `Job` made by `FeedJob(consumer)`:
+1. read its cursor (0 when it has none);
+2. `event.list` after it, up to 100, as the actor `job`;
+3. for each event whose command the consumer names, `on_event`: it acts through the gate as `job`, each command keyed
+   `<consumer>-<event number>-<n>`;
+4. `move_feed_cursor(consumer, before, the last event read)`.
+A crash between 3 and 4 runs 3 again next time, and the keys make each repeated command a replay. A worker holds the
+job's advisory lock, as every job does, and the compare-and-set catches a second worker that got past it.
+
+#### 17.2.4 Domain packs and module-scoped sections
+
+- **A domain pack names its module** in its header: `module = "stock"`. Only a module may ship one, and its code is
+  the module's name. The installer refuses a manifest naming a module this program doesn't carry: `pack.no-module`,
+  naming it.
+- **Content filed under a module** is a TOML table named after it. Core sections stay at the top level:
+
+  ```toml
+  [[accounts]]          # the core's section: always loaded
+  code = "INVENTORY"
+
+  [[stock.location_kinds]]   # loaded only where stock is installed
+  code = "in-transit"
+
+  [[sales.tax_codes]]
+  code = "SR"
+  ```
+
+- **The plan** loads a module's tables only if that module's domain pack is installed in the business, or is being
+  installed by the same plan, or is required by the pack. Otherwise it skips them and says so in the plan, one line per
+  module: "skipped: stock is not installed here (2 location kinds)" (MOD-002). A module installed later doesn't make an
+  installed country pack load its section by itself. The business upgrades (or reinstalls) the country pack, and the
+  plan's skipped line says so.
+- **The order of sections:** the core's in their order, then each module's in its own order, modules by name. A
+  module's section may refer to the core's kinds and to its own, never another module's (the plan refuses it,
+  naming both).
+- **The installer's registry** is the gate's: `gate.sections()` gives the core's and the modules' together.
+  `ledger-services` reads it and names no module.
+- **A module's report subjects** come with its domain pack: a core section `subjects` (command `subject.install`, the
+  installer only) writes `control.report_subject` with origin `pack`. Each row is the domain pack's object, so removal
+  takes it away cleanly. The view itself is made by the module's migration (question 6).
+
+#### 17.2.5 A module's migrations
+
+- **A module keeps its own folder,** `crates/ledger-mod-<name>/migrations/`, numbered from `0001` on its own.
+  `0001` makes the schema `mod_<name>`. The folder is embedded in the module's crate (`sqlx::migrate!`, as the kernel
+  does, with the same `build.rs` line).
+- **They are recorded apart:** `_ledger_module_migrations` (module, version, description, checksum, applied_at), next
+  to sqlx's own table and, like it, outside the business rule. They can't share `_sqlx_migrations`: sqlx refuses a
+  database holding versions it doesn't know, so the kernel's migrator would refuse every module's.
+- **The kernel applies them:** `ledger_kernel::migrate_modules(pool, &[(name, &Migrator)])`. Each migration runs in its
+  own transaction as the schema's owner, then is recorded. A recorded one whose checksum differs from the program's
+  stops the run: "migration stock 0003 changed after it was applied".
+- **Order: the core first, all of it; then each module, by name.** A core migration never reads a module's schema
+  (the ring rule), so the core can always run first. A module's migration may read anything of the core, which is then
+  complete. On an upgrade: the core's new migrations, then each module's new ones.
+- **`ledgerd migrate`** runs both. **`schema_fits`** checks both: the core at the program's version, each wired module
+  at its latest. A module in the database but not in the program stops the service: "the database holds module stock,
+  which this program does not carry" (question 7). A module wired but never migrated: "run ledgerd migrate first".
+- **`TestDb::fresh_with(&[(name, &Migrator)])`** makes a template database named after the core's checksums and the
+  modules'. `TestDb::fresh()` stays the core alone.
+- **The ring rule, checked:** a test reads every function of the schemas `kernel`, `control` and `foundation` and
+  fails on any that names `mod_` (MOD-004). DEP-002 (no foreign key across modules) runs on a database with all three
+  modules.
+
+#### 17.2.6 The crates, the features and DEP-003
+
+- `ledger-mod-stock`, `ledger-mod-sales`, `ledger-mod-customers`: shells in T2c. Each has its `Module` with no
+  commands yet, its `0001` (the schema and its kinds), its domain pack (header, `module`, `requires` the core), and a
+  test of its own registry version. Tasks 4, 5 and 6 fill them.
+- `ledgerd` depends on the three, each behind a feature: `mod-stock`, `mod-sales`, `mod-customers`, all three by
+  default. `main.rs` lists the modules under `cfg(feature)`. It is the only place that names them.
+- **DEP-003, lighter.** Running all of `ledgerd`'s tests four times in every whole check would cost too much. So
+  `scripts/check` builds `ledgerd` with each module alone and with none
+  (`cargo build -p ledgerd --no-default-features --features mod-<name>`), and in each of those four runs only
+  `ledgerd`'s `tests/modules.rs`. The full suite runs once, with every module (the default). A test that needs a
+  module says so with `cfg(feature)`, so each build runs what applies to it.
+- `scripts/check-crate-graph` needs no change: its `ledger-mod-<name>` row already holds the rule. Its break (below)
+  proves it.
+
+### 17.3 What it must do (the task's tests)
+
+| Test | Expected |
+|---|---|
+| **MOD-001**: two modules claiming one command name (two test modules) | `Modules::new` refuses, naming the command and both owners; `ledgerd` stops at start-up, exit 1, with those words |
+| A module's command named like a core command | Refused, naming `core` and the module |
+| A task kind, an import kind, a job kind, a section, a group or a module name claimed twice | Refused, each naming both owners |
+| **MOD-002**: the Singapore pack (with `sales`, `customers` and `stock` tables) in a business without Stock | Its Sales and Customers sections load; the plan says "skipped: stock is not installed here" |
+| The same, Stock installed later, the country pack upgraded | The Stock section loads then |
+| **MOD-003**: a module's command where its domain pack is not installed | Refused, `module.not-installed`, exit 2, naming the module and its pack; installed, the command runs |
+| A domain pack naming a module the program doesn't carry | Refused, `pack.no-module` |
+| A module's section referring to another module's kind | The plan refuses it, naming both |
+| `describe` and `tql describe` in a build with Stock | List Stock's commands, `owner: stock`; the registry version `m8.5+stock.1` |
+| The same build without Stock | No Stock command; the version `m8.5` |
+| A task of a kind no one registered (straight insert) | Refused by the foreign key |
+| `control.open_task` twice with one subject key; two at once | One task; the second answers the open one |
+| A job-only command of a module run by a person | Refused, `job.only` |
+| **Feed:** a consumer reads 3 events and acts on 2 | Two commands, keyed by event number; the cursor at the third |
+| **Feed:** a failure after acting, before moving the cursor | Run again: the same commands replayed, nothing twice; the cursor moves |
+| **Feed:** two workers past the lock at once | One moves the cursor; the other is refused by the compare-and-set |
+| Migrations: a fresh database with all three modules | The core's, then `customers`, `sales`, `stock` in name order, each recorded in `_ledger_module_migrations` |
+| A module migration's checksum changed after it was applied | `ledgerd migrate` stops, naming the module and the version |
+| A database holding a module the program doesn't carry | The service refuses to start, naming it |
+| A module wired, its migrations not applied | The service refuses: "run ledgerd migrate first" |
+| **MOD-004**: no function of `kernel`, `control` or `foundation` names a `mod_` schema | Holds (the catalog read) |
+| DEP-002 with the three modules' schemas | No foreign key across modules |
+| **DEP-003**: `ledgerd` built with each module alone, and with none | Each builds; `tests/modules.rs` passes in each (the full suite runs once, with every module) |
+| `ledger_app` writing `control.task_kind`, `feed_cursor` or `_ledger_module_migrations` | Permission denied |
+| Every earlier test, with `Gate::open` | Unchanged |
+
+### 17.4 Breaks
+
+| The line broken | Caught by |
+|---|---|
+| The catalogue left static (modules' handlers not added) | `describe` with Stock: its commands missing |
+| The duplicate-name check removed (the later module wins) | MOD-001 |
+| `module.not-installed` not checked | MOD-003 |
+| A module's section loaded where the module is not installed | MOD-002 |
+| The registry version leaves out the modules | `describe` with Stock (the version) |
+| `ledger-mod-sales` made to use `ledger-mod-stock` | `scripts/check-crate-graph` |
+| `ledger-mod-stock` made to use `ledger-services` | `scripts/check-crate-graph` |
+| The task kind's foreign key dropped (a check left as `true`) | A task of an unregistered kind |
+| The open-task index dropped | `control.open_task` two at once |
+| The consumer moves its cursor before acting | The feed failure test (an event skipped) |
+| `move_feed_cursor` without its compare-and-set | Two workers |
+| A module migration's checksum not compared | The checksum test |
+| Module migrations run before the core's | The fresh database order test (a module's 0001 reads a core table not yet made) |
+| `schema_fits` ignores modules | The not-migrated test |
+| A core function made to read `mod_stock` | MOD-004 |
+
+### 17.5 Size
+
+| Part | Days |
+|---|---|
+| The trait, the seam's exports, `Modules::new` and its refusals, the catalogue per gate (twenty callers), the registry version | 1 |
+| The three crates' shells, the features, DEP-003 in `scripts/check` | 0.5 |
+| Module-scoped sections, `module` in the header, `SectionDef` moved, `subjects` | 0.5 |
+| The registries (task, job, import kinds), `open_task`, the feed cursor and `FeedJob` | 1 |
+| Module migrations: the runner, its table, `schema_fits`, `TestDb::fresh_with`, MOD-004 | 0.5 |
+| Breaks and the report | 0.5 |
+
+About **4 days**. Section 13 gives 3. The day more is the migrations runner and the installed check, which section 13
+did not name. M8 becomes about **48 working days**.
+
+**Files:** `crates/ledger-gate/src/module.rs` (new), `handlers/mod.rs`, `lib.rs`, `jobs.rs`, `packs.rs`;
+`crates/ledger-control/src/imports.rs`; `crates/ledger-services/src/packs/plan.rs`, `manifest.rs`;
+`crates/ledger-kernel/src/lib.rs`, `testing.rs`; `migrations/0060_module_seam.sql`; `crates/ledger-mod-{stock,sales,
+customers}/` (new); `packs/domain/{stock,sales,customers}-1.0.toml`; `crates/ledgerd/Cargo.toml`, `src/main.rs`,
+`tests/modules.rs`; `scripts/check`; `verification/M8/T2c-module-seam-mutations.sh` and its report.
+
+### 17.6 Decided: the questions of the draft, each answered as it proposed
+
+1. **Where do a module's migrations go?** *Decided:* its own folder, its own record, run after the whole core, modules
+   by name (17.2.5). *Why not the one folder:* a build without the module would still make its tables and run its
+   triggers on kernel tables (Customers' on `kernel.party`), so DEP-003 would prove nothing. *Why not a second sqlx
+   migrator:* sqlx refuses a database holding versions it doesn't know, so two migrators can't share one table.
+2. **Who fills the kind registries?** *Decided:* the module's migration, for every business, with a trigger for a
+   business made later, as 0004 ships the party roles. *Why not its domain pack:* a kind belongs to code. It must exist
+   wherever the code and its tables do, and a pack removal must not leave tasks of an unknown kind.
+3. **What does "installed" mean for a module?** *Decided:* its domain pack is installed in the business. Its commands
+   are refused elsewhere (`module.not-installed`). *Why:* the schema is the database's, but the data (document types,
+   numbering, settings) is the business's. A command without it would fail later, with worse words.
+4. **The registry version with modules.** *Decided:* `m8.5+customers.1+sales.1+stock.1`. *Why:* a client that kept a
+   registry must see that it changed when a module is added or changed, and the core's digest test stays as it is.
+5. **Is moving a feed cursor an event?** *Decided:* no: a plain write, as `control.job_run` is. *Why:* it would add one
+   event per batch to the chain and say nothing the consumer's own commands don't already say.
+6. **A module's report subjects.** *Decided:* the view in the module's migration; the subject row by a core section
+   `subjects` of its domain pack, a pack object. *Why:* the subject is per business and must go with the pack; the
+   view can't be per business.
+7. **A database holding a module the program doesn't carry.** *Decided:* refuse to serve, naming it. *Why:* its
+   triggers on kernel tables would keep running with no code to read what they write, and its commands' data would
+   sit unseen. Serving anyway would hide a wrong release.
+8. **A module's command groups.** *Decided:* never a core group or another module's; by convention, the module's
+   name. *Why:* a permission on a group must mean one thing, and phase 1's role table is written by group.
+9. **A module section's references.** *Decided:* to the core's kinds and its own only; another module's is refused by
+   the plan. *Why:* section 5 of `DEPENDENCIES.md`: modules meet only through the kernel, events and the reporting
+   model, and a pack is data of its module.
+10. **Removing a domain pack while its module holds data.** *Decided:* `Module::held` gives words for what the
+    business holds, and the installer refuses the removal while there are any, as `pack_object_use` does for a field
+    with values. *Why:* removing Stock's pack would remove its document types while counts and transfers still name
+    them.
