@@ -94,6 +94,9 @@ struct SectionDef {
     references: &'static [Reference],
     /// The inputs that hold an expression of the M5 language.
     expressions: &'static [&'static str],
+    /// Whether the entry is a question of the reporting model (`group_by`, `where`): a field of the pack itself that it
+    /// groups by or filters on is one of its needs, so it is tried only once that field is made.
+    groupings: bool,
 }
 
 const CORE_ROLES: &[&str] = &[
@@ -131,6 +134,7 @@ const SECTIONS: &[SectionDef] = &[
             core: CORE_UNITS,
         }],
         expressions: &[],
+        groupings: false,
     },
     SectionDef {
         name: "dimensions",
@@ -141,6 +145,7 @@ const SECTIONS: &[SectionDef] = &[
         identity: &[Part::Input("code")],
         references: &[],
         expressions: &[],
+        groupings: false,
     },
     SectionDef {
         name: "dimension_values",
@@ -159,6 +164,7 @@ const SECTIONS: &[SectionDef] = &[
             core: &[],
         }],
         expressions: &[],
+        groupings: false,
     },
     SectionDef {
         name: "roles",
@@ -169,6 +175,7 @@ const SECTIONS: &[SectionDef] = &[
         identity: &[Part::Input("code")],
         references: &[],
         expressions: &[],
+        groupings: false,
     },
     SectionDef {
         name: "permissions",
@@ -187,6 +194,7 @@ const SECTIONS: &[SectionDef] = &[
             core: CORE_ROLES,
         }],
         expressions: &[],
+        groupings: false,
     },
     SectionDef {
         name: "accounts",
@@ -201,6 +209,7 @@ const SECTIONS: &[SectionDef] = &[
             core: CORE_UNITS,
         }],
         expressions: &[],
+        groupings: false,
     },
     SectionDef {
         name: "fields",
@@ -215,6 +224,7 @@ const SECTIONS: &[SectionDef] = &[
         ],
         references: &[],
         expressions: &[],
+        groupings: false,
     },
     // a base measure of the pack: the installer's command (task 5e). After the fields: it may read one of a line.
     SectionDef {
@@ -230,6 +240,7 @@ const SECTIONS: &[SectionDef] = &[
             core: &[],
         }],
         expressions: &[],
+        groupings: false,
     },
     // a saved report of the pack (task 5f): after the measures it asks for
     SectionDef {
@@ -245,6 +256,7 @@ const SECTIONS: &[SectionDef] = &[
             core: CORE_MEASURES,
         }],
         expressions: &[],
+        groupings: true,
     },
     SectionDef {
         name: "rate_tables",
@@ -255,6 +267,7 @@ const SECTIONS: &[SectionDef] = &[
         identity: &[Part::Input("code")],
         references: &[],
         expressions: &[],
+        groupings: false,
     },
     SectionDef {
         name: "rate_rows",
@@ -275,6 +288,7 @@ const SECTIONS: &[SectionDef] = &[
             core: &[],
         }],
         expressions: &[],
+        groupings: false,
     },
     SectionDef {
         name: "calculations",
@@ -289,6 +303,7 @@ const SECTIONS: &[SectionDef] = &[
             core: &[],
         }],
         expressions: &["formula"],
+        groupings: false,
     },
     // a rule in the pack's layer: the installer's command (task 2), with rule.set's inputs; the layer is the pack's
     SectionDef {
@@ -311,6 +326,7 @@ const SECTIONS: &[SectionDef] = &[
             },
         ],
         expressions: &["condition"],
+        groupings: false,
     },
 ];
 
@@ -450,6 +466,23 @@ fn named(entry: &Table, input: &str) -> Vec<String> {
             .filter_map(|item| item.as_str().map(str::to_string))
             .collect(),
         _ => Vec::new(),
+    }
+}
+
+/// The groupings a question of the reporting model names: those it groups by and those it filters on. A question that
+/// does not parse names none here; the gate's own check of the step says what is wrong with it.
+fn groupings_named(entry: &Table) -> Vec<String> {
+    let inputs: Map<String, Value> = entry
+        .iter()
+        .map(|(name, value)| (name.clone(), json(value)))
+        .collect();
+    match ledger_control::reports::Question::parse(&inputs) {
+        Ok(question) => question
+            .group_by
+            .into_iter()
+            .chain(question.filters.into_iter().map(|filter| filter.grouping))
+            .collect(),
+        Err(_) => Vec::new(),
     }
 }
 
@@ -648,6 +681,17 @@ fn steps_of(
                                     "{}: there is no {} {target} in this {}, in a pack it requires, or in the core",
                                     reference.input, words(reference.kind), mode.what()
                                 )));
+                        }
+                    }
+                }
+                if def.groupings {
+                    for grouping in groupings_named(entry) {
+                        let need = ("field".to_string(), grouping);
+                        let of_this_pack = own
+                            .iter()
+                            .any(|(kind, code)| *kind == need.0 && *code == need.1);
+                        if of_this_pack && !needs.contains(&need) {
+                            needs.push(need);
                         }
                     }
                 }

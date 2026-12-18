@@ -1,0 +1,32 @@
+# evidence: PCK-report-own-field (red)
+# command: scripts/capped cargo test -p ledger-services --test pack_plan a_pack_s_report_over_its_own_field_needs_the_field
+# when: 2026-12-18T04:24:51Z
+# commit: 365616f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.92s
+     Running tests/pack_plan.rs (target/debug/build/ledger-services/d303d748ad7b6304/out/pack_plan-d303d748ad7b6304)
+
+running 1 test
+test a_pack_s_report_over_its_own_field_needs_the_field ... FAILED
+
+failures:
+
+---- a_pack_s_report_over_its_own_field_needs_the_field stdout ----
+
+thread 'a_pack_s_report_over_its_own_field_needs_the_field' (883751) panicked at crates/ledger-services/tests/pack_plan.rs:1039:5:
+assertion `left == right` failed: grouped by the pack's field
+  left: []
+ right: [("field", "party.channel")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_pack_s_report_over_its_own_field_needs_the_field
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-services --test pack_plan`
+# ----
+# exit code: 101
