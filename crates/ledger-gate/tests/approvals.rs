@@ -13,7 +13,7 @@
 //!   approval.reject {request, reason}: the same checks; the request closes as rejected.
 //!   approval.get {request}: the request and its status (pending, committed, refused, rejected, expired).
 
-use ledger_api::{CommandRequest, ErrorCode, Reply};
+use ledger_api::{CommandRequest, ErrorCode, Reply, ReplyKind};
 use ledger_gate::{Gate, Principal};
 use ledger_kernel::testing::TestDb;
 use ledger_kernel::{Role, Settings, connect};
@@ -466,6 +466,110 @@ async fn gat_018_a_refused_approval_sent_again_gives_its_first_refusal() {
         first.rule.as_ref().map(|r| r.id.as_str()),
         "the rule the event names"
     );
+}
+
+/// What a decision may leave behind, counted: events, the request's status, refusals kept under a key.
+async fn traces(g: &Gate, db: &TestDb, number: &str) -> (i64, String, i64) {
+    let events: i64 = sqlx::query_scalar("select count(*) from kernel.event")
+        .fetch_one(&db.owner)
+        .await
+        .unwrap();
+    let kept: i64 = sqlx::query_scalar("select count(*) from control.refused_key")
+        .fetch_one(&db.owner)
+        .await
+        .unwrap();
+    (events, status(g, number).await, kept)
+}
+
+/// A decision sent as a dry run, under a key: it shows, and decides nothing.
+async fn dry_run(g: &Gate, command: &str, number: &str, key: &str) -> Reply {
+    let mut asked = request(json!({"request": number}));
+    asked.reason = Some("checked".into());
+    g.run_as(&person("owner"), command, &asked, Some(key), true)
+        .await
+}
+
+/// GAT-030 (H4): a dry run of approval.approve shows what the approval would do, and decides nothing: no event, the request
+/// still pending, nothing moved, no refusal kept; the approval for real, under the same key, works after it.
+#[tokio::test]
+async fn gat_030_a_dry_run_approval_decides_nothing() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let number = held(&g, &db).await;
+    let (before, cash) = (traces(&g, &db, &number).await, cash_balance(&db).await);
+    let shown = dry_run(&g, "approval.approve", &number, "approve-1").await;
+    assert_eq!(traces(&g, &db, &number).await, before, "nothing decided");
+    assert_eq!(shown.kind(), ReplyKind::Preview, "a preview: {shown:?}");
+    assert_eq!(cash_balance(&db).await, cash, "nothing moved");
+    let done = decide(
+        &g,
+        &person("owner"),
+        "approval.approve",
+        &number,
+        "approve-1",
+    )
+    .await;
+    assert!(done.is_ok(), "{done:?}");
+    assert_eq!(status(&g, &number).await, "committed");
+}
+
+/// GAT-030 (H4): a dry run of approval.reject decides nothing either: no event, the request still pending; the rejection for
+/// real, under the same key, works after it.
+#[tokio::test]
+async fn gat_030_a_dry_run_rejection_decides_nothing() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let number = held(&g, &db).await;
+    let before = traces(&g, &db, &number).await;
+    let shown = dry_run(&g, "approval.reject", &number, "reject-1").await;
+    assert_eq!(traces(&g, &db, &number).await, before, "nothing decided");
+    assert_eq!(shown.kind(), ReplyKind::Preview, "a preview: {shown:?}");
+    let done = decide(&g, &person("owner"), "approval.reject", &number, "reject-1").await;
+    assert!(done.is_ok(), "{done:?}");
+    assert_eq!(status(&g, &number).await, "rejected");
+}
+
+/// GAT-030 (H4): a dry run of an approval the gate would refuse (the proposer lost its right meanwhile) shows the refusal and
+/// closes nothing: no event, the request still pending, no refusal kept under the key; the approval for real, under
+/// the same key, meets the same refusal and closes the request.
+#[tokio::test]
+async fn gat_030_a_dry_run_of_an_approval_the_gate_would_refuse_closes_nothing() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let number = held(&g, &db).await;
+    let grant = ok(
+        &g,
+        "role.grant",
+        json!({"actor": "mgr", "role": "manager", "units": ["ROOT"]}),
+        "g1",
+    )
+    .await;
+    ok(&g, "role.revoke", json!({"grant": grant["grant"]}), "rv1").await;
+    let before = traces(&g, &db, &number).await;
+    let shown = dry_run(&g, "approval.approve", &number, "approve-1").await;
+    assert_eq!(
+        traces(&g, &db, &number).await,
+        before,
+        "nothing closed, nothing kept"
+    );
+    assert_eq!(shown.exit_code(), 5, "the refusal it would meet: {shown:?}");
+    let done = decide(
+        &g,
+        &person("owner"),
+        "approval.approve",
+        &number,
+        "approve-1",
+    )
+    .await;
+    assert_eq!(
+        done.error_body().map(|e| e.code),
+        shown.error_body().map(|e| e.code),
+        "the same refusal: {done:?}"
+    );
+    assert_eq!(status(&g, &number).await, "refused");
 }
 
 #[tokio::test]

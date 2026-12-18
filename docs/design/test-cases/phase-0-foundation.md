@@ -282,6 +282,7 @@ and 10.
 | GAT-027 | A repeat across the switch | A journal committed before the migration | The same key and inputs after it; then the same key with other inputs | The stored result, marked as replayed; then exit 6, as EVT-003 | 2 | B |
 | GAT-028 | A token from before the switch | A preview token without its algorithm | The commit with it | Exit 6, a stale preview, as GAT-011; a new preview's token carries `sha512` | 2 | N |
 | GAT-029 | One's own request may be read | A clerk with no approval right; their agent's journal is held | The agent and the clerk read it while it waits, and after it is approved, rejected, refused, expired; others read it | Exit 0 for both, with the status and the event that decided it; exit 5 for anyone else without the right, in the same words as for a number that does not exist | 2 | S |
+| GAT-030 | A dry run of a decision decides nothing | A held journal; or one the gate would refuse, its proposer's right revoked meanwhile | `owner` sends `approval approve`, or `approval reject`, with `--dry-run` and a key; then the same without `--dry-run`, with the same key | The dry run writes no event, keeps no refusal and leaves the request pending: an approval shows the held command's preview, a rejection the request it would reject, one that would be refused the same refusal as the decision (exit 5 here), with the same code. The decision after it, under the same key, decides once (committed, rejected, or refused with that refusal) | 2 | N |
 
 ### 6.2 Command line (P0-10)
 
@@ -441,7 +442,7 @@ and 10.
 | F-HI-2 As it was on a date | KER-010, EVT-016 |
 | F-HI-3 Erasure | KER-018, EVT-005, DIC-004, OPS-004 |
 | F-CM-1 Every change is a command | BYP-001, KER-004, CLI-010 |
-| F-CM-2 Dry run | GAT-001, GAT-002, GAT-005 |
+| F-CM-2 Dry run | GAT-001, GAT-002, GAT-005, GAT-030 |
 | F-CM-3 A key; a repeat changes nothing | EVT-002, EVT-003, GAT-021, BYP-003, W1-012 |
 | F-CM-4 In full or not at all | GAT-022, GAT-014, OPS-006 |
 | F-CM-5 A refusal names the rule and the facts | KER-005, RUL-006, RUL-009 |

@@ -2365,6 +2365,11 @@ impl Gate {
             )
             .await
         {
+            // a dry run shows what the decision would do: a preview, under no key (H4)
+            Ok(done) if digest.is_none() => done.warnings.into_iter().fold(
+                Reply::preview(correlation, done.result),
+                Reply::with_warning,
+            ),
             Ok(done) => done.warnings.into_iter().fold(
                 Reply::result(correlation, done.result).with_key(key),
                 Reply::with_warning,
@@ -2384,6 +2389,8 @@ impl Gate {
         correlation: &str,
         sent_digest: Option<&str>,
     ) -> Result<Executed, ErrorBody> {
+        // a dry run has no digest (as in execute()): it checks all, and writes nothing (H4: it decided for real)
+        let dry_run = sent_digest.is_none();
         // what is asked, looked at without holding it: the checks need no lock, and the decision below takes it
         let mut look = self.session(principal).await?;
         let asked = kernel_call(
@@ -2472,6 +2479,13 @@ impl Gate {
             ))
         })?;
 
+        if decision == Decision::Reject && dry_run {
+            return Ok(Executed {
+                result: json!({"request": number, "status": "rejected"}),
+                token: None,
+                warnings: Vec::new(),
+            });
+        }
         if decision == Decision::Reject {
             let mut tx = self.writer(principal).await?;
             let again = kernel_call(
@@ -2536,7 +2550,8 @@ impl Gate {
                     &held_request,
                     key,
                     correlation,
-                    Some(&digest),
+                    // none on a dry run: the held command is only shown, and rolled back
+                    (!dry_run).then_some(digest.as_str()),
                     &as_proposer,
                     &proposer_permit,
                     Some(&approval),
@@ -2557,6 +2572,8 @@ impl Gate {
             {
                 Err(error)
             }
+            // a dry run: the refusal it would meet, and the request left as it is
+            Err(error) if dry_run => Err(error),
             // no longer valid on the state as it is: the request closes as refused, by the approver's event
             Err(error) => {
                 let mut tx = self.writer(principal).await?;

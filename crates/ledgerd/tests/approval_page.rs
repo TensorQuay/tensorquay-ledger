@@ -1475,6 +1475,84 @@ async fn an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal
     assert_eq!(reply["result"]["status"], "refused", "{reply}");
 }
 
+/// GAT-030 (H4), the route people use: `tql approval <decision> --dry-run` shows what the decision would do and decides
+/// nothing (no event, the request still pending); the same command line without --dry-run, with the same key, then
+/// decides. The answers of the dry run and of the decision, by name.
+async fn decided_after_a_dry_run(
+    service: &Service,
+    db: &TestDb,
+    owner: &str,
+    decision: &str,
+    key: &str,
+) -> (Value, Value) {
+    let events = "select count(*) from kernel.event";
+    let decide = [
+        "approval",
+        decision,
+        "--request",
+        "APR-000001",
+        "--key",
+        key,
+    ];
+    let status = || {
+        let (_, reply, _) = tql(
+            service,
+            owner,
+            &["approval", "get", "--request", "APR-000001"],
+        );
+        reply["result"]["status"].clone()
+    };
+    let before = count(db, events).await;
+    let (code, shown, text) = tql(service, owner, &[&decide[..], &["--dry-run"]].concat());
+    assert_eq!(
+        (count(db, events).await, status()),
+        (before, Value::from("pending")),
+        "a dry run decides nothing: {text}"
+    );
+    assert_eq!(code, 0, "{text}");
+    assert_eq!(shown["type"], "preview", "what it would do: {shown}");
+    let (code, done, text) = tql(service, owner, &decide);
+    assert_eq!(code, 0, "the decision, with the same key: {text}");
+    assert_eq!(done["type"], "result", "{done}");
+    (shown, done)
+}
+
+#[tokio::test]
+async fn a_dry_run_approval_through_tql_leaves_the_request_pending() {
+    let (db, service, owner, _seeds, _folder) = shop_with_request().await;
+    let posts = "select count(*) from kernel.event where command = 'journal.post'";
+    let posts_before = count(&db, posts).await;
+    decided_after_a_dry_run(&service, &db, &owner, "approve", "approve-1").await;
+    let (_, reply, _) = tql(
+        &service,
+        &owner,
+        &["approval", "get", "--request", "APR-000001"],
+    );
+    assert_eq!(reply["result"]["status"], "committed", "{reply}");
+    assert_eq!(
+        count(&db, posts).await,
+        posts_before + 1,
+        "the held sale, once"
+    );
+}
+
+#[tokio::test]
+async fn a_dry_run_rejection_through_tql_leaves_the_request_pending() {
+    let (db, service, owner, _seeds, _folder) = shop_with_request().await;
+    let (shown, _) = decided_after_a_dry_run(&service, &db, &owner, "reject", "reject-1").await;
+    assert_eq!(
+        shown["result"],
+        serde_json::json!({"request": "APR-000001", "status": "rejected"}),
+        "{shown}"
+    );
+    let (_, reply, _) = tql(
+        &service,
+        &owner,
+        &["approval", "get", "--request", "APR-000001"],
+    );
+    assert_eq!(reply["result"]["status"], "rejected", "{reply}");
+}
+
 #[tokio::test]
 async fn the_proposer_and_the_agents_person_are_refused_and_others_see_nothing() {
     // APR-010

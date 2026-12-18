@@ -1,0 +1,45 @@
+# evidence: H4-dry-run-decisions-tql (green)
+# command: scripts/capped cargo test -p ledgerd --test approval_page --no-fail-fast
+# when: 2026-12-18T00:18:38Z
+# commit: e23f296 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.28s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/4f60795225f11943/out/approval_page-4f60795225f11943)
+
+running 27 tests
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test a_dry_run_approval_through_tql_leaves_the_request_pending ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test a_dry_run_rejection_through_tql_leaves_the_request_pending ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test the_database_keeps_its_own_guards ... ok
+test a_code_works_once ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test a_second_reject_press_says_rejected_again ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... ok
+test a_browsers_own_forms_are_taken ... ok
+test without_a_key_no_one_is_enrolled ... ok
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.58s
+
+# ----
+# exit code: 0
