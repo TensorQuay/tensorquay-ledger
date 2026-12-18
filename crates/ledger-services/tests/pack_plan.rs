@@ -21,6 +21,7 @@ const COST_1_1: &str = include_str!("../../../packs/reference/ref-cost-1.1.toml"
 const REPORTS: &str = include_str!("../../../packs/reference/ref-reports-1.0.toml");
 const STOCK: &str = include_str!("../../../packs/reference/ref-stock-1.0.toml");
 const STOCK_1_1: &str = include_str!("../../../packs/reference/ref-stock-1.1.toml");
+const VARIANTS: &str = include_str!("../../../packs/reference/ref-variants-1.0.toml");
 
 fn plan(text: &str, installed: &Installed) -> Result<Plan, Vec<Fault>> {
     let manifest = Manifest::parse(text)?;
@@ -1226,5 +1227,69 @@ fn an_upgrade_changes_a_pack_s_business_measure_in_place_and_adds_one() {
             .any(|step| step.command == "measure.uninstall" && step.code == "on_hand_end"),
         "{:#?}",
         steps_of(&plan)
+    );
+}
+
+/// A pack's variant fields (M8, task 8b-2): `field.add` with `record_type` variant, named `variant.<name>`, checked as
+/// the command takes them before anything is written, and retired on removal, in the reverse order.
+#[test]
+fn a_pack_s_variant_field_is_a_field_of_the_dictionary() {
+    let plan = planned(VARIANTS, &Installed::default());
+    assert_eq!(
+        steps_of(&plan),
+        vec![
+            (
+                "field.add".to_string(),
+                "pack:ref-variants@1.0:field:item.season".to_string()
+            ),
+            (
+                "field.add".to_string(),
+                "pack:ref-variants@1.0:field:variant.size".to_string()
+            ),
+            (
+                "field.add".to_string(),
+                "pack:ref-variants@1.0:field:variant.colour".to_string()
+            ),
+        ]
+    );
+    assert_eq!(plan.steps[1].inputs["record_type"], json!("variant"));
+    assert_eq!(
+        plan.steps[1].inputs["allowed_values"],
+        json!(["38", "39", "40", "41", "42"])
+    );
+    // a record type the dictionary does not have is a fault of the plan, before anything is written
+    let wrong = VARIANTS.replacen("record_type = \"variant\"", "record_type = \"shelf\"", 1);
+    has(
+        &faults(&wrong, &Installed::default()),
+        "fields",
+        "shelf.size",
+        &["record_type"],
+    );
+
+    let removal = Plan::for_remove("ref-variants", &installed(&[VARIANTS]))
+        .unwrap_or_else(|faults| panic!("{faults:#?}"));
+    assert_eq!(
+        steps_of(&removal),
+        vec![
+            (
+                "field.retire".to_string(),
+                "pack:ref-variants@1.0:remove:field:variant.colour".to_string()
+            ),
+            (
+                "field.retire".to_string(),
+                "pack:ref-variants@1.0:remove:field:variant.size".to_string()
+            ),
+            (
+                "field.retire".to_string(),
+                "pack:ref-variants@1.0:remove:field:item.season".to_string()
+            ),
+        ]
+    );
+    assert_eq!(
+        removal.steps[1].inputs,
+        json!({"record_type": "variant", "name": "size"})
+            .as_object()
+            .unwrap()
+            .clone()
     );
 }

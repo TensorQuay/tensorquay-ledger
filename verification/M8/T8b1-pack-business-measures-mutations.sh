@@ -16,7 +16,9 @@ C=crates/ledger-control/src/reports.rs
 X=crates/ledger-control/src/expressions.rs
 P=crates/ledger-services/src/packs/plan.rs
 Q=migrations/0057_pack_business_measures.sql
-files="$C $X $P $Q"
+# task 8b-2: 0058 replaces control.pack_object_use; its break is anchored there now
+U=migrations/0058_variant_fields.sql
+files="$C $X $P $Q $U"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -63,7 +65,7 @@ breaks "the installer takes the business's measure's code" $Q \
   "  if found and held.origin <> 'pack' and by_installer then" "  if false then"
 breaks "the business retires a pack's measure" $Q \
   "  if held.origin = 'pack' then" "  if false then"
-breaks "a pack's own business measures hold back its removal" $Q \
+breaks "a pack's own business measures hold back its removal" $U \
   "     where m.business_id = b and m.kind = 'business' and m.origin = 'business' and m.retired_event_id is null" \
   "     where m.business_id = b and m.kind = 'business' and m.retired_event_id is null"
 breaks "the plan does not read what a business measure's expression names" $P \

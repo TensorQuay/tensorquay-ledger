@@ -861,6 +861,19 @@ the Singapore pack decides.
 **What the pack doesn't hold:** code, or the exchange flow itself. That is the Sales module's `exchange.record` (two
 documents, four entries, one event; section 5).
 
+*As built, task 8b-2 (FSH-005):* a variant's attribute is a field of the dictionary, `field.add` with `record_type`
+`variant`, made by a pack as any field is. Its values stay in the variant's `attributes`, by name. Migration 0058 holds
+it in the database, below every command (a trigger on the dictionary and one on the variants):
+- a variant field is a text or a choice, never required, with no default, public or internal;
+- it keeps its name, and its type while a variant holds it;
+- an item field and a variant field never share a live name: at add, rename and restore, either way round;
+- it is not added while variants already hold, under its name, values it would not take (named, up to three);
+- a new variant's attribute fits its live field, takes no value of a retired one, and is never named like a live item
+  field ("season is a field of the item, not of a variant"); an attribute with no field is free, as before;
+- a pack's variant field held by variants holds the pack back ("it holds values in 2 variants").
+
+Grouping a report by a variant field is task 8b-3.
+
 ### 8.2 Decision 0017: a measure may carry its own filter and window
 
 M7's measures (0041 to 0045) are an aggregate of one column with a sign, or an expression over other measures. **Which

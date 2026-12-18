@@ -1803,3 +1803,107 @@ async fn a_pack_s_business_measures_install_upgrade_and_go_with_it() {
     );
     db.drop().await;
 }
+
+/// A pack's variant fields through `ledgerd pack` and `tql` (M8, task 8b-2; FSH-005): installed as fields of the
+/// dictionary, they check a new variant's attributes, and a season put on a variant is refused by the pack's item
+/// field. Variants holding one of its variant fields hold the pack back, counted.
+#[tokio::test]
+async fn a_pack_s_variant_fields_check_variants_and_hold_back_its_removal() {
+    let db = TestDb::fresh().await;
+    business(&db).await;
+    let service = service(&db).await;
+    let done = installed_ok(&db, "ref-variants-1.0.toml");
+    assert_eq!(done["made"], 3, "{done}");
+    let listed = tql_ok(&service, &["field", "list", "--record-type", "variant"]);
+    let names: Vec<&str> = listed["result"]["fields"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{listed}"))
+        .iter()
+        .map(|field| field["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["colour", "size"], "{listed}");
+
+    tql_ok(
+        &service,
+        &[
+            "item",
+            "add",
+            "--code",
+            "SHOE",
+            "--name",
+            "Shoe",
+            "--season",
+            "SS27",
+            "--variant",
+            "sku=SHOE-38,attributes=size:38;colour:black",
+            "--key",
+            "i1",
+        ],
+    );
+    // FSH-005: a season put on a variant
+    let (code, said) = tql(
+        &service,
+        &[
+            "variant",
+            "add",
+            "--item",
+            "SHOE",
+            "--sku",
+            "SHOE-39",
+            "--attributes",
+            "size:39;season:SS27",
+            "--key",
+            "v1",
+        ],
+    );
+    assert_eq!(code, 4, "{said}");
+    assert!(
+        said.to_string()
+            .contains("season is a field of the item, not of a variant"),
+        "{said}"
+    );
+    let (code, said) = tql(
+        &service,
+        &[
+            "variant",
+            "add",
+            "--item",
+            "SHOE",
+            "--sku",
+            "SHOE-43",
+            "--attributes",
+            "size:43",
+            "--key",
+            "v2",
+        ],
+    );
+    assert_eq!(code, 4, "{said}");
+    assert!(said.to_string().contains("43"), "{said}");
+    tql_ok(
+        &service,
+        &[
+            "variant",
+            "add",
+            "--item",
+            "SHOE",
+            "--sku",
+            "SHOE-39",
+            "--attributes",
+            "size:39",
+            "--key",
+            "v3",
+        ],
+    );
+
+    let (code, said) = ledgerd_pack(&db, &["remove", "ref-variants"]);
+    assert_eq!(code, 4, "{said}");
+    assert!(
+        said.contains("variant.size") && said.contains("it holds values in 2 variants"),
+        "{said}"
+    );
+    assert!(
+        said.contains("variant.colour") && said.contains("it holds values in 1 variant"),
+        "{said}"
+    );
+    db.drop().await;
+}

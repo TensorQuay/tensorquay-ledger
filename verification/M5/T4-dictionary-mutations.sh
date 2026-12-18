@@ -14,7 +14,9 @@ D=crates/ledger-gate/src/dictionary.rs
 G=crates/ledger-gate/src/lib.rs
 M=migrations/0024_dictionary.sql
 V=migrations/0034_versions_carried.sql
-files="$D $G $M $V"
+# M8, task 8b-2: 0058 replaces kernel.add_field (a field of a variant); its break is anchored there now
+A=migrations/0058_variant_fields.sql
+files="$D $G $M $V $A"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -60,7 +62,7 @@ breaks "the registry tql reads leaves the fields out" $G \
   'if let Some(target) = dictionary::target(&info.name) {' 'if let Some(target) = dictionary::target(&info.name).filter(|_| false) {'
 breaks "a core field can be retired, renamed or changed" $M \
   "if f.origin = 'core' then" "if false then"
-breaks "a retired field's slot is used again" $M \
+breaks "a retired field's slot is used again" $A \
   "select coalesce(max(pg_catalog.substr(x.slot, 2)::integer), 0) + 1 into next_slot" \
   "select coalesce(max(pg_catalog.substr(x.slot, 2)::integer) filter (where x.status = 'active'), 0) + 1 into next_slot"
 breaks "the kernel takes a slot no field has" $M \
