@@ -1,0 +1,104 @@
+# evidence: ONL-online-seller (red)
+# command: scripts/capped cargo test -p ledgerd --test pack_online_seller --no-fail-fast
+# when: 2026-12-18T06:18:41Z
+# commit: 05dc989 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/pack_online_seller.rs (target/debug/build/ledgerd/7ac925af1e5607f7/out/pack_online_seller-7ac925af1e5607f7)
+
+running 8 tests
+test onl_003_a_journal_over_two_thousand_dollars_waits_for_the_owner ... FAILED
+test onl_006_a_part_time_helper_reads_customers_and_posts_nothing ... FAILED
+test onl_001_the_pack_previews_installs_and_installs_again_changing_nothing ... FAILED
+test onl_004_the_business_s_own_rule_cannot_loosen_the_trade_s ... FAILED
+test onl_008_removal_is_refused_while_the_pack_s_field_and_role_are_used ... FAILED
+test onl_005_takings_by_channel ... FAILED
+test onl_007_removal_retires_what_the_pack_made_and_keeps_the_role ... FAILED
+test onl_002_a_customer_s_sales_channel_is_one_of_the_list ... FAILED
+
+failures:
+
+---- onl_003_a_journal_over_two_thousand_dollars_waits_for_the_owner stdout ----
+
+thread 'onl_003_a_journal_over_two_thousand_dollars_waits_for_the_owner' (667398) panicked at crates/ledgerd/tests/pack_online_seller.rs:245:5:
+assertion `left == right` failed: ledgerd: the file ./crates/ledgerd/../../packs/trade/online-seller-1.0.toml cannot be read: No such file or directory (os error 2)
+
+  left: 4
+ right: 0
+
+---- onl_006_a_part_time_helper_reads_customers_and_posts_nothing stdout ----
+
+thread 'onl_006_a_part_time_helper_reads_customers_and_posts_nothing' (667401) panicked at crates/ledgerd/tests/pack_online_seller.rs:421:5:
+assertion `left == right` failed: ledgerd: the file ./crates/ledgerd/../../packs/trade/online-seller-1.0.toml cannot be read: No such file or directory (os error 2)
+
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- onl_001_the_pack_previews_installs_and_installs_again_changing_nothing stdout ----
+
+thread 'onl_001_the_pack_previews_installs_and_installs_again_changing_nothing' (667396) panicked at crates/ledgerd/tests/pack_online_seller.rs:120:5:
+assertion `left == right` failed: ledgerd: the file ./crates/ledgerd/../../packs/trade/online-seller-1.0.toml cannot be read: No such file or directory (os error 2)
+
+  left: 4
+ right: 0
+
+---- onl_004_the_business_s_own_rule_cannot_loosen_the_trade_s stdout ----
+
+thread 'onl_004_the_business_s_own_rule_cannot_loosen_the_trade_s' (667399) panicked at crates/ledgerd/tests/pack_online_seller.rs:289:5:
+assertion `left == right` failed: ledgerd: the file ./crates/ledgerd/../../packs/trade/online-seller-1.0.toml cannot be read: No such file or directory (os error 2)
+
+  left: 4
+ right: 0
+
+---- onl_008_removal_is_refused_while_the_pack_s_field_and_role_are_used stdout ----
+
+thread 'onl_008_removal_is_refused_while_the_pack_s_field_and_role_are_used' (667403) panicked at crates/ledgerd/tests/pack_online_seller.rs:597:5:
+assertion `left == right` failed: ledgerd: the file ./crates/ledgerd/../../packs/trade/online-seller-1.0.toml cannot be read: No such file or directory (os error 2)
+
+  left: 4
+ right: 0
+
+---- onl_005_takings_by_channel stdout ----
+
+thread 'onl_005_takings_by_channel' (667400) panicked at crates/ledgerd/tests/pack_online_seller.rs:346:5:
+assertion `left == right` failed: ledgerd: the file ./crates/ledgerd/../../packs/trade/online-seller-1.0.toml cannot be read: No such file or directory (os error 2)
+
+  left: 4
+ right: 0
+
+---- onl_007_removal_retires_what_the_pack_made_and_keeps_the_role stdout ----
+
+thread 'onl_007_removal_retires_what_the_pack_made_and_keeps_the_role' (667402) panicked at crates/ledgerd/tests/pack_online_seller.rs:502:5:
+assertion `left == right` failed: ledgerd: the file ./crates/ledgerd/../../packs/trade/online-seller-1.0.toml cannot be read: No such file or directory (os error 2)
+
+  left: 4
+ right: 0
+
+---- onl_002_a_customer_s_sales_channel_is_one_of_the_list stdout ----
+
+thread 'onl_002_a_customer_s_sales_channel_is_one_of_the_list' (667397) panicked at crates/ledgerd/tests/pack_online_seller.rs:161:5:
+assertion `left == right` failed: ledgerd: the file ./crates/ledgerd/../../packs/trade/online-seller-1.0.toml cannot be read: No such file or directory (os error 2)
+
+  left: 4
+ right: 0
+
+
+failures:
+    onl_001_the_pack_previews_installs_and_installs_again_changing_nothing
+    onl_002_a_customer_s_sales_channel_is_one_of_the_list
+    onl_003_a_journal_over_two_thousand_dollars_waits_for_the_owner
+    onl_004_the_business_s_own_rule_cannot_loosen_the_trade_s
+    onl_005_takings_by_channel
+    onl_006_a_part_time_helper_reads_customers_and_posts_nothing
+    onl_007_removal_retires_what_the_pack_made_and_keeps_the_role
+    onl_008_removal_is_refused_while_the_pack_s_field_and_role_are_used
+
+test result: FAILED. 0 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+error: test failed, to rerun pass `-p ledgerd --test pack_online_seller`
+error: 1 target failed:
+    `-p ledgerd --test pack_online_seller`
+# ----
+# exit code: 101

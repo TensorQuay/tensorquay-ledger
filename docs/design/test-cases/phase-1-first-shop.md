@@ -411,3 +411,20 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | SIM-022 | `shop-online` | An order whose Total doesn't add up | Flagged for a person, not booked | 2 | N |
 | SIM-023 | `shop-online` | The same orders twice, and an overlapping export | Each order once | 2 | P |
 | SIM-024 | `shop-busy` | 730 days through `run-world` | Every day's figures equal the key; the time is reported | 2 | P |
+
+## 20. A contributed pack: the online seller (the worked example of docs/PACKS.md)
+
+The pack `packs/trade/online-seller-1.0.toml`, written as a contributor would write one: these cases first, then the
+file, then `crates/ledgerd/tests/pack_online_seller.rs`. A small shop that sells on its own website, on marketplaces
+and through social media.
+
+| Id | Case | Given | When | Then | L | T |
+|---|---|---|---|---|---|---|
+| ONL-001 | The pack previews, installs, and installs again changing nothing | A new business, no packs | `ledgerd pack install online-seller-1.0.toml --dry-run`; then the install; then the same install again | The dry run: exit 0, no event. The install: exit 0, state installed, every event by `installer`. Again: exit 0, "already installed", no new event | 2 | P |
+| ONL-002 | A customer's sales channel is one of the list | Installed | `tql party add ... --channel marketplace`; another with `--channel fax` | The first is kept; the second is refused, naming the allowed values | 2 | N |
+| ONL-003 | A large journal waits for the owner | Installed; a clerk who may post journals | journals of S$2,000.00 and S$2,000.01 | The first posts; the second waits for approval (exit 3), naming `online-seller.journal.limit` | 2 | B |
+| ONL-004 | The business's own rule can't loosen the trade's | Installed; the business adds a rule that holds journals only over S$10,000.00 | a journal of S$2,500.00 | It still waits (exit 3): a lower layer only adds | 2 | N |
+| ONL-005 | Takings by channel | Installed; three customers on three channels; cash sales to each | the pack's saved report `takings-by-channel` | One row per channel, each that channel's cash takings, equal to the answer key | 2 | P |
+| ONL-006 | A part-time helper reads, never posts | A person with the pack's `part-time-helper` role only | reads the customers; posts a journal | The read is answered; the journal is refused (exit 5) | 2 | S |
+| ONL-007 | Removal retires what the pack decides, and keeps the role | Installed; no channel set on any customer; the role given to no one | `ledgerd pack remove online-seller` | Its rule, field, permission and report are retired; its role is kept, no longer the pack's: it can still be given, and gives nothing | 2 | P |
+| ONL-008 | Removal is refused while what the pack made is used | Installed; a customer has a channel; a person has the pack's role | `ledgerd pack remove online-seller` | Exit 4, naming the field that holds values and the role that is granted; nothing written; the rule still holds | 2 | N |

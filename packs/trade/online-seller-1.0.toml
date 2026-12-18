@@ -1,0 +1,45 @@
+# The online seller's trade pack: a small shop that sells on its own website, on marketplaces and through social
+# media. The worked example of a contributed pack (docs/PACKS.md): cases ONL-001 to ONL-008, tested in
+# crates/ledgerd/tests/pack_online_seller.rs.
+
+[pack]
+code = "online-seller"
+kind = "trade"
+version = "1.0"
+publisher = "TensorQuay"
+
+# A part-time helper (ONL-006): reads the customers, and nothing else. No right on journals: the owner keeps the money.
+[[roles]]
+code = "part-time-helper"
+name = "Part-time helper"
+for_kind = "person"
+
+[[permissions]]
+role = "part-time-helper"
+resource = "read:record.list"
+scope = "all"
+
+# Where a customer buys from the shop, so takings can be read by channel (ONL-002, ONL-005).
+[[fields]]
+record_type = "party"
+name = "channel"
+data_type = "choice"
+allowed_values = ["website", "marketplace", "social", "stall"]
+
+# A journal over S$2,000.00 waits for the owner's approval (ONL-003). It is a trade rule: a business's own rule can
+# only add to it, never loosen it (ONL-004).
+[[rules]]
+code = "online-seller.journal.limit"
+applies_to = "group:journal"
+effect = "approval"
+condition = "amount > 2000.00"
+currency = "SGD"
+
+# Takings by channel (ONL-005): the money that came in on lines naming a customer, one row per channel. It names no
+# account, so it fits any chart of accounts: a sale's lines name the customer, and the money in is the takings.
+[[reports]]
+code = "takings-by-channel"
+name = "Takings, by channel"
+measures = ["amount_in"]
+group_by = ["party.channel"]
+where = "account_kind = money"
