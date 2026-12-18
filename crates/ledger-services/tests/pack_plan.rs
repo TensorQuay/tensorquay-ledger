@@ -767,6 +767,27 @@ fn an_upgrade_keeps_the_packs_that_require_it_satisfied() {
     upgrade(&two, &holds).unwrap_or_else(|faults| panic!("{faults:#?}"));
 }
 
+/// A pack's measure with its own filter and window (M8, task 8a; decision 0017): data of the manifest, given to the
+/// installer's command as they are written (the command checks them when it runs).
+#[test]
+fn a_pack_s_measure_carries_its_filter_and_window_as_data() {
+    let text = format!(
+        "{COST}\n[[measures]]\ncode = \"on_hand_start\"\nsubject = \"journal_line\"\naggregate = \"sum\"\n\
+         column = \"quantity\"\nvalue_kind = \"quantity\"\nfilter = \"account_kind = quantity\"\n\
+         window = \"before_period\"\n"
+    );
+    let plan = planned(&text, &Installed::default());
+    let step = plan
+        .steps
+        .iter()
+        .find(|step| step.inputs.get("code") == Some(&json!("on_hand_start")))
+        .unwrap_or_else(|| panic!("{:#?}", steps_of(&plan)));
+    assert_eq!(
+        (&step.inputs["filter"], &step.inputs["window"]),
+        (&json!("account_kind = quantity"), &json!("before_period"))
+    );
+}
+
 /// A pack's measures (M7, task 5e): a base measure is installed by the installer's own command, after the field it
 /// reads; removed, it is uninstalled before its field is retired; upgraded, a changed one is installed again.
 #[test]

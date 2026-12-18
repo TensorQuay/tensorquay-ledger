@@ -10,9 +10,11 @@ set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 M=migrations/0042_business_measures.sql
+# M8, task 8a: 0056 replaces control.define_measure; the three breaks in it are anchored there now
+N=migrations/0056_measure_filter_window.sql
 B=crates/ledger-control/src/reports.rs
 R=crates/ledger-gate/src/reports.rs
-files="$M $B $R"
+files="$M $N $B $R"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -42,16 +44,17 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "defining a measure again leaves its earlier version live" $M \
+breaks "defining a measure again leaves its earlier version live" $N \
   "   where m.business_id = b and m.code = code and m.kind = 'business' and m.retired_event_id is null;" "   where m.business_id = b and m.code = code and m.kind = 'business' and m.retired_event_id is null and false;"
 breaks "a retired measure is still a measure" $M \
   "   where m.business_id = b and m.subject_code = held.subject_code and m.code = code and m.version = held.version;" "   where m.business_id = b and m.subject_code = held.subject_code and m.code = code and m.version = held.version and false;"
 breaks "a base measure is retired by the business" $M \
   "  if held.kind = 'base' then" "  if false then"
-breaks "a measure's places may be any number" $M \
+breaks "a measure's places may be any number" $N \
   "  if places not between 0 and 6 then" "  if false then"
-breaks "the next version is not the next" $M \
-  "  select coalesce(pg_catalog.max(m.version), 0) + 1 into next_version" "  select coalesce(pg_catalog.max(m.version), 0) + 2 into next_version"
+# in 0056 the line that counts the next version is also install_measure's: the break is on the version written
+breaks "the next version is not the next" $N \
+  "  values (b, subject, code, next_version, 'business', 'number', expression, places, empty_note, 'business', ev);" "  values (b, subject, code, next_version + 1, 'business', 'number', expression, places, empty_note, 'business', ev);"
 breaks "a base measure's code is the business's to define" $B \
   "    if base_measure(model, code).is_some() {" "    if false {"
 breaks "an expression that is not a number is a measure" $B \

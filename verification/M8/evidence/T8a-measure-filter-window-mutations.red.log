@@ -1,0 +1,63 @@
+# evidence: T8a-measure-filter-window-mutations (red)
+# command: verification/M8/T8a-measure-filter-window-mutations.sh
+# when: 2026-12-18T02:09:37Z
+# commit: d38bcac with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the measure's filter in place of the question's filters: 3 test(s) fail
+           each_measure_is_summed_over_its_own_filter_and_window
+           rpt_017_no_stock_and_nothing_received_is_not_an_error
+           rpt_018_a_fixed_filter_never_widens_the_scope
+CAUGHT   before_period takes the period's first day: 3 test(s) fail
+           each_measure_is_summed_over_its_own_filter_and_window
+           rpt_016_sell_through_for_a_season_equals_the_key
+           rpt_019_before_period_with_nothing_before_is_zero
+CAUGHT   the sign dropped when the measure has its own conditions (gross, not net): 2 test(s) fail
+           a_sign_and_a_filter_hold_together
+           rpt_018_a_fixed_filter_never_widens_the_scope
+CAUGHT   a trailing window one day too long: 2 test(s) fail
+           each_measure_is_summed_over_its_own_filter_and_window
+           rpt_016_sell_through_for_a_season_equals_the_key
+CAUGHT   the measure's filter ignored: 7 test(s) fail
+           a_sign_and_a_filter_hold_together
+           each_measure_is_summed_over_its_own_filter_and_window
+           rpt_016_sell_through_for_a_season_equals_the_key
+           rpt_018_a_fixed_filter_never_widens_the_scope
+           rpt_019_before_period_with_nothing_before_is_zero
+           rpt_020_an_exchange_of_sizes_nets_to_zero_for_the_item
+           trailing_28_days_ends_on_the_periods_last_day
+CAUGHT   the measure's window ignored: 10 test(s) fail
+           a_filter_or_window_that_is_not_one_refuses_the_model
+           a_measure_says_its_filter_and_window_in_words
+           a_window_needs_its_days_and_gives_one_figure
+           a_window_needs_its_days_and_is_not_grouped_by_time
+           each_measure_is_summed_over_its_own_filter_and_window
+           measure_install_checks_its_filter_and_window
+           rpt_016_sell_through_for_a_season_equals_the_key
+           rpt_019_before_period_with_nothing_before_is_zero
+           trailing_28_days_ends_on_the_periods_last_day
+           trailing_counts_back_from_the_periods_last_day
+CAUGHT   a window grouped by month: 2 test(s) fail
+           a_window_needs_its_days_and_gives_one_figure
+           a_window_needs_its_days_and_is_not_grouped_by_time
+CAUGHT   a measure's filter value written into the statement: 1 test(s) fail
+           each_measure_is_summed_over_its_own_filter_and_window
+CAUGHT   the statement's days begin on the period's first, under a before_period measure: 3 test(s) fail
+           each_measure_is_summed_over_its_own_filter_and_window
+           rpt_016_sell_through_for_a_season_equals_the_key
+           rpt_019_before_period_with_nothing_before_is_zero
+CAUGHT   a period measure beside a window not kept to the period: 1 test(s) fail
+           rpt_016_sell_through_for_a_season_equals_the_key
+CAUGHT   the empty note not given: 1 test(s) fail
+           rpt_017_no_stock_and_nothing_received_is_not_an_error
+CAUGHT   a filter on the days taken: 1 test(s) fail
+           a_filter_or_window_that_is_not_one_refuses_the_model
+CAUGHT   measure.install reads no filter or window: 1 test(s) fail
+           measure_install_checks_its_filter_and_window
+CAUGHT   the database takes any window: 1 test(s) fail
+           the_database_checks_a_filter_and_window_whatever_calls
+CAUGHT   the database takes any filter: 1 test(s) fail
+           the_database_checks_a_filter_and_window_whatever_calls
+caught 15, missed 0
+# ----
+# exit code: 1

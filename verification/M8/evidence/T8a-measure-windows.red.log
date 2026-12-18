@@ -1,0 +1,88 @@
+# evidence: T8a-measure-windows (red)
+# command: scripts/capped cargo test -p ledger-gate --test measure_windows --no-fail-fast
+# when: 2026-12-18T01:59:08Z
+# commit: d38bcac with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.63s
+     Running tests/measure_windows.rs (target/debug/build/ledger-gate/e386312bb7a36650/out/measure_windows-e386312bb7a36650)
+
+running 9 tests
+test rpt_020_an_exchange_of_sizes_nets_to_zero_for_the_item ... FAILED
+test rpt_019_before_period_with_nothing_before_is_zero ... FAILED
+test timing_of_a_before_period_question ... FAILED
+test a_window_needs_its_days_and_gives_one_figure ... FAILED
+test rpt_018_a_fixed_filter_never_widens_the_scope ... FAILED
+test measure_install_checks_its_filter_and_window ... FAILED
+test trailing_28_days_ends_on_the_periods_last_day ... FAILED
+test rpt_017_no_stock_and_nothing_received_is_not_an_error ... FAILED
+test rpt_016_sell_through_for_a_season_equals_the_key ... FAILED
+
+failures:
+
+---- rpt_020_an_exchange_of_sizes_nets_to_zero_for_the_item stdout ----
+
+thread 'rpt_020_an_exchange_of_sizes_nets_to_zero_for_the_item' (1321415) panicked at crates/ledger-gate/tests/measure_windows.rs:257:9:
+units_sold: Reply { kind: Error, correlation_id: "measure.install-18f2368573cb7278", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "filter: not an input of this command", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- rpt_019_before_period_with_nothing_before_is_zero stdout ----
+
+thread 'rpt_019_before_period_with_nothing_before_is_zero' (1321414) panicked at crates/ledger-gate/tests/measure_windows.rs:257:9:
+units_sold: Reply { kind: Error, correlation_id: "measure.install-18f2368573fc1b23", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "filter: not an input of this command", facts: {}, retry: false }) }
+
+---- timing_of_a_before_period_question stdout ----
+
+thread 'timing_of_a_before_period_question' (1321416) panicked at crates/ledger-gate/tests/measure_windows.rs:257:9:
+units_sold: Reply { kind: Error, correlation_id: "measure.install-18f236857400ffb3", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "filter: not an input of this command", facts: {}, retry: false }) }
+
+---- a_window_needs_its_days_and_gives_one_figure stdout ----
+
+thread 'a_window_needs_its_days_and_gives_one_figure' (1321409) panicked at crates/ledger-gate/tests/measure_windows.rs:257:9:
+units_sold: Reply { kind: Error, correlation_id: "measure.install-18f2368574173b24", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "filter: not an input of this command", facts: {}, retry: false }) }
+
+---- rpt_018_a_fixed_filter_never_widens_the_scope stdout ----
+
+thread 'rpt_018_a_fixed_filter_never_widens_the_scope' (1321413) panicked at crates/ledger-gate/tests/measure_windows.rs:257:9:
+units_sold: Reply { kind: Error, correlation_id: "measure.install-18f236857466ab66", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "filter: not an input of this command", facts: {}, retry: false }) }
+
+---- measure_install_checks_its_filter_and_window stdout ----
+
+thread 'measure_install_checks_its_filter_and_window' (1321410) panicked at crates/ledger-gate/tests/measure_windows.rs:257:9:
+units_sold: Reply { kind: Error, correlation_id: "measure.install-18f23685746fd9b6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "filter: not an input of this command", facts: {}, retry: false }) }
+
+---- trailing_28_days_ends_on_the_periods_last_day stdout ----
+
+thread 'trailing_28_days_ends_on_the_periods_last_day' (1321417) panicked at crates/ledger-gate/tests/measure_windows.rs:257:9:
+units_sold: Reply { kind: Error, correlation_id: "measure.install-18f2368573d6d3d5", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "filter: not an input of this command", facts: {}, retry: false }) }
+
+---- rpt_017_no_stock_and_nothing_received_is_not_an_error stdout ----
+
+thread 'rpt_017_no_stock_and_nothing_received_is_not_an_error' (1321412) panicked at crates/ledger-gate/tests/measure_windows.rs:257:9:
+units_sold: Reply { kind: Error, correlation_id: "measure.install-18f2368575885f86", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "filter: not an input of this command", facts: {}, retry: false }) }
+
+---- rpt_016_sell_through_for_a_season_equals_the_key stdout ----
+
+thread 'rpt_016_sell_through_for_a_season_equals_the_key' (1321411) panicked at crates/ledger-gate/tests/measure_windows.rs:257:9:
+units_sold: Reply { kind: Error, correlation_id: "measure.install-18f2368575027f21", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "filter: not an input of this command", facts: {}, retry: false }) }
+
+
+failures:
+    a_window_needs_its_days_and_gives_one_figure
+    measure_install_checks_its_filter_and_window
+    rpt_016_sell_through_for_a_season_equals_the_key
+    rpt_017_no_stock_and_nothing_received_is_not_an_error
+    rpt_018_a_fixed_filter_never_widens_the_scope
+    rpt_019_before_period_with_nothing_before_is_zero
+    rpt_020_an_exchange_of_sizes_nets_to_zero_for_the_item
+    timing_of_a_before_period_question
+    trailing_28_days_ends_on_the_periods_last_day
+
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+error: test failed, to rerun pass `-p ledger-gate --test measure_windows`
+error: 1 target failed:
+    `-p ledger-gate --test measure_windows`
+# ----
+# exit code: 101

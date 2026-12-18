@@ -41,7 +41,7 @@ examples. A section that is not one of these is refused, with the list of the on
 | `permissions` | `permission.set` | one permission of a role | `role` / `resource` | a role |
 | `accounts` | `account.add` | an account | `code` | a unit |
 | `fields` | `field.add` | a field on a record type | `record_type` . `name` | |
-| `measures` | `measure.install` | a base measure for reports | `code` | a field |
+| `measures` | `measure.install` | a base measure for reports, with its own `filter` and `window` if it has them (decision 0017) | `code` | a field |
 | `reports` | `report.save` | a saved report | `code` | measures |
 | `rate_tables` | `ratetable.define` | a rate table | `code` | |
 | `rate_rows` | `raterow.set` | one row of a table, from a day | `table` / keys / `valid_from` | a rate table |

@@ -1,0 +1,70 @@
+# evidence: T8a-builder (red)
+# command: scripts/capped cargo test -p ledger-control --test measure_windows --no-fail-fast
+# when: 2026-12-18T01:59:03Z
+# commit: d38bcac with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
+     Running tests/measure_windows.rs (target/debug/build/ledger-control/582a8e59c1f97a0d/out/measure_windows-582a8e59c1f97a0d)
+
+running 7 tests
+test a_filter_or_window_that_is_not_one_refuses_the_model ... FAILED
+test a_question_of_plain_measures_is_built_as_before ... ok
+test a_sign_and_a_filter_hold_together ... FAILED
+test a_measure_says_its_filter_and_window_in_words ... FAILED
+test a_window_needs_its_days_and_is_not_grouped_by_time ... FAILED
+test trailing_counts_back_from_the_periods_last_day ... FAILED
+test each_measure_is_summed_over_its_own_filter_and_window ... FAILED
+
+failures:
+
+---- a_filter_or_window_that_is_not_one_refuses_the_model stdout ----
+
+thread 'a_filter_or_window_that_is_not_one_refuses_the_model' (1320576) panicked at crates/ledger-control/tests/measure_windows.rs:251:9:
+item.season = AW26 / period: taken
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_sign_and_a_filter_hold_together stdout ----
+
+thread 'a_sign_and_a_filter_hold_together' (1320579) panicked at crates/ledger-control/tests/measure_windows.rs:131:5:
+the unit kept: select coalesce(sum(l."quantity") filter (where l."quantity" > 0), 0)::numeric(28, 4)::text from reporting."journal_line" l where l."business_id" = $1::uuid and (l."quantity" is not null) and l."day" >= $2::date and l."day" <= $3::date limit 1001
+
+---- a_measure_says_its_filter_and_window_in_words stdout ----
+
+thread 'a_measure_says_its_filter_and_window_in_words' (1320577) panicked at crates/ledger-control/tests/measure_windows.rs:222:5:
+assertion `left == right` failed
+  left: ["the sum of quantity", "the sum of quantity above zero", "the sum of quantity", "the sum of quantity"]
+ right: ["the sum of quantity, where account = BND-CUSTOMERS", "the sum of quantity above zero, where unit = SHOP-B", "the sum of quantity, where account_kind = quantity, before the period", "the sum of quantity, where account in BND-CUSTOMERS, \"x'y\", over the 28 days to the period's end"]
+
+---- a_window_needs_its_days_and_is_not_grouped_by_time stdout ----
+
+thread 'a_window_needs_its_days_and_is_not_grouped_by_time' (1320580) panicked at crates/ledger-control/tests/measure_windows.rs:177:9:
+{"measures":["on_hand_start"],"period":"..2027-01-31"}: no fault says ["on_hand_start", "first day"]: []
+
+---- trailing_counts_back_from_the_periods_last_day stdout ----
+
+thread 'trailing_counts_back_from_the_periods_last_day' (1320582) panicked at crates/ledger-control/tests/measure_windows.rs:145:5:
+["00000000-0000-7000-8000-000000000001", "2027-03-01", "2027-03-31"]
+
+---- each_measure_is_summed_over_its_own_filter_and_window stdout ----
+
+thread 'each_measure_is_summed_over_its_own_filter_and_window' (1320581) panicked at crates/ledger-control/tests/measure_windows.rs:105:9:
+BND-CUSTOMERS: ["00000000-0000-7000-8000-000000000001", "SHOP-A", "2027-01-01", "2027-01-31"]
+
+
+failures:
+    a_filter_or_window_that_is_not_one_refuses_the_model
+    a_measure_says_its_filter_and_window_in_words
+    a_sign_and_a_filter_hold_together
+    a_window_needs_its_days_and_is_not_grouped_by_time
+    each_measure_is_summed_over_its_own_filter_and_window
+    trailing_counts_back_from_the_periods_last_day
+
+test result: FAILED. 1 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-control --test measure_windows`
+error: 1 target failed:
+    `-p ledger-control --test measure_windows`
+# ----
+# exit code: 101

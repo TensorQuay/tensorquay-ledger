@@ -1,0 +1,91 @@
+# evidence: T8a-pack-plan (red)
+# command: scripts/capped cargo test -p ledger-services --test pack_plan --no-fail-fast
+# when: 2026-12-18T01:59:19Z
+# commit: d38bcac with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling smallvec v1.16.6
+   Compiling zerofrom v0.1.8
+   Compiling bytemuck_derive v1.12.1
+   Compiling thiserror v2.0.21
+   Compiling rayon v1.12.0
+   Compiling yoke v0.8.4
+   Compiling parking_lot_core v0.9.12
+   Compiling kurbo v0.13.1
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling parking_lot v0.12.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling futures-intrusive v0.5.0
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling bytemuck v1.25.2
+   Compiling font-types v0.11.3
+   Compiling rustybuzz v0.20.1
+   Compiling read-fonts v0.39.2
+   Compiling tiny-skia-path v0.12.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling lopdf v0.48.0
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling sqlx-core v0.9.1
+   Compiling sqlx-postgres v0.9.1
+   Compiling skrifa v0.42.1
+   Compiling write-fonts v0.48.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling subsetter v0.2.6
+   Compiling krilla v0.8.1
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.60s
+     Running tests/pack_plan.rs (target/debug/build/ledger-services/d303d748ad7b6304/out/pack_plan-d303d748ad7b6304)
+
+running 12 tests
+test a_pack_s_measure_is_installed_after_its_field_and_uninstalled_before_it ... ok
+test pck_001_a_manifest_is_read_into_a_plan ... ok
+test a_pack_s_measure_carries_its_filter_and_window_as_data ... FAILED
+test an_upgrade_is_the_difference_and_adds_under_the_new_version_s_keys ... ok
+test an_upgrade_keeps_the_packs_that_require_it_satisfied ... ok
+test every_reference_pack_plans_and_takes_the_layer_of_its_kind ... ok
+test an_upgrade_drops_a_rule_a_permission_or_an_unused_field_and_nothing_else ... ok
+test a_reference_resolves_to_its_pack_a_required_pack_or_the_core ... ok
+test a_pack_s_report_is_saved_and_retired_with_its_pack ... ok
+test an_upgrade_changes_a_rule_a_calculation_or_a_permission_and_nothing_else_in_place ... ok
+test a_requirement_is_met_by_a_pack_installed_in_its_range ... ok
+test pck_002_a_faulty_manifest_is_named_not_half_read ... ok
+
+failures:
+
+---- a_pack_s_measure_carries_its_filter_and_window_as_data stdout ----
+
+thread 'a_pack_s_measure_carries_its_filter_and_window_as_data' (1324071) panicked at crates/ledger-services/tests/pack_plan.rs:29:51:
+[
+    Fault {
+        section: "measures",
+        entry: "on_hand_start",
+        what: "filter: measure.install takes no such input",
+    },
+    Fault {
+        section: "measures",
+        entry: "on_hand_start",
+        what: "window: measure.install takes no such input",
+    },
+]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_pack_s_measure_carries_its_filter_and_window_as_data
+
+test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p ledger-services --test pack_plan`
+error: 1 target failed:
+    `-p ledger-services --test pack_plan`
+# ----
+# exit code: 101

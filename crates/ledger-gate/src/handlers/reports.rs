@@ -53,13 +53,44 @@ pub(super) fn measure_retire() -> Call {
 }
 
 /// `measure.install` (task 5e): a base measure of a pack, the installer's own. Over a column of its subject, or over
-/// a number field of the line.
-pub(super) fn measure_install() -> Call {
-    Call::new(
-        info_measure_install,
-        GROUP,
-        "select control.install_measure($1)",
-    )
+/// a number field of the line. With its own filter and window (M8, task 8a; decision 0017): read by
+/// `ledger-control` against the subject's groupings, in the command's own transaction, and refused in words before
+/// anything is written.
+pub(super) struct InstallMeasure;
+
+impl Handler for InstallMeasure {
+    fn info(&self) -> CommandInfo {
+        info_measure_install()
+    }
+
+    fn group(&self) -> &'static str {
+        GROUP
+    }
+
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async move {
+            let code = inputs["code"].as_str().unwrap_or_default();
+            if inputs.get("filter").is_some() || inputs.get("window").is_some() {
+                let (model, _) = crate::reports::model(step.tx, step.business).await?;
+                ledger_control::reports::check_filter_and_window(
+                    &model,
+                    inputs["subject"].as_str().unwrap_or_default(),
+                    inputs["filter"].as_str(),
+                    inputs["window"].as_str(),
+                )
+                .map_err(|why| {
+                    ErrorBody::new(ErrorCode::Invalid, format!("measure {code}: {why}"))
+                })?;
+            }
+            kernel_call(
+                step.tx,
+                "select control.install_measure($1)",
+                inputs.clone(),
+            )
+            .await
+            .map(Done::of)
+        })
+    }
 }
 
 /// `measure.uninstall` (task 5e): a pack's measure retired, the installer's own.
@@ -99,6 +130,16 @@ fn info_measure_install() -> CommandInfo {
             .choices(&["any", "positive", "negative"]),
             InputSpec::new("value_kind", InputKind::Choice, true, "What its value is")
                 .choices(&["money", "quantity", "number"]),
+            text(
+                "filter",
+                false,
+                "Its own filter, on a grouping of its subject, such as account = BND-CUSTOMERS: added to a question's filters, never in their place",
+            ),
+            text(
+                "window",
+                false,
+                "Its own days: period (unless given), before_period (the days before the period's first), or trailing:<n>d (the n days to the period's last)",
+            ),
         ],
     }
 }
@@ -197,6 +238,11 @@ fn info_measure_define() -> CommandInfo {
                 InputKind::Integer,
                 false,
                 "The decimal places of its value, 0 to 6: 2 unless given",
+            ),
+            text(
+                "empty_note",
+                false,
+                "The words shown beside an empty value, when it divides by zero, such as No stock in the period",
             ),
         ],
     }

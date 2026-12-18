@@ -10,11 +10,13 @@ set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 K=migrations/0045_field_measures.sql
+# M8, task 8a: 0056 replaces control.install_measure; the five breaks in it are anchored there now
+N=migrations/0056_measure_filter_window.sql
 B=crates/ledger-control/src/reports.rs
 R=crates/ledger-gate/src/reports.rs
 G=crates/ledger-gate/src/packs.rs
 P=crates/ledger-services/src/packs/plan.rs
-files="$K $B $R $G $P"
+files="$K $N $B $R $G $P"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -47,15 +49,15 @@ breaks() { # description, file, the text as it is (one line), the text broken
 
 breaks "the view gives a line's fields of every class" $K \
   "         kernel.custom_seen(l.business_id, 'line', coalesce(c.custom, '{}'::jsonb)) as line_fields" "         coalesce(c.custom, '{}'::jsonb) as line_fields"
-breaks "a field that is not a number is summed" $K \
+breaks "a field that is not a number is summed" $N \
   "    if aggregate <> 'count' and f.data_type not in ('whole', 'decimal', 'money') then" "    if false then"
-breaks "a pack's measure takes the code of a measure of the core" $K \
+breaks "a pack's measure takes the code of a measure of the core" $N \
   "  if found and held.origin <> 'pack' then" "  if false then"
-breaks "a column that is not the subject's is measured" $K \
+breaks "a column that is not the subject's is measured" $N \
   "    if not exists (select 1 from information_schema.columns c" "    if false and not exists (select 1 from information_schema.columns c"
-breaks "a field of a party is measured" $K \
+breaks "a field of a party is measured" $N \
   "    if pg_catalog.split_part(field, '.', 1) <> 'line' or s.line_fields_column is null then" "    if false then"
-breaks "a measure installed again leaves its earlier version live" $K \
+breaks "a measure installed again leaves its earlier version live" $N \
   "   where m.business_id = b and m.code = code and m.origin = 'pack' and m.retired_event_id is null;" "   where m.business_id = b and m.code = code and m.origin = 'pack' and m.retired_event_id is null and false;"
 breaks "the installer uninstalls a measure of the core" $K \
   "  if not found or held.origin <> 'pack' then" "  if not found then"

@@ -46,7 +46,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.2";
+pub const REGISTRY_VERSION: &str = "m8.3";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -1927,7 +1927,6 @@ impl Gate {
     }
 
     /// The command, the inputs, their digest and the result stored under a key, if the key was used.
-    #[allow(clippy::type_complexity)]
     async fn stored(&self, key: &str) -> Result<Option<Stored>, ErrorBody> {
         let row = sqlx::query(
             "select e.command, e.inputs, e.inputs_digest, e.result, a.code, e.hash_alg, x.code from kernel.event e \

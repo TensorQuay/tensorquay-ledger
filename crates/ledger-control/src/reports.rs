@@ -6,7 +6,9 @@
 //!   it is data of the business.
 //! - The statement holds no literal text at all, so a quote in it would be a fault of this file.
 
-use ledger_expr::{Checked, Decimal, Facts, Limits, Rows, Schema, Type, Value as X, check};
+use ledger_expr::{
+    Checked, Decimal, EvalErrorKind, Facts, Limits, Rows, Schema, Type, Value as X, check,
+};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
@@ -62,6 +64,8 @@ pub struct BusinessMeasure {
     pub version: i64,
     pub expression: String,
     pub places: u8,
+    /// The words beside an empty value, when the measure divides by zero (M8, task 8a): "No stock in the period".
+    pub empty_note: Option<String>,
 }
 
 /// A base measure: an aggregate, a column and a sign. Words, never SQL (decision 0013).
@@ -76,6 +80,125 @@ pub struct Measure {
     pub field: Option<Field>,
     pub sign: Sign,
     pub value_kind: ValueKind,
+    /// Its own filter, added to a question's filters, never in their place (decision 0017).
+    pub filter: Option<OwnFilter>,
+    /// Its own days: the period's, unless it says otherwise (decision 0017).
+    pub window: Window,
+}
+
+/// A base measure's own filter, on one of its subject's own groupings (a column's or a unit's): as written, and as
+/// read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnFilter {
+    pub text: String,
+    pub filter: Filter,
+}
+
+/// The days a base measure counts (decision 0017).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Window {
+    /// The question's period, as any measure.
+    Period,
+    /// From the beginning to the day before the period's first: what was there when it began.
+    BeforePeriod,
+    /// The n days that end on the period's last day.
+    Trailing(u32),
+}
+
+/// The most days a trailing window counts back: ten years.
+pub const MOST_TRAILING_DAYS: u32 = 3660;
+
+impl Window {
+    /// `period`, `before_period` or `trailing:<n>d`, n from 1 to 3660.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let not_one = || {
+            format!(
+                "the window {text} is not one: period, before_period or trailing:<n>d (n days, 1 to {MOST_TRAILING_DAYS})"
+            )
+        };
+        match text {
+            "period" => Ok(Self::Period),
+            "before_period" => Ok(Self::BeforePeriod),
+            _ => {
+                let days = text
+                    .strip_prefix("trailing:")
+                    .and_then(|rest| rest.strip_suffix('d'))
+                    .filter(|n| {
+                        !n.is_empty() && n.len() <= 4 && n.chars().all(|c| c.is_ascii_digit())
+                    })
+                    .and_then(|n| n.parse::<u32>().ok())
+                    .ok_or_else(not_one)?;
+                if days == 0 || days > MOST_TRAILING_DAYS {
+                    return Err(not_one());
+                }
+                Ok(Self::Trailing(days))
+            }
+        }
+    }
+
+    /// As it is written.
+    pub fn word(self) -> String {
+        match self {
+            Self::Period => "period".to_string(),
+            Self::BeforePeriod => "before_period".to_string(),
+            Self::Trailing(days) => format!("trailing:{days}d"),
+        }
+    }
+}
+
+/// A measure's own filter, read and checked against its subject's groupings: on a column's or a unit's, of the
+/// subject's own; a unit's is `=` or `in`, as in a question.
+fn own_filter(text: &str, groupings: &[Grouping], subject: &str) -> Result<OwnFilter, String> {
+    let filter = filter_of(text.trim())?;
+    let Some(grouping) = groupings
+        .iter()
+        .find(|grouping| grouping.code == filter.grouping)
+    else {
+        return Err(format!(
+            "the filter {text} is not on a grouping of the subject {subject}: {} is not one of its own",
+            filter.grouping
+        ));
+    };
+    match grouping.kind {
+        GroupingKind::Column => {}
+        GroupingKind::Unit if filter.operator != "between" => {}
+        GroupingKind::Unit => {
+            return Err(format!(
+                "the filter {text}: the grouping {} is not between two values: use = or in",
+                filter.grouping
+            ));
+        }
+        GroupingKind::Day | GroupingKind::Month | GroupingKind::Year => {
+            return Err(format!(
+                "the filter {text} is on the days ({}): a measure's days are its window",
+                filter.grouping
+            ));
+        }
+    }
+    Ok(OwnFilter {
+        text: text.trim().to_string(),
+        filter,
+    })
+}
+
+/// A measure's own filter and window, as `measure.install` is given them, checked against the subject's groupings
+/// (M8, task 8a): the words of what is wrong, or nothing.
+pub fn check_filter_and_window(
+    model: &Model,
+    subject: &str,
+    filter: Option<&str>,
+    window: Option<&str>,
+) -> Result<(), String> {
+    let Some(of) = model.subjects.iter().find(|of| of.code == subject) else {
+        return Err(format!("there is no subject {subject}"));
+    };
+    if let Some(text) = filter.filter(|text| !text.trim().is_empty()) {
+        own_filter(text, &of.groupings, subject)?;
+    }
+    if let Some(text) = window {
+        Window::parse(text)?;
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -185,6 +308,7 @@ struct Worked {
     checked: Checked,
     reads: Vec<String>,
     places: u8,
+    empty_note: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -277,6 +401,28 @@ impl Model {
         for subject in value["subjects"].as_array().into_iter().flatten() {
             let code = word(subject, "code", "a subject")?;
             let of = format!("the subject {code}");
+            let mut groupings = Vec::new();
+            for grouping in subject["groupings"].as_array().into_iter().flatten() {
+                let grouping_code = word(grouping, "code", "a grouping")?;
+                let of = format!("the grouping {grouping_code}");
+                let kind = match word(grouping, "kind", &of)?.as_str() {
+                    "column" => GroupingKind::Column,
+                    "unit" => GroupingKind::Unit,
+                    "day" => GroupingKind::Day,
+                    "month" => GroupingKind::Month,
+                    "year" => GroupingKind::Year,
+                    other => {
+                        return Err(format!(
+                            "{of}: the kind {other} is not one of column, unit, day, month, year"
+                        ));
+                    }
+                };
+                groupings.push(Grouping {
+                    code: grouping_code,
+                    kind,
+                    column: named(grouping, "column", &of)?,
+                });
+            }
             let (mut measures, mut business) = (Vec::new(), Vec::new());
             for measure in subject["measures"].as_array().into_iter().flatten() {
                 let measure_code = word(measure, "code", "a measure")?;
@@ -294,6 +440,7 @@ impl Model {
                         version: measure["version"].as_i64().unwrap_or(1),
                         expression,
                         places: places as u8,
+                        empty_note: measure["empty_note"].as_str().map(str::to_string),
                     });
                     continue;
                 }
@@ -347,6 +494,18 @@ impl Model {
                 if column.is_none() && field.is_none() && aggregate != Aggregate::Count {
                     return Err(format!("{of}: only a count needs no column"));
                 }
+                // its own filter and window (decision 0017): one that does not read refuses the model, as any word
+                let filter = match measure["filter"].as_str() {
+                    Some(text) => Some(
+                        own_filter(text, &groupings, &code)
+                            .map_err(|why| format!("{of}: {why}"))?,
+                    ),
+                    None => None,
+                };
+                let window = match measure["window"].as_str() {
+                    Some(text) => Window::parse(text).map_err(|why| format!("{of}: {why}"))?,
+                    None => Window::Period,
+                };
                 measures.push(Measure {
                     code: measure_code,
                     version: measure["version"].as_i64().unwrap_or(1),
@@ -355,28 +514,8 @@ impl Model {
                     field,
                     sign,
                     value_kind,
-                });
-            }
-            let mut groupings = Vec::new();
-            for grouping in subject["groupings"].as_array().into_iter().flatten() {
-                let grouping_code = word(grouping, "code", "a grouping")?;
-                let of = format!("the grouping {grouping_code}");
-                let kind = match word(grouping, "kind", &of)?.as_str() {
-                    "column" => GroupingKind::Column,
-                    "unit" => GroupingKind::Unit,
-                    "day" => GroupingKind::Day,
-                    "month" => GroupingKind::Month,
-                    "year" => GroupingKind::Year,
-                    other => {
-                        return Err(format!(
-                            "{of}: the kind {other} is not one of column, unit, day, month, year"
-                        ));
-                    }
-                };
-                groupings.push(Grouping {
-                    code: grouping_code,
-                    kind,
-                    column: named(grouping, "column", &of)?,
+                    filter,
+                    window,
                 });
             }
             subjects.push(Subject {
@@ -443,23 +582,42 @@ impl Measure {
             self.aggregate,
             self.column.is_some() || self.field.is_some(),
         ) {
-            (Aggregate::Count, false) => return "how many lines".to_string(),
+            (Aggregate::Count, false) => "how many lines".to_string(),
             (Aggregate::Count, true) => format!("how many lines have {column}"),
             (Aggregate::Sum, _) => format!("the sum of {column}"),
             (Aggregate::Min, _) => format!("the least {column}"),
             (Aggregate::Max, _) => format!("the greatest {column}"),
             (Aggregate::Avg, _) => format!("the average of {column}"),
         };
-        match self.sign {
+        let counted =
+            self.aggregate == Aggregate::Count && self.column.is_none() && self.field.is_none();
+        let mut words = match self.sign {
+            // a count of the lines has no sign to say
+            _ if counted => what,
             Sign::Any => what,
             Sign::Positive => format!("{what} above zero"),
             Sign::Negative => format!("{what} below zero, given above zero"),
+        };
+        // its own filter and days, when it has them (decision 0017)
+        if let Some(own) = &self.filter {
+            words.push_str(&format!(", where {}", own.text));
         }
+        match self.window {
+            Window::Period => {}
+            Window::BeforePeriod => words.push_str(", before the period"),
+            Window::Trailing(1) => words.push_str(", on the period's last day"),
+            Window::Trailing(days) => {
+                words.push_str(&format!(", over the {days} days to the period's end"))
+            }
+        }
+        words
     }
 
     /// The aggregate as SQL, over the lines `l`: made of the three words and the value it measures, nothing else.
     /// `value` is what it measures as SQL: its column, or a line's field read by its slot and taken as a number.
-    fn sql(&self, value: Option<&str>) -> String {
+    /// Its aggregate as SQL, over the value it reads; with its own conditions (its filter and its days, decision
+    /// 0017), when it has any, beside its sign's.
+    fn sql(&self, value: Option<&str>, own: &[String]) -> String {
         let column = value.map(str::to_string);
         let over = column.clone().unwrap_or_else(|| "*".to_string());
         let function = match self.aggregate {
@@ -469,10 +627,19 @@ impl Measure {
             Aggregate::Max => "max",
             Aggregate::Avg => "avg",
         };
-        let aggregate = match (self.sign, &column) {
-            (Sign::Positive, Some(c)) => format!("{function}({over}) filter (where {c} > 0)"),
-            (Sign::Negative, Some(c)) => format!("{function}({over}) filter (where {c} < 0)"),
-            _ => format!("{function}({over})"),
+        let mut conditions: Vec<String> = match (self.sign, &column) {
+            (Sign::Positive, Some(c)) => vec![format!("{c} > 0")],
+            (Sign::Negative, Some(c)) => vec![format!("{c} < 0")],
+            _ => Vec::new(),
+        };
+        conditions.extend(own.iter().cloned());
+        let aggregate = if conditions.is_empty() {
+            format!("{function}({over})")
+        } else {
+            format!(
+                "{function}({over}) filter (where {})",
+                conditions.join(" and ")
+            )
         };
         // a sum below zero is given above zero; a sum or a count of nothing is zero, not empty
         let signed = match (self.sign, self.aggregate) {
@@ -606,6 +773,46 @@ fn last_day(year: i64, month: u32) -> Option<u32> {
         2 => Some(if leap { 29 } else { 28 }),
         _ => None,
     }
+}
+
+/// The number of a day of the calendar, counted from 1 January 1970 (the proleptic Gregorian calendar).
+fn day_number((year, month, day): Day) -> i64 {
+    let year = if month <= 2 { year - 1 } else { year };
+    let era = if year >= 0 { year } else { year - 399 } / 400;
+    let of_era = year - era * 400;
+    let month = i64::from(month);
+    let of_year = (153 * (month + if month > 2 { -3 } else { 9 }) + 2) / 5 + i64::from(day) - 1;
+    let of_cycle = of_era * 365 + of_era / 4 - of_era / 100 + of_year;
+    era * 146_097 + of_cycle - 719_468
+}
+
+/// The day of the calendar of a day's number.
+fn day_of_number(number: i64) -> Day {
+    let shifted = number + 719_468;
+    let era = if shifted >= 0 {
+        shifted
+    } else {
+        shifted - 146_096
+    } / 146_097;
+    let of_cycle = shifted - era * 146_097;
+    let of_era = (of_cycle - of_cycle / 1460 + of_cycle / 36_524 - of_cycle / 146_096) / 365;
+    let of_year = of_cycle - (365 * of_era + of_era / 4 - of_era / 100);
+    let shifted_month = (5 * of_year + 2) / 153;
+    let day = (of_year - (153 * shifted_month + 2) / 5 + 1) as u32;
+    let month = if shifted_month < 10 {
+        shifted_month + 3
+    } else {
+        shifted_month - 9
+    } as u32;
+    let year = of_era + era * 400 + i64::from(month <= 2);
+    (year, month, day)
+}
+
+/// The day `back` days before a day written `YYYY-MM-DD`, written the same way.
+fn days_before(text: &str, back: u32) -> Option<String> {
+    let ((year, month, day), _) = days_of(text)?;
+    let (year, month, day) = day_of_number(day_number((year, month, day)) - i64::from(back));
+    Some(format!("{year:04}-{month:02}-{day:02}"))
 }
 
 /// One side of a period: a year, a month or a day, as its first and its last day.
@@ -932,6 +1139,12 @@ impl Worked {
                 .map(|rounded| rounded.to_string())
                 .map_err(|error| error.to_string()),
             Ok(other) => Err(format!("it gave {other}, not a number")),
+            // nothing to divide by: the measure's own words, when it has them (M8, task 8a)
+            Err(error)
+                if error.kind == EvalErrorKind::DivisionByZero && self.empty_note.is_some() =>
+            {
+                Err(self.empty_note.clone().unwrap_or_default())
+            }
             Err(error) => Err(error.to_string()),
         }
     }
@@ -1213,10 +1426,92 @@ pub fn build(model: &Model, question: &Question, business: &str) -> Result<State
         }
     }
     let groupings = selected.len();
+    // a measure's own days (decision 0017): a window needs the side of the period it counts from, and gives one
+    // figure for the question, so it is not grouped by a day, a month or a year
+    let (from, to) = (&question.period.0, &question.period.1);
+    let windowed = measures
+        .iter()
+        .any(|measure| measure.window != Window::Period);
+    for measure in &measures {
+        match measure.window {
+            Window::BeforePeriod if from.is_none() => faults.push(format!(
+                "the measure {} counts the days before the period: it needs a period with a first day",
+                measure.code
+            )),
+            Window::Trailing(days) if to.is_none() => faults.push(format!(
+                "the measure {} counts the {days} days to the period's end: it needs a period with a last day",
+                measure.code
+            )),
+            _ => {}
+        }
+        if measure.window != Window::Period {
+            for code in &asked {
+                let by_time = subject.groupings.iter().any(|grouping| {
+                    &grouping.code == code
+                        && matches!(
+                            grouping.kind,
+                            GroupingKind::Day | GroupingKind::Month | GroupingKind::Year
+                        )
+                });
+                if by_time {
+                    faults.push(format!(
+                        "the measure {} has the window {}: it gives one figure for the question, and is not grouped by {code}",
+                        measure.code,
+                        measure.window.word()
+                    ));
+                }
+            }
+        }
+    }
+    let day = format!("l.\"{}\"", subject.day_column);
     // what each base measure measures: its column, or a line's field by its slot, taken as a number. A field brings
     // the class its reader must hold.
     let mut values: Vec<Option<(String, String)>> = Vec::new();
     for measure in &measures {
+        // its own conditions, beside its sign's: its filter, on a grouping of the subject's own; and its days, when
+        // the question's days are not its own (another measure of the question reaches further back)
+        let mut own: Vec<String> = Vec::new();
+        if let Some(OwnFilter { filter, .. }) = &measure.filter
+            && let Some(grouping) = subject
+                .groupings
+                .iter()
+                .find(|grouping| grouping.code == filter.grouping)
+        {
+            own.push(if grouping.kind == GroupingKind::Unit {
+                let under: Vec<String> = filter
+                    .values
+                    .iter()
+                    .map(|code| format!("{} = any(l.\"{}\")", binds.add(code), grouping.column))
+                    .collect();
+                format!("({})", under.join(" or "))
+            } else {
+                let value = expression(&Found::Own(grouping), &mut binds, &mut joins);
+                let placed: Vec<String> = filter.values.iter().map(|v| binds.add(v)).collect();
+                match filter.operator.as_str() {
+                    "between" => format!("({value} >= {} and {value} <= {})", placed[0], placed[1]),
+                    "in" => format!("{value} in ({})", placed.join(", ")),
+                    _ => format!("{value} = {}", placed[0]),
+                }
+            });
+        }
+        match measure.window {
+            Window::Period if windowed => {
+                if let Some(from) = from {
+                    own.push(format!("{day} >= {}::date", binds.add(from)));
+                }
+            }
+            Window::Period => {}
+            Window::BeforePeriod => {
+                if let Some(from) = from {
+                    own.push(format!("{day} < {}::date", binds.add(from)));
+                }
+            }
+            Window::Trailing(days) => {
+                if let Some(first) = to.as_deref().and_then(|to| days_before(to, days - 1)) {
+                    own.push(format!("{day} >= {}::date", binds.add(&first)));
+                }
+            }
+        }
         let value = match (&measure.column, &measure.field) {
             (Some(column), _) => {
                 let column = format!("l.\"{column}\"");
@@ -1247,7 +1542,7 @@ pub fn build(model: &Model, question: &Question, business: &str) -> Result<State
             },
             (None, None) => None,
         };
-        selected.push(measure.sql(value.as_ref().map(|(_, taken)| taken.as_str())));
+        selected.push(measure.sql(value.as_ref().map(|(_, taken)| taken.as_str()), &own));
         values.push(value);
     }
     let mut worked = Vec::new();
@@ -1282,6 +1577,7 @@ pub fn build(model: &Model, question: &Question, business: &str) -> Result<State
                     checked: (**checked).clone(),
                     reads: reads.iter().map(|read| read.code.clone()).collect(),
                     places: measure.places,
+                    empty_note: measure.empty_note.clone(),
                 });
             }
         }
@@ -1349,8 +1645,29 @@ pub fn build(model: &Model, question: &Question, business: &str) -> Result<State
             _ => format!("{value} = {}", placed[0]),
         });
     }
-    let day = format!("l.\"{}\"", subject.day_column);
-    if let Some(from) = &question.period.0 {
+    // the days of the statement: the period's; with a window, from the earliest day a measure counts (none, when
+    // one counts from the beginning), each measure keeping to its own days by its own condition
+    let first = if !windowed {
+        from.clone()
+    } else if measures
+        .iter()
+        .any(|measure| measure.window == Window::BeforePeriod)
+    {
+        None
+    } else {
+        let mut firsts: Vec<Option<String>> = Vec::new();
+        for measure in &measures {
+            firsts.push(match measure.window {
+                Window::Trailing(days) => to.as_deref().and_then(|to| days_before(to, days - 1)),
+                _ => from.clone(),
+            });
+        }
+        firsts
+            .into_iter()
+            .collect::<Option<Vec<String>>>()
+            .and_then(|days| days.into_iter().min())
+    };
+    if let Some(from) = &first {
         conditions.push(format!("{day} >= {}::date", binds.add(from)));
     }
     if let Some(to) = &question.period.1 {
