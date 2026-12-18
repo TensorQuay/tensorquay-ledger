@@ -1,0 +1,39 @@
+# evidence: T2b-cost-account (red)
+# command: scripts/capped cargo test -p ledger-kernel --test valuation -- a_loss_goes_to_the_account_the_line_names a_cost_account_is_a_money_account_that_values_nothing
+# when: 2026-12-18T09:02:50Z
+# commit: 2199078 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.38s
+     Running tests/valuation.rs (target/debug/build/ledger-kernel/b0c3a98aa52b7797/out/valuation-b0c3a98aa52b7797)
+
+running 2 tests
+test a_cost_account_is_a_money_account_that_values_nothing ... FAILED
+test a_loss_goes_to_the_account_the_line_names ... FAILED
+
+failures:
+
+---- a_cost_account_is_a_money_account_that_values_nothing stdout ----
+
+thread 'a_cost_account_is_a_money_account_that_values_nothing' (1879419) panicked at crates/ledger-kernel/tests/valuation.rs:120:18:
+expected invalid input (LG004), got Value(Object {"balances": Array [Object {"account": String("COGS"), "amount_minor": Number(2000), "available_minor": Number(2000), "currency": String("SGD"), "pending_out_minor": Number(0)}, Object {"account": String("INVENTORY"), "amount_minor": Number(18000), "available_minor": Number(18000), "currency": String("SGD"), "pending_out_minor": Number(0)}], "document": String("J-000004"), "entry_id": String("01a28863-c716-72ed-9a80-a10ba2e3e6a0"), "lines": Number(2), "phase": String("posted"), "unit": String("ROOT"), "valued": Array [Object {"amount_minor": Number(-2000), "quantity": String("-1.0000"), "sku": String("SHOE-43")}]})
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_loss_goes_to_the_account_the_line_names stdout ----
+
+thread 'a_loss_goes_to_the_account_the_line_names' (1879420) panicked at crates/ledger-kernel/tests/valuation.rs:998:5:
+assertion `left == right` failed: the loss is in stock losses
+  left: 0
+ right: 2000
+
+
+failures:
+    a_cost_account_is_a_money_account_that_values_nothing
+    a_loss_goes_to_the_account_the_line_names
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.34s
+
+error: test failed, to rerun pass `-p ledger-kernel --test valuation`
+# ----
+# exit code: 101

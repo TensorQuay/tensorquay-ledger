@@ -10,7 +10,8 @@
 --   covering units below zero first; at cost, the kernel works the amount out; a reversing line moves the book by
 --   what it carries. Only a receipt sets the last receipt's cost.
 -- - kernel.write_entry (0055's): the lines that value a variant, the account flag, the cost account's line the kernel
---   adds, and, in a business that values its stock, the lock a posted crossing of the boundary needs.
+--   adds (or the one a line names in values.cost_account: a loss goes to stock losses), and, in a business that values
+--   its stock, the lock a posted crossing of the boundary needs.
 -- - kernel.post_entry (0055's): refuses a line that values a variant; only the kernel's record functions value one.
 -- - kernel.append_event (0023's): the units the valued lines moved must be the units that crossed, and the result
 --   gains `valuation` before the event is hashed.
@@ -292,6 +293,7 @@ declare
   held boolean;
   values_stock boolean;
   valued_lines jsonb;
+  vcost uuid;
 begin
   begin
     is_pending := coalesce((entry ->> 'pending')::boolean, false);
@@ -341,7 +343,7 @@ begin
       perform kernel.invalid(pg_catalog.format('line %s: the account %s does not exist', n, coalesce(line ->> 'account', '(none)')));
     end if;
     vid := null; q := null; m := null; cur := null; pid := null;
-    vval_id := null; vval_sku := null; vq := null; restock := false; how := null;
+    vval_id := null; vval_sku := null; vq := null; restock := false; how := null; vcost := null;
     -- the line's dimensions (M3, task 2): an object of dimension and value, checked below for a new document
     line_dims := coalesce(line -> 'dims', '{}'::jsonb);
     if pg_catalog.jsonb_typeof(line_dims) <> 'object' then
@@ -415,6 +417,19 @@ begin
                     when vq < 0 then 'cost'
                     when restock then 'restock'
                     else 'receipt' end;
+        -- the line the kernel adds for a cost goes to the stock account's cost account, or to the account the line
+        -- names: a loss goes to stock losses, not to cost of goods (task 4; section 4.2)
+        vcost := acc.cost_account_id;
+        if line -> 'values' ? 'cost_account' then
+          select a.id into vcost from kernel.account a
+           where a.business_id = b and pg_catalog.upper(a.code) = pg_catalog.upper(line -> 'values' ->> 'cost_account')
+             and a.kind = 'money' and not a.valued_by_variant;
+          if not found then
+            perform kernel.invalid(pg_catalog.format(
+              'line %s: %s cannot take the cost of %s: a cost goes to a money account of this business that values no stock',
+              n, line -> 'values' ->> 'cost_account', vval_sku));
+          end if;
+        end if;
       elsif acc.valued_by_variant then
         perform kernel.refuse('valuation.needs-variant', pg_catalog.jsonb_build_object('account', acc.code),
           pg_catalog.format('line %s: %s values stock by variant: its line names the variant and the units it values',
@@ -443,7 +458,7 @@ begin
                                         amount_minor, currency, party_id, party_code, dims, kind, values_variant_id,
                                         values_sku, values_quantity, values_how, cost_account_id)
     values (n, acc.id, acc.code, acc.allow_negative, vid, line ->> 'sku', q, m, cur, pid, line ->> 'party', line_dims,
-            acc.kind, vval_id, vval_sku, vq, how, acc.cost_account_id);
+            acc.kind, vval_id, vval_sku, vq, how, coalesce(vcost, acc.cost_account_id));
   end loop;
 
   -- valuation (M8, task 2b): each valued line, in line order, moves the event's book; the kernel writes the amount of

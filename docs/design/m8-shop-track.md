@@ -1465,6 +1465,10 @@ erDiagram
      the goods back) gives the sale's own cost, a quantity above zero and `"restock": true`; **at cost** gives a
      quantity below zero and no amount: the kernel works the amount out, writes it on the line and adds the opposite
      line on the account's cost account. Only a receipt sets the last receipt's cost.
+   - **The cost's account.** A valued line may name `values.cost_account`: the line the kernel adds for it (an at-cost
+     line's cost, or a receipt's share for units sold below zero) goes there instead, so a loss goes to stock losses
+     and cost of goods holds the costs of sales only (task 4; section 4.2). It must be a money account of the business
+     that values no stock.
    - `post_entry` refuses valued lines: only the kernel's `record_*` functions (tasks 4 and 5) value a variant.
 3. **`kernel.lock_valuations(skus jsonb)`** locks the valuation rows of the variants, sorted by variant id
    (`for update`), making a missing row, and keeps for the event, in a temporary table, each variant's book as it

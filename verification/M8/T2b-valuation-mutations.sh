@@ -85,6 +85,9 @@ breaks "a receipt does not cover units sold below zero" $M \
 breaks "the cost account's line is not added" $M \
   '    if (priced ->> '"'"'cost_minor'"'"')::bigint <> 0 then' \
   '    if false then'
+breaks "a line's cost account is ignored" $M \
+  "        if line -> 'values' ? 'cost_account' then" \
+  '        if false then'
 breaks "a journal may value a variant" $M \
   '     and exists (select 1 from pg_catalog.jsonb_array_elements(entry -> '"'"'lines'"'"') x where x ? '"'"'values'"'"') then' \
   '     and false then'

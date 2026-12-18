@@ -179,6 +179,8 @@ async fn shop(db: &TestDb) -> String {
         ("RNB", "money", Some("SGD"), true),
         ("CASH", "money", Some("SGD"), false),
         ("SALES", "money", Some("SGD"), true),
+        ("BND-WRITEOFF", "boundary", None, true),
+        ("LOSSES", "money", Some("SGD"), true),
     ] {
         ok(call(
             &mut t,
@@ -969,6 +971,74 @@ async fn two_hundred_random_moves_cost_as_the_book() {
             book.value,
             "step {step}: the valuation"
         );
+    }
+    db.drop().await;
+}
+
+/// A loss at cost, as task 4's `stock.adjust` will write it: the line names the account its cost goes to (stock losses,
+/// section 4.2), and cost of goods is left alone.
+#[tokio::test]
+async fn a_loss_goes_to_the_account_the_line_names() {
+    let db = TestDb::fresh().await;
+    let b = shop(&db).await;
+    receive(&db.owner, &b, "r1", "LOC-BUGIS", "SHOE-43", 10, 20000).await;
+    let mut t = tx(&db.owner, &b).await;
+    lock(&mut t, &["SHOE-43"]).await;
+    ok(write(
+        &mut t,
+        quantity(&[
+            ("LOC-BUGIS", "SHOE-43", "-1"),
+            ("BND-WRITEOFF", "SHOE-43", "1"),
+        ]),
+    )
+    .await);
+    let mut loss = valued("SHOE-43", "-1", None);
+    loss["values"]["cost_account"] = json!("LOSSES");
+    let written = ok(write(&mut t, money(vec![loss])).await);
+    ok(event(&mut t, "lost").await);
+    t.commit().await.unwrap();
+    assert_eq!(cost_in(&written, "SHOE-43"), 2000);
+    assert_eq!(
+        amount_of(&db, &b, "LOSSES").await,
+        2000,
+        "the loss is in stock losses"
+    );
+    assert_eq!(
+        amount_of(&db, &b, "COGS").await,
+        0,
+        "cost of goods holds costs of sales only"
+    );
+    assert_eq!(valuation(&db, &b, "SHOE-43").await.0, 18000);
+    assert_eq!(amount_of(&db, &b, "INVENTORY").await, 18000);
+    db.drop().await;
+}
+
+/// The account a line names for its cost holds money and values no stock, and exists.
+#[tokio::test]
+async fn a_cost_account_is_a_money_account_that_values_nothing() {
+    let db = TestDb::fresh().await;
+    let b = shop(&db).await;
+    receive(&db.owner, &b, "r1", "LOC-BUGIS", "SHOE-43", 10, 20000).await;
+    for (named, says) in [
+        ("LOC-BUGIS", "LOC-BUGIS"),
+        ("INVENTORY", "INVENTORY"),
+        ("NOWHERE", "NOWHERE"),
+    ] {
+        let mut t = tx(&db.owner, &b).await;
+        lock(&mut t, &["SHOE-43"]).await;
+        ok(write(
+            &mut t,
+            quantity(&[
+                ("LOC-BUGIS", "SHOE-43", "-1"),
+                ("BND-WRITEOFF", "SHOE-43", "1"),
+            ]),
+        )
+        .await);
+        let mut loss = valued("SHOE-43", "-1", None);
+        loss["values"]["cost_account"] = json!(named);
+        let message = invalid(write(&mut t, money(vec![loss])).await);
+        assert!(message.contains(says), "{named}: {message}");
+        t.rollback().await.unwrap();
     }
     db.drop().await;
 }

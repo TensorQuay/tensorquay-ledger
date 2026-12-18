@@ -1,0 +1,17 @@
+# evidence: T2b-cost-account (green)
+# command: scripts/capped cargo test -p ledger-kernel --test valuation -- a_loss_goes_to_the_account_the_line_names a_cost_account_is_a_money_account_that_values_nothing
+# when: 2026-12-18T09:03:32Z
+# commit: 2199078 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/valuation.rs (target/debug/build/ledger-kernel/b0c3a98aa52b7797/out/valuation-b0c3a98aa52b7797)
+
+running 2 tests
+test a_loss_goes_to_the_account_the_line_names ... ok
+test a_cost_account_is_a_money_account_that_values_nothing ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.24s
+
+# ----
+# exit code: 0
