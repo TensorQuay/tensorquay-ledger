@@ -40,7 +40,7 @@ examples. A section that is not one of these is refused, with the list of the on
 | `roles` | `role.add` | a role | `code` | |
 | `permissions` | `permission.set` | one permission of a role | `role` / `resource` | a role |
 | `accounts` | `account.add` | an account | `code` | a unit |
-| `fields` | `field.add` | a field on a record type | `record_type` . `name` | |
+| `fields` | `field.add` | a field on a record type: `item`, `party`, `line`, or `variant` (a variant's attribute: a text or a choice, its values kept in the variant's attributes by name) | `record_type` . `name` | |
 | `measures` | `measure.install` | a base measure for reports, with its own `filter` and `window` if it has them (decision 0017) | `code` | a field |
 | `business_measures` | `measure.define` | a business measure: an expression over base measures, such as `units_sold / on_hand_start`, with its `places` and `empty_note` | `code` | the measures its expression reads |
 | `reports` | `report.save` | a saved report | `code` | measures; the pack's own fields it groups by or filters on |

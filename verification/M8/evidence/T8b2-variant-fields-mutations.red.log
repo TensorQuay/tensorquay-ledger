@@ -1,0 +1,57 @@
+# evidence: T8b2-variant-fields-mutations (red)
+# command: verification/M8/T8b2-variant-fields-mutations.sh
+# when: 2026-12-18T07:24:35Z
+# commit: d41c9fd with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a variant field takes any data type: 1 test(s) fail
+           a_variant_field_is_text_or_a_choice_and_nothing_more
+CAUGHT   a variant field takes required: 1 test(s) fail
+           a_variant_field_is_text_or_a_choice_and_nothing_more
+CAUGHT   a variant field takes a default: 1 test(s) fail
+           a_variant_field_is_text_or_a_choice_and_nothing_more
+CAUGHT   a variant field takes class cost or personal: 1 test(s) fail
+           a_variant_field_is_text_or_a_choice_and_nothing_more
+CAUGHT   an item field and a variant field share a live name: 1 test(s) fail
+           a_variant_field_and_an_item_field_never_share_a_live_name
+CAUGHT   the name is kept apart at add only, not at rename or restore: 1 test(s) fail
+           a_variant_field_and_an_item_field_never_share_a_live_name
+CAUGHT   a variant field is renamed: 1 test(s) fail
+           a_variant_field_keeps_its_name_and_its_type_while_held
+CAUGHT   a variant field's type changes while variants hold it: 1 test(s) fail
+           a_variant_field_keeps_its_name_and_its_type_while_held
+CAUGHT   a variant field is added over values variants hold that it would not take: 1 test(s) fail
+           a_variant_field_is_not_added_over_values_it_would_not_take
+CAUGHT   every value held that it would not take is named, not up to three: 1 test(s) fail
+           a_variant_field_is_not_added_over_values_it_would_not_take
+CAUGHT   a declared attribute's value is not checked: 3 test(s) fail
+           a_declared_attribute_s_value_is_checked
+           a_pack_s_variant_fields_check_variants_and_hold_back_its_removal
+           the_database_keeps_the_attributes_checked
+CAUGHT   a retired variant field's attribute is taken: 1 test(s) fail
+           a_declared_attribute_s_value_is_checked
+CAUGHT   an item field's name is taken as a variant's attribute (FSH-005): 3 test(s) fail
+           a_pack_s_variant_fields_check_variants_and_hold_back_its_removal
+           fsh_005_a_season_put_on_a_variant_is_refused
+           the_database_keeps_the_attributes_checked
+CAUGHT   a party field's name is refused as a variant's attribute too: 1 test(s) fail
+           fsh_005_a_season_put_on_a_variant_is_refused
+CAUGHT   a variant written in its table is checked on update only: 4 test(s) fail
+           a_declared_attribute_s_value_is_checked
+           a_pack_s_variant_fields_check_variants_and_hold_back_its_removal
+           fsh_005_a_season_put_on_a_variant_is_refused
+           the_database_keeps_the_attributes_checked
+CAUGHT   a variant field held by variants counts as unused at removal: 1 test(s) fail
+           a_pack_s_variant_fields_check_variants_and_hold_back_its_removal
+CAUGHT   the gate's record_type has no variant: 8 test(s) fail
+           a_declared_attribute_s_value_is_checked
+           a_pack_s_variant_field_is_a_field_of_the_dictionary
+           a_pack_s_variant_fields_check_variants_and_hold_back_its_removal
+           a_variant_field_and_an_item_field_never_share_a_live_name
+           a_variant_field_is_not_added_over_values_it_would_not_take
+           a_variant_field_is_text_or_a_choice_and_nothing_more
+           a_variant_field_keeps_its_name_and_its_type_while_held
+           the_database_keeps_the_attributes_checked
+caught 17, missed 0
+# ----
+# exit code: 1

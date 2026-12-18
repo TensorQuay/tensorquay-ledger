@@ -1,0 +1,27 @@
+# The reference variants pack (M8, task 8b-2): an item's field and a variant's fields, as a pack's data. A variant
+# field's values stay in the variant's attributes, by name; the dictionary checks them. The tests install it; the
+# fashion pack's size and colour are the same kind.
+
+[pack]
+code = "ref-variants"
+kind = "domain"
+version = "1.0"
+publisher = "TensorQuay"
+
+[[fields]]
+record_type = "item"
+name = "season"
+data_type = "choice"
+allowed_values = ["SS27", "AW27", "core"]
+
+[[fields]]
+record_type = "variant"
+name = "size"
+data_type = "choice"
+allowed_values = ["38", "39", "40", "41", "42"]
+
+[[fields]]
+record_type = "variant"
+name = "colour"
+data_type = "text"
+field_class = "public"

@@ -36,9 +36,9 @@ fn record_type(required: bool) -> InputSpec {
         "record_type",
         InputKind::Choice,
         required,
-        "What the field is on: an item, a party, or a journal's line",
+        "What the field is on: an item, a party, a journal's line, or a variant (its attributes, by name)",
     )
-    .choices(&["item", "party", "line"])
+    .choices(&["item", "party", "line", "variant"])
 }
 
 fn name(summary: &str) -> InputSpec {

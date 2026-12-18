@@ -1,0 +1,75 @@
+# evidence: T8b2-gate (red)
+# command: cargo test -p ledger-gate --test variant_fields
+# when: 2026-12-18T07:11:53Z
+# commit: d41c9fd with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.60s
+     Running tests/variant_fields.rs (target/debug/build/ledger-gate/cac9b1bce709c5db/out/variant_fields-cac9b1bce709c5db)
+
+running 7 tests
+test a_variant_field_is_text_or_a_choice_and_nothing_more ... FAILED
+test the_database_keeps_the_attributes_checked ... FAILED
+test a_variant_field_keeps_its_name_and_its_type_while_held ... FAILED
+test fsh_005_a_season_put_on_a_variant_is_refused ... FAILED
+test a_declared_attribute_s_value_is_checked ... FAILED
+test a_variant_field_and_an_item_field_never_share_a_live_name ... FAILED
+test a_variant_field_is_not_added_over_values_it_would_not_take ... FAILED
+
+failures:
+
+---- a_variant_field_is_text_or_a_choice_and_nothing_more stdout ----
+
+thread 'a_variant_field_is_text_or_a_choice_and_nothing_more' (2499202) panicked at crates/ledger-gate/tests/variant_fields.rs:61:5:
+field.add f-size: Reply { kind: Error, correlation_id: "field.add-18f247967e777e8e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "record_type: \"variant\" is not one of item, party, line", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_database_keeps_the_attributes_checked stdout ----
+
+thread 'the_database_keeps_the_attributes_checked' (2499205) panicked at crates/ledger-gate/tests/variant_fields.rs:61:5:
+field.add f-size: Reply { kind: Error, correlation_id: "field.add-18f247967f20067c", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "record_type: \"variant\" is not one of item, party, line", facts: {}, retry: false }) }
+
+---- a_variant_field_keeps_its_name_and_its_type_while_held stdout ----
+
+thread 'a_variant_field_keeps_its_name_and_its_type_while_held' (2499203) panicked at crates/ledger-gate/tests/variant_fields.rs:61:5:
+field.add f-size: Reply { kind: Error, correlation_id: "field.add-18f247967eb01a2a", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "record_type: \"variant\" is not one of item, party, line", facts: {}, retry: false }) }
+
+---- fsh_005_a_season_put_on_a_variant_is_refused stdout ----
+
+thread 'fsh_005_a_season_put_on_a_variant_is_refused' (2499204) panicked at crates/ledger-gate/tests/variant_fields.rs:69:28:
+refused: Reply { kind: Result, correlation_id: "variant.add-18f247967f69d6eb", idempotency_key: Some("v-39"), replayed: false, state_token: None, result: Some(Object {"id": String("01a287fe-3298-764f-b099-5d8054326fd9"), "kind": String("variant"), "sku": String("SHOE-39")}), warnings: [], error: None }
+
+---- a_declared_attribute_s_value_is_checked stdout ----
+
+thread 'a_declared_attribute_s_value_is_checked' (2499199) panicked at crates/ledger-gate/tests/variant_fields.rs:61:5:
+field.add f-size: Reply { kind: Error, correlation_id: "field.add-18f247967f66e413", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "record_type: \"variant\" is not one of item, party, line", facts: {}, retry: false }) }
+
+---- a_variant_field_and_an_item_field_never_share_a_live_name stdout ----
+
+thread 'a_variant_field_and_an_item_field_never_share_a_live_name' (2499200) panicked at crates/ledger-gate/tests/variant_fields.rs:61:5:
+field.add f-size: Reply { kind: Error, correlation_id: "field.add-18f247967f835a0e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "record_type: \"variant\" is not one of item, party, line", facts: {}, retry: false }) }
+
+---- a_variant_field_is_not_added_over_values_it_would_not_take stdout ----
+
+thread 'a_variant_field_is_not_added_over_values_it_would_not_take' (2499201) panicked at crates/ledger-gate/tests/variant_fields.rs:70:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "field.add-18f247968052dd1a", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "record_type: \"variant\" is not one of item, party, line", facts: {}, retry: false }) }
+  left: Invalid
+ right: Refused
+
+
+failures:
+    a_declared_attribute_s_value_is_checked
+    a_variant_field_and_an_item_field_never_share_a_live_name
+    a_variant_field_is_not_added_over_values_it_would_not_take
+    a_variant_field_is_text_or_a_choice_and_nothing_more
+    a_variant_field_keeps_its_name_and_its_type_while_held
+    fsh_005_a_season_put_on_a_variant_is_refused
+    the_database_keeps_the_attributes_checked
+
+test result: FAILED. 0 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+error: test failed, to rerun pass `-p ledger-gate --test variant_fields`
+# ----
+# exit code: 101

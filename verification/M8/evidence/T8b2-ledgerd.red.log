@@ -1,0 +1,34 @@
+# evidence: T8b2-ledgerd (red)
+# command: cargo test -p ledgerd --test packs -- a_pack_s_variant_fields
+# when: 2026-12-18T07:08:54Z
+# commit: d41c9fd with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.23s
+     Running tests/packs.rs (target/debug/build/ledgerd/55a19590f86bee56/out/packs-55a19590f86bee56)
+
+running 1 test
+test a_pack_s_variant_fields_check_variants_and_hold_back_its_removal ... FAILED
+
+failures:
+
+---- a_pack_s_variant_fields_check_variants_and_hold_back_its_removal stdout ----
+
+thread 'a_pack_s_variant_fields_check_variants_and_hold_back_its_removal' (2476581) panicked at crates/ledgerd/tests/packs.rs:53:5:
+assertion `left == right` failed: ref-variants-1.0.toml: ledgerd: fields [variant.size]: record_type: variant is not one of item, party, line
+ledgerd: fields [variant.colour]: record_type: variant is not one of item, party, line
+
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_pack_s_variant_fields_check_variants_and_hold_back_its_removal
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.52s
+
+error: test failed, to rerun pass `-p ledgerd --test packs`
+# ----
+# exit code: 101
