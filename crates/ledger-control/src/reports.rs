@@ -1471,28 +1471,46 @@ pub fn build(model: &Model, question: &Question, business: &str) -> Result<State
         // its own conditions, beside its sign's: its filter, on a grouping of the subject's own; and its days, when
         // the question's days are not its own (another measure of the question reaches further back)
         let mut own: Vec<String> = Vec::new();
-        if let Some(OwnFilter { filter, .. }) = &measure.filter
-            && let Some(grouping) = subject
+        if let Some(OwnFilter { filter, .. }) = &measure.filter {
+            // a model read by from_json holds no other; one built by hand is never a wider sum (task 8b-1)
+            let wanted = match filter.operator.as_str() {
+                "between" => filter.values.len() == 2,
+                "in" => !filter.values.is_empty(),
+                _ => filter.values.len() == 1,
+            };
+            let found = subject
                 .groupings
                 .iter()
                 .find(|grouping| grouping.code == filter.grouping)
-        {
-            own.push(if grouping.kind == GroupingKind::Unit {
-                let under: Vec<String> = filter
-                    .values
-                    .iter()
-                    .map(|code| format!("{} = any(l.\"{}\")", binds.add(code), grouping.column))
-                    .collect();
-                format!("({})", under.join(" or "))
-            } else {
-                let value = expression(&Found::Own(grouping), &mut binds, &mut joins);
-                let placed: Vec<String> = filter.values.iter().map(|v| binds.add(v)).collect();
-                match filter.operator.as_str() {
-                    "between" => format!("({value} >= {} and {value} <= {})", placed[0], placed[1]),
-                    "in" => format!("{value} in ({})", placed.join(", ")),
-                    _ => format!("{value} = {}", placed[0]),
-                }
-            });
+                .filter(|_| wanted);
+            match found {
+                None => faults.push(format!(
+                    "the measure {} has the filter {} {} {}: not one its subject {} can read",
+                    measure.code,
+                    filter.grouping,
+                    filter.operator,
+                    filter.values.join(", "),
+                    subject.code
+                )),
+                Some(grouping) => own.push(if grouping.kind == GroupingKind::Unit {
+                    let under: Vec<String> = filter
+                        .values
+                        .iter()
+                        .map(|code| format!("{} = any(l.\"{}\")", binds.add(code), grouping.column))
+                        .collect();
+                    format!("({})", under.join(" or "))
+                } else {
+                    let value = expression(&Found::Own(grouping), &mut binds, &mut joins);
+                    let placed: Vec<String> = filter.values.iter().map(|v| binds.add(v)).collect();
+                    match filter.operator.as_str() {
+                        "between" => {
+                            format!("({value} >= {} and {value} <= {})", placed[0], placed[1])
+                        }
+                        "in" => format!("{value} in ({})", placed.join(", ")),
+                        _ => format!("{value} = {}", placed[0]),
+                    }
+                }),
+            }
         }
         match measure.window {
             Window::Period if windowed => {

@@ -1,0 +1,49 @@
+# The reference stock pack, version 1.1 (M8, task 8b-1): sell-through counts what came in during the period too, and
+# a business measure reads a measure of the core.
+
+[pack]
+code = "ref-stock"
+kind = "domain"
+version = "1.1"
+publisher = "TensorQuay"
+
+[[measures]]
+code = "units_sold"
+subject = "journal_line"
+aggregate = "sum"
+column = "quantity"
+value_kind = "quantity"
+filter = "account = BND-CUSTOMERS"
+
+[[measures]]
+code = "on_hand_start"
+subject = "journal_line"
+aggregate = "sum"
+column = "quantity"
+value_kind = "quantity"
+filter = "account_kind = quantity"
+window = "before_period"
+
+[[measures]]
+code = "on_hand_change"
+subject = "journal_line"
+aggregate = "sum"
+column = "quantity"
+value_kind = "quantity"
+filter = "account_kind = quantity"
+
+[[business_measures]]
+code = "on_hand_end"
+expression = "on_hand_start + on_hand_change"
+places = 0
+
+[[business_measures]]
+code = "sell_through"
+expression = "units_sold / (on_hand_start + on_hand_change + units_sold)"
+places = 4
+empty_note = "No stock in the period"
+
+[[business_measures]]
+code = "lines_per_unit"
+expression = "line_count / quantity_total"
+places = 2

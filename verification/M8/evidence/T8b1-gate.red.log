@@ -1,0 +1,62 @@
+# evidence: T8b1-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test pack_business_measures --no-fail-fast
+# when: 2026-12-18T04:04:13Z
+# commit: 365616f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.23s
+     Running tests/pack_business_measures.rs (target/debug/build/ledger-gate/0fc733969922bd05/out/pack_business_measures-0fc733969922bd05)
+
+running 5 tests
+test the_database_keeps_a_pack_s_measure_the_pack_s ... FAILED
+test defined_again_by_the_installer_it_is_its_next_version ... ok
+test the_business_can_neither_take_nor_retire_a_pack_s_measure ... FAILED
+test a_pack_s_business_measure_is_checked_before_it_is_written ... FAILED
+test a_pack_s_business_measure_answers_and_is_the_pack_s ... FAILED
+
+failures:
+
+---- the_database_keeps_a_pack_s_measure_the_pack_s stdout ----
+
+thread 'the_database_keeps_a_pack_s_measure_the_pack_s' (210564) panicked at crates/ledger-gate/tests/pack_business_measures.rs:362:14:
+called `Result::unwrap_err()` on an `Ok` value: PgQueryResult { rows_affected: 1 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_business_can_neither_take_nor_retire_a_pack_s_measure stdout ----
+
+thread 'the_business_can_neither_take_nor_retire_a_pack_s_measure' (210563) panicked at crates/ledger-gate/tests/pack_business_measures.rs:192:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "measure.define-18f23d58f6a620a4", idempotency_key: Some("d1"), replayed: false, state_token: None, result: Some(Object {"code": String("sell_through"), "kind": String("measure"), "subject": String("journal_line"), "version": Number(2)}), warnings: [], error: None }
+  left: 0
+ right: 4
+
+---- a_pack_s_business_measure_is_checked_before_it_is_written stdout ----
+
+thread 'a_pack_s_business_measure_is_checked_before_it_is_written' (210561) panicked at crates/ledger-gate/tests/pack_business_measures.rs:192:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "measure.define-18f23d58f7e1d636", idempotency_key: Some("pack:ref-stock@1.0:bad:6"), replayed: false, state_token: None, result: Some(Object {"code": String("mine"), "kind": String("measure"), "subject": String("journal_line"), "version": Number(2)}), warnings: [], error: None }
+  left: 0
+ right: 4
+
+---- a_pack_s_business_measure_answers_and_is_the_pack_s stdout ----
+
+thread 'a_pack_s_business_measure_answers_and_is_the_pack_s' (210560) panicked at crates/ledger-gate/tests/pack_business_measures.rs:232:5:
+assertion `left == right` failed
+  left: (String("business"), String("business"), Number(1))
+ right: (String("business"), String("pack"), Number(1))
+
+
+failures:
+    a_pack_s_business_measure_answers_and_is_the_pack_s
+    a_pack_s_business_measure_is_checked_before_it_is_written
+    the_business_can_neither_take_nor_retire_a_pack_s_measure
+    the_database_keeps_a_pack_s_measure_the_pack_s
+
+test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+error: test failed, to rerun pass `-p ledger-gate --test pack_business_measures`
+error: 1 target failed:
+    `-p ledger-gate --test pack_business_measures`
+# ----
+# exit code: 101

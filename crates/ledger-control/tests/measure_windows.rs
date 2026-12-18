@@ -251,3 +251,37 @@ fn a_filter_or_window_that_is_not_one_refuses_the_model() {
         assert!(model.is_err(), "{filter} / {window}: taken");
     }
 }
+
+/// A model built by hand, not read: a measure's own filter that names no grouping of its subject, or that holds too
+/// few values for its operator, is a fault of the question, never a wider sum, never a panic (M8, task 8b-1: the
+/// lead's review of 8a). `Model::from_json` refuses both; the builder must not lean on it.
+#[test]
+fn a_filter_the_model_does_not_hold_is_a_fault_not_a_wider_sum() {
+    for (grouping, operator, values) in [
+        ("shelf", "=", vec!["A1"]),
+        ("account", "between", vec!["A"]),
+        ("account", "=", vec![]),
+        ("unit", "in", vec![]),
+    ] {
+        let mut model = windowed();
+        let measure = model.subjects[0]
+            .measures
+            .iter_mut()
+            .find(|measure| measure.code == "units_sold")
+            .unwrap();
+        let filter = measure.filter.as_mut().unwrap();
+        filter.filter.grouping = grouping.into();
+        filter.filter.operator = operator.into();
+        filter.filter.values = values.iter().map(|v| v.to_string()).collect();
+        let found = faults(
+            &model,
+            json!({"measures": ["units_sold"], "from": "2027-01-01", "to": "2027-01-31"}),
+        );
+        assert!(
+            found
+                .iter()
+                .any(|fault| fault.contains("units_sold") && fault.contains("filter")),
+            "{grouping} {operator} {values:?}: {found:?}"
+        );
+    }
+}

@@ -12,11 +12,13 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 K=migrations/0045_field_measures.sql
 # M8, task 8a: 0056 replaces control.install_measure; the five breaks in it are anchored there now
 N=migrations/0056_measure_filter_window.sql
+# M8, task 8b-1: 0057 replaces control.pack_object_use; its two breaks are anchored there now
+Q=migrations/0057_pack_business_measures.sql
 B=crates/ledger-control/src/reports.rs
 R=crates/ledger-gate/src/reports.rs
 G=crates/ledger-gate/src/packs.rs
 P=crates/ledger-services/src/packs/plan.rs
-files="$K $N $B $R $G $P"
+files="$K $N $Q $B $R $G $P"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -61,9 +63,9 @@ breaks "a measure installed again leaves its earlier version live" $N \
   "   where m.business_id = b and m.code = code and m.origin = 'pack' and m.retired_event_id is null;" "   where m.business_id = b and m.code = code and m.origin = 'pack' and m.retired_event_id is null and false;"
 breaks "the installer uninstalls a measure of the core" $K \
   "  if not found or held.origin <> 'pack' then" "  if not found then"
-breaks "a line's field that holds values counts as unused" $K \
+breaks "a line's field that holds values counts as unused" $Q \
   "      select pg_catalog.count(*) into n from kernel.line_custom c where c.business_id = b and c.custom ? f.slot;" "      select pg_catalog.count(*) into n from kernel.line_custom c where c.business_id = b and c.custom ? f.slot and false;"
-breaks "a measure the business's own measure reads counts as unused" $K \
+breaks "a measure the business's own measure reads counts as unused" $Q \
   "       and m.expression ~ ('\\m' || code || '\\M');" "       and false;"
 breaks "a measure over a field needs no class" $B \
   "                        needs.push((what, field.class.clone()));" "                        drop(what);"

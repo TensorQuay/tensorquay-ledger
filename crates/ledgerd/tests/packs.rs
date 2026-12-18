@@ -1685,3 +1685,121 @@ async fn rpt_012_saved_reports_through_tql_and_a_pack() {
     assert!(said.to_string().contains("cash-by-month"), "{said}");
     db.drop().await;
 }
+
+/// A pack's business measures through `ledgerd pack` (M8, task 8b-1): installed after the measures they read, changed
+/// in place by an upgrade, and removed with their pack, before what they read. The pack's own business measures read
+/// its base measures: that holds nothing back. A measure of the business's own that reads one does.
+#[tokio::test]
+async fn a_pack_s_business_measures_install_upgrade_and_go_with_it() {
+    let db = TestDb::fresh().await;
+    business(&db).await;
+    let service = service(&db).await;
+    let done = installed_ok(&db, "ref-stock-1.0.toml");
+    assert_eq!(done["made"], 5, "{done}");
+    let listed = tql_ok(&service, &["measure", "list"]);
+    let measures = listed["result"]["subjects"][0]["measures"]
+        .as_array()
+        .unwrap();
+    let sell_through = measures
+        .iter()
+        .find(|m| m["code"] == "sell_through")
+        .unwrap_or_else(|| panic!("{listed}"));
+    assert_eq!(
+        (
+            &sell_through["kind"],
+            &sell_through["origin"],
+            &sell_through["version"]
+        ),
+        (&json!("business"), &json!("pack"), &json!(1)),
+        "{listed}"
+    );
+
+    let before = events(&db).await.len();
+    let done = upgraded_ok(&db, &pack("ref-stock-1.1.toml"));
+    assert_eq!(
+        (done["made"].as_i64(), done["retired"].as_i64()),
+        (Some(2), Some(0)),
+        "{done}"
+    );
+    let written: Vec<String> = events(&db)
+        .await
+        .split_off(before)
+        .into_iter()
+        .map(|(command, _)| command)
+        .collect();
+    assert_eq!(
+        written,
+        vec![
+            "pack.begin",
+            "measure.define",
+            "measure.define",
+            "pack.finish"
+        ]
+    );
+    let listed = tql_ok(&service, &["measure", "list"]);
+    let measures = listed["result"]["subjects"][0]["measures"]
+        .as_array()
+        .unwrap();
+    let versions: Vec<(String, i64)> = measures
+        .iter()
+        .filter(|m| m["origin"] == "pack")
+        .map(|m| {
+            (
+                m["code"].as_str().unwrap().to_string(),
+                m["version"].as_i64().unwrap(),
+            )
+        })
+        .collect();
+    for (code, version) in [
+        ("sell_through", 2),
+        ("lines_per_unit", 1),
+        ("on_hand_end", 1),
+    ] {
+        assert!(
+            versions.contains(&(code.to_string(), version)),
+            "{code} {version}: {versions:?}"
+        );
+    }
+
+    // a measure of the business's own over the pack's units_sold holds the pack back, named
+    tql_ok(
+        &service,
+        &[
+            "measure",
+            "define",
+            "--code",
+            "half_sold",
+            "--expression",
+            "units_sold / 2",
+            "--key",
+            "d1",
+        ],
+    );
+    let (code, said) = ledgerd_pack(&db, &["remove", "ref-stock"]);
+    assert_eq!(code, 4, "{said}");
+    assert!(
+        said.contains("units_sold") && said.contains("half_sold"),
+        "{said}"
+    );
+    assert!(
+        !said.contains("sell_through"),
+        "the pack's own measures hold nothing back: {said}"
+    );
+    tql_ok(
+        &service,
+        &["measure", "retire", "--code", "half_sold", "--key", "r1"],
+    );
+
+    let done = removed_ok(&db, "ref-stock");
+    assert_eq!(
+        (done["state"].as_str(), done["retired"].as_i64()),
+        (Some("removed"), Some(6)),
+        "{done}"
+    );
+    let listed = tql_ok(&service, &["measure", "list"]);
+    assert!(
+        !listed.to_string().contains("\"origin\":\"pack\""),
+        "{listed}"
+    );
+    db.drop().await;
+}

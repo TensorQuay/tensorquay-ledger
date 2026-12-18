@@ -49,7 +49,7 @@ breaks "a required input may be missing" $P \
 breaks "a value of the wrong kind is let through" $P \
   "                if let Some(wanted) = misfit(spec, value) {" "                if let Some(wanted) = misfit(spec, value).filter(|_| false) {"
 breaks "an object may be in a pack twice" $P \
-  "                    if seen.contains(code) {" "                    if false {"
+  "                    if seen.contains(&(def.kind, code.clone())) {" "                    if false {"
 breaks "a reference to nothing is let through" $P \
   "                        } else if !reference.core.contains(&target.as_str())" "                        } else if false"
 breaks "a pack that is not required lends its objects" $P \

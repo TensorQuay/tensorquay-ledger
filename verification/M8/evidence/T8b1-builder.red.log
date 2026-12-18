@@ -1,0 +1,39 @@
+# evidence: T8b1-builder (red)
+# command: scripts/capped cargo test -p ledger-control --test measure_windows --no-fail-fast
+# when: 2026-12-18T04:04:11Z
+# commit: 365616f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+     Running tests/measure_windows.rs (target/debug/build/ledger-control/582a8e59c1f97a0d/out/measure_windows-582a8e59c1f97a0d)
+
+running 8 tests
+test a_question_of_plain_measures_is_built_as_before ... ok
+test a_sign_and_a_filter_hold_together ... ok
+test a_filter_the_model_does_not_hold_is_a_fault_not_a_wider_sum ... FAILED
+test a_measure_says_its_filter_and_window_in_words ... ok
+test each_measure_is_summed_over_its_own_filter_and_window ... ok
+test a_window_needs_its_days_and_is_not_grouped_by_time ... ok
+test a_filter_or_window_that_is_not_one_refuses_the_model ... ok
+test trailing_counts_back_from_the_periods_last_day ... ok
+
+failures:
+
+---- a_filter_the_model_does_not_hold_is_a_fault_not_a_wider_sum stdout ----
+
+thread 'a_filter_the_model_does_not_hold_is_a_fault_not_a_wider_sum' (209587) panicked at crates/ledger-control/tests/measure_windows.rs:280:9:
+shelf = ["A1"]: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_filter_the_model_does_not_hold_is_a_fault_not_a_wider_sum
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-control --test measure_windows`
+error: 1 target failed:
+    `-p ledger-control --test measure_windows`
+# ----
+# exit code: 101

@@ -66,7 +66,7 @@ breaks "a requirement's fault is the pack's" $P \
 breaks "a business's rule is the installer's" $P \
   "        business: \"rule.set\"," "        business: \"rule.install\","
 breaks "a business's measure is the installer's" $P \
-  "        business: \"measure.define\"," "        business: \"measure.install\","
+  "        business: \"measure.define\", // a profile's measure is the business's own" "        business: \"measure.install\","
 
 # the export
 breaks "the export does not name its business" $G \

@@ -19,6 +19,8 @@ const TRADE_LOOSE: &str = include_str!("../../../packs/reference/ref-trade-loose
 const COST: &str = include_str!("../../../packs/reference/ref-cost-1.0.toml");
 const COST_1_1: &str = include_str!("../../../packs/reference/ref-cost-1.1.toml");
 const REPORTS: &str = include_str!("../../../packs/reference/ref-reports-1.0.toml");
+const STOCK: &str = include_str!("../../../packs/reference/ref-stock-1.0.toml");
+const STOCK_1_1: &str = include_str!("../../../packs/reference/ref-stock-1.1.toml");
 
 fn plan(text: &str, installed: &Installed) -> Result<Plan, Vec<Fault>> {
     let manifest = Manifest::parse(text)?;
@@ -1049,5 +1051,180 @@ fn a_pack_s_report_over_its_own_field_needs_the_field() {
     assert!(
         needs("money-by-grade").is_empty(),
         "a core grouping and a field of no pack of this one are not needs"
+    );
+}
+
+/// A pack's business measures (M8, task 8b-1): the section `business_measures`, each entry the inputs of
+/// `measure.define`, run by the installer after the measures its expression reads, and removed by the installer's
+/// `measure.uninstall` before them.
+#[test]
+fn a_pack_s_business_measure_is_installed_after_the_measures_it_reads() {
+    let plan = planned(STOCK, &Installed::default());
+    let at = |code: &str| {
+        plan.steps
+            .iter()
+            .position(|step| step.code == code)
+            .unwrap_or_else(|| panic!("{code}: {:#?}", steps_of(&plan)))
+    };
+    for (business, reads) in [
+        ("on_hand_end", vec!["on_hand_start", "on_hand_change"]),
+        ("sell_through", vec!["units_sold", "on_hand_start"]),
+    ] {
+        let step = &plan.steps[at(business)];
+        assert_eq!(
+            (step.kind.as_str(), step.command.as_str(), step.key.clone()),
+            (
+                "measure",
+                "measure.define",
+                format!("pack:ref-stock@1.0:measure:{business}")
+            )
+        );
+        let mut needs: Vec<String> = step
+            .needs
+            .iter()
+            .map(|(kind, code)| format!("{kind}:{code}"))
+            .collect();
+        needs.sort();
+        let mut wanted: Vec<String> = reads.iter().map(|code| format!("measure:{code}")).collect();
+        wanted.sort();
+        assert_eq!(needs, wanted, "{business}");
+        for read in reads {
+            assert!(at(read) < at(business), "{read} before {business}");
+        }
+    }
+    let sell_through = &plan.steps[at("sell_through")];
+    assert_eq!(
+        (
+            &sell_through.inputs["expression"],
+            &sell_through.inputs["places"],
+            &sell_through.inputs["empty_note"]
+        ),
+        (
+            &json!("units_sold / on_hand_start"),
+            &json!(4),
+            &json!("No stock in the period")
+        )
+    );
+    // a measure of the core is read without a need: it is there before any pack
+    let core = planned(STOCK_1_1, &Installed::default());
+    let lines = core
+        .steps
+        .iter()
+        .find(|step| step.code == "lines_per_unit")
+        .unwrap();
+    assert!(lines.needs.is_empty(), "{:?}", lines.needs);
+
+    // removed: the business measures first, each by the installer's measure.uninstall
+    let held = installed(&[STOCK]);
+    let removal =
+        Plan::for_remove("ref-stock", &held).unwrap_or_else(|faults| panic!("{faults:#?}"));
+    let gone: Vec<&str> = removal
+        .steps
+        .iter()
+        .map(|step| step.code.as_str())
+        .collect();
+    assert_eq!(
+        gone,
+        vec![
+            "sell_through",
+            "on_hand_end",
+            "on_hand_change",
+            "on_hand_start",
+            "units_sold"
+        ]
+    );
+    assert!(
+        removal
+            .steps
+            .iter()
+            .all(|step| step.command == "measure.uninstall")
+    );
+}
+
+#[test]
+fn a_pack_s_business_measure_is_checked_before_anything_is_written() {
+    let wrong = |from: &str, to: &str| {
+        assert!(STOCK.contains(from), "{from}");
+        faults(&STOCK.replacen(from, to, 1), &Installed::default())
+    };
+    // it reads a measure that is not of the pack, of a pack it requires, or of the core
+    has(
+        &wrong(
+            "expression = \"units_sold / on_hand_start\"",
+            "expression = \"units_sold / stock_level\"",
+        ),
+        "business_measures",
+        "sell_through",
+        &["stock_level", "no measure"],
+    );
+    // a business measure takes measure.define's inputs: no aggregate, no column, no filter
+    has(
+        &wrong("places = 0\n", "places = 0\naggregate = \"sum\"\n"),
+        "business_measures",
+        "on_hand_end",
+        &["aggregate", "no such input"],
+    );
+    has(
+        &wrong("expression = \"on_hand_start + on_hand_change\"\n", ""),
+        "business_measures",
+        "on_hand_end",
+        &["expression", "required"],
+    );
+    has(
+        &wrong(
+            "on_hand_start + on_hand_change",
+            "on_hand_start + * on_hand_change",
+        ),
+        "business_measures",
+        "on_hand_end",
+        &["expression", "line 1"],
+    );
+    has(
+        &wrong("places = 4", "places = \"4\""),
+        "business_measures",
+        "sell_through",
+        &["places", "whole number"],
+    );
+    // one code, one measure: a business measure may not take a base measure's code in the pack
+    has(
+        &wrong("code = \"on_hand_end\"", "code = \"units_sold\""),
+        "business_measures",
+        "units_sold",
+        &["twice"],
+    );
+}
+
+#[test]
+fn an_upgrade_changes_a_pack_s_business_measure_in_place_and_adds_one() {
+    let held = installed_with_inputs(&[STOCK]);
+    let plan = upgrade(STOCK_1_1, &held).unwrap_or_else(|faults| panic!("{faults:#?}"));
+    assert_eq!(
+        steps_of(&plan),
+        vec![
+            (
+                "measure.define".to_string(),
+                "pack:ref-stock@1.1:measure:sell_through".to_string()
+            ),
+            (
+                "measure.define".to_string(),
+                "pack:ref-stock@1.1:measure:lines_per_unit".to_string()
+            ),
+        ]
+    );
+    // dropped in an upgrade: retired by the installer
+    let back = STOCK_1_1
+        .replace("version = \"1.1\"", "version = \"1.2\"")
+        .replace(
+            "[[business_measures]]\ncode = \"on_hand_end\"",
+            "[[business_measures]]\ncode = \"on_hand_end_2\"",
+        );
+    let held = installed_with_inputs(&[STOCK]);
+    let plan = upgrade(&back, &held).unwrap_or_else(|faults| panic!("{faults:#?}"));
+    assert!(
+        plan.steps
+            .iter()
+            .any(|step| step.command == "measure.uninstall" && step.code == "on_hand_end"),
+        "{:#?}",
+        steps_of(&plan)
     );
 }
