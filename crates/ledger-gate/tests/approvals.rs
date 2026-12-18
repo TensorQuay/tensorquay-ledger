@@ -331,6 +331,136 @@ async fn acc_018_an_approver_within_their_own_limits() {
     );
 }
 
+/// GAT-017 (H5): an approval that committed, sent again under the approver's key, gives back its first answer, marked
+/// as a replay, and writes nothing. Before, the event under the key was the held command's own (its actor the
+/// proposer), so the replay took it for another command of another actor and answered a conflict (exit 6).
+#[tokio::test]
+async fn gat_017_a_committed_approval_sent_again_gives_its_first_answer() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let number = held(&g, &db).await;
+    let before = cash_balance(&db).await;
+    let first = decide(
+        &g,
+        &person("owner"),
+        "approval.approve",
+        &number,
+        "approve-1",
+    )
+    .await;
+    assert!(first.is_ok(), "{first:?}");
+    let events: i64 = sqlx::query_scalar("select count(*) from kernel.event")
+        .fetch_one(&db.owner)
+        .await
+        .unwrap();
+    let again = decide(
+        &g,
+        &person("owner"),
+        "approval.approve",
+        &number,
+        "approve-1",
+    )
+    .await;
+    assert_eq!(
+        again.exit_code(),
+        0,
+        "its first answer, not a conflict: {again:?}"
+    );
+    assert!(again.is_replayed(), "{again:?}");
+    assert_eq!(
+        again.result_value(),
+        first.result_value(),
+        "the same result"
+    );
+    assert_eq!(again.idempotency_key(), Some("approve-1"));
+    let after: i64 = sqlx::query_scalar("select count(*) from kernel.event")
+        .fetch_one(&db.owner)
+        .await
+        .unwrap();
+    assert_eq!(after, events, "nothing written");
+    assert_eq!(cash_balance(&db).await - before, 60_000, "committed once");
+    assert_eq!(status(&g, &number).await, "committed");
+}
+
+/// GAT-017 (H5), the guards: the first answer of a committed approval is the approver's, for that request alone. Under
+/// the approver's key, the proposer (whose name the event bears), another person who may approve, and the approver for
+/// another request each get a conflict; an input approval.approve does not take is refused before any replay.
+#[tokio::test]
+async fn gat_017_a_committed_approvals_key_answers_no_one_else() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let number = held(&g, &db).await;
+    ok(
+        &g,
+        "actor.add",
+        json!({"code": "mgr2", "kind": "person"}),
+        "a-mgr2",
+    )
+    .await;
+    ok(
+        &g,
+        "role.grant",
+        json!({"actor": "mgr2", "role": "manager", "units": ["ROOT"]}),
+        "g-mgr2",
+    )
+    .await;
+    let other = g
+        .run_as(
+            &person("mgr"),
+            "journal.post",
+            &request(cash(70_000)),
+            Some("p2"),
+            false,
+        )
+        .await;
+    let other = other.error_body().unwrap().facts["request"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let first = decide(
+        &g,
+        &person("owner"),
+        "approval.approve",
+        &number,
+        "approve-1",
+    )
+    .await;
+    assert!(first.is_ok(), "{first:?}");
+    let events = || async {
+        sqlx::query_scalar::<_, i64>("select count(*) from kernel.event")
+            .fetch_one(&db.owner)
+            .await
+            .unwrap()
+    };
+    let before = events().await;
+    for (who, asked) in [("mgr", &number), ("mgr2", &number), ("owner", &other)] {
+        let again = decide(&g, &person(who), "approval.approve", asked, "approve-1").await;
+        assert_eq!(
+            again.error_body().map(|e| e.code),
+            Some(ErrorCode::Conflict),
+            "{who} on {asked}: {again:?}"
+        );
+        assert!(!again.is_replayed(), "{again:?}");
+    }
+    let mut more = request(json!({"request": number, "note": "again"}));
+    more.reason = Some("checked".into());
+    let more = g
+        .run_as(
+            &person("owner"),
+            "approval.approve",
+            &more,
+            Some("approve-1"),
+            false,
+        )
+        .await;
+    assert_eq!(more.exit_code(), 4, "not an input: {more:?}");
+    assert!(!more.is_replayed(), "{more:?}");
+    assert_eq!(events().await, before, "nothing written");
+    assert_eq!(status(&g, &other).await, "pending");
+}
+
 #[tokio::test]
 async fn gat_018_approved_but_no_longer_valid() {
     let db = TestDb::fresh().await;

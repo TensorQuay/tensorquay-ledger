@@ -199,13 +199,27 @@ pub enum PageConnect {
     BadForm,
 }
 
+/// The event under a key, as a replay compares it.
+struct Stored {
+    command: String,
+    inputs: Value,
+    /// The digest of the inputs as sent; none on an event from before digests were kept.
+    digest: Option<String>,
+    result: Value,
+    /// The actor the event names: for an approval that committed, the proposer.
+    actor: String,
+    alg: String,
+    /// Who approved it, for the held command's event of an approval (H5).
+    approver: Option<String>,
+}
+
 /// What a decision sent from the page gave.
 pub enum PageDecision {
     /// The gate's own answer to `approval.approve` or `approval.reject`, run as the person.
     Done(Box<Reply>),
-    /// This session's same decision, sent again, after the request was decided by it: the first answer again. (The
-    /// gate's own replay cannot give it: an approval is recorded as the held command's event, under the approver's
-    /// key but in the proposer's name, so the key sent again reads as another request's.)
+    /// This session's same decision, sent again, after the request was decided by it: the first answer again, in the
+    /// page's own words. (The gate's own replay gives the same since H5; the page still answers a committed or a
+    /// rejected request itself.)
     Already { approved: bool },
     /// This session already made another decision: sign in again.
     Other,
@@ -1398,8 +1412,15 @@ impl Gate {
         principal: &Principal,
         correlation: &str,
     ) -> Result<Option<Reply>, ErrorBody> {
-        let Some((stored_command, stored_inputs, stored_digest, result, stored_actor, stored_alg)) =
-            self.stored(key).await?
+        let Some(Stored {
+            command: stored_command,
+            inputs: stored_inputs,
+            digest: stored_digest,
+            result,
+            actor: stored_actor,
+            alg: stored_alg,
+            approver,
+        }) = self.stored(key).await?
         else {
             // no event under the key: a refusal kept under it, if any (M6, task 6)
             return self
@@ -1470,6 +1491,25 @@ impl Gate {
             }
             return Ok(Some(
                 Reply::error(correlation, refusal).with_key(key).replayed(),
+            ));
+        }
+        // an approval that committed: its event under the key is the held command's own, in the proposer's name, with
+        // the approver in approved_by and the request added to its result. The approver sending the same approval
+        // again gets its first answer: the result without the request (H5: it was answered as a conflict). The inputs
+        // as sent must be the request alone, the event's: approval.approve takes nothing else, and the event keeps no
+        // digest of them (its digest is the held command's)
+        if command == "approval.approve"
+            && approver.as_deref() == Some(principal.actor.as_str())
+            && result
+                .get("request")
+                .is_some_and(|number| *sent == json!({"request": number}))
+        {
+            let mut first = result;
+            if let Some(fields) = first.as_object_mut() {
+                fields.remove("request");
+            }
+            return Ok(Some(
+                Reply::result(correlation, first).with_key(key).replayed(),
             ));
         }
         // a key belongs to the actor who used it: another gets a conflict, never its answer (GAT-021)
@@ -1888,13 +1928,11 @@ impl Gate {
 
     /// The command, the inputs, their digest and the result stored under a key, if the key was used.
     #[allow(clippy::type_complexity)]
-    async fn stored(
-        &self,
-        key: &str,
-    ) -> Result<Option<(String, Value, Option<String>, Value, String, String)>, ErrorBody> {
+    async fn stored(&self, key: &str) -> Result<Option<Stored>, ErrorBody> {
         let row = sqlx::query(
-            "select e.command, e.inputs, e.inputs_digest, e.result, a.code, e.hash_alg from kernel.event e \
+            "select e.command, e.inputs, e.inputs_digest, e.result, a.code, e.hash_alg, x.code from kernel.event e \
                join foundation.actor a on a.business_id = e.business_id and a.id = e.actor_id \
+               left join foundation.actor x on x.business_id = e.business_id and x.id = e.approved_by \
               where e.business_id = $1::uuid and e.idempotency_key = $2",
         )
         .bind(&self.business)
@@ -1902,15 +1940,14 @@ impl Gate {
         .fetch_optional(&self.pool)
         .await
         .map_err(database)?;
-        Ok(row.map(|row| {
-            (
-                row.get(0),
-                row.get(1),
-                row.get(2),
-                row.get(3),
-                row.get(4),
-                row.get(5),
-            )
+        Ok(row.map(|row| Stored {
+            command: row.get(0),
+            inputs: row.get(1),
+            digest: row.get(2),
+            result: row.get(3),
+            actor: row.get(4),
+            alg: row.get(5),
+            approver: row.get(6),
         }))
     }
 

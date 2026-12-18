@@ -1,0 +1,28 @@
+# evidence: H5-committed-replay-mutations (red)
+# command: verification/M8/H5-committed-replay-mutations.sh
+# when: 2026-12-18T01:02:00Z
+# commit: 63c404a with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a committed approval is answered as a conflict again: 2 test(s) fail
+           a_committed_approval_sent_again_with_its_key_gives_its_first_answer
+           gat_017_a_committed_approval_sent_again_gives_its_first_answer
+CAUGHT   any approver's key answers whoever sends it: 1 test(s) fail
+           gat_017_a_committed_approvals_key_answers_no_one_else
+CAUGHT   the event's actor is taken for the approver: 3 test(s) fail
+           a_committed_approval_sent_again_with_its_key_gives_its_first_answer
+           gat_017_a_committed_approval_sent_again_gives_its_first_answer
+           gat_017_a_committed_approvals_key_answers_no_one_else
+CAUGHT   the request sent is not compared: 1 test(s) fail
+           gat_017_a_committed_approvals_key_answers_no_one_else
+CAUGHT   the request is left in the answer: 2 test(s) fail
+           a_committed_approval_sent_again_with_its_key_gives_its_first_answer
+           gat_017_a_committed_approval_sent_again_gives_its_first_answer
+CAUGHT   the answer is not marked as a replay: 2 test(s) fail
+           a_committed_approval_sent_again_with_its_key_gives_its_first_answer
+           gat_017_a_committed_approval_sent_again_gives_its_first_answer
+CAUGHT   the answer does not give the key back: 1 test(s) fail
+           gat_017_a_committed_approval_sent_again_gives_its_first_answer
+caught 7, missed 0
+# ----
+# exit code: 1

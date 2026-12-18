@@ -71,9 +71,11 @@ breaks "the fallback names no rule" $G \
 breaks "the page answers a refused request itself, as rejected" $G \
   '                && (asked["status"] == json!("committed") || asked["status"] == json!("rejected"))' \
   '                && asked["status"] != json!("pending")'
-breaks "the page sends a committed request to the gate again" $G \
-  '                && (asked["status"] == json!("committed") || asked["status"] == json!("rejected"))' \
-  '                && asked["status"] == json!("rejected")'
+# H5: "the page sends a committed request to the gate again" is no longer a break: since H5 the gate's replay of a
+# committed approval is its first answer, so the page shows the same either way (its tests pass with it in). In its
+# place, a fault the page can still make on that path:
+breaks "the page tells a committed request as rejected" $G \
+  '                    approved: asked["status"] == json!("committed"),' '                    approved: false,'
 
 echo "caught $caught, missed $missed"
 [ "$missed" -eq 0 ] && exit 1 || exit 2

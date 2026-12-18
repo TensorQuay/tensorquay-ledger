@@ -1475,6 +1475,42 @@ async fn an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal
     assert_eq!(reply["result"]["status"], "refused", "{reply}");
 }
 
+#[tokio::test]
+async fn a_committed_approval_sent_again_with_its_key_gives_its_first_answer() {
+    // GAT-017 (H5), through tql: the approval committed, the same line again (after a lost answer, say) gives back the
+    // first answer, as a replay, exit 0, and writes nothing. It was answered as a conflict (exit 6)
+    let (db, service, owner, _seeds, _folder) = shop_with_request().await;
+    let approve = [
+        "approval",
+        "approve",
+        "--request",
+        "APR-000001",
+        "--key",
+        "approve-1",
+    ];
+    let (code, first, text) = tql(&service, &owner, &approve);
+    assert_eq!(code, 0, "the approval commits: {text}");
+    let events = count(&db, "select count(*) from kernel.event").await;
+    let (again_code, again, again_text) = tql(&service, &owner, &approve);
+    assert_eq!(
+        again_code, 0,
+        "its first answer, not a conflict: {again_text}"
+    );
+    assert_eq!(again["replayed"], true, "{again}");
+    assert_eq!(again["result"], first["result"], "the same result");
+    assert_eq!(
+        count(&db, "select count(*) from kernel.event").await,
+        events,
+        "nothing written"
+    );
+    let (_, reply, _) = tql(
+        &service,
+        &owner,
+        &["approval", "get", "--request", "APR-000001"],
+    );
+    assert_eq!(reply["result"]["status"], "committed", "{reply}");
+}
+
 /// GAT-030 (H4), the route people use: `tql approval <decision> --dry-run` shows what the decision would do and decides
 /// nothing (no event, the request still pending); the same command line without --dry-run, with the same key, then
 /// decides. The answers of the dry run and of the decision, by name.
