@@ -311,6 +311,11 @@ request decided.
 **Reject.** `approval.reject {request, reason}`: the same checks of the approver; the request closes as `rejected`;
 an event.
 
+**A dry run of a decision** (M8, GAT-030) decides nothing, as any dry run: the same checks, then a preview, and no
+event, no request closed, no refusal kept, nothing under its key. An approval shows the held command's preview, run as
+above and rolled back; a rejection shows the request it would reject; an approval that would be refused answers that
+refusal, with the code the decision would give. The decision sent after it, with the same key, decides.
+
 *As built, task 5:* a transaction writes one event (M1), so an approval does not write an `approval.approve` event
 beside the command's: the event of an approval is the held command's own, with the proposer as its actor and the
 approver in `approved_by`. A hold writes `approval.request` (in a transaction of its own, the command's work undone); a
