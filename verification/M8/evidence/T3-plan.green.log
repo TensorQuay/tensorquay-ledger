@@ -1,0 +1,22 @@
+# evidence: T3-plan (green)
+# command: scripts/capped cargo test -p ledger-services --test pack_plan_sections --no-fail-fast
+# when: 2026-12-19T13:59:03Z
+# commit: 703788e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.79s
+     Running tests/pack_plan_sections.rs (target/debug/build/ledger-services/0dd3729c29be4ae9/out/pack_plan_sections-0dd3729c29be4ae9)
+
+running 4 tests
+test a_pack_cannot_define_a_business_setting ... ok
+test sections_in_plan_order ... ok
+test template_names_only_known_fields ... ok
+test a_pack_cannot_repeat_a_setup_answer ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

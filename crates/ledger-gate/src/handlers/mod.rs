@@ -24,6 +24,7 @@ mod master_data;
 mod privacy;
 mod reads;
 mod reports;
+mod sections;
 
 pub(crate) use access::ConfirmSignIn;
 pub use access::NO_PAGE_KEY;
@@ -288,6 +289,18 @@ impl Catalogue {
             Box::new(access::signin_revoke()),
             // a person makes a key for their own agent (M8, task T14d)
             Box::new(access::ConnectAgent),
+            // the installer's five new sections, and the business's settings (M8, task 3)
+            Box::new(sections::doctype_define()),
+            Box::new(sections::doctype_retire()),
+            Box::new(sections::linkkind_define()),
+            Box::new(sections::linkkind_retire()),
+            Box::new(sections::taxcode_define()),
+            Box::new(sections::taxcode_retire()),
+            Box::new(sections::template_define()),
+            Box::new(sections::template_retire()),
+            Box::new(sections::setting_define()),
+            Box::new(sections::setting_retire()),
+            Box::new(sections::setting_set()),
         ];
         let reads: Vec<Box<dyn ReadHandler>> = vec![
             Box::new(reads::dimension_list()),
@@ -328,6 +341,8 @@ impl Catalogue {
             Box::new(reads::record_list()),
             Box::new(reads::export_records()),
             Box::new(reads::document_render()),
+            Box::new(sections::setting_get()),
+            Box::new(sections::setting_list()),
             Box::new(reads::report_render()),
             Box::new(access::signin_list()),
             // M7, task 9f

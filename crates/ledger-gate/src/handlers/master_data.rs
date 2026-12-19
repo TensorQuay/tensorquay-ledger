@@ -7,11 +7,43 @@ use super::*;
 const GROUP: &str = "master-data";
 
 pub(super) fn account_add() -> Call {
-    Call::new(
-        info_account_add,
-        GROUP,
-        "select kernel.add_record('account', $1)",
-    )
+    Call::new(info_account_add, GROUP, "select kernel.add_account($1)")
+        .checked(values_stock_checked)
+}
+
+/// Task 2b's flag, in words before the kernel's check (0059): only a money account values stock, against a cost
+/// account, and a cost account goes only with the flag.
+fn values_stock_checked(request: &CommandRequest) -> Result<(), String> {
+    let inputs = &request.inputs;
+    let code = inputs
+        .get("code")
+        .and_then(Value::as_str)
+        .unwrap_or("the account");
+    let flag = inputs
+        .get("values_stock")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let kind = inputs
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let cost = inputs.get("cost_account");
+    if flag && kind != "money" {
+        return Err(format!(
+            "account {code}: only a money account values stock; this is a {kind} account"
+        ));
+    }
+    if flag && cost.is_none() {
+        return Err(format!(
+            "account {code}: values_stock needs cost_account, the money account its cost goes to"
+        ));
+    }
+    if !flag && cost.is_some() {
+        return Err(format!(
+            "account {code}: cost_account goes with values_stock"
+        ));
+    }
+    Ok(())
 }
 
 pub(super) fn item_add() -> Call {
@@ -120,6 +152,17 @@ fn info_account_add() -> CommandInfo {
                 "unit",
                 false,
                 "For a location (a quantity account): its unit; the root when not given",
+            ),
+            InputSpec::new(
+                "values_stock",
+                InputKind::Flag,
+                false,
+                "For a money account: it values stock, by variant (task 2b)",
+            ),
+            code(
+                "cost_account",
+                false,
+                "With values_stock: the money account a sale's cost goes to",
             ),
         ],
     }

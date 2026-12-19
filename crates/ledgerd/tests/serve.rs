@@ -327,7 +327,18 @@ async fn the_registry_is_served() {
             "profile.apply",
             "signin.enrol",
             "signin.revoke",
-            "credential.connect"
+            "credential.connect",
+            "doctype.define",
+            "doctype.retire",
+            "linkkind.define",
+            "linkkind.retire",
+            "taxcode.define",
+            "taxcode.retire",
+            "template.define",
+            "template.retire",
+            "setting.define",
+            "setting.retire",
+            "setting.set"
         ]
     );
     service.stop();

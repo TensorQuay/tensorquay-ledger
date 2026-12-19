@@ -48,13 +48,28 @@ examples. A section that is not one of these is refused, with the list of the on
 | `rate_rows` | `raterow.set` | one row of a table, from a day | `table` / keys / `valid_from` | a rate table |
 | `calculations` | `calculation.define` | a calculation, with its `formula` | `code` | rate tables |
 | `rules` | `rule.set` | a rule, in the pack's own layer | `code` | roles, a unit |
+| `numbering` | `doctype.define` | a document type, whole: its `prefix`, the status it starts in (`first`) and its `moves` | `doc_type` | |
+| `link_kinds` | `linkkind.define` | a kind of link the business allows from one document type to another | `kind` / `from` / `to` | document types |
+| `tax_codes` | `taxcode.define` | a tax code, its rate read from a rate table (`rate_table`, `rate_keys`, `rate_value`) on a document's date | `code` | a rate table |
+| `templates` | `template.define` | a document template as data: its `doc_types`, a `condition`, its `order`, a `title`, the `header`, `columns` and `totals` from the core's lists, and fixed `text` | `code` | document types |
+| `settings` | `setting.define` | a setting with its `label`, `shape` and `default`; `from_a_date` when a change takes effect from a date | `code` | |
 
 **The order in the file doesn't matter.** The installer makes the sections in the order of this table, so each
 object comes after what it refers to. An entry may refer to an object of its own pack, of a pack it `requires`, or of
 the core (such as the root unit). Anything else is a fault, said before anything is written.
 
-**Still to come:** templates, such as a receipt that prints size and colour (milestone 8), and calendars with public
-holidays (milestone 9). Until they exist, a pack that needs them can begin as cases (see "Sending a pack").
+**A template names only what the core knows.** The header: `number`, `date`, `business_gst_no`, `customer`,
+`customer_uen`. The columns: `description`, `sku`, `quantity`, `unit_price`, `tax_code`, `tax`, `line_total`. The
+totals: `before_tax`, `discount`, `tax_by_rate`, `total`, `cash_rounding`. Its condition reads the document:
+`total_with_tax`, `tax`, `before_tax`, `currency`, `date`, `doc_type`, `number`, `line_count`. The first template
+whose condition holds draws the document; none holding is refused (`template.none`).
+
+**A setting keeps off the set-up's answers.** Its name may not begin with `business.` (the core's), and may not repeat
+an answer the set-up takes (currency, time zone, the first day) under any spelling, wherever it is put
+(`stock.currency` too): the business answers those once, at the set-up.
+
+**Still to come:** calendars with public holidays (milestone 9). Until they exist, a pack that needs them can begin as
+cases (see "Sending a pack").
 
 ## An example
 
@@ -104,11 +119,14 @@ Write a pack so it can be upgraded and removed (the operator's commands are in O
 - **An upgrade adds and never rewrites.** A higher version may add objects, set a changed rule, calculation or
   permission again, and drop a rule or a permission. It may not change a field, an account, a role or a table in
   place, or drop a field that holds values. A new rate is a new row with its own `valid_from`.
+- **A document type, a tax code, a template and a setting change in place.** A type's prefix may change: its counter
+  goes on, and documents numbered before keep their numbers. A setting's label and default may change; the
+  business's own value stays, and its shape can't change once a value is set.
 - **Removal retires** the pack's rules, fields, permissions, units and dimensions. Its accounts, roles, rate tables,
   rows and calculations are kept, and no longer belong to the pack. Saved reports and measures retire too. Removal is
   refused, naming each, while anything uses what the pack made: an account with entry lines, a field that holds
-  values, a role that is granted, a calculation with values posted. It is also refused while another pack requires
-  it.
+  values, a role that is granted, a calculation with values posted, a document type with documents, a link kind with
+  links, a tax code on a line, a setting the business has set. It is also refused while another pack requires it.
 
 ## Sending a pack
 

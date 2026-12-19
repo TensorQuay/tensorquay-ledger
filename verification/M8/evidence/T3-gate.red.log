@@ -1,0 +1,139 @@
+# evidence: T3-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test pack_sections --no-fail-fast
+# when: 2026-12-19T13:19:22Z
+# commit: 703788e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.21s
+     Running tests/pack_sections.rs (target/debug/build/ledger-gate/ffdaa537b82cef57/out/pack_sections-ffdaa537b82cef57)
+
+running 16 tests
+test numbering_removal_refused_while_used ... FAILED
+test account_add_values_stock ... FAILED
+test setting_upgrade_keeps_the_business_value ... FAILED
+test setting_removal_refused_while_set ... FAILED
+test tax_code_rate_on_a_date ... FAILED
+test link_kind_section_allows_the_link ... FAILED
+test template_first_whose_condition_holds ... FAILED
+test numbering_section_installs_a_type ... FAILED
+test a_pack_cannot_define_a_core_type ... FAILED
+test numbering_upgrade_keeps_the_counter ... FAILED
+test tax_code_removal_refused_while_used ... FAILED
+test document_render_by_template ... FAILED
+test setting_shape_checked ... FAILED
+test template_none_holds ... FAILED
+test sgp_010_upgrade_adds_a_rate_row ... FAILED
+test setting_from_a_date_never_backwards ... FAILED
+
+failures:
+
+---- numbering_removal_refused_while_used stdout ----
+
+thread 'numbering_removal_refused_while_used' (4178120) panicked at crates/ledger-gate/tests/pack_sections.rs:82:5:
+doctype.define doc_type:stock_receipt: Reply { kind: Error, correlation_id: "doctype.define-18f2aa38c0223781", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command doctype.define", facts: {}, retry: false }) }
+
+---- account_add_values_stock stdout ----
+
+thread 'account_add_values_stock' (4178117) panicked at crates/ledger-gate/tests/pack_sections.rs:39:5:
+account.add a2: Reply { kind: Error, correlation_id: "account.add-18f2aa38c30a5787", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "cost_account: not an input of this command", facts: {}, retry: false }) }
+
+---- setting_upgrade_keeps_the_business_value stdout ----
+
+thread 'setting_upgrade_keeps_the_business_value' (4178126) panicked at crates/ledger-gate/tests/pack_sections.rs:82:5:
+setting.define setting:stock.inventory_account: Reply { kind: Error, correlation_id: "setting.define-18f2aa38c1459bd4", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command setting.define", facts: {}, retry: false }) }
+
+---- setting_removal_refused_while_set stdout ----
+
+thread 'setting_removal_refused_while_set' (4178124) panicked at crates/ledger-gate/tests/pack_sections.rs:82:5:
+setting.define setting:stock.inventory_account: Reply { kind: Error, correlation_id: "setting.define-18f2aa38c18bdabc", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command setting.define", facts: {}, retry: false }) }
+
+---- tax_code_rate_on_a_date stdout ----
+
+thread 'tax_code_rate_on_a_date' (4178128) panicked at crates/ledger-gate/tests/pack_sections.rs:82:5:
+taxcode.define tax_code:SR: Reply { kind: Error, correlation_id: "taxcode.define-18f2aa38c3565bac", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command taxcode.define", facts: {}, retry: false }) }
+
+---- link_kind_section_allows_the_link stdout ----
+
+thread 'link_kind_section_allows_the_link' (4178119) panicked at crates/ledger-gate/tests/pack_sections.rs:82:5:
+doctype.define doc_type:stock_receipt: Reply { kind: Error, correlation_id: "doctype.define-18f2aa38c1a808e3", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command doctype.define", facts: {}, retry: false }) }
+
+---- template_first_whose_condition_holds stdout ----
+
+thread 'template_first_whose_condition_holds' (4178130) panicked at crates/ledger-gate/tests/pack_sections.rs:82:5:
+doctype.define doc_type:stock_receipt: Reply { kind: Error, correlation_id: "doctype.define-18f2aa38c2486d35", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command doctype.define", facts: {}, retry: false }) }
+
+---- numbering_section_installs_a_type stdout ----
+
+thread 'numbering_section_installs_a_type' (4178121) panicked at crates/ledger-gate/tests/pack_sections.rs:82:5:
+doctype.define doc_type:stock_receipt: Reply { kind: Error, correlation_id: "doctype.define-18f2aa38c2c65e2f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command doctype.define", facts: {}, retry: false }) }
+
+---- a_pack_cannot_define_a_core_type stdout ----
+
+thread 'a_pack_cannot_define_a_core_type' (4178116) panicked at crates/ledger-gate/tests/pack_sections.rs:287:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "doctype.define-18f2aa38c22819e7", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command doctype.define", facts: {}, retry: false }) }
+  left: "Invalid"
+ right: "doctype.core"
+
+---- numbering_upgrade_keeps_the_counter stdout ----
+
+thread 'numbering_upgrade_keeps_the_counter' (4178122) panicked at crates/ledger-gate/tests/pack_sections.rs:82:5:
+doctype.define doc_type:stock_receipt: Reply { kind: Error, correlation_id: "doctype.define-18f2aa38c019b5c6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command doctype.define", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tax_code_removal_refused_while_used stdout ----
+
+thread 'tax_code_removal_refused_while_used' (4178129) panicked at crates/ledger-gate/tests/pack_sections.rs:82:5:
+taxcode.define tax_code:SR: Reply { kind: Error, correlation_id: "taxcode.define-18f2aa38c387dc69", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command taxcode.define", facts: {}, retry: false }) }
+
+---- document_render_by_template stdout ----
+
+thread 'document_render_by_template' (4178118) panicked at crates/ledger-gate/tests/pack_sections.rs:82:5:
+doctype.define doc_type:stock_receipt: Reply { kind: Error, correlation_id: "doctype.define-18f2aa38c11a1f83", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command doctype.define", facts: {}, retry: false }) }
+
+---- setting_shape_checked stdout ----
+
+thread 'setting_shape_checked' (4178125) panicked at crates/ledger-gate/tests/pack_sections.rs:82:5:
+setting.define setting:stock.inventory_account: Reply { kind: Error, correlation_id: "setting.define-18f2aa38c12c46a0", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command setting.define", facts: {}, retry: false }) }
+
+---- template_none_holds stdout ----
+
+thread 'template_none_holds' (4178131) panicked at crates/ledger-gate/tests/pack_sections.rs:82:5:
+doctype.define doc_type:stock_receipt: Reply { kind: Error, correlation_id: "doctype.define-18f2aa38c1c94a70", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command doctype.define", facts: {}, retry: false }) }
+
+---- sgp_010_upgrade_adds_a_rate_row stdout ----
+
+thread 'sgp_010_upgrade_adds_a_rate_row' (4178127) panicked at crates/ledger-gate/tests/pack_sections.rs:82:5:
+taxcode.define tax_code:SR: Reply { kind: Error, correlation_id: "taxcode.define-18f2aa38c1becbc6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command taxcode.define", facts: {}, retry: false }) }
+
+---- setting_from_a_date_never_backwards stdout ----
+
+thread 'setting_from_a_date_never_backwards' (4178123) panicked at crates/ledger-gate/tests/pack_sections.rs:82:5:
+setting.define setting:stock.inventory_account: Reply { kind: Error, correlation_id: "setting.define-18f2aa38c2277f25", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command setting.define", facts: {}, retry: false }) }
+
+
+failures:
+    a_pack_cannot_define_a_core_type
+    account_add_values_stock
+    document_render_by_template
+    link_kind_section_allows_the_link
+    numbering_removal_refused_while_used
+    numbering_section_installs_a_type
+    numbering_upgrade_keeps_the_counter
+    setting_from_a_date_never_backwards
+    setting_removal_refused_while_set
+    setting_shape_checked
+    setting_upgrade_keeps_the_business_value
+    sgp_010_upgrade_adds_a_rate_row
+    tax_code_rate_on_a_date
+    tax_code_removal_refused_while_used
+    template_first_whose_condition_holds
+    template_none_holds
+
+test result: FAILED. 0 passed; 16 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+error: test failed, to rerun pass `-p ledger-gate --test pack_sections`
+error: 1 target failed:
+    `-p ledger-gate --test pack_sections`
+# ----
+# exit code: 101

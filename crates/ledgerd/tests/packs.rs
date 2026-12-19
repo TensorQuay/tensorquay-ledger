@@ -1907,3 +1907,61 @@ async fn a_pack_s_variant_fields_check_variants_and_hold_back_its_removal() {
     );
     db.drop().await;
 }
+
+/// The installer's five new sections through `ledgerd pack` (M8, task 3; design section 20): installed, then held back
+/// from removal at the plan, named and counted, by what uses them: a document of the pack's type, and a line that
+/// carries its tax code.
+#[tokio::test]
+async fn a_pack_s_sections_hold_back_its_removal_while_used() {
+    let db = support::fresh().await;
+    business(&db).await;
+    let done = installed_ok(&db, "ref-sections-1.0.toml");
+    assert_eq!(done["made"], 9, "{done}");
+    // a goods receipt with one line at SR, made as the kernel's record_* functions will make one (task 5)
+    let mut tx = db.owner.begin().await.unwrap();
+    sqlx::query(
+        "select set_config('ledger.business_id', (select id::text from foundation.business), true), \
+                set_config('ledger.scope', 'all', true)",
+    )
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    let id: String = sqlx::query_scalar("select d.id::text from kernel.make_document($1) d")
+        .bind(
+            json!({"doc_type": "stock_receipt", "effective_at": "2027-01-05T10:00:00+08:00",
+                     "total_minor": 1090, "tax_minor": 90, "currency": "SGD"}),
+        )
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    sqlx::query("select kernel.write_document_lines($1::uuid, $2)")
+        .bind(&id)
+        .bind(
+            json!([{"description": "Shoe 38", "quantity": "1", "total_minor": 1090, "tax_minor": 90,
+                      "tax_code": "SR", "tax_rate": "9"}]),
+        )
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    sqlx::query("select kernel.append_event($1)")
+        .bind(
+            json!({"command": "test.receipt", "inputs": {}, "result": {}, "actor": "owner",
+                     "idempotency_key": "r1", "correlation_id": "c-r1"}),
+        )
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+
+    let (code, said) = ledgerd_pack(&db, &["remove", "ref-sections"]);
+    assert_eq!(code, 4, "{said}");
+    assert!(
+        said.contains("stock_receipt") && said.contains("it has 1 document"),
+        "{said}"
+    );
+    assert!(
+        said.contains("SR") && said.contains("it is on 1 line"),
+        "{said}"
+    );
+    db.drop().await;
+}

@@ -2978,7 +2978,9 @@ come first in the plan). Nothing to upgrade but adding or removing a (kind, from
 code = "SR"
 name = "Standard-rated supply"
 applies_to = "sale"                    # sale, purchase or both
-rate = {table = "gst", keys = {}}      # none: no tax (ZR, ES, OS)
+rate_table = "gst"                     # none: no tax (ZR, ES, OS)
+rate_keys = {band = "standard"}        # the table's row for this code
+rate_value = "rate"                    # the table's value that is the rate; rate when not given
 claimable = true                       # purchases only: input tax; false: the tax is part of the cost (BL)
 ```
 

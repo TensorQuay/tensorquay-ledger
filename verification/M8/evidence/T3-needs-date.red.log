@@ -1,0 +1,34 @@
+# evidence: T3-needs-date (red)
+# command: scripts/capped cargo test -p ledger-gate --test pack_sections --no-fail-fast -- a_setting_from_a_date_needs_its_date
+# when: 2026-12-19T15:30:44Z
+# commit: 703788e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.28s
+     Running tests/pack_sections.rs (target/debug/build/ledger-gate/ffdaa537b82cef57/out/pack_sections-ffdaa537b82cef57)
+
+running 1 test
+test a_setting_from_a_date_needs_its_date ... FAILED
+
+failures:
+
+---- a_setting_from_a_date_needs_its_date stdout ----
+ledger-gate: database error: error returned from database: null value in column "valid_from" of relation "setting_value" violates not-null constraint at line 2229
+
+thread 'a_setting_from_a_date_needs_its_date' (3439365) panicked at crates/ledger-gate/tests/pack_sections.rs:1020:5:
+refused in words, naming the setting and its date: Reply { kind: Error, correlation_id: "setting.set-18f2b163f35c9920", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Error, rule: None, message: "the record could not be read or written", facts: {}, retry: true }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_setting_from_a_date_needs_its_date
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.66s
+
+error: test failed, to rerun pass `-p ledger-gate --test pack_sections`
+error: 1 target failed:
+    `-p ledger-gate --test pack_sections`
+# ----
+# exit code: 101

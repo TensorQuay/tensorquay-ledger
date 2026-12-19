@@ -1,0 +1,43 @@
+# evidence: T3-rerun-M8-T8b1-pack-business-measures (red)
+# command: verification/M8/T8b1-pack-business-measures-mutations.sh
+# when: 2026-12-19T15:09:20Z
+# commit: 703788e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a pack's business measure kept as the business's: 5 test(s) fail
+           a_pack_s_business_measure_answers_and_is_the_pack_s
+           a_pack_s_business_measures_install_upgrade_and_go_with_it
+           defined_again_by_the_installer_it_is_its_next_version
+           the_business_can_neither_take_nor_retire_a_pack_s_measure
+           the_database_keeps_a_pack_s_measure_the_pack_s
+CAUGHT   the business takes a pack's measure's code: 2 test(s) fail
+           the_business_can_neither_take_nor_retire_a_pack_s_measure
+           the_database_keeps_a_pack_s_measure_the_pack_s
+CAUGHT   the installer takes the business's measure's code: 1 test(s) fail
+           a_pack_s_business_measure_is_checked_before_it_is_written
+CAUGHT   the business retires a pack's measure: 2 test(s) fail
+           the_business_can_neither_take_nor_retire_a_pack_s_measure
+           the_database_keeps_a_pack_s_measure_the_pack_s
+CAUGHT   a pack's own business measures hold back its removal: 1 test(s) fail
+           a_pack_s_business_measures_install_upgrade_and_go_with_it
+CAUGHT   the plan does not read what a business measure's expression names: 3 test(s) fail
+           an_upgrade_changes_a_pack_s_business_measure_in_place_and_adds_one
+           a_pack_s_business_measure_is_installed_after_the_measures_it_reads
+           a_pack_s_business_measures_install_upgrade_and_go_with_it
+CAUGHT   an expression's right side not read for its names: 2 test(s) fail
+           a_pack_s_business_measure_is_checked_before_anything_is_written
+           a_pack_s_business_measure_is_installed_after_the_measures_it_reads
+CAUGHT   a code named in two sections is two objects: 2 test(s) fail
+           a_pack_s_business_measure_is_checked_before_anything_is_written
+           pck_002_a_faulty_manifest_is_named_not_half_read
+CAUGHT   a pack's business measure made by the installer's measure.install: 3 test(s) fail
+           an_upgrade_changes_a_pack_s_business_measure_in_place_and_adds_one
+           a_pack_s_business_measure_is_installed_after_the_measures_it_reads
+           a_pack_s_business_measures_install_upgrade_and_go_with_it
+CAUGHT   a filter on a grouping the model does not hold is skipped, a wider sum: 1 test(s) fail
+           a_filter_the_model_does_not_hold_is_a_fault_not_a_wider_sum
+CAUGHT   a between with one value is taken: 1 test(s) fail
+           a_filter_the_model_does_not_hold_is_a_fault_not_a_wider_sum
+caught 11, missed 0
+# ----
+# exit code: 1

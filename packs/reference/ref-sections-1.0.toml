@@ -1,0 +1,67 @@
+# The reference pack of the installer's five new sections (M8, task 3): a goods receipt and its return, a tax code read
+# from a rate table, a template, a setting. Used by the tests of the sections' install and removal.
+
+[pack]
+code = "ref-sections"
+kind = "domain"
+version = "1.0"
+publisher = "TensorQuay"
+
+[[accounts]]
+code = "INVENTORY"
+name = "Inventory"
+kind = "money"
+currency = "SGD"
+
+[[rate_tables]]
+code = "gst"
+name = "GST"
+keys = { band = "text" }
+values = { rate = "number" }
+
+[[rate_rows]]
+table = "gst"
+keys = { band = "standard" }
+values = { rate = "9" }
+valid_from = "2024-01-01"
+
+[[numbering]]
+doc_type = "stock_receipt"
+prefix = "GR-"
+first = "posted"
+moves = [{ from = "posted", to = "reversed", by_kernel = true }]
+
+[[numbering]]
+doc_type = "stock_return"
+prefix = "RT-"
+first = "posted"
+
+[[link_kinds]]
+kind = "return_of"
+from = "stock_return"
+to = "stock_receipt"
+
+[[tax_codes]]
+code = "SR"
+name = "Standard-rated supply"
+applies_to = "both"
+rate_table = "gst"
+rate_keys = { band = "standard" }
+rate_value = "rate"
+
+[[templates]]
+code = "receipt"
+doc_types = ["stock_receipt"]
+condition = "true"
+order = 1
+title = "Goods received"
+header = ["number", "date"]
+columns = ["description", "quantity", "line_total"]
+totals = ["before_tax", "tax_by_rate", "total"]
+text = ["Checked on arrival."]
+
+[[settings]]
+code = "stock.inventory_account"
+label = "Stock is valued in"
+shape = "account:money"
+default = "INVENTORY"

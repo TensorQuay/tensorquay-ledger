@@ -1,0 +1,16 @@
+# evidence: T3-removal (green)
+# command: scripts/capped cargo test -p ledgerd --test packs --no-fail-fast -- a_pack_s_sections
+# when: 2026-12-19T15:53:06Z
+# commit: 703788e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running tests/packs.rs (target/debug/build/ledgerd/278927148ab6c365/out/packs-278927148ab6c365)
+
+running 1 test
+test a_pack_s_sections_hold_back_its_removal_while_used ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.56s
+
+# ----
+# exit code: 0

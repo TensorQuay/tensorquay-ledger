@@ -6,6 +6,7 @@ pub mod csv;
 pub mod layout;
 pub mod page;
 pub mod pdf;
+pub mod printed;
 #[cfg(test)]
 pub(crate) mod read_back;
 pub mod voucher;
@@ -434,6 +435,10 @@ fn fonts() -> Result<pdf::Fonts, ErrorBody> {
 /// `status.get`, then the voucher, drawn with the fonts folder's fonts.
 pub async fn document(gate: &Gate, principal: &Principal, inputs: &Map<String, Value>) -> Reply {
     let reply = gate.read_as(principal, "document.render", inputs).await;
+    // as text, the gate's answer is the document drawn by its template (task 3)
+    if inputs.get("format").and_then(Value::as_str) == Some("text") {
+        return reply;
+    }
     let Some(answer) = reply.result_value().filter(|_| reply.is_ok()).cloned() else {
         return reply;
     };
@@ -454,7 +459,14 @@ pub async fn document(gate: &Gate, principal: &Principal, inputs: &Map<String, V
     let Some(status) = status.result_value().filter(|_| status.is_ok()).cloned() else {
         return status;
     };
-    let drawn = fonts().and_then(|fonts| voucher::voucher(&fonts, &status, &answer));
+    // a document of a type with templates: the generic layout of the one the gate chose; the core's journal: its voucher
+    let drawn = fonts().and_then(|fonts| {
+        if answer.get("template").is_some() {
+            printed::printed(&fonts, &answer)
+        } else {
+            voucher::voucher(&fonts, &status, &answer)
+        }
+    });
     match drawn {
         Ok(bytes) => {
             let file = FileAnswer::of("application/pdf", &format!("{number}.pdf"), &bytes);

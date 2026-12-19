@@ -586,19 +586,7 @@ pub(super) fn document_render() -> Read {
     Read {
         info: info_document_render,
         group: JOURNAL_READ,
-        run: |gate, principal, inputs| {
-            Box::pin(async move {
-                let mut tx = gate.session(principal).await?;
-                gate.document(
-                    &mut tx,
-                    inputs
-                        .get("number")
-                        .and_then(Value::as_str)
-                        .unwrap_or_default(),
-                )
-                .await
-            })
-        },
+        run: |gate, principal, inputs| Box::pin(gate.document_render(principal, inputs)),
     }
 }
 
@@ -606,9 +594,13 @@ fn info_document_render() -> CommandInfo {
     CommandInfo {
         name: "document.render".into(),
         summary:
-            "A document as PDF: a journal as its voucher, drawn with the fonts of the fonts folder"
+            "A document as PDF or text: by the first of its type's templates whose condition holds (task 3), a journal as its voucher"
                 .into(),
-        inputs: vec![code("number", true, "The document's number")],
+        inputs: vec![
+            code("number", true, "The document's number"),
+            InputSpec::new("format", InputKind::Choice, false, "pdf or text; pdf when not given")
+                .choices(&["pdf", "text"]),
+        ],
     }
 }
 

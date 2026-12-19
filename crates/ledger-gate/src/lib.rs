@@ -48,7 +48,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.4";
+pub const REGISTRY_VERSION: &str = "m8.5";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -3167,6 +3167,88 @@ impl Gate {
                 "lines": row.get::<Value, _>(6), "reasons": row.get::<Value, _>(7), "day": row.get::<String, _>(8),
             }}),
         })
+    }
+
+    /// `document.render` (M7, task 8c; M8, task 3): the document as `document.get` gives it. When its type has
+    /// templates, the first whose condition holds is chosen and the document drawn by it as text; none holding is
+    /// refused, naming the type (`template.none`). As `pdf`, `ledger-services` draws the page from the same answer.
+    pub(crate) async fn document_render(
+        &self,
+        principal: &Principal,
+        inputs: &Map<String, Value>,
+    ) -> Result<Value, ErrorBody> {
+        let number = inputs
+            .get("number")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let format = inputs
+            .get("format")
+            .and_then(Value::as_str)
+            .unwrap_or("pdf");
+        let mut tx = self.session(principal).await?;
+        let mut answer = self.document(&mut tx, number).await?;
+        if answer["found"] != true {
+            return Ok(answer);
+        }
+        let trade: Value = sqlx::query_scalar(
+            "select jsonb_build_object('number', d.number, 'doc_type', d.doc_type, \
+                    'day', to_char(d.effective_at at time zone b.time_zone, 'YYYY-MM-DD'), 'currency', d.currency, \
+                    'total_minor', d.total_minor, 'tax_minor', d.tax_minor, \
+                    'lines', (select coalesce(jsonb_agg(jsonb_build_object('line_no', l.line_no, \
+                                'description', l.description, 'sku', x.sku, 'quantity', l.quantity::text, \
+                                'unit_price_minor', l.unit_price_minor, 'tax_code', l.tax_code, \
+                                'tax_rate', l.tax_rate::text, 'tax_minor', l.tax_minor, \
+                                'discount_minor', l.discount_minor, 'total_minor', l.total_minor) \
+                                order by l.line_no), '[]') \
+                                from kernel.document_line l \
+                                left join kernel.item_variant x on x.business_id = l.business_id and x.id = l.variant_id \
+                               where l.business_id = d.business_id and l.document_id = d.id), \
+                    'templates', (select coalesce(jsonb_agg(jsonb_build_object('code', t.code, \
+                                'condition', t.condition, 'title', t.title, 'header', t.header, \
+                                'columns', t.columns, 'totals', t.totals, 'text', t.lines_text) \
+                                order by t.ord, t.code), '[]') \
+                                from control.template t \
+                               where t.business_id = d.business_id and d.doc_type = any (t.doc_types))) \
+               from kernel.document d join foundation.business b on b.id = d.business_id \
+              where d.business_id = $1::uuid and d.number = $2",
+        )
+        .bind(&self.business)
+        .bind(number)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(database)?;
+        let templates: Vec<Value> = trade["templates"].as_array().cloned().unwrap_or_default();
+        let doc_type = trade["doc_type"].as_str().unwrap_or_default().to_string();
+        let none = |why: String| {
+            ErrorBody::new(ErrorCode::Refused, why)
+                .with_rule("template.none", "core")
+                .with_fact("doc_type", doc_type.clone())
+                .with_fact("document", number)
+        };
+        // a type with no template (the core's journal): its voucher, drawn by ledger-services
+        if templates.is_empty() {
+            if format == "text" {
+                return Err(none(format!(
+                    "{number}: the document type {doc_type} has no template to draw it as text"
+                )));
+            }
+            return Ok(answer);
+        }
+        let chosen = ledger_control::templates::choose(&templates, &trade)
+            .map_err(|why| ErrorBody::new(ErrorCode::Invalid, why))?
+            .ok_or_else(|| {
+                none(format!(
+                    "{number}: no template of the document type {doc_type} holds for it"
+                ))
+            })?;
+        let text = ledger_control::templates::text(chosen, &trade);
+        if format == "text" {
+            return Ok(json!({"number": number, "template": chosen["code"], "text": text}));
+        }
+        answer["template"] = chosen.clone();
+        answer["trade"] = trade;
+        answer["text"] = Value::String(text);
+        Ok(answer)
     }
 
     async fn item_record(&self, code: &str, as_of: Option<&str>) -> Result<Value, ErrorBody> {
