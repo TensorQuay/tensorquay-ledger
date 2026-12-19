@@ -6,7 +6,7 @@
 | Task | T2c: the module seam (design `docs/design/m8-shop-track.md`, section 17; decision 0018) |
 | Cases | MOD-001: a name claimed twice stops the wiring, naming both owners. MOD-002: a module's sections load only where the module is installed, and the plan says what it skipped. MOD-003: a module's command where its domain pack is not installed is refused, `module.not-installed`, exit 2. MOD-004: no core function names a module's schema. DEP-003: `ledgerd` builds and passes its modules' cases with each module alone and with none |
 | Date | 19 December 2026 |
-| Base | `7115ec7` (T2b), the design section committed first (`119cf6f`) |
+| Base | `c44e976` (main, T2b merged), the design section committed first (`e6b51ce`) |
 | Verdict | **Done.** Every promise of section 17 and every answer and review point has a test that passes; red first for each; 22 T2c breaks and the 23 moved ones all caught; the whole check passes on main after T2b (c44e976) |
 
 ## What it is
@@ -196,9 +196,12 @@ M1 T5's) with the tests each own script runs (`evidence/T2c-moved-mutations.red.
 5. **A module's job rights need the role `job`**, which `business_ships_access_roles` makes. The test module grants
    them from a trigger on `control.role` (code `job`) and a backfill, so no trigger order on `foundation.business`
    matters; task 4's design says stock does the same.
-6. **The free `registry()`, `catalogue()` and `group_of()` stay**, as the core's only, with a note saying so: about
-   forty tests and tql's offline checks use them. tql's offline checks will refuse a module's commands once stock has
-   commands; that is task 4's (in the follow-ups).
+6. **The free `registry()`, `catalogue()` and `group_of()` stay**, as the core's only, with a note saying so. Nothing
+   in the product reads them: `tql` makes no check offline (it builds every command from the service's
+   `/v1/commands`, the wired gate's registry), and the installer's plans take `gate.registry()`, the gate's own.
+   Tests read them: ledgerd's MCP tool-name test (`mcp.rs`, lines 315 and 339) and the services' plan tests. `tql`'s
+   own tests serve a hand-written registry of their own (`crates/tql/tests/tql.rs`), not the free one. Task 4's
+   follow-up runs the MCP tool-name test over the wired catalogue and adds a `tql stock receive` test.
 7. **The core section `subjects` waits for task 4**: no module has a view yet (17.2.4).
 8. **`group_of`'s doc comment had drifted onto `offset_text`**; it is back on `group_of`.
 9. **"Outside an event" is not a null event.** `kernel.current_event_id()` never answers null: it makes the
