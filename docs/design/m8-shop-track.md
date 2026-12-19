@@ -1989,3 +1989,901 @@ customers}/` (new); `packs/domain/{stock,sales,customers}-1.0.toml`; `crates/led
     business holds, and the installer refuses the removal while there are any, as `pack_object_use` does for a field
     with values. *Why:* removing Stock's pack would remove its document types while counts and transfers still name
     them.
+
+## 18. Task 4 in detail: stock
+
+Written before T4's tests (section 12). It turns sections 4.2 to 4.5 into commands, functions, tables and refusals,
+read against main at `137d11e`, with tasks 2b (section 16, migration 0059) and 2c (section 17, migration 0060, the
+module seam) merged.
+
+### 18.1 What exists
+
+- **Locations.** A location is a `quantity` account (0002). Each belongs to an organisation unit
+  (`account_location_has_unit`, 0011). Suppliers, customers and write-offs are `boundary` accounts. There is no kind of
+  location: a shop, a stockroom and a van are all plain quantity accounts.
+- **Back-orders.** `kernel.account.allow_negative`, set once by `account.add` (0002, 0035). No command changes it
+  later. A quantity account without it refuses to go below zero: rule `account.no-negative` (0035).
+- **Items and variants** (0002, 0005, 0058): SKU, barcode, attributes as fields of the dictionary. Nothing to add.
+- **Documents** (0008, 0055): `kernel.make_document`, `next_number` in type order, `write_document_lines`,
+  `link_documents`, `link_kind`. A status moves only by `kernel.workflow_move` (0008); the kernel's own moves have
+  `by_kernel`. `write_entry` takes a kernel-only `document_id` made by the current event. Nothing here is granted to
+  `ledger_app`: the kernel's `record_*` functions call them.
+- **Valuation** (0059, task 2b):
+  - `kernel.account.valued_by_variant` and `cost_account_id`; `kernel.valuation` (one row per variant).
+  - `kernel.lock_valuations(skus)` takes step 1 of the lock order and keeps the event's book.
+  - A money line values a variant in three ways: a **receipt** (an amount, units above zero), a **restock** (an
+    amount, units above zero, `restock: true`; the last receipt's cost unchanged) and **at cost** (units below zero,
+    no amount: the kernel works it out and writes the opposite line on the account's `cost_account_id`).
+  - **The cost's account** (T2b's second commit): a valued line may give `values.cost_account`, an account code. The
+    line the kernel adds (an at-cost line's cost, or the share of a receipt covering units sold below zero) goes there
+    instead of the stock account's `cost_account_id`. It must exist, hold money and value no stock.
+  - The boundary-crossing check (`valuation.not-locked`) and the units check (`valuation.units-agree`).
+  - The event's result names the cost; `reverse_event` reverses every entry of an event, valued lines included.
+- **Tasks** (0027, 0032, 0060): `control.task`; its kinds are the registry `control.task_kind`, which a module
+  fills by its migration. `control.open_task(kind, subject, subject_key, sentence)` opens one, or answers the one
+  already open for that subject key; it refuses outside a command.
+- **The module seam** (task 2c, section 17):
+  - The crate `ledger-mod-stock` is a shell: version `1`, the migration `0001` (the schema `mod_stock`, and the
+    task kind `reorder` for every business, by a trigger on `foundation.business` and a backfill), and the domain
+    pack `packs/domain/stock-1.0.toml` with its header only. `ledgerd` carries it by the feature `mod-stock`.
+  - Module migrations are numbered on their own, apply after the whole core, and are recorded apart
+    (`_ledger_module_migrations`).
+  - A module's command runs only where its domain pack is installed: the gate holds the pack's row `for share` in the
+    command's transaction (MOD-003), and a removal waits for it.
+  - A job: `Module::jobs`, and `FeedJob` for a feed consumer. It reads `event.list` as the job, with the grants the
+    module gives the job; it acts by `Gate::feed_command` and reads by `Gate::feed_read`, both as the job.
+  - `Module::held` gives the words for what a business holds of the module; the installer refuses a removal of its
+    domain pack while there are any.
+- **Approvals** (0019, 0020): a rule of effect `approval`, limited to roles, holds a command (exit 3). When it is
+  approved, it runs then, as the approver's decision on the request as it stood.
+- **The answer key** (`ledger-sim`, task 1): `valuation.rs` is decision 0016's book. `shop-small` already calls the
+  stock commands, which fixes their inputs:
+  - `stock.receive`: `location`, `supplier`, and `line` given as many times as needed, `SKU:quantity:unit cost`;
+  - `stockcount.open`: `location`;
+  - `stockcount.record`: `count` (the open command's key) and `line` (`SKU:counted`);
+  - `stockcount.post`: `count`. The owner posts with no approval; staff need one.
+  - The world's accounts: `INVENTORY`, `RECEIVED-NOT-BILLED`, `STOCK-LOSSES`, `COGS`, `BND-SUPPLIERS`, `BND-ADJUST`.
+
+### 18.2 The changes
+
+**Where the code lives** (decision 0018):
+- The kernel: one record function, `kernel.record_stock`, in the next core migration (`0061_stock.sql` if no task
+  takes 0061 first). It owns everything that writes a kernel table: the document, the entries, the valuation, the
+  links and the status moves.
+- The module crate `ledger-mod-stock`, filling T2c's shell: its commands and reads, its tables in `mod_stock`
+  (locations' kinds, counts, transfers, reorder points) by its migrations from `0002`, its domain pack (the shell's
+  `stock-1.0.toml`, never released, filled in place), and its feed consumer `stock.low` (a job). Its version becomes
+  `2` (the commands change), with its `registry_version` test.
+- The module reads kernel tables under row security, as any reader does. It writes only its own schema, through
+  its own functions, inside the same transaction as the kernel's call, so a command is still one event.
+
+#### 18.2.1 The commands
+
+| Command | Inputs (gate) | `tql` | Answer |
+|---|---|---|---|
+| `location.add` | `code`, `name`, `kind` (`shop`, `stockroom`, `in-transit`), `unit` (an organisation unit; the root by default), `back_orders` (default false) | `tql location add LOC-BUGIS --kind shop --unit SHOP-BUGIS` | the location, its kind, its unit |
+| `location.set` | `location`, `back_orders` | `tql location set LOC-BUGIS --back-orders on` | the location as it now is |
+| `stock.receive` | `location`, `supplier` (a party), `lines` [{`sku`, `quantity`, `unit_cost`}], `delivery_ref` (optional) | `--line SKU:qty:cost`, as the world writes it | the document (`GR-…`), per line the average after |
+| `stock.move` | `from`, `to`, `lines` [{`sku`, `quantity`}]; or `of` (a transfer) for its arrival | `--line SKU:qty` | the document (`SM-…`); a transfer's status |
+| `stock.adjust` | `location`, `reason` (`damaged`, `lost`, `found`), `lines` [{`sku`, `quantity`}], `of` (a transfer, for a loss in transit) | `--line SKU:qty` | the document (`SA-…`), per line the value |
+| `stockcount.open` | `location` | | the count (`SC-…`), open |
+| `stockcount.record` | `count`, `lines` [{`sku`, `counted`}] | `--line SKU:counted` | per line: counted, on hand now |
+| `stockcount.post` | `count` | | the adjustment (`SA-…`), per line the difference and its value |
+| `stockcount.cancel` | `count` | | the count, cancelled |
+| `reorder.set` | `sku`, `location`, `min_qty`, `target_qty`; no `min_qty` removes it | | the reorder point |
+| `reorder.flag` | `sku`, `location` (the job actor only: the consumer of 18.2.8) | | the task opened, or the one already open |
+| `stock.low` (a read) | `location` (optional) | `tql stock low` | variants below their minimum: on hand, minimum, target, in transit |
+
+- **Each command's `reads`** (the state token, M6) are the balances it touches: its locations and boundaries, by
+  variant. `stockcount.record` also reads the count.
+- **The accounts a command uses** come from the stock pack's settings (task 3's settings section):
+  `stock.inventory_account`, `stock.received_account`, `stock.losses_account`, `stock.supplier_boundary`,
+  `stock.adjust_boundary`, `stock.transit_location`. A command never takes an account code as an input. So staff
+  can't post a loss to the wrong account, and one pack setting moves every command.
+- **Permissions** are phase 1's table (phase 1, section 9): `stock.receive` and `stock.move` for staff, at their own
+  location (scope by the location's unit); `stock.adjust` and `stockcount.post` held for approval for staff. The hold
+  is a **rule in the stock pack** (`stock-needs-approval`, layer `module`, effect `approval`, roles `staff`), not code:
+  a business may change it.
+
+#### 18.2.2 The kernel: `kernel.record_stock(m jsonb)`
+
+One function for every stock document, granted to `ledger_app`. It checks its own rules first, then writes, in the
+lock order (section 4.4):
+
+| `m.kind` | Document | Quantity entry | Money entry |
+|---|---|---|---|
+| `receipt` | `stock_receipt`, posted | supplier boundary → location, per line | Inventory values the variant (receipt way, n × unit cost); received-not-billed − the sum |
+| `move` | `stock_move`, posted; `in_transit` when `to` is the transit location and `transfer` is true | location → location | none |
+| `arrival` | `stock_move`, posted, linked `arrival_of` to the transfer | transit → the transfer's destination | none |
+| `adjustment` | `stock_adjustment`, posted; linked `counted_by` a count, or `loss_of` a transfer | location ↔ adjust boundary | out: Inventory at cost, the cost to the losses account; in (`found`): Inventory, restock way, at the average; losses − |
+| `count_open` | `stock_count`, `open` | none | none |
+| `count_close` | the count moves `open` → `posted` or `cancelled` (by the kernel) | none | none |
+
+**Step by step, for a valued kind** (receipt, adjustment):
+1. **Lock the valuations** of the variants, by id: `kernel.lock_valuations`. Its answer gives each variant's on hand,
+   amount and `average_minor` (none at nothing on hand). The last receipt's cost is read from the `kernel.valuation`
+   row the lock now holds.
+2. **Take the number**: `make_document` (step 2 of the lock order). One type per event, so no type-order fault.
+3. **Write the quantity entry** under the document (`write_entry` with `document_id`). Its balances lock in 0035's
+   order (step 3). Each crossing finds its valuation lock held.
+4. **Write the money entry** under the same document. Each valued line moves the event's book.
+5. **Link** the document (`link_documents`) and **move** an earlier document's status (`move_document`, by the
+   kernel), when the kind says so.
+6. `append_event`: the units agree (T2b, point 6), the result names the cost, the event's lock last (step 4).
+
+**Its refusals** (beyond those of the functions it calls):
+- `stock.not-a-location`: an account given as a location is not a `quantity` account (naming it).
+- `stock.unit-cost`: a receipt line's unit cost is missing or below zero. Zero is taken (a free sample).
+- `stock.same-location`: a move whose `from` and `to` are one location.
+- `stock.beyond-on-hand`: an adjustment `damaged` or `lost` that would take the location below zero. Back-orders let
+  a **sale** run ahead of the stock, not a loss: units you don't have can't be lost. A count may (point 18.2.4).
+- `stock.document-status`: an arrival of a transfer that is not `in_transit`; a close of a count that is not `open`
+  (naming the document and its status).
+
+**Found units** are valued at the average of the moment: `average_minor` from step 1. At nothing on hand or below,
+the last receipt's cost. Their amount is that unit cost × n, rounded to the cent, half away from zero, as the answer
+key's book rounds. The line takes the restock way, so the last receipt's cost stays a supplier's price. A variant
+never received has no cost: a `found` adjustment of it is invalid input, naming the SKU (0059's words).
+
+**A loss goes to stock losses, not cost of goods.** Every valued line of an adjustment gives
+`values.cost_account` = the `stock.losses_account` setting (T2b, "the cost's account"). An "at cost" line's cost
+then lands on stock losses. So does the share of a `found` line that covers units sold below zero. T4's migration
+does not replace `write_entry`.
+
+#### 18.2.3 The module's tables (schema `mod_stock`)
+
+```mermaid
+erDiagram
+  account ||--o| location : "is, when a quantity account"
+  location_kind ||--o{ location : "kind of"
+  document ||--o| count : "is, for a stock_count"
+  count ||--o{ count_line : "records"
+  document ||--o| transfer : "is, for a stock_move in transit"
+  transfer ||--o{ transfer_line : "sends"
+  item_variant ||--o{ reorder_point : "reorders at"
+  location ||--o{ reorder_point : "at"
+  location_kind {
+    text code "shop, stockroom, in-transit: the pack's rows"
+  }
+  location {
+    uuid account_id "key, with the business"
+    text kind
+    uuid created_event_id
+  }
+  count {
+    uuid document_id "key"
+    uuid location_account_id
+    text status "open, posted, cancelled: as the document's"
+  }
+  count_line {
+    uuid document_id
+    uuid variant_id
+    numeric counted
+    numeric on_hand_at_record "the location's posted on hand when recorded"
+    uuid recorded_event_id
+    timestamptz recorded_at
+  }
+  transfer {
+    uuid document_id "key"
+    uuid from_account_id
+    uuid to_account_id
+  }
+  transfer_line {
+    uuid document_id
+    uuid variant_id
+    numeric sent
+    numeric arrived "by arrivals"
+    numeric lost "by adjustments in transit"
+  }
+  reorder_point {
+    uuid variant_id
+    uuid location_account_id
+    numeric min_qty
+    numeric target_qty
+    bigint version
+    uuid updated_event_id
+  }
+```
+
+- **`location`**: the kind of each location. `location.add` writes the account (`kernel.add_record('account')`, with
+  `allow_negative` from `back_orders`) and this row, in one event. A quantity account made before the module (or by
+  `account.add`) has no row: it is a location of kind `shop` for every read. One `in-transit` location per business is
+  enough: the stock pack's settings name it.
+- **`count_line`** is append-only. A variant recorded twice keeps both rows; the post takes the latest. Nothing is
+  rewritten, and a recount is visible.
+- **One open count per location:** a unique index on `count (business, location)` where `status = 'open'`. A second
+  `stockcount.open` is refused, `stockcount.open-already`, naming the open count.
+- **`transfer_line.sent − arrived − lost`** is what is still in transit for that transfer. An arrival or a loss may
+  not take it below zero: `stock.transfer-beyond`, naming the SKU and what is left.
+- **`reorder_point`** has one row per (variant, location), versioned like other master data. `min_qty` 0 or less is
+  invalid input; `target_qty` must be at least `min_qty`.
+- Row security: as the kernel's own tables, by the business; a location's rows by its unit, so staff see their shop.
+
+#### 18.2.4 Counts: STK-004 and STK-016
+
+```mermaid
+stateDiagram-v2
+  [*] --> open: stockcount.open (SC-000007)
+  open --> open: stockcount.record (lines, on hand at that moment)
+  open --> held: stockcount.post by staff (exit 3)
+  held --> open: the request refused or expired
+  held --> posted: approved: the post runs then
+  open --> posted: stockcount.post by the owner or a manager
+  open --> cancelled: stockcount.cancel
+  posted --> [*]
+  cancelled --> [*]
+```
+
+- **`record`** keeps, per variant, the counted quantity **and** the location's posted on hand at that moment, read
+  from `kernel.balance`. It takes no lock: the moment is the moment it reads. On hand is taken **as committed at the
+  moment of the record**: a sale committed just after a line is recorded, of a pair taken from the shelf before it
+  was counted, shows as a unit missing. That is the ordinary timing of a count, not a fault the code works round:
+  count a quiet shelf, or record the variant again. Lines are append-only and **the latest record of a variant wins**,
+  with its own on hand.
+- **`post`** works out each line's difference as **counted − on hand at its record**. A sale or a move between the
+  record and the post changed on hand and the books alike, so the difference ignores it (STK-016). Lines whose
+  difference is zero write nothing.
+- The differences go to `record_stock` as one `adjustment` (reason `counted`), linked `counted_by` the count, and the
+  count moves to `posted`. Missing units are valued **at cost when the post runs**: the average of that moment
+  (STK-004). When the post was held for approval, that moment is the approval.
+- A count's post may take the location below zero (a pair counted missing that was sold in between, back-ordered):
+  the books then say so, as they should. `stock.beyond-on-hand` is for `stock.adjust` only.
+- A variant with no record line is not counted: a count may cover part of a location.
+- A count posted twice (two held posts, both approved) is refused the second time, `stock.document-status`, naming the
+  count and `posted`.
+
+```mermaid
+sequenceDiagram
+  participant G as Gate
+  participant M as Stock module
+  participant K as Kernel
+  participant T as Tables
+  G->>M: stockcount.record (SC-000007, SHOE-43 counted 3)
+  M->>T: balance of LOC-BUGIS, SHOE-43: on hand 4
+  M->>T: count_line (SHOE-43, counted 3, on hand 4)
+  Note over G,T: 10:00 a sale of one SHOE-43: on hand 3
+  G->>M: stockcount.post (SC-000007), by the owner
+  M->>T: lock count SC-000007 (step 0); still open
+  M->>M: difference 3 - 4 = -1 (not 3 - 3)
+  M->>K: record_stock(adjustment, counted, SHOE-43 -1, counted_by SC-000007)
+  K->>K: lock_valuations([SHOE-43]): on hand 3, S$69.00, average S$23.00
+  K->>T: make_document: SA-000012
+  K->>T: write_entry(quantity): LOC-BUGIS -1, BND-ADJUST +1
+  K->>T: write_entry(money): Inventory SHOE-43 x -1 at cost, its cost to STOCK-LOSSES
+  K->>T: link SA-000012 counted_by SC-000007; move SC-000007 to posted
+  K->>T: append_event: units agree; result names S$23.00
+  K-->>G: SA-000012: SHOE-43 -1, S$23.00
+```
+
+#### 18.2.5 Receive
+
+```mermaid
+sequenceDiagram
+  participant G as Gate
+  participant M as Stock module
+  participant K as Kernel
+  participant T as Tables
+  G->>M: stock.receive (LOC-BUGIS, P-SUPPLY, SHOE-43:10:26.00, SHOE-44:6:26.00)
+  M->>M: settings: INVENTORY, RECEIVED-NOT-BILLED, BND-SUPPLIERS
+  M->>K: record_stock(receipt, lines)
+  K->>K: lock_valuations([SHOE-43, SHOE-44]), by variant id
+  K->>T: make_document: GR-000031 (outside ref, if a delivery note was given)
+  K->>T: write_entry(quantity): BND-SUPPLIERS -16, LOC-BUGIS +16
+  K->>T: write_entry(money): INVENTORY +S$260.00 (SHOE-43 x 10), +S$156.00 (SHOE-44 x 6); RECEIVED-NOT-BILLED -S$416.00
+  K->>T: append_event: result names each average after
+  K-->>G: GR-000031: SHOE-43 average S$23.00, SHOE-44 S$26.00
+```
+
+- A receipt of a variant whose stock was below zero covers those units first (T2b, point 4): the receipt's share for
+  them less what they were sold at goes to cost of goods, on a line the kernel adds (STK-019).
+- `delivery_ref` becomes the document's `outside_ref`, under source `supplier:<party code>`. The same delivery note
+  from the same supplier twice is refused, `document.outside-ref-taken`, naming the first receipt (task 2a). Another
+  supplier's note with the same number is taken.
+- A receipt is undone by `event.reverse` (T2b, point 8). Its value goes back exactly; its document moves to `reversed`.
+  The stock pack lists the move `posted → reversed` for its four types.
+
+#### 18.2.6 Transfers: STK-015
+
+```mermaid
+stateDiagram-v2
+  [*] --> in_transit: stock.move A to B, by transit (SM-000040)
+  in_transit --> in_transit: an arrival or a loss of part (what is left above zero)
+  in_transit --> arrived: the last units arrive or are written off
+  arrived --> [*]
+```
+
+- **Sending:** `stock.move` with `from` A, `to` B and `by_transit: true`. The kernel moves A → the transit location,
+  makes the `stock_move` document with status `in_transit`, and the module writes `transfer` and its lines.
+- **Arriving:** `stock.move` with `of` (the transfer's number) and the lines that came (all that is left, by default).
+  Transit → B. The arrival is its own `stock_move`, linked `arrival_of` the transfer. When nothing is left, the
+  transfer moves to `arrived`. It may come in several arrivals.
+- **Lost on the way:** `stock.adjust` at the transit location, reason `lost`, `of` the transfer: valued at cost to
+  stock losses, held for approval as any loss, and counted as `lost` on the transfer.
+- No valuation lock and no money: a move never crosses the boundary (STK-012). The business's total on hand is the
+  same before, in transit and after (STK-015). A loss in transit does cross it, and is valued.
+- `stock.low` shows in transit, per variant, what is on its way to each location.
+
+#### 18.2.7 Back-orders: STK-014 and STK-019
+
+- `location.add` takes `back_orders`; `location.set` changes it, as a new kernel step,
+  `kernel.set_location_negative(account, allowed)` (in `0061`, granted to `ledger_app`, one event).
+- **Turning it off** while the location is below zero in any variant is refused: `location.below-zero`, naming the
+  location, the SKU and its on hand. Off means "never below zero", and the books would already break it.
+- With back-orders off, a sale or an adjustment that would go below zero is refused by 0035's `account.no-negative`,
+  naming the stock. With them on, a sale is recorded and costed as T2b says (the last cost, then corrected by the next
+  receipt).
+- **The sale itself is task 5a.** T4 proves the switch, its refusal, and a receipt covering units below zero. The full
+  cases, with `sale.record`, run with task 5a. STK-003's refund half is task 5c. Each is a test there under the same
+  case number; T2b proved the restock at the kernel.
+
+#### 18.2.8 Reorder and its task: STK-017
+
+- **The consumer `stock.low`** (a feed consumer, section 17.2.3, with its cursor) reads each event after its cursor that
+  moved stock: a receipt, a move, an adjustment, a count's post, a sale, a refund, an exchange. It knows them **by
+  command name** (`FeedConsumer::commands`, section 17.2.3), so sales, refunds and exchanges, which come with task 5,
+  are read by naming their commands: tasks 5a and 5c add nothing to the consumer but those names. For each (variant,
+  location) it moved that has a reorder point, it reads on hand now, through `Gate::feed_read` of the module's read
+  `stock.low` (as the job, with its grant). Then:
+  - below `min_qty` and no open task for that pair: it opens one, kind `reorder`, by the module's command
+    `reorder.flag` (granted to the job only), which opens it by `control.open_task`;
+  - at or above `min_qty` with a task open: it closes that task by `task.close`, noting the event that brought it
+    back.
+  Each action goes through the gate with a key made of the consumer's name and the event's number, then the cursor
+  moves. A crash in between repeats nothing that counts.
+- **The nightly check** does the same for every reorder point, so a change of `min_qty` (with no stock moved) is
+  caught by the next morning.
+- **One open task per pair** (STK-017) is kept by the database, not by the consumer's care: a unique index on
+  `control.task (business, kind, subject_key)` where the task is open. `subject_key` is `<variant id>/<location id>`.
+  Two consumers at once (the feed and the nightly) can't both open one: the loser's unique violation becomes
+  "already open", and nothing is written. The index is T2c's (migration 0060: `task.subject_key`, the unique index
+  `task_open_once`, and `control.open_task`, which answers whether it opened one); T4 opens its tasks by that function.
+- The task names the SKU, the location, on hand, the minimum and the quantity to order (`target_qty` − on hand −
+  in transit to it).
+
+#### 18.2.9 One lock order, with the module's row
+
+Some commands lock their own row in `mod_stock` (`for update`), so that two posts of one count, or two arrivals of
+one transfer, can't both pass. **Step 0 of the lock order** (section 4.4 gains it): the one `mod_stock` row the command
+names is locked **first, before any kernel lock**: before valuations, counters, balances, a document's row or the
+event's lock.
+
+| Path | The `mod_stock` row | Then, of the kernel |
+|---|---|---|
+| `stockcount.record` | its `count` | none (reads a balance, unlocked) |
+| `stockcount.post` | its `count` | valuations, the `SA-` counter, balances, the count's document (status), the event |
+| `stockcount.cancel` | its `count` | the count's document (status), the event |
+| `stock.move` with `of` (an arrival) | its `transfer` | the `SM-` counter, balances, the transfer's document (status), the event |
+| `stock.adjust` with `of` (a loss in transit) | its `transfer` | valuations, the `SA-` counter, balances, the event |
+| `location.set` | its `location` | the account's row, its balances (read for "below zero"), the event |
+| `reorder.set` | its `reorder_point` | the event |
+
+**Before step 0, two locks every module command already holds**, both taken by the gate before the handler:
+the business's write lock (the advisory lock the gate's writer takes, the key `append_event` takes too) and the
+stock pack's row `for share` (MOD-003, task 2c). Every module command takes them in that order; a removal of the
+pack takes the pack's row `for update` and locks no `mod_stock` row. They add no cycle.
+
+**Why no cycle:** each path locks one `mod_stock` row and locks it first. No kernel function, and no trigger on a
+kernel table, ever locks a `mod_stock` row. So a transaction holding a kernel lock never waits for a module row, and
+two transactions can only wait on each other inside the kernel, where decision 0016's order already holds.
+
+**The test that would catch a cycle** (as STK-010): `step_zero_holds_on_two_connections`, 200 rounds on two
+connections, in opposite orders:
+- an arrival and a loss in transit of the same transfer and variant: one takes the transit location's balance, the
+  other the transfer's row;
+- a count's post and its cancel: one takes the count's document, the other the count's row.
+
+Through the gate, two commands of one business never run at once (the business's write lock), so the test calls the
+module's and the kernel's functions on two connections directly, as the kernel's own lock-order tests do: through the
+gate it would prove nothing. No deadlock; each round ends with one of the two refused or both recorded, and the
+transfer's `sent − arrived − lost` and the count's status exact. The breaks that move a path's module lock after
+`record_stock` (18.4) deadlock it.
+
+#### 18.2.10 The stock pack (its domain pack)
+
+- Document types and numbering: `stock_receipt` `GR-`, `stock_move` `SM-`, `stock_count` `SC-`, `stock_adjustment`
+  `SA-`, each from 000001.
+- Workflow moves (by the kernel): `stock_count` `open → posted`, `open → cancelled`; `stock_move`
+  `in_transit → arrived`; `posted → reversed` for all four.
+- Link kinds: `arrival_of` (`stock_move` → `stock_move`), `counted_by` (`stock_adjustment` → `stock_count`), `loss_of`
+  (`stock_adjustment` → `stock_move`).
+- Location kinds: `shop`, `stockroom`, `in-transit`. The task kind `reorder`. The consumer `stock.low`.
+- The job's rights the module needs (`command:reorder.flag`, `command:task.close`, `read:event.list` and
+  `read:stock.low`, for `stock.low`; the core's job holds none of them) are given by a trigger
+  on `control.role` when the role `job` is made, plus a backfill, as T2c's test module does: they need the role, not
+  the core's other triggers on the business, so nothing depends on the order triggers fire in.
+- The settings of 18.2.1 and the rule `stock-needs-approval`.
+- `Module::held`: an open count, a transfer in transit, a reorder point, each named. The removal of the pack is
+  refused while there are any (section 12, decision 10).
+- The report subject `stock_on_hand` (the view `mod_stock.on_hand`, made by the module's migration), installed by a
+  core section `subjects` of the domain pack, command `subject.install` (installer only), a pack object removed with
+  the pack. Both the section and the command are this task's: T2c left them for the first real view (section
+  17.2.4), so their shape is set and tested against this one.
+- The accounts are not the stock pack's: they are the country pack's (`INVENTORY`, valued by variant, with `COGS` as
+  its cost account; `STOCK-LOSSES`, `RECEIVED-NOT-BILLED`). The settings name them.
+
+#### 18.2.11 The service layer and its cache
+
+```mermaid
+classDiagram
+  class Module { <<trait, the gate>> }
+  class StockModule {
+    commands()
+    reads()
+    pack()
+    consumers()
+  }
+  class StockSettings {
+    inventory
+    received
+    losses
+    supplier_boundary
+    adjust_boundary
+    transit
+  }
+  class CountBook {
+    record(count, lines)
+    differences(count)
+  }
+  class LowStock {
+    on_event(event)
+    nightly()
+  }
+  Module <|.. StockModule
+  StockModule --> StockSettings
+  StockModule --> CountBook
+  StockModule --> LowStock
+```
+
+| Cache | Where | Key | Kept fresh by |
+|---|---|---|---|
+| The stock settings and location kinds | `ledger-mod-stock`, in the process | business, and the installed stock pack's version | a pack install, upgrade or removal of `stock` or of the country pack; a change of a `stock.*` setting (task 3's settings) |
+| On hand, the average, reorder points | Never cached | | Read under the kernel's locks, or read fresh by the consumer |
+
+No figure is cached: a wrong cached average would be a wrong cost in the books.
+
+#### 18.2.12 `tql` and the other readers of the catalogue
+
+The free `ledger_gate::registry()` and `group_of()` are the core's only (task 2c); a gate with modules has more, in
+`Gate::catalogue()` and `Gate::registry()`. Stock brings the first module commands, so this is where it matters.
+Nothing in the product reads the free ones: `tql` keeps no list of commands and makes no check offline. It asks the
+running service (`GET /v1/commands`) and builds each command from that registry, which the gate makes from its wired
+catalogue. `ledgerd init` and `ledgerd pack` wire the modules before they plan. So task 4 changes no code for `tql`.
+It adds two tests, so this stays true:
+
+- `tql stock receive ...` is built from the service's registry and recorded (level 2, the stock pack installed);
+- the MCP tool-name test (`ledgerd` `mcp.rs`, tool names one-to-one with the registry) runs over the wired
+  catalogue, not the core's alone, so a module's command cannot take a name a tool already has.
+
+### 18.3 What it must do (the task's tests)
+
+Level 2, through the gate (`crates/ledgerd/tests/stock.rs`, with the stock and country packs installed), except
+where marked level 1 (the module crate's own tests, no pack).
+
+| Test | Expected |
+|---|---|
+| `location_add_kinds_and_back_orders`: a shop, a stockroom, an in-transit location; a kind the pack doesn't list | Made, with their kinds; refused, invalid input, naming the kinds there are |
+| `stk_014_back_orders_switch`: back-orders off, take the last pair and one more | Refused, exit 2, `account.no-negative`, naming the location and SKU; with `location.set` on, recorded (the sale's own run: task 5a) |
+| `back_orders_off_while_below_zero` | Refused, `location.below-zero`, naming location, SKU, on hand |
+| `receive_values_at_the_given_cost` (STK-001's receipts through the service) | GR-000001, GR-000002; average S$23.00; Inventory and received-not-billed S$460.00 each way |
+| `receive_the_same_delivery_note_twice` | Refused, `document.outside-ref-taken`, naming GR-000001; another supplier's same number is taken |
+| `receive_refusals`: a boundary as the location; a negative unit cost; an unknown SKU | `stock.not-a-location`; `stock.unit-cost`; invalid input naming the SKU |
+| `stk_019_receipt_covers_units_below_zero` (the stock half) | With units below zero at S$20.00, a receipt of 10 at S$26.00: cost of goods +S$12.00, valuation S$208.00, average S$26.00 |
+| `move_between_locations` (STK-012 through the service) | SM-…; no valuation locked; the average unchanged; same location refused, `stock.same-location` |
+| `stk_015_transfer_through_transit`: 5 from A to B, arriving two days later, in two arrivals of 3 and 2 | A −5, transit +5, then B +3, B +2; the business's total the same at every step; the transfer `arrived` after the second |
+| `transfer_arrival_beyond_what_is_left` | Refused, `stock.transfer-beyond`, naming SKU and what is left |
+| `transfer_lost_in_transit` | 1 of 5 lost: held for approval as a loss, then valued at cost to stock losses; the transfer arrives with 4 |
+| `adjust_damaged_valued_at_cost_to_losses` | Inventory −average, `STOCK-LOSSES` +average (not cost of goods) |
+| `adjust_found_valued_at_the_average` | Inventory + the average, losses −; the last receipt's cost unchanged |
+| `adjust_found_never_received` | Invalid input, naming the SKU: it has no cost yet |
+| `adjust_beyond_on_hand`, back-orders on | Refused, `stock.beyond-on-hand` |
+| `adjust_by_staff_is_held` | Exit 3; approved by the owner, posted at the average when approved |
+| `stk_004_count_finds_one_missing`: recorded by staff, posted by staff | Held (exit 3); approved: SA-… −1 at the average of that moment, linked `counted_by`, the count `posted` |
+| `stk_016_difference_ignores_what_moved_between`: record at 9:00, a move out of 1 at 10:00, the post at 11:00 | The difference is counted − on hand at the record; the move is not counted twice (the sale's version runs with the world) |
+| `count_recorded_twice_takes_the_latest` | Both lines kept; the post uses the second |
+| `count_one_open_per_location` | Refused, `stockcount.open-already`, naming the open count |
+| `count_posted_twice` (two held posts, both approved) | The second refused, `stock.document-status`, naming the count and `posted` |
+| `step_zero_holds_on_two_connections`: 200 rounds, two connections, an arrival against a loss in transit of one transfer, and a count's post against its cancel | No deadlock; every round ends recorded or refused; the transfer's figures and the count's status exact |
+| `count_cancelled` | `cancelled`; a record or a post after it refused |
+| `count_with_no_difference` | Posted; no adjustment entry; no valuation locked |
+| `stk_017_one_open_task` (level 1 and 2): min 5; falls to 4, then 3, the same week | One open `reorder` task; a receipt to 8 closes it; a fall to 4 opens a new one |
+| `reorder_task_the_feed_and_the_night_at_once` | One task: the second opening refused by the index, nothing written |
+| `reorder_consumer_repeats_nothing_after_a_crash` | A failure between its action and its cursor: run again, the same task, no second |
+| `stock_low_read` | On hand, minimum, target, in transit, per location; staff see their own location only |
+| `tql_builds_a_stock_command`: `tql stock receive ...` against the running service (18.2.12) | Built from the service's registry and recorded, exit 0 |
+| `ledgerd` `mcp.rs` tool-name test over the wired catalogue (level 1) | Tool names one-to-one with every command and read, stock's included |
+| `receipt_reversed` (STK-006 through the service) | The valuation as before; GR-… `reversed` |
+| `the_world_s_stock_commands` | `shop-small`'s receipts and count run through the service, every cost equal to the key's |
+| `ledger_app_writes_no_mod_stock_table` | Permission denied on an insert into `mod_stock.count_line` |
+
+### 18.4 Breaks
+
+Each must be caught by the test named.
+
+| The line broken | Caught by |
+|---|---|
+| The count's difference taken at the post (`counted − on hand now`) | `stk_016_difference_ignores_what_moved_between` |
+| The post uses the first record of a variant, not the latest | `count_recorded_twice_takes_the_latest` |
+| The count's status not checked at the post | `count_posted_twice` |
+| The count's row not locked at the post (step 0 dropped) | `count_posted_twice`, run at once on two connections |
+| The post locks its count row after `record_stock` (step 0 moved) | `step_zero_holds_on_two_connections` (deadlock) |
+| An arrival locks its transfer row after `record_stock` | `step_zero_holds_on_two_connections` (deadlock) |
+| The one-open-count index dropped | `count_one_open_per_location` |
+| A loss's cost to the account's cost account (`values.cost_account` ignored) | `adjust_damaged_valued_at_cost_to_losses` |
+| Found units taken the receipt way (the last receipt's cost moves) | `adjust_found_valued_at_the_average` |
+| A move locks valuations | `move_between_locations` (the lock is counted in the result) |
+| The transfer's left-over not checked | `transfer_arrival_beyond_what_is_left` |
+| A transfer moves to `arrived` at its first arrival | `stk_015_transfer_through_transit` |
+| `location.set` doesn't check below zero | `back_orders_off_while_below_zero` |
+| The reorder index dropped | `reorder_task_the_feed_and_the_night_at_once` |
+| The consumer moves its cursor before it acts | `reorder_consumer_repeats_nothing_after_a_crash` |
+| The consumer doesn't close a task when stock comes back | `stk_017_one_open_task` |
+| The receipt's outside reference left out | `receive_the_same_delivery_note_twice` |
+| `stock-needs-approval` left out of the pack | `adjust_by_staff_is_held` |
+
+### 18.5 Size
+
+| Part | Days |
+|---|---|
+| `kernel.record_stock`, `set_location_negative` (migration `0061`; `values.cost_account` is T2b's) | 1.5 |
+| The module's commands, settings and reads; `mod_stock` | 2 |
+| Counts (record, post, approval, cancel) | 1 |
+| Transfers through transit | 0.5 |
+| Reorder points, the consumer, the nightly check, the task index | 1 |
+| The stock pack; the world's commands through the service; breaks and the report | 1 |
+
+About **7 days**. Section 4.6 gives 8, of which T2b took 2 for the valuation. The 0.5 left over pays for the cancel,
+the transfer's arrivals in parts and the task index, which section 4 did not name. **It holds.**
+
+**Files:** `migrations/0061_stock.sql` (or the next free number); `crates/ledger-mod-stock/` (`lib.rs`,
+`commands.rs`, `counts.rs`, `transfers.rs`, `low.rs`, its migrations for `mod_stock` from `0002`);
+`packs/domain/stock-1.0.toml`; `crates/ledgerd/tests/stock.rs`; the module's own tests;
+`verification/M8/T4-stock-mutations.sh` and its report.
+
+### 18.6 Decided (the questions of the first draft, answered)
+
+1. **A loss's cost:** `values.cost_account`, added to T2b before it merged. T4 does not replace `write_entry`.
+2. **Found units:** at the average of the moment (the last receipt's cost at nothing on hand or below), × n, half
+   away from zero; the restock way.
+3. **STK-003, STK-014, STK-019:** T4 proves the stock half; the sale and refund halves are tests of 5a and 5c under
+   the same case numbers.
+4. **One open reorder task per pair:** a unique partial index, in T2c's task registry if it lands first, else T4's.
+5. **`stockcount.cancel`:** added.
+6. **Step 0:** the module's own row before any kernel lock, on the condition that every path that locks a `mod_stock`
+   row does so first (18.2.9 names them) and with the two-connection test.
+7. **Module migrations:** as T2c sets them (section 17).
+8. **A quantity account with no `mod_stock.location` row** is a `shop`; `location.set` adds its row the first time.
+9. **`stock.adjust`** never takes a location below zero; a count's post may.
+
+## 19. Task 6 in detail: customers
+
+Written before T6's tests (section 12). It turns section 6 into commands, tables, triggers and refusals, read against
+main at `137d11e`, with task 2c's module seam (section 17, migration 0060) merged. Purchase history
+(CUS-009) reads sales, refunds and exchanges, which are tasks 5a and 5c: **the task is split** into **T6a** (everything
+but the history, after T2c and T3) and **T6b** (the history, after 5c). See 19.6, question 1.
+
+### 19.1 What exists
+
+- **A customer is a party** (0004) with versions and roles; `customer` is one of the four roles every business has.
+  `party.add`, `party.update`.
+- **Contacts:** name, phone and email are personal fields of the party version (0004, 0017). The business's own fields,
+  such as the fashion pack's `shoe_size`, are in the dictionary (0024, 0025). Personal custom values are guarded: only
+  a redaction blanks them (`kernel.personal_custom_guarded`, 0025).
+- **Merge** (0010): `kernel.merge_party` sets `kernel.party.merged_into_id` on the duplicate. It moves the duplicate's
+  balances to the survivor, and a later line naming the duplicate is kept under the survivor (`write_entry`). A party
+  is merged once (`party.merged-once`). A survivor may itself be merged later, so a chain is possible.
+- **Redaction** (0010): `kernel.redact_party` blanks the versions' personal fields under `ledger.redacting`, clears
+  the setting, then sets `kernel.party.redacted_at`. 0025's trigger `party_redaction_blanks_personal_custom` (after
+  update of `redacted_at`) blanks personal custom values. **This is the pattern the module follows.**
+- **Tasks** (0027, 0032, 0060): `control.task` (kind, subject, sentence, status), `task.list`, `task.close`. Kinds
+  are the registry `control.task_kind`, filled by a module's migration; `control.open_task` opens one inside a
+  command.
+- **Imports** (0047 to 0051, 0060): a kind maps one row to one command (`parties` → `party.add`, `items`,
+  `opening_balances`). Kinds are the registry `control.import_kind`; a module hands the gate its own as
+  `ImportKind` values (`Module::import_kinds`: the command, the record, the key field, the update command, the
+  synonyms) and registers them by its migration.
+- **The module seam** (task 2c, section 17): the crate `ledger-mod-customers` is a shell: version `1`, the migration
+  `0001` (the schema `mod_customers`, and the task kind `contact` for every business, by a trigger on
+  `foundation.business` and a backfill), and the domain pack `packs/domain/customers-1.0.toml` with its header only.
+  Its commands run only where that pack is installed (MOD-003); `Module::held` keeps the pack from being removed
+  while the business holds the module's data.
+- **Documents** (0008, 0055) have no party. Only entry lines carry one (`kernel.entry_line.party_id`). A cash sale to a
+  known customer has no receivable line, so today nothing ties it to the customer (19.6, question 2).
+- **Field classes** (0017): `personal` values are read only by roles that may read them, and blanked by a redaction.
+
+### 19.2 The changes
+
+**Where the code lives** (decision 0018): the crate `ledger-mod-customers`, filling T2c's shell: its tables in
+`mod_customers` by its migrations from `0002`, which also register the import kind `customers` (owner `customers`, as
+the shell registers the task kind `contact`); its domain pack (the shell's `customers-1.0.toml`, never released, filled
+in place: channels, contact reasons, which reasons are service); its version becomes `2`. `Module::held` names what the
+business holds of it (consent records, notes, planned contacts), so the pack is not removed under them. **No kernel
+function changes** in T6a: the module's triggers hang on the kernel's party columns, as 0025's do. With the module
+absent, the kernel is as it was (DEP-003).
+
+#### 19.2.1 The commands
+
+| Command | Inputs | Answer | Refusals |
+|---|---|---|---|
+| `customer.add` | the inputs of `party.add` (role `customer` added), and `consent` [{`channel`, `status`, `source`, `evidence`, `at`}] | the party, its consent per channel | as `party.add`; `consent.*` below |
+| `consent.record` | `party`, `channel`, `status` (`given`, `withdrawn`, `unknown`), `source`, `evidence`, `at` (default now) | the row, and the channel's consent now | `consent.channel` (a channel the pack doesn't list); `consent.needs-evidence` (`given` with blank evidence); `consent.party-merged` (naming the survivor); a redacted party: `consent.party-redacted` |
+| `note.add` | `party`, `body` | the note's id | blank body: invalid input; a merged or redacted party, as above |
+| `contact.plan` | `party`, `due_on`, `channel`, `reason`, `assignee` (a person or an agent; the caller by default), `registry_checked_on` (phone channels only) | the contact, `planned`, and its task | `contact.needs-consent` (naming the channel and its consent now); `contact.reason` (a reason the pack doesn't list); `contact.assignee` |
+| `contact.done` | `contact`, `note` (optional) | `done`, or `stopped` and the person's task | `contact.status` (not `planned`) |
+| `contact.cancel` | `contact`, `why` | `cancelled` | `contact.status` |
+| `customer.get` (a read) | `party` | the party, consent per channel with its history, notes, planned contacts; T6b adds the history | personal parts by field class |
+
+- **Merged parties:** each command given a duplicate's code is refused, naming the survivor, as `party.update` would.
+  A read of a duplicate shows the survivor.
+- **Permissions:** group `customers`. Notes and evidence are `personal`: a role that may not read personal values sees
+  that a note or evidence exists, not what it says.
+- **The agent** (CUS-010) is an actor like any other: the gate's rules and permissions apply, and a contact it plans
+  for itself names it as assignee on the task.
+
+#### 19.2.2 The tables (schema `mod_customers`)
+
+```mermaid
+erDiagram
+  party ||--o{ consent : gives
+  party ||--o{ note : "noted about"
+  party ||--o{ contact : "is contacted"
+  contact ||--|| task : "listed as"
+  channel ||--o{ consent : "on"
+  channel ||--o{ contact : "by"
+  contact_reason ||--o{ contact : "for"
+  consent {
+    uuid id
+    uuid party_id
+    text channel
+    text status "given, withdrawn, unknown"
+    text source "in-shop form, online checkout, phone, import, merge"
+    text evidence "personal; blank after a redaction"
+    timestamptz at "when the person said so"
+    uuid event_id
+    uuid from_consent_id "a merge's row: the row it came from"
+  }
+  note {
+    uuid id
+    uuid party_id
+    text body "personal; blank after a redaction"
+    uuid event_id
+  }
+  contact {
+    uuid id
+    uuid party_id
+    date due_on
+    text channel
+    text reason
+    uuid assignee_actor_id
+    date registry_checked_on
+    text status "planned, done, cancelled, stopped"
+    uuid task_id
+    uuid planned_event_id
+    uuid closed_event_id
+  }
+  channel {
+    text code "email, sms, voice, whatsapp, post: the pack's"
+    boolean phone "Do Not Call applies"
+  }
+  contact_reason {
+    text code
+    boolean service "needs no marketing consent"
+  }
+```
+
+- **`consent` and `note` are append-only.** A trigger refuses every update and delete, with one exception: blanking
+  `evidence` or `body` of a party whose `redacted_at` is set, nothing else changed (section 6.3).
+- **A channel's consent now** is its latest row by `at`, then by `event_id`. A row with an `at` before the latest is
+  taken (a paper form entered late) and goes into its place in the history.
+- **`contact`** changes status once: `planned` to one of the three others. A trigger refuses any other update, and
+  every delete.
+- Row security by the business, as the kernel's tables.
+
+#### 19.2.3 Consent where it matters
+
+```mermaid
+stateDiagram-v2
+  [*] --> planned: contact.plan (consent given, or a service reason, or a registry check)
+  planned --> done: contact.done, consent still holds
+  planned --> stopped: contact.done, consent withdrawn since (a task for a person)
+  planned --> stopped: the party redacted, or merged with a withdrawal
+  planned --> cancelled: contact.cancel
+  done --> [*]
+  stopped --> [*]
+  cancelled --> [*]
+```
+
+1. **`contact.plan`** with a marketing reason needs the channel's consent now to be `given`. Otherwise it is refused,
+   `contact.needs-consent`, naming the channel and the consent there (CUS-003). A **service** reason needs none
+   (CUS-004); the pack says which reasons are service, and the contact keeps its reason.
+2. **A phone channel** (`sms`, `voice`, `whatsapp`) with no `given` consent may still be planned for marketing if
+   `registry_checked_on` is given: a person records that the national Do Not Call Registry was checked, and when. Only
+   in a business whose country pack says so (the Singapore pack's customers section), and only for a check younger than
+   the pack's `customers.registry_valid_days`. Ledger never calls the registry (section 6.4).
+3. **`contact.done`** checks again, at that moment. Consent withdrawn since the planning: the contact moves to
+   `stopped`, its own task closes, and a `flag` task opens for a person, "consent withdrawn on <date>; contact not
+   made" (CUS-002). The command succeeds, so the agent's run is not an error: its answer says `stopped`.
+4. **A contact's task** is a `control.task` of kind `contact` (the module's kind), subject the contact, due on
+   `due_on`. Done, cancelled or stopped closes it in the same event. `task.list --kind contact` is "what's due today".
+
+```mermaid
+sequenceDiagram
+  participant A as Agent
+  participant G as Gate
+  participant M as Customers module
+  participant T as Tables
+  A->>G: contact.done (contact C-17)
+  G->>M: (rules and permissions passed)
+  M->>T: lock contact C-17 (for update); status planned
+  M->>T: consent now on sms for the party: withdrawn on 5 Mar
+  M->>T: contact C-17 stopped; its task closed
+  M->>T: task (flag): "consent withdrawn on 5 Mar; contact not made"
+  M-->>G: stopped, with the new task
+  G-->>A: done: stopped (not an error)
+```
+
+#### 19.2.4 Merge and redaction
+
+The kernel never calls a module. The module's migration adds triggers on the party's columns, as 0025 does.
+
+- **After a merge** (`after update of merged_into_id`), for each channel either party has a row on:
+  - one side `withdrawn`: the survivor gets `withdrawn` (CUS-007);
+  - one side `given`, the other `given` or `unknown` or none: the survivor gets the latest `given`;
+  - otherwise the latest row.
+  The row written has source `merge`, `at` the merge's moment, `from_consent_id` the row it came from, and the evidence
+  stays on that row (it is not copied: one copy of personal text). A new row is written only where the survivor's
+  consent now would change. The duplicate's planned contacts are left as they are, and their consent is checked on
+  the survivor at `contact.done`. A merge never gives consent nobody gave (19.6, question 3).
+- **After a redaction** (`after update of redacted_at`): the party's note bodies and consent evidence become blank,
+  status, channel, source and dates stay (CUS-008). Its planned contacts move to `stopped` with no task: there is
+  nobody left to contact.
+- **Who is the survivor** after a chain of merges: a function `mod_customers.survivor(party)` follows
+  `merged_into_id` to its end. Every read and every check uses it.
+
+```mermaid
+sequenceDiagram
+  participant G as Gate
+  participant K as Kernel (merge_party, 0010)
+  participant C as Customers trigger
+  participant T as Tables
+  G->>K: party.merge (C-0042 into C-0007)
+  K->>T: balances moved; C-0042 merged_into C-0007
+  T->>C: after update of merged_into_id
+  C->>T: email: C-0007 given (1 Mar), C-0042 withdrawn (4 Mar)
+  C->>T: consent C-0007 email withdrawn, source merge, from C-0042's row
+  K->>T: the event row, last
+```
+
+#### 19.2.5 The import: CUS-005
+
+- The module registers the import kind `customers` (T2c's registry: a row of `control.import_kind` by its migration, and
+  an `ImportKind` from `Module::import_kinds`, key field the party's code), one row to one `customer.add`. Its columns
+  are `parties`' plus, per channel, `<channel> consent` and `<channel> evidence`, with synonyms ("marketing email", "SMS
+  opt-in").
+- A consent column with no evidence column, or a row whose evidence is blank, records `unknown`, whatever the consent
+  column says (CUS-005). The preview says so per column before anything is applied, so the owner can map an evidence
+  column and try again.
+- Source `import`, `at` the row's date column if mapped, else the upload's moment.
+
+#### 19.2.6 Purchase history (T6b, after 5c)
+
+- **The tie:** task 5a's `record_sale`, and 5c's refunds and exchanges, put the customer on the document,
+  `kernel.document.party_id` (new, nullable, the kernel's; `make_document` takes `party`): task 5a's, decided as an
+  input to its design (19.6, 2).
+- **The subject** `purchase` (the module's report subject): one row per document line of a `sale`, `refund` or
+  `exchange`, with its document's number, date, type, the party's survivor, SKU, quantity, total and tax. Measures:
+  `bought_qty`, `bought_net`, `returned_qty`, `visits` (count of sale documents). Groupings: party, month, item,
+  and the party's and items' groupable fields (the fashion pack's `shoe_size`).
+- **`customer.get`** adds the last 20 documents and the totals, from the subject.
+- **CUS-009:** the history of a customer of `shop-small` equals the key's, merged duplicates included.
+
+#### 19.2.7 The service layer and its cache
+
+```mermaid
+classDiagram
+  class Module { <<trait, the gate>> }
+  class CustomersModule
+  class ConsentBook {
+    now(party, channel)
+    history(party)
+    allows(party, channel, reason, registry_checked_on)
+  }
+  class Contacts {
+    plan()
+    done()
+    cancel()
+  }
+  class CustomersPack {
+    channels
+    reasons
+    registry_valid_days
+  }
+  Module <|.. CustomersModule
+  CustomersModule --> ConsentBook
+  CustomersModule --> Contacts
+  Contacts --> ConsentBook
+  ConsentBook --> CustomersPack
+```
+
+| Cache | Where | Key | Kept fresh by |
+|---|---|---|---|
+| Channels, reasons, the registry setting | in the process | business, and the installed customers and country packs' versions | a pack install, upgrade or removal |
+| Consent | Never cached | | read in the command's own transaction: a withdrawal a moment ago must stop the contact |
+
+### 19.3 What it must do (the task's tests)
+
+Level 2 through the gate (`crates/ledgerd/tests/customers.rs`, with the customers and Singapore packs), unless marked.
+
+| Test | Expected |
+|---|---|
+| `cus_001_consent_then_a_contact`: given in the shop on 1 Mar; SMS marketing planned 2 Mar | Planned; a `contact` task due that day |
+| `cus_002_withdrawn_before_done`: withdrawn 5 Mar; done on 6 Mar | `stopped`; its task closed; a `flag` task with the date |
+| `cus_003_wrong_channel`: email consent only; an SMS contact | Refused, `contact.needs-consent`, naming `sms` and its consent (`none`) |
+| `cus_004_service_needs_no_consent` | Planned with reason `order_ready`; the reason kept |
+| `cus_005_import_with_no_evidence_column` | Every row's consent `unknown`; the preview says why per column |
+| `import_with_evidence_column` | `given` where evidence is written; `unknown` where blank |
+| `cus_006_three_changes_three_rows` | Three rows in date order; an update or a delete of one refused |
+| `consent_entered_late_takes_its_place` | A paper form of 1 Mar entered on 9 Mar, after a withdrawal on 5 Mar: consent now is `withdrawn` |
+| `cus_007_merge_with_a_withdrawal` | The survivor's email `withdrawn`, source `merge`, pointing at the row |
+| `merge_given_and_unknown` | The survivor `given`, the evidence still on its first row only |
+| `merge_chain` | A party merged into one later merged: every read and check reaches the last survivor |
+| `cus_008_redaction` | Notes and evidence blank; status, channel and dates kept; planned contacts `stopped` |
+| `append_only_except_redaction` (level 1) | An update of a note's body refused unless the party is redacted; even then, any other column refused |
+| `cus_010_the_agent_plans_a_contact` | The gate's rules as for any command (a refusing rule refuses it); the task names the agent |
+| `registry_checked_instead_of_consent` | Planned with a check 10 days old; refused with one older than the pack's days; refused on `email`; refused in a business with no such pack setting |
+| `contact_closed_once` | A second `done` or a `cancel` after `done`: `contact.status`, naming the status |
+| `a_merged_party_is_named_by_its_survivor` | `consent.record` on the duplicate: refused, naming the survivor |
+| `notes_are_personal` | A role without personal reads sees a note exists, not its body |
+| `without_the_module` (DEP-003, `--features` without customers) | `party.merge` and `party.redact` work as before; no `mod_customers` schema |
+| `cus_009_purchase_history` (T6b) | Sales, refunds and exchanges of a `shop-small` customer, equal to the key's, a merged duplicate's included |
+
+### 19.4 Breaks
+
+| The line broken | Caught by |
+|---|---|
+| `contact.done` doesn't check consent again | `cus_002_withdrawn_before_done` |
+| The channel not matched (any `given` lets every channel through) | `cus_003_wrong_channel` |
+| A blank evidence imports as `given` | `cus_005_import_with_no_evidence_column` |
+| The append-only trigger dropped | `cus_006_three_changes_three_rows` |
+| The redaction exception taken without checking `redacted_at` | `append_only_except_redaction` |
+| A merge keeps the newer `given` when the other side withdrew | `cus_007_merge_with_a_withdrawal` |
+| Consent now taken by `event_id` only, not `at` | `consent_entered_late_takes_its_place` |
+| The redaction trigger leaves the evidence | `cus_008_redaction` |
+| The survivor taken one step only | `merge_chain` |
+| A service reason's check applied to every reason (or to none) | `cus_004_service_needs_no_consent`, `cus_003_wrong_channel` |
+| The registry check's age not checked | `registry_checked_instead_of_consent` |
+
+### 19.5 Size
+
+| Part | Days |
+|---|---|
+| `mod_customers` tables, guards, the two triggers, the survivor | 1 |
+| The commands and `customer.get` | 1 |
+| Consent checks, the registry rule, the contact's task | 0.5 |
+| The import kind | 0.5 |
+| T6b: the document's party (in 5a's migration), the subject and its measures, CUS-009 | 1 |
+
+About **4 days**, as section 6.6 gives: **3 for T6a, 1 for T6b.** **Files:** `crates/ledger-mod-customers/`
+(`lib.rs`, `consent.rs`, `contacts.rs`, `notes.rs`, `import.rs`, its migrations for `mod_customers`),
+`packs/domain/customers-1.0.toml`, the Singapore pack's customers section, `crates/ledgerd/tests/customers.rs`,
+`verification/M8/T6a-customers-mutations.sh` and `T6b-…`, their reports.
+
+### 19.6 Decided (the questions of the first draft, answered)
+
+All six as proposed.
+
+1. **Split: T6a and T6b.** T6a (CUS-001 to 008 and 010) comes after T2c and T3; T6b (CUS-009, purchase history) after
+   5c. Everything else stands alone, and holding it back for sales would leave the consent rules untested for weeks.
+2. **`kernel.document.party_id` is task 5a's.** Nullable; `make_document` takes `party` (the survivor when a
+   duplicate is named); 5c fills it for refunds and exchanges. It is recorded as an input to 5a's design, and T6b
+   reads it. Section 13's sentence ("documents, which carry the party") becomes true when 5a lands. The document is
+   what a customer bought: reading it from entry lines would miss cash sales and depend on account choices.
+3. **A merge of `given` with `unknown` keeps `given`; only `withdrawn` disagrees.** The two records are one person, and
+   a consent given with evidence is theirs; turning it into `withdrawn` would record a refusal nobody made. Section
+   6.3's words are changed to say so when T6 lands.
+4. **The registry check's age is a setting of the Singapore pack**, `customers.registry_valid_days`. Its default is
+   taken, when T6 starts, from the regulator's current text, read word for word and cited in the pack (it has changed
+   before); never from memory.
+5. **Planned contacts of a merged duplicate are left as they are**; `contact.done` checks the survivor's consent. The
+   assignee planned them, and the check still stops a contact the person has refused.
+6. **Notes are append-only**: a new note corrects an old one; no edit, no delete, except the blanking of a redaction
+   (section 11, "nothing rewritten"; a note may be evidence of what was said).
