@@ -75,7 +75,7 @@ breaks "a batch mapped is not told to be previewed first" $G \
 breaks "apply has a dry run" $H \
   "            if step.preview {" "            if false {"
 breaks "the record looks at no row" $H \
-  "                crate::imports::outcomes_in(step.tx, step.business, code, after, limit).await?;" "                Vec::<Value>::new();"
+  "            let rows = crate::imports::outcomes_in(" "            let rows = Vec::<Value>::new(); let _ = crate::imports::outcomes_in("
 breaks "the event of a page keeps its cells' count, not its rows" $H \
   "        json!({\"batch\": inputs[\"batch\"], \"from\": result[\"from\"], \"through\": result[\"through\"]," "        json!({\"batch\": inputs[\"batch\"], \"from\": result[\"from\"], \"through\": result[\"through\"], \"inputs\": inputs,"
 

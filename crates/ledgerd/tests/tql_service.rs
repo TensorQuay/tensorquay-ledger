@@ -42,7 +42,7 @@ fn words(list: &[&str]) -> Vec<String> {
 }
 
 async fn shop() -> (TestDb, Service, String) {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",
@@ -153,9 +153,10 @@ async fn describe_status_commands_and_pages_through_the_real_service() {
     );
     assert_eq!(code, 0, "{described}");
     assert_eq!(described["result"]["permission"]["group"], "group:journal");
+    // the core's version and this build's modules' (M8, task 2c)
     assert_eq!(
         described["result"]["registry_version"],
-        ledger_gate::REGISTRY_VERSION
+        support::registry_version()
     );
     // CLI-021
     let (code, status) = tql(&service, &owner, &words(&["status", "--json"]));

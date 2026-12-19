@@ -13,7 +13,8 @@ K=migrations/0046_saved_reports.sql
 R=crates/ledger-gate/src/reports.rs
 H=crates/ledger-gate/src/handlers/reports.rs
 P=crates/ledger-services/src/packs/plan.rs
-files="$K $R $H $P"
+GP=crates/ledger-gate/src/packs.rs
+files="$K $R $H $P $GP"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -69,7 +70,7 @@ breaks "a pack's report is kept when the pack is removed" $P \
   "        \"report\" => (\"report.retire\", serde_json::json!({\"code\": code}))," "        \"no-such-kind\" => (\"report.retire\", serde_json::json!({\"code\": code})),"
 breaks "a changed report stops an upgrade" $P \
   "                        \"rule\" | \"calculation\" | \"permission\" | \"measure\" | \"report\"" "                        \"rule\" | \"calculation\" | \"permission\" | \"measure\""
-breaks "the core's measures are not known to the planner" $P \
+breaks "the core's measures are not known to the planner" $GP \
   "            core: CORE_MEASURES, // a report may ask for the core's measures" "            core: &[\"cost_total\"],"
 
 if run_tests | grep -qE '^FAIL '; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi

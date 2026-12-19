@@ -64,7 +64,7 @@ async fn started(db: &TestDb) -> Service {
 
 #[tokio::test]
 async fn ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

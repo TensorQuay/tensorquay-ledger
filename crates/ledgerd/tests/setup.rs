@@ -157,7 +157,7 @@ fn balance(service: &Service, account: &str, sku: Option<&str>) -> f64 {
 /// SET-012: a new business set up from its answers. SET-014: the same answers applied again.
 #[tokio::test]
 async fn set_012_and_014_a_business_set_up_from_its_answers_and_again() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let here = folder("012");
@@ -220,7 +220,7 @@ async fn set_012_and_014_a_business_set_up_from_its_answers_and_again() {
 /// SET-013: ready for the first sale: the items and the opening stock imported, then a sale of one pair for cash.
 #[tokio::test]
 async fn set_013_ready_for_the_first_sale() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let here = folder("013");
@@ -302,7 +302,7 @@ async fn set_013_ready_for_the_first_sale() {
 /// SET-015: a dry run makes nothing. SET-017: without a terminal and without answers, refused at once.
 #[tokio::test]
 async fn set_015_and_017_a_dry_run_and_no_terminal() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let here = folder("015");
@@ -350,7 +350,7 @@ async fn set_015_and_017_a_dry_run_and_no_terminal() {
 /// SET-023: `--ask` never writes over a file.
 #[tokio::test]
 async fn set_016_and_023_the_questions_from_standard_input() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let here = folder("016");
@@ -429,7 +429,7 @@ async fn set_016_and_023_the_questions_from_standard_input() {
 /// SET-018: only the configuration group sets up: a member of staff, without it, is refused before any step.
 #[tokio::test]
 async fn set_018_only_the_configuration_group_sets_up() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     tql_ok(
@@ -462,7 +462,7 @@ async fn set_018_only_the_configuration_group_sets_up() {
 /// is refused at that step, and no opening is posted.
 #[tokio::test]
 async fn set_012_a_step_refused_stops_the_set_up() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     tql_ok(

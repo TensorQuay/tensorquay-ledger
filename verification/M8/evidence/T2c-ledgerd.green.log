@@ -1,0 +1,89 @@
+# evidence: T2c-ledgerd (green)
+# command: scripts/capped cargo test -p ledgerd --test modules --test migrate --test tql_service --test packs --test serve --no-fail-fast
+# when: 2026-12-19T04:57:56Z
+# commit: 119cf6f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.39s
+     Running tests/migrate.rs (target/debug/build/ledgerd/2e5b8f012d1b4e3b/out/migrate-2e5b8f012d1b4e3b)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.19s
+
+     Running tests/modules.rs (target/debug/build/ledgerd/ccb3c88bf87991bc/out/modules-ccb3c88bf87991bc)
+
+running 4 tests
+test a_job_kind_is_named_among_the_build_s ... ok
+test a_domain_pack_installs_only_where_its_module_is_carried ... ok
+test migrate_applies_the_modules_after_the_core ... ok
+test the_service_serves_only_a_database_its_modules_fit ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+     Running tests/packs.rs (target/debug/build/ledgerd/278927148ab6c365/out/packs-278927148ab6c365)
+
+running 21 tests
+test pck_006_a_missing_requirement_is_refused ... ok
+test pck_003_the_dry_run_writes_nothing ... ok
+test pck_014_the_file_installed_is_the_file_as_it_is ... ok
+test pck_019_an_upgrade_changes_a_rule_and_drops_one ... ok
+test pck_008_the_service_cannot_install_a_pack ... ok
+test pck_016_two_installs_of_one_file_at_once_make_each_object_once ... ok
+test pck_022_an_upgrade_in_place_is_refused_before_anything_is_written ... ok
+test pck_017_an_install_refused_part_way_stops_and_says_where ... ok
+test a_pack_s_variant_fields_check_variants_and_hold_back_its_removal ... ok
+test pck_020_what_has_no_retiring_command_is_kept_and_said_so ... ok
+test pck_018_the_business_s_own_rules_do_not_judge_the_installer ... ok
+test pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused ... ok
+test pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing ... ok
+test rpt_012_saved_reports_through_tql_and_a_pack ... ok
+test pck_011_removal_is_refused_while_used_or_required ... ok
+test pck_009_an_upgrade_adds_and_never_rewrites ... ok
+test a_pack_s_business_measures_install_upgrade_and_go_with_it ... ok
+test rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql ... ok
+test pck_007_a_trade_pack_cannot_loosen_a_country_rule ... ok
+test pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade ... ok
+test pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+     Running tests/serve.rs (target/debug/build/ledgerd/9d8d76b38cfba840/out/serve-9d8d76b38cfba840)
+
+running 19 tests
+test serve_without_its_settings_says_which_is_missing ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test the_container_form_is_refused_on_a_machine ... ok
+test a_service_whose_test_ends_early_is_stopped ... ok
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test a_wrong_value_of_the_stop_setting_is_refused_at_start ... ok
+test the_registry_is_served ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test a_service_told_to_stop_with_its_input_stops_when_its_input_closes ... ok
+test each_outcome_has_its_http_status ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test the_statement_time_limit_is_read_at_start ... ok
+test acc_009_without_a_credential_nothing_but_health_answers ... ok
+test a_normal_build_never_reads_the_fault_point ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test gat_024_through_the_service_its_limit_holds ... ok
+test without_the_setting_a_closed_input_changes_nothing ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s
+
+     Running tests/tql_service.rs (target/debug/build/ledgerd/0e026e9e3ecd1819/out/tql_service-0e026e9e3ecd1819)
+
+running 2 tests
+test describe_status_commands_and_pages_through_the_real_service ... ok
+test cli_010_every_command_and_read_of_the_registry_is_reached_through_tql ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.64s
+
+# ----
+# exit code: 0

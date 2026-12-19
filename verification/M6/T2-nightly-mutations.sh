@@ -66,7 +66,7 @@ breaks "the verification is not recorded" $J \
 breaks "a broken chain raises no task" $N \
   "  if (d ->> 'ok')::boolean then" "  if true then"
 breaks "anyone writes the job's report or checkpoint" $G \
-  '        if jobs::JOB_ONLY.contains(&command) && principal.kind != "job" {' '        if false && jobs::JOB_ONLY.contains(&command) && principal.kind != "job" {'
+  '        if (jobs::JOB_ONLY.contains(&command) || handler.job_only()) && principal.kind != "job" {' '        if false && (jobs::JOB_ONLY.contains(&command) || handler.job_only()) && principal.kind != "job" {'
 breaks "a nightly kind is due all day" $N \
   "  select now >= due.at and now < due.at + interval '4 hours'" "  select now >= due.at"
 breaks "a nightly kind runs again after a done run" $N \

@@ -1,0 +1,35 @@
+# evidence: T2c-migrate (red)
+# command: scripts/capped cargo test -p ledgerd --test migrate --no-fail-fast
+# when: 2026-12-18T11:11:53Z
+# commit: 119cf6f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running tests/migrate.rs (target/debug/build/ledgerd/eddb74fae7467c0c/out/migrate-eddb74fae7467c0c)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... FAILED
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+failures:
+
+---- ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did stdout ----
+
+thread 'ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did' (1385451) panicked at crates/ledgerd/tests/migrate.rs:30:5:
+applied 59 migrations (0001 foundation, 0002 kernel, 0003 kernel functions, 0004 parties, 0005 items, 0006 who owes, 0007 holds, 0008 documents, 0009 history, 0010 redact merge, 0011 org units, 0012 dimensions, 0013 actors credentials, 0014 roles, 0015 scope, 0016 limits, 0017 field classes, 0018 state token, 0019 rules, 0020 approvals, 0021 expiry propose, 0022 status, 0023 hash alg, 0024 dictionary, 0025 field access, 0026 expression rules, 0027 follow ups, 0028 calculations, 0029 recheck, 0030 recheck lock, 0031 jobs, 0032 nightly, 0033 refused keys, 0034 versions carried, 0035 hot path, 0036 rule layers, 0037 packs, 0038 misfit missing, 0039 pack removal, 0040 pack upgrade, 0041 reporting, 0042 business measures, 0043 report fields, 0044 dated postings, 0045 field measures, 0046 saved reports, 0047 import upload, 0048 import mapping, 0049 import preview, 0050 import apply, 0051 import guards, 0052 profile, 0053 sign in, 0054 page session, 0055 documents, 0056 measure filter window, 0057 pack business measures, 0058 variant fields, 0059 valuation); the database is at version 59
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.16s
+
+error: test failed, to rerun pass `-p ledgerd --test migrate`
+error: 1 target failed:
+    `-p ledgerd --test migrate`
+# ----
+# exit code: 101

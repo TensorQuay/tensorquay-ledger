@@ -180,6 +180,17 @@ impl TestDb {
         rows.iter().map(|row| row.get::<String, _>(0)).collect()
     }
 
+    /// A database with the core's migrations and these modules' (M8, task 2c): copied from the core's template, then
+    /// the modules' migrations applied to the copy, as `ledgerd migrate` applies them after the core. The template stays
+    /// the core's alone: one template is kept at a time, and other tests copy it meanwhile.
+    pub async fn fresh_with(modules: &[crate::ModuleMigrations]) -> Self {
+        let db = Self::make(true).await;
+        crate::migrate_modules(&db.owner, modules)
+            .await
+            .unwrap_or_else(|problem| panic!("the modules' migrations do not apply: {problem}"));
+        db
+    }
+
     /// A database with nothing in it.
     pub async fn empty() -> Self {
         Self::make(false).await

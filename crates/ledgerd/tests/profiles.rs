@@ -140,7 +140,7 @@ fn set_up_of(service: &Service) -> Value {
 /// again, every step is a replay.
 #[tokio::test]
 async fn set_005_a_second_business_is_set_up_from_the_first_s_profile() {
-    let first_db = TestDb::fresh().await;
+    let first_db = support::fresh().await;
     let first = business(&first_db, "Bugis Shoes", true).await;
     set_up(&first);
     let file = folder("first").join("bugis.toml");
@@ -154,7 +154,7 @@ async fn set_005_a_second_business_is_set_up_from_the_first_s_profile() {
     );
     assert!(!text.contains("owner"), "no person: {text}");
 
-    let second_db = TestDb::fresh().await;
+    let second_db = support::fresh().await;
     let second = business(&second_db, "Bugis Shoes Orchard", true).await;
     let applied = tql_ok(&second, &["profile", "apply", file, "--key", "apply-1"]);
     assert_eq!(applied["name"], "Bugis Shoes");
@@ -194,7 +194,7 @@ async fn set_005_a_second_business_is_set_up_from_the_first_s_profile() {
 /// apply, naming the step, and the steps before it are made.
 #[tokio::test]
 async fn set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_part_way() {
-    let first_db = TestDb::fresh().await;
+    let first_db = support::fresh().await;
     let first = business(&first_db, "Bugis Shoes", true).await;
     set_up(&first);
     let file = folder("refusals").join("bugis.toml");
@@ -203,7 +203,7 @@ async fn set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_part
     let units = "select count(*) from foundation.org_unit";
 
     // a dry run
-    let dry_db = TestDb::fresh().await;
+    let dry_db = support::fresh().await;
     let dry = business(&dry_db, "Dry", true).await;
     let before = count(&dry_db, units).await;
     let (code, said) = tql(&dry, &["profile", "apply", file, "--dry-run"]);
@@ -216,7 +216,7 @@ async fn set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_part
     );
 
     // without its pack
-    let bare_db = TestDb::fresh().await;
+    let bare_db = support::fresh().await;
     let bare = business(&bare_db, "Bare", false).await;
     let (code, said) = tql(&bare, &["profile", "apply", file]);
     assert_eq!(code, 4, "{said}");
@@ -228,7 +228,7 @@ async fn set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_part
     assert_eq!(count(&bare_db, units).await, 1, "only the root");
 
     // a role of the same code already there: the apply stops at its step, the units before it made
-    let taken_db = TestDb::fresh().await;
+    let taken_db = support::fresh().await;
     let taken = business(&taken_db, "Taken", true).await;
     tql_ok(
         &taken,

@@ -9,6 +9,8 @@ use ledger_kernel::testing::TestDb;
 use sqlx::Row;
 use std::process::{Command, Output, Stdio};
 
+mod support;
+
 fn ledgerd(arguments: &[&str], settings: &[(String, String)]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args(arguments)
@@ -29,7 +31,7 @@ async fn count(db: &TestDb, sql: &'static str) -> i64 {
 
 #[tokio::test]
 async fn init_creates_the_business_and_its_owner_once() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let owner = db.env(Role::Owner);
     let first = ledgerd(
         &[
@@ -98,7 +100,7 @@ async fn init_creates_the_business_and_its_owner_once() {
 
 #[tokio::test]
 async fn init_refuses_a_time_zone_the_database_does_not_know_and_writes_nothing() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let out = ledgerd(
         &[
             "init",
@@ -123,7 +125,7 @@ async fn init_refuses_a_time_zone_the_database_does_not_know_and_writes_nothing(
 
 #[tokio::test]
 async fn init_names_what_is_missing() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let owner = db.env(Role::Owner);
     for (arguments, missing) in [
         (&["init", "--time-zone", "Asia/Singapore"][..], "--business"),
@@ -161,7 +163,7 @@ async fn init_names_what_is_missing() {
 
 #[tokio::test]
 async fn init_signs_in_as_the_owner_of_the_schema() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let out = ledgerd(
         &[
             "init",
@@ -190,7 +192,7 @@ async fn init_signs_in_as_the_owner_of_the_schema() {
 
 #[tokio::test]
 async fn serve_on_a_database_without_a_business_says_to_run_init() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let mut settings = db.env(Role::App);
     settings.push(("LEDGER_LISTEN".into(), "127.0.0.1:0".into()));
     let out = ledgerd(&["serve"], &settings);
@@ -229,7 +231,7 @@ async fn init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_
     // M3, task 3: the owner's credential, made through the gate (an event), written to the file named, readable by
     // its owner only; and a new one when it is lost, by whoever holds the database owner's settings
     use std::os::unix::fs::PermissionsExt;
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let owner = db.env(Role::Owner);
     let folder = std::env::temp_dir().join(format!("ledger-init-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();

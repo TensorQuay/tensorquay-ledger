@@ -112,7 +112,7 @@ fn file(name: &str, text: &[u8]) -> String {
 /// is kept as the text it was.
 #[tokio::test]
 async fn imp_001_a_messy_file_and_a_clean_one_are_the_same_rows() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let (clean, messy) = (fixture("parties-clean.csv"), fixture("parties-messy.csv"));
@@ -291,7 +291,7 @@ async fn imp_001_a_messy_file_and_a_clean_one_are_the_same_rows() {
 /// upload sent again with its key is all replays.
 #[tokio::test]
 async fn imp_012_a_large_file_goes_in_parts() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let mut csv = String::from("code;name;kind;phone;email;grade\r\n");
@@ -406,7 +406,7 @@ async fn events(db: &TestDb) -> Vec<(String, String, String)> {
 /// dictionary; a new field added by `field.add`, its own event, before the mapping that uses it.
 #[tokio::test]
 async fn imp_002_to_004_a_file_is_mapped_through_tql() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let mut service = service(&db).await;
     let messy = fixture("parties-messy.csv");
@@ -702,7 +702,7 @@ fn dups_with_a_wrong_kind() -> String {
 /// duplicate of row n; duplicate of the record. Nothing is written but the preview's own mark: no party exists yet.
 #[tokio::test]
 async fn imp_005_a_file_is_previewed_through_tql() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let mut service = service(&db).await;
     for code in ["C-9001", "C-9002"] {
@@ -968,7 +968,7 @@ async fn imp_005_a_file_is_previewed_through_tql() {
 /// is checked as that item with this variant alone.
 #[tokio::test]
 async fn imp_005_an_items_file_is_previewed_through_tql() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     // row 1's barcode is already used, by a variant of another item

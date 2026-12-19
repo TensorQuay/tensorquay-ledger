@@ -204,7 +204,7 @@ const QUESTION: [&str; 6] = [
 
 #[tokio::test]
 async fn exd_008_a_saved_report_as_one_page_and_as_csv() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = business(&db, &fonts_folder(&BOTH)).await;
     sales(&service);
     let mut saving = vec![
@@ -284,7 +284,7 @@ async fn exd_008_a_saved_report_as_one_page_and_as_csv() {
 
 #[tokio::test]
 async fn a_question_renders_as_a_saved_report_does() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = business(&db, &fonts_folder(&BOTH)).await;
     sales(&service);
     let here = folder("question");
@@ -310,7 +310,7 @@ async fn a_question_renders_as_a_saved_report_does() {
 
 #[tokio::test]
 async fn a_report_too_long_for_a_page_or_a_saved_report_not_there_writes_no_file() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = business(&db, &fonts_folder(&BOTH)).await;
     // sixty parties, a sale each: more rows than a page holds
     for i in 0..60 {

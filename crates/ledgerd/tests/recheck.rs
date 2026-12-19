@@ -62,7 +62,7 @@ async fn job_until(db: &TestDb, wanted: i64) {
 
 #[tokio::test]
 async fn cal_004_015_011_014_the_job_rechecks_and_explain_shows_the_chain() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

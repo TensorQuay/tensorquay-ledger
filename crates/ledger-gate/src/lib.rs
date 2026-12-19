@@ -23,14 +23,16 @@ pub mod handlers;
 mod imports;
 pub mod jobs;
 mod lists;
+pub mod module;
 pub mod packs;
 mod principals;
 mod reports;
 mod setup;
 mod token;
 pub use exports::DEFAULT_EXPORT_MAX_ROWS;
-use handlers::{Decision, Handler, Step, catalogue};
+use handlers::{Catalogue, Decision, Handler, Step, catalogue};
 pub use imports::ImportPlan;
+use module::Modules;
 use principals::Cache;
 pub use principals::CacheStats;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -138,6 +140,8 @@ pub struct Gate {
     public: Option<String>,
     /// The most rows a file read gives (M7, task 8a): `LEDGER_EXPORT_MAX_ROWS`, else the default.
     export_max_rows: usize,
+    /// The modules this gate serves, and the catalogue built from them and the core (M8, task 2c).
+    modules: Arc<Modules>,
 }
 
 /// What opening an enrolment link gave (M7, task 10b).
@@ -275,6 +279,7 @@ impl Gate {
                 page: None,
                 public: None,
                 export_max_rows: DEFAULT_EXPORT_MAX_ROWS,
+                modules: Modules::none_shared(),
             }),
             [] => Err("the database holds no business yet".into()),
             _ => Err("the database holds more than one business; M1 serves one".into()),
@@ -298,6 +303,24 @@ impl Gate {
         let mut gate = Self::open(pool).await?;
         gate.installer = true;
         Ok(gate)
+    }
+
+    /// The gate serving these modules (M8, task 2c): its catalogue holds their commands and reads after the core's,
+    /// and its registry version names them.
+    pub fn with_modules(mut self, modules: Arc<Modules>) -> Self {
+        self.registry = modules.catalogue().registry();
+        self.modules = modules;
+        self
+    }
+
+    /// The modules this gate serves.
+    pub fn modules(&self) -> &Modules {
+        &self.modules
+    }
+
+    /// This gate's catalogue: the core's handlers, then its modules'.
+    pub fn catalogue(&self) -> &Catalogue {
+        self.modules.catalogue()
     }
 
     /// The gate with another time limit for every statement of its transactions (M4, task 7).
@@ -356,7 +379,7 @@ impl Gate {
                 ));
             }
         };
-        let group = group_of(name);
+        let group = self.catalogue().group(name);
         let resource = if command {
             format!("command:{name}")
         } else {
@@ -396,7 +419,7 @@ impl Gate {
             "inputs": info.inputs,
             "permission": {"resource": resource, "group": format!("group:{group}"), "all": "group:*"},
             "rules": rules, "example": example(info), "errors": sorted,
-            "registry_version": REGISTRY_VERSION,
+            "registry_version": self.catalogue().version(), "owner": self.catalogue().owner(&info.name).unwrap_or("core"),
         }))
     }
 
@@ -453,7 +476,7 @@ impl Gate {
             "name": clock.name, "time_zone": clock.time_zone, "today": clock.today, "utc_offset": clock.utc_offset,
         });
         Ok(json!({
-            "schema_version": schema, "registry_version": REGISTRY_VERSION, "last_event": last,
+            "schema_version": schema, "registry_version": self.catalogue().version(), "last_event": last,
             "last_verification": verified, "jobs": jobs, "last_backup": null, "packs": packs,
             "business": business,
         }))
@@ -511,7 +534,7 @@ impl Gate {
         }
         let plan = ledger_control::expressions::Plan {
             command,
-            group: group_of(command),
+            group: self.catalogue().group(command),
             inputs,
             today: &today,
             unit: units.last().map(String::as_str).unwrap_or_default(),
@@ -523,7 +546,7 @@ impl Gate {
             tx,
             "select control.expression_rules($1)",
             json!({
-                "command": command, "group": group_of(command), "actor": principal.actor,
+                "command": command, "group": self.catalogue().group(command), "actor": principal.actor,
                 "person": principal.on_behalf_of, "units": landed, "date": plan.date(),
             }),
         )
@@ -533,7 +556,7 @@ impl Gate {
         }
         let mut all = judged.as_array().cloned().unwrap_or_default();
         all.extend(
-            ledger_control::expressions::judge(&listed, &plan, &catalogue().command_groups())
+            ledger_control::expressions::judge(&listed, &plan, &self.catalogue().command_groups())
                 .into_iter()
                 .filter(|rule| except.is_none_or(|code| rule["code"] != json!(code))),
         );
@@ -968,7 +991,11 @@ impl Gate {
         }
         let mut shown = asked;
         let command = shown["command"].as_str().unwrap_or_default().to_string();
-        if let Some(info) = catalogue().command(&command).map(|handler| handler.info()) {
+        if let Some(info) = self
+            .catalogue()
+            .command(&command)
+            .map(|handler| handler.info())
+        {
             shown["summary"] = json!(info.summary);
             shown["input_words"] = json!(
                 info.inputs
@@ -1176,7 +1203,14 @@ impl Gate {
         inputs: &Map<String, Value>,
     ) -> Result<Permit, ErrorBody> {
         let (holdings, now) = self.holdings(principal).await?;
-        ledger_control::authorize_on(&holdings, now, principal, name, group_of(name), inputs)
+        ledger_control::authorize_on(
+            &holdings,
+            now,
+            principal,
+            name,
+            self.catalogue().group(name),
+            inputs,
+        )
     }
 
     /// Run a command as the built-in owner: for the service's own work and for tests in the same process. A caller
@@ -1209,11 +1243,11 @@ impl Gate {
         dry_run: bool,
     ) -> Reply {
         let correlation = correlation_id(command);
-        let Some(handler) = catalogue().command(command) else {
+        let Some(handler) = self.catalogue().command(command) else {
             return invalid(&correlation, format!("there is no command {command}"));
         };
         // the job's own commands: a person must not write what only the job may say (M6, task 2)
-        if jobs::JOB_ONLY.contains(&command) && principal.kind != "job" {
+        if (jobs::JOB_ONLY.contains(&command) || handler.job_only()) && principal.kind != "job" {
             return Reply::error(
                 &correlation,
                 ErrorBody::new(
@@ -1280,7 +1314,7 @@ impl Gate {
         if let Err(message) = validate(&info.inputs, &given, "") {
             return invalid(&correlation, message);
         }
-        if let Err(message) = handler.check(request) {
+        if let Err(message) = handler.check_with(request, self.catalogue()) {
             return invalid(&correlation, message);
         }
         // the inputs as sent are what a key's replay is compared by; the inputs run are those with the defaults
@@ -1803,7 +1837,7 @@ impl Gate {
         inputs: &Map<String, Value>,
     ) -> Reply {
         let correlation = correlation_id(name);
-        let Some(handler) = catalogue().read(name) else {
+        let Some(handler) = self.catalogue().read(name) else {
             return invalid(&correlation, format!("there is no read {name}"));
         };
         let info = handler.info();
@@ -1992,6 +2026,19 @@ impl Gate {
                 return Err(key_recorded(key));
             }
         }
+        // the command, named in its transaction: what a function that belongs inside a command checks
+        // (control.open_task, M8 task 2c), as only a command writes the event such a row names
+        sqlx::query("select set_config('ledger.command', $1, true)")
+            .bind(command)
+            .execute(&mut *tx)
+            .await
+            .map_err(database)?;
+        // a module's command where the business has not installed the module (M8, task 2c, MOD-003): its data, the
+        // document types and settings of its domain pack, would be missing. Read here, in the command's transaction,
+        // with the pack's row held until it ends, so a removal cannot commit between this check and the write.
+        if let Some(module) = self.catalogue().owner(command) {
+            Self::module_installed_in(&mut tx, module).await?;
+        }
         // a field that names the roles that may set it: the actor holds one, and an agent's person too (M5, task 5)
         if let Some((target, fields)) = &fields {
             for (field, roles) in dictionary::restricted(*target, inputs, fields) {
@@ -2018,8 +2065,10 @@ impl Gate {
             }
         }
         // the limits of the permission, counted inside this transaction (M3, task 6)
-        ledger_control::keep_limits(&mut tx, &self.business, &permit.limited, inputs, group_of)
-            .await?;
+        ledger_control::keep_limits(&mut tx, &self.business, &permit.limited, inputs, &|name| {
+            self.catalogue().group(name)
+        })
+        .await?;
         // the versions of what the outcome depends on, under the kernel's locks; a commit's token is checked against
         // them before anything is written, and a preview's token is made of them (M4, task 3)
         let versions = kernel_call(
@@ -2052,6 +2101,7 @@ impl Gate {
                 Step {
                     tx: &mut tx,
                     business: &self.business,
+                    modules: &self.modules,
                     key,
                     preview: dry_run,
                     page: self.page.as_ref(),
@@ -2088,6 +2138,7 @@ impl Gate {
                 Step {
                     tx: &mut tx,
                     business: &self.business,
+                    modules: &self.modules,
                     key,
                     preview: dry_run,
                     page: self.page.as_ref(),
@@ -2113,7 +2164,7 @@ impl Gate {
             &mut tx,
             "select control.judge($1)",
             json!({
-                "command": command, "group": group_of(command), "actor": principal.actor,
+                "command": command, "group": self.catalogue().group(command), "actor": principal.actor,
                 "person": principal.on_behalf_of, "units": landed,
                 "lines": inputs.get("lines").cloned().unwrap_or(json!([])),
                 "except": approval.map(|a| a.rule.clone()),
@@ -2462,7 +2513,7 @@ impl Gate {
             )));
         }
         let command = asked["command"].as_str().unwrap_or_default().to_string();
-        let Some(held) = catalogue().command(&command) else {
+        let Some(held) = self.catalogue().command(&command) else {
             return Err(ErrorBody::new(
                 ErrorCode::Error,
                 format!("the command {command} is not known"),
@@ -2504,7 +2555,7 @@ impl Gate {
             &self.business,
             &permit.limited,
             &asked["inputs"],
-            group_of,
+            &|command| self.catalogue().group(command),
         )
         .await;
         limits.rollback().await.map_err(database)?;
@@ -2731,7 +2782,7 @@ impl Gate {
                         rule["condition"].as_str().unwrap_or_default(),
                         rule["applies_to"].as_str().unwrap_or("*"),
                         rule["currency"].as_str(),
-                        &catalogue().command_groups(),
+                        &self.catalogue().command_groups(),
                     );
                     rule["message"] = json!(format!(
                         "{}: {said}, so it {}",
@@ -3196,12 +3247,11 @@ impl Gate {
 }
 
 /// The contract: every command and read, as their handlers define them (M4, task 1).
+/// The core's only; a gate with modules has more: use `Gate::catalogue()`.
 pub fn registry() -> Registry {
     catalogue().registry()
 }
 
-/// The group of a command or read, which a permission may name instead of each command (design, section 10). A
-/// name in no group is covered only by `group:*`.
 /// An offset from UTC in seconds as a time writes it: `+08:00`, `+05:30`, `-05:00`.
 fn offset_text(seconds: i64) -> String {
     let sign = if seconds < 0 { '-' } else { '+' };
@@ -3209,6 +3259,9 @@ fn offset_text(seconds: i64) -> String {
     format!("{sign}{:02}:{:02}", minutes / 60, minutes % 60)
 }
 
+/// The group of a command or read, which a permission may name instead of each command (design, section 10). A
+/// name in no group is covered only by `group:*`.
+/// The core's only; a gate with modules has more: use `Gate::catalogue()`.
 pub fn group_of(name: &str) -> &'static str {
     catalogue().group(name)
 }
@@ -3369,7 +3422,9 @@ fn is_time(text: &str) -> bool {
         && (text.ends_with('Z') || text[19..].contains('+') || text[19..].contains('-'))
 }
 
-async fn kernel_call(
+/// One call of a kernel or control function with one JSON argument, in the command's transaction: its JSON answer, or
+/// the error the database gave, as the gate says it. What a module's handler calls (M8, task 2c).
+pub async fn kernel_call(
     tx: &mut Transaction<'_, Postgres>,
     sql: &'static str,
     argument: Value,
@@ -3434,7 +3489,8 @@ fn key_taken(error: &ErrorBody) -> bool {
         .is_some_and(|rule| rule.id == "event.key-unique")
 }
 
-fn database(error: sqlx::Error) -> ErrorBody {
+/// A database error as the gate says it: a kernel's refusal with its rule, invalid input, a conflict, or an error.
+pub fn database(error: sqlx::Error) -> ErrorBody {
     if let sqlx::Error::Database(error) = &error {
         let code = error
             .code()

@@ -60,9 +60,9 @@ breaks "expiry is written by the owner, not the job" $G \
 # 7 December 2026 (the correction, design m6-foundation-exit.md): the pass over the kinds moved from the service's loop
 # to the gate (run_due_jobs); the same fault, where the code is now
 breaks "a pass runs only expiry" $J \
-  '        for kind in JobKind::ALL {' '        for kind in [JobKind::Expire] {'
+  '        for kind in self.job_kinds() {' '        for kind in ["expire"] {'
 breaks "a kind's work is not run" $J \
-  '            JobKind::Expire => self.expire_due().await.map(|count| json!({"count": count})),' '            JobKind::Expire => Ok(json!({"count": 0})),'
+  '            "expire" => self.expire_due().await.map(|count| json!({"count": count})),' '            "expire" => Ok(json!({"count": 0})),'
 
 if run_tests | grep -qE '^FAIL '; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"

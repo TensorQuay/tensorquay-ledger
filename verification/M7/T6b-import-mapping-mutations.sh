@@ -53,13 +53,13 @@ breaks() { # description, file, the text as it is (one line), the text broken
 }
 
 breaks "a row of parties becomes another command" $N \
-  "        \"parties\" => Some((\"party.add\", \"party\"))," "        \"parties\" => Some((\"party.update\", \"party\")),"
+  "        command: \"party.add\"," "        command: \"party.update\","
 breaks "when a record takes effect is a target" $N \
   "            InputKind::Time | InputKind::Pairs | InputKind::Texts => {}" "            InputKind::Pairs | InputKind::Texts => {}"
 breaks "a variant's SKU need not be given" $N \
   "                        ..target_from(field, spec.required && field.required)" "                        ..target_from(field, false)"
 breaks "an attribute is a target of every kind" $N \
-  "        .filter(|_| kind == \"items\")?;" "        .filter(|_| true)?;"
+  "        .filter(|_| kind.kind == \"items\")?;" "        .filter(|_| true)?;"
 breaks "an attribute may be called anything" $N \
   "        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'));" "        && chars.all(|_| true);"
 breaks "a header is compared with its punctuation" $N \
@@ -71,7 +71,7 @@ breaks "a field is proposed for every column that matches" $N \
 breaks "a synonym is looked for before a name" $N \
   "    for by in [\"name\", \"synonym\"] {" "    for by in [\"synonym\", \"name\"] {"
 breaks "the synonyms of one kind are every kind's" $N \
-  "                            *of == kind" "                            true"
+  "                        _ => kind.synonyms.iter().any(|(field, words)| {" "                        _ => CORE_IMPORT_KINDS.iter().flat_map(|k| k.synonyms.iter()).any(|(field, words)| {"
 breaks "what is not required is called missing" $N \
   "        .filter(|target| target.required)" "        .filter(|_| true)"
 breaks "a column given as - still fills something" $N \

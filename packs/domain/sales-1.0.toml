@@ -1,0 +1,10 @@
+# The sales module's domain pack (milestone M8, task 2c; design `m8-shop-track.md`, section 17.2.4): installed, it is
+# what makes the module installed in a business, so its commands run there. A shell: task 5 adds its document types,
+# numbering and settings.
+
+[pack]
+code = "sales"
+kind = "domain"
+version = "1.0"
+publisher = "TensorQuay"
+module = "sales"

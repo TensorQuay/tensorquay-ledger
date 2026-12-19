@@ -1,0 +1,61 @@
+# evidence: T2c-ledgerd (red)
+# command: scripts/capped cargo test -p ledgerd --test modules --no-fail-fast
+# when: 2026-12-18T11:11:42Z
+# commit: 119cf6f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+error[E0425]: cannot find function `module_migrations_applied` in crate `ledger_kernel`
+  --> crates/ledgerd/tests/modules.rs:76:35
+   |
+76 |     let recorded = ledger_kernel::module_migrations_applied(&db.owner)
+   |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^ not found in `ledger_kernel`
+
+error[E0425]: cannot find function `fresh` in module `support`
+  --> crates/ledgerd/tests/modules.rs:93:23
+   |
+93 |     let db = support::fresh().await;
+   |                       ^^^^^ not found in `support`
+
+error[E0425]: cannot find function `fresh` in module `support`
+   --> crates/ledgerd/tests/modules.rs:126:23
+    |
+126 |     let db = support::fresh().await;
+    |                       ^^^^^ not found in `support`
+
+warning: unexpected `cfg` condition value: `mod-customers`
+  --> crates/ledgerd/tests/modules.rs:19:11
+   |
+19 |     #[cfg(feature = "mod-customers")]
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `fault-points`
+   = help: consider adding `mod-customers` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+   = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition value: `mod-sales`
+  --> crates/ledgerd/tests/modules.rs:21:11
+   |
+21 |     #[cfg(feature = "mod-sales")]
+   |           ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `fault-points`
+   = help: consider adding `mod-sales` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `mod-stock`
+  --> crates/ledgerd/tests/modules.rs:23:11
+   |
+23 |     #[cfg(feature = "mod-stock")]
+   |           ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `fault-points`
+   = help: consider adding `mod-stock` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+For more information about this error, try `rustc --explain E0425`.
+warning: `ledgerd` (test "modules") generated 3 warnings
+error: could not compile `ledgerd` (test "modules") due to 3 previous errors; 3 warnings emitted
+# ----
+# exit code: 101

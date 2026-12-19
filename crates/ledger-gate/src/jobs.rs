@@ -11,58 +11,33 @@ use sqlx::Acquire;
 /// The commands only the job may run (M6, task 2): the gate refuses them to anyone else, rule `job.only`.
 pub const JOB_ONLY: [&str; 2] = ["reconcile.report", "audit.checkpoint"];
 
-/// The kinds of job.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum JobKind {
-    /// Holds and requests past their time (M2 task 4, M4 task 6).
-    Expire,
-    /// Follow-ups and rechecks due (M5 tasks 7 and 9).
-    FollowUp,
-    /// Every balance against its entry lines, nightly at 02:00 business time (M6, task 2).
-    Reconcile,
-    /// The whole chain verified and the verification recorded, nightly at 02:30 business time (M6, task 2).
-    Verify,
+/// The core's kinds of job, in the order a pass runs them (M8, task 2c: a registry, the modules' after these): holds and
+/// requests past their time (M2 task 4, M4 task 6); follow-ups and rechecks due (M5 tasks 7 and 9); every balance
+/// against its entry lines, nightly at 02:00 business time, and the whole chain verified and the verification recorded,
+/// nightly at 02:30 (M6, task 2).
+pub const CORE_JOB_KINDS: [&str; 4] = ["expire", "follow-up", "reconcile", "verify"];
+
+/// The hour of one of the core's nightly kinds, in the business's time zone; `None` for a kind that runs at every tick.
+fn core_nightly_at(kind: &str) -> Option<&'static str> {
+    match kind {
+        "reconcile" => Some("02:00"),
+        "verify" => Some("02:30"),
+        _ => None,
+    }
 }
 
-impl JobKind {
-    pub const ALL: [JobKind; 4] = [
-        JobKind::Expire,
-        JobKind::FollowUp,
-        JobKind::Reconcile,
-        JobKind::Verify,
-    ];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            JobKind::Expire => "expire",
-            JobKind::FollowUp => "follow-up",
-            JobKind::Reconcile => "reconcile",
-            JobKind::Verify => "verify",
-        }
-    }
-
-    /// The hour of a nightly kind, in the business's time zone; `None` for a kind that runs at every tick.
-    pub fn nightly_at(self) -> Option<&'static str> {
-        match self {
-            JobKind::Reconcile => Some("02:00"),
-            JobKind::Verify => Some("02:30"),
-            JobKind::Expire | JobKind::FollowUp => None,
-        }
-    }
-
-    /// The kind a word names, or the words that say which kinds there are.
-    pub fn parse(word: &str) -> Result<Self, String> {
-        Self::ALL
-            .into_iter()
-            .find(|kind| kind.as_str() == word)
-            .ok_or_else(|| {
-                let names: Vec<&str> = Self::ALL.iter().map(|k| k.as_str()).collect();
-                format!(
-                    "{word:?} is not a kind of job; the kinds are {}",
-                    names.join(", ")
-                )
-            })
-    }
+/// The kind a word names among `kinds`, or the words that say which kinds there are.
+pub fn job_kind(kinds: &[&'static str], word: &str) -> Result<&'static str, String> {
+    kinds
+        .iter()
+        .copied()
+        .find(|kind| *kind == word)
+        .ok_or_else(|| {
+            format!(
+                "{word:?} is not a kind of job; the kinds are {}",
+                kinds.join(", ")
+            )
+        })
 }
 
 /// What a call of `run_job` did.
@@ -79,14 +54,46 @@ pub enum JobRun {
 }
 
 impl Gate {
+    /// The kinds of job this gate runs, in the order of a pass: the core's, then each module's, modules by name.
+    pub fn job_kinds(&self) -> Vec<&'static str> {
+        CORE_JOB_KINDS
+            .into_iter()
+            .chain(self.modules.job_kinds())
+            .collect()
+    }
+
+    /// The hour of a kind that runs nightly; `None` for one of every tick. Invalid input for a kind the gate does not run.
+    fn nightly_at(&self, kind: &str) -> Result<Option<&'static str>, ErrorBody> {
+        if CORE_JOB_KINDS.contains(&kind) {
+            return Ok(core_nightly_at(kind));
+        }
+        self.module_job(kind).map(|job| job.nightly_at())
+    }
+
+    /// A module's job of a kind, or invalid input naming the kinds there are.
+    fn module_job(&self, kind: &str) -> Result<&dyn crate::module::Job, ErrorBody> {
+        self.modules
+            .jobs()
+            .iter()
+            .find(|(_, job)| job.kind() == kind)
+            .map(|(_, job)| job.as_ref())
+            .ok_or_else(|| {
+                ErrorBody::new(
+                    ErrorCode::Invalid,
+                    job_kind(&self.job_kinds(), kind).unwrap_err(),
+                )
+            })
+    }
+
     /// Run one kind of job once, as `worker` (design, section 6.1).
-    pub async fn run_job(&self, kind: JobKind, worker: &str) -> Result<JobRun, ErrorBody> {
+    pub async fn run_job(&self, kind: &str, worker: &str) -> Result<JobRun, ErrorBody> {
+        self.nightly_at(kind)?;
         let mut holder = self.pool.acquire().await.map_err(database)?;
         let locked: bool = sqlx::query_scalar(
             "select pg_try_advisory_lock(hashtextextended('ledger-job:' || $1 || ':' || $2, 0))",
         )
         .bind(&self.business)
-        .bind(kind.as_str())
+        .bind(kind)
         .fetch_one(&mut *holder)
         .await
         .map_err(database)?;
@@ -98,7 +105,7 @@ impl Gate {
             "select pg_advisory_unlock(hashtextextended('ledger-job:' || $1 || ':' || $2, 0))",
         )
         .bind(&self.business)
-        .bind(kind.as_str())
+        .bind(kind)
         .fetch_one(&mut *holder)
         .await;
         if !matches!(unlocked, Ok(true)) {
@@ -111,14 +118,14 @@ impl Gate {
     async fn locked_run(
         &self,
         holder: &mut sqlx::pool::PoolConnection<sqlx::Postgres>,
-        kind: JobKind,
+        kind: &str,
         worker: &str,
     ) -> Result<JobRun, ErrorBody> {
         let id: String = {
             let mut tx = holder.begin().await.map_err(database)?;
             self.scope(&mut tx).await?;
             let id = sqlx::query_scalar("select control.job_begin($1, $2)::text")
-                .bind(kind.as_str())
+                .bind(kind)
                 .bind(worker)
                 .fetch_one(&mut *tx)
                 .await
@@ -127,13 +134,17 @@ impl Gate {
             id
         };
         let work = match kind {
-            JobKind::Expire => self.expire_due().await.map(|count| json!({"count": count})),
-            JobKind::FollowUp => self
+            "expire" => self.expire_due().await.map(|count| json!({"count": count})),
+            "follow-up" => self
                 .follow_up_due()
                 .await
                 .map(|count| json!({"count": count})),
-            JobKind::Reconcile => self.reconcile(&id).await,
-            JobKind::Verify => self.verify_and_record(&id).await,
+            "reconcile" => self.reconcile(&id).await,
+            "verify" => self.verify_and_record(&id).await,
+            _ => match self.module_job(kind) {
+                Ok(job) => job.run(self, &id).await,
+                Err(error) => Err(error),
+            },
         };
         let (status, outcome) = match work {
             Ok(outcome) => ("done", outcome),
@@ -157,15 +168,15 @@ impl Gate {
     }
 
     /// One pass (M6, the correction of 7 December 2026): each of `kinds` that is due now is run once, in the order of
-    /// `JobKind::ALL` whatever the order given, and a kind given twice once. The answer says what each did; a kind that
+    /// `job_kinds` whatever the order given, and a kind given twice once. The answer says what each did; a kind that
     /// is not due is not in it. When whether a kind is due cannot be read, the kind is not run and its error says so.
     pub async fn run_due_jobs(
         &self,
-        kinds: &[JobKind],
+        kinds: &[&str],
         worker: &str,
-    ) -> Vec<(JobKind, Result<JobRun, ErrorBody>)> {
+    ) -> Vec<(&'static str, Result<JobRun, ErrorBody>)> {
         let mut pass = Vec::new();
-        for kind in JobKind::ALL {
+        for kind in self.job_kinds() {
             if !kinds.contains(&kind) {
                 continue;
             }
@@ -183,15 +194,15 @@ impl Gate {
     }
 
     /// Whether a kind is due now: the kinds of every tick always; a nightly kind once a night after its hour.
-    pub async fn job_due(&self, kind: JobKind) -> Result<bool, ErrorBody> {
-        let Some(at) = kind.nightly_at() else {
+    pub async fn job_due(&self, kind: &str) -> Result<bool, ErrorBody> {
+        let Some(at) = self.nightly_at(kind)? else {
             return Ok(true);
         };
         let mut tx = self.pool.begin().await.map_err(database)?;
         self.scope(&mut tx).await?;
         let due: bool =
             sqlx::query_scalar("select control.nightly_due($1, $2::time, clock_timestamp())")
-                .bind(kind.as_str())
+                .bind(kind)
                 .bind(at)
                 .fetch_one(&mut *tx)
                 .await
@@ -325,7 +336,7 @@ impl Gate {
     }
 
     /// The business and the time limits of a job's own transaction.
-    async fn scope(&self, tx: &mut sqlx::PgConnection) -> Result<(), ErrorBody> {
+    pub(crate) async fn scope(&self, tx: &mut sqlx::PgConnection) -> Result<(), ErrorBody> {
         let idle = format!("{}ms", self.statement_timeout.as_millis().max(1) * 10);
         sqlx::query(
             "select set_config('ledger.business_id', $1, true), set_config('ledger.scope', 'all', true), \

@@ -66,7 +66,7 @@ async fn install(db: &TestDb, rule: Value) {
 
 #[tokio::test]
 async fn m5_exit_the_dictionary_and_the_rules_through_tql() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

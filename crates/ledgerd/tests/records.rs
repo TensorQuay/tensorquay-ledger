@@ -169,7 +169,7 @@ fn names(service: &Service) -> Vec<(String, String)> {
 /// proposal alone, every row would be done and is; read back, every name is the one written, the guard taken off.
 #[tokio::test]
 async fn exd_004_the_parties_file_is_safe_and_reads_back() {
-    let first_db = TestDb::fresh().await;
+    let first_db = support::fresh().await;
     let first = business(&first_db, "Bugis Shoes").await;
     let here = folder("exd-004");
     first_business(&first, &here);
@@ -191,7 +191,7 @@ async fn exd_004_the_parties_file_is_safe_and_reads_back() {
         "{text}"
     );
 
-    let second_db = TestDb::fresh().await;
+    let second_db = support::fresh().await;
     let second = second_business(&second_db, &first, &here).await;
     assert_eq!(
         imported(&second, &file, "parties", &[]),
@@ -212,7 +212,7 @@ async fn exd_004_the_parties_file_is_safe_and_reads_back() {
 /// `account.list` rows, the account that holds nothing too, and the two are the same, as the profile made them.
 #[tokio::test]
 async fn exd_005_records_round_trip() {
-    let first_db = TestDb::fresh().await;
+    let first_db = support::fresh().await;
     let first = business(&first_db, "Bugis Shoes").await;
     let here = folder("exd-005");
     first_business(&first, &here);
@@ -237,7 +237,7 @@ async fn exd_005_records_round_trip() {
         "a header and twelve variants"
     );
 
-    let second_db = TestDb::fresh().await;
+    let second_db = support::fresh().await;
     let second = second_business(&second_db, &first, &here).await;
     assert_eq!(
         imported(&second, &path(&here, "parties-1.csv"), "parties", &[]),

@@ -12,11 +12,12 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 R=crates/ledger-services/src/profiles.rs
 P=crates/ledger-services/src/packs/plan.rs
+GP=crates/ledger-gate/src/packs.rs
 G=crates/ledger-gate/src/lib.rs
 X=migrations/0052_profile.sql
 V=crates/ledger-services/src/lib.rs
 Q=crates/tql/src/main.rs
-files="$R $P $G $X $V $Q"
+files="$R $P $G $X $V $Q $GP"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -63,9 +64,9 @@ breaks "a profile's requirements are not looked at" $P \
   "            &profile.requirements()," "            &[],"
 breaks "a requirement's fault is the pack's" $P \
   "                if matches!(mode, For::Pack(_)) {" "                if true {"
-breaks "a business's rule is the installer's" $P \
+breaks "a business's rule is the installer's" $GP \
   "        business: \"rule.set\"," "        business: \"rule.install\","
-breaks "a business's measure is the installer's" $P \
+breaks "a business's measure is the installer's" $GP \
   "        business: \"measure.define\", // a profile's measure is the business's own" "        business: \"measure.install\","
 
 # the export

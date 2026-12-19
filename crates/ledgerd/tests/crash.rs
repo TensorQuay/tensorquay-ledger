@@ -133,7 +133,7 @@ async fn written(db: &TestDb, key: &str) -> (i64, i64) {
 
 #[tokio::test]
 async fn gat_014_the_service_dies_in_the_middle_nothing_is_half_written_and_the_key_commits_once() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     sqlx::query("insert into foundation.business (name, time_zone) values ('Bugis Shoes', 'Asia/Singapore')")
         .execute(&db.owner)
         .await

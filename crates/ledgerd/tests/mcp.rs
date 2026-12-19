@@ -131,7 +131,7 @@ async fn events(db: &TestDb) -> i64 {
 /// A shop: a location with five pairs and an empty one, a rule that holds a sale of more than two pairs for a
 /// manager, a field of the business's own on parties, a manager (mei) and her agent with its credential.
 async fn shop() -> (TestDb, Service, String, String) {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

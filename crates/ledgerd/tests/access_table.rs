@@ -40,7 +40,7 @@ fn tql(service: &Service, credential: &str, arguments: &[&str]) -> (i32, Value) 
 
 /// The shop of ACC-001, its people and their grants, set up by the owner through `tql`; each actor's credential.
 async fn shop_with_people() -> (TestDb, Service, Vec<(&'static str, String)>) {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",
@@ -421,7 +421,7 @@ async fn acc_003_a_refused_sign_in_through_tql_is_exit_5_and_says_only_not_permi
     // Found by the rehearsal of the hand-check sheet (M3, task 9): tql asked for the registry first, and a refusal
     // there came out as exit 1, "the service did not give its registry (403)". A refused sign-in is `forbidden`, exit
     // 5, with the same words whatever the reason (design, section 5.1), and nothing is written.
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",
@@ -505,7 +505,7 @@ async fn gat_011_through_tql_a_preview_a_sale_by_another_and_the_stale_commit() 
     // M4, task 3, end to end: the owner previews a sale and keeps its token; the manager sells a pair from the same
     // place; the owner's commit with the token is a conflict, exit 6, and nothing is written. Without the token, the
     // same commit is judged on the state as it is.
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",
@@ -956,7 +956,7 @@ fn stock(service: &Service, credential: &str) -> f64 {
 
 #[tokio::test]
 async fn gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

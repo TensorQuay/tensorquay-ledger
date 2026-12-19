@@ -40,7 +40,7 @@ breaks() { # description, file, the text as it is, the text broken
 G=crates/ledger-gate/src/lib.rs
 H=crates/ledger-gate/src/handlers
 breaks "M1 T5: an unknown command has a handler of last resort" $G \
-  'let Some(handler) = catalogue().command(command) else {' 'let Some(handler) = catalogue().command(command).or(catalogue().command("account.add")) else {'
+  'let Some(handler) = self.catalogue().command(command) else {' 'let Some(handler) = self.catalogue().command(command).or(self.catalogue().command("account.add")) else {'
 breaks "M2 T1: a phone and an email are kept in the event" $H/master_data.rs \
   'for field in ["name", "phone", "email"] {' 'for field in ["name"] {'
 breaks "M2 T1: the event does not name the party" $H/master_data.rs \

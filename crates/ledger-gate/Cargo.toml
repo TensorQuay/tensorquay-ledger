@@ -14,6 +14,8 @@ workspace = true
 ledger-api = { path = "../ledger-api" }
 # Who is asking (M3): credentials and principals.
 ledger-control = { path = "../ledger-control" }
+# A module's migrations, as it hands them over (M8, task 2c): the kernel applies them.
+ledger-kernel = { path = "../ledger-kernel" }
 serde_json = "1.0.154"
 # The digest of a credential's secret, kept by the cache of principals in place of the secret (M4, task 2).
 sha2 = "0.11.1"
@@ -29,4 +31,6 @@ fault-points = []
 [dev-dependencies]
 # The tests make a database of their own with the kernel's help for tests.
 ledger-kernel = { path = "../ledger-kernel", features = ["testing"] }
+# The test modules' migrations, embedded (M8, task 2c).
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate"] }
 tokio = { version = "1.54.1", default-features = false, features = ["rt-multi-thread", "macros"] }

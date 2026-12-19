@@ -74,16 +74,22 @@ impl Gate {
         // every command and read, but the job's and the installer's own for anyone else: run_as refuses them before
         // any grant is asked
         let theirs = |name: &str| {
-            (jobs::JOB_ONLY.contains(&name) && principal.kind != "job")
+            ((jobs::JOB_ONLY.contains(&name)
+                || self
+                    .catalogue()
+                    .command(name)
+                    .is_some_and(|handler| handler.job_only()))
+                && principal.kind != "job")
                 || (packs::INSTALLER_ONLY.contains(&name) && principal.kind != "installer")
         };
-        let asked: Vec<(String, String)> = catalogue()
+        let catalogue = self.catalogue();
+        let asked: Vec<(String, String)> = catalogue
             .command_names()
             .into_iter()
-            .chain(catalogue().read_names())
+            .chain(catalogue.read_names())
             .filter(|name| !theirs(name))
             .map(|name| {
-                let group = group_of(&name).to_string();
+                let group = catalogue.group(&name).to_string();
                 (name, group)
             })
             .collect();

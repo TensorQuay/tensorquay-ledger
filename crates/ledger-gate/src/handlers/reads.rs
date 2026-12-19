@@ -175,14 +175,14 @@ pub(super) fn rule_check() -> Read {
     Read {
         info: info_rule_check,
         group: MASTER_DATA_READ,
-        run: |_, _, inputs| {
+        run: |gate, _, inputs| {
             Box::pin(async move {
                 let given = |name: &str| inputs.get(name).and_then(Value::as_str);
                 ledger_control::expressions::described(
                     given("condition").unwrap_or_default(),
                     given("applies_to").unwrap_or("*"),
                     given("currency").map(str::to_uppercase).as_deref(),
-                    &super::catalogue().command_groups(),
+                    &gate.catalogue().command_groups(),
                 )
                 .map_err(|why| {
                     ErrorBody::new(ledger_api::ErrorCode::Invalid, format!("condition: {why}"))

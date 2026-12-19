@@ -21,6 +21,41 @@ pub struct Service {
     _input: ChildStdin,
 }
 
+/// The modules this build carries, as `ledgerd migrate` applies them (M8, task 2c): all three by default, each alone or
+/// none in DEP-003's builds.
+pub fn modules() -> Vec<ledger_kernel::ModuleMigrations> {
+    #[allow(unused_imports)]
+    use ledger_gate::module::Module;
+    #[allow(unused_mut)]
+    let mut list = Vec::new();
+    #[cfg(feature = "mod-customers")]
+    list.extend(ledger_mod_customers::Customers.migrations());
+    #[cfg(feature = "mod-sales")]
+    list.extend(ledger_mod_sales::Sales.migrations());
+    #[cfg(feature = "mod-stock")]
+    list.extend(ledger_mod_stock::Stock.migrations());
+    list
+}
+
+/// The registry version this build serves: the core's, then each module's, by name (M8, task 2c).
+pub fn registry_version() -> String {
+    #[allow(unused_mut)]
+    let mut version = ledger_gate::REGISTRY_VERSION.to_string();
+    #[cfg(feature = "mod-customers")]
+    version.push_str(&format!("+customers.{}", ledger_mod_customers::VERSION));
+    #[cfg(feature = "mod-sales")]
+    version.push_str(&format!("+sales.{}", ledger_mod_sales::VERSION));
+    #[cfg(feature = "mod-stock")]
+    version.push_str(&format!("+stock.{}", ledger_mod_stock::VERSION));
+    version
+}
+
+/// A database as `ledgerd migrate` leaves it for this build: the core's migrations, then its modules' (M8, task 2c). The
+/// service serves no other: a module it carries must be migrated.
+pub async fn fresh() -> TestDb {
+    TestDb::fresh_with(&modules()).await
+}
+
 /// The command every test service starts from: `ledgerd serve` with the database's settings and nothing else of the
 /// machine's, on a port the system chooses, stopping with its input, and running the jobs of every tick only. The
 /// nightly kinds are due by the hour of the day: a test service that ran them would write a checkpoint into a test's

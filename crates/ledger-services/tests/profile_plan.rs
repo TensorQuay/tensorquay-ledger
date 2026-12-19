@@ -66,8 +66,13 @@ roles = ["manager"]
 /// What the database holds once the reference domain pack is installed.
 fn with_the_domain_pack() -> Installed {
     let manifest = Manifest::parse(DOMAIN).unwrap();
-    let plan =
-        Plan::for_install(&manifest, &Installed::default(), &ledger_gate::registry()).unwrap();
+    let plan = Plan::for_install(
+        &manifest,
+        &Installed::default(),
+        &ledger_gate::registry(),
+        &ledger_gate::packs::Sections::core(),
+    )
+    .unwrap();
     Installed {
         packs: vec![InstalledPack {
             code: plan.pack.clone(),
@@ -131,8 +136,13 @@ fn set_001_a_profile_is_read_with_what_it_requires() {
 #[test]
 fn set_002_a_profile_is_planned_for_the_business_s_own_layer() {
     let profile = Profile::parse(PROFILE).unwrap();
-    let plan = Plan::for_profile(&profile, &with_the_domain_pack(), &ledger_gate::registry())
-        .unwrap_or_else(|faults| panic!("{faults:#?}"));
+    let plan = Plan::for_profile(
+        &profile,
+        &with_the_domain_pack(),
+        &ledger_gate::registry(),
+        &ledger_gate::packs::Sections::core(),
+    )
+    .unwrap_or_else(|faults| panic!("{faults:#?}"));
     let steps: Vec<(&str, &str, &str)> = plan
         .steps
         .iter()
@@ -187,20 +197,35 @@ fn set_002_a_profile_is_planned_for_the_business_s_own_layer() {
 fn set_003_a_profile_whose_packs_are_not_there_or_whose_references_are_not_is_refused() {
     let profile = Profile::parse(PROFILE).unwrap();
     // its pack is not installed
-    let faults =
-        Plan::for_profile(&profile, &Installed::default(), &ledger_gate::registry()).unwrap_err();
+    let faults = Plan::for_profile(
+        &profile,
+        &Installed::default(),
+        &ledger_gate::registry(),
+        &ledger_gate::packs::Sections::core(),
+    )
+    .unwrap_err();
     has(&faults, "requires", &["ref-domain", "1.0", "not installed"]);
     // a role that is neither the profile's, a required pack's, nor the core's
     let lost =
         Profile::parse(&PROFILE.replace("role = \"people-clerk\"", "role = \"nobody\"")).unwrap();
-    let faults =
-        Plan::for_profile(&lost, &with_the_domain_pack(), &ledger_gate::registry()).unwrap_err();
+    let faults = Plan::for_profile(
+        &lost,
+        &with_the_domain_pack(),
+        &ledger_gate::registry(),
+        &ledger_gate::packs::Sections::core(),
+    )
+    .unwrap_err();
     has(&faults, "permissions", &["nobody"]);
     // an entry its command would not take
     let wrong =
         Profile::parse(&PROFILE.replace("data_type = \"choice\"", "data_type = \"colour\""))
             .unwrap();
-    let faults =
-        Plan::for_profile(&wrong, &with_the_domain_pack(), &ledger_gate::registry()).unwrap_err();
+    let faults = Plan::for_profile(
+        &wrong,
+        &with_the_domain_pack(),
+        &ledger_gate::registry(),
+        &ledger_gate::packs::Sections::core(),
+    )
+    .unwrap_err();
     has(&faults, "fields", &["data_type"]);
 }

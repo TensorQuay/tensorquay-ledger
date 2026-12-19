@@ -40,22 +40,69 @@ pub struct Mapping {
     pub on_duplicate: String,
 }
 
-/// The command a row of a kind becomes, and the record it adds. None for a kind that is not mapped here.
-pub fn command_of(kind: &str) -> Option<(&'static str, &'static str)> {
-    match kind {
-        "parties" => Some(("party.add", "party")),
-        "items" => Some(("item.add", "item")),
-        // a row is one posting of two lines, out of the set-up's opening accounts (M7, task 7b)
-        "opening_balances" => Some(("journal.post", "opening")),
-        _ => None,
-    }
+/// A kind of import (M8, task 2c): what a row of it becomes, how its record is found, and what its headers may be
+/// called. The core's three are [`CORE_IMPORT_KINDS`]; a module hands over its own, and the gate looks a batch's kind up
+/// among the core's and its modules'.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ImportKind {
+    /// Its word, as `control.import_kind` holds it: `parties`.
+    pub kind: &'static str,
+    /// The command a row becomes: `party.add`.
+    pub command: &'static str,
+    /// The record it adds, in the words of a fault: `party`.
+    pub record: &'static str,
+    /// The field that says which record a row is: a party's code, a variant's SKU. None: a row is never a duplicate
+    /// of a record.
+    pub key_target: Option<&'static str>,
+    /// The command that updates a record the business already holds. None: a duplicate is skipped.
+    pub update: Option<&'static str>,
+    /// What a header may be called instead of its field's name: (field, words). Plain data: a header is compared in
+    /// lower case, with everything but letters and digits taken out.
+    pub synonyms: &'static [(&'static str, &'static [&'static str])],
 }
 
-/// What a header may be called instead of its field's name, by kind. Plain data: a header is compared in lower case,
-/// with everything but letters and digits taken out.
-const SYNONYMS: &[(&str, &str, &[&str])] = &[
+/// The core's kinds of import, in the order of migration 0060's backfill.
+pub const CORE_IMPORT_KINDS: [ImportKind; 3] = [
+    ImportKind {
+        kind: "parties",
+        command: "party.add",
+        record: "party",
+        key_target: Some("code"),
+        update: Some("party.update"),
+        synonyms: PARTY_SYNONYMS,
+    },
+    ImportKind {
+        kind: "items",
+        command: "item.add",
+        record: "item",
+        key_target: Some("sku"),
+        update: None,
+        synonyms: ITEM_SYNONYMS,
+    },
+    // a row is one posting of two lines, out of the set-up's opening accounts (M7, task 7b)
+    ImportKind {
+        kind: "opening_balances",
+        command: "journal.post",
+        record: "opening",
+        key_target: None,
+        update: None,
+        synonyms: OPENING_SYNONYMS,
+    },
+];
+
+/// A kind of import among `kinds`, by its word.
+pub fn kind_in<'a>(kinds: &'a [ImportKind], kind: &str) -> Option<&'a ImportKind> {
+    kinds.iter().find(|known| known.kind == kind)
+}
+
+/// The command a row of one of the core's kinds becomes, and the record it adds. None for a kind the core does not
+/// map: a module's is looked up among the gate's kinds.
+pub fn command_of(kind: &str) -> Option<(&'static str, &'static str)> {
+    kind_in(&CORE_IMPORT_KINDS, kind).map(|known| (known.command, known.record))
+}
+
+const PARTY_SYNONYMS: &[(&str, &[&str])] = &[
     (
-        "parties",
         "code",
         &[
             "customer no",
@@ -70,7 +117,6 @@ const SYNONYMS: &[(&str, &str, &[&str])] = &[
         ],
     ),
     (
-        "parties",
         "name",
         &[
             "full name",
@@ -81,9 +127,8 @@ const SYNONYMS: &[(&str, &str, &[&str])] = &[
             "supplier",
         ],
     ),
-    ("parties", "kind", &["type"]),
+    ("kind", &["type"]),
     (
-        "parties",
         "phone",
         &[
             "mobile",
@@ -95,9 +140,11 @@ const SYNONYMS: &[(&str, &str, &[&str])] = &[
             "handphone",
         ],
     ),
-    ("parties", "email", &["mail", "email address"]),
+    ("email", &["mail", "email address"]),
+];
+
+const ITEM_SYNONYMS: &[(&str, &[&str])] = &[
     (
-        "items",
         "code",
         &[
             "item code",
@@ -108,7 +155,6 @@ const SYNONYMS: &[(&str, &str, &[&str])] = &[
         ],
     ),
     (
-        "items",
         "name",
         &[
             "item name",
@@ -118,25 +164,16 @@ const SYNONYMS: &[(&str, &str, &[&str])] = &[
             "item",
         ],
     ),
-    ("items", "sku", &["stock code", "variant"]),
-    ("items", "barcode", &["ean", "upc", "gtin"]),
-    ("items", "unit", &["uom", "unit of measure"]),
-    (
-        "opening_balances",
-        "account",
-        &["account code", "location", "store", "place"],
-    ),
-    (
-        "opening_balances",
-        "sku",
-        &["stock code", "variant", "item code"],
-    ),
-    (
-        "opening_balances",
-        "quantity",
-        &["qty", "on hand", "count", "stock", "units"],
-    ),
-    ("opening_balances", "amount", &["balance", "value", "cash"]),
+    ("sku", &["stock code", "variant"]),
+    ("barcode", &["ean", "upc", "gtin"]),
+    ("unit", &["uom", "unit of measure"]),
+];
+
+const OPENING_SYNONYMS: &[(&str, &[&str])] = &[
+    ("account", &["account code", "location", "store", "place"]),
+    ("sku", &["stock code", "variant", "item code"]),
+    ("quantity", &["qty", "on hand", "count", "stock", "units"]),
+    ("amount", &["balance", "value", "cash"]),
 ];
 
 /// The targets of an opening: the account, and its SKU and quantity (things) or its amount (money), and when it takes
@@ -181,13 +218,11 @@ fn target_from(spec: &InputSpec, required: bool) -> Target {
 /// The targets of a kind, from the registry as the business has it now (its own fields among the inputs). A list of
 /// records, an item's variants, gives its own fields: a row is the record and one of them. When it takes effect is
 /// not a target: an imported record holds from the moment it is applied.
-pub fn targets(kind: &str, registry: &Registry) -> Result<Vec<Target>, String> {
-    if kind == "opening_balances" {
+pub fn targets(kind: &ImportKind, registry: &Registry) -> Result<Vec<Target>, String> {
+    if kind.kind == "opening_balances" {
         return Ok(opening_targets());
     }
-    let Some((command, _)) = command_of(kind) else {
-        return Err(format!("there is no kind of import {kind}"));
-    };
+    let command = kind.command;
     let info = registry
         .command(command)
         .ok_or_else(|| format!("the registry has no command {command}"))?;
@@ -216,13 +251,13 @@ pub fn targets(kind: &str, registry: &Registry) -> Result<Vec<Target>, String> {
 }
 
 /// The target of a name: one of the list, or an attribute of an item's variant (`attribute.<name>`).
-pub fn target_of(kind: &str, targets: &[Target], field: &str) -> Option<Target> {
+pub fn target_of(kind: &ImportKind, targets: &[Target], field: &str) -> Option<Target> {
     if let Some(found) = targets.iter().find(|target| target.field == field) {
         return Some(found.clone());
     }
     let name = field
         .strip_prefix("attribute.")
-        .filter(|_| kind == "items")?;
+        .filter(|_| kind.kind == "items")?;
     let mut chars = name.chars();
     let named = chars.next().is_some_and(|c| c.is_ascii_alphanumeric())
         && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'));
@@ -238,7 +273,7 @@ pub fn target_of(kind: &str, targets: &[Target], field: &str) -> Option<Target> 
 
 /// The proposal: each header matched to a target by its name, or else by a synonym; a target is proposed once, for
 /// the first column that matches. Nothing is guessed from the values.
-pub fn propose(kind: &str, headers: &[String], targets: &[Target]) -> Vec<Proposed> {
+pub fn propose(kind: &ImportKind, headers: &[String], targets: &[Target]) -> Vec<Proposed> {
     let mut proposal: Vec<Proposed> = headers
         .iter()
         .enumerate()
@@ -264,10 +299,8 @@ pub fn propose(kind: &str, headers: &[String], targets: &[Target]) -> Vec<Propos
                 !taken.contains(&target.field)
                     && match by {
                         "name" => plain(&target.field) == header,
-                        _ => SYNONYMS.iter().any(|(of, field, words)| {
-                            *of == kind
-                                && *field == target.field
-                                && words.iter().any(|word| plain(word) == header)
+                        _ => kind.synonyms.iter().any(|(field, words)| {
+                            *field == target.field && words.iter().any(|word| plain(word) == header)
                         }),
                     }
             });
@@ -288,7 +321,7 @@ pub fn propose(kind: &str, headers: &[String], targets: &[Target]) -> Vec<Propos
 }
 
 /// The target of a header that names an attribute: `attribute.<name>`, the word in any case.
-fn attribute_of(kind: &str, targets: &[Target], header: &str) -> Option<Target> {
+fn attribute_of(kind: &ImportKind, targets: &[Target], header: &str) -> Option<Target> {
     let header = header.trim();
     let (word, name) = header.split_once('.')?;
     if !word.eq_ignore_ascii_case("attribute") {
@@ -432,13 +465,13 @@ fn takes(target: &Target) -> String {
 /// The faults of a mapping, each named by its column and its field. `fits` says whether a text is a value of a
 /// target, as the command itself would judge it. Whether a column's values fit is the gate's to read (`misfit`).
 pub fn check(
-    kind: &str,
+    kind: &ImportKind,
     mapping: &Mapping,
     targets: &[Target],
     headers: &[String],
     fits: &dyn Fn(&Target, &str) -> bool,
 ) -> Vec<String> {
-    let what = command_of(kind).map_or("the record", |(_, record)| record);
+    let what = kind.record;
     let there_are = targets
         .iter()
         .map(|target| target.field.as_str())
@@ -497,14 +530,16 @@ pub fn check(
             ));
         }
     }
-    if mapping.on_duplicate == "update" && update_of(kind).is_none() {
-        faults.push(if kind == "opening_balances" {
+    if mapping.on_duplicate == "update" && kind.update.is_none() {
+        faults.push(if kind.kind == "opening_balances" {
             format!(
-                "on_duplicate: an opening has no record to update: an import of {kind} takes skip"
+                "on_duplicate: an opening has no record to update: an import of {} takes skip",
+                kind.kind
             )
         } else {
             format!(
-                "on_duplicate: a {what}'s variant has no update: an import of {kind} takes skip"
+                "on_duplicate: a {what}'s variant has no update: an import of {} takes skip",
+                kind.kind
             )
         });
     }
@@ -575,23 +610,6 @@ pub fn row_key(file_digest: &str, mapping_digest: &str, row: i64) -> String {
     )
 }
 
-/// The field that says which record a row is: a party's code, a variant's SKU.
-pub fn key_target(kind: &str) -> Option<&'static str> {
-    match kind {
-        "parties" => Some("code"),
-        "items" => Some("sku"),
-        _ => None,
-    }
-}
-
-/// The command that updates a record of a kind the business already holds. A variant has none.
-pub fn update_of(kind: &str) -> Option<&'static str> {
-    match kind {
-        "parties" => Some("party.update"),
-        _ => None,
-    }
-}
-
 /// What the gate found about a row, in the batch and in the record.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Situation {
@@ -654,7 +672,7 @@ pub struct HeldAccount {
 /// empty for every other kind).
 #[derive(Clone, Copy)]
 pub struct Planner<'a> {
-    pub kind: &'a str,
+    pub kind: &'a ImportKind,
     pub mapping: &'a Mapping,
     pub targets: &'a [Target],
     pub update: &'a [String],
@@ -690,14 +708,14 @@ impl Planner<'_> {
             return RowPlan::DuplicateOfRow(first);
         }
         if let Some(held) = &situation.record {
-            return match update_of(self.kind) {
+            return match self.kind.update {
                 Some(command) if self.mapping.on_duplicate == "update" => {
                     self.update(command, cells, held)
                 }
                 _ => RowPlan::DuplicateOfRecord(held.clone()),
             };
         }
-        match self.kind {
+        match self.kind.kind {
             "items" => self.item(cells, situation),
             "opening_balances" => self.opening(cells),
             _ => self.add(cells),
@@ -900,7 +918,7 @@ impl Planner<'_> {
         if let Some(fault) = self.fault(&given, &|_| true, &|target| target.required) {
             return RowPlan::Fault(fault);
         }
-        let command = command_of(self.kind).map_or("", |(command, _)| command);
+        let command = self.kind.command;
         RowPlan::Command(RowCommand {
             command: command.into(),
             inputs: Self::inputs(&given, &|_| true),
@@ -913,7 +931,7 @@ impl Planner<'_> {
     /// cell keeps what the record holds.
     fn update(&self, command: &str, cells: &[String], held: &str) -> RowPlan {
         let given = self.given(cells);
-        let key = key_target(self.kind).unwrap_or("code");
+        let key = self.kind.key_target.unwrap_or("code");
         let taken = |target: &Target| target.field != key && self.update.contains(&target.field);
         if let Some(fault) = self.fault(&given, &taken, &|_| false) {
             return RowPlan::Fault(fault);
@@ -1019,6 +1037,10 @@ mod tests {
     use super::*;
     use ledger_api::CommandInfo;
 
+    const PARTIES: &ImportKind = &CORE_IMPORT_KINDS[0];
+    const ITEMS: &ImportKind = &CORE_IMPORT_KINDS[1];
+    const OPENINGS: &ImportKind = &CORE_IMPORT_KINDS[2];
+
     fn spec(name: &str, kind: InputKind, required: bool) -> InputSpec {
         InputSpec::new(name, kind, required, name)
     }
@@ -1086,7 +1108,7 @@ mod tests {
     fn the_targets_are_the_inputs_of_the_command_a_row_becomes() {
         assert_eq!(command_of("parties"), Some(("party.add", "party")));
         assert_eq!(command_of("items"), Some(("item.add", "item")));
-        let parties = targets("parties", &registry()).unwrap();
+        let parties = targets(PARTIES, &registry()).unwrap();
         assert_eq!(
             names(&parties),
             [
@@ -1103,7 +1125,7 @@ mod tests {
         assert!(parties[6].custom && !parties[0].custom);
         assert_eq!(parties[1].choices, ["person", "organisation"]);
         // an item's row is the item and its one variant: the variant's fields are targets of their own
-        let items = targets("items", &registry()).unwrap();
+        let items = targets(ITEMS, &registry()).unwrap();
         assert_eq!(
             names(&items),
             [
@@ -1117,25 +1139,25 @@ mod tests {
             ]
         );
         // an attribute of the variant is a target by its name, whatever the name
-        let size = target_of("items", &items, "attribute.size").unwrap();
+        let size = target_of(ITEMS, &items, "attribute.size").unwrap();
         assert_eq!((size.kind, size.required), (InputKind::Text, false));
-        assert!(target_of("items", &items, "attribute.").is_none());
-        assert!(target_of("items", &items, "attribute.Shoe Size").is_none());
-        assert!(target_of("parties", &parties, "attribute.size").is_none());
-        assert!(target_of("parties", &parties, "effective_at").is_none());
+        assert!(target_of(ITEMS, &items, "attribute.").is_none());
+        assert!(target_of(ITEMS, &items, "attribute.Shoe Size").is_none());
+        assert!(target_of(PARTIES, &parties, "attribute.size").is_none());
+        assert!(target_of(PARTIES, &parties, "effective_at").is_none());
         assert_eq!(
-            target_of("parties", &parties, "phone").unwrap().field,
+            target_of(PARTIES, &parties, "phone").unwrap().field,
             "phone"
         );
-        assert!(targets("payroll", &registry()).is_err());
+        assert!(kind_in(&CORE_IMPORT_KINDS, "payroll").is_none());
     }
 
     /// IMP-002: each header matched to a field by its name or a synonym; an unmatched header is left for the person.
     #[test]
     fn imp_002_a_mapping_is_proposed() {
-        let parties = targets("parties", &registry()).unwrap();
+        let parties = targets(PARTIES, &registry()).unwrap();
         let proposal = propose(
-            "parties",
+            PARTIES,
             &headers(&[
                 "Customer no.",
                 "Full name",
@@ -1175,7 +1197,7 @@ mod tests {
         assert_eq!(missing(&proposal, &parties), ["roles"]);
         // the clean file's headers are the fields' own names
         let clean = propose(
-            "parties",
+            PARTIES,
             &headers(&["code", "name", "kind", "phone", "email", "grade"]),
             &parties,
         );
@@ -1194,9 +1216,9 @@ mod tests {
             ]
         );
         // an items file: the synonyms are the kind's own ("Description" is an item's name, "Type" is nothing here)
-        let items = targets("items", &registry()).unwrap();
+        let items = targets(ITEMS, &registry()).unwrap();
         let proposal = propose(
-            "items",
+            ITEMS,
             &headers(&[
                 "Item code",
                 "Description",
@@ -1234,9 +1256,9 @@ mod tests {
 
     #[test]
     fn a_mapping_is_read_from_its_inputs_and_the_proposal() {
-        let parties = targets("parties", &registry()).unwrap();
+        let parties = targets(PARTIES, &registry()).unwrap();
         let proposal = propose(
-            "parties",
+            PARTIES,
             &headers(&["Customer no.", "Full name", "Type", "Notes", "Phone"]),
             &parties,
         );
@@ -1305,7 +1327,7 @@ mod tests {
     /// IMP-003: a mapping is checked against the targets; each fault names its column and its field.
     #[test]
     fn imp_003_a_mapping_s_faults_are_named_by_column_and_field() {
-        let parties = targets("parties", &registry()).unwrap();
+        let parties = targets(PARTIES, &registry()).unwrap();
         let heads = headers(&[
             "Customer no.",
             "Full name",
@@ -1320,9 +1342,9 @@ mod tests {
             _ => true,
         };
         let faults = |given: Value| {
-            let proposal = propose("parties", &heads, &parties);
+            let proposal = propose(PARTIES, &heads, &parties);
             let mapping = Mapping::parse(&inputs(given), &proposal).unwrap();
-            check("parties", &mapping, &parties, &heads, &fits)
+            check(PARTIES, &mapping, &parties, &heads, &fits)
         };
         // a mapping that stands
         assert_eq!(
@@ -1361,18 +1383,18 @@ mod tests {
         has(&["roles", "two words"]);
         assert_eq!(all.len(), 9, "{all:#?}");
         // an attribute is a target of items only
-        let items = targets("items", &registry()).unwrap();
+        let items = targets(ITEMS, &registry()).unwrap();
         let heads = headers(&["code", "name", "sku", "size"]);
-        let proposal = propose("items", &heads, &items);
+        let proposal = propose(ITEMS, &heads, &items);
         let mapping =
             Mapping::parse(&inputs(json!({"proposed": true, "columns": {"4": "attribute.size"}, "fixed": {"colour": "black"}})), &proposal)
                 .unwrap();
         assert_eq!(
-            check("items", &mapping, &items, &heads, &fits),
+            check(ITEMS, &mapping, &items, &heads, &fits),
             Vec::<String>::new()
         );
         // the fault of a column none of whose values fits
-        let visits = target_of("parties", &parties, "visits").unwrap();
+        let visits = target_of(PARTIES, &parties, "visits").unwrap();
         let said = misfit(6, "Joined", &visits, "2026-01-05");
         for word in ["column 6", "Joined", "whole number", "2026-01-05", "visits"] {
             assert!(said.contains(word), "{said}");
@@ -1381,10 +1403,9 @@ mod tests {
 
     #[test]
     fn a_text_of_a_file_as_the_value_its_command_takes() {
-        let parties = targets("parties", &registry()).unwrap();
-        let of = |field: &str, text: &str| {
-            value_of(&target_of("parties", &parties, field).unwrap(), text)
-        };
+        let parties = targets(PARTIES, &registry()).unwrap();
+        let of =
+            |field: &str, text: &str| value_of(&target_of(PARTIES, &parties, field).unwrap(), text);
         assert_eq!(
             of("name", "=cmd|' /C calc'!A0"),
             Ok(json!("=cmd|' /C calc'!A0"))
@@ -1404,7 +1425,7 @@ mod tests {
             Ok(json!(["customer", "supplier", "agent"]))
         );
         assert_eq!(of("tier", "gold"), Ok(json!("gold")));
-        let mut flag = target_of("parties", &parties, "phone").unwrap();
+        let mut flag = target_of(PARTIES, &parties, "phone").unwrap();
         flag.kind = InputKind::Flag;
         for (text, value) in [
             ("yes", true),
@@ -1432,7 +1453,7 @@ mod tests {
             }
     }
 
-    fn mapped(kind: &str, heads: &[String], given: Value) -> (Vec<Target>, Mapping) {
+    fn mapped(kind: &ImportKind, heads: &[String], given: Value) -> (Vec<Target>, Mapping) {
         let all = targets(kind, &registry()).unwrap();
         let proposal = propose(kind, heads, &all);
         let mapping = Mapping::parse(&inputs(given), &proposal).unwrap();
@@ -1452,14 +1473,14 @@ mod tests {
             row_key(&file, &"c".repeat(128), 1),
             "another mapping, another key"
         );
-        assert_eq!(key_target("parties"), Some("code"));
-        assert_eq!(key_target("items"), Some("sku"));
-        assert_eq!(key_target("opening_balances"), None);
-        assert_eq!(update_of("parties"), Some("party.update"));
-        assert_eq!(update_of("items"), None, "a variant has no update");
+        assert_eq!(PARTIES.key_target, Some("code"));
+        assert_eq!(ITEMS.key_target, Some("sku"));
+        assert_eq!(OPENINGS.key_target, None);
+        assert_eq!(PARTIES.update, Some("party.update"));
+        assert_eq!(ITEMS.update, None, "a variant has no update");
         // a variant's own fields are within its list; the item's are not
-        let items = targets("items", &registry()).unwrap();
-        let within = |field: &str| target_of("items", &items, field).unwrap().within;
+        let items = targets(ITEMS, &registry()).unwrap();
+        let within = |field: &str| target_of(ITEMS, &items, field).unwrap().within;
         assert_eq!(within("sku").as_deref(), Some("variants"));
         assert_eq!(within("barcode").as_deref(), Some("variants"));
         assert_eq!(within("attribute.size").as_deref(), Some("variants"));
@@ -1471,13 +1492,13 @@ mod tests {
     fn imp_005_a_party_s_row_becomes_party_add_or_party_update() {
         let heads = headers(&["code", "name", "kind", "phone", "email", "visits"]);
         let (parties, mapping) = mapped(
-            "parties",
+            PARTIES,
             &heads,
             json!({"proposed": true, "fixed": {"roles": "customer"}}),
         );
         let update = headers(&["code", "name", "phone", "email", "visits", "tier"]);
         let planner = Planner {
-            kind: "parties",
+            kind: PARTIES,
             mapping: &mapping,
             targets: &parties,
             update: &update,
@@ -1556,12 +1577,12 @@ mod tests {
     fn imp_005_a_row_s_own_faults_are_named_by_its_column() {
         let heads = headers(&["Customer no.", "Full name", "Type", "Phone", "Visits"]);
         let (parties, mapping) = mapped(
-            "parties",
+            PARTIES,
             &heads,
             json!({"proposed": true, "columns": {"5": "visits"}, "fixed": {"roles": "customer"}}),
         );
         let planner = Planner {
-            kind: "parties",
+            kind: PARTIES,
             mapping: &mapping,
             targets: &parties,
             update: &[],
@@ -1615,12 +1636,12 @@ mod tests {
     fn imp_005_an_item_s_row_becomes_item_add_or_variant_add() {
         let heads = headers(&["code", "name", "sku", "barcode", "size", "colour"]);
         let (items, mapping) = mapped(
-            "items",
+            ITEMS,
             &heads,
             json!({"proposed": true, "columns": {"5": "attribute.size"}, "fixed": {"unit": "pair"}}),
         );
         let planner = Planner {
-            kind: "items",
+            kind: ITEMS,
             mapping: &mapping,
             targets: &items,
             update: &[],
@@ -1721,14 +1742,14 @@ mod tests {
     #[test]
     fn imp_005_an_items_mapping_that_says_update_is_a_fault() {
         let heads = headers(&["code", "name", "sku", "colour"]);
-        let items = targets("items", &registry()).unwrap();
-        let proposal = propose("items", &heads, &items);
+        let items = targets(ITEMS, &registry()).unwrap();
+        let proposal = propose(ITEMS, &heads, &items);
         let mapping = Mapping::parse(
             &inputs(json!({"proposed": true, "on_duplicate": "update"})),
             &proposal,
         )
         .unwrap();
-        let faults = check("items", &mapping, &items, &heads, &fits);
+        let faults = check(ITEMS, &mapping, &items, &heads, &fits);
         assert_eq!(faults.len(), 1, "{faults:#?}");
         assert!(
             faults[0].contains("on_duplicate") && faults[0].contains("variant has no update"),
@@ -1736,8 +1757,8 @@ mod tests {
         );
         // a parties mapping may say update
         let heads = headers(&["code", "name", "kind"]);
-        let parties = targets("parties", &registry()).unwrap();
-        let proposal = propose("parties", &heads, &parties);
+        let parties = targets(PARTIES, &registry()).unwrap();
+        let proposal = propose(PARTIES, &heads, &parties);
         let mapping = Mapping::parse(
             &inputs(
                 json!({"proposed": true, "on_duplicate": "update", "fixed": {"roles": "customer"}}),
@@ -1746,7 +1767,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            check("parties", &mapping, &parties, &heads, &fits),
+            check(PARTIES, &mapping, &parties, &heads, &fits),
             Vec::<String>::new()
         );
     }
@@ -1757,12 +1778,12 @@ mod tests {
     fn imp_006_a_row_held_for_approval_is_held_after_done_and_before_a_duplicate() {
         let heads = headers(&["code", "name", "kind"]);
         let (parties, mapping) = mapped(
-            "parties",
+            PARTIES,
             &heads,
             json!({"proposed": true, "fixed": {"roles": "customer"}}),
         );
         let planner = Planner {
-            kind: "parties",
+            kind: PARTIES,
             mapping: &mapping,
             targets: &parties,
             update: &[],
@@ -1794,7 +1815,7 @@ mod tests {
             command_of("opening_balances"),
             Some(("journal.post", "opening"))
         );
-        let all = targets("opening_balances", &registry()).unwrap();
+        let all = targets(OPENINGS, &registry()).unwrap();
         assert_eq!(
             names(&all),
             [
@@ -1806,7 +1827,7 @@ mod tests {
             ]
         );
         let heads = headers(&["Account", "Stock code", "Qty", "Balance"]);
-        let proposal = propose("opening_balances", &heads, &all);
+        let proposal = propose(OPENINGS, &heads, &all);
         let fields: Vec<Option<&str>> = proposal
             .iter()
             .map(|proposed| proposed.proposed.as_deref())
@@ -1822,17 +1843,17 @@ mod tests {
         );
         let at = "2026-12-13T00:00:00+08:00";
         let (openings, mapping) = mapped(
-            "opening_balances",
+            OPENINGS,
             &heads,
             json!({"proposed": true, "fixed": {"effective_at": at}}),
         );
         assert_eq!(
-            check("opening_balances", &mapping, &openings, &heads, &fits),
+            check(OPENINGS, &mapping, &openings, &heads, &fits),
             Vec::<String>::new()
         );
         // when it takes effect is required
-        let (_, undated) = mapped("opening_balances", &heads, json!({"proposed": true}));
-        let faults = check("opening_balances", &undated, &openings, &heads, &fits);
+        let (_, undated) = mapped(OPENINGS, &heads, json!({"proposed": true}));
+        let faults = check(OPENINGS, &undated, &openings, &heads, &fits);
         assert!(
             faults
                 .iter()
@@ -1842,7 +1863,7 @@ mod tests {
         // SET-020: an opening has no update, in an opening's words
         let mut updating = mapping.clone();
         updating.on_duplicate = "update".into();
-        let faults = check("opening_balances", &updating, &openings, &heads, &fits);
+        let faults = check(OPENINGS, &updating, &openings, &heads, &fits);
         assert!(
             faults.iter().any(|fault| fault.starts_with("on_duplicate:")
                 && fault.contains("opening")
@@ -1861,7 +1882,7 @@ mod tests {
             ("BND-CUSTOMERS".to_string(), held("boundary", None)),
         ]);
         let planner = Planner {
-            kind: "opening_balances",
+            kind: OPENINGS,
             mapping: &mapping,
             targets: &openings,
             update: &[],
@@ -1937,10 +1958,9 @@ mod tests {
     /// was not guarded, a code and a number are taken as they are.
     #[test]
     fn exd_004_the_import_takes_the_export_s_guard_off() {
-        let parties = targets("parties", &registry()).unwrap();
-        let of = |field: &str, text: &str| {
-            value_of(&target_of("parties", &parties, field).unwrap(), text)
-        };
+        let parties = targets(PARTIES, &registry()).unwrap();
+        let of =
+            |field: &str, text: &str| value_of(&target_of(PARTIES, &parties, field).unwrap(), text);
         assert_eq!(
             of("name", "'=HYPERLINK(\"x\")"),
             Ok(json!("=HYPERLINK(\"x\")"))
@@ -1969,7 +1989,7 @@ mod tests {
     /// attribute's own name as written, as the export wrote it. Only items have attributes.
     #[test]
     fn exd_005_an_attribute_s_column_is_proposed_by_its_name() {
-        let items = targets("items", &registry()).unwrap();
+        let items = targets(ITEMS, &registry()).unwrap();
         let headers: Vec<String> = [
             "code",
             "name",
@@ -1981,7 +2001,7 @@ mod tests {
         .iter()
         .map(|header| header.to_string())
         .collect();
-        let proposal = propose("items", &headers, &items);
+        let proposal = propose(ITEMS, &headers, &items);
         let proposed: Vec<(Option<&str>, Option<&str>)> = proposal
             .iter()
             .map(|column| (column.proposed.as_deref(), column.by))
@@ -1997,8 +2017,8 @@ mod tests {
                 (None, None),
             ]
         );
-        let parties = targets("parties", &registry()).unwrap();
-        let proposal = propose("parties", &headers[3..4], &parties);
+        let parties = targets(PARTIES, &registry()).unwrap();
+        let proposal = propose(PARTIES, &headers[3..4], &parties);
         assert_eq!(proposal[0].proposed, None, "a party has no attributes");
     }
 }

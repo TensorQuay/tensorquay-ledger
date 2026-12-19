@@ -1,0 +1,27 @@
+# evidence: T2c-answer8-gate (green)
+# command: scripts/capped cargo test -p ledger-gate --test modules --no-fail-fast
+# when: 2026-12-19T09:50:09Z
+# commit: 119cf6f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.06s
+     Running tests/modules.rs (target/debug/build/ledger-gate/bacc22a74cefb7a3/out/modules-bacc22a74cefb7a3)
+
+running 11 tests
+test mod_001_a_name_claimed_twice_is_refused_naming_both ... ok
+test mod_006_a_consumer_s_personal_read_is_logged_as_the_job ... ok
+test a_feed_consumer_reads_with_its_grant ... ok
+test a_feed_consumer_acts_once_per_event ... ok
+test a_limit_on_a_module_s_group_counts_its_commands ... ok
+test mod_005_the_feed_carries_no_personal_value ... ok
+test the_catalogue_is_the_gate_s_with_its_modules ... ok
+test a_module_s_job_runs_by_its_word ... ok
+test mod_003_a_module_s_command_needs_its_pack ... ok
+test a_module_s_job_only_command_is_the_job_s ... ok
+test mod_003_a_removal_and_a_module_command_wait_for_each_other ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+
+# ----
+# exit code: 0

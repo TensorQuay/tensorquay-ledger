@@ -5,7 +5,6 @@
 //! (CAL-004); every outcome and the record at the end agree with the answer key. Written before the run it checks.
 
 use ledger_kernel::Role;
-use ledger_kernel::testing::TestDb;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -24,7 +23,7 @@ fn program(name: &str) -> PathBuf {
 
 #[tokio::test]
 async fn the_office_month_credits_leave_by_calculation_and_agrees_with_the_answer_key() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",
@@ -89,7 +88,7 @@ async fn the_office_month_credits_leave_by_calculation_and_agrees_with_the_answe
 /// the answer key at every day end, month ends included, and her leave was adjusted twice by the difference only.
 #[tokio::test]
 async fn w2_011_a_year_in_the_office() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

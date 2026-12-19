@@ -1,0 +1,22 @@
+[package]
+name = "ledger-mod-customers"
+description = "The customers module of TensorQuay Ledger"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The module seam (M8, task 2c): what a module implements, and the gate it hands its handlers to.
+ledger-gate = { path = "../ledger-gate" }
+# Its migrations, embedded as the kernel embeds its own.
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate"] }
+
+[dev-dependencies]
+# The test of its registry version: a digest of its commands and reads.
+serde_json = "1.0.154"
+sha2 = "0.11.1"

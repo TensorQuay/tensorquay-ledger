@@ -133,7 +133,7 @@ async fn events(db: &TestDb) -> i64 {
 
 #[tokio::test]
 async fn byp_002_the_actor_comes_from_the_credential_only() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let (service, _, staff) = shop(&db).await;
     let bearer = format!("Bearer {staff}");
     let forged = [
@@ -168,7 +168,7 @@ async fn byp_002_the_actor_comes_from_the_credential_only() {
 
 #[tokio::test]
 async fn byp_002_two_credentials_in_one_request_are_refused() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let (service, owner, staff) = shop(&db).await;
     let before = events(&db).await;
     let (unsigned, unsigned_reply) = post(&service, "journal.post", "j0", &[], sale(500));
@@ -192,7 +192,7 @@ async fn byp_002_two_credentials_in_one_request_are_refused() {
 
 #[tokio::test]
 async fn byp_003_the_same_keys_at_once_are_recorded_once() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let (service, owner, _) = shop(&db).await;
     let bearer = format!("Bearer {owner}");
     let answers = std::sync::Mutex::new(Vec::<(usize, u16, Value)>::new());
@@ -253,7 +253,7 @@ fn tql_program() -> PathBuf {
 
 #[tokio::test]
 async fn byp_005_sql_in_a_tql_argument_is_stored_as_text() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let (service, owner, _) = shop(&db).await;
     let out = Command::new(tql_program())
         .args([
@@ -286,7 +286,7 @@ async fn byp_005_sql_in_a_tql_argument_is_stored_as_text() {
 
 #[tokio::test]
 async fn byp_007_a_body_too_large_or_too_deep_is_invalid_and_the_service_stays_up() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let (service, owner, _) = shop(&db).await;
     let bearer = format!("Bearer {owner}");
     let signed = [

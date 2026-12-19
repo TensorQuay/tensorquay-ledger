@@ -12,7 +12,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use ledger_api::{CommandRequest, ErrorBody, ErrorCode, IDEMPOTENCY_HEADER, InputKind, Reply};
 use ledger_gate::Gate;
-use ledger_gate::jobs::{JobKind, JobRun};
+use ledger_gate::jobs::{JobRun, job_kind};
 use ledger_kernel::{Role, Settings, connect, schema_fits};
 use serde_json::{Map, Value, json};
 use sqlx::PgPool;
@@ -105,13 +105,13 @@ fn export_max_rows(text: &str) -> Option<usize> {
 /// them; else the kinds named, with a comma between them, as in `expire,follow-up`. An empty value and a word that is
 /// no kind are refused, naming the kinds. When it is set the service says which jobs are its own, at every start: an
 /// operator who left the nightly checks out must see it.
-fn jobs_setting(value: Option<&str>) -> Result<Vec<JobKind>, String> {
+fn jobs_setting(value: Option<&str>, kinds: &[&'static str]) -> Result<Vec<&'static str>, String> {
     let Some(text) = value else {
-        return Ok(JobKind::ALL.to_vec());
+        return Ok(kinds.to_vec());
     };
-    let named: Result<Vec<JobKind>, String> = text
+    let named: Result<Vec<&'static str>, String> = text
         .split(',')
-        .map(|word| JobKind::parse(word.trim()))
+        .map(|word| job_kind(kinds, word.trim()))
         .collect();
     let named = named.map_err(|problem| {
         format!(
@@ -119,14 +119,14 @@ fn jobs_setting(value: Option<&str>) -> Result<Vec<JobKind>, String> {
              as expire,follow-up, or leave it unset to run them all"
         )
     })?;
-    let own: Vec<JobKind> = JobKind::ALL
-        .into_iter()
+    let own: Vec<&'static str> = kinds
+        .iter()
+        .copied()
         .filter(|kind| named.contains(kind))
         .collect();
-    let names: Vec<&str> = own.iter().map(|kind| kind.as_str()).collect();
     eprintln!(
         "ledgerd: the jobs of this service (LEDGER_JOBS): {}. Another kind is run by `ledgerd job run <kind>`.",
-        names.join(", ")
+        own.join(", ")
     );
     Ok(own)
 }
@@ -250,7 +250,14 @@ pub async fn run() -> ExitCode {
         }
     };
     // the kinds of job this service runs itself: all of them, unless told which (the correction of 7 December 2026)
-    let jobs = match jobs_setting(std::env::var("LEDGER_JOBS").ok().as_deref()) {
+    let kinds = match crate::modules::job_kinds() {
+        Ok(kinds) => kinds,
+        Err(unwired) => {
+            eprintln!("ledgerd: {}", unwired.words);
+            return ExitCode::from(unwired.code);
+        }
+    };
+    let jobs = match jobs_setting(std::env::var("LEDGER_JOBS").ok().as_deref(), &kinds) {
         Ok(jobs) => jobs,
         Err(problem) => {
             eprintln!("ledgerd: {problem}");
@@ -291,7 +298,10 @@ pub async fn run() -> ExitCode {
         eprintln!("ledgerd: {problem}");
         return ExitCode::from(1);
     }
-    let gate = match Gate::open(pool.clone()).await {
+    let gate = match Gate::open(pool.clone())
+        .await
+        .and_then(crate::modules::wire)
+    {
         Ok(gate) => {
             let gate = with_fault_point(gate.with_statement_timeout(limit));
             let gate = gate.with_export_max_rows(export_rows);
@@ -357,17 +367,12 @@ pub async fn run() -> ExitCode {
                     Ok(JobRun::Ran {
                         status, outcome, ..
                     }) if status != "done" || outcome["count"].as_u64().unwrap_or(0) > 0 => {
-                        eprintln!(
-                            "ledgerd: the job {} ran: {status}, {outcome}",
-                            kind.as_str()
-                        )
+                        eprintln!("ledgerd: the job {kind} ran: {status}, {outcome}")
                     }
                     Ok(_) => {}
-                    Err(problem) => eprintln!(
-                        "ledgerd: the job {} could not run: {}",
-                        kind.as_str(),
-                        problem.message
-                    ),
+                    Err(problem) => {
+                        eprintln!("ledgerd: the job {kind} could not run: {}", problem.message)
+                    }
                 }
             }
         }
@@ -951,7 +956,15 @@ fn worker_name() -> String {
 
 /// `ledgerd job run <kind>` (M6, task 1): one kind of job, once, signed in as the service; the run printed as JSON.
 pub async fn job_run(word: &str) -> ExitCode {
-    let kind = match JobKind::parse(word) {
+    // the kinds of this build: the core's, then its modules' (M8, task 2c)
+    let kinds = match crate::modules::job_kinds() {
+        Ok(kinds) => kinds,
+        Err(unwired) => {
+            eprintln!("ledgerd: {}", unwired.words);
+            return ExitCode::from(unwired.code);
+        }
+    };
+    let kind = match job_kind(&kinds, word) {
         Ok(kind) => kind,
         Err(problem) => {
             eprintln!("ledgerd: {problem}");
@@ -977,7 +990,10 @@ pub async fn job_run(word: &str) -> ExitCode {
         eprintln!("ledgerd: {problem}");
         return ExitCode::from(1);
     }
-    let gate = match Gate::open(pool.clone()).await {
+    let gate = match Gate::open(pool.clone())
+        .await
+        .and_then(crate::modules::wire)
+    {
         Ok(gate) => with_fault_point(gate),
         Err(problem) => {
             eprintln!("ledgerd: {problem}");
@@ -988,7 +1004,7 @@ pub async fn job_run(word: &str) -> ExitCode {
     pool.close().await;
     match outcome {
         Ok(JobRun::Busy) => {
-            println!("{}", json!({"kind": kind.as_str(), "status": "busy"}));
+            println!("{}", json!({"kind": kind, "status": "busy"}));
             ExitCode::SUCCESS
         }
         Ok(JobRun::Ran {
@@ -998,7 +1014,7 @@ pub async fn job_run(word: &str) -> ExitCode {
         }) => {
             println!(
                 "{}",
-                json!({"id": id, "kind": kind.as_str(), "status": status, "outcome": outcome})
+                json!({"id": id, "kind": kind, "status": status, "outcome": outcome})
             );
             if status == "done" {
                 ExitCode::SUCCESS
@@ -1007,11 +1023,7 @@ pub async fn job_run(word: &str) -> ExitCode {
             }
         }
         Err(problem) => {
-            eprintln!(
-                "ledgerd: the job {} could not run: {}",
-                kind.as_str(),
-                problem.message
-            );
+            eprintln!("ledgerd: the job {kind} could not run: {}", problem.message);
             ExitCode::from(1)
         }
     }
@@ -1027,7 +1039,11 @@ async fn schema_check(pool: &PgPool) -> Result<(), String> {
             "the database's schema is older than this program needs: run ledgerd migrate first"
                 .to_string()
         })?;
-    schema_fits(applied)
+    schema_fits(applied)?;
+    // each module of this build at its latest, and no module in the database that this build does not carry (M8,
+    // task 2c, section 17.2.5)
+    let modules = crate::modules::wired().map_err(|unwired| unwired.words)?;
+    ledger_kernel::modules_fit(pool, &modules.migrations()).await
 }
 
 #[cfg(test)]

@@ -47,10 +47,13 @@ async fn gate() -> Result<Gate, ExitCode> {
         eprintln!("ledgerd: {problem}");
         ExitCode::from(1)
     })?;
-    Gate::open_as_installer(pool).await.map_err(|problem| {
-        eprintln!("ledgerd: {problem}");
-        ExitCode::from(1)
-    })
+    Gate::open_as_installer(pool)
+        .await
+        .and_then(crate::modules::wire)
+        .map_err(|problem| {
+            eprintln!("ledgerd: {problem}");
+            ExitCode::from(1)
+        })
 }
 
 /// A manifest read from its file: the file as it is now, each time. Its faults are said, each on a line.
@@ -115,10 +118,11 @@ fn said(outcome: Outcome) -> ExitCode {
                            "key": step.key})
                 })
                 .collect();
-            println!(
-                "{}",
-                json!({"pack": plan.pack, "version": plan.version, "dry_run": true, "steps": steps})
-            );
+            let mut said = json!({"pack": plan.pack, "version": plan.version, "dry_run": true, "steps": steps});
+            if !plan.skipped.is_empty() {
+                said["skipped"] = json!(plan.skipped);
+            }
+            println!("{said}");
             ExitCode::SUCCESS
         }
         Outcome::Installed {
@@ -126,11 +130,13 @@ fn said(outcome: Outcome) -> ExitCode {
             version,
             made,
             already,
+            skipped,
         } => {
-            println!(
-                "{}",
-                json!({"pack": pack, "version": version, "state": "installed", "made": made, "already": already})
-            );
+            let mut said = json!({"pack": pack, "version": version, "state": "installed", "made": made, "already": already});
+            if !skipped.is_empty() {
+                said["skipped"] = json!(skipped);
+            }
+            println!("{said}");
             ExitCode::SUCCESS
         }
         Outcome::Upgraded {
@@ -139,11 +145,13 @@ fn said(outcome: Outcome) -> ExitCode {
             version,
             made,
             retired,
+            skipped,
         } => {
-            println!(
-                "{}",
-                json!({"pack": pack, "from": from, "version": version, "state": "installed", "made": made, "retired": retired})
-            );
+            let mut said = json!({"pack": pack, "from": from, "version": version, "state": "installed", "made": made, "retired": retired});
+            if !skipped.is_empty() {
+                said["skipped"] = json!(skipped);
+            }
+            println!("{said}");
             ExitCode::SUCCESS
         }
         Outcome::Removed {

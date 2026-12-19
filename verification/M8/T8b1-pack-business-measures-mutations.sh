@@ -15,10 +15,11 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 C=crates/ledger-control/src/reports.rs
 X=crates/ledger-control/src/expressions.rs
 P=crates/ledger-services/src/packs/plan.rs
+GP=crates/ledger-gate/src/packs.rs
 Q=migrations/0057_pack_business_measures.sql
 # task 8b-2: 0058 replaces control.pack_object_use; its break is anchored there now
 U=migrations/0058_variant_fields.sql
-files="$C $X $P $Q $U"
+files="$C $X $P $Q $U $GP"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -74,7 +75,7 @@ breaks "an expression's right side not read for its names" $X \
   "                walk(right, found);" "                let _ = right;"
 breaks "a code named in two sections is two objects" $P \
   "                    seen.push((def.kind, code.clone()));" "                    seen.push((def.name, code.clone()));"
-breaks "a pack's business measure made by the installer's measure.install" $P \
+breaks "a pack's business measure made by the installer's measure.install" $GP \
   "        command: \"measure.define\"," "        command: \"measure.install\","
 breaks "a filter on a grouping the model does not hold is skipped, a wider sum" $C \
   "                None => faults.push(format!(" "                None => drop(format!("

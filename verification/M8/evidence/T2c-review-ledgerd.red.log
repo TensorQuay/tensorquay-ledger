@@ -1,0 +1,37 @@
+# evidence: T2c-review-ledgerd (red)
+# command: scripts/capped cargo test -p ledgerd --bin ledgerd --no-fail-fast
+# when: 2026-12-19T04:57:11Z
+# commit: 119cf6f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+error[E0422]: cannot find struct, variant or union type `Unwired` in this scope
+  --> crates/ledgerd/src/modules.rs:76:13
+   |
+76 |             Unwired {
+   |             ^^^^^^^ not found in this scope
+
+error[E0425]: cannot find function `checked` in this scope
+  --> crates/ledgerd/src/modules.rs:68:23
+   |
+68 |         let unwired = checked(vec![
+   |                       ^^^^^^^ not found in this scope
+
+error[E0425]: cannot find function `checked` in this scope
+  --> crates/ledgerd/src/modules.rs:82:17
+   |
+82 |         assert!(checked(vec![Box::new(Claims("alpha", "alpha.check"))]).is_ok());
+   |                 ^^^^^^^ not found in this scope
+
+Some errors have detailed explanations: E0422, E0425.
+For more information about an error, try `rustc --explain E0422`.
+error: could not compile `ledgerd` (bin "ledgerd" test) due to 3 previous errors
+# ----
+# exit code: 101

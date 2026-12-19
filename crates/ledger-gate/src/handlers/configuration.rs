@@ -64,7 +64,8 @@ pub(super) fn dimvalue_update() -> Call {
 
 /// `rule.set`: a rule of the business, or a new version of one (M4, task 4). What it applies to must be known.
 pub(super) fn rule_set() -> Call {
-    Call::new(info_rule_set, GROUP, "select control.set_any_rule($1)").checked(a_rule_that_checks)
+    Call::new(info_rule_set, GROUP, "select control.set_any_rule($1)")
+        .checked_against(a_rule_that_checks)
 }
 
 /// `rule.install`: a rule in a pack's layer (M7, task 2). The installer's own: `rule.set`'s inputs, with the layer of
@@ -75,7 +76,7 @@ pub(super) fn rule_install() -> Call {
         GROUP,
         "select control.install_pack_rule($1)",
     )
-    .checked(a_rule_that_checks)
+    .checked_against(a_rule_that_checks)
 }
 
 fn info_rule_install() -> CommandInfo {
@@ -286,14 +287,17 @@ pub(super) fn rule_retire() -> Call {
 /// A rule may apply to a command only if there is one of that name.
 /// A rule of the expression kind is checked when it is saved, against the facts of what it applies to (M5, task 6); a
 /// threshold needs its fact and its bound.
-fn a_rule_that_checks(request: &CommandRequest) -> Result<(), String> {
-    a_known_command(request)?;
+fn a_rule_that_checks(
+    request: &CommandRequest,
+    catalogue: &super::Catalogue,
+) -> Result<(), String> {
+    a_known_command(request, catalogue)?;
     let given = |name: &str| request.inputs.get(name).and_then(Value::as_str);
     // a follow-up runs a command of the catalogue (M5, task 7)
     if given("effect") == Some("follow-up") {
         match given("follow_command") {
             None => return Err("a follow-up names the command it runs: follow_command".into()),
-            Some(unknown) if super::catalogue().command(unknown).is_none() => {
+            Some(unknown) if catalogue.command(unknown).is_none() => {
                 return Err(format!("follow_command: there is no command {unknown}"));
             }
             Some(_) if given("condition").is_none() => {
@@ -309,7 +313,7 @@ fn a_rule_that_checks(request: &CommandRequest) -> Result<(), String> {
             condition,
             given("applies_to").unwrap_or("*"),
             given("currency").map(str::to_uppercase).as_deref(),
-            &super::catalogue().command_groups(),
+            &catalogue.command_groups(),
         )
         .map(|_| ())
         .map_err(|why| format!("condition: {why}")),
@@ -318,14 +322,14 @@ fn a_rule_that_checks(request: &CommandRequest) -> Result<(), String> {
     }
 }
 
-fn a_known_command(request: &CommandRequest) -> Result<(), String> {
+fn a_known_command(request: &CommandRequest, catalogue: &super::Catalogue) -> Result<(), String> {
     match request
         .inputs
         .get("applies_to")
         .and_then(Value::as_str)
         .and_then(|a| a.strip_prefix("command:"))
     {
-        Some(name) if super::catalogue().command(name).is_none() => {
+        Some(name) if catalogue.command(name).is_none() => {
             Err(format!("applies_to: there is no command {name}"))
         }
         _ => Ok(()),

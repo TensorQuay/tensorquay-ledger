@@ -2,9 +2,9 @@
 //! `docs/design/m6-foundation-exit.md`, sections 6.2 and 6.3 and "Task 2 in detail".
 //!
 //! As these tests use them:
-//!   `run_job(JobKind::Reconcile)` compares every balance with its entry lines (posted, and the open holds' outgoing
+//!   `run_job("reconcile")` compares every balance with its entry lines (posted, and the open holds' outgoing
 //!   lines). Nothing differs: nothing is written. Otherwise the job's command `reconcile.report` opens one task
-//!   (kind `reconcile`) per difference not already open. `run_job(JobKind::Verify)` verifies the whole chain and writes
+//!   (kind `reconcile`) per difference not already open. `run_job("verify")` verifies the whole chain and writes
 //!   `audit.checkpoint` by the job; a break opens a task of kind `chain`. Both commands are the job's only (rule
 //!   `job.only`). `control.nightly_due(kind, at, now)` says whether a nightly kind is due.
 //!   `run_due_jobs(kinds, worker)` is one pass: each of `kinds` that is due now, run once, in the usual order (the
@@ -12,7 +12,7 @@
 
 use ledger_api::CommandRequest;
 use ledger_gate::Gate;
-use ledger_gate::jobs::{JobKind, JobRun};
+use ledger_gate::jobs::{CORE_JOB_KINDS, JobRun};
 use ledger_kernel::testing::TestDb;
 use ledger_kernel::{Role, Settings, connect};
 use serde_json::{Map, Value, json};
@@ -111,7 +111,7 @@ async fn shop(g: &Gate) {
     ok(g, "hold.void", json!({"hold": "h2"}), "void-h2").await;
 }
 
-async fn ran(g: &Gate, kind: JobKind) -> (String, Value) {
+async fn ran(g: &Gate, kind: &str) -> (String, Value) {
     match g.run_job(kind, "test").await.unwrap() {
         JobRun::Ran {
             status, outcome, ..
@@ -166,7 +166,7 @@ async fn job_005_clean_data_reconciles_with_nothing_written() {
     let (g, _) = gate(&db).await;
     shop(&g).await;
     let events = count(&db, "select count(*) from kernel.event").await;
-    let (status, outcome) = ran(&g, JobKind::Reconcile).await;
+    let (status, outcome) = ran(&g, "reconcile").await;
     assert_eq!(status, "done");
     assert_eq!(outcome["count"], 0, "{outcome}");
     assert_eq!(
@@ -188,7 +188,7 @@ async fn job_001_a_tampered_balance_is_found_and_raised_as_a_task() {
     .execute(&db.owner)
     .await
     .unwrap();
-    let (status, outcome) = ran(&g, JobKind::Reconcile).await;
+    let (status, outcome) = ran(&g, "reconcile").await;
     assert_eq!(status, "done");
     assert_eq!(outcome["count"], 1, "{outcome}");
     assert_eq!(outcome["opened"], 1, "{outcome}");
@@ -212,7 +212,7 @@ async fn job_001_a_tampered_balance_is_found_and_raised_as_a_task() {
         assert!(sentence.contains(words), "{words} in {sentence}");
     }
     // the next night: still different, but already open
-    let (_, again) = ran(&g, JobKind::Reconcile).await;
+    let (_, again) = ran(&g, "reconcile").await;
     assert_eq!(again["count"], 1);
     assert_eq!(again["opened"], 0, "{again}");
     assert_eq!(tasks(&db, "reconcile").await.len(), 1, "no second task");
@@ -235,7 +235,7 @@ async fn a_tampered_hold_and_a_missing_balance_are_found_too() {
     .execute(&db.owner)
     .await
     .unwrap();
-    let (_, outcome) = ran(&g, JobKind::Reconcile).await;
+    let (_, outcome) = ran(&g, "reconcile").await;
     assert_eq!(outcome["count"], 2, "{outcome}");
     let mut found: Vec<(String, String)> = tasks(&db, "reconcile")
         .await
@@ -268,7 +268,7 @@ async fn job_003_the_nightly_verification_records_the_latest_hash() {
         .result_value()
         .unwrap()
         .clone();
-    let (status, outcome) = ran(&g, JobKind::Verify).await;
+    let (status, outcome) = ran(&g, "verify").await;
     assert_eq!(status, "done");
     assert_eq!(outcome["ok"], true, "{outcome}");
     let row = sqlx::query(
@@ -299,7 +299,7 @@ async fn a_broken_chain_is_recorded_and_raised_as_a_task() {
         "update kernel.event set inputs = '{\"code\": \"ELSEWHERE\"}' where seq = 2",
     )
     .await;
-    let (_, outcome) = ran(&g, JobKind::Verify).await;
+    let (_, outcome) = ran(&g, "verify").await;
     assert_eq!(outcome["ok"], false, "{outcome}");
     assert_eq!(outcome["at"], 2);
     let chain = tasks(&db, "chain").await;
@@ -409,7 +409,7 @@ async fn a_tampered_quantity_is_found() {
     .execute(&db.owner)
     .await
     .unwrap();
-    let (_, outcome) = ran(&g, JobKind::Reconcile).await;
+    let (_, outcome) = ran(&g, "reconcile").await;
     assert_eq!(outcome["count"], 1, "{outcome}");
     let (subject, sentence) = &tasks(&db, "reconcile").await[0];
     assert_eq!(subject["account"], "LOC-BUGIS");
@@ -421,15 +421,14 @@ async fn a_tampered_quantity_is_found() {
 }
 
 /// The kinds a pass ran, in its order; each must have ended `done`.
-fn kinds_done(pass: &[(JobKind, Result<JobRun, ledger_api::ErrorBody>)]) -> Vec<&'static str> {
+fn kinds_done(pass: &[(&'static str, Result<JobRun, ledger_api::ErrorBody>)]) -> Vec<&'static str> {
     pass.iter()
         .map(|(kind, run)| {
             assert!(
                 matches!(run, Ok(JobRun::Ran { status, .. }) if status == "done"),
-                "{}: {run:?}",
-                kind.as_str()
+                "{kind}: {run:?}"
             );
-            kind.as_str()
+            *kind
         })
         .collect()
 }
@@ -443,7 +442,7 @@ async fn one_pass_runs_each_kind_that_is_due_once() {
     // at noon: the kinds of every tick only, and nothing is written to the record
     let day = TestDb::fresh().await;
     let (g, _) = gate_at(&day, 12).await;
-    let pass = g.run_due_jobs(&JobKind::ALL, "test").await;
+    let pass = g.run_due_jobs(&CORE_JOB_KINDS, "test").await;
     assert_eq!(kinds_done(&pass), ["expire", "follow-up"]);
     assert_eq!(count(&day, NIGHTLY_RUNS).await, 0, "no nightly kind by day");
     assert_eq!(count(&day, "select count(*) from kernel.event").await, 0);
@@ -451,7 +450,7 @@ async fn one_pass_runs_each_kind_that_is_due_once() {
     // at four in the night: all four, in order; the verification writes its checkpoint
     let night = TestDb::fresh().await;
     let (g, _) = gate_at(&night, 4).await;
-    let pass = g.run_due_jobs(&JobKind::ALL, "test").await;
+    let pass = g.run_due_jobs(&CORE_JOB_KINDS, "test").await;
     assert_eq!(
         kinds_done(&pass),
         ["expire", "follow-up", "reconcile", "verify"]
@@ -459,7 +458,7 @@ async fn one_pass_runs_each_kind_that_is_due_once() {
     assert_eq!(count(&night, CHECKPOINTS).await, 1);
 
     // the same night again: the nightly kinds are done, the kinds of every tick run
-    let again = g.run_due_jobs(&JobKind::ALL, "test").await;
+    let again = g.run_due_jobs(&CORE_JOB_KINDS, "test").await;
     assert_eq!(kinds_done(&again), ["expire", "follow-up"]);
     assert_eq!(count(&night, NIGHTLY_RUNS).await, 2, "one run each");
     assert_eq!(count(&night, CHECKPOINTS).await, 1);
@@ -471,7 +470,7 @@ async fn a_pass_runs_only_the_kinds_it_is_given() {
     let (g, _) = gate_at(&db, 4).await;
     // written out of order and twice: the usual order, each once
     let pass = g
-        .run_due_jobs(&[JobKind::Verify, JobKind::Expire, JobKind::Verify], "test")
+        .run_due_jobs(&["verify", "expire", "verify"], "test")
         .await;
     assert_eq!(kinds_done(&pass), ["expire", "verify"]);
     assert_eq!(
@@ -495,12 +494,12 @@ async fn a_kind_whose_hour_cannot_be_read_is_not_run_and_says_so() {
     .execute(&db.owner)
     .await
     .unwrap();
-    let pass = g.run_due_jobs(&JobKind::ALL, "test").await;
+    let pass = g.run_due_jobs(&CORE_JOB_KINDS, "test").await;
     let said: Vec<(&str, Option<String>)> = pass
         .iter()
         .map(|(kind, run)| {
             (
-                kind.as_str(),
+                *kind,
                 run.as_ref().err().map(|problem| problem.message.clone()),
             )
         })

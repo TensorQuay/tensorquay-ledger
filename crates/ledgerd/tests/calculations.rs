@@ -3,7 +3,6 @@
 //! P-MEI 15.0 days for 2027, with its derivation in the reply. Written from "Task 8 in detail".
 
 use ledger_kernel::Role;
-use ledger_kernel::testing::TestDb;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::process::Command;
@@ -37,7 +36,7 @@ fn tql(service: &Service, credential: &str, arguments: &[&str]) -> (i32, Value) 
 
 #[tokio::test]
 async fn cal_003_the_entitlement_is_credited_through_tql_with_its_derivation() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

@@ -92,6 +92,8 @@ pub struct Header {
     pub version: Version,
     pub publisher: String,
     pub requires: Vec<Requirement>,
+    /// The module a domain pack belongs to (M8, task 2c): only a module ships one, and its code is the module's name.
+    pub module: Option<String>,
 }
 
 /// One section as the file has it: its name and its entries, in the file's order.
@@ -159,20 +161,20 @@ impl Manifest {
             if name == "pack" {
                 continue;
             }
-            let entries: Option<Vec<Table>> = value
-                .as_array()
-                .and_then(|items| items.iter().map(|item| item.as_table().cloned()).collect());
-            match entries {
-                Some(entries) => sections.push(Section {
-                    name: name.clone(),
-                    entries,
-                }),
-                None => faults.push(Fault::new(
-                    name,
-                    "",
-                    format!("a section is a list of entries: write [[{name}]]"),
-                )),
+            // a module's content is filed under its name (M8, task 2c): [[stock.location_kinds]] is the section
+            // `stock.location_kinds`
+            if let Value::Table(module) = value {
+                for (inner, value) in module {
+                    section(
+                        &format!("{name}.{inner}"),
+                        value,
+                        &mut sections,
+                        &mut faults,
+                    );
+                }
+                continue;
             }
+            section(name, value, &mut sections, &mut faults);
         }
         match header {
             Some(header) if faults.is_empty() => Ok(Self {
@@ -185,13 +187,31 @@ impl Manifest {
     }
 }
 
+/// One section of the file, named as the file files it: a list of entries, or a fault.
+fn section(name: &str, value: &Value, sections: &mut Vec<Section>, faults: &mut Vec<Fault>) {
+    let entries: Option<Vec<Table>> = value
+        .as_array()
+        .and_then(|items| items.iter().map(|item| item.as_table().cloned()).collect());
+    match entries {
+        Some(entries) => sections.push(Section {
+            name: name.to_string(),
+            entries,
+        }),
+        None => faults.push(Fault::new(
+            name,
+            "",
+            format!("a section is a list of entries: write [[{name}]]"),
+        )),
+    }
+}
+
 fn header(pack: &Table, faults: &mut Vec<Fault>) -> Option<Header> {
     let before = faults.len();
     let mut fault = |what: String| faults.push(Fault::new("pack", "", what));
     for key in pack.keys() {
-        if !["code", "kind", "version", "publisher", "requires"].contains(&key.as_str()) {
+        if !["code", "kind", "version", "publisher", "requires", "module"].contains(&key.as_str()) {
             fault(format!(
-                "{key}: the header has code, kind, version, publisher and requires, nothing else"
+                "{key}: the header has code, kind, version, publisher, requires and module, nothing else"
             ));
         }
     }
@@ -264,12 +284,27 @@ fn header(pack: &Table, faults: &mut Vec<Fault>) -> Option<Header> {
             fault("requires: a list, such as [{ code = \"a-pack\", version = \"1.x\" }]".into())
         }
     }
+    // the module a domain pack belongs to: its own code, as a module's name is (M8, task 2c)
+    let module = match pack.get("module") {
+        None => None,
+        Some(Value::String(module)) if *module == code && kind == Kind::Domain => {
+            Some(module.clone())
+        }
+        Some(_) => {
+            fault(format!(
+                "module: only a module's domain pack names a module, and its code is the module's name: kind = \"domain\", \
+                 module = {code:?}"
+            ));
+            None
+        }
+    };
     (faults.len() == before).then_some(Header {
         code,
         kind,
         version,
         publisher,
         requires,
+        module,
     })
 }
 

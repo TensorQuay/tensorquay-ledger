@@ -88,7 +88,7 @@ async fn last_event_of(db: &TestDb, command: &str) -> (String, Option<String>) {
 /// The shop: stock of one shoe, a rule that holds a sale of more than two pairs for a manager, a manager (mei) and
 /// a member of staff (kim), each with a back-office agent; the agents' credentials.
 async fn shop_with_agents() -> (TestDb, Service, String, HashMap<String, String>) {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

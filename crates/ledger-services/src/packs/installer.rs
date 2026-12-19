@@ -22,6 +22,8 @@ pub enum Outcome {
         version: String,
         made: usize,
         already: usize,
+        /// A module's sections not loaded, one line per module (M8, task 2c, MOD-002).
+        skipped: Vec<String>,
     },
     /// Upgraded (task 4b): from which version, how many objects this run made or set again, and how many it retired.
     Upgraded {
@@ -30,6 +32,8 @@ pub enum Outcome {
         version: String,
         made: usize,
         retired: usize,
+        /// A module's sections not loaded, one line per module (M8, task 2c, MOD-002).
+        skipped: Vec<String>,
     },
     /// Removed (task 4): how many objects were retired, and how many were kept as they are, no longer the pack's.
     Removed {
@@ -167,7 +171,7 @@ pub async fn install(
         }
     }
 
-    let plan = match Plan::for_install(manifest, &holds, gate.registry()) {
+    let plan = match Plan::for_install(manifest, &holds, gate.registry(), &gate.sections()) {
         Ok(plan) => plan,
         Err(faults) => {
             return Outcome::Refused(faults.iter().map(ToString::to_string).collect());
@@ -232,6 +236,7 @@ pub async fn install(
                 version,
                 made: replayed.len() - already,
                 already,
+                skipped: plan.skipped.clone(),
             }
         }
     }
@@ -292,7 +297,7 @@ pub async fn upgrade(
         }
     }
     let from = pack.version.clone();
-    let plan = match Plan::for_upgrade(manifest, &holds, gate.registry()) {
+    let plan = match Plan::for_upgrade(manifest, &holds, gate.registry(), &gate.sections()) {
         Ok(plan) => plan,
         Err(faults) => {
             return Outcome::Refused(faults.iter().map(ToString::to_string).collect());
@@ -354,6 +359,7 @@ pub async fn upgrade(
                 version,
                 made: plan.steps.len() - retired,
                 retired,
+                skipped: plan.skipped.clone(),
             }
         }
     }
@@ -381,6 +387,25 @@ pub async fn remove(gate: &Gate, code: &str, after_step: Option<fn(usize)>) -> O
                 "{code} {} is {other}: finish that first",
                 pack.version
             )]);
+        }
+    }
+    // a module's domain pack stays while the business holds the module's data (M8, task 2c; section 17.6, question 10):
+    // its document types and settings are what that data names
+    if let Some(module) = gate
+        .modules()
+        .list()
+        .iter()
+        .find(|module| module.name() == code)
+    {
+        match module.held(gate).await {
+            Ok(held) if held.is_empty() => {}
+            Ok(held) => {
+                return Outcome::Refused(vec![format!(
+                    "{code} is the domain pack of the module {code}, and the business holds {}: it stays while they do",
+                    held.join(", ")
+                )]);
+            }
+            Err(error) => return Outcome::Failed(error.message),
         }
     }
     let plan = match Plan::for_remove(code, &holds) {
