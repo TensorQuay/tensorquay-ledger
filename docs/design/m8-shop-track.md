@@ -720,7 +720,7 @@ any module use them. A module registers only sections for data no one else reads
 | `templates` | Simplified tax invoice, full tax invoice, credit note, receipt |
 | `measures`, `reports` | The F5 boxes and the saved report "GST return (F5)" |
 | `rules` | Simplified or full invoice by total; service contact reasons; the Do Not Call note |
-| `settings` | `gst_registered`, `gst_rounding` (`line` or `invoice`: IRAS's item-by-item and subtotal methods), `cash_rounding` (5 cents), `tourist_refund` (off) |
+| `settings` | `gst_registered`, `gst_rounding` (`line` or `invoice`: IRAS's item-by-item and subtotal methods), `cash_rounding` (5 cents), `tourist_refund` (off); the value of `customers.registry_valid_days`, the customers pack's setting (how long a Do Not Call check stays valid, from the regulator's current text, cited) |
 
 ### 7.2 Two kinds of business: registered for GST, and not
 
@@ -2697,9 +2697,10 @@ stateDiagram-v2
    `contact.needs-consent`, naming the channel and the consent there (CUS-003). A **service** reason needs none
    (CUS-004); the pack says which reasons are service, and the contact keeps its reason.
 2. **A phone channel** (`sms`, `voice`, `whatsapp`) with no `given` consent may still be planned for marketing if
-   `registry_checked_on` is given: a person records that the national Do Not Call Registry was checked, and when. Only
-   in a business whose country pack says so (the Singapore pack's customers section), and only for a check younger than
-   the pack's `customers.registry_valid_days`. Ledger never calls the registry (section 6.4).
+   `registry_checked_on` is given: a person records that the national Do Not Call Registry was checked, and when;
+   only for a check younger than the business's setting `customers.registry_valid_days` (defined by the customers
+   pack, with no default). While the setting has no value, such a contact is refused, `contact.registry-off`: the
+   business has not said how long a check stays valid. Ledger never calls the registry (section 6.4).
 3. **`contact.done`** checks again, at that moment. Consent withdrawn since the planning: the contact moves to
    `stopped`, its own task closes, and a `flag` task opens for a person, "consent withdrawn on <date>; contact not
    made" (CUS-002). The command succeeds, so the agent's run is not an error: its answer says `stopped`.
@@ -2812,7 +2813,8 @@ classDiagram
 
 ### 19.3 What it must do (the task's tests)
 
-Level 2 through the gate (`crates/ledgerd/tests/customers.rs`, with the customers and Singapore packs), unless marked.
+Level 2 through the gate (`crates/ledgerd/tests/customers.rs`, with the customers pack; `customers.registry_valid_days`
+set by `setting.set` where a test needs it), unless marked.
 
 | Test | Expected |
 |---|---|
@@ -2830,11 +2832,12 @@ Level 2 through the gate (`crates/ledgerd/tests/customers.rs`, with the customer
 | `cus_008_redaction` | Notes and evidence blank; status, channel and dates kept; planned contacts `stopped` |
 | `append_only_except_redaction` (level 1) | An update of a note's body refused unless the party is redacted; even then, any other column refused |
 | `cus_010_the_agent_plans_a_contact` | The gate's rules as for any command (a refusing rule refuses it); the task names the agent |
-| `registry_checked_instead_of_consent` | Planned with a check 10 days old; refused with one older than the pack's days; refused on `email`; refused in a business with no such pack setting |
+| `registry_checked_instead_of_consent` | With the setting at 21: planned with a check 10 days old; refused with one 22 days old; refused on `email`; with the setting unset: refused, `contact.registry-off` |
 | `contact_closed_once` | A second `done` or a `cancel` after `done`: `contact.status`, naming the status |
 | `a_merged_party_is_named_by_its_survivor` | `consent.record` on the duplicate: refused, naming the survivor |
 | `notes_are_personal` | A role without personal reads sees a note exists, not its body |
 | `without_the_module` (DEP-003, `--features` without customers) | `party.merge` and `party.redact` work as before; no `mod_customers` schema |
+| `pack_held_while_data` | Consent rows exist; removing the customers pack is refused, naming what is held (`Module::held`) |
 | `cus_009_purchase_history` (T6b) | Sales, refunds and exchanges of a `shop-small` customer, equal to the key's, a merged duplicate's included |
 
 ### 19.4 Breaks
@@ -2852,6 +2855,8 @@ Level 2 through the gate (`crates/ledgerd/tests/customers.rs`, with the customer
 | The survivor taken one step only | `merge_chain` |
 | A service reason's check applied to every reason (or to none) | `cus_004_service_needs_no_consent`, `cus_003_wrong_channel` |
 | The registry check's age not checked | `registry_checked_instead_of_consent` |
+| An unset registry setting treated as "any age" | `registry_checked_instead_of_consent` |
+| `Module::held` leaves out consent rows | `pack_held_while_data` |
 
 ### 19.5 Size
 
@@ -2865,7 +2870,7 @@ Level 2 through the gate (`crates/ledgerd/tests/customers.rs`, with the customer
 
 About **4 days**, as section 6.6 gives: **3 for T6a, 1 for T6b.** **Files:** `crates/ledger-mod-customers/`
 (`lib.rs`, `consent.rs`, `contacts.rs`, `notes.rs`, `import.rs`, its migrations for `mod_customers`),
-`packs/domain/customers-1.0.toml`, the Singapore pack's customers section, `crates/ledgerd/tests/customers.rs`,
+`packs/domain/customers-1.0.toml` (with the setting `customers.registry_valid_days`), `crates/ledgerd/tests/customers.rs`,
 `verification/M8/T6a-customers-mutations.sh` and `T6b-…`, their reports.
 
 ### 19.6 Decided (the questions of the first draft, answered)
@@ -2881,9 +2886,12 @@ All six as proposed.
 3. **A merge of `given` with `unknown` keeps `given`; only `withdrawn` disagrees.** The two records are one person, and
    a consent given with evidence is theirs; turning it into `withdrawn` would record a refusal nobody made. Section
    6.3's words are changed to say so when T6 lands.
-4. **The registry check's age is a setting of the Singapore pack**, `customers.registry_valid_days`. Its default is
-   taken, when T6 starts, from the regulator's current text, read word for word and cited in the pack (it has changed
-   before); never from memory.
+4. **The registry check's age is a setting of the customers pack**, `customers.registry_valid_days`, with no default
+   (changed 19 December, when T6a was handed out: the Singapore pack is task 7a, after T6a). While it has no value, a
+   contact planned on a registry check alone is refused (`contact.registry-off`); a business sets it with
+   `setting.set`. The Singapore pack gives Singapore's value in task 7a, taken then from the regulator's current text,
+   read word for word and cited in the pack (it has changed before); never from memory. T6a puts no country's number
+   anywhere.
 5. **Planned contacts of a merged duplicate are left as they are**; `contact.done` checks the survivor's consent. The
    assignee planned them, and the check still stops a contact the person has refused.
 6. **Notes are append-only**: a new note corrects an old one; no edit, no delete, except the blanking of a redaction
