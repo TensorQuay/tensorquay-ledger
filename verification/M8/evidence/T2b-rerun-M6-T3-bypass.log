@@ -1,0 +1,12 @@
+CAUGHT   a transaction writes two events: 1 test(s) fail
+           byp_002_a_transaction_that_writes_two_events_is_refused
+CAUGHT   a request with two credentials is signed by the first: 1 test(s) fail
+           byp_002_two_credentials_in_one_request_are_refused
+CAUGHT   the body limit is the framework's, not ours: 1 test(s) fail
+           byp_007_a_body_too_large_or_too_deep_is_invalid_and_the_service_stays_up
+CAUGHT   a writer does not take the business's lock first: 1 test(s) fail
+           byp_003_the_same_keys_at_once_are_recorded_once
+CAUGHT   a key sent twice at once fails instead of replaying: 1 test(s) fail
+           byp_003_the_same_keys_at_once_are_recorded_once
+restored: the tests pass again on the code as it is
+breaks: 5 caught, 0 missed or not run

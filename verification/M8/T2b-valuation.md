@@ -6,7 +6,7 @@
 | Task | T2b of `docs/design/m8-shop-track.md`: stock valued at average cost in the kernel (decision 0016), with the lock order's first step (section 4.4) |
 | Design | Section 16 ("Task 2b in detail"); section 4.3 (decision 0016); section 4.4 (one lock order) |
 | Date | 18 December 2026 |
-| Verdict | **Passed at level 1.** 19 tests, written before the code, failed (17 of 17, then 2 of 2) and now pass; the whole check passes; 17 of 17 breaks caught. 46 earlier breaks now point at 0059: their 15 scripts are run again below |
+| Verdict | **Passed at level 1.** 19 tests, written before the code, failed (17 of 17, then 2 of 2) and now pass; the whole check passes; 17 of 17 breaks caught. 46 earlier breaks now point at 0059: their 15 scripts were run again, 157 of 157 caught |
 
 ## What was built
 
@@ -112,9 +112,34 @@ time, and one unit's average is the whole remainder, so it can't tell the two ap
 
 ## The re-pointed scripts, run again
 
-The 15 scripts whose breaks now point at 0059 are run after this commit, one at a time through the build lock, with
-every binary built first (T2a's lesson: a test that drives `tql` proves nothing if `tql` was never built). Their logs
-and this section's table come in the next commit.
+The 15 scripts whose breaks now point at 0059 were run on this branch after the first two commits, from 18 December
+17:20 to 19 December 16:35, one at a time through the build lock, with every binary built first (T2a's lesson: a test
+that drives `tql` proves nothing if `tql` was never built). Each script restores the code and runs its tests again at
+the end; exit 1 means every break was caught and the tests passed again on the code as it is. **All 15 exited 1: 157
+breaks caught, none missed.** The long gap in the middle was another team's quiet-disk window, during which no
+script started.
+
+| Script | Breaks re-pointed to 0059 | Breaks caught | Missed | Exit | Log |
+|---|---|---|---|---|---|
+| M1/T4-functions | 8 | 12 | 0 | 1 | evidence/T2b-rerun-M1-T4-functions.log |
+| M2/T1-parties | 1 | 12 | 0 | 1 | evidence/T2b-rerun-M2-T1-parties.log |
+| M2/T3-owes | 5 | 7 | 0 | 1 | evidence/T2b-rerun-M2-T3-owes.log |
+| M2/T4-holds | 4 | 18 | 0 | 1 | evidence/T2b-rerun-M2-T4-holds.log |
+| M2/T5-documents | 1 | 9 | 0 | 1 | evidence/T2b-rerun-M2-T5-documents.log |
+| M2/T6-history | 6 | 11 | 0 | 1 | evidence/T2b-rerun-M2-T6-history.log |
+| M2/T8-redact-merge | 1 | 9 | 0 | 1 | evidence/T2b-rerun-M2-T8-redact-merge.log |
+| M2/T9-property | 5 | 8 | 0 | 1 | evidence/T2b-rerun-M2-T9-property.log |
+| M3/T2-dimensions | 2 | 12 | 0 | 1 | evidence/T2b-rerun-M3-T2-dimensions.log |
+| M5/T1b-crypto | 2 | 9 | 0 | 1 | evidence/T2b-rerun-M5-T1b-crypto.log |
+| M6/T2-nightly | 4 | 12 | 0 | 1 | evidence/T2b-rerun-M6-T2-nightly.log |
+| M6/T3-bypass | 1 | 5 | 0 | 1 | evidence/T2b-rerun-M6-T3-bypass.log |
+| M6/T8a-hot-path | 3 | 10 | 0 | 1 | evidence/T2b-rerun-M6-T8a-hot-path.log |
+| M7/T5d-dated-postings | 1 | 7 | 0 | 1 | evidence/T2b-rerun-M7-T5d-dated-postings.log |
+| M8/T2a-documents | 2 | 16 | 0 | 1 | evidence/T2b-rerun-M8-T2a-documents.log |
+| **Total** | **46** | **157** | **0** | | |
+
+Each script counts all its breaks, not only the re-pointed ones: a re-pointed break is caught here on the code 0059
+wrote, and the others show the earlier cases still hold with 0059 in place.
 
 ## Run logs
 
