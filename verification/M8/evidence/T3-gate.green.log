@@ -1,0 +1,36 @@
+# evidence: T3-gate (green)
+# command: scripts/capped cargo test -p ledger-gate --test pack_sections --no-fail-fast
+# when: 2026-12-19T15:31:00Z
+# commit: 703788e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.49s
+     Running tests/pack_sections.rs (target/debug/build/ledger-gate/ffdaa537b82cef57/out/pack_sections-ffdaa537b82cef57)
+
+running 19 tests
+test numbering_removal_refused_while_used ... ok
+test link_kind_section_allows_the_link ... ok
+test account_add_values_stock ... ok
+test setting_removal_refused_while_set ... ok
+test setting_shape_checked ... ok
+test a_setting_from_a_date_needs_its_date ... ok
+test a_pack_cannot_define_a_core_type ... ok
+test template_none_holds ... ok
+test tax_code_removal_refused_while_used ... ok
+test sgp_010_upgrade_adds_a_rate_row ... ok
+test numbering_section_installs_a_type ... ok
+test template_first_whose_condition_holds ... ok
+test tax_code_rate_on_a_date ... ok
+test document_render_by_template ... ok
+test setting_list_and_its_epoch ... ok
+test setting_from_a_date_never_backwards ... ok
+test a_manager_sets_a_setting_and_staff_cannot ... ok
+test numbering_upgrade_keeps_the_counter ... ok
+test setting_upgrade_keeps_the_business_value ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+# ----
+# exit code: 0

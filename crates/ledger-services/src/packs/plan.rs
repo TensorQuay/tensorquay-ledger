@@ -93,6 +93,19 @@ fn retiring(kind: &str, code: &str) -> Option<(&'static str, Value)> {
         }
         "unit" => ("unit.close", serde_json::json!({"unit": code})),
         "dimension" => ("dimension.retire", serde_json::json!({"dimension": code})),
+        // the five sections of task 3 (M8)
+        "doc_type" => ("doctype.retire", serde_json::json!({"doc_type": code})),
+        "link_kind" => {
+            let mut parts = code.splitn(3, '/');
+            let (kind, from, to) = (parts.next()?, parts.next()?, parts.next()?);
+            (
+                "linkkind.retire",
+                serde_json::json!({"kind": kind, "from": from, "to": to}),
+            )
+        }
+        "tax_code" => ("taxcode.retire", serde_json::json!({"code": code})),
+        "template" => ("template.retire", serde_json::json!({"code": code})),
+        "setting" => ("setting.retire", serde_json::json!({"code": code})),
         "dimension_value" => {
             let (dimension, value) = two('/')?;
             (
@@ -103,6 +116,12 @@ fn retiring(kind: &str, code: &str) -> Option<(&'static str, Value)> {
         _ => return None,
     })
 }
+
+/// The kinds of the installer's five sections of task 3 (M8): an upgrade drops one by its retiring command.
+const SECTIONS_OF_TASK_3: [&str; 5] = ["doc_type", "link_kind", "tax_code", "template", "setting"];
+/// Those an upgrade changes in place: a document type (its counter never), a tax code, a template, a setting (a
+/// business's own value stays). A link kind is only its identity: added or dropped.
+const CHANGED_IN_PLACE: [&str; 4] = ["doc_type", "tax_code", "template", "setting"];
 
 /// An object's kind, in words.
 fn words(kind: &str) -> String {
@@ -732,6 +751,8 @@ impl Plan {
                 {
                     steps.push(step)
                 }
+                // task 3: a type's prefix or moves, a tax code, a template, a setting's label or default
+                Some(_) if CHANGED_IN_PLACE.contains(&step.kind.as_str()) => steps.push(step),
                 Some(_) => {
                     let instead = if step.kind == "rate_row" {
                         "a later rate is a new row from a later day"
@@ -759,6 +780,7 @@ impl Plan {
             }
             let retired = match held.kind.as_str() {
                 "rule" | "permission" | "measure" | "report" => retiring(&held.kind, &held.code),
+                kind if SECTIONS_OF_TASK_3.contains(&kind) => retiring(&held.kind, &held.code),
                 "field" => match &held.used {
                     None => retiring(&held.kind, &held.code),
                     Some(used) => {
@@ -846,5 +868,29 @@ fn check_entry(
         {
             fault(format!("{input}: {problem}"));
         }
+    }
+    // task 3: a template names only what the core knows; a setting keeps off the core's names and the set-up's answers
+    match def.kind {
+        "template" => {
+            let given: Value = Value::Object(
+                entry
+                    .iter()
+                    .map(|(name, value)| (name.clone(), json(value)))
+                    .collect(),
+            );
+            for unknown in ledger_control::templates::unknown_names(&given) {
+                fault(unknown);
+            }
+        }
+        "setting" => {
+            if let Some(why) = entry
+                .get("code")
+                .and_then(toml::Value::as_str)
+                .and_then(ledger_gate::packs::setting_refused)
+            {
+                fault(why);
+            }
+        }
+        _ => {}
     }
 }

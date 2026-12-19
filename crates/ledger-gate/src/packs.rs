@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 /// The commands only the installer may run: the gate refuses them to anyone else, rule `installer.only`, and the
 /// database refuses their functions to the service's role.
-pub const INSTALLER_ONLY: [&str; 8] = [
+pub const INSTALLER_ONLY: [&str; 18] = [
     "pack.begin",
     "pack.finish",
     "rule.install",
@@ -16,6 +16,17 @@ pub const INSTALLER_ONLY: [&str; 8] = [
     "rule.uninstall",
     "measure.install",
     "measure.uninstall",
+    // the five sections of task 3 (M8), and their retiring commands
+    "doctype.define",
+    "doctype.retire",
+    "linkkind.define",
+    "linkkind.retire",
+    "taxcode.define",
+    "taxcode.retire",
+    "template.define",
+    "template.retire",
+    "setting.define",
+    "setting.retire",
 ];
 
 /// What a pack's step made, or what it took from the pack, from the step's key, where `reference`
@@ -344,7 +355,125 @@ pub const CORE_SECTIONS: &[SectionDef] = &[
         expressions: &["condition"],
         groupings: false,
     },
+    // the installer's five new sections (M8, task 3; design section 20): after what each may name. A document type
+    // is its whole definition: prefix, first status and moves.
+    SectionDef {
+        name: "numbering",
+        kind: "doc_type",
+        command: "doctype.define",
+        checked_as: "doctype.define",
+        business: "doctype.define",
+        identity: &[Part::Input("doc_type")],
+        references: &[],
+        expressions: &[],
+        groupings: false,
+    },
+    SectionDef {
+        name: "link_kinds",
+        kind: "link_kind",
+        command: "linkkind.define",
+        checked_as: "linkkind.define",
+        business: "linkkind.define",
+        identity: &[
+            Part::Input("kind"),
+            Part::Text("/"),
+            Part::Input("from"),
+            Part::Text("/"),
+            Part::Input("to"),
+        ],
+        references: &[
+            Reference {
+                input: "from",
+                kind: "doc_type",
+                core: CORE_DOC_TYPES,
+            },
+            Reference {
+                input: "to",
+                kind: "doc_type",
+                core: CORE_DOC_TYPES,
+            },
+        ],
+        expressions: &[],
+        groupings: false,
+    },
+    SectionDef {
+        name: "tax_codes",
+        kind: "tax_code",
+        command: "taxcode.define",
+        checked_as: "taxcode.define",
+        business: "taxcode.define",
+        identity: &[Part::Input("code")],
+        references: &[Reference {
+            input: "rate_table",
+            kind: "rate_table",
+            core: &[],
+        }],
+        expressions: &[],
+        groupings: false,
+    },
+    SectionDef {
+        name: "templates",
+        kind: "template",
+        command: "template.define",
+        checked_as: "template.define",
+        business: "template.define",
+        identity: &[Part::Input("code")],
+        references: &[Reference {
+            input: "doc_types",
+            kind: "doc_type",
+            core: CORE_DOC_TYPES,
+        }],
+        expressions: &["condition"],
+        groupings: false,
+    },
+    // last: a setting may name any object before it (an account, a location)
+    SectionDef {
+        name: "settings",
+        kind: "setting",
+        command: "setting.define",
+        checked_as: "setting.define",
+        business: "setting.define",
+        identity: &[Part::Input("code")],
+        references: &[],
+        expressions: &[],
+        groupings: false,
+    },
 ];
+
+/// The core's own document types (migration 0061, `kernel.core_doc_types`): a pack's link or template may name them.
+pub const CORE_DOC_TYPES: &[&str] = &["journal"];
+
+/// A setting's prefix the core keeps (M8, task 3, answer 4): a pack's setting named `business.*` is refused.
+pub const RESERVED_SETTING_PREFIX: &str = "business.";
+
+/// The set-up's answers, each with the spellings a pack's setting may not take, wherever it puts them (`currency`,
+/// `stock.currency`): the answers stay where the set-up writes them, never repeated as a setting (task 3, answer 4).
+pub const SETUP_ANSWERS: &[(&str, &[&str])] = &[
+    ("currency", &["currency"]),
+    ("time zone", &["time_zone", "timezone"]),
+    (
+        "first day",
+        &["first_day", "first_day_of_year", "year_start"],
+    ),
+];
+
+/// Why a pack may not define a setting of this code, or `None` when it may.
+pub fn setting_refused(code: &str) -> Option<String> {
+    if code.starts_with(RESERVED_SETTING_PREFIX) {
+        return Some(format!(
+            "{code}: the prefix {RESERVED_SETTING_PREFIX} is the core's: a pack's setting takes another name"
+        ));
+    }
+    let last = code.rsplit('.').next().unwrap_or(code);
+    SETUP_ANSWERS
+        .iter()
+        .find(|(_, spellings)| spellings.contains(&last))
+        .map(|(answer, _)| {
+            format!(
+                "{code} repeats the set-up's answer {answer}: the business answers it once, at the set-up, and a pack reads it there"
+            )
+        })
+}
 
 /// A section and who owns it: `core`, or the module whose manifest table it is filed under.
 #[derive(Debug, Clone, Copy)]

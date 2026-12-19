@@ -17,8 +17,8 @@ X=crates/ledger-control/src/expressions.rs
 P=crates/ledger-services/src/packs/plan.rs
 GP=crates/ledger-gate/src/packs.rs
 Q=migrations/0057_pack_business_measures.sql
-# task 8b-2: 0058 replaces control.pack_object_use; its break is anchored there now
-U=migrations/0058_variant_fields.sql
+# task 8b-2's 0058 replaced control.pack_object_use, and task 3's 0061 replaces it again: its break is anchored there now
+U=migrations/0061_installer_sections.sql
 files="$C $X $P $Q $U $GP"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi

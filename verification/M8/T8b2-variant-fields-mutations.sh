@@ -15,6 +15,8 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 V=migrations/0058_variant_fields.sql
+# control.pack_object_use, as task 3 (0061) replaces it
+V61=migrations/0061_installer_sections.sql
 D=crates/ledger-gate/src/handlers/dictionary.rs
 files="$V $D"
 for f in $files; do
@@ -86,7 +88,7 @@ breaks "a party field's name is refused as a variant's attribute too" $V \
 breaks "a variant written in its table is checked on update only" $V \
   "create trigger item_variant_attributes_checked before insert or update of attributes on kernel.item_variant" \
   "create trigger item_variant_attributes_checked before update of attributes on kernel.item_variant"
-breaks "a variant field held by variants counts as unused at removal" $V \
+breaks "a variant field held by variants counts as unused at removal" $V61 \
   "      select pg_catalog.count(*) into n from kernel.item_variant v where v.business_id = b and v.attributes ? f.name;" \
   "      select pg_catalog.count(*) into n from kernel.item_variant v where v.business_id = b and v.attributes ? 'none';"
 breaks "the gate's record_type has no variant" $D \

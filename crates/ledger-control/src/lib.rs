@@ -18,6 +18,7 @@ pub mod reports;
 pub mod rules;
 pub mod setup;
 pub mod signin;
+pub mod templates;
 
 /// The prefix of every credential, and its version.
 pub const PREFIX: &str = "tqk1_";

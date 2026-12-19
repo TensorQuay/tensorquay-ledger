@@ -1,0 +1,16 @@
+# evidence: T3-printed (green)
+# command: scripts/capped cargo test -p ledger-services --lib --no-fail-fast -- printed
+# when: 2026-12-19T15:53:03Z
+# commit: 703788e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s
+     Running unittests src/lib.rs (target/debug/build/ledger-services/a8c8a113fada0f23/out/ledger_services-a8c8a113fada0f23)
+
+running 1 test
+test exports::printed::tests::a_templated_document_prints_its_title_and_columns ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 57 filtered out; finished in 0.02s
+
+# ----
+# exit code: 0
