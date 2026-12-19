@@ -1,0 +1,24 @@
+CAUGHT   a posted hold takes effect at the service's clock, whatever day it is given: 2 test(s) fail
+           ker_033_a_posted_hold_says_when_it_takes_effect
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+CAUGHT   a reversal takes effect at the service's clock, whatever day it is given: 1 test(s) fail
+           ker_034_a_reversal_says_when_it_takes_effect
+CAUGHT   the replay does not give the world's time to a posted hold: 1 test(s) fail
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+CAUGHT   a recheck's adjustment is kept under the day of its command: 2 test(s) fail
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+           the_program_prints_a_world_its_planted_cases_and_its_day_ends
+CAUGHT   a movement counts before the day it takes effect: 2 test(s) fail
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+           the_answer_key_keeps_a_movement_under_the_day_it_takes_effect
+CAUGHT   a movement of the day itself is left out: 3 test(s) fail
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+           the_answer_key_keeps_a_movement_under_the_day_it_takes_effect
+           the_program_prints_a_world_its_planted_cases_and_its_day_ends
+CAUGHT   a movement is kept under no day: 4 test(s) fail
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+           rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_answer_key
+           the_answer_key_keeps_a_movement_under_the_day_it_takes_effect
+           the_program_prints_a_world_its_planted_cases_and_its_day_ends
+restored: the tests pass again on the code as it is
+breaks: 7 caught, 0 missed or not run

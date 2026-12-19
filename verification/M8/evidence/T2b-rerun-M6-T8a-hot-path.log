@@ -1,0 +1,27 @@
+CAUGHT   a journal answers with no balances: 1 test(s) fail
+           a_journal_answers_with_the_balances_it_touched_only
+CAUGHT   a journal answers with every balance of its accounts: 2 test(s) fail
+           a_journal_answers_with_the_balances_it_touched_only
+           a_sale_reads_a_few_rows_however_big_the_shop
+CAUGHT   a sale's balance is found by reading its account's balances: 1 test(s) fail
+           a_sale_reads_a_few_rows_however_big_the_shop
+CAUGHT   the balances have no index of their whole key: 1 test(s) fail
+           a_sale_reads_a_few_rows_however_big_the_shop
+CAUGHT   the state token reads a variant by its SKU, which no index serves: 1 test(s) fail
+           a_sale_reads_a_few_rows_however_big_the_shop
+CAUGHT   the entries written are found by calling for the event on every row: 1 test(s) fail
+           a_sale_reads_a_few_rows_however_big_the_shop
+CAUGHT   the document statuses have no index by event: 1 test(s) fail
+           a_sale_reads_a_few_rows_however_big_the_shop
+CAUGHT   a part does not continue from the hash before it: 3 test(s) fail
+           a_chain_verified_in_parts_gives_the_answer_of_one
+           a_changed_event_in_a_later_part_is_found_and_named
+           the_part_after_a_missing_event_is_not_taken_as_whole
+CAUGHT   the job stops after the first part: 3 test(s) fail
+           a_chain_verified_in_parts_gives_the_answer_of_one
+           a_changed_event_in_a_later_part_is_found_and_named
+           the_part_after_a_missing_event_is_not_taken_as_whole
+CAUGHT   a part does not see an event missing: 1 test(s) fail
+           the_part_after_a_missing_event_is_not_taken_as_whole
+restored: the tests pass again on the code as it is
+breaks: 10 caught, 0 missed or not run
