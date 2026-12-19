@@ -185,10 +185,11 @@ pub async fn apply(
         Ok(registry) => registry,
         Err(error) => return Reply::error(&correlation, error),
     };
-    let plan = match crate::packs::Plan::for_profile(&profile, &installed, &registry) {
-        Ok(plan) => plan,
-        Err(faults) => return refused(ErrorCode::Invalid, words(&faults)),
-    };
+    let plan =
+        match crate::packs::Plan::for_profile(&profile, &installed, &registry, &gate.sections()) {
+            Ok(plan) => plan,
+            Err(faults) => return refused(ErrorCode::Invalid, words(&faults)),
+        };
     let total = plan.steps.len();
     if dry_run {
         let steps: Vec<serde_json::Value> = plan

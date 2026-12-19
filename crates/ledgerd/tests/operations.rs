@@ -102,7 +102,7 @@ async fn add_newer_version(db: &TestDb) {
 
 #[tokio::test]
 async fn ops_003_a_newer_schema_stops_the_service() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     add_newer_version(&db).await;
     let (code, words) = serve_briefly(db.env(Role::App), Duration::from_secs(15));
@@ -141,7 +141,7 @@ async fn ops_003_an_older_schema_stops_the_service_until_it_is_migrated() {
 
 #[tokio::test]
 async fn ops_003_migrate_refuses_a_newer_schema_in_words() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     add_newer_version(&db).await;
     let out = ledgerd(db.env(Role::Owner), &["migrate"]);
     assert_eq!(out.status.code(), Some(1));
@@ -154,7 +154,7 @@ async fn ops_003_migrate_refuses_a_newer_schema_in_words() {
 
 #[tokio::test]
 async fn ops_005_health_and_status_say_how_the_service_stands() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let mut service = Service::start(&db);
     service.credential = db.credential("owner").await;
@@ -212,7 +212,7 @@ async fn ops_005_health_and_status_say_how_the_service_stands() {
 
 #[tokio::test]
 async fn ops_007_a_wrong_address_stops_with_a_clear_error() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let password = db
         .env(Role::App)
@@ -247,7 +247,7 @@ async fn ops_004_the_logs_of_both_worlds_hold_no_personal_data_or_credential() {
     let mut secrets: Vec<String> = Vec::new();
     let mut logs = String::new();
     for (profile, days) in [("shop-tiny", "28"), ("office-tiny", "28")] {
-        let db = TestDb::fresh().await;
+        let db = support::fresh().await;
         let init = ledgerd(
             db.env(Role::Owner),
             &[

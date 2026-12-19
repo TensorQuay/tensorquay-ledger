@@ -1711,12 +1711,16 @@ classDiagram
 - **`owner(name)`** says `core` or the module's name. `describe` shows it, and so do `tql describe` and the agent's
   tool list, which read the same catalogue (decision 0013).
 - **The registry's version** becomes the core's version followed by each module's, by name:
-  `m8.5+customers.1+sales.1+stock.1`. A build without a module has a shorter version, so a `tql` or an agent that kept
-  an old registry sees a change. The core's `registry_version` test keeps its pair, on the core alone.
+  `m8.4+customers.1+sales.1+stock.1`. A build without a module has a shorter version, so a `tql` or an agent that kept
+  an old registry sees a change. The core's `registry_version` test keeps its pair, on the core alone. The core's own
+  version stays `m8.4`: T2c changes no command and no input of the core, and the composite string is already a new
+  value for a client.
 - **A module's command in a business that has not installed the module** is refused before its handler runs: rule
   `module.not-installed`, exit 2, naming the module and the pack to install (MOD-003). "Installed" means the module's
-  domain pack is installed in the business (17.2.4). The answer is kept in the principals' cache, keyed by the
-  business and the pack epoch, and dropped by any pack install, upgrade or removal.
+  domain pack is installed in the business (17.2.4). It is read in the command's own transaction, the pack's row
+  locked `for share` (through `control.module_pack_held`, as the service may not lock a control row itself), so a
+  removal, which takes that row `for update`, waits for open module commands, and a module command waits for a
+  removal under way. One indexed read; nothing is cached.
 
 ```mermaid
 sequenceDiagram
@@ -1738,7 +1742,7 @@ sequenceDiagram
   K-->>H: document, valuation
   H-->>G: Done
   G->>K: landing, append the event, commit
-  G-->>T: the reply, with the registry version m8.5+stock.1
+  G-->>T: the reply, with the registry version m8.4+stock.1
 ```
 
 #### 17.2.3 The registries in the database
@@ -1797,11 +1801,16 @@ name.
 
 **A feed consumer** is a `Job` made by `FeedJob(consumer)`:
 1. read its cursor (0 when it has none);
-2. `event.list` after it, up to 100, as the actor `job`;
+2. `event.list` after it, up to 100, as the actor `job`, through the gate's ordinary read: the module grants its job
+   `read:event.list` with its other job rights, so what a consumer reads is what its grants allow, and a record it
+   reads for a person's details is logged as any personal read is (no event holds a personal value);
 3. for each event whose command the consumer names, `on_event`: it acts through the gate as `job`, each command keyed
    `<consumer>-<event number>-<n>`;
 4. `move_feed_cursor(consumer, before, the last event read)`.
-A crash between 3 and 4 runs 3 again next time, and the keys make each repeated command a replay. A worker holds the
+A crash between 3 and 4 runs 3 again next time, and the keys make each repeated command a replay. Reading by event
+number misses nothing because `kernel.append_event` takes the business's advisory lock before it numbers an event and
+holds it to commit: events commit in number order, so no lower number can still commit after a reader saw a higher
+one. The feed depends on that lock. A worker holds the
 job's advisory lock, as every job does, and the compare-and-set catches a second worker that got past it.
 
 #### 17.2.4 Domain packs and module-scoped sections
@@ -1834,7 +1843,11 @@ job's advisory lock, as every job does, and the compare-and-set catches a second
   `ledger-services` reads it and names no module.
 - **A module's report subjects** come with its domain pack: a core section `subjects` (command `subject.install`, the
   installer only) writes `control.report_subject` with origin `pack`. Each row is the domain pack's object, so removal
-  takes it away cleanly. The view itself is made by the module's migration (question 6).
+  takes it away cleanly. The view itself is made by the module's migration (question 6). **The `subjects` section
+  comes with task 4, not here:** no module has a view yet (the shells' migrations make a schema and their kinds
+  only), so a `subjects` section built now would have nothing to install and no test that installs a real subject;
+  its shape (which columns, measures and groupings a module's subject declares) is best fixed against the first real
+  view, stock's on hand. T4 adds `subject.install` and the section with that view, under T4's tests.
 
 #### 17.2.5 A module's migrations
 
@@ -1885,9 +1898,9 @@ job's advisory lock, as every job does, and the compare-and-set catches a second
 | The same, Stock installed later, the country pack upgraded | The Stock section loads then |
 | **MOD-003**: a module's command where its domain pack is not installed | Refused, `module.not-installed`, exit 2, naming the module and its pack; installed, the command runs |
 | A domain pack naming a module the program doesn't carry | Refused, `pack.no-module` |
-| A module's section referring to another module's kind | The plan refuses it, naming both |
-| `describe` and `tql describe` in a build with Stock | List Stock's commands, `owner: stock`; the registry version `m8.5+stock.1` |
-| The same build without Stock | No Stock command; the version `m8.5` |
+| A module's section referring to another module's kind | `Modules::new` refuses it at wiring, before any plan, naming both |
+| `describe` and `tql describe` in a build with Stock | List Stock's commands, `owner: stock`; the registry version `m8.4+stock.1` |
+| The same build without Stock | No Stock command; the version `m8.4` (the core's catalogue is unchanged, so its version does not move) |
 | A task of a kind no one registered (straight insert) | Refused by the foreign key |
 | `control.open_task` twice with one subject key; two at once | One task; the second answers the open one |
 | A job-only command of a module run by a person | Refused, `job.only` |
@@ -1930,7 +1943,7 @@ job's advisory lock, as every job does, and the compare-and-set catches a second
 |---|---|
 | The trait, the seam's exports, `Modules::new` and its refusals, the catalogue per gate (twenty callers), the registry version | 1 |
 | The three crates' shells, the features, DEP-003 in `scripts/check` | 0.5 |
-| Module-scoped sections, `module` in the header, `SectionDef` moved, `subjects` | 0.5 |
+| Module-scoped sections, `module` in the header, `SectionDef` moved (`subjects` moved to task 4) | 0.5 |
 | The registries (task, job, import kinds), `open_task`, the feed cursor and `FeedJob` | 1 |
 | Module migrations: the runner, its table, `schema_fits`, `TestDb::fresh_with`, MOD-004 | 0.5 |
 | Breaks and the report | 0.5 |
@@ -1956,8 +1969,9 @@ customers}/` (new); `packs/domain/{stock,sales,customers}-1.0.toml`; `crates/led
 3. **What does "installed" mean for a module?** *Decided:* its domain pack is installed in the business. Its commands
    are refused elsewhere (`module.not-installed`). *Why:* the schema is the database's, but the data (document types,
    numbering, settings) is the business's. A command without it would fail later, with worse words.
-4. **The registry version with modules.** *Decided:* `m8.5+customers.1+sales.1+stock.1`. *Why:* a client that kept a
+4. **The registry version with modules.** *Decided:* `m8.4+customers.1+sales.1+stock.1`. *Why:* a client that kept a
    registry must see that it changed when a module is added or changed, and the core's digest test stays as it is.
+   The core's part stays `m8.4`, as T2c changes no core command or input (the pairing test's rule).
 5. **Is moving a feed cursor an event?** *Decided:* no: a plain write, as `control.job_run` is. *Why:* it would add one
    event per batch to the chain and say nothing the consumer's own commands don't already say.
 6. **A module's report subjects.** *Decided:* the view in the module's migration; the subject row by a core section

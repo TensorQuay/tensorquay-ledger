@@ -166,6 +166,7 @@ async fn issue_owner_credential(
 ) -> Result<String, (u8, String)> {
     let gate = Gate::open(pool.clone())
         .await
+        .and_then(crate::modules::wire)
         .map_err(|problem| (1, problem))?;
     let request = CommandRequest {
         inputs: json!({"actor": "owner", "label": label})
@@ -226,6 +227,7 @@ async fn revoke_the_owners_others(
     })?;
     let gate = Gate::open(pool.clone())
         .await
+        .and_then(crate::modules::wire)
         .map_err(|problem| (1, problem))?;
     for id in &others {
         let request = CommandRequest {

@@ -153,7 +153,7 @@ fn rendered(service: &Service, number: &str, folder: &Path, name: &str) -> (Valu
 
 #[tokio::test]
 async fn exd_006_a_journal_renders_as_its_voucher() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = business(&db, &fonts_folder(&BOTH)).await;
     let number = posted(
         &service,
@@ -208,7 +208,7 @@ async fn exd_006_a_journal_renders_as_its_voucher() {
 
 #[tokio::test]
 async fn exd_007_numbers_without_a_gap_each_with_its_voucher() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = business(&db, &fonts_folder(&BOTH)).await;
     let first = posted(
         &service,
@@ -253,7 +253,7 @@ async fn exd_007_numbers_without_a_gap_each_with_its_voucher() {
 
 #[tokio::test]
 async fn exd_012_other_scripts_and_a_party_by_its_code_only() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = business(&db, &fonts_folder(&BOTH)).await;
     tql_ok(
         &service,
@@ -349,7 +349,7 @@ async fn exd_012_other_scripts_and_a_party_by_its_code_only() {
 
 #[tokio::test]
 async fn without_a_fonts_folder_a_render_says_what_to_do_and_other_reads_go_on() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let missing = folder("none").join("fonts");
     let service = business(&db, &missing).await;
     let number = posted(
@@ -388,7 +388,7 @@ async fn without_a_fonts_folder_a_render_says_what_to_do_and_other_reads_go_on()
 
 #[tokio::test]
 async fn no_such_document_no_file() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = business(&db, &fonts_folder(&BOTH)).await;
     let path = folder("none").join("j.pdf");
     let (code, said) = tql(

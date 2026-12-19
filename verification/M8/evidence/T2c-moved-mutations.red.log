@@ -1,0 +1,101 @@
+# evidence: T2c-moved-mutations (red)
+# command: verification/M8/T2c-moved-mutations.sh
+# when: 2026-12-19T10:45:50Z
+# commit: 119cf6f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   M1 T5-gate: an unknown command has a handler of last resort: 1 test(s) fail
+           gat_004_a_command_that_does_not_exist_is_invalid
+CAUGHT   M4 T4-rules: a rule may name a command that does not exist: 1 test(s) fail
+           setting_a_rule_is_configuration_and_its_inputs_are_checked
+CAUGHT   M6 T1-jobs: a pass runs only expiry: 3 test(s) fail
+           rul_014_a_follow_up_runs_once_after_the_service_comes_back
+           the_service_runs_the_jobs_it_is_told_and_no_other
+           without_the_setting_the_service_runs_every_kind_that_is_due
+CAUGHT   M6 T1-jobs: a kind's work is not run: 6 test(s) fail
+           job_002_held_commands_and_holds_past_their_time_expire_as_events_of_the_job
+           job_004_a_killed_worker_s_job_is_run_by_another_once
+           job_004_a_run_left_running_by_a_dead_worker_is_abandoned_and_its_work_done_once
+           job_006_every_write_of_a_job_names_the_job
+           ledgerd_job_run_runs_a_kind_once_and_prints_the_run
+           without_the_setting_the_service_runs_every_kind_that_is_due
+CAUGHT   M6 T2-nightly: anyone writes the job's report or checkpoint: 1 test(s) fail
+           only_the_job_writes_a_report_or_a_checkpoint
+CAUGHT   M7 T1-pack-plan: an unknown section is let through: 1 test(s) fail
+           pck_002_a_faulty_manifest_is_named_not_half_read
+CAUGHT   M7 T5f-saved-reports: the core's measures are not known to the planner: 3 test(s) fail
+           a_pack_s_report_is_saved_and_retired_with_its_pack
+           a_pack_s_report_over_its_own_field_needs_the_field
+           rpt_012_saved_reports_through_tql_and_a_pack
+CAUGHT   M7 T6b-import-mapping: a row of parties becomes another command: 16 test(s) fail
+           imp_002_a_mapping_is_proposed
+           imp_002_to_004_a_file_is_mapped_through_tql
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+           imp_005_a_file_is_previewed_through_tql
+           imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal
+           imports::tests::a_text_of_a_file_as_the_value_its_command_takes
+           imports::tests::exd_004_the_import_takes_the_export_s_guard_off
+           imports::tests::exd_005_an_attribute_s_column_is_proposed_by_its_name
+           imports::tests::imp_002_a_mapping_is_proposed
+           imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field
+           imports::tests::imp_005_an_items_mapping_that_says_update_is_a_fault
+           imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update
+           imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column
+           imports::tests::imp_006_a_row_held_for_approval_is_held_after_done_and_before_a_duplicate
+           imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes
+CAUGHT   M7 T6b-import-mapping: an attribute is a target of every kind: 2 test(s) fail
+           imports::tests::exd_005_an_attribute_s_column_is_proposed_by_its_name
+           imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes
+CAUGHT   M7 T6b-import-mapping: the synonyms of one kind are every kind's: 1 test(s) fail
+           imports::tests::imp_002_a_mapping_is_proposed
+CAUGHT   M7 T6c-import-preview: an item's row is known by its code: 3 test(s) fail
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place
+CAUGHT   M7 T6c-import-preview: an items mapping may say update: 3 test(s) fail
+           imp_005_the_plan_of_an_items_file
+           imports::tests::imp_005_an_items_mapping_that_says_update_is_a_fault
+           imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts
+CAUGHT   M7 T6c-import-preview: a row is known by its name: 5 test(s) fail
+           a_row_whose_key_has_its_event_is_done
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_an_items_file_is_previewed_through_tql
+           imp_005_the_plan_of_an_items_file
+           imp_005_the_plan_of_the_dups_file
+CAUGHT   M7 T6d-import-apply: the record looks at no row: 8 test(s) fail
+           a_held_row_approved_then_the_batch_applied_again
+           an_items_file_is_applied_with_its_variants
+           a_row_held_for_approval_is_held_then_done_once_approved
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+           imp_006_the_command_records_each_row_as_the_database_finds_it
+           imp_007_a_failing_row_does_not_stop_the_others
+           imp_009_duplicates_are_skipped_or_update_as_the_batch_says
+           imp_014_two_applies_of_one_batch_at_once
+CAUGHT   M7 T7a-profile: a business's rule is the installer's: 3 test(s) fail
+           set_002_a_profile_is_planned_for_the_business_s_own_layer
+           set_005_a_second_business_is_set_up_from_the_first_s_profile
+           set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_part_way
+CAUGHT   M7 T7a-profile: a business's measure is the installer's: 3 test(s) fail
+           set_002_a_profile_is_planned_for_the_business_s_own_layer
+           set_005_a_second_business_is_set_up_from_the_first_s_profile
+           set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_part_way
+CAUGHT   M7 T7b-answers: an opening's update is refused in a variant's words: 1 test(s) fail
+           imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts
+CAUGHT   M7 fix-night-services: without the setting the service runs no job: 1 test(s) fail
+           without_the_setting_the_service_runs_every_kind_that_is_due
+CAUGHT   M7 fix-night-services: a word that is no kind is passed over: 1 test(s) fail
+           a_wrong_value_of_the_jobs_setting_is_refused_at_start
+CAUGHT   M7 fix-night-services: a space beside a comma is refused: 1 test(s) fail
+           the_service_runs_the_jobs_it_is_told_and_no_other
+CAUGHT   M7 fix-night-services: the service says the jobs as written, not its own: 1 test(s) fail
+           the_service_runs_the_jobs_it_is_told_and_no_other
+CAUGHT   M8 PCK-report-own-field: a report's groupings are not looked at: 1 test(s) fail
+           a_pack_s_report_over_its_own_field_needs_the_field
+CAUGHT   M8 T8b1-pack-business-measures: a pack's business measure made by the installer's measure.install: 3 test(s) fail
+           an_upgrade_changes_a_pack_s_business_measure_in_place_and_adds_one
+           a_pack_s_business_measure_is_installed_after_the_measures_it_reads
+           a_pack_s_business_measures_install_upgrade_and_go_with_it
+caught 23, missed 0
+# ----
+# exit code: 1

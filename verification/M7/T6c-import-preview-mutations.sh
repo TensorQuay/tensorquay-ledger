@@ -56,9 +56,9 @@ breaks "the key of a row is the same for every mapping" $N \
 breaks "the key of a row keeps the whole digest" $N \
   "    let short = |digest: &str| digest.chars().take(32).collect::<String>();" "    let short = |digest: &str| digest.chars().take(128).collect::<String>();"
 breaks "an item's row is known by its code" $N \
-  "        \"items\" => Some(\"sku\")," "        \"items\" => Some(\"code\"),"
+  "        key_target: Some(\"sku\")," "        key_target: Some(\"code\"),"
 breaks "an items mapping may say update" $N \
-  "    if mapping.on_duplicate == \"update\" && update_of(kind).is_none() {" "    if false {"
+  "    if mapping.on_duplicate == \"update\" && kind.update.is_none() {" "    if false {"
 breaks "a variant's own fields are not within its list" $N \
   "                        within: Some(spec.name.clone())," "                        within: None,"
 breaks "an attribute is not within the variant" $N \
@@ -128,7 +128,7 @@ breaks "a plan is made with a mapping the caller did not see" $G \
 breaks "the keys of the rows are of no mapping" $G \
   "        .map(|row| row_key(file_digest, mapping_digest, row))" "        .map(|row| row_key(file_digest, \"\", row))"
 breaks "a row is known by its name" $G \
-  "        key_target(kind).unwrap_or(\"code\")," "        \"name\","
+  "        kind.key_target.unwrap_or(\"code\")," "        \"name\","
 breaks "an items file's item code is not looked for" $G \
   "        asked.extend(place(mapping, \"code\", \"item_column\", \"item_fixed\"));" "        asked.extend(Map::new());"
 breaks "a value set for every row is no place" $G \

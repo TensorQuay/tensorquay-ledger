@@ -11,6 +11,7 @@
 
 mod init;
 mod mcp;
+mod modules;
 mod pack;
 mod page;
 mod serve;
@@ -48,6 +49,14 @@ async fn run_migrations() -> ExitCode {
             return ExitCode::from(78);
         }
     };
+    // the modules of this build: their migrations come after the whole core's (M8, task 2c)
+    let modules = match modules::wired() {
+        Ok(modules) => modules,
+        Err(unwired) => {
+            eprintln!("ledgerd: {}", unwired.words);
+            return ExitCode::from(unwired.code);
+        }
+    };
     let pool = match connect(&settings, 1).await {
         Ok(pool) => pool,
         Err(problem) => {
@@ -55,7 +64,12 @@ async fn run_migrations() -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let outcome = migrate(&pool).await;
+    let outcome = match migrate(&pool).await {
+        Ok(core) => ledger_kernel::migrate_modules(&pool, &modules.migrations())
+            .await
+            .map(|modules| (core, modules)),
+        Err(problem) => Err(problem),
+    };
     pool.close().await;
     match outcome {
         Err(problem) => {
@@ -65,25 +79,40 @@ async fn run_migrations() -> ExitCode {
             );
             ExitCode::from(1)
         }
-        Ok(done) if done.applied.is_empty() => {
-            println!(
-                "nothing to apply; the database is at version {}",
-                done.version
-            );
-            ExitCode::SUCCESS
-        }
-        Ok(done) => {
-            let names: Vec<String> = migrations()
-                .into_iter()
-                .filter(|(version, _)| done.applied.contains(version))
-                .map(|(version, description)| format!("{version:04} {description}"))
-                .collect();
-            println!(
-                "applied {} migrations ({}); the database is at version {}",
-                names.len(),
-                names.join(", "),
-                done.version
-            );
+        Ok((done, modules)) => {
+            if done.applied.is_empty() && modules.applied.is_empty() {
+                println!(
+                    "nothing to apply; the database is at version {}",
+                    done.version
+                );
+                return ExitCode::SUCCESS;
+            }
+            if !done.applied.is_empty() {
+                let names: Vec<String> = migrations()
+                    .into_iter()
+                    .filter(|(version, _)| done.applied.contains(version))
+                    .map(|(version, description)| format!("{version:04} {description}"))
+                    .collect();
+                println!(
+                    "applied {} migrations ({}); the database is at version {}",
+                    names.len(),
+                    names.join(", "),
+                    done.version
+                );
+            }
+            // a module's migrations, on a line of their own after the core's (M8, task 2c)
+            if !modules.applied.is_empty() {
+                let names: Vec<String> = modules
+                    .applied
+                    .iter()
+                    .map(|(module, version)| format!("{module} {version:04}"))
+                    .collect();
+                println!(
+                    "applied {} module migrations ({})",
+                    names.len(),
+                    names.join(", ")
+                );
+            }
             ExitCode::SUCCESS
         }
     }

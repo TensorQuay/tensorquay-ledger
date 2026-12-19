@@ -12,7 +12,8 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 P=crates/ledger-services/src/packs/plan.rs
-files="$P"
+GP=crates/ledger-gate/src/packs.rs
+files="$P $GP"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -43,7 +44,7 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "a report's groupings are not looked at" $P \
+breaks "a report's groupings are not looked at" $GP \
   '        groupings: true,' '        groupings: false,'
 breaks "the fields it groups by are not taken" $P \
   '            .group_by' '            .measures'

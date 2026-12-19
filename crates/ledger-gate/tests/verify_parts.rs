@@ -11,7 +11,7 @@
 
 use ledger_api::{CommandRequest, Reply};
 use ledger_gate::Gate;
-use ledger_gate::jobs::{JobKind, JobRun};
+use ledger_gate::jobs::JobRun;
 use ledger_kernel::testing::TestDb;
 use ledger_kernel::{Role, Settings, connect};
 use serde_json::{Map, Value, json};
@@ -71,7 +71,7 @@ async fn events(g: &Gate) {
 }
 
 async fn verify(g: &Gate) -> Value {
-    match g.run_job(JobKind::Verify, "test").await.unwrap() {
+    match g.run_job("verify", "test").await.unwrap() {
         JobRun::Ran {
             status, outcome, ..
         } => {

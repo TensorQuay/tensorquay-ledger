@@ -63,7 +63,7 @@ async fn count(db: &TestDb, sql: &'static str) -> i64 {
 
 #[tokio::test]
 async fn pck_015_an_install_interrupted_is_finished_by_running_it_again() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",
@@ -153,7 +153,7 @@ async fn pck_015_an_install_interrupted_is_finished_by_running_it_again() {
 
 #[tokio::test]
 async fn pck_022_an_upgrade_interrupted_is_finished_by_running_it_again() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

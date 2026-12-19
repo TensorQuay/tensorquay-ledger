@@ -1,0 +1,71 @@
+# evidence: T2c-shells (green)
+# command: scripts/capped cargo test -p ledger-mod-customers -p ledger-mod-sales -p ledger-mod-stock --no-fail-fast
+# when: 2026-12-19T04:57:38Z
+# commit: 119cf6f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.53s
+     Running unittests src/lib.rs (target/debug/build/ledger-mod-customers/4b55cc47ecfd4f74/out/ledger_mod_customers-4b55cc47ecfd4f74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-mod-customers/2fc70f7029ce584b/out/registry_version-2fc70f7029ce584b)
+
+running 1 test
+test the_module_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/ledger-mod-sales/7691c2aecf5e53e0/out/ledger_mod_sales-7691c2aecf5e53e0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-mod-sales/e014bb23224363c7/out/registry_version-e014bb23224363c7)
+
+running 1 test
+test the_module_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/ledger-mod-stock/c61c07b06d77fc7c/out/ledger_mod_stock-c61c07b06d77fc7c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-mod-stock/5b90024aa699348b/out/registry_version-5b90024aa699348b)
+
+running 1 test
+test the_module_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ledger_mod_customers
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ledger_mod_sales
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ledger_mod_stock
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

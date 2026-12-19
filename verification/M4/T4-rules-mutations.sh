@@ -71,7 +71,7 @@ breaks "a held command is done" $R \
 breaks "the rules see no lines" $G \
   '                "lines": inputs.get("lines").cloned().unwrap_or(json!([])),' '                "lines": json!([]),'
 breaks "a rule may name a command that does not exist" $C \
-  '        Some(name) if super::catalogue().command(name).is_none() => {' '        Some(name) if false && super::catalogue().command(name).is_none() => {'
+  '        Some(name) if catalogue.command(name).is_none() => {' '        Some(name) if false && catalogue.command(name).is_none() => {'
 breaks "M3 T5 (moved): a command lands anywhere" $G \
   '        if !reach.all && landed.iter().any(|unit| !reach.covers(unit)) {' '        if false && landed.iter().any(|unit| !reach.covers(unit)) {'
 breaks "M1 T5 (moved): a dry run is called a result" $G \

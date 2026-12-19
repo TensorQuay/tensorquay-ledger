@@ -377,7 +377,7 @@ fn posted(service: &Service, account: &str) -> i64 {
 /// EXD-001: the file balances, entry by entry and in all, and agrees with the balances.
 #[tokio::test]
 async fn exd_001_the_entries_export_balances() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = the_day(&db).await;
     let here = folder("001");
     let (done, text) = export(&service, &here, "both.csv", DAY_BEFORE, DAY);
@@ -412,7 +412,7 @@ async fn exd_001_the_entries_export_balances() {
 /// EXD-002: posted entries only, each on the day it takes effect.
 #[tokio::test]
 async fn exd_002_only_posted_entries_by_the_day_they_take_effect() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = the_day(&db).await;
     let here = folder("002");
     let day = rows(&export(&service, &here, "day.csv", DAY, DAY).1);
@@ -458,7 +458,7 @@ async fn exd_002_only_posted_entries_by_the_day_they_take_effect() {
 /// EXD-003: each currency's places, and no float.
 #[tokio::test]
 async fn exd_003_amounts_by_their_currencys_digits() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = business(&db).await;
     for (code, currency) in [
         ("CASH-JPY", "JPY"),
@@ -529,7 +529,7 @@ async fn exd_003_amounts_by_their_currencys_digits() {
 /// read back, each reason is the one posted once the guard is taken off.
 #[tokio::test]
 async fn exd_004_the_entries_file_is_safe_and_reads_back() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = the_day(&db).await;
     let here = folder("004");
     let (_, text) = export(&service, &here, "day.csv", DAY, DAY);
@@ -553,7 +553,7 @@ async fn exd_004_the_entries_file_is_safe_and_reads_back() {
 /// EXD-010 (the limit): more lines than `LEDGER_EXPORT_MAX_ROWS` is refused, never cut.
 #[tokio::test]
 async fn exd_010_more_lines_than_the_limit_are_refused() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = the_day(&db).await;
     let limited = {
         let mut command = service_command(&db);
@@ -610,7 +610,7 @@ async fn exd_010_more_lines_than_the_limit_are_refused() {
 /// EXD-011 (the digest): the file is the bytes its digest names; a file that is there is never written over.
 #[tokio::test]
 async fn exd_011_the_file_is_its_digest_and_never_written_over() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = the_day(&db).await;
     let here = folder("011");
     let (done, text) = export(&service, &here, "day.csv", DAY, DAY);
@@ -661,7 +661,7 @@ fn listed(service: &Service, more: &[&str]) -> Vec<Value> {
 /// EXD-013: narrowed by an account, a unit or a document; the file narrowed to an account keeps its entries whole.
 #[tokio::test]
 async fn exd_013_narrowed_by_account_unit_or_document() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = the_day(&db).await;
     tql_ok(
         &service,
@@ -764,7 +764,7 @@ async fn exd_013_narrowed_by_account_unit_or_document() {
 /// EXD-014: a code that names nothing is refused, never answered with an empty list or file.
 #[tokio::test]
 async fn exd_014_a_code_that_names_nothing_is_refused() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = the_day(&db).await;
     let here = folder("014");
     let path = here.join("none.csv");

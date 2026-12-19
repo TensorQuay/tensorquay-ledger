@@ -5,7 +5,6 @@
 mod support;
 
 use ledger_kernel::Role;
-use ledger_kernel::testing::TestDb;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::process::Command;
@@ -41,7 +40,7 @@ fn bench(service: &Service, step: &[&str]) -> Value {
 
 #[tokio::test]
 async fn the_load_generator_measures_a_tiny_shop_with_nothing_refused() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

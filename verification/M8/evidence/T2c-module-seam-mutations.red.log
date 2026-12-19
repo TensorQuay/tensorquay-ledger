@@ -1,0 +1,62 @@
+# evidence: T2c-module-seam-mutations (red)
+# command: verification/M8/T2c-module-seam-mutations.sh
+# when: 2026-12-19T10:13:23Z
+# commit: 119cf6f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the catalogue left static: a module's commands not added: 9 test(s) fail
+           a_feed_consumer_acts_once_per_event
+           a_feed_consumer_reads_with_its_grant
+           a_limit_on_a_module_s_group_counts_its_commands
+           a_module_s_job_only_command_is_the_job_s
+           mod_003_a_module_s_command_needs_its_pack
+           mod_003_a_removal_and_a_module_command_wait_for_each_other
+           mod_005_the_feed_carries_no_personal_value
+           mod_006_a_consumer_s_personal_read_is_logged_as_the_job
+           the_catalogue_is_the_gate_s_with_its_modules
+CAUGHT   the duplicate-name check removed: the later claim wins: 1 test(s) fail
+           mod_001_a_name_claimed_twice_is_refused_naming_both
+CAUGHT   module.not-installed not checked: 2 test(s) fail
+           mod_003_a_module_s_command_needs_its_pack
+           mod_003_a_removal_and_a_module_command_wait_for_each_other
+CAUGHT   a module's section loaded where the module is not installed: 1 test(s) fail
+           mod_002_a_module_s_sections_load_only_where_it_is_installed
+CAUGHT   the registry version leaves out the modules: 1 test(s) fail
+           the_catalogue_is_the_gate_s_with_its_modules
+CAUGHT   ledger-mod-sales made to use ledger-mod-stock: 1 test(s) fail
+           scripts/check-crate-graph
+CAUGHT   ledger-mod-stock made to use ledger-services: 1 test(s) fail
+           scripts/check-crate-graph
+CAUGHT   the task kind's foreign key dropped, a check left as true: 1 test(s) fail
+           a_task_or_a_run_of_an_unregistered_kind_is_refused
+CAUGHT   the open-task index dropped (not unique): 1 test(s) fail
+           open_task_two_at_once_opens_one
+CAUGHT   the consumer moves its cursor past the event it failed on: 1 test(s) fail
+           a_feed_consumer_acts_once_per_event
+CAUGHT   move_feed_cursor without its compare-and-set: 1 test(s) fail
+           the_feed_cursor_moves_only_from_where_it_was_read
+CAUGHT   a module migration's checksum not compared: 1 test(s) fail
+           a_changed_or_unknown_module_migration_stops_the_run
+CAUGHT   module migrations run before the core's: 1 test(s) fail
+           module_migrations_apply_after_the_core_by_name
+CAUGHT   the service's schema check ignores the modules: 1 test(s) fail
+           the_service_serves_only_a_database_its_modules_fit
+CAUGHT   a core function made to read mod_stock: 1 test(s) fail
+           mod_004_no_core_function_names_a_module_schema
+CAUGHT   the installed check without its for share: a removal does not wait: 1 test(s) fail
+           mod_003_a_removal_and_a_module_command_wait_for_each_other
+CAUGHT   the limits given the core's groups, where a module's command has none: 1 test(s) fail
+           a_limit_on_a_module_s_group_counts_its_commands
+CAUGHT   the feed read as the owner, around the job's grant: 1 test(s) fail
+           a_feed_consumer_reads_with_its_grant
+CAUGHT   a feed cursor moved past the newest event: 1 test(s) fail
+           the_feed_cursor_moves_only_from_where_it_was_read
+CAUGHT   two migrate runs at once without the module migrations' lock: 1 test(s) fail
+           two_runs_at_once_apply_each_migration_once
+CAUGHT   a module named core taken for one: 1 test(s) fail
+           mod_001_a_name_claimed_twice_is_refused_naming_both
+CAUGHT   the personal-read log skipped for the job: 1 test(s) fail
+           mod_006_a_consumer_s_personal_read_is_logged_as_the_job
+caught 22, missed 0
+# ----
+# exit code: 1

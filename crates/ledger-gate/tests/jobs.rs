@@ -5,10 +5,10 @@
 //!   `Gate::run_job(kind, worker)` takes the kind's session advisory lock on a connection of its own. Busy when another
 //!   holds it. Otherwise any run of the kind still `running` is abandoned (its worker died), a run is recorded in
 //!   `control.job_run`, the kind's work is done as commands of the actor `job`, and the run ends `done` with
-//!   `{"count": n}`. `JobKind::parse` knows `expire` and `follow-up`.
+//!   `{"count": n}`. `job_kind` knows `expire` and `follow-up` among the core's kinds (M8, task 2c: the enum became a registry).
 
 use ledger_api::{CommandRequest, ErrorCode};
-use ledger_gate::jobs::{JobKind, JobRun};
+use ledger_gate::jobs::{CORE_JOB_KINDS, JobRun, job_kind};
 use ledger_gate::{Gate, Principal};
 use ledger_kernel::testing::TestDb;
 use serde_json::{Value, json};
@@ -143,7 +143,7 @@ async fn job_002_held_commands_and_holds_past_their_time_expire_as_events_of_the
     let db = TestDb::fresh().await;
     let (g, _) = gate(&db).await;
     overdue(&g, &db, 1).await;
-    let run = g.run_job(JobKind::Expire, "test-worker").await.unwrap();
+    let run = g.run_job("expire", "test-worker").await.unwrap();
     let JobRun::Ran {
         status, outcome, ..
     } = run
@@ -161,8 +161,7 @@ async fn job_002_held_commands_and_holds_past_their_time_expire_as_events_of_the
         ("expire", "done")
     );
     // a second run finds nothing to do, and is recorded too
-    let JobRun::Ran { outcome, .. } = g.run_job(JobKind::Expire, "test-worker").await.unwrap()
-    else {
+    let JobRun::Ran { outcome, .. } = g.run_job("expire", "test-worker").await.unwrap() else {
         panic!("busy")
     };
     assert_eq!(outcome["count"], 0);
@@ -183,12 +182,12 @@ async fn a_second_worker_finds_the_kind_busy_and_writes_nothing() {
     .await
     .unwrap();
     assert!(held);
-    let run = g.run_job(JobKind::Expire, "second").await.unwrap();
+    let run = g.run_job("expire", "second").await.unwrap();
     assert!(matches!(run, JobRun::Busy), "{run:?}");
     assert!(runs(&db).await.is_empty(), "a busy worker records no run");
     assert!(actors(&db, "hold.void").await.is_empty());
     // another kind is not blocked by this one
-    let other = g.run_job(JobKind::FollowUp, "second").await.unwrap();
+    let other = g.run_job("follow-up", "second").await.unwrap();
     assert!(matches!(other, JobRun::Ran { .. }), "{other:?}");
     sqlx::query("select pg_advisory_unlock_all()")
         .execute(&mut *holder)
@@ -196,7 +195,7 @@ async fn a_second_worker_finds_the_kind_busy_and_writes_nothing() {
         .unwrap();
     drop(holder);
     assert!(matches!(
-        g.run_job(JobKind::Expire, "second").await.unwrap(),
+        g.run_job("expire", "second").await.unwrap(),
         JobRun::Ran { .. }
     ));
 }
@@ -228,7 +227,7 @@ async fn job_004_a_run_left_running_by_a_dead_worker_is_abandoned_and_its_work_d
     assert!(first.is_ok(), "{first:?}");
     let JobRun::Ran {
         status, outcome, ..
-    } = g.run_job(JobKind::Expire, "live-worker").await.unwrap()
+    } = g.run_job("expire", "live-worker").await.unwrap()
     else {
         panic!("busy")
     };
@@ -264,8 +263,8 @@ async fn job_006_every_write_of_a_job_names_the_job() {
     let db = TestDb::fresh().await;
     let (g, _) = gate(&db).await;
     overdue(&g, &db, 2).await;
-    g.run_job(JobKind::Expire, "w").await.unwrap();
-    g.run_job(JobKind::FollowUp, "w").await.unwrap();
+    g.run_job("expire", "w").await.unwrap();
+    g.run_job("follow-up", "w").await.unwrap();
     let not_job: Vec<String> = sqlx::query_scalar(
         "select e.command || ' ' || e.idempotency_key from kernel.event e \
            join foundation.actor a on a.business_id = e.business_id and a.id = e.actor_id \
@@ -288,9 +287,9 @@ async fn job_006_every_write_of_a_job_names_the_job() {
 
 #[test]
 fn the_kinds_are_named() {
-    assert_eq!(JobKind::parse("expire").unwrap().as_str(), "expire");
-    assert_eq!(JobKind::parse("follow-up").unwrap().as_str(), "follow-up");
-    let unknown = JobKind::parse("nightly").unwrap_err();
+    assert_eq!(job_kind(&CORE_JOB_KINDS, "expire").unwrap(), "expire");
+    assert_eq!(job_kind(&CORE_JOB_KINDS, "follow-up").unwrap(), "follow-up");
+    let unknown = job_kind(&CORE_JOB_KINDS, "nightly").unwrap_err();
     assert!(
         unknown.contains("expire") && unknown.contains("follow-up"),
         "{unknown}"

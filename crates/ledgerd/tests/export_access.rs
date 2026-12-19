@@ -181,7 +181,7 @@ fn header(text: &str) -> Vec<String> {
 
 #[tokio::test]
 async fn exd_009_each_exports_what_they_may_read() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = business_with(&db, &[]).await;
     tql_ok(
         &service,
@@ -333,7 +333,7 @@ async fn exd_009_each_exports_what_they_may_read() {
 
 #[tokio::test]
 async fn a_file_read_past_the_time_limit_is_an_error_and_writes_no_file() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = business_with(&db, &[("LEDGER_STATEMENT_TIMEOUT", "150ms")]).await;
     taking(&service, "t1", "10:00:00", 12000, Some("BUGIS"));
     taking(&service, "t2", "11:00:00", 4550, Some("BUGIS"));
@@ -383,7 +383,7 @@ fn mcp_call(service: &Service, credential: &str, tool: &str, arguments: Value) -
 
 #[tokio::test]
 async fn exd_011_mcp_gives_the_bytes_tql_wrote() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = business_with(&db, &[]).await;
     taking(&service, "t1", "10:00:00", 12000, Some("BUGIS"));
     taking(&service, "t2", "11:00:00", 4550, None);

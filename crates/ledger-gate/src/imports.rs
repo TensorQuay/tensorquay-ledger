@@ -1,16 +1,26 @@
 //! Imports at the gate (milestone M7, task 6; design `m7-shared-services.md`, "Task 6 in detail"): what is read of a
 //! batch. The steps themselves are commands (`handlers/imports.rs`).
 
-use crate::handlers::catalogue;
+use crate::handlers::Catalogue;
 use crate::{Gate, Principal, database, dictionary};
 use ledger_api::{ErrorBody, ErrorCode, Registry};
 use ledger_control::imports::{
-    HeldAccount, Mapping, Planner, RowPlan, Situation, Target, command_of, key_target, missing,
-    propose, row_key, spec_of, targets, update_of, value_of,
+    HeldAccount, ImportKind, Mapping, Planner, RowPlan, Situation, Target, kind_in, missing,
+    propose, row_key, spec_of, targets, value_of,
 };
 use serde_json::{Map, Value, json};
 use sqlx::{Postgres, Row, Transaction};
 use std::collections::BTreeMap;
+
+/// What a batch of a kind this program does not carry proposes from: no synonyms, and no targets to match.
+const UNMAPPED: ImportKind = ImportKind {
+    kind: "",
+    command: "",
+    record: "record",
+    key_target: None,
+    update: None,
+    synonyms: &[],
+};
 
 /// A batch as a step of the import reads it.
 pub(crate) struct Batch {
@@ -53,21 +63,30 @@ fn texts(list: &Value) -> Vec<String> {
         .collect()
 }
 
+/// A kind of import among the gate's, the core's and its modules' (M8, task 2c); invalid input for any other: a batch
+/// of a module this program does not carry.
+pub(crate) fn kind_of<'a>(
+    kinds: &'a [ImportKind],
+    kind: &str,
+) -> Result<&'a ImportKind, ErrorBody> {
+    kind_in(kinds, kind).ok_or_else(|| invalid(format!("there is no kind of import {kind}")))
+}
+
 /// The targets of a kind as the command's own transaction sees the dictionary: the inputs of the command a row
 /// becomes, the business's live fields among them.
 pub(crate) async fn targets_in(
     tx: &mut Transaction<'_, Postgres>,
     business: &str,
-    kind: &str,
+    kind: &ImportKind,
+    catalogue: &Catalogue,
 ) -> Result<Vec<Target>, ErrorBody> {
     let mut registry = Registry {
         version: String::new(),
         commands: Vec::new(),
         reads: Vec::new(),
     };
-    if let Some((command, _)) = command_of(kind)
-        && let Some(handler) = catalogue().command(command)
-    {
+    let command = kind.command;
+    if let Some(handler) = catalogue.command(command) {
         let mut info = handler.info();
         if let Some(target) = dictionary::target(command) {
             let fields = dictionary::Dictionary::load_in(tx, business).await?;
@@ -184,13 +203,18 @@ impl Gate {
         let kind: String = row.get(0);
         let headers = texts(&row.get::<Value, _>(4));
         let mut note = None;
-        // the targets as the business has them now; a kind that is not mapped yet has none, and says why
+        // the targets as the business has them now; a kind that is not mapped here has none, and says why
         let registry = self.registry_now().await?;
-        let fields = targets(&kind, &registry).unwrap_or_else(|why| {
-            note = Some(why);
-            Vec::new()
-        });
-        let proposal = propose(&kind, &headers, &fields);
+        let known = kind_of(self.modules().import_kinds(), &kind);
+        let fields = known
+            .as_ref()
+            .map_err(|error| error.message.clone())
+            .and_then(|known| targets(known, &registry))
+            .unwrap_or_else(|why| {
+                note = Some(why);
+                Vec::new()
+            });
+        let proposal = propose(known.unwrap_or(&UNMAPPED), &headers, &fields);
         let personal = kind == "parties";
         let may_see = !personal || row.get::<bool, _>(8);
         let samples: Vec<Value> = if may_see {
@@ -340,7 +364,7 @@ async fn accounts_in(
 /// What a page of a batch is planned from.
 struct Page<'a> {
     code: &'a str,
-    kind: &'a str,
+    kind: &'a ImportKind,
     headers: &'a [String],
     mapping: &'a Mapping,
     mapping_digest: &'a str,
@@ -389,11 +413,11 @@ async fn plan_rows(
     ]);
     asked.extend(place(
         mapping,
-        key_target(kind).unwrap_or("code"),
+        kind.key_target.unwrap_or("code"),
         "key_column",
         "key_fixed",
     ));
-    if kind == "items" {
+    if kind.kind == "items" {
         asked.extend(place(mapping, "code", "item_column", "item_fixed"));
     }
     let page: Value = sqlx::query_scalar("select control.import_page($1)")
@@ -443,6 +467,7 @@ async fn plan_rows(
 /// `control.apply_import` refuses it, saying why.
 pub(crate) async fn outcomes_in(
     tx: &mut Transaction<'static, Postgres>,
+    kinds: &[ImportKind],
     business: &str,
     code: &str,
     after: i64,
@@ -471,7 +496,7 @@ pub(crate) async fn outcomes_in(
     if after >= total {
         return Ok(Vec::new());
     }
-    let kind: String = row.get(0);
+    let kind = kind_of(kinds, &row.get::<String, _>(0))?;
     let headers = texts(&row.get::<Value, _>(2));
     let mapping_digest: String = row.get::<Option<String>, _>(4).unwrap_or_default();
     let file_digest: String = row.get(5);
@@ -479,7 +504,7 @@ pub(crate) async fn outcomes_in(
         tx,
         Page {
             code,
-            kind: &kind,
+            kind,
             headers: &headers,
             mapping: &mapping,
             mapping_digest: &mapping_digest,
@@ -532,7 +557,7 @@ impl Gate {
                 )));
             }
         };
-        if let Some(handler) = catalogue().command(step) {
+        if let Some(handler) = self.catalogue().command(step) {
             crate::validate(&handler.info().inputs, inputs, "").map_err(invalid)?;
         }
         let (after, limit) = page_of(inputs).map_err(invalid)?;
@@ -609,8 +634,10 @@ impl Gate {
         let file_digest: String = row.get(6);
         // the targets as the business has them now, and what its update takes
         let now = self.registry_now().await?;
-        let fields = targets(&kind, &now).map_err(invalid)?;
-        let update: Vec<String> = update_of(&kind)
+        let known = kind_of(self.modules().import_kinds(), &kind)?;
+        let fields = targets(known, &now).map_err(invalid)?;
+        let update: Vec<String> = known
+            .update
             .and_then(|command| now.command(command))
             .map(|info| info.inputs.iter().map(|spec| spec.name.clone()).collect())
             .unwrap_or_default();
@@ -624,7 +651,7 @@ impl Gate {
             &mut reading,
             Page {
                 code,
-                kind: &kind,
+                kind: known,
                 headers: &headers,
                 mapping: &mapping,
                 mapping_digest: &mapping_digest,

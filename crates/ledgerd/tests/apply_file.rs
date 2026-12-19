@@ -77,7 +77,7 @@ fn flag_of(input: &Value) -> String {
 
 #[tokio::test]
 async fn sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

@@ -37,7 +37,7 @@ fn tasks() -> Vec<PathBuf> {
 
 /// A fresh business, its service, and its owner's credential.
 async fn business() -> (TestDb, Service, String) {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

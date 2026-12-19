@@ -1,0 +1,42 @@
+# evidence: T2c-schema (red)
+# command: scripts/capped cargo test -p ledger-kernel --test schema --no-fail-fast
+# when: 2026-12-18T11:11:39Z
+# commit: 119cf6f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+     Running tests/schema.rs (target/debug/build/ledger-kernel/495fd0bac13f3745/out/schema-495fd0bac13f3745)
+
+running 9 tests
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... FAILED
+test no_function_of_ours_is_open_to_everyone ... ok
+test the_business_of_a_session_must_be_set ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test each_test_has_a_database_of_its_own ... ok
+
+failures:
+
+---- migrations_apply_to_an_empty_database_and_again_without_change stdout ----
+
+thread 'migrations_apply_to_an_empty_database_and_again_without_change' (1383585) panicked at crates/ledger-kernel/tests/schema.rs:51:5:
+assertion `left == right` failed
+  left: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]
+ right: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    migrations_apply_to_an_empty_database_and_again_without_change
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+error: test failed, to rerun pass `-p ledger-kernel --test schema`
+error: 1 target failed:
+    `-p ledger-kernel --test schema`
+# ----
+# exit code: 101

@@ -188,7 +188,7 @@ fn path_with_tql() -> String {
 }
 
 async fn business() -> (TestDb, Service, String) {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

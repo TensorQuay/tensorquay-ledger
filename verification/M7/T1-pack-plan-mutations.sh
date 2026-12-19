@@ -41,7 +41,7 @@ breaks() { # description, file, the text as it is (one line), the text broken
 breaks "a step's key does not carry its pack's version" $P \
   "                                \"pack:{}@{}:{}:{code}\"," "                                \"pack:{}@0{}:{}:{code}\","
 breaks "an unknown section is let through" $P \
-  "        if !SECTIONS.iter().any(|def| def.name == section.name) {" "        if false {"
+  "        if known.list.iter().any(|def| def.name() == section.name) {" "        if true {"
 breaks "an input the command does not take is let through" $P \
   "            None => fault(format!(\"{name}: {} takes no such input\", def.command))," "            None => {},"
 breaks "a required input may be missing" $P \

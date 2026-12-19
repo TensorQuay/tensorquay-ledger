@@ -1,11 +1,13 @@
 //! The plan of a pack's install: its manifest and what is installed, into ordered steps, each an ordinary command of
 //! the gate; or every fault found. Nothing here touches the database.
 //!
-//! What the planner knows about a section is one row of `SECTIONS`: its command, what names an entry, and what an entry
-//! refers to. A later package adds a row; nothing else here changes.
+//! What the planner knows about a section is one row of the gate's sections (`ledger_gate::packs`, M8 task 2c): its
+//! command, what names an entry, and what an entry refers to. The core's come first; a module hands over its own, filed
+//! in a manifest under the module's name. This file names no module.
 
 use super::manifest::{Fault, Manifest, Version};
 use ledger_api::{CommandInfo, InputKind, InputSpec, Registry};
+use ledger_gate::packs::{Part, Section, SectionDef, Sections};
 use serde_json::{Map, Value};
 use toml::Table;
 
@@ -61,291 +63,10 @@ pub struct Plan {
     pub version: String,
     pub digest: String,
     pub steps: Vec<Step>,
+    /// A module's sections not loaded, one line per module (M8, task 2c, MOD-002): "skipped: stock is not installed
+    /// here (2 location kinds)".
+    pub skipped: Vec<String>,
 }
-
-/// A piece of what names an entry.
-enum Part {
-    /// The text of an input.
-    Input(&'static str),
-    /// The pairs of an input, as `key=value`, in the order of their keys.
-    Pairs(&'static str),
-    Text(&'static str),
-}
-
-/// What an entry refers to: the input that names it (a text or a list of texts), the kind of object, and the names the
-/// core itself ships.
-struct Reference {
-    input: &'static str,
-    kind: &'static str,
-    core: &'static [&'static str],
-}
-
-struct SectionDef {
-    name: &'static str,
-    /// The kind of object an entry makes.
-    kind: &'static str,
-    command: &'static str,
-    /// The command whose inputs an entry is checked against, when it is not `command` itself.
-    checked_as: &'static str,
-    /// The business's own command for an entry of a company profile (task 7a): a rule by `rule.set`, a measure of the
-    /// business's own by `measure.define`.
-    business: &'static str,
-    identity: &'static [Part],
-    references: &'static [Reference],
-    /// The inputs that hold an expression of the M5 language.
-    expressions: &'static [&'static str],
-    /// Whether the entry is a question of the reporting model (`group_by`, `where`): a field of the pack itself that it
-    /// groups by or filters on is one of its needs, so it is tried only once that field is made.
-    groupings: bool,
-}
-
-const CORE_ROLES: &[&str] = &[
-    "owner",
-    "manager",
-    "staff",
-    "accountant",
-    "assistant-agent",
-    "back-office-agent",
-];
-const CORE_UNITS: &[&str] = &["ROOT"];
-/// The measures the core ships for the journal (migration 0041): a pack's report may ask for them.
-const CORE_MEASURES: &[&str] = &[
-    "amount_total",
-    "amount_in",
-    "amount_out",
-    "quantity_total",
-    "quantity_in",
-    "quantity_out",
-    "line_count",
-];
-
-/// The sections of a manifest, in the order their objects are made: each after what it refers to.
-const SECTIONS: &[SectionDef] = &[
-    SectionDef {
-        name: "units",
-        kind: "unit",
-        command: "unit.add",
-        checked_as: "unit.add",
-        business: "unit.add",
-        identity: &[Part::Input("code")],
-        references: &[Reference {
-            input: "under",
-            kind: "unit",
-            core: CORE_UNITS,
-        }],
-        expressions: &[],
-        groupings: false,
-    },
-    SectionDef {
-        name: "dimensions",
-        kind: "dimension",
-        command: "dimension.define",
-        checked_as: "dimension.define",
-        business: "dimension.define",
-        identity: &[Part::Input("code")],
-        references: &[],
-        expressions: &[],
-        groupings: false,
-    },
-    SectionDef {
-        name: "dimension_values",
-        kind: "dimension_value",
-        command: "dimvalue.add",
-        checked_as: "dimvalue.add",
-        business: "dimvalue.add",
-        identity: &[
-            Part::Input("dimension"),
-            Part::Text("/"),
-            Part::Input("code"),
-        ],
-        references: &[Reference {
-            input: "dimension",
-            kind: "dimension",
-            core: &[],
-        }],
-        expressions: &[],
-        groupings: false,
-    },
-    SectionDef {
-        name: "roles",
-        kind: "role",
-        command: "role.add",
-        checked_as: "role.add",
-        business: "role.add",
-        identity: &[Part::Input("code")],
-        references: &[],
-        expressions: &[],
-        groupings: false,
-    },
-    SectionDef {
-        name: "permissions",
-        kind: "permission",
-        command: "permission.set",
-        checked_as: "permission.set",
-        business: "permission.set",
-        identity: &[
-            Part::Input("role"),
-            Part::Text("/"),
-            Part::Input("resource"),
-        ],
-        references: &[Reference {
-            input: "role",
-            kind: "role",
-            core: CORE_ROLES,
-        }],
-        expressions: &[],
-        groupings: false,
-    },
-    SectionDef {
-        name: "accounts",
-        kind: "account",
-        command: "account.add",
-        checked_as: "account.add",
-        business: "account.add",
-        identity: &[Part::Input("code")],
-        references: &[Reference {
-            input: "unit",
-            kind: "unit",
-            core: CORE_UNITS,
-        }],
-        expressions: &[],
-        groupings: false,
-    },
-    SectionDef {
-        name: "fields",
-        kind: "field",
-        command: "field.add",
-        checked_as: "field.add",
-        business: "field.add",
-        identity: &[
-            Part::Input("record_type"),
-            Part::Text("."),
-            Part::Input("name"),
-        ],
-        references: &[],
-        expressions: &[],
-        groupings: false,
-    },
-    // a base measure of the pack: the installer's command (task 5e). After the fields: it may read one of a line.
-    SectionDef {
-        name: "measures",
-        kind: "measure",
-        command: "measure.install",
-        checked_as: "measure.install",
-        business: "measure.define", // a profile's measure is the business's own
-        identity: &[Part::Input("code")],
-        references: &[Reference {
-            input: "field",
-            kind: "field",
-            core: &[],
-        }],
-        expressions: &[],
-        groupings: false,
-    },
-    // a business measure of the pack (M8, task 8b-1): measure.define, run by the installer, which keeps it as the
-    // pack's; after the measures its expression reads
-    SectionDef {
-        name: "business_measures",
-        kind: "measure",
-        command: "measure.define",
-        checked_as: "measure.define",
-        business: "measure.define",
-        identity: &[Part::Input("code")],
-        references: &[Reference {
-            input: "expression",
-            kind: "measure",
-            core: CORE_MEASURES,
-        }],
-        expressions: &["expression"],
-        groupings: false,
-    },
-    // a saved report of the pack (task 5f): after the measures it asks for
-    SectionDef {
-        name: "reports",
-        kind: "report",
-        command: "report.save",
-        checked_as: "report.save",
-        business: "report.save",
-        identity: &[Part::Input("code")],
-        references: &[Reference {
-            input: "measures",
-            kind: "measure",
-            core: CORE_MEASURES, // a report may ask for the core's measures
-        }],
-        expressions: &[],
-        groupings: true,
-    },
-    SectionDef {
-        name: "rate_tables",
-        kind: "rate_table",
-        command: "ratetable.define",
-        checked_as: "ratetable.define",
-        business: "ratetable.define",
-        identity: &[Part::Input("code")],
-        references: &[],
-        expressions: &[],
-        groupings: false,
-    },
-    SectionDef {
-        name: "rate_rows",
-        kind: "rate_row",
-        command: "raterow.set",
-        checked_as: "raterow.set",
-        business: "raterow.set",
-        identity: &[
-            Part::Input("table"),
-            Part::Text("/"),
-            Part::Pairs("keys"),
-            Part::Text("/"),
-            Part::Input("valid_from"),
-        ],
-        references: &[Reference {
-            input: "table",
-            kind: "rate_table",
-            core: &[],
-        }],
-        expressions: &[],
-        groupings: false,
-    },
-    SectionDef {
-        name: "calculations",
-        kind: "calculation",
-        command: "calculation.define",
-        checked_as: "calculation.define",
-        business: "calculation.define",
-        identity: &[Part::Input("code")],
-        references: &[Reference {
-            input: "tables",
-            kind: "rate_table",
-            core: &[],
-        }],
-        expressions: &["formula"],
-        groupings: false,
-    },
-    // a rule in the pack's layer: the installer's command (task 2), with rule.set's inputs; the layer is the pack's
-    SectionDef {
-        name: "rules",
-        kind: "rule",
-        command: "rule.install",
-        checked_as: "rule.set",
-        business: "rule.set",
-        identity: &[Part::Input("code")],
-        references: &[
-            Reference {
-                input: "roles",
-                kind: "role",
-                core: CORE_ROLES,
-            },
-            Reference {
-                input: "unit",
-                kind: "unit",
-                core: CORE_UNITS,
-            },
-        ],
-        expressions: &["condition"],
-        groupings: false,
-    },
-];
 
 /// How an object of a kind is retired when its pack is removed (task 4): the command the gate already has, with its
 /// inputs from the object's code; or `None` for a kind that has no retiring command yet, which is kept as it is and
@@ -527,20 +248,24 @@ impl Plan {
         manifest: &Manifest,
         installed: &Installed,
         registry: &Registry,
+        known: &Sections,
     ) -> Result<Self, Vec<Fault>> {
         let header = &manifest.header;
-        let steps = steps_of(
+        module_carried(header, known)?;
+        let (steps, skipped) = steps_of(
             &For::Pack(header),
             &header.requires,
             &manifest.sections,
             installed,
             registry,
+            known,
         )?;
         Ok(Self {
             pack: header.code.clone(),
             version: header.version.to_string(),
             digest: manifest.digest.clone(),
             steps,
+            skipped,
         })
     }
 
@@ -550,8 +275,9 @@ impl Plan {
         profile: &crate::profiles::Profile,
         installed: &Installed,
         registry: &Registry,
+        known: &Sections,
     ) -> Result<Self, Vec<Fault>> {
-        let steps = steps_of(
+        let (steps, skipped) = steps_of(
             &For::Profile {
                 prefix: format!(
                     "profile:{}",
@@ -562,12 +288,14 @@ impl Plan {
             &profile.sections,
             installed,
             registry,
+            known,
         )?;
         Ok(Self {
             pack: "profile".into(),
             version: String::new(),
             digest: profile.digest.clone(),
             steps,
+            skipped,
         })
     }
 }
@@ -580,7 +308,8 @@ fn steps_of(
     sections: &[super::manifest::Section],
     installed: &Installed,
     registry: &Registry,
-) -> Result<Vec<Step>, Vec<Fault>> {
+    known: &Sections,
+) -> Result<(Vec<Step>, Vec<String>), Vec<Fault>> {
     let mut faults = Vec::new();
 
     // what it requires: installed, and in the range
@@ -613,41 +342,91 @@ fn steps_of(
         }
     }
 
+    let required: Vec<&str> = requires
+        .iter()
+        .map(|requirement| requirement.code.as_str())
+        .collect();
+    // a module's sections load where the module is installed (M8, task 2c, MOD-002): its domain pack installed in the
+    // business, installed by this same plan, or required by it; or not at all, and the plan says so
+    let loads = |module: &str| {
+        module == "core"
+            || matches!(mode, For::Pack(header) if header.code == module)
+            || required.contains(&module)
+            || installed
+                .packs
+                .iter()
+                .any(|pack| pack.code == module && pack.state == "installed")
+    };
+    let mut skipped: Vec<(String, Vec<String>)> = Vec::new();
+    let mut skip = |module: &str, what: String| match skipped.iter_mut().find(|(m, _)| m == module)
+    {
+        Some((_, list)) => list.push(what),
+        None => skipped.push((module.to_string(), vec![what])),
+    };
     for section in sections {
-        if !SECTIONS.iter().any(|def| def.name == section.name) {
-            let known: Vec<&str> = SECTIONS.iter().map(|def| def.name).collect();
-            faults.push(Fault::new(
-                &section.name,
-                "",
-                format!(
-                    "there is no section of that name: a {} has {}",
-                    mode.what(),
-                    known.join(", ")
-                ),
-            ));
+        if known.list.iter().any(|def| def.name() == section.name) {
+            continue;
         }
+        // a module this program does not carry is not installed either: its sections are skipped, not faults
+        if let Some((module, _)) = section.name.split_once('.')
+            && !known.modules.contains(&module)
+        {
+            skip(
+                module,
+                format!("{} of {}", section.entries.len(), section.name),
+            );
+            continue;
+        }
+        let names: Vec<String> = known.list.iter().map(Section::name).collect();
+        faults.push(Fault::new(
+            &section.name,
+            "",
+            format!(
+                "there is no section of that name: a {} has {}",
+                mode.what(),
+                names.join(", ")
+            ),
+        ));
     }
-
+    // the sections that load here
+    let loaded: Vec<(String, &Section)> = known
+        .list
+        .iter()
+        .filter_map(|def| {
+            let name = def.name();
+            let given: usize = sections
+                .iter()
+                .filter(|section| section.name == name)
+                .map(|section| section.entries.len())
+                .sum();
+            if loads(def.owner) {
+                Some((name, def))
+            } else {
+                if given > 0 {
+                    skip(def.owner, format!("{given} {}s", words(def.def.kind)));
+                }
+                None
+            }
+        })
+        .collect();
     // every object the pack defines, to resolve what refers to them
     let mut own: Vec<(&str, String)> = Vec::new();
-    for def in SECTIONS {
-        for section in sections.iter().filter(|section| section.name == def.name) {
-            for entry in &section.entries {
+    for (name, section) in &loaded {
+        let def = &section.def;
+        for given in sections.iter().filter(|given| &given.name == name) {
+            for entry in &given.entries {
                 if let Some(code) = identity(def.identity, entry) {
                     own.push((def.kind, code));
                 }
             }
         }
     }
-    let required: Vec<&str> = requires
-        .iter()
-        .map(|requirement| requirement.code.as_str())
-        .collect();
 
     let mut steps = Vec::new();
     // the objects named so far, of every section: one code is one object of its kind, whichever section makes it
     let mut seen: Vec<(&str, String)> = Vec::new();
-    for def in SECTIONS {
+    for (name, section) in &loaded {
+        let def = &section.def;
         // the command that makes an entry, and the one it is checked against
         let (command, checked) = match mode {
             For::Pack(_) => (def.command, def.checked_as),
@@ -655,22 +434,22 @@ fn steps_of(
         };
         let Some(info) = registry.command(checked) else {
             faults.push(Fault::new(
-                def.name,
+                name,
                 "",
                 format!("the service has no command {checked}"),
             ));
             continue;
         };
-        for section in sections.iter().filter(|section| section.name == def.name) {
+        for section in sections.iter().filter(|section| &section.name == name) {
             for (place, entry) in section.entries.iter().enumerate() {
                 let code = identity(def.identity, entry);
                 let label = code.clone().unwrap_or_else(|| format!("#{}", place + 1));
                 let before = faults.len();
-                check_entry(def, info, entry, &label, &mut faults);
+                check_entry(name, def, info, entry, &label, &mut faults);
                 if let Some(code) = &code {
                     if seen.contains(&(def.kind, code.clone())) {
                         faults.push(Fault::new(
-                            def.name,
+                            name,
                             &label,
                             format!("this {} is in the {} twice", words(def.kind), mode.what()),
                         ));
@@ -704,7 +483,7 @@ fn steps_of(
                                     && required.contains(&object.pack.as_str())
                             })
                         {
-                            faults.push(Fault::new(def.name, &label, format!(
+                            faults.push(Fault::new(name, &label, format!(
                                     "{}: there is no {} {target} in this {}, in a pack it requires, or in the core",
                                     reference.input, words(reference.kind), mode.what()
                                 )));
@@ -757,13 +536,37 @@ fn steps_of(
     }
 
     if faults.is_empty() {
-        Ok(steps)
+        let skipped = skipped
+            .into_iter()
+            .map(|(module, what)| {
+                format!(
+                    "skipped: {module} is not installed here ({})",
+                    what.join(", ")
+                )
+            })
+            .collect();
+        Ok((steps, skipped))
     } else {
         Err(faults)
     }
 }
 
-impl Plan {}
+/// A domain pack names its module (M8, task 2c): one this program carries, or the install is refused, `pack.no-module`.
+fn module_carried(header: &super::manifest::Header, known: &Sections) -> Result<(), Vec<Fault>> {
+    match &header.module {
+        Some(module) if !known.modules.iter().any(|carried| carried == module) => {
+            Err(vec![Fault::new(
+                "pack",
+                "",
+                format!(
+                    "pack.no-module: {} is the domain pack of the module {module}, which this program does not carry",
+                    header.code
+                ),
+            )])
+        }
+        _ => Ok(()),
+    }
+}
 
 impl Plan {
     /// The steps that remove a pack (task 4), in the reverse of the order its objects were made: each object retired
@@ -822,6 +625,7 @@ impl Plan {
                 version: pack.version.clone(),
                 digest: pack.digest.clone(),
                 steps,
+                skipped: Vec::new(),
             })
         } else {
             Err(faults)
@@ -851,6 +655,7 @@ impl Plan {
         manifest: &Manifest,
         installed: &Installed,
         registry: &Registry,
+        known: &Sections,
     ) -> Result<Self, Vec<Fault>> {
         let header = &manifest.header;
         let code = &header.code;
@@ -893,13 +698,14 @@ impl Plan {
                 }
             }
         }
-        let fresh = match Self::for_install(manifest, installed, registry) {
+        let fresh = match Self::for_install(manifest, installed, registry, known) {
             Ok(fresh) => fresh,
             Err(mut more) => {
                 faults.append(&mut more);
                 return Err(faults);
             }
         };
+        let fresh_skipped = fresh.skipped.clone();
         let own: Vec<&InstalledObject> = installed
             .objects
             .iter()
@@ -994,6 +800,7 @@ impl Plan {
                 version: header.version.to_string(),
                 digest: manifest.digest.clone(),
                 steps,
+                skipped: fresh_skipped,
             })
         } else {
             Err(faults)
@@ -1004,13 +811,14 @@ impl Plan {
 /// An entry against its command: no input the command does not take, none required missing, each of its kind, each
 /// expression one that parses.
 fn check_entry(
+    name: &str,
     def: &SectionDef,
     info: &CommandInfo,
     entry: &Table,
     label: &str,
     faults: &mut Vec<Fault>,
 ) {
-    let mut fault = |what: String| faults.push(Fault::new(def.name, label, what));
+    let mut fault = |what: String| faults.push(Fault::new(name, label, what));
     // a rule's layer is its pack's, never the entry's
     let is_rule = def.kind == "rule";
     for (name, value) in entry {

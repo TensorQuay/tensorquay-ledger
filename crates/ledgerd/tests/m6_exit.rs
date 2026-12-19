@@ -84,7 +84,7 @@ async fn tamper(db: &TestDb, sql: &'static str) {
 
 #[tokio::test]
 async fn m6_exit_the_nightly_jobs_through_tql() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

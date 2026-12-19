@@ -27,7 +27,7 @@ fn text(bytes: &[u8]) -> String {
 
 /// A fresh business and its service.
 async fn business() -> (TestDb, Service) {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

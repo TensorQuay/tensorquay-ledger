@@ -61,7 +61,7 @@ breaks "a refusal comes back without its facts" $F \
 breaks "the balances of one account show every account" $F \
   '($2::text is null or upper(a.code) = upper($2))' '($2::text is null or true)'
 breaks "an unknown command has a handler of last resort" $F \
-  'let Some(handler) = catalogue().command(command) else {' 'let Some(handler) = catalogue().command(command).or(catalogue().command("account.add")) else {'
+  'let Some(handler) = self.catalogue().command(command) else {' 'let Some(handler) = self.catalogue().command(command).or(self.catalogue().command("account.add")) else {'
 # A break must be written on one line: the check that it is there exactly once reads each line as its own pattern.
 # (Tried and dropped: letting any string through as a decimal changes nothing the tests can see, because the kernel
 # refuses "two" as a quantity with a message that names the field too. Defence in depth.)

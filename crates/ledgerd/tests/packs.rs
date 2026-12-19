@@ -117,7 +117,7 @@ async fn events(db: &TestDb) -> Vec<(String, String)> {
 
 #[tokio::test]
 async fn pck_003_the_dry_run_writes_nothing() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let before = events(&db).await.len();
     let (code, said) = ledgerd_pack(&db, &["install", &pack("ref-domain-1.0.toml"), "--dry-run"]);
@@ -143,7 +143,7 @@ async fn pck_003_the_dry_run_writes_nothing() {
 
 #[tokio::test]
 async fn pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let fields = |reply: &Value| -> Vec<String> {
@@ -273,7 +273,7 @@ async fn pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_
 
 #[tokio::test]
 async fn pck_006_a_missing_requirement_is_refused() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let before = events(&db).await.len();
     let (code, said) = ledgerd_pack(&db, &["install", &pack("ref-country-1.0.toml")]);
@@ -289,7 +289,7 @@ async fn pck_006_a_missing_requirement_is_refused() {
 
 #[tokio::test]
 async fn pck_007_a_trade_pack_cannot_loosen_a_country_rule() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     installed_ok(&db, "ref-domain-1.0.toml");
@@ -369,7 +369,7 @@ async fn pck_007_a_trade_pack_cannot_loosen_a_country_rule() {
 
 #[tokio::test]
 async fn pck_008_the_service_cannot_install_a_pack() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let digest = "0".repeat(128);
@@ -430,7 +430,7 @@ async fn pck_008_the_service_cannot_install_a_pack() {
 
 #[tokio::test]
 async fn pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     installed_ok(&db, "ref-domain-1.1.toml");
     let before = events(&db).await.len();
@@ -440,7 +440,7 @@ async fn pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrad
     assert_eq!(events(&db).await.len(), before);
     db.drop().await;
 
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     installed_ok(&db, "ref-domain-1.0.toml");
     let (code, said) = ledgerd_pack(&db, &["install", &pack("ref-domain-1.1.toml")]);
@@ -454,7 +454,7 @@ async fn pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrad
 
 #[tokio::test]
 async fn pck_014_the_file_installed_is_the_file_as_it_is() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let dir = std::env::temp_dir().join(format!("ledger-pack-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -491,7 +491,7 @@ fn manifest(name: &str, text: &str) -> PathBuf {
 
 #[tokio::test]
 async fn pck_016_two_installs_of_one_file_at_once_make_each_object_once() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let file = pack("ref-domain-1.0.toml");
     let start = || {
@@ -557,7 +557,7 @@ async fn pck_016_two_installs_of_one_file_at_once_make_each_object_once() {
 
 #[tokio::test]
 async fn pck_017_an_install_refused_part_way_stops_and_says_where() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     // the row does not fit its own table: it needs the table, so it cannot be previewed
     let file = manifest(
@@ -613,7 +613,7 @@ async fn pck_017_an_install_refused_part_way_stops_and_says_where() {
 
 #[tokio::test]
 async fn pck_018_the_business_s_own_rules_do_not_judge_the_installer() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     // the business holds every new account for approval
@@ -707,7 +707,7 @@ fn tql_ok(service: &Service, arguments: &[&str]) -> Value {
 
 #[tokio::test]
 async fn pck_011_removal_is_refused_while_used_or_required() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     installed_ok(&db, "ref-domain-1.0.toml");
@@ -781,7 +781,7 @@ async fn pck_011_removal_is_refused_while_used_or_required() {
 
 #[tokio::test]
 async fn pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     for file in [
@@ -894,7 +894,7 @@ async fn pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not
 
 #[tokio::test]
 async fn pck_020_what_has_no_retiring_command_is_kept_and_said_so() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     installed_ok(&db, "ref-domain-1.0.toml");
@@ -989,7 +989,7 @@ fn upgraded_ok(db: &TestDb, file: &str) -> Value {
 
 #[tokio::test]
 async fn pck_009_an_upgrade_adds_and_never_rewrites() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     installed_ok(&db, "ref-domain-1.0.toml");
@@ -1095,7 +1095,7 @@ async fn pck_009_an_upgrade_adds_and_never_rewrites() {
 
 #[tokio::test]
 async fn pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     installed_ok(&db, "ref-domain-1.0.toml");
@@ -1140,7 +1140,7 @@ async fn pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused() {
 
 #[tokio::test]
 async fn pck_019_an_upgrade_changes_a_rule_and_drops_one() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let head = |version: &str| {
         format!(
@@ -1219,7 +1219,7 @@ async fn pck_019_an_upgrade_changes_a_rule_and_drops_one() {
 
 #[tokio::test]
 async fn pck_022_an_upgrade_in_place_is_refused_before_anything_is_written() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     installed_ok(&db, "ref-domain-1.0.toml");
     // a 1.1 that changes a field's type
@@ -1246,7 +1246,7 @@ async fn pck_022_an_upgrade_in_place_is_refused_before_anything_is_written() {
 /// pack's measure follows its pack: a new version on upgrade, retired on removal.
 #[tokio::test]
 async fn rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let done = installed_ok(&db, "ref-cost-1.0.toml");
@@ -1486,7 +1486,7 @@ async fn rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql() {
 /// a pack run as saved; the answer names the report and its version; the pack's report leaves with its pack.
 #[tokio::test]
 async fn rpt_012_saved_reports_through_tql_and_a_pack() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     for code in ["CASH", "SALES"] {
@@ -1691,7 +1691,7 @@ async fn rpt_012_saved_reports_through_tql_and_a_pack() {
 /// its base measures: that holds nothing back. A measure of the business's own that reads one does.
 #[tokio::test]
 async fn a_pack_s_business_measures_install_upgrade_and_go_with_it() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let done = installed_ok(&db, "ref-stock-1.0.toml");
@@ -1809,7 +1809,7 @@ async fn a_pack_s_business_measures_install_upgrade_and_go_with_it() {
 /// field. Variants holding one of its variant fields hold the pack back, counted.
 #[tokio::test]
 async fn a_pack_s_variant_fields_check_variants_and_hold_back_its_removal() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let done = installed_ok(&db, "ref-variants-1.0.toml");

@@ -230,7 +230,7 @@ fn account(code: &str) -> Value {
 
 #[tokio::test]
 async fn health_says_the_service_and_its_database_are_there() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = Service::start(&db).await;
     let (status, reply) = get(service.address, "/v1/health");
     assert_eq!(status, 200);
@@ -241,7 +241,7 @@ async fn health_says_the_service_and_its_database_are_there() {
 
 #[tokio::test]
 async fn the_registry_is_served() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = Service::start(&db).await;
     let (status, reply) = get(service.address, "/v1/commands");
     assert_eq!(status, 200);
@@ -335,7 +335,7 @@ async fn the_registry_is_served() {
 
 #[tokio::test]
 async fn a_command_its_preview_and_a_read_over_http() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = Service::start(&db).await;
     let (status, preview) = post(
         service.address,
@@ -390,7 +390,7 @@ async fn a_command_its_preview_and_a_read_over_http() {
 
 #[tokio::test]
 async fn each_outcome_has_its_http_status() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = Service::start(&db).await;
     let at = service.address;
     post(at, "/v1/commands/account.add", Some("a1"), account("A1"));
@@ -419,7 +419,7 @@ async fn each_outcome_has_its_http_status() {
 
 #[tokio::test]
 async fn gat_026_every_reply_is_the_envelope() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = Service::start(&db).await;
     let at = service.address;
     let json = [("Content-Type", "application/json")];
@@ -493,7 +493,7 @@ async fn gat_026_every_reply_is_the_envelope() {
 
 #[tokio::test]
 async fn an_address_beyond_this_machine_is_refused_at_start() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     for address in ["0.0.0.0:0", "[::]:0", "192.0.2.10:0", "localhost:0"] {
         let out = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
             .arg("serve")
@@ -515,7 +515,7 @@ async fn the_container_form_is_refused_on_a_machine() {
             && !std::path::Path::new("/run/.containerenv").exists(),
         "these tests run on a machine, not in a container"
     );
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let out = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .arg("serve")
         .env_clear()
@@ -530,7 +530,7 @@ async fn the_container_form_is_refused_on_a_machine() {
 
 #[tokio::test]
 async fn a_request_from_another_address_of_this_machine_cannot_connect() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = Service::start(&db).await;
     // the address this machine shows to its network (no packet is sent to find it)
     let probe = UdpSocket::bind("0.0.0.0:0").unwrap();
@@ -566,7 +566,7 @@ async fn serve_without_its_settings_says_which_is_missing() {
 
 #[tokio::test]
 async fn ker_011_many_callers_at_once_get_numbers_without_gaps() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = Service::start(&db).await;
     let at = service.address;
     let callers: Vec<_> = (0..24)
@@ -608,7 +608,7 @@ async fn ker_011_many_callers_at_once_get_numbers_without_gaps() {
 #[tokio::test]
 async fn a_read_takes_whole_numbers_from_the_query() {
     // the query of a URL is text; a read whose inputs are whole numbers (the feed) must still take them
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = Service::start(&db).await;
     for code in ["A1", "A2", "A3"] {
         post(
@@ -634,7 +634,7 @@ async fn a_read_takes_whole_numbers_from_the_query() {
 #[tokio::test]
 async fn acc_009_without_a_credential_nothing_but_health_answers() {
     // M3, task 3: every path but /v1/health needs a credential; a wrong one is refused the same way, with no hint
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = Service::start(&db).await;
     let body = account("LOC-BUGIS").to_string();
     for (method, path, credential) in [
@@ -686,7 +686,7 @@ async fn acc_009_without_a_credential_nothing_but_health_answers() {
 #[tokio::test]
 async fn a_normal_build_never_reads_the_fault_point() {
     // M4, task 7: the fault points exist only in a build with the feature; here the variable changes nothing
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = Service::start_with(&db, &[("LEDGER_FAULT_POINT", "before-event")]).await;
     let (status, reply) = post(
         service.address,
@@ -702,7 +702,7 @@ async fn a_normal_build_never_reads_the_fault_point() {
 #[tokio::test]
 async fn the_statement_time_limit_is_read_at_start() {
     // M4, task 7: LEDGER_STATEMENT_TIMEOUT, whole milliseconds or a number with ms, s or min; anything else stops it
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let out = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .arg("serve")
         .env_clear()
@@ -728,7 +728,7 @@ async fn the_statement_time_limit_is_read_at_start() {
 #[tokio::test]
 async fn gat_024_through_the_service_its_limit_holds() {
     // M4, task 7: the service gives its limit to the gate; a command held up past it is an error that may be retried
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = Service::start_with(&db, &[("LEDGER_STATEMENT_TIMEOUT", "300ms")]).await;
     let mut other = db.owner.begin().await.unwrap();
     sqlx::query("lock table kernel.event in exclusive mode")
@@ -760,7 +760,7 @@ async fn gat_024_through_the_service_its_limit_holds() {
 
 #[tokio::test]
 async fn a_service_told_to_stop_with_its_input_stops_when_its_input_closes() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let mut service = Service::start_with(&db, &[("LEDGER_STOP_WITH_STDIN", "1")]).await;
     let (status, _) = get(service.address, "/v1/health");
     assert_eq!(status, 200, "it serves while its input is open");
@@ -774,7 +774,7 @@ async fn a_service_told_to_stop_with_its_input_stops_when_its_input_closes() {
 #[tokio::test]
 async fn without_the_setting_a_closed_input_changes_nothing() {
     // a service manager gives a service an empty input: the service must keep running
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let mut service = Service::start_without_the_stop_setting(&db).await;
     drop(service.input.take());
     std::thread::sleep(Duration::from_millis(1500));
@@ -787,7 +787,7 @@ async fn without_the_setting_a_closed_input_changes_nothing() {
 /// setting (M5, the correction to task 1 of 7 December 2026: a break of M1's task 6 left one running).
 #[tokio::test]
 async fn a_service_whose_test_ends_early_is_stopped() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let service = Service::start_without_the_stop_setting(&db).await;
     let process = service.child.id();
     let (status, _) = get(service.address, "/v1/health");
@@ -807,7 +807,7 @@ async fn a_service_whose_test_ends_early_is_stopped() {
 
 #[tokio::test]
 async fn a_wrong_value_of_the_stop_setting_is_refused_at_start() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let mut child = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .arg("serve")
         .env_clear()

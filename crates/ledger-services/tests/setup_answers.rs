@@ -267,8 +267,13 @@ fn set_009_the_answers_become_a_profile() {
     assert_eq!(made("\"cashier\""), 1);
     assert_eq!(made("\"manager\""), 0);
     // and the profile plans, each entry as its command takes it
-    let plan = Plan::for_profile(&profile, &Installed::default(), &ledger_gate::registry())
-        .unwrap_or_else(|faults| panic!("{faults:#?}"));
+    let plan = Plan::for_profile(
+        &profile,
+        &Installed::default(),
+        &ledger_gate::registry(),
+        &ledger_gate::packs::Sections::core(),
+    )
+    .unwrap_or_else(|faults| panic!("{faults:#?}"));
     assert_eq!(plan.steps.len(), 1 + 7 + 1 + 3);
 }
 

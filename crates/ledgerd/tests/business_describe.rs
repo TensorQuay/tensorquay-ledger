@@ -4,7 +4,6 @@
 //! the same answer.
 
 use ledger_kernel::Role;
-use ledger_kernel::testing::TestDb;
 use serde_json::{Value, json};
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -73,7 +72,7 @@ fn mcp(service: &Service, method: &str, params: Value) -> Value {
 
 #[tokio::test]
 async fn tql_and_mcp_reach_business_describe_and_give_the_same_answer() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

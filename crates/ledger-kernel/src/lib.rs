@@ -14,6 +14,13 @@ use std::time::Duration;
 #[cfg(feature = "testing")]
 pub mod testing;
 
+/// The migrations of the domain modules, applied after the whole core (M8, task 2c).
+mod modules;
+pub use modules::{
+    ModuleMigrations, ModulesMigrated, migrate_all, migrate_modules, module_migrations_applied,
+    modules_fit,
+};
+
 /// The migrations, built into the program.
 static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");
 

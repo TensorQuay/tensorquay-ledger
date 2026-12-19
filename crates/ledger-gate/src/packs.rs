@@ -55,3 +55,335 @@ pub(crate) fn made(reference: &str, key: &str, command: &str) -> Result<Option<V
         json!({"pack": pack, "version": version, "kind": kind, "code": code, "removed": removed}),
     ))
 }
+
+/// A piece of what names an entry.
+#[derive(Debug, Clone, Copy)]
+pub enum Part {
+    /// The text of an input.
+    Input(&'static str),
+    /// The pairs of an input, as `key=value`, in the order of their keys.
+    Pairs(&'static str),
+    Text(&'static str),
+}
+
+/// What an entry refers to: the input that names it (a text or a list of texts), the kind of object, and the names the
+/// core itself ships.
+#[derive(Debug, Clone, Copy)]
+pub struct Reference {
+    pub input: &'static str,
+    pub kind: &'static str,
+    pub core: &'static [&'static str],
+}
+
+/// A section of a manifest (M7, task 2; moved to the gate in M8, task 2c, so a module hands over its own): the command
+/// an entry becomes, what names the entry, and what it refers to. A module's section is filed in a manifest under the
+/// module's name (`[[stock.location_kinds]]`).
+#[derive(Debug, Clone, Copy)]
+pub struct SectionDef {
+    pub name: &'static str,
+    /// The kind of object an entry makes.
+    pub kind: &'static str,
+    pub command: &'static str,
+    /// The command whose inputs an entry is checked against, when it is not `command` itself.
+    pub checked_as: &'static str,
+    /// The business's own command for an entry of a company profile (task 7a): a rule by `rule.set`, a measure of the
+    /// business's own by `measure.define`.
+    pub business: &'static str,
+    pub identity: &'static [Part],
+    pub references: &'static [Reference],
+    /// The inputs that hold an expression of the M5 language.
+    pub expressions: &'static [&'static str],
+    /// Whether the entry is a question of the reporting model (`group_by`, `where`): a field of the pack itself that it
+    /// groups by or filters on is one of its needs, so it is tried only once that field is made.
+    pub groupings: bool,
+}
+
+pub const CORE_ROLES: &[&str] = &[
+    "owner",
+    "manager",
+    "staff",
+    "accountant",
+    "assistant-agent",
+    "back-office-agent",
+];
+pub const CORE_UNITS: &[&str] = &["ROOT"];
+/// The measures the core ships for the journal (migration 0041): a pack's report may ask for them.
+pub const CORE_MEASURES: &[&str] = &[
+    "amount_total",
+    "amount_in",
+    "amount_out",
+    "quantity_total",
+    "quantity_in",
+    "quantity_out",
+    "line_count",
+];
+
+/// The core's sections of a manifest, in the order their objects are made: each after what it refers to.
+pub const CORE_SECTIONS: &[SectionDef] = &[
+    SectionDef {
+        name: "units",
+        kind: "unit",
+        command: "unit.add",
+        checked_as: "unit.add",
+        business: "unit.add",
+        identity: &[Part::Input("code")],
+        references: &[Reference {
+            input: "under",
+            kind: "unit",
+            core: CORE_UNITS,
+        }],
+        expressions: &[],
+        groupings: false,
+    },
+    SectionDef {
+        name: "dimensions",
+        kind: "dimension",
+        command: "dimension.define",
+        checked_as: "dimension.define",
+        business: "dimension.define",
+        identity: &[Part::Input("code")],
+        references: &[],
+        expressions: &[],
+        groupings: false,
+    },
+    SectionDef {
+        name: "dimension_values",
+        kind: "dimension_value",
+        command: "dimvalue.add",
+        checked_as: "dimvalue.add",
+        business: "dimvalue.add",
+        identity: &[
+            Part::Input("dimension"),
+            Part::Text("/"),
+            Part::Input("code"),
+        ],
+        references: &[Reference {
+            input: "dimension",
+            kind: "dimension",
+            core: &[],
+        }],
+        expressions: &[],
+        groupings: false,
+    },
+    SectionDef {
+        name: "roles",
+        kind: "role",
+        command: "role.add",
+        checked_as: "role.add",
+        business: "role.add",
+        identity: &[Part::Input("code")],
+        references: &[],
+        expressions: &[],
+        groupings: false,
+    },
+    SectionDef {
+        name: "permissions",
+        kind: "permission",
+        command: "permission.set",
+        checked_as: "permission.set",
+        business: "permission.set",
+        identity: &[
+            Part::Input("role"),
+            Part::Text("/"),
+            Part::Input("resource"),
+        ],
+        references: &[Reference {
+            input: "role",
+            kind: "role",
+            core: CORE_ROLES,
+        }],
+        expressions: &[],
+        groupings: false,
+    },
+    SectionDef {
+        name: "accounts",
+        kind: "account",
+        command: "account.add",
+        checked_as: "account.add",
+        business: "account.add",
+        identity: &[Part::Input("code")],
+        references: &[Reference {
+            input: "unit",
+            kind: "unit",
+            core: CORE_UNITS,
+        }],
+        expressions: &[],
+        groupings: false,
+    },
+    SectionDef {
+        name: "fields",
+        kind: "field",
+        command: "field.add",
+        checked_as: "field.add",
+        business: "field.add",
+        identity: &[
+            Part::Input("record_type"),
+            Part::Text("."),
+            Part::Input("name"),
+        ],
+        references: &[],
+        expressions: &[],
+        groupings: false,
+    },
+    // a base measure of the pack: the installer's command (task 5e). After the fields: it may read one of a line.
+    SectionDef {
+        name: "measures",
+        kind: "measure",
+        command: "measure.install",
+        checked_as: "measure.install",
+        business: "measure.define", // a profile's measure is the business's own
+        identity: &[Part::Input("code")],
+        references: &[Reference {
+            input: "field",
+            kind: "field",
+            core: &[],
+        }],
+        expressions: &[],
+        groupings: false,
+    },
+    // a business measure of the pack (M8, task 8b-1): measure.define, run by the installer, which keeps it as the
+    // pack's; after the measures its expression reads
+    SectionDef {
+        name: "business_measures",
+        kind: "measure",
+        command: "measure.define",
+        checked_as: "measure.define",
+        business: "measure.define",
+        identity: &[Part::Input("code")],
+        references: &[Reference {
+            input: "expression",
+            kind: "measure",
+            core: CORE_MEASURES,
+        }],
+        expressions: &["expression"],
+        groupings: false,
+    },
+    // a saved report of the pack (task 5f): after the measures it asks for
+    SectionDef {
+        name: "reports",
+        kind: "report",
+        command: "report.save",
+        checked_as: "report.save",
+        business: "report.save",
+        identity: &[Part::Input("code")],
+        references: &[Reference {
+            input: "measures",
+            kind: "measure",
+            core: CORE_MEASURES, // a report may ask for the core's measures
+        }],
+        expressions: &[],
+        groupings: true,
+    },
+    SectionDef {
+        name: "rate_tables",
+        kind: "rate_table",
+        command: "ratetable.define",
+        checked_as: "ratetable.define",
+        business: "ratetable.define",
+        identity: &[Part::Input("code")],
+        references: &[],
+        expressions: &[],
+        groupings: false,
+    },
+    SectionDef {
+        name: "rate_rows",
+        kind: "rate_row",
+        command: "raterow.set",
+        checked_as: "raterow.set",
+        business: "raterow.set",
+        identity: &[
+            Part::Input("table"),
+            Part::Text("/"),
+            Part::Pairs("keys"),
+            Part::Text("/"),
+            Part::Input("valid_from"),
+        ],
+        references: &[Reference {
+            input: "table",
+            kind: "rate_table",
+            core: &[],
+        }],
+        expressions: &[],
+        groupings: false,
+    },
+    SectionDef {
+        name: "calculations",
+        kind: "calculation",
+        command: "calculation.define",
+        checked_as: "calculation.define",
+        business: "calculation.define",
+        identity: &[Part::Input("code")],
+        references: &[Reference {
+            input: "tables",
+            kind: "rate_table",
+            core: &[],
+        }],
+        expressions: &["formula"],
+        groupings: false,
+    },
+    // a rule in the pack's layer: the installer's command (task 2), with rule.set's inputs; the layer is the pack's
+    SectionDef {
+        name: "rules",
+        kind: "rule",
+        command: "rule.install",
+        checked_as: "rule.set",
+        business: "rule.set",
+        identity: &[Part::Input("code")],
+        references: &[
+            Reference {
+                input: "roles",
+                kind: "role",
+                core: CORE_ROLES,
+            },
+            Reference {
+                input: "unit",
+                kind: "unit",
+                core: CORE_UNITS,
+            },
+        ],
+        expressions: &["condition"],
+        groupings: false,
+    },
+];
+
+/// A section and who owns it: `core`, or the module whose manifest table it is filed under.
+#[derive(Debug, Clone, Copy)]
+pub struct Section {
+    pub owner: &'static str,
+    pub def: SectionDef,
+}
+
+impl Section {
+    /// Its name in a manifest: the core's as it is (`accounts`), a module's under the module (`stock.location_kinds`).
+    pub fn name(&self) -> String {
+        if self.owner == "core" {
+            self.def.name.to_string()
+        } else {
+            format!("{}.{}", self.owner, self.def.name)
+        }
+    }
+}
+
+/// What the installer knows of the sections (M8, task 2c): the core's in their order, then each module's in its own,
+/// modules by name; and the modules this program carries.
+#[derive(Debug, Clone)]
+pub struct Sections {
+    pub list: Vec<Section>,
+    pub modules: Vec<&'static str>,
+}
+
+impl Sections {
+    /// The core's sections alone, with no module.
+    pub fn core() -> Self {
+        Self {
+            list: CORE_SECTIONS
+                .iter()
+                .map(|def| Section {
+                    owner: "core",
+                    def: *def,
+                })
+                .collect(),
+            modules: Vec::new(),
+        }
+    }
+}

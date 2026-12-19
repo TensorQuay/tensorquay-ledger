@@ -120,7 +120,7 @@ breaks "an opening of no quantity is read" $N \
 breaks "a money opening of 0 is read" $N \
   "                    Ok(minor) if minor > 0 => minor," "                    Ok(minor) => minor,"
 breaks "an opening's update is refused in a variant's words" $N \
-  "        faults.push(if kind == \"opening_balances\" {" "        faults.push(if false {"
+  "        faults.push(if kind.kind == \"opening_balances\" {" "        faults.push(if false {"
 
 # the business named by status.get (SET-021)
 breaks "status.get names no business" $G \

@@ -57,17 +57,17 @@ breaks "a kind whose hour cannot be read does not say why" $J \
 breaks "the service runs every kind whatever it is told" $S \
   "            for (kind, run) in worker.gate.run_due_jobs(&jobs, &name).await {" "            for (kind, run) in worker.gate.run_due_jobs(&JobKind::ALL, &name).await {"
 breaks "without the setting the service runs no job" $S \
-  "        return Ok(JobKind::ALL.to_vec());" "        return Ok(Vec::new());"
+  "        return Ok(kinds.to_vec());" "        return Ok(Vec::new());"
 breaks "a word that is no kind is passed over" $S \
-  "        .map(|word| JobKind::parse(word.trim()))" "        .filter_map(|word| JobKind::parse(word.trim()).ok().map(Ok))"
+  "        .map(|word| job_kind(kinds, word.trim()))" "        .filter_map(|word| job_kind(kinds, word.trim()).ok().map(Ok))"
 breaks "a space beside a comma is refused" $S \
-  "        .map(|word| JobKind::parse(word.trim()))" "        .map(JobKind::parse)"
+  "        .map(|word| job_kind(kinds, word.trim()))" "        .map(|word| job_kind(kinds, word))"
 breaks "a wrong value is refused without naming the setting" $S \
   "            \"LEDGER_JOBS is {text:?}: {problem}. Write the kinds this service runs with a comma between them, such \\" "            \"a setting is {text:?}: {problem}. Write the kinds this service runs with a comma between them, such \\"
 breaks "the service does not say which jobs are its own" $S \
   "        \"ledgerd: the jobs of this service (LEDGER_JOBS): {}. Another kind is run by \`ledgerd job run <kind>\`.\"," "        \"ledgerd: started {}\","
 breaks "the service says the jobs as written, not its own" $S \
-  "    let names: Vec<&str> = own.iter().map(|kind| kind.as_str()).collect();" "    let names: Vec<&str> = text.split(',').collect();"
+  "        own.join(\", \")" "        text.split(',').collect::<Vec<_>>().join(\", \")"
 
 # the test service and the test's zone
 breaks "a test service runs the nightly jobs too" $H \

@@ -110,7 +110,7 @@ async fn last_seq(db: &TestDb) -> i64 {
 
 #[tokio::test]
 async fn onl_001_the_pack_previews_installs_and_installs_again_changing_nothing() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let before = event_count(&db).await;
     let first = last_seq(&db).await;
@@ -155,7 +155,7 @@ async fn onl_001_the_pack_previews_installs_and_installs_again_changing_nothing(
 
 #[tokio::test]
 async fn onl_002_a_customer_s_sales_channel_is_one_of_the_list() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let (code, said) = ledgerd_pack(&db, &["install", &pack_file()]);
     assert_eq!(code, 0, "{said}");
@@ -239,7 +239,7 @@ fn cash_sale(service: &Service, cents: i64, key: &str) -> (i32, Value) {
 
 #[tokio::test]
 async fn onl_003_a_journal_over_two_thousand_dollars_waits_for_the_owner() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let (code, said) = ledgerd_pack(&db, &["install", &pack_file()]);
     assert_eq!(code, 0, "{said}");
@@ -283,7 +283,7 @@ fn own_rule(service: &Service, code: &str, condition: &str, key: &str) -> (i32, 
 /// trade rule's code to put a looser rule in its place (docs/PACKS.md, "The layers apply together").
 #[tokio::test]
 async fn onl_004_the_business_s_own_rule_cannot_loosen_the_trade_s() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let (code, said) = ledgerd_pack(&db, &["install", &pack_file()]);
     assert_eq!(code, 0, "{said}");
@@ -340,7 +340,7 @@ fn cash_sale_to(service: &Service, party: &str, cents: i64, key: &str) -> (i32, 
 /// out here from the sales themselves (not read from the ledger).
 #[tokio::test]
 async fn onl_005_takings_by_channel() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let (code, said) = ledgerd_pack(&db, &["install", &pack_file()]);
     assert_eq!(code, 0, "{said}");
@@ -415,7 +415,7 @@ async fn onl_005_takings_by_channel() {
 /// ONL-006: a person given only the pack's part-time helper role reads the customers, and is refused a journal.
 #[tokio::test]
 async fn onl_006_a_part_time_helper_reads_customers_and_posts_nothing() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let (code, said) = ledgerd_pack(&db, &["install", &pack_file()]);
     assert_eq!(code, 0, "{said}");
@@ -496,7 +496,7 @@ async fn onl_006_a_part_time_helper_reads_customers_and_posts_nothing() {
 /// and the report; the role is kept, no longer the pack's, and gives nothing now.
 #[tokio::test]
 async fn onl_007_removal_retires_what_the_pack_made_and_keeps_the_role() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let (code, said) = ledgerd_pack(&db, &["install", &pack_file()]);
     assert_eq!(code, 0, "{said}");
@@ -591,7 +591,7 @@ async fn onl_007_removal_retires_what_the_pack_made_and_keeps_the_role() {
 /// changes.
 #[tokio::test]
 async fn onl_008_removal_is_refused_while_the_pack_s_field_and_role_are_used() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let (code, said) = ledgerd_pack(&db, &["install", &pack_file()]);
     assert_eq!(code, 0, "{said}");

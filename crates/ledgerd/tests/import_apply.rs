@@ -140,7 +140,7 @@ fn mapped(service: &Service, path: &str, kind: &str, mapping: &[&str]) -> (Strin
 /// with the same mapping: every row done before; no new party event; the second batch's own steps are its audit.
 #[tokio::test]
 async fn imp_006_and_008_a_file_applied_then_the_same_file_again() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let clean = fixture("parties-clean.csv");
@@ -301,7 +301,7 @@ async fn imp_006_and_008_a_file_applied_then_the_same_file_again() {
 /// again.
 #[tokio::test]
 async fn imp_007_a_failing_row_does_not_stop_the_others() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let text = std::fs::read_to_string(fixture("parties-clean.csv")).unwrap();
@@ -394,7 +394,7 @@ async fn imp_007_a_failing_row_does_not_stop_the_others() {
 #[tokio::test]
 async fn imp_009_duplicates_are_skipped_or_update_as_the_batch_says() {
     for (on_duplicate, applied, skipped) in [("skip", 35, 5), ("update", 37, 3)] {
-        let db = TestDb::fresh().await;
+        let db = support::fresh().await;
         business(&db).await;
         let service = service(&db).await;
         for code in ["C-9001", "C-9002"] {
@@ -453,7 +453,7 @@ async fn imp_009_duplicates_are_skipped_or_update_as_the_batch_says() {
 /// IMP-011 end to end: formula-like text, applied, is read back as the text it was.
 #[tokio::test]
 async fn imp_011_formula_like_text_stays_text() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let path = file(
@@ -489,7 +489,7 @@ async fn imp_011_formula_like_text_stays_text() {
 /// An items file applied: each item with its variants, in the file's order.
 #[tokio::test]
 async fn an_items_file_is_applied_with_its_variants() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let (batch, _) = mapped(
@@ -524,7 +524,7 @@ async fn an_items_file_is_applied_with_its_variants() {
 /// A row whose command is held for approval is held in the answer, with its request; the batch is partly applied.
 #[tokio::test]
 async fn a_row_held_for_approval_is_held_in_the_answer() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     tql_ok(
@@ -620,7 +620,7 @@ async fn a_row_held_for_approval_is_held_in_the_answer() {
 /// rule, its variants fail too, with `variant.add`'s own reason; the other items are applied.
 #[tokio::test]
 async fn an_item_row_refused_fails_with_its_variants() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     tql_ok(
@@ -748,7 +748,7 @@ async fn person_who_may(db: &TestDb, owner: &Service, code: &str, permissions: &
 /// IMP-013: a previewed batch cancelled through `tql`; apply is refused, saying so; nothing was written.
 #[tokio::test]
 async fn imp_013_a_batch_is_cancelled_before_apply() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let (batch, _) = mapped(
@@ -781,7 +781,7 @@ async fn imp_013_a_batch_is_cancelled_before_apply() {
 /// counted; nothing written. A person who may not apply is refused before any row is run.
 #[tokio::test]
 async fn imp_010_an_import_cannot_exceed_its_person() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let owner = service(&db).await;
     let clerk = person_who_may(
@@ -861,7 +861,7 @@ async fn imp_010_an_import_cannot_exceed_its_person() {
 /// say the batch is applied, and between them each row is applied once.
 #[tokio::test]
 async fn imp_014_two_applies_of_one_batch_at_once() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
     let (batch, _) = mapped(
@@ -924,7 +924,7 @@ async fn imp_014_two_applies_of_one_batch_at_once() {
 /// held row is done, by the approval's event.
 #[tokio::test]
 async fn a_held_row_approved_then_the_batch_applied_again() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     business(&db).await;
     let owner = service(&db).await;
     tql_ok(

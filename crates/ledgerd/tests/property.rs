@@ -6,7 +6,6 @@
 //! The commands come from `ledger-sim property`, run as a program, as W1-001 runs `ledger-sim replay`.
 
 use ledger_kernel::Role;
-use ledger_kernel::testing::TestDb;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -25,7 +24,7 @@ fn program(name: &str) -> PathBuf {
 
 #[tokio::test]
 async fn ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

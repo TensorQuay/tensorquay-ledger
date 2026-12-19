@@ -1,0 +1,45 @@
+# evidence: T2c-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test modules --no-fail-fast
+# when: 2026-12-18T11:11:40Z
+# commit: 119cf6f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+error[E0432]: unresolved import `ledger_control::imports::ImportKind`
+  --> crates/ledger-gate/tests/modules.rs:13:5
+   |
+13 | use ledger_control::imports::ImportKind;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^----------
+   |                              |
+   |                              no `ImportKind` in `imports`
+   |
+help: a similar name exists in the module
+   |
+13 - use ledger_control::imports::ImportKind;
+13 + use ledger_control::imports::InputKind;
+   |
+
+error[E0432]: unresolved import `ledger_gate::jobs::CORE_JOB_KINDS`
+  --> crates/ledger-gate/tests/modules.rs:14:25
+   |
+14 | use ledger_gate::jobs::{CORE_JOB_KINDS, JobRun};
+   |                         ^^^^^^^^^^^^^^ no `CORE_JOB_KINDS` in `jobs`
+
+error[E0432]: unresolved import `ledger_gate::module`
+  --> crates/ledger-gate/tests/modules.rs:15:18
+   |
+15 | use ledger_gate::module::{
+   |                  ^^^^^^ could not find `module` in `ledger_gate`
+
+error[E0432]: unresolved imports `ledger_gate::packs::Reference`, `ledger_gate::packs::SectionDef`
+  --> crates/ledger-gate/tests/modules.rs:19:26
+   |
+19 | use ledger_gate::packs::{Reference, SectionDef};
+   |                          ^^^^^^^^^  ^^^^^^^^^^ no `SectionDef` in `packs`
+   |                          |
+   |                          no `Reference` in `packs`
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `ledger-gate` (test "modules") due to 4 previous errors
+# ----
+# exit code: 101

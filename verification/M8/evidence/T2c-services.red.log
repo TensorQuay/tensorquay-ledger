@@ -1,0 +1,89 @@
+# evidence: T2c-services (red)
+# command: scripts/capped cargo test -p ledger-services --test pack_modules --no-fail-fast
+# when: 2026-12-18T11:11:41Z
+# commit: 119cf6f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+error[E0432]: unresolved imports `ledger_gate::packs::Part`, `ledger_gate::packs::Section`, `ledger_gate::packs::SectionDef`, `ledger_gate::packs::Sections`
+  --> crates/ledger-services/tests/pack_modules.rs:10:26
+   |
+10 | use ledger_gate::packs::{Part, Section, SectionDef, Sections};
+   |                          ^^^^  ^^^^^^^  ^^^^^^^^^^  ^^^^^^^^ no `Sections` in `packs`
+   |                          |     |        |
+   |                          |     |        no `SectionDef` in `packs`
+   |                          |     no `Section` in `packs`
+   |                          no `Part` in `packs`
+
+error[E0061]: this function takes 3 arguments but 4 arguments were supplied
+   --> crates/ledger-services/tests/pack_modules.rs:68:5
+    |
+ 68 |     Plan::for_install(&manifest, installed, &ledger_gate::registry(), sections)
+    |     ^^^^^^^^^^^^^^^^^                                                 -------- unexpected argument #4
+    |
+note: associated function defined here
+   --> crates/ledger-services/src/packs/plan.rs:526:12
+    |
+526 |     pub fn for_install(
+    |            ^^^^^^^^^^^
+help: remove the extra argument
+    |
+ 68 -     Plan::for_install(&manifest, installed, &ledger_gate::registry(), sections)
+ 68 +     Plan::for_install(&manifest, installed, &ledger_gate::registry())
+    |
+
+error[E0609]: no field `module` on type `Header`
+   --> crates/ledger-services/tests/pack_modules.rs:120:32
+    |
+120 |     assert_eq!(manifest.header.module.as_deref(), Some("stock"));
+    |                                ^^^^^^ unknown field
+    |
+    = note: available fields are: `code`, `kind`, `version`, `publisher`, `requires`
+
+error[E0609]: no field `module` on type `Header`
+   --> crates/ledger-services/tests/pack_modules.rs:121:57
+    |
+121 |     assert_eq!(Manifest::parse(COUNTRY).unwrap().header.module, None);
+    |                                                         ^^^^^^ unknown field
+    |
+    = note: available fields are: `code`, `kind`, `version`, `publisher`, `requires`
+
+error[E0609]: no field `skipped` on type `Plan`
+   --> crates/ledger-services/tests/pack_modules.rs:147:49
+    |
+147 |     assert!(planned.steps.is_empty() && planned.skipped.is_empty());
+    |                                                 ^^^^^^^ unknown field
+    |
+    = note: available fields are: `pack`, `version`, `digest`, `steps`
+
+error[E0609]: no field `skipped` on type `Plan`
+   --> crates/ledger-services/tests/pack_modules.rs:157:17
+    |
+157 |         skipped.skipped,
+    |                 ^^^^^^^ unknown field
+    |
+    = note: available fields are: `pack`, `version`, `digest`, `steps`
+
+error[E0609]: no field `skipped` on type `Plan`
+   --> crates/ledger-services/tests/pack_modules.rs:166:20
+    |
+166 |     assert!(loaded.skipped.is_empty());
+    |                    ^^^^^^^ unknown field
+    |
+    = note: available fields are: `pack`, `version`, `digest`, `steps`
+
+error[E0609]: no field `skipped` on type `Plan`
+   --> crates/ledger-services/tests/pack_modules.rs:182:19
+    |
+182 |         core_only.skipped,
+    |                   ^^^^^^^ unknown field
+    |
+    = note: available fields are: `pack`, `version`, `digest`, `steps`
+
+Some errors have detailed explanations: E0061, E0432, E0609.
+For more information about an error, try `rustc --explain E0061`.
+error: could not compile `ledger-services` (test "pack_modules") due to 8 previous errors
+# ----
+# exit code: 101

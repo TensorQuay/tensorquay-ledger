@@ -37,6 +37,8 @@ pub type Boxed<'a, T> = Pin<Box<dyn Future<Output = Result<T, ErrorBody>> + Send
 pub struct Step<'a> {
     pub tx: &'a mut Transaction<'static, Postgres>,
     pub business: &'a str,
+    /// The gate's modules, with the catalogue and the kinds of import they make with the core (M8, task 2c).
+    pub modules: &'a crate::module::Modules,
     pub key: &'a str,
     /// The command is a preview: whatever it writes is undone (M7, task 6b).
     pub preview: bool,
@@ -75,10 +77,22 @@ pub trait Handler: Send + Sync {
         Ok(())
     }
 
+    /// The same check, given the gate's catalogue, for a check that names other commands (a rule's `applies_to`): the
+    /// gate calls this one (M8, task 2c). By default, `check`.
+    fn check_with(&self, request: &CommandRequest, _catalogue: &Catalogue) -> Result<(), String> {
+        self.check(request)
+    }
+
     /// What the command's outcome depends on, named from its inputs: what its state token covers (M4, task 3).
     /// Nothing by default; the token then binds the command and its inputs only.
     fn reads(&self, _inputs: &Value) -> ReadSet {
         ReadSet::default()
+    }
+
+    /// Whether only the actor `job` may run it, as the core's `jobs::JOB_ONLY` (M8, task 2c: a module's command a
+    /// job runs says so here).
+    fn job_only(&self) -> bool {
+        false
     }
 
     /// A decision on a held command (M4, task 5): the pipeline gives it to `Gate::decide`. None for every other command.
@@ -134,19 +148,66 @@ pub trait ReadHandler: Send + Sync {
     ) -> Boxed<'a, Value>;
 }
 
-/// The one catalogue of handlers, in the order the contract lists them.
+/// A catalogue of handlers, in the order the contract lists them: the core's, then each module's (M8, task 2c), with
+/// the owner of every name that is not the core's.
 pub struct Catalogue {
     commands: Vec<(String, Box<dyn Handler>)>,
     reads: Vec<(String, Box<dyn ReadHandler>)>,
+    /// The module that owns a command or read; a name not here is the core's.
+    owners: Vec<(String, &'static str)>,
+    /// The registry version: the core's, then `+<module>.<version>` for each module, by name.
+    version: String,
 }
 
-/// The catalogue, made once.
+/// The core's catalogue, made once: what the free functions `registry()` and `group_of()` read.
+/// The core's only; a gate with modules has more: use `Gate::catalogue()`.
 pub fn catalogue() -> &'static Catalogue {
     static CATALOGUE: OnceLock<Catalogue> = OnceLock::new();
-    CATALOGUE.get_or_init(Catalogue::new)
+    CATALOGUE.get_or_init(Catalogue::core)
 }
 
 impl Catalogue {
+    /// The core's handlers and nothing else.
+    pub fn core() -> Self {
+        Self::new()
+    }
+
+    /// The core's handlers, then each module's, modules in the order given (by name: `Modules::new` sorts them and
+    /// has already refused a name claimed twice).
+    pub(crate) fn with_modules(modules: &[Box<dyn crate::module::Module>]) -> Self {
+        let mut catalogue = Self::new();
+        for module in modules {
+            let owner = module.name();
+            for handler in module.commands() {
+                let name = handler.info().name;
+                catalogue.owners.push((name.clone(), owner));
+                catalogue.commands.push((name, handler));
+            }
+            for handler in module.reads() {
+                let name = handler.info().name;
+                catalogue.owners.push((name.clone(), owner));
+                catalogue.reads.push((name, handler));
+            }
+            catalogue
+                .version
+                .push_str(&format!("+{owner}.{}", module.version()));
+        }
+        catalogue
+    }
+
+    /// The module that owns a command or read; none for the core's, and for a name the catalogue does not know.
+    pub fn owner(&self, name: &str) -> Option<&'static str> {
+        self.owners
+            .iter()
+            .find(|(owned, _)| owned == name)
+            .map(|(_, owner)| *owner)
+    }
+
+    /// The registry version: the core's, and each module's after it.
+    pub fn version(&self) -> &str {
+        &self.version
+    }
+
     fn new() -> Self {
         // in the contract's order, which is the order the commands came in: a new one is one more line here
         let commands: Vec<Box<dyn Handler>> = vec![
@@ -281,6 +342,8 @@ impl Catalogue {
                 .into_iter()
                 .map(|handler| (handler.info().name, handler))
                 .collect(),
+            owners: Vec::new(),
+            version: REGISTRY_VERSION.to_string(),
         }
     }
 
@@ -331,7 +394,7 @@ impl Catalogue {
     /// The contract: every command and read, as the handlers define them.
     pub fn registry(&self) -> Registry {
         Registry {
-            version: REGISTRY_VERSION.into(),
+            version: self.version.clone(),
             commands: self.commands.iter().map(|(_, h)| h.info()).collect(),
             reads: self.reads.iter().map(|(_, h)| h.info()).collect(),
         }
@@ -347,6 +410,9 @@ pub(crate) enum Landing {
     NamedUnits { root_without_parent: bool },
 }
 
+/// A check of a command's request that reads the gate's catalogue (M8, task 2c).
+type CheckAgainst = fn(&CommandRequest, &Catalogue) -> Result<(), String>;
+
 /// A command that is one call of a kernel or control function with its inputs as given: most commands are. The
 /// kernel applies its own defaults (an item's kind, whether an account may go negative).
 pub(crate) struct Call {
@@ -355,6 +421,8 @@ pub(crate) struct Call {
     sql: &'static str,
     keep: fn(&Value, &Value) -> Value,
     check: fn(&CommandRequest) -> Result<(), String>,
+    /// A check that reads the gate's catalogue (M8, task 2c): a rule's command must be one of it.
+    check_against: Option<CheckAgainst>,
     landing: Landing,
     reading: fn(&Value) -> ReadSet,
 }
@@ -367,6 +435,7 @@ impl Call {
             sql,
             keep: |inputs, _| inputs.clone(),
             check: |_| Ok(()),
+            check_against: None,
             landing: Landing::Written,
             reading: |_| ReadSet::default(),
         }
@@ -381,6 +450,12 @@ impl Call {
     /// A check of the request before the transaction.
     pub(crate) fn checked(mut self, check: fn(&CommandRequest) -> Result<(), String>) -> Self {
         self.check = check;
+        self
+    }
+
+    /// A check of the request before the transaction, against the gate's catalogue.
+    pub(crate) fn checked_against(mut self, check: CheckAgainst) -> Self {
+        self.check_against = Some(check);
         self
     }
 
@@ -407,7 +482,15 @@ impl Handler for Call {
     }
 
     fn check(&self, request: &CommandRequest) -> Result<(), String> {
-        (self.check)(request)
+        self.check_with(request, catalogue())
+    }
+
+    fn check_with(&self, request: &CommandRequest, catalogue: &Catalogue) -> Result<(), String> {
+        (self.check)(request)?;
+        match self.check_against {
+            Some(check) => check(request, catalogue),
+            None => Ok(()),
+        }
     }
 
     fn reads(&self, inputs: &Value) -> ReadSet {

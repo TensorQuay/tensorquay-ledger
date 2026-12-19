@@ -16,6 +16,15 @@ scripts/capped cargo build -p tql --quiet
 scripts/capped cargo test -p ledger-gate --features fault-points --quiet --test fault_points
 scripts/capped cargo test -p ledgerd --features fault-points --quiet --test crash --test jobs --test packs_interrupted
 echo "== tests";      scripts/capped cargo test --workspace --quiet
+# DEP-003 (M8, task 2c; design m8-shop-track.md, section 17.2.6): ledgerd builds with each module alone and with none,
+# and its modules' cases pass in each; the whole suite ran above, with all three. Then the default build again, as the
+# steps after this one run the program.
+echo "== modules alone"
+for features in "" mod-customers mod-sales mod-stock; do
+  echo "-- ledgerd with ${features:-no module}"
+  scripts/capped cargo test -p ledgerd --no-default-features ${features:+--features "$features"} --quiet --test modules
+done
+scripts/capped cargo build -p ledgerd --quiet
 [ -f .dev/local.env ] && . .dev/local.env
 echo "== crate graph"; scripts/check-crate-graph
 echo "== licences";  scripts/check-licences

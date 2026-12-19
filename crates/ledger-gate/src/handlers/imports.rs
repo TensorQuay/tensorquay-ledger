@@ -6,7 +6,7 @@
 
 use super::*;
 use ledger_api::ErrorCode;
-use ledger_control::imports::{Mapping, Target, check, command_of, misfit, propose, target_of};
+use ledger_control::imports::{Mapping, Target, check, misfit, propose, target_of};
 
 const GROUP: &str = "master-data";
 
@@ -137,8 +137,15 @@ impl Handler for ApplyImport {
             let (after, limit) = crate::imports::page_of(&asked)
                 .map_err(|why| ErrorBody::new(ErrorCode::Invalid, why))?;
             let code = inputs["batch"].as_str().unwrap_or_default();
-            let rows =
-                crate::imports::outcomes_in(step.tx, step.business, code, after, limit).await?;
+            let rows = crate::imports::outcomes_in(
+                step.tx,
+                step.modules.import_kinds(),
+                step.business,
+                code,
+                after,
+                limit,
+            )
+            .await?;
             let done = kernel_call(
                 step.tx,
                 "select control.apply_import($1)",
@@ -196,9 +203,11 @@ impl Handler for MapImport {
             let invalid = |why: String| ErrorBody::new(ErrorCode::Invalid, why);
             let code = inputs["batch"].as_str().unwrap_or_default();
             let batch = crate::imports::batch_in(step.tx, step.business, code).await?;
+            let kind = crate::imports::kind_of(step.modules.import_kinds(), &batch.kind)?;
             let mut targets =
-                crate::imports::targets_in(step.tx, step.business, &batch.kind).await?;
-            let record = command_of(&batch.kind).map_or("record", |(_, record)| record);
+                crate::imports::targets_in(step.tx, step.business, kind, step.modules.catalogue())
+                    .await?;
+            let record = kind.record;
             // the fields the mapping brings: not a field of the record's own; taken as there in a preview only
             let mut added: Vec<String> = Vec::new();
             for field in inputs["new_fields"].as_array().into_iter().flatten() {
@@ -223,12 +232,12 @@ impl Handler for MapImport {
                 }
                 added.push(name.to_string());
             }
-            let proposal = propose(&batch.kind, &batch.headers, &targets);
+            let proposal = propose(kind, &batch.headers, &targets);
             let asked = inputs.as_object().cloned().unwrap_or_default();
             let mapping =
                 Mapping::parse(&asked, &proposal).map_err(|faults| invalid(faults.join("; ")))?;
             let mut faults = check(
-                &batch.kind,
+                kind,
                 &mapping,
                 &targets,
                 &batch.headers,
@@ -236,8 +245,8 @@ impl Handler for MapImport {
             );
             // a column none of whose values fits its field; when some fit, the preview names the rows that do not
             for (column, field) in &mapping.columns {
-                let Some(target) = target_of(&batch.kind, &targets, field)
-                    .filter(|_| *column <= batch.headers.len())
+                let Some(target) =
+                    target_of(kind, &targets, field).filter(|_| *column <= batch.headers.len())
                 else {
                     continue;
                 };

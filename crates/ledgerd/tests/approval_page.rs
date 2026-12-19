@@ -148,7 +148,7 @@ async fn business_at(
     with_key: bool,
     public: Option<&str>,
 ) -> (TestDb, Service, String, tempfile_dir::Dir) {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",
@@ -682,7 +682,7 @@ async fn without_a_key_no_one_is_enrolled() {
 
 #[tokio::test]
 async fn a_key_file_not_of_64_hexadecimal_digits_stops_the_service() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",
@@ -1940,7 +1940,7 @@ async fn a_held_answer_carries_the_link_when_the_address_is_set() {
 
 #[tokio::test]
 async fn a_public_address_with_more_than_https_and_a_host_stops_the_service() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

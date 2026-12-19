@@ -4,7 +4,7 @@
 //! them in order, as the installer runs a pack's steps.
 
 use ledger_api::{CommandRequest, ErrorBody, ErrorCode, Reply, Source};
-use ledger_control::imports::{RowPlan, command_of, row_key};
+use ledger_control::imports::{RowPlan, row_key};
 use ledger_gate::{Gate, Principal};
 use serde_json::{Map, Value, json};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -53,8 +53,8 @@ pub async fn map(
     let record = would
         .result_value()
         .and_then(|result| result["kind"].as_str())
-        .and_then(command_of)
-        .map(|(_, record)| record);
+        .and_then(|kind| ledger_control::imports::kind_in(gate.modules().import_kinds(), kind))
+        .map(|kind| kind.record);
     for field in &fields {
         let name = field["name"].as_str().unwrap_or_default();
         let mut inputs = field.as_object().cloned().unwrap_or_default();

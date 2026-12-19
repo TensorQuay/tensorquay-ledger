@@ -6,7 +6,6 @@
 
 use ledger_api::ErrorCode;
 use ledger_kernel::Role;
-use ledger_kernel::testing::TestDb;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::process::Command;
@@ -139,7 +138,7 @@ async fn every_example_is_answered_by_the_service() {
             None
         }
     };
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

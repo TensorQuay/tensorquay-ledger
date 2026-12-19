@@ -401,7 +401,7 @@ pub async fn keep_limits(
     business: &str,
     limited: &[Limited],
     inputs: &serde_json::Value,
-    groups: fn(&str) -> &'static str,
+    groups: &(dyn Fn(&str) -> &'static str + Sync),
 ) -> Result<(), ErrorBody> {
     for limit in limited {
         let number = |key: &str| {

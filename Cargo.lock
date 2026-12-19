@@ -1199,6 +1199,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "ledger-mod-customers"
+version = "0.1.0"
+dependencies = [
+ "ledger-gate",
+ "serde_json",
+ "sha2",
+ "sqlx",
+]
+
+[[package]]
+name = "ledger-mod-sales"
+version = "0.1.0"
+dependencies = [
+ "ledger-gate",
+ "serde_json",
+ "sha2",
+ "sqlx",
+]
+
+[[package]]
+name = "ledger-mod-stock"
+version = "0.1.0"
+dependencies = [
+ "ledger-gate",
+ "serde_json",
+ "sha2",
+ "sqlx",
+]
+
+[[package]]
 name = "ledger-services"
 version = "0.1.0"
 dependencies = [
@@ -1231,6 +1261,9 @@ dependencies = [
  "ledger-control",
  "ledger-gate",
  "ledger-kernel",
+ "ledger-mod-customers",
+ "ledger-mod-sales",
+ "ledger-mod-stock",
  "ledger-services",
  "lopdf",
  "qrcode",

@@ -72,7 +72,7 @@ async fn events(db: &TestDb) -> i64 {
 
 #[tokio::test]
 async fn w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",
@@ -144,7 +144,7 @@ async fn w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_
 #[tokio::test]
 async fn the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too() {
     // day 2 plants an oversell; the real kernel must refuse it by the rule the answer key names, account.no-negative
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",
@@ -179,7 +179,7 @@ async fn the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too()
 async fn the_whole_month_of_the_shop_agrees_with_the_answer_key() {
     // now that lines may be kept under a party, all 28 days of shop-tiny can be given: credit sales, payments, and the
     // nine planted cases (oversells and unbalanced entries refused by the rules the answer key names)
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
             "init",

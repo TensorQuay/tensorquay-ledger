@@ -25,7 +25,12 @@ const VARIANTS: &str = include_str!("../../../packs/reference/ref-variants-1.0.t
 
 fn plan(text: &str, installed: &Installed) -> Result<Plan, Vec<Fault>> {
     let manifest = Manifest::parse(text)?;
-    Plan::for_install(&manifest, installed, &ledger_gate::registry())
+    Plan::for_install(
+        &manifest,
+        installed,
+        &ledger_gate::registry(),
+        &ledger_gate::packs::Sections::core(),
+    )
 }
 
 fn planned(text: &str, installed: &Installed) -> Plan {
@@ -549,7 +554,12 @@ fn installed_with_inputs(packs: &[&str]) -> Installed {
 
 fn upgrade(text: &str, installed: &Installed) -> Result<Plan, Vec<Fault>> {
     let manifest = Manifest::parse(text)?;
-    Plan::for_upgrade(&manifest, installed, &ledger_gate::registry())
+    Plan::for_upgrade(
+        &manifest,
+        installed,
+        &ledger_gate::registry(),
+        &ledger_gate::packs::Sections::core(),
+    )
 }
 
 fn steps_of(plan: &Plan) -> Vec<(String, String)> {

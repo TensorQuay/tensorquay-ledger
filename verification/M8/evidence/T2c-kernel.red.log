@@ -1,0 +1,114 @@
+# evidence: T2c-kernel (red)
+# command: scripts/capped cargo test -p ledger-kernel --test module_seam --no-fail-fast
+# when: 2026-12-18T11:11:38Z
+# commit: 119cf6f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+error[E0432]: unresolved imports `ledger_kernel::ModuleMigrations`, `ledger_kernel::migrate_all`, `ledger_kernel::migrate_modules`, `ledger_kernel::module_migrations_applied`, `ledger_kernel::modules_fit`
+  --> crates/ledger-kernel/tests/module_seam.rs:15:5
+   |
+15 |     ModuleMigrations, Role, Settings, migrate_all, migrate_modules, module_migrations_applied,
+   |     ^^^^^^^^^^^^^^^^                  ^^^^^^^^^^^  ^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^ no `module_migrations_applied` in the root
+   |     |                                 |            |
+   |     |                                 |            no `migrate_modules` in the root
+   |     |                                 no `migrate_all` in the root
+   |     no `ModuleMigrations` in the root
+16 |     modules_fit,
+   |     ^^^^^^^^^^^ no `modules_fit` in the root
+   |
+help: a similar name exists in the module
+   |
+15 -     ModuleMigrations, Role, Settings, migrate_all, migrate_modules, module_migrations_applied,
+15 +     ModuleMigrations, Role, Settings, migrate_to, migrate_modules, module_migrations_applied,
+   |
+
+error[E0599]: no associated function or constant named `fresh_with` found for struct `TestDb` in the current scope
+   --> crates/ledger-kernel/tests/module_seam.rs:234:22
+    |
+234 |     let db = TestDb::fresh_with(&[alpha()]).await;
+    |                      ^^^^^^^^^^ associated function or constant not found in `TestDb`
+    |
+help: there is an associated function `fresh` with a similar name
+   --> crates/ledger-kernel/src/testing.rs:121:5
+    |
+121 |     pub async fn fresh() -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no associated function or constant named `fresh_with` found for struct `TestDb` in the current scope
+   --> crates/ledger-kernel/tests/module_seam.rs:434:22
+    |
+434 |     let db = TestDb::fresh_with(&[alpha()]).await;
+    |                      ^^^^^^^^^^ associated function or constant not found in `TestDb`
+    |
+help: there is an associated function `fresh` with a similar name
+   --> crates/ledger-kernel/src/testing.rs:121:5
+    |
+121 |     pub async fn fresh() -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no associated function or constant named `fresh_with` found for struct `TestDb` in the current scope
+   --> crates/ledger-kernel/tests/module_seam.rs:464:22
+    |
+464 |     let db = TestDb::fresh_with(&[alpha(), beta()]).await;
+    |                      ^^^^^^^^^^ associated function or constant not found in `TestDb`
+    |
+help: there is an associated function `fresh` with a similar name
+   --> crates/ledger-kernel/src/testing.rs:121:5
+    |
+121 |     pub async fn fresh() -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no associated function or constant named `fresh_with` found for struct `TestDb` in the current scope
+   --> crates/ledger-kernel/tests/module_seam.rs:481:22
+    |
+481 |     let db = TestDb::fresh_with(&[alpha(), beta()]).await;
+    |                      ^^^^^^^^^^ associated function or constant not found in `TestDb`
+    |
+help: there is an associated function `fresh` with a similar name
+   --> crates/ledger-kernel/src/testing.rs:121:5
+    |
+121 |     pub async fn fresh() -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no associated function or constant named `fresh_with` found for struct `TestDb` in the current scope
+   --> crates/ledger-kernel/tests/module_seam.rs:537:22
+    |
+537 |     let db = TestDb::fresh_with(&[alpha(), beta()]).await;
+    |                      ^^^^^^^^^^ associated function or constant not found in `TestDb`
+    |
+help: there is an associated function `fresh` with a similar name
+   --> crates/ledger-kernel/src/testing.rs:121:5
+    |
+121 |     pub async fn fresh() -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no associated function or constant named `fresh_with` found for struct `TestDb` in the current scope
+   --> crates/ledger-kernel/tests/module_seam.rs:552:22
+    |
+552 |     let db = TestDb::fresh_with(&[beta()]).await;
+    |                      ^^^^^^^^^^ associated function or constant not found in `TestDb`
+    |
+help: there is an associated function `fresh` with a similar name
+   --> crates/ledger-kernel/src/testing.rs:121:5
+    |
+121 |     pub async fn fresh() -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no associated function or constant named `fresh_with` found for struct `TestDb` in the current scope
+   --> crates/ledger-kernel/tests/module_seam.rs:570:22
+    |
+570 |     let db = TestDb::fresh_with(&[alpha()]).await;
+    |                      ^^^^^^^^^^ associated function or constant not found in `TestDb`
+    |
+help: there is an associated function `fresh` with a similar name
+   --> crates/ledger-kernel/src/testing.rs:121:5
+    |
+121 |     pub async fn fresh() -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Some errors have detailed explanations: E0432, E0599.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `ledger-kernel` (test "module_seam") due to 8 previous errors
+# ----
+# exit code: 101

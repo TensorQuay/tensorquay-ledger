@@ -107,7 +107,7 @@ async fn voids(db: &TestDb) -> Vec<(String, i64)> {
 
 #[tokio::test]
 async fn ledgerd_job_run_runs_a_kind_once_and_prints_the_run() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     overdue_holds(&db, 2).await;
     let out = job_run(&db, "expire", None);
     assert!(
@@ -124,7 +124,7 @@ async fn ledgerd_job_run_runs_a_kind_once_and_prints_the_run() {
 
 #[tokio::test]
 async fn an_unknown_kind_is_named() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     overdue_holds(&db, 0).await;
     let out = job_run(&db, "nightly", None);
     assert_eq!(out.status.code(), Some(2));
@@ -138,7 +138,7 @@ async fn an_unknown_kind_is_named() {
 #[cfg(feature = "fault-points")]
 #[tokio::test]
 async fn job_004_a_killed_worker_s_job_is_run_by_another_once() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     overdue_holds(&db, 2).await;
     let killed = job_run(&db, "expire", Some("job.after-one"));
     assert!(!killed.status.success(), "the worker is killed mid-run");
@@ -222,7 +222,7 @@ async fn checkpoints(db: &TestDb) -> i64 {
 
 #[tokio::test]
 async fn a_wrong_value_of_the_jobs_setting_is_refused_at_start() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     overdue_holds(&db, 0).await;
     for value in ["", "nightly", "expire,nightly", "expire,,verify"] {
         let out = support::service_command(&db)
@@ -244,7 +244,7 @@ async fn a_wrong_value_of_the_jobs_setting_is_refused_at_start() {
 
 #[tokio::test]
 async fn the_service_runs_the_jobs_it_is_told_and_no_other() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     overdue_holds_in(&db, 1, &db.zone_at(4).await).await;
     let log = log_file("told");
     let mut command = support::service_command(&db);
@@ -271,7 +271,7 @@ async fn the_service_runs_the_jobs_it_is_told_and_no_other() {
 
 #[tokio::test]
 async fn without_the_setting_the_service_runs_every_kind_that_is_due() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     overdue_holds_in(&db, 1, &db.zone_at(4).await).await;
     let log = log_file("every");
     let mut command = support::service_command(&db);
@@ -301,7 +301,7 @@ async fn without_the_setting_the_service_runs_every_kind_that_is_due() {
 
 #[tokio::test]
 async fn a_test_service_runs_the_jobs_of_every_tick_only() {
-    let db = TestDb::fresh().await;
+    let db = support::fresh().await;
     let command = support::service_command(&db);
     let set = |name: &str| {
         command

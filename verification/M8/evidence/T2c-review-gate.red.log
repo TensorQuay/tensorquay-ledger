@@ -1,0 +1,64 @@
+# evidence: T2c-review-gate (red)
+# command: scripts/capped cargo test -p ledger-gate --test modules --no-fail-fast
+# when: 2026-12-19T05:01:54Z
+# commit: 119cf6f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.45s
+     Running tests/modules.rs (target/debug/build/ledger-gate/bacc22a74cefb7a3/out/modules-bacc22a74cefb7a3)
+
+running 9 tests
+test mod_001_a_name_claimed_twice_is_refused_naming_both ... FAILED
+test mod_003_a_module_s_command_needs_its_pack ... ok
+test the_catalogue_is_the_gate_s_with_its_modules ... ok
+test a_module_s_job_only_command_is_the_job_s ... ok
+test a_module_s_job_runs_by_its_word ... ok
+test a_feed_consumer_reads_with_its_grant ... FAILED
+test a_limit_on_a_module_s_group_counts_its_commands ... FAILED
+test a_feed_consumer_acts_once_per_event ... ok
+test mod_003_a_removal_and_a_module_command_wait_for_each_other ... FAILED
+
+failures:
+
+---- mod_001_a_name_claimed_twice_is_refused_naming_both stdout ----
+
+thread 'mod_001_a_name_claimed_twice_is_refused_naming_both' (2095193) panicked at crates/ledger-gate/tests/modules.rs:318:18:
+the modules were taken
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_feed_consumer_reads_with_its_grant stdout ----
+
+thread 'a_feed_consumer_reads_with_its_grant' (2095189) panicked at crates/ledger-gate/tests/modules.rs:1002:5:
+assertion `left == right` failed: {"acted":1,"cursor":1,"read":1}
+  left: "done"
+ right: "failed"
+
+---- a_limit_on_a_module_s_group_counts_its_commands stdout ----
+
+thread 'a_limit_on_a_module_s_group_counts_its_commands' (2095190) panicked at crates/ledger-gate/tests/modules.rs:941:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "alpha.ping-18f28f13217ef093", idempotency_key: Some("m2"), replayed: false, state_token: None, result: Some(Object {"pong": String("m2")}), warnings: [], error: None }
+  left: None
+ right: Some("access.limit-per-day")
+
+---- mod_003_a_removal_and_a_module_command_wait_for_each_other stdout ----
+
+thread 'mod_003_a_removal_and_a_module_command_wait_for_each_other' (2095195) panicked at crates/ledger-gate/tests/modules.rs:865:5:
+the removal waits for the module command under way
+
+
+failures:
+    a_feed_consumer_reads_with_its_grant
+    a_limit_on_a_module_s_group_counts_its_commands
+    mod_001_a_name_claimed_twice_is_refused_naming_both
+    mod_003_a_removal_and_a_module_command_wait_for_each_other
+
+test result: FAILED. 5 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+error: test failed, to rerun pass `-p ledger-gate --test modules`
+error: 1 target failed:
+    `-p ledger-gate --test modules`
+# ----
+# exit code: 101
