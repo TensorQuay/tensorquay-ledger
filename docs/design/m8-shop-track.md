@@ -1102,7 +1102,7 @@ verification report; one pull request.
 | T2c | The module seam (decision 0018): the `Module` trait, the catalogue per gate, three crates and their domain packs, module-scoped pack sections; task, import and job kinds as registries; the feed cursor | MOD-001 to MOD-004, DEP-003 |
 | T3 | The installer's five new sections: tax codes, numbering, link kinds, templates (data, rendered by one generic layout), settings | SGP-010 (part) |
 | T4 | Stock: `location.add`, receive, move, adjust, counts, reorder and its task, back-orders | STK-003, 004, 014 to 017, 019 |
-| T5a | Sales: `kernel.record_sale`, `sale.record`, tax per line, discounts and their limits, payment methods | SAL-001, 002, 009 to 011 |
+| T5a | Sales: `kernel.record_sale`, `sale.record`, tax per line (the line's tax code checked against the business's codes), discounts and their limits, payment methods | SAL-001, 002, 009 to 011 |
 | T5b | Invoices, payments, quotes, `invoice.void` | SAL-007, 013 |
 | T5c | Refunds and exchanges | SAL-003, 004, 006, 008 |
 | T5d | `payout.record` | SAL-012 |
@@ -2546,7 +2546,8 @@ the transfer's arrivals in parts and the task index, which section 4 did not nam
    away from zero; the restock way.
 3. **STK-003, STK-014, STK-019:** T4 proves the stock half; the sale and refund halves are tests of 5a and 5c under
    the same case numbers.
-4. **One open reorder task per pair:** a unique partial index, in T2c's task registry if it lands first, else T4's.
+4. **One open reorder task per pair:** T2c's unique partial index `task_open_once` (0060), opened through
+   `control.open_task`.
 5. **`stockcount.cancel`:** added.
 6. **Step 0:** the module's own row before any kernel lock, on the condition that every path that locks a `mod_stock`
    row does so first (18.2.9 names them) and with the two-connection test.
@@ -2887,3 +2888,209 @@ All six as proposed.
    assignee planned them, and the check still stops a contact the person has refused.
 6. **Notes are append-only**: a new note corrects an old one; no edit, no delete, except the blanking of a redaction
    (section 11, "nothing rewritten"; a note may be evidence of what was said).
+
+## 20. Task 3 in detail: the installer's five new sections
+
+Written before T3's tests (section 12). It turns section 7.1's five sections into tables, commands and plan rules,
+read against main at `137d11e` (tasks 2a, 2b and 2c merged). T3 comes before T4, T5 and T6: their domain packs fill
+these sections (stock's and sales' numbering and link kinds, their settings), and T7a's Singapore pack fills all five.
+
+### 20.1 What exists
+
+- **The section table** (`ledger_gate::packs::CORE_SECTIONS`, moved to the gate by T2c): 14 sections, not section
+  7.1's 13 (T8b-1 added `business_measures`). Each is a command the installer runs per entry, what names an entry,
+  what it refers to, and which inputs hold an M5 expression. A module hands over its own sections, filed under its
+  name (MOD-002). The plan orders sections so each comes after what it refers to; install, upgrade (added, changed,
+  removed entries) and removal (`pack_object_use` refuses an object still in use) work for every section alike.
+- **Numbering** (0008): `kernel.numbering` (business, `doc_type`, `prefix`, `next_no`), locked `for update` by
+  `kernel.next_number` (0055, step 2 of the lock order). Only the core's own row exists (`journal` `J-`), shipped by a
+  business trigger. No command writes it.
+- **Workflow moves** (0008): `kernel.workflow_move` (type, from, to, `by_kernel`). Only the core's own rows.
+- **Link kinds** (0055): `kernel.link_kind` (kind, from type, to type); `kernel.link_documents` refuses a link of a
+  kind not listed. No rows, no command: "the installer's link-kinds section fills it (task 3)" (section 14).
+- **Tax codes:** nothing. `kernel.document_line.tax_code` (0055) is free text; `tax_rate` is what the writer gives.
+- **Rate tables** (M5, 0028): `ratetable.define`, `raterow.set` (keys, `valid_from`), read on a date. Sections
+  `rate_tables` and `rate_rows` exist. SGP-010's rate change is a `rate_rows` entry added by an upgrade.
+- **Templates:** a document's layout is code (`exports/voucher.rs`, `page.rs`); M7's `Template` is only a page's
+  geometry. Nothing holds a pack's template.
+- **Settings:** nothing. The set-up answers (M7 task 7b, `ledger-control::setup`) become a company profile (units,
+  accounts, roles, permissions) and opening journals; the currency and the first day are used, not kept as such.
+- **The accounts section** runs `account.add`, which cannot set T2b's `valued_by_variant` and `cost_account_id`
+  (section 16 says "the installer's accounts section sets both (task 3)"); only tests set them, by SQL.
+
+### 20.2 The changes
+
+**Where the code lives:** one core migration, `0061_installer_sections.sql` (T4 then takes 0062: section 18 says "the
+next core migration"); the five sections in `CORE_SECTIONS`; their commands in the gate's handlers; the generic
+document layout in `ledger-services::exports`. Every new table is the kernel's or `control`'s, written only by its
+functions; `ledger_app` reads them under row security.
+
+| Section | Command (installer) | Writes | Identity | Refers to | Removed with the pack |
+|---|---|---|---|---|---|
+| `numbering` | `doctype.define` | `kernel.numbering`, `kernel.workflow_move` | `doc_type` | | refused while a document of the type exists |
+| `link_kinds` | `linkkind.define` | `kernel.link_kind` | `kind/from/to` | `from`, `to`: document types (the core's: `journal`) | refused while a link of the kind exists |
+| `tax_codes` | `taxcode.define` | `kernel.tax_code` | `code` | `rate_table` | refused while a line carries the code |
+| `templates` | `template.define` | `control.template` | `code` | `doc_types` | always (a template holds no record) |
+| `settings` | `setting.define` | `control.setting_def` | `code` | an account or a location, when its shape says so | refused while the business has set its own value |
+
+Order in the plan: `numbering` after `accounts`; `link_kinds` and `templates` after `numbering`; `tax_codes` after
+`rate_rows`; `settings` last (a setting may name any object before it).
+
+#### 20.2.1 `numbering`: a document type
+
+```toml
+[[numbering]]
+doc_type = "stock_receipt"
+prefix = "GR-"
+first = "posted"                       # the status a new document starts in
+moves = [{from = "posted", to = "reversed", by_kernel = true}]
+```
+
+- **The entry is the document type's whole definition**: its prefix, its counter, the status it starts in and its
+  moves. One type is one entry; the section keeps section 7's name, `numbering`. It writes one row of
+  `kernel.numbering` (`next_no` 1) and the type's rows of `kernel.workflow_move`. A business's own type is not this
+  task's.
+- **Upgrade:** a changed prefix or a move added is applied; **`next_no` is never touched**, so numbers go on without
+  a gap; a move removed is refused while a document of the type is in its `from` status. A changed `first` applies
+  to documents made after it.
+- **A document's number is stored whole** (`kernel.document.number`) when it is numbered, and never worked out again
+  from the prefix. So a prefix changed by an upgrade applies to documents numbered after it; those before keep
+  theirs.
+- The core's type (`journal`) can't be defined by a pack (`doctype.core`).
+
+#### 20.2.2 `link_kinds`
+
+`kind`, `from`, `to`: one row of `kernel.link_kind`. Both types must exist when the entry runs (a pack's own types
+come first in the plan). Nothing to upgrade but adding or removing a (kind, from, to).
+
+#### 20.2.3 `tax_codes`
+
+```toml
+[[tax_codes]]
+code = "SR"
+name = "Standard-rated supply"
+applies_to = "sale"                    # sale, purchase or both
+rate = {table = "gst", keys = {}}      # none: no tax (ZR, ES, OS)
+claimable = true                       # purchases only: input tax; false: the tax is part of the cost (BL)
+```
+
+- `kernel.tax_code` (business, code, name, `applies_to`, rate table and keys, `claimable`).
+  `kernel.tax_rate_on(code, date)` reads the rate from the table on a date, as calculations do; T5's `record_*`
+  functions call it, so a line's `tax_rate` is never the writer's word. The check of `document_line.tax_code`
+  against the business's codes is T5a's, with its first writer (section 12's T5a row, and the follow-ups).
+- **SGP-010 (T3's part):** an upgrade that adds a rate row changes the rate from its `valid_from` only. A tax code's
+  rate is always read on the document's date, never stored on the code, so earlier documents keep theirs. The test
+  does it with a document made by `kernel.make_document` at level 1, as T5 does not exist yet; T7a runs the case
+  whole.
+
+#### 20.2.4 `templates`: data, rendered by one layout
+
+```toml
+[[templates]]
+code = "sg-simplified"
+doc_types = ["sale"]
+condition = "total_with_tax <= 1000.00"
+order = 1                              # the first whose condition holds is used
+title = "Tax invoice"
+header = ["number", "date", "business_gst_no"]
+columns = ["description", "quantity", "unit_price", "tax_code", "line_total"]
+totals = ["before_tax", "tax_by_rate", "total", "cash_rounding"]
+text = ["Prices include GST."]
+```
+
+- `control.template`: the entry as data. Every name in `header`, `columns` and `totals` is from a fixed list the
+  core knows (section 7.5); anything else is refused at the plan, naming it. `condition` is an M5 expression over the
+  document's fields, checked when planned like a rule's.
+- **The layout:** `ledger-services::exports::document` renders a document by its template, with M7's page geometry
+  and fit rules, beside the voucher and the report page. No template holds code or markup. A document with no
+  template whose condition holds is refused, naming the type (`template.none`).
+- **Its read:** `document.render` (a read, the document's number and the format: `pdf`, `text`), so `tql` and the agent
+  print a document. Both are T3's (section 12): T5b's invoices print from their first test, and T7b writes the
+  Singapore templates after IRAS's field lists.
+
+#### 20.2.5 `settings`
+
+```toml
+[[settings]]
+code = "stock.inventory_account"
+label = "The account stock is valued in"
+shape = "account:money"                # text, flag, date, amount, choice:<a|b>, account:<kind>, location
+default = "INVENTORY"
+from_a_date = false                    # true: a change takes effect from a date, never backwards (gst_registered)
+```
+
+- `control.setting_def` (business, code, owner pack, label, shape, default, `from_a_date`) and
+  `control.setting_value` (business, code, value, `valid_from`, event): **append-only**, the latest row on a date is
+  the value; none: the default.
+- **Commands:** `setting.define` (the installer, the section); `setting.set` (`code`, `value`, `valid_from`), in the
+  group `settings` (owner and managers by default, grantable like every group). A value is checked against the shape
+  (an account code of that kind, a location, one of the choices); with `from_a_date`, `valid_from` is required and
+  may not be before today in the business's time zone (SGP-007: never backwards). Reads: `setting.list`,
+  `setting.get` (on a date).
+- **One place for a business's answers** (section 7.1): the set-up's answers stay where the set-up writes them (the
+  business's own row and its profile); they are not copied into settings. Instead:
+  - the prefix `business.` is reserved: a pack's setting named `business.*` is refused at the plan, naming it;
+  - a pack's setting may not repeat a set-up answer under another name: the plan refuses the codes of the set-up's
+    answers in every spelling the core lists (`currency`; `time_zone`, `timezone`; `first_day`, `first_day_of_year`,
+    `year_start`), wherever the pack puts them (`stock.currency` too), naming the answer it repeats;
+  - no setting reads a set-up answer in T3. A pack that ever needs one brings a read of it with itself.
+- **One setting guarded more:** no roles per setting in v1. A business that wants one setting held adds a rule, M4's
+  way: a rule `gst-registration-held`, `applies_to = "command:setting.set"`, `condition = "code = 'gst_registered'"`,
+  effect `approval`, roles `owner`, holds a change of registration for the owner.
+- **Upgrade:** a changed default or label applies; a business's own value stays. A changed shape is refused while a
+  value is set (a pack can't make a business's answer wrong).
+- **Removal:** refused while the business has set a value of the pack's setting (`pack_object_use`).
+- **The service's cache** of settings (stock's, 18.2.11) is keyed by a settings epoch, moved by `setting.set` and by
+  the installer, as the dictionary's.
+
+#### 20.2.6 The accounts section: T2b's flag
+
+`account.add` gains `values_stock` (flag) and `cost_account` (an account code). Both only on a money account, and
+`cost_account` required with the flag: the kernel's check (0059) refuses otherwise; the gate says it in words first.
+
+### 20.3 What it must do (the task's tests)
+
+| Test | Expected |
+|---|---|
+| `numbering_section_installs_a_type` | the type, its prefix, its moves; a document of it numbered `GR-000001` |
+| `numbering_upgrade_keeps_the_counter` | after three documents, an upgrade changing the prefix: the next is number 4 with the new prefix; the first three read back unchanged |
+| `numbering_removal_refused_while_used` | refused, naming the type and how many documents |
+| `a_pack_cannot_define_a_core_type` | `doctype.core` |
+| `link_kind_section_allows_the_link` | `link_documents` refused before, allowed after |
+| `tax_code_rate_on_a_date` | `SR` on 31 Dec 2023: 8; on 1 Jan 2024: 9 |
+| `sgp_010_upgrade_adds_a_rate_row` | the new rate from its date; a document dated before keeps its rate |
+| `tax_code_removal_refused_while_used` | refused, naming the code |
+| `template_names_only_known_fields` | a template naming `cost` refused at the plan, naming it |
+| `template_first_whose_condition_holds` | S$999.99 simplified, S$1,000.01 full (SGP-004's shape, with test data) |
+| `template_none_holds` | `template.none`, naming the type |
+| `document_render_by_template` | the text form: title, header, columns and totals in the template's order |
+| `setting_shape_checked` | an account of the wrong kind refused; a choice not listed refused |
+| `setting_from_a_date_never_backwards` | `valid_from` yesterday refused; tomorrow kept; the value on each date right |
+| `setting_upgrade_keeps_the_business_value` | default changed by an upgrade; the business's own value unchanged |
+| `a_pack_cannot_define_a_business_setting` | a pack's `business.vat` refused at the plan, naming it |
+| `a_pack_cannot_repeat_a_setup_answer` | a pack's `stock.currency`, and `timezone`, refused at the plan, naming the answer each repeats |
+| `account_add_values_stock` | flag and cost account set; the flag on a quantity account refused in words |
+| `sections_in_plan_order` | a pack with all five in any file order: installed in dependency order |
+
+### 20.4 Breaks
+
+The counter reset by an upgrade; a rate stored on the tax code; a template's unknown field let through; `template.none`
+answered with the first template; `from_a_date` not checked; a setting's shape not checked; an upgrade overwriting a
+business's value; the link-kind check skipped for a pack's types; the core's type definable by a pack; a document's
+number worked out again from the current prefix; the `business.` prefix let through.
+
+### 20.5 Size
+
+Section 7.8 gives the five sections 1.5 days. With the generic layout and `document.render` (about 1 day), settings'
+history and the plan's checks of their names (0.5), and the accounts flag (0.25): **about 3.25 days**.
+
+### 20.6 Decided (the draft's questions, answered)
+
+1. **A document type's moves are in its `numbering` entry**, the type's whole definition; no sixth section.
+2. **A prefix may change on upgrade**; the counter goes on, and numbers are stored whole, so earlier documents keep
+   theirs (a test and a break).
+3. **The generic layout and `document.render` are T3's.**
+4. **The set-up's answers are not copied**: `business.*` is reserved, and a pack's setting may not repeat an answer
+   under another name (two tests, a break).
+5. **The tax code's check on a document line is T5a's**, with its first writer (section 12, the follow-ups).
+6. **Who may set a setting:** the group `settings`; one setting guarded more by a rule, as M4's rules do.
