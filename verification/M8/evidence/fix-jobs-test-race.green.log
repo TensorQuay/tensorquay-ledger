@@ -1,0 +1,22 @@
+# evidence: fix-jobs-test-race (green)
+# command: scripts/capped cargo test -p ledgerd --test jobs
+# when: 2026-12-20T08:36:58Z
+# commit: b504c9c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.59s
+     Running tests/jobs.rs (target/debug/build/ledgerd/443036fa5cbc6130/out/jobs-443036fa5cbc6130)
+
+running 6 tests
+test a_test_service_runs_the_jobs_of_every_tick_only ... ok
+test an_unknown_kind_is_named ... ok
+test a_wrong_value_of_the_jobs_setting_is_refused_at_start ... ok
+test ledgerd_job_run_runs_a_kind_once_and_prints_the_run ... ok
+test the_service_runs_the_jobs_it_is_told_and_no_other ... ok
+test without_the_setting_the_service_runs_every_kind_that_is_due ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.52s
+
+# ----
+# exit code: 0

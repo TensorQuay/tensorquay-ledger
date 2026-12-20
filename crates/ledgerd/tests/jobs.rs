@@ -186,12 +186,14 @@ async fn kinds_run(db: &TestDb) -> Vec<String> {
         .unwrap()
 }
 
-/// Wait until the verification has a run that ended `done`. It is the last kind of a pass: the pass is then over.
-async fn the_verification_is_done(db: &TestDb) {
+/// Wait until a kind has a run that ended `done`. A test waits for the last kind it expects: since task 4 of M8 the
+/// modules' kinds run after the verification, so the verification's end is not the end of a pass.
+async fn the_run_is_done(db: &TestDb, kind: &str) {
     for _ in 0..300 {
         let done: i64 = sqlx::query_scalar(
-            "select count(*) from control.job_run where kind = 'verify' and status = 'done'",
+            "select count(*) from control.job_run where kind = $1 and status = 'done'",
         )
+        .bind(kind)
         .fetch_one(&db.owner)
         .await
         .unwrap();
@@ -201,7 +203,7 @@ async fn the_verification_is_done(db: &TestDb) {
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     }
     panic!(
-        "no verification was recorded within 30 s; the runs: {:?}",
+        "no run of {kind} was recorded within 30 s; the runs: {:?}",
         kinds_run(db).await
     );
 }
@@ -254,7 +256,7 @@ async fn the_service_runs_the_jobs_it_is_told_and_no_other() {
         command,
         std::process::Stdio::from(std::fs::File::create(&log).unwrap()),
     );
-    the_verification_is_done(&db).await;
+    the_run_is_done(&db, "verify").await;
     assert_eq!(kinds_run(&db).await, ["verify"], "no run of another kind");
     assert_eq!(checkpoints(&db).await, 1, "the verification is recorded");
     assert!(
@@ -280,12 +282,13 @@ async fn without_the_setting_the_service_runs_every_kind_that_is_due() {
         command,
         std::process::Stdio::from(std::fs::File::create(&log).unwrap()),
     );
-    the_verification_is_done(&db).await;
     // the core's kinds, then the modules' (M8, task 4: stock's feed consumer and its nightly check)
     #[allow(unused_mut)]
     let mut every = vec!["expire", "follow-up", "reconcile", "verify"];
     #[cfg(feature = "mod-stock")]
     every.extend(["stock.low", "stock.reorder-night"]);
+    // the pass is over when its last kind is done (the modules' run after the verification)
+    the_run_is_done(&db, every.last().unwrap()).await;
     assert_eq!(
         kinds_run(&db).await,
         every,

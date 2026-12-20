@@ -354,3 +354,5 @@ ab04496d05db8b945dcfeabcb4fea2af7cffc5816ba8337d88f2d95a697a11ad  evidence/contr
 5f8a19f18705cd8a1c455902bd04284b25344dddf2e1078aa41482a91d8117d2  evidence/fix-install-ip-sni-green.log
 fac1c18cdc9922911d4ecd6a594a01d6470a6a92150d222de63b90dcaf4f8226  evidence/fix-install-ip-sni-mutations.log
 63ba186ea21c0f062f5a3f613d07dd5ad53a9165e615d07a6ad3eb88e21d5595  evidence/fix-install-ip-sni-red.log
+b3a56c3ef93fa0c61c86dc63a6a4a5f56f3f0dfc5245913a0fcaa569e27fda3e  evidence/fix-jobs-test-race.green.log
+8e4581afca7c9ef1a0b7771a4e929a78381f670f125e28421ffe5d282833f542  evidence/fix-jobs-test-race.green.png
