@@ -1102,7 +1102,7 @@ verification report; one pull request.
 | T2c | The module seam (decision 0018): the `Module` trait, the catalogue per gate, three crates and their domain packs, module-scoped pack sections; task, import and job kinds as registries; the feed cursor | MOD-001 to MOD-004, DEP-003 |
 | T3 | The installer's five new sections: tax codes, numbering, link kinds, templates (data, rendered by one generic layout), settings | SGP-010 (part) |
 | T4 | Stock: `location.add`, receive, move, adjust, counts, reorder and its task, back-orders | STK-003, 004, 014 to 017, 019 |
-| T5a | Sales: `kernel.record_sale`, `sale.record`, tax per line (the line's tax code checked against the business's codes), discounts and their limits, payment methods | SAL-001, 002, 009 to 011 |
+| T5a | Sales (section 21): `kernel.record_sale`, `sale.record`, tax per line (the line's tax code checked against the business's codes), discounts and their limits, payment methods | SAL-001, 002, 009 to 011 |
 | T5b | Invoices, payments, quotes, `invoice.void` | SAL-007, 013 |
 | T5c | Refunds and exchanges | SAL-003, 004, 006, 008 |
 | T5d | `payout.record` | SAL-012 |
@@ -3134,3 +3134,216 @@ history and the plan's checks of their names (0.5), and the accounts flag (0.25)
    under another name (two tests, a break).
 5. **The tax code's check on a document line is T5a's**, with its first writer (section 12, the follow-ups).
 6. **Who may set a setting:** the group `settings`; one setting guarded more by a rule, as M4's rules do.
+
+## 21. Task 5a in detail: a sale
+
+Section 5 gave the documents, decision 0015 (a sale is one document and one event), tax per line, discounts and
+payment methods. Task 2a gave the kernel's document steps, task 2b the valuation, task 2c the sales module's shell,
+task 3 tax codes, numbering and settings, task 4 locations and back-orders. This task records a sale paid at once:
+`sale.record`, and `kernel.record_sale` beneath it. Invoices and payments are 5b's, refunds and exchanges 5c's,
+payouts 5d's.
+
+### 21.1 What exists
+
+- **Documents (0055):** `make_document` (totals, `source` and `outside_ref`, taken once per source),
+  `write_document_lines` (once, in the document's event, adding up to its total and tax, rule
+  `document.lines-add-up`), `link_documents`, numbers in type order. None is granted to the service.
+- **Document lines** carry `tax_code`, `tax_rate`, `tax_minor`, `discount_minor` and `order_discount_minor`; nothing
+  writes them yet but task 4's documents, which have no tax.
+- **Valuation (0059):** `lock_valuations`; an "at cost" money line on a valued account, whose cost the kernel works
+  out and writes to the account's cost account (Inventory's is Cost of goods sold).
+- **Tax codes (0061):** `kernel.tax_code` (`applies_to` `sale`, `purchase` or `both`; a rate table, or none for no
+  tax) and `kernel.tax_rate_on(code, date)`. Numbering's `first_status`, which no `record_*` function reads yet.
+- **Locations (0063):** quantity accounts; back-orders are the location's `allow_negative`.
+- **The sales module (T2c):** a crate with no command, and its domain pack `sales-1.0.toml`, a shell.
+
+### 21.2 The changes
+
+**Where the code lives** (decision 0018), as task 4:
+- **The kernel:** `kernel.record_sale(s jsonb)` in the next free core migration, and `kernel.document.party_id`
+  (19.6 item 2): nullable, a foreign key to the party; `make_document` takes `party` and stores its last survivor.
+- **The module** `ledger-mod-sales`: the command `sale.record`, its domain pack filled in place (version stays 1.0:
+  never released), the module's version `2` with its `registry_version` test. No table of its own in 5a.
+- **The arithmetic is the kernel's.** The module passes what was asked (prices, discounts, codes, payments); the
+  kernel works out every share, every tax and every total, so no caller can write a sale whose figures disagree.
+  The answer key (`ledger-sim`) works them out on its own, and the world's test compares the two.
+
+#### 21.2.1 The command
+
+| Command | Inputs (gate) | `tql` | Answer |
+|---|---|---|---|
+| `sale.record` | `location`; `lines` [{`sku`, `quantity`, `unit_price`, `tax_code`, `discount` (optional)}]; `order_discount` (optional); `payments` [{`method`, `amount`}]; `party` (optional); `source` and `outside_ref` (optional, together) | `tql sale record --location LOC-BUGIS --line sku=SHOE-43,quantity=2,unit_price=60.00,tax_code=SR --pay method=cash,amount=120.00` (the long form, as task 4) | the document (`S-…`), its status, total and tax; per line its share of the order discount, its tax and its rate; the cost of goods (the event's result); the payments by account |
+
+- **Amounts are decimals of the business's currency** (`60.00`), whole cents only: more places is invalid input,
+  naming the field. Quantities are numbers above zero (a return is 5c's `refund.record`).
+- **No date.** A sale is recorded now, as task 4's stock commands are. `kernel.record_sale` takes an
+  `effective_at` from the orders import only (task 9a: an order's own date, within the open period; the cost is the
+  average of the moment of recording).
+- **No account is an input.** The accounts come from settings (task 3): the sales pack's `sales.sales_account`,
+  `sales.customers_boundary` and one setting per payment method, `sales.method.<method>` (shape `account`); the
+  country pack's `tax.output_account` and `tax.rounding` (`line` or `document`). A method with no setting is invalid,
+  naming it and the methods the business has. `tax.rounding` has no default: while it is unset a sale with a taxed
+  line is refused, `tax.rounding-unset`, naming the setting (as 19.6 item 4: Singapore's value comes in task 7a, from
+  IRAS's own words, cited).
+- **The state token's reads:** the location's balances and the customers boundary, by variant.
+- **Permissions:** `sale.record` is `group:sales`; staff at their own shop (scope by the location's unit).
+
+#### 21.2.2 The arithmetic (exact)
+
+All in minor units (cents). "Rounded" is half up (half away from zero: every amount here is above zero), as the
+answer key's book rounds. Prices include tax (Singapore shows consumers prices with GST); tax-exclusive prices come
+with invoices (5b, SGP-003).
+
+1. **A line's value:** `gross = quantity × unit_price`, rounded to the cent; `net = gross − discount`. A discount above
+   its line's gross is invalid input, naming the line.
+2. **The order discount** is spread over the lines by their `net`. Each line but the last gets
+   `order_discount × net ÷ Σ net`, rounded; the last gets what is left (SAL-010). If that leaves the last below zero or
+   above its own `net` (only when the discount is nearly the whole order), the cents it can't take go to, or come from,
+   the lines before it, from the first, each kept between zero and its own `net`. A line's `total = net − share`. An
+   order discount above `Σ net` is invalid input.
+3. **Tax, per line** (`tax.rounding` = `line`): `tax = total × r ÷ (100 + r)`, rounded, where `r` is
+   `kernel.tax_rate_on(code, the sale's date)`. **Per document** (`document`): for each tax code, the tax of the sum of
+   its lines' totals, rounded, then spread back over those lines by total as in step 2 (remainder on the last of them),
+   so the lines still carry their tax and add up.
+4. **A code with no rate table** (exempt, out of scope) gives tax 0 and `tax_rate` null; a zero-rated code gives tax 0
+   and `tax_rate` 0. Neither writes a tax line.
+5. **The document:** `total = Σ line totals`, `tax = Σ line tax`. The payments must equal the total, or the sale is
+   refused, `sale.payments`, naming the total, the payments and the difference: an overpayment too (change is not
+   recorded; what was paid is what was kept). A sale whose total is zero is refused, `sale.zero` (a give-away is a
+   stock adjustment). A line at 0.00 inside a paid sale is taken: its stock leaves, its cost goes to cost of goods.
+
+**The worked sale** (SAL-002): 2 × 60.00, `SR` at 9 %: total 12000, tax `12000 × 9 ÷ 109 = 990.8` → 991, sales 11009.
+**SAL-010:** three lines of 10.00, an order discount of 10.00: shares 333, 333, 334; totals 667, 667, 666.
+
+#### 21.2.3 The kernel: `kernel.record_sale(s jsonb)`
+
+Granted to `ledger_app`, called only by the sales module. Its checks first, then, in the lock order (section 4.4):
+
+```mermaid
+sequenceDiagram
+  participant G as Gate (rules, scope)
+  participant M as Sales module
+  participant K as kernel.record_sale
+  participant V as Valuation
+  participant D as Documents
+  participant E as Entries
+  G->>M: sale.record (held if over the limit)
+  M->>K: what was asked (no account, no amount worked out)
+  K->>K: checks; shares, tax and totals
+  K->>V: 1. lock_valuations (variants sold)
+  K->>D: 2. make_document S- (first status, party, totals)
+  K->>D: 3. write_document_lines
+  K->>E: 4. quantity entry (location to customers)
+  K->>E: 5. money entry (payments, sales, tax, at cost)
+  K->>K: 6. lines agree with the money entry
+  K->>E: 7. append_event (cost in the result)
+```
+
+
+1. **Lock the valuations** of the variants sold, by id (`lock_valuations`).
+2. **Take the number:** `make_document` for `sale` (the sales pack's `S-` numbering), its status the numbering's
+   `first_status` (task 3's open item), its unit the location's, its `party` the survivor of the one named, its total,
+   tax, currency, `source` and `outside_ref`.
+3. **Write the lines** (`write_document_lines`): per line the SKU, quantity, unit price, total, tax code, rate, tax,
+   discount and order discount share. They add up to the document (task 2a's rule).
+4. **The quantity entry** under the document: per line, the location to `sales.customers_boundary`, the variant and
+   quantity. The location's `allow_negative` decides a back-order (task 4); without it, `account.no-negative` names the
+   location, the SKU, what it holds and what was asked.
+5. **The money entry** under the document: one line per payment account (two payments of one method are summed
+   into one line), `sales.sales_account` credited `total − tax`, `tax.output_account` credited the tax (when above
+   zero), and per line an "at cost" line on the inventory account that values the variant; the kernel writes its cost
+   to the cost account (T2b).
+6. **The kernel's own check** (SAL-010): the lines' totals equal the money entry's payment lines, and their tax equals
+   its tax line, or `sale.lines-agree`, naming both sums. (Step 5 is written from the lines, so the check guards the
+   code itself; it has its own test, which calls the function with lines that don't agree.)
+7. `append_event`: the result names the cost of goods per line.
+
+**Its refusals** (beyond those of the functions it calls): `sale.tax-code` (a code the business doesn't have, naming
+it and the business's codes: task 3's check, left to its first writer), `sale.tax-code-side` (a code that applies to
+purchases only), `sale.payments`, `sale.zero`, `tax.rounding-unset`, `sale.lines-agree`; invalid input for an unknown
+SKU or a closed variant, a quantity at or below zero, a price below zero, a discount above its line, an order discount
+above the order, a party that doesn't exist, more places than cents.
+
+#### 21.2.4 The discount limit (SAL-009)
+
+A **rule in the sales pack**, as task 4's `stock-needs-approval`: code `sale-discount-limit`, applies to
+`command:sale.record`, effect `approval`, roles `staff`. Its condition, in the M5 language over the command's lines:
+
+```
+lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20)
+  || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20
+```
+
+Over 20 % is held (exit 3), at 20 % is not. The owner and a manager are not held (the rule names staff). A business
+changes the bound or the roles as for any rule.
+
+#### 21.2.5 The sales pack (its domain pack)
+
+- Document type `sale`, numbering `S-` from 000001, first status `posted`; moves `posted → reversed`.
+- Settings `sales.sales_account`, `sales.customers_boundary`, `sales.method.cash`, `sales.method.card`,
+  `sales.method.bank` (shape `account`, no defaults: the country pack or the business sets them; `sales.method.paynow`
+  is the Singapore pack's, task 7a).
+- The rule `sale-discount-limit`. Permissions: `group:sales` for staff (scope `unit`).
+- Until task 7a, the tests install a reference country pack with the accounts, the GST rate table (8 % to 2023-12-31,
+  9 % from 2024-01-01 for the world; rows around today for the rate test), the codes `SR` (sale, GST table), `ZR`
+  (sale, a table at 0), `ES` (sale, no table), `TX` (purchase), and `tax.output_account` and `tax.rounding`.
+
+### 21.3 What it must do (the task's tests)
+
+The base is the tests draft written for this design (about sixty tests over the cases, tax and rounding, payments,
+codes and lines, stock, the customer and the document, concurrency, and the service). Level 1 in process
+(`crates/ledgerd/tests/sales.rs`, with the sales and stock modules), unless marked. The ones that fix this design's
+choices:
+
+| Test | Expected |
+|---|---|
+| `sal_001_a_sale_of_two_variants` | One `S-` document, two lines, two entries under it, one event; stock and money as worked out |
+| `sal_002_the_worked_sale` | Cash +120.00; Sales −110.09; GST output −9.91; the line's code `SR`, rate 9, tax 991; cost of goods 2 × the average |
+| `sal_009_a_discount_over_the_limit_is_held` | Staff, 25 % off a line: held, exit 3, nothing written; approved by a manager: posted |
+| `sal_009_at_the_limit_is_not_held`, `…_the_owner_is_not_held`, `…_an_order_discount_over_the_limit` | 20 %: posted; the owner at 25 %: posted; an order discount of 25 %: held |
+| `sal_010_an_order_discount_over_three_lines` | Shares 333, 333, 334; the lines' tax adds up to the document's |
+| `sal_010_the_spread_is_by_value`, `sal_010_nearly_the_whole_order` | Shares 100, 200, 700; a discount of the whole order but a cent: every line between zero and its value, the sum exact |
+| `sal_011_part_cash_part_card` | Two money lines, cash +40.00 and card +60.00, under one document |
+| `tax_per_line_inclusive_by_line`, `tax_per_document_inclusive` | Three lines of 1.28 `SR`: 11, 11, 11 by line; by document 32 on the total, spread 11, 11, 10 |
+| `zero_rated_and_exempt` | Tax 0 each; rate 0 for `ZR`, null for `ES`; no tax line |
+| `the_rate_on_the_sale_s_date` | Rate rows 8 % to yesterday, 9 % from today, 10 % from tomorrow: the sale takes 9 % |
+| `tax_rounding_unset_refuses` | A taxed line while `tax.rounding` has no value: `tax.rounding-unset`, naming it |
+| `payments_short_or_over` | Refused `sale.payments` naming the total, the payments and the difference; nothing written |
+| `an_unknown_method`, `an_unknown_tax_code`, `a_purchase_code_on_a_sale` | Invalid naming the method and the business's methods; `sale.tax-code`; `sale.tax-code-side` |
+| `a_zero_sale_is_refused`, `a_free_line_in_a_paid_sale` | `sale.zero`; the free line's stock leaves, its cost to cost of goods, no sales line for it |
+| `back_orders_off_refuses_beyond_on_hand`, `back_orders_on_sells_below_zero` | `account.no-negative` naming the location; below zero at the last cost (STK-014's sale half) |
+| `sold_at_the_average_of_the_moment` | 10 at 20.00, 10 at 26.00, 4 sold: cost 92.00 (STK-001) |
+| `a_merged_customer_is_the_survivor`, `a_walk_in_sale_has_no_party` | `party_id` the survivor; null |
+| `the_first_status_from_the_numbering` | A numbering whose first status isn't `posted`: the document starts there |
+| `the_same_order_twice`, `numbers_without_gaps`, `the_sale_is_one_event` | `document.outside-ref-taken`; a refused sale takes no number; a fault between the entries leaves nothing |
+| `the_lines_must_agree` (level 1, the kernel) | `record_sale` called with lines whose tax doesn't match its tax line: `sale.lines-agree` |
+| `two_sales_of_the_last_pair`, `a_sale_and_a_receipt_in_opposite_orders` | Two connections, 200 rounds: one passes, one refused; no deadlock |
+| `tql_records_a_sale` (level 2) | `tql sale record …` exits 0 with `S-000001` |
+| `the_world_s_first_day` (level 2) | `shop-small` day 1 with its sales: every sale posted; GST output and cost of goods equal the key; stock on hand by task 4's report equals the key's, every location and SKU (task 4 tested that report on its own receipts only) |
+
+### 21.4 Breaks
+
+The tests draft's breaks, among them: the order discount all on the first line, or its remainder there; the spread by
+count, not value; tax worked out exclusive; per line where the setting says per document (and back); the document's
+tax not spread back; the kernel's agreement check removed; the rate read today instead of on the sale's date; the
+payments' total not checked; two methods on one account; an unknown method falling back to cash; the tax code not
+checked against the business's; the discount rule left out, or reading the line discount only; `party_id` the
+duplicate; the location's back-order flag ignored; the cost at the last cost, not the average; the two entries in two
+transactions; the outside reference left out; the sale landing in the actor's unit, not the location's;
+`first_status` ignored; the valuations locked after the counter.
+
+### 21.5 Size
+
+Five to six days: the kernel function and its arithmetic (two), the module's command and pack (one), the tests and
+breaks (two), the world's sales and the report (one).
+
+### 21.6 Decided (while writing)
+
+1. **No date on `sale.record`;** the import's date only, through `kernel.record_sale` (task 9a).
+2. **Half up**, for tax and spreads; the level (`line` or `document`) is the country pack's setting, with no default.
+3. **An overpayment is refused;** change is not recorded.
+4. **Discounts are amounts;** the rule works out the percent.
+5. **Prices include tax;** exclusive prices come with invoices (5b, SGP-003).
+6. **Cash rounding to five cents** (SGP-009) is task 7a's.
+7. **A line at 0.00 is taken; a sale of 0.00 is refused.**
+8. **The arithmetic is the kernel's;** the answer key checks it from outside.
