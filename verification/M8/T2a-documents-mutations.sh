@@ -13,7 +13,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 M=migrations/0055_documents.sql
 # M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
 L0059=migrations/0059_valuation.sql
-files="$M migrations/0059_valuation.sql"
+# M8 task 5a: kernel.make_document is replaced by 0064 (it takes a party)
+L0064=migrations/0064_sales.sql
+files="$M migrations/0059_valuation.sql $L0064"
 for f in $files; do
   # restore is `git checkout`: a file git does not know would keep its break (found in task 1a)
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
@@ -90,7 +92,7 @@ breaks "a link changed" $M \
 breaks "make_document granted to ledger_app" $M \
   '-- ---------------------------------------------------------------- kernel.write_document_lines' \
   'grant execute on function kernel.make_document(jsonb) to ledger_app;'
-breaks "source without outside reference accepted" $M \
+breaks "source without outside reference accepted" $L0064 \
   "  if (doc ->> 'source' is null) <> (doc ->> 'outside_ref' is null) then" \
   "  if false then"
 

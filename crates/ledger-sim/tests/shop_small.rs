@@ -28,6 +28,17 @@ fn inputs<'a>(command: &'a Command, name: &str) -> Vec<&'a str> {
         .collect()
 }
 
+/// The account a payment method's money goes to in the world (M8, task 5a: the world names the method, as
+/// `sale.record` takes it; its movement names the account).
+fn account_of(method: &str) -> &'static str {
+    match method {
+        "cash" => "CASH",
+        "card" => "CARD-CLEARING",
+        "paynow" => "PAYNOW-CLEARING",
+        other => panic!("{other} is not a method of the world"),
+    }
+}
+
 fn money_line(command: &Command, account: &str) -> i64 {
     command
         .movement
@@ -284,7 +295,7 @@ fn every_sale_charges_gst_included_line_by_line_at_its_days_rate() {
             assert_eq!(pay.len(), 1);
             let (method, amount) = pay[0].split_once(':').unwrap();
             assert_eq!(cents(amount), takings);
-            assert_eq!(money_line(sale, method), takings);
+            assert_eq!(money_line(sale, account_of(method)), takings);
         }
     }
 }
@@ -299,10 +310,7 @@ fn every_sale_is_paid_in_each_way_somewhere() {
         .flat_map(|c| inputs(c, "pay"))
         .map(|pay| pay.split_once(':').unwrap().0)
         .collect();
-    assert_eq!(
-        methods,
-        BTreeSet::from(["CARD-CLEARING", "CASH", "PAYNOW-CLEARING"])
-    );
+    assert_eq!(methods, BTreeSet::from(["card", "cash", "paynow"]));
 }
 
 #[test]
@@ -387,7 +395,7 @@ fn a_refund_puts_back_its_lines_price_and_tax_and_names_its_sale() {
         assert_eq!(inputs(refund, "restock"), ["true"]);
         let (method, amount) = inputs(refund, "pay")[0].split_once(':').unwrap();
         assert_eq!(cents(amount), takings);
-        assert_eq!(money_line(refund, method), -takings);
+        assert_eq!(money_line(refund, account_of(method)), -takings);
         assert_eq!(money_line(refund, "GST-OUTPUT"), tax);
     }
 }
@@ -468,7 +476,7 @@ fn sim_012_an_exchange_to_a_dearer_size_charges_the_difference_in_one_command() 
         assert!(difference > 0, "dearer");
         let (method, amount) = inputs(exchange, "pay")[0].split_once(':').unwrap();
         assert_eq!(cents(amount), difference);
-        assert_eq!(money_line(exchange, method), difference);
+        assert_eq!(money_line(exchange, account_of(method)), difference);
         assert_eq!(quantity_line(exchange, "LOC-BUGIS", &old), ONE);
         assert_eq!(quantity_line(exchange, "LOC-BUGIS", &new), -pairs * ONE);
         let percent = percent_on(&world, date_of(&world, exchange));
@@ -567,7 +575,7 @@ fn a_sale_reads_as_a_tql_call() {
     let args = command_args(sale, &world.setup().zone).unwrap();
     assert_eq!(args[..4], ["sale", "record", "--location", "LOC-BUGIS"]);
     assert_eq!(args[4], "--line");
-    assert!(args.contains(&String::from("--pay")));
+    assert!(args.contains(&String::from("--payment")));
     assert_eq!(args[args.len() - 2], "--key");
     assert!(args[args.len() - 1].starts_with("shop-small-7-"));
 }
@@ -606,4 +614,31 @@ fn a_stock_line_reads_in_its_long_form() {
             "{line}"
         );
     }
+}
+
+/// A sale's line and payment read as `tql` takes records, in their long form (M8, task 5a): the world keeps
+/// `SKU:pairs:price:code` and `method:amount`; the call says `sku=...,quantity=...,unit_price=...,tax_code=...` and
+/// `--payment method=...,amount=...`.
+#[test]
+fn a_sale_line_and_payment_read_in_their_long_form() {
+    let world = world(7, 1);
+    let sale = world
+        .commands()
+        .iter()
+        .find(|c| c.name == "sale.record")
+        .unwrap();
+    let line: Vec<&str> = inputs(sale, "line")[0].split(':').collect();
+    let pay: Vec<&str> = inputs(sale, "pay")[0].split(':').collect();
+    let args = command_args(sale, &world.setup().zone).unwrap();
+    let at = args.iter().position(|a| a == "--line").unwrap();
+    assert_eq!(
+        args[at + 1],
+        format!(
+            "sku={},quantity={},unit_price={},tax_code={}",
+            line[0], line[1], line[2], line[3]
+        )
+    );
+    let at = args.iter().position(|a| a == "--payment").unwrap();
+    assert_eq!(args[at + 1], format!("method={},amount={}", pay[0], pay[1]));
+    assert!(!args.contains(&String::from("--pay")));
 }

@@ -1,0 +1,94 @@
+# evidence: T5a-rule-facts (red)
+# command: cargo test -p ledger-control --lib expressions::tests
+# when: 2026-12-20T06:54:46Z
+# commit: b504c9c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling syn v3.0.10
+   Compiling smallvec v1.16.6
+   Compiling serde v1.0.229
+   Compiling syn v2.0.119
+   Compiling tokio v1.54.1
+   Compiling either v1.19.0
+   Compiling parking_lot_core v0.9.12
+   Compiling parking_lot v0.12.5
+   Compiling futures-intrusive v0.5.0
+   Compiling synstructure v0.14.0
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling thiserror v2.0.21
+   Compiling tokio-stream v0.1.19
+   Compiling tracing-attributes v0.1.31
+   Compiling icu_provider v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling tracing v0.1.44
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling sqlx-core v0.9.1
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+warning: function `input_type` is never used
+  --> crates/ledger-control/src/expressions.rs:48:4
+   |
+48 | fn input_type(spec: &InputSpec) -> Option<Type> {
+   |    ^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `input_value` is never used
+  --> crates/ledger-control/src/expressions.rs:71:4
+   |
+71 | fn input_value(spec: &InputSpec, value: &Value) -> Option<X> {
+   |    ^^^^^^^^^^^
+
+warning: `ledger-control` (lib test) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.64s
+     Running unittests src/lib.rs (target/debug/build/ledger-control/1942bb5ddfda0e1a/out/ledger_control-1942bb5ddfda0e1a)
+
+running 4 tests
+test expressions::tests::a_core_command_s_facts_are_unchanged ... ok
+test expressions::tests::a_module_command_s_inputs_are_facts ... FAILED
+test expressions::tests::a_name_clash_keeps_the_core_s_fact ... ok
+test expressions::tests::a_missing_optional_input_is_zero_or_empty ... FAILED
+
+failures:
+
+---- expressions::tests::a_module_command_s_inputs_are_facts stdout ----
+
+thread 'expressions::tests::a_module_command_s_inputs_are_facts' (1976929) panicked at crates/ledger-control/src/expressions.rs:585:9:
+Err("line 1, column 1: `lines` is not a fact here; the facts are actor, command, date, unit")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- expressions::tests::a_missing_optional_input_is_zero_or_empty stdout ----
+
+thread 'expressions::tests::a_missing_optional_input_is_zero_or_empty' (1976928) panicked at crates/ledger-control/src/expressions.rs:602:9:
+assertion `left == right` failed
+  left: ["refuse: \"r cannot be evaluated, so it is refused: its condition no longer checks: line 1, column 1: `lines` is not a fact here; the facts are actor, command, date, unit\""]
+ right: []
+
+
+failures:
+    expressions::tests::a_missing_optional_input_is_zero_or_empty
+    expressions::tests::a_module_command_s_inputs_are_facts
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 36 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-control --lib`
+# ----
+# exit code: 101

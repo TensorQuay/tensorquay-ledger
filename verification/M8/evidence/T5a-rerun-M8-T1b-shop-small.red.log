@@ -1,0 +1,61 @@
+# evidence: T5a-rerun-M8-T1b-shop-small (red)
+# command: verification/M8/T1b-shop-small-mutations.sh
+# when: 2026-12-20T07:14:48Z
+# commit: b504c9c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   GST added on top of the price, not included in it: 3 test(s) fail
+           a_refund_puts_back_its_lines_price_and_tax_and_names_its_sale
+           every_sale_charges_gst_included_line_by_line_at_its_days_rate
+           sim_012_an_exchange_to_a_dearer_size_charges_the_difference_in_one_command
+CAUGHT   GST truncated, not rounded: 3 test(s) fail
+           a_refund_puts_back_its_lines_price_and_tax_and_names_its_sale
+           every_sale_charges_gst_included_line_by_line_at_its_days_rate
+           sim_012_an_exchange_to_a_dearer_size_charges_the_difference_in_one_command
+CAUGHT   a sale costed at the style's usual cost, not the key's average: 3 test(s) fail
+           every_days_end_keeps_what_was_received_on_the_shelf_or_in_cost_of_goods
+           every_recorded_command_costs_its_goods_at_the_keys_own_average
+           sim_014_a_count_that_finds_a_pair_missing_posts_it_at_the_average
+CAUGHT   a delivery's cost never varies: 1 test(s) fail
+           every_recorded_command_costs_its_goods_at_the_keys_own_average
+CAUGHT   a delivery valued at one pair a size: 3 test(s) fail
+           every_days_end_keeps_what_was_received_on_the_shelf_or_in_cost_of_goods
+           every_recorded_command_costs_its_goods_at_the_keys_own_average
+           sim_014_a_count_that_finds_a_pair_missing_posts_it_at_the_average
+CAUGHT   no style is delivered again: 2 test(s) fail
+           a_style_that_runs_low_is_delivered_again
+           every_recorded_command_costs_its_goods_at_the_keys_own_average
+CAUGHT   every sale paid in cash: 1 test(s) fail
+           every_sale_is_paid_in_each_way_somewhere
+CAUGHT   fewer sales a day: 1 test(s) fail
+           the_shop_has_two_hundred_variants_and_sells_about_thirty_times_a_day
+CAUGHT   a style's sizes not all delivered on the first day: 1 test(s) fail
+           every_style_arrives_before_the_doors_open_on_the_first_day
+CAUGHT   a refund puts its pair back at today's average, not its sale's cost: 3 test(s) fail
+           every_days_end_keeps_what_was_received_on_the_shelf_or_in_cost_of_goods
+           every_recorded_command_costs_its_goods_at_the_keys_own_average
+           sim_014_a_count_that_finds_a_pair_missing_posts_it_at_the_average
+CAUGHT   SIM-010: the first of the two sales a second earlier: 1 test(s) fail
+           sim_010_the_last_pair_sold_twice_at_the_same_moment
+CAUGHT   SIM-011: the back-dated sale dated its own day: 1 test(s) fail
+           sim_011_a_back_dated_sale_is_held_with_its_date
+CAUGHT   SIM-012: the larger sizes not dearer: 1 test(s) fail
+           sim_012_an_exchange_to_a_dearer_size_charges_the_difference_in_one_command
+CAUGHT   SIM-012: the exchanged pair back at twice its sale's cost: 3 test(s) fail
+           every_days_end_keeps_what_was_received_on_the_shelf_or_in_cost_of_goods
+           every_recorded_command_costs_its_goods_at_the_keys_own_average
+           sim_014_a_count_that_finds_a_pair_missing_posts_it_at_the_average
+CAUGHT   SIM-013: a refund under the limit taken for one over it: 1 test(s) fail
+           sim_013_a_refund_over_the_limit_is_held
+CAUGHT   SIM-014: the count finds two pairs missing: 3 test(s) fail
+           every_days_end_keeps_what_was_received_on_the_shelf_or_in_cost_of_goods
+           every_recorded_command_costs_its_goods_at_the_keys_own_average
+           sim_014_a_count_that_finds_a_pair_missing_posts_it_at_the_average
+CAUGHT   SIM-015: the change announced on its own day: 1 test(s) fail
+           sim_015_a_change_of_the_gst_rate_takes_effect_on_its_date
+CAUGHT   SIM-015: the new rate never applied: 2 test(s) fail
+           a_refund_puts_back_its_lines_price_and_tax_and_names_its_sale
+           every_sale_charges_gst_included_line_by_line_at_its_days_rate
+caught 18, missed 0
+# ----
+# exit code: 1

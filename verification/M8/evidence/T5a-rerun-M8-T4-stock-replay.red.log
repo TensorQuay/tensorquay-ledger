@@ -1,0 +1,14 @@
+# evidence: T5a-rerun-M8-T4-stock-replay (red)
+# command: verification/M8/T4-stock-mutations.sh
+# when: 2026-12-20T07:15:35Z
+# commit: b504c9c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the world's stock line given in its short form: 3 test(s) fail
+           a_sale_line_and_payment_read_in_their_long_form
+           a_stock_line_reads_in_its_long_form
+           the_world_s_stock_commands
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

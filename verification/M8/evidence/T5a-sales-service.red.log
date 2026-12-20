@@ -1,0 +1,59 @@
+# evidence: T5a-sales-service (red)
+# command: cargo test -p ledgerd --test sales_service
+# when: 2026-12-20T06:54:40Z
+# commit: b504c9c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+warning: function `input_type` is never used
+  --> crates/ledger-control/src/expressions.rs:48:4
+   |
+48 | fn input_type(spec: &InputSpec) -> Option<Type> {
+   |    ^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `input_value` is never used
+  --> crates/ledger-control/src/expressions.rs:71:4
+   |
+71 | fn input_value(spec: &InputSpec, value: &Value) -> Option<X> {
+   |    ^^^^^^^^^^^
+
+warning: `ledger-control` (lib) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/sales_service.rs (target/debug/build/ledgerd/4bdb416d7530d8e0/out/sales_service-4bdb416d7530d8e0)
+
+running 2 tests
+test tql_records_a_sale ... FAILED
+test the_world_s_first_day ... FAILED
+
+failures:
+
+---- tql_records_a_sale stdout ----
+
+thread 'tql_records_a_sale' (1975162) panicked at crates/ledgerd/tests/sales_service.rs:95:9:
+assertion `left == right` failed: reference/ref-sales-country-1.0.toml: ledger-gate: database error: error returned from database: new row for relation "setting_def" violates check constraint "setting_def_code_check" at line 2092
+ledgerd: setting [sales.method.paynow]: the record could not be read or written
+
+  left: Some(4)
+ right: Some(0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_world_s_first_day stdout ----
+
+thread 'the_world_s_first_day' (1975161) panicked at crates/ledgerd/tests/sales_service.rs:95:9:
+assertion `left == right` failed: reference/ref-sales-country-1.0.toml: ledger-gate: database error: error returned from database: new row for relation "setting_def" violates check constraint "setting_def_code_check" at line 2092
+ledgerd: setting [sales.method.paynow]: the record could not be read or written
+
+  left: Some(4)
+ right: Some(0)
+
+
+failures:
+    the_world_s_first_day
+    tql_records_a_sale
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+error: test failed, to rerun pass `-p ledgerd --test sales_service`
+# ----
+# exit code: 101

@@ -1,0 +1,82 @@
+# evidence: T5a-world (red)
+# command: cargo test -p ledger-sim --test shop_small
+# when: 2026-12-20T06:54:47Z
+# commit: b504c9c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/shop_small.rs (target/debug/build/ledger-sim/8f305d2784c3399e/out/shop_small-8f305d2784c3399e)
+
+running 19 tests
+test every_style_arrives_before_the_doors_open_on_the_first_day ... ok
+test a_sale_line_and_payment_read_in_their_long_form ... FAILED
+test a_sale_reads_as_a_tql_call ... FAILED
+test every_sale_is_paid_in_each_way_somewhere ... FAILED
+test a_stock_line_reads_in_its_long_form ... ok
+test sim_012_an_exchange_to_a_dearer_size_charges_the_difference_in_one_command ... FAILED
+test sim_011_a_back_dated_sale_is_held_with_its_date ... ok
+test a_refund_puts_back_its_lines_price_and_tax_and_names_its_sale ... FAILED
+test a_style_that_runs_low_is_delivered_again ... ok
+test every_sale_charges_gst_included_line_by_line_at_its_days_rate ... FAILED
+test the_shop_has_two_hundred_variants_and_sells_about_thirty_times_a_day ... ok
+test sim_015_a_change_of_the_gst_rate_takes_effect_on_its_date ... ok
+test every_days_end_keeps_what_was_received_on_the_shelf_or_in_cost_of_goods ... ok
+test every_recorded_command_costs_its_goods_at_the_keys_own_average ... ok
+test every_command_is_a_shop_command_and_the_same_seed_makes_the_same_world ... ok
+test sim_013_a_refund_over_the_limit_is_held ... ok
+test sim_014_a_count_that_finds_a_pair_missing_posts_it_at_the_average ... ok
+test the_six_planted_cases_are_in_the_manifest_with_their_outcomes ... ok
+test sim_010_the_last_pair_sold_twice_at_the_same_moment ... ok
+
+failures:
+
+---- a_sale_line_and_payment_read_in_their_long_form stdout ----
+
+thread 'a_sale_line_and_payment_read_in_their_long_form' (1977117) panicked at crates/ledger-sim/tests/shop_small.rs:637:5:
+assertion `left == right` failed
+  left: "STY-02-39:2:110.00:SR"
+ right: "sku=STY-02-39,quantity=2,unit_price=110.00,tax_code=SR"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_sale_reads_as_a_tql_call stdout ----
+
+thread 'a_sale_reads_as_a_tql_call' (1977118) panicked at crates/ledger-sim/tests/shop_small.rs:581:5:
+assertion failed: args.contains(&String::from("--payment"))
+
+---- every_sale_is_paid_in_each_way_somewhere stdout ----
+
+thread 'every_sale_is_paid_in_each_way_somewhere' (1977125) panicked at crates/ledger-sim/tests/shop_small.rs:313:5:
+assertion `left == right` failed
+  left: {"CARD-CLEARING", "CASH", "PAYNOW-CLEARING"}
+ right: {"card", "cash", "paynow"}
+
+---- sim_012_an_exchange_to_a_dearer_size_charges_the_difference_in_one_command stdout ----
+
+thread 'sim_012_an_exchange_to_a_dearer_size_charges_the_difference_in_one_command' (1977129) panicked at crates/ledger-sim/tests/shop_small.rs:38:18:
+PAYNOW-CLEARING is not a method of the world
+
+---- a_refund_puts_back_its_lines_price_and_tax_and_names_its_sale stdout ----
+
+thread 'a_refund_puts_back_its_lines_price_and_tax_and_names_its_sale' (1977116) panicked at crates/ledger-sim/tests/shop_small.rs:38:18:
+CARD-CLEARING is not a method of the world
+
+---- every_sale_charges_gst_included_line_by_line_at_its_days_rate stdout ----
+
+thread 'every_sale_charges_gst_included_line_by_line_at_its_days_rate' (1977124) panicked at crates/ledger-sim/tests/shop_small.rs:38:18:
+CASH is not a method of the world
+
+
+failures:
+    a_refund_puts_back_its_lines_price_and_tax_and_names_its_sale
+    a_sale_line_and_payment_read_in_their_long_form
+    a_sale_reads_as_a_tql_call
+    every_sale_charges_gst_included_line_by_line_at_its_days_rate
+    every_sale_is_paid_in_each_way_somewhere
+    sim_012_an_exchange_to_a_dearer_size_charges_the_difference_in_one_command
+
+test result: FAILED. 13 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+error: test failed, to rerun pass `-p ledger-sim --test shop_small`
+# ----
+# exit code: 101

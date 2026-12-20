@@ -556,7 +556,7 @@ impl Gate {
         }
         let mut all = judged.as_array().cloned().unwrap_or_default();
         all.extend(
-            ledger_control::expressions::judge(&listed, &plan, &self.catalogue().command_groups())
+            ledger_control::expressions::judge(&listed, &plan, &self.catalogue().rule_commands())
                 .into_iter()
                 .filter(|rule| except.is_none_or(|code| rule["code"] != json!(code))),
         );
@@ -2782,7 +2782,7 @@ impl Gate {
                         rule["condition"].as_str().unwrap_or_default(),
                         rule["applies_to"].as_str().unwrap_or("*"),
                         rule["currency"].as_str(),
-                        &self.catalogue().command_groups(),
+                        &self.catalogue().rule_commands(),
                     );
                     rule["message"] = json!(format!(
                         "{}: {said}, so it {}",
