@@ -1,0 +1,70 @@
+# evidence: T6a-setting-contract (red)
+# command: scripts/capped cargo test -p ledgerd --no-fail-fast --test customers --test customer_pack -- registry_ the_customers_pack_
+# when: 2026-12-19T16:43:16Z
+# commit: 1c9845e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.21s
+     Running tests/customer_pack.rs (target/debug/build/ledgerd/660caef526cd2268/out/customer_pack-660caef526cd2268)
+
+running 1 test
+test the_customers_pack_can_be_previewed_installed_and_removed_before_use ... FAILED
+
+failures:
+
+---- the_customers_pack_can_be_previewed_installed_and_removed_before_use stdout ----
+
+thread 'the_customers_pack_can_be_previewed_installed_and_removed_before_use' (599593) panicked at crates/ledgerd/tests/customer_pack.rs:113:9:
+assertion `left == right` failed: {"dry_run":true,"pack":"customers","steps":[{"command":"channel.define","key":"pack:customers@1.0:channel:email","object":"channel email"},{"command":"channel.define","key":"pack:customers@1.0:channel:sms","object":"channel sms"},{"command":"channel.define","key":"pack:customers@1.0:channel:voice","object":"channel voice"},{"command":"channel.define","key":"pack:customers@1.0:channel:whatsapp","object":"channel whatsapp"},{"command":"channel.define","key":"pack:customers@1.0:channel:post","object":"channel post"},{"command":"contactreason.define","key":"pack:customers@1.0:contact_reason:marketing","object":"contact_reason marketing"},{"command":"contactreason.define","key":"pack:customers@1.0:contact_reason:order_ready","object":"contact_reason order_ready"}],"version":"1.0"}
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_customers_pack_can_be_previewed_installed_and_removed_before_use
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.49s
+
+error: test failed, to rerun pass `-p ledgerd --test customer_pack`
+     Running tests/customers.rs (target/debug/build/ledgerd/0990b7b1fcbeec38/out/customers-0990b7b1fcbeec38)
+
+running 3 tests
+test registry_checked_contact_can_finish_and_a_later_withdrawal_stops_it ... FAILED
+test registry_checked_instead_of_consent ... FAILED
+test another_service_can_set_the_registry_lifetime ... FAILED
+
+failures:
+
+---- registry_checked_contact_can_finish_and_a_later_withdrawal_stops_it stdout ----
+
+thread 'registry_checked_contact_can_finish_and_a_later_withdrawal_stops_it' (599616) panicked at crates/ledgerd/tests/customers.rs:135:5:
+setting.set failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting customers.registry_valid_days", facts: {}, retry: false })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- registry_checked_instead_of_consent stdout ----
+
+thread 'registry_checked_instead_of_consent' (599617) panicked at crates/ledgerd/tests/customers.rs:135:5:
+setting.set failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting customers.registry_valid_days", facts: {}, retry: false })
+
+---- another_service_can_set_the_registry_lifetime stdout ----
+
+thread 'another_service_can_set_the_registry_lifetime' (599615) panicked at crates/ledgerd/tests/customers.rs:135:5:
+setting.set failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting customers.registry_valid_days", facts: {}, retry: false })
+
+
+failures:
+    another_service_can_set_the_registry_lifetime
+    registry_checked_contact_can_finish_and_a_later_withdrawal_stops_it
+    registry_checked_instead_of_consent
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 29 filtered out; finished in 1.25s
+
+error: test failed, to rerun pass `-p ledgerd --test customers`
+error: 2 targets failed:
+    `-p ledgerd --test customer_pack`
+    `-p ledgerd --test customers`
+# ----
+# exit code: 101

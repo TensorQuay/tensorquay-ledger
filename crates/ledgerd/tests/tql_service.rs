@@ -99,7 +99,7 @@ fn flag_of(spec: &InputSpec) -> String {
 #[tokio::test]
 async fn cli_010_every_command_and_read_of_the_registry_is_reached_through_tql() {
     let (_db, service, owner) = shop().await;
-    let registry = ledger_gate::registry();
+    let registry = support::registry();
     let all = registry
         .commands
         .iter()

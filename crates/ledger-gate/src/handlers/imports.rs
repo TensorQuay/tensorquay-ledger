@@ -6,7 +6,7 @@
 
 use super::*;
 use ledger_api::ErrorCode;
-use ledger_control::imports::{Mapping, Target, check, misfit, propose, target_of};
+use ledger_control::imports::{ImportKind, Mapping, Target, check, misfit, propose, target_of};
 
 const GROUP: &str = "master-data";
 
@@ -19,9 +19,9 @@ const MAX_CELL: usize = 10_000;
 const OF_THE_FIRST_PART: [&str; 5] = ["kind", "file_name", "file_digest", "headers", "total_rows"];
 
 /// `import.upload`: a part of a file's rows. The first part makes the batch; a further part names it.
-pub(super) fn import_upload() -> Call {
+pub(super) fn import_upload(kinds: &[ImportKind]) -> Call {
     Call::new(
-        info_import_upload,
+        || info_import_upload(kinds),
         GROUP,
         "select control.upload_import($1)",
     )
@@ -205,8 +205,7 @@ impl Handler for MapImport {
             let batch = crate::imports::batch_in(step.tx, step.business, code).await?;
             let kind = crate::imports::kind_of(step.modules.import_kinds(), &batch.kind)?;
             let mut targets =
-                crate::imports::targets_in(step.tx, step.business, kind, step.modules.catalogue())
-                    .await?;
+                crate::imports::targets_in(step.tx, step.business, kind, step.modules).await?;
             let record = kind.record;
             // the fields the mapping brings: not a field of the record's own; taken as there in a preview only
             let mut added: Vec<String> = Vec::new();
@@ -243,6 +242,17 @@ impl Handler for MapImport {
                 &batch.headers,
                 &crate::imports::fits,
             );
+            if let Some(columns) = step.modules.import_columns(kind) {
+                for field in mapping
+                    .fixed
+                    .keys()
+                    .filter(|field| columns.column_only(field))
+                {
+                    faults.push(format!(
+                        "{field}: map a column for this field, a fixed value cannot supply it"
+                    ));
+                }
+            }
             // a column none of whose values fits its field; when some fit, the preview names the rows that do not
             for (column, field) in &mapping.columns {
                 let Some(target) =
@@ -472,14 +482,14 @@ fn kept_of_upload(inputs: &Value, _result: &Value) -> Value {
     Value::Object(kept)
 }
 
-fn info_import_upload() -> CommandInfo {
+fn info_import_upload(kinds: &[ImportKind]) -> CommandInfo {
     CommandInfo {
         name: "import.upload".into(),
         summary: "Upload a part of a file's rows: the first part makes the batch (tql import upload <file> does this)".into(),
         inputs: vec![
             text("batch", false, "The batch, in every part after the first"),
             InputSpec::new("kind", InputKind::Choice, false, "What the file holds; in the first part")
-                .choices(&["parties", "items", "opening_balances"]),
+                .choices(&kinds.iter().map(|kind| kind.kind).collect::<Vec<_>>()),
             text("file_name", false, "The file's own name, without its folders; in the first part"),
             text("file_digest", false, "The SHA-512 of the file's bytes, in hex; in the first part"),
             InputSpec::new("headers", InputKind::Texts, false, "The header row; in the first part"),

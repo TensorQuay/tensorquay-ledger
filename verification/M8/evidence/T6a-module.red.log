@@ -1,0 +1,51 @@
+# evidence: T6a-module (red)
+# command: scripts/capped cargo test -p ledger-mod-customers
+# when: 2026-12-19T15:22:00Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+    Finished `test` profile [unoptimized] target(s) in 3.76s
+     Running unittests src/lib.rs (target/debug/build/ledger-mod-customers/f7118f33b72291ab/out/ledger_mod_customers-f7118f33b72291ab)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-mod-customers/180872337589be71/out/registry_version-180872337589be71)
+
+running 3 tests
+test version_two_registers_the_customer_commands_and_read ... FAILED
+test the_pack_sections_and_import_kind_belong_to_customers ... FAILED
+test the_module_s_version_changes_with_its_commands ... ok
+
+failures:
+
+---- version_two_registers_the_customer_commands_and_read stdout ----
+
+thread 'version_two_registers_the_customer_commands_and_read' (257592) panicked at crates/ledger-mod-customers/tests/registry_version.rs:39:5:
+assertion `left == right` failed
+  left: "1"
+ right: "2"
+
+---- the_pack_sections_and_import_kind_belong_to_customers stdout ----
+
+thread 'the_pack_sections_and_import_kind_belong_to_customers' (257591) panicked at crates/ledger-mod-customers/tests/registry_version.rs:66:5:
+assertion `left == right` failed
+  left: []
+ right: ["channels", "contact_reasons"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_pack_sections_and_import_kind_belong_to_customers
+    version_two_registers_the_customer_commands_and_read
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-mod-customers --test registry_version`
+# ----
+# exit code: 101

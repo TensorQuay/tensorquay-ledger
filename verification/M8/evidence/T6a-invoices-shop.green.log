@@ -1,0 +1,28 @@
+# evidence: T6a-invoices-shop (green)
+# command: scripts/capped python3 -I -u verification/M8/T6a-customers-shop.py
+# when: 2026-12-20T13:04:13Z
+# commit: d193611 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+Migrated and initialised the shop and installed the customers pack
+A withdrawal stopped planned SMS marketing
+CSV preview warned twice and both consent values became unknown
+An unset lifetime refused planning. With 21 days set, 10 passed and 22 failed
+Neither a future grant nor a fresh registry check overrode the withdrawal
+Expiry stopped the contact. Only the follow-up flag could be closed directly
+audit.verify passed
+select c.channel, c.status, t.status, e.command, t.closed_event_id = e.id as same_event
+from mod_customers.contact c
+join control.task t on t.business_id = c.business_id and t.id = c.task_id
+join kernel.event e on e.business_id = c.business_id and e.id = c.closed_event_id
+order by c.channel, c.status
+sms|stopped|closed|contact.done|t
+voice|done|closed|contact.done|t
+voice|stopped|closed|contact.done|t
+
+ledgerd: its input closed; stopping
+ledgerd: stopped
+Removed the temporary database
+# ----
+# exit code: 0

@@ -297,6 +297,43 @@ fn cli_001_a_command_is_built_from_the_registry_and_its_reply_is_one_envelope() 
 }
 
 #[test]
+fn a_reason_input_and_a_change_reason_are_sent_separately() {
+    let mut served = registry();
+    served.commands.push(CommandInfo {
+        name: "contact.plan".into(),
+        summary: "Plan a contact".into(),
+        inputs: vec![InputSpec::new(
+            "reason",
+            InputKind::Code,
+            true,
+            "Contact reason",
+        )],
+    });
+    let fake = Fake::serving(Arc::new(Mutex::new(served)), done);
+    let (out, _) = tql(
+        &fake.url(),
+        &[
+            "contact",
+            "plan",
+            "--reason",
+            "order_ready",
+            "--change-reason",
+            "requested follow-up",
+        ],
+    );
+    assert!(
+        envelope(&out).is_ok(),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    let requests = fake.requests();
+    assert_eq!(requests.len(), 1);
+    let body: Value = serde_json::from_str(&requests[0].body).unwrap();
+    assert_eq!(body["inputs"], json!({"reason":"order_ready"}));
+    assert_eq!(body["reason"], "requested follow-up");
+}
+
+#[test]
 fn each_input_is_sent_as_its_kind() {
     let fake = Fake::start(done);
     let (out, _) = tql(
@@ -2239,6 +2276,37 @@ fn page_of_forty(seen: &Seen, digest: fn(i64) -> &'static str) -> (u16, String) 
         )
     };
     (200, reply.to_json())
+}
+
+#[test]
+fn customer_preview_keeps_each_column_warning_across_pages() {
+    let fake = Fake::serving(registry_with_preview(), |seen| {
+        let request: Value = serde_json::from_str(&seen.body).unwrap();
+        let first = request["inputs"]["after"] == 0;
+        let warnings = if first {
+            json!(["email evidence missing", "sms evidence missing"])
+        } else {
+            json!(["sms evidence missing", "voice evidence missing"])
+        };
+        let answer = json!({
+            "batch":"IMP-000007", "kind":"customers", "mapping_digest":"d1",
+            "total_rows":2, "through": if first { 1 } else { 2 }, "more":first,
+            "counts":{"invalid":1}, "rows":[{"outcome":"invalid"}], "warnings":warnings
+        });
+        (200, Reply::result("c-1", answer).to_json())
+    });
+    let args = ["import", "preview", "--batch", "IMP-000007"];
+    let (out, _) = tql(&fake.url(), &args);
+    let warnings = [
+        "email evidence missing",
+        "sms evidence missing",
+        "voice evidence missing",
+    ];
+    assert_eq!(report(&out)["warnings"], json!(warnings));
+    let (out, _) = tql(&fake.url(), &[&args[..], &["--output", "table"]].concat());
+    for warning in warnings {
+        assert_eq!(text(&out).matches(warning).count(), 1, "{}", text(&out));
+    }
 }
 
 /// `tql import preview --batch <batch>` asks page after page, adds up the counts, and answers once with the rows that

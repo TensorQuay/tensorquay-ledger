@@ -156,7 +156,7 @@ pub async fn preview(
         rows.push(outcome);
     }
     let counts = counted(&rows);
-    let note = hidden(&mut rows, plan.reasons_shown);
+    let note = hidden(&mut rows, plan.reasons_shown, &plan.kind);
     // the last row looked at, and not a dry run: the batch is marked, with the mapping the rows were looked at with
     let (mut state, mut replayed) = (plan.state.clone(), false);
     if plan.through == plan.total_rows && !dry_run {
@@ -177,9 +177,12 @@ pub async fn preview(
         state = result["state"].as_str().unwrap_or_default().to_string();
         replayed = marked.is_replayed();
     }
-    let answer = json!({"batch": plan.batch, "kind": plan.kind, "state": state, "mapping_digest": plan.mapping_digest,
+    let mut answer = json!({"batch": plan.batch, "kind": plan.kind, "state": state, "mapping_digest": plan.mapping_digest,
                         "total_rows": plan.total_rows, "from": plan.from, "through": plan.through, "more": plan.more,
                         "counts": counts, "rows": rows, "note": note});
+    if !plan.warnings.is_empty() {
+        answer["warnings"] = json!(plan.warnings);
+    }
     if !dry_run {
         let mut reply = Reply::result(&correlation, answer);
         if let Some(key) = key {
@@ -262,7 +265,7 @@ pub async fn apply(
         rows.push(outcome);
     }
     let counts = counted(&rows);
-    let note = hidden(&mut rows, plan.reasons_shown);
+    let note = hidden(&mut rows, plan.reasons_shown, &plan.kind);
     // the page recorded as the database finds it, with the caller's key
     let mut asked = request.inputs.clone();
     asked.insert("mapping_digest".into(), json!(plan.mapping_digest));
@@ -310,7 +313,7 @@ fn counted(rows: &[Value]) -> Map<String, Value> {
 
 /// The reasons of a parties file are given to who holds the class `personal`: to anyone else every reason is null,
 /// and the note says why.
-fn hidden(rows: &mut [Value], shown: bool) -> Value {
+fn hidden(rows: &mut [Value], shown: bool, kind: &str) -> Value {
     if shown {
         return Value::Null;
     }
@@ -319,9 +322,9 @@ fn hidden(rows: &mut [Value], shown: bool) -> Value {
             one["reason"] = Value::Null;
         }
     }
-    json!(
-        "the reasons of a parties file may quote personal values: they are given to who holds the class personal"
-    )
+    json!(format!(
+        "the reasons of a {kind} file may quote personal values: they are given to who holds the class personal"
+    ))
 }
 
 /// An id for one request, unique enough to follow it through the logs.

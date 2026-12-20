@@ -49,7 +49,7 @@ breaks() { # description, file, the text as it is (one line), the text broken
 breaks "the service's gate gives the installer leave" $G \
   "            if !self.installer {" "            if false {"
 breaks "anyone may run the installer's commands" $G \
-  "        if packs::INSTALLER_ONLY.contains(&command) && principal.kind != \"installer\" {" "        if packs::INSTALLER_ONLY.contains(&command) && false {"
+  "        if installer_only && principal.kind != \"installer\" {" "        if installer_only && false {"
 breaks "the installer's gate opens over any connection" $G \
   "        if !installs {" "        if false {"
 breaks "what a pack's step made is not recorded" $G \

@@ -1,0 +1,45 @@
+# evidence: T6a-task3 (red)
+# command: scripts/capped cargo test -p ledgerd --test customers registry_
+# when: 2026-12-19T16:41:09Z
+# commit: 1c9845e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 8.47s
+     Running tests/customers.rs (target/debug/build/ledgerd/0990b7b1fcbeec38/out/customers-0990b7b1fcbeec38)
+
+running 2 tests
+test registry_checked_instead_of_consent ... FAILED
+test another_service_can_set_the_registry_lifetime ... FAILED
+
+failures:
+
+---- registry_checked_instead_of_consent stdout ----
+
+thread 'registry_checked_instead_of_consent' (598901) panicked at crates/ledgerd/tests/customers.rs:135:5:
+setting.set failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting customers.registry_valid_days", facts: {}, retry: false })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- another_service_can_set_the_registry_lifetime stdout ----
+
+thread 'another_service_can_set_the_registry_lifetime' (598900) panicked at crates/ledgerd/tests/customers.rs:135:5:
+setting.set failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting customers.registry_valid_days", facts: {}, retry: false })
+
+
+failures:
+    another_service_can_set_the_registry_lifetime
+    registry_checked_instead_of_consent
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 29 filtered out; finished in 1.63s
+
+error: test failed, to rerun pass `-p ledgerd --test customers`
+# ----
+# exit code: 101

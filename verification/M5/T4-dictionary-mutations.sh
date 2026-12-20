@@ -59,7 +59,7 @@ breaks "a line's fault does not name its line" $G \
 breaks "the dictionary is kept after it changed" $G \
   '&& kept.epoch == epoch' '&& kept.epoch >= 0'
 breaks "the registry tql reads leaves the fields out" $G \
-  'if let Some(target) = dictionary::target(&info.name) {' 'if let Some(target) = dictionary::target(&info.name).filter(|_| false) {'
+  'if let Some(target) = self.catalogue().dictionary_target(&info.name) {' 'if let Some(target) = self.catalogue().dictionary_target(&info.name).filter(|_| false) {'
 breaks "a core field can be retired, renamed or changed" $M \
   "if f.origin = 'core' then" "if false then"
 breaks "a retired field's slot is used again" $A \

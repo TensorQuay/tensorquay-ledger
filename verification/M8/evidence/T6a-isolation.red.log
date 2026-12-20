@@ -1,0 +1,47 @@
+# evidence: T6a-isolation (red)
+# command: scripts/capped cargo test -p ledgerd --test customers -- another_service customer_rows_are_visible
+# when: 2026-12-19T15:41:51Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.80s
+     Running tests/customers.rs (target/debug/build/ledgerd/16cffc8809e39645/out/customers-16cffc8809e39645)
+
+running 3 tests
+test customer_rows_are_visible_only_to_their_business ... FAILED
+test another_service_can_withdraw_consent_before_completion ... FAILED
+test another_service_can_set_the_registry_lifetime ... FAILED
+
+failures:
+
+---- customer_rows_are_visible_only_to_their_business stdout ----
+
+thread 'customer_rows_are_visible_only_to_their_business' (268807) panicked at crates/ledgerd/tests/customers.rs:135:5:
+consent.record failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command consent.record", facts: {}, retry: false })
+
+---- another_service_can_withdraw_consent_before_completion stdout ----
+
+thread 'another_service_can_withdraw_consent_before_completion' (268806) panicked at crates/ledgerd/tests/customers.rs:135:5:
+consent.record failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command consent.record", facts: {}, retry: false })
+
+---- another_service_can_set_the_registry_lifetime stdout ----
+
+thread 'another_service_can_set_the_registry_lifetime' (268805) panicked at crates/ledgerd/tests/customers.rs:160:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "contact.plan-18f2b1ff42ecd99a", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command contact.plan", facts: {}, retry: false }) }
+  left: 4
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    another_service_can_set_the_registry_lifetime
+    another_service_can_withdraw_consent_before_completion
+    customer_rows_are_visible_only_to_their_business
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 23 filtered out; finished in 1.03s
+
+error: test failed, to rerun pass `-p ledgerd --test customers`
+# ----
+# exit code: 101
