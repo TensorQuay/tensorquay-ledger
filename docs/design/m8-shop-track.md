@@ -1103,7 +1103,7 @@ verification report; one pull request.
 | T3 | The installer's five new sections: tax codes, numbering, link kinds, templates (data, rendered by one generic layout), settings | SGP-010 (part) |
 | T4 | Stock: `location.add`, receive, move, adjust, counts, reorder and its task, back-orders | STK-003, 004, 014 to 017, 019 |
 | T5a | Sales (section 21): `kernel.record_sale`, `sale.record`, tax per line (the line's tax code checked against the business's codes), discounts and their limits, payment methods | SAL-001, 002, 009 to 011 |
-| T5b | Invoices, payments, quotes, `invoice.void` | SAL-007, 013 |
+| T5b | Invoices, payments, quotes, `invoice.void` (section 22) | SAL-007, 013 |
 | T5c | Refunds and exchanges | SAL-003, 004, 006, 008 |
 | T5d | `payout.record` | SAL-012 |
 | T6 | Customers: notes, consent, contacts, merge and redaction rules, purchase history | CUS-001 to 010 |
@@ -3359,3 +3359,189 @@ breaks (two), the world's sales and the report (one).
 8. **The arithmetic is the kernel's;** the answer key checks it from outside.
 9. **A module command's inputs are facts of its rules** (21.2.4), typed from its input specs; the core names no
    module's command.
+
+## 22. Task 5b in detail: invoices, payments and quotes
+
+Section 5.1 gave the documents and the invoice's moves; section 21 the sale, its arithmetic and its kernel function.
+This task sells on credit: `invoice.issue`, `payment.record`, `payment.reverse`, `invoice.void`, `quote.create` and
+`quote.accept`, and prices given before tax on invoices and quotes. Refunds and credit notes are 5c's.
+
+### 22.1 What exists
+
+- **The sale (section 21, 0064):** `kernel.record_sale`, its arithmetic (the spread, tax per line or per document, half
+  up), the agreement check, `document.party_id`, the sales module's command and pack, a module command's inputs as
+  facts of its rules.
+- **Who owes (M2):** a receivable is a money account whose lines carry the party; the balance by party is what each
+  owes.
+- **Reversal (M2 task 6):** `event.reverse` writes the opposite of an event's entries and moves its document to
+  `reversed`. It knows nothing of links.
+- **Moves by the kernel (0055):** `move_document`, for a move a pack's workflow marks `by_kernel`.
+
+### 22.2 The changes
+
+**Where the code lives:**
+- **The kernel**, in the next free core migration:
+  - `kernel.sale_lines(lines, inclusive, rounding, day)`: section 21.2.2's arithmetic, taken out of `record_sale`
+    so both functions use it, with prices before tax added (22.2.2). `record_sale` keeps its behaviour exactly; task
+    5a's 39 breaks are run again as the proof.
+  - `kernel.record_invoice(i jsonb)`, `kernel.record_payment(p jsonb)` and `kernel.record_quote(q jsonb)`, called only
+    by the sales module, as `record_sale` is.
+  - The reversal step of `reverse_event`, factored into a kernel function that `reverse_event`, `payment.reverse` and
+    `invoice.void` all use, so an undo is always the exact opposite of what was written, never worked out again.
+  - Two refusals in `reverse_event` (22.2.5).
+- **The module:** its six commands; its table `mod_sales.invoice` (document, `due_on`, `prices_include_tax`) by its
+  migration `0003`; its pack (document types, numbering, workflow, settings, rules).
+
+#### 22.2.1 The commands
+
+| Command | Inputs (gate) | Answer |
+|---|---|---|
+| `invoice.issue` | `party` (required); `location`; `lines` and `order_discount` as a sale's; `prices_include_tax` (default true); `due_on` (optional) | the invoice (`I-…`, `issued`), its total, tax, what is owed, `due_on`; per line as a sale's |
+| `payment.record` | `invoice`, `method`, `amount` | the payment (`P-…`), what is still owed, the invoice's new status |
+| `payment.reverse` | `payment` | the payment (`reversed`), what is owed again, the invoice's status |
+| `invoice.void` | `invoice` | the invoice (`voided`), the stock returned |
+| `quote.create` | `lines`, `order_discount`, `prices_include_tax`; `party` (optional); `valid_until` (required, today or later) | the quote (`Q-…`, `open`), its total and tax at today's rate |
+| `quote.accept` | `quote`; `as` (`sale` or `invoice`); `location`; for a sale `payments`, for an invoice `party` (if the quote has none) and `due_on` | the sale or invoice made, linked `from_quote` |
+
+- **An invoice needs a party** (who owes). A merged duplicate gives its last survivor. A redacted party is refused for
+  a new invoice (`invoice.party-redacted`: nobody to send it to); a payment, a reversal or a void of an invoice issued
+  before the erasure is taken.
+- **A payment pays one invoice**, by one method (`sales.method.<method>`, as a sale's). What is owed is the invoice's
+  total less its payments still `posted`. More than that is refused, `payment.over`, naming the invoice, what is
+  owed, the amount and the difference. A payment of an invoice that is `paid` or `voided` is refused,
+  `payment.invoice-not-open`, naming its status. Payments across several invoices are later.
+- **`due_on`** is on or after the invoice's day. Without it, the setting `sales.invoice_terms_days` (no default) gives
+  the day plus the terms; with neither, the invoice has no due day. No overdue status, aging or reminder in 5b.
+- **A quote** touches no stock and writes no entry. It is accepted while `open` and on or before `valid_until`;
+  after, `quote.expired`, naming the date; a second acceptance, `quote.not-open`, naming the document already made.
+  **No job expires quotes:** the record stays `open`, and a read shows `expired` when `valid_until` is past.
+  **The quote's prices hold; the tax is worked out on the day of acceptance** (the document made is dated then, and
+  tax is due at the rate of that day).
+- **The discount limit** (21.2.4) applies to `invoice.issue` and `quote.create` too. `quote.accept` is not checked
+  again: the quote's discount was judged when it was made.
+
+#### 22.2.2 Prices before tax
+
+`prices_include_tax = false` (invoices and quotes only; a sale stays inclusive). Section 21.2.2's steps 1 and 2 are
+unchanged (gross, net, the order discount's spread). Then, with `line_net = net − share`:
+- **Per line:** `tax = line_net × r ÷ 100`, rounded half up; `total = line_net + tax`.
+- **Per document:** for each code, the tax of the sum of its lines' `line_net`, rounded, spread back over those lines
+  by `line_net` (remainder on the last), each line's `total = line_net + tax`.
+
+**SGP-003** (three lines of 3.84 `SR`, before tax, 9 %): by line, tax 35 + 35 + 35 = 1.05, total 12.57; by
+document, `1152 × 9 ÷ 100 = 103.68` → 1.04, spread 35, 35, 34, total 12.56. The document's total always includes
+the tax, so a template's `total_with_tax` is the document's total either way.
+
+#### 22.2.3 The entries
+
+```mermaid
+stateDiagram-v2
+  [*] --> issued: invoice.issue
+  issued --> part_paid: payment.record (less than owed)
+  issued --> paid: payment.record (all of it)
+  part_paid --> paid: payment.record (the rest)
+  paid --> part_paid: payment.reverse
+  paid --> issued: payment.reverse (the only payment)
+  part_paid --> issued: payment.reverse
+  issued --> voided: invoice.void (nothing posted paid)
+  voided --> [*]
+```
+
+- **`invoice.issue`:** as a sale's (21.2.3), but the money entry's debit is one line on `sales.receivable_account`
+  for the total, carrying the party, instead of the payment lines. The quantity entry and the cost are a sale's.
+- **`payment.record`:** a `P-` document linked `payment_for` the invoice; the method's account debited, the receivable
+  credited under the invoice's party. The invoice moves by the kernel: `issued → part_paid` or `→ paid`,
+  `part_paid → paid`.
+- **`payment.reverse`:** the payment's entries reversed exactly (the factored step), `P-` moved to `reversed`, the
+  invoice moved back (`paid → part_paid`, `paid → issued`, `part_paid → issued`), one event.
+- **`invoice.void`:** only while no payment of it is `posted` (a payment made and then reversed allows it). The
+  invoice's entries are reversed exactly: the stock returns at the cost written, and sales, tax and receivable as
+  written, never worked out again, so the void keeps the invoice's own rounding even if the setting has changed since.
+  The invoice moves `issued → voided`. With a payment it is refused, exit 2, `invoice.void-paid`, naming what was
+  paid: refund it instead (SAL-013).
+- **`quote.accept`:** `record_sale` or `record_invoice` with the quote's lines, prices and discount; the link
+  `from_quote`; the quote moved `open → accepted`; one event.
+
+**SAL-007's figures** (1 × 500.00 `SR`, inclusive, 9 %, at an average cost of 20.00): issued, receivable +500.00 for
+the party, sales −458.72, output tax −41.28, cost of goods +20.00, inventory −20.00; paid 200.00 (`part_paid`, owed
+300.00), then 300.00 (`paid`, owed 0); two `P-` documents linked `payment_for` it.
+
+#### 22.2.4 The lock order of a payment
+
+The invoice's row is locked (`for update`) and what is owed read under it **before** the `P-` counter: a step 0 for an
+existing document named by the command, as task 4's step 0 for a module's rows. Two payments of 300.00 on 500.00 owed
+can't both pass, and a refused over-payment never waits on the counter. A void locks the same row.
+
+#### 22.2.5 Two refusals in `reverse_event`
+
+- **`event.reverse-linked`:** an event whose document has a link, from or to, of any kind, is not reversed by
+  `event.reverse`, naming the document and the link: undo it with its own command. The core names no kind, so this
+  holds for 5c's refunds too. Task 4's linked documents (an arrival, a count's adjustment, a loss in transit) are undone
+  by a new opposite document from now on; a receipt, which has no link, is still reversed as before.
+- **`event.reverse-by-command`:** a document whose type's workflow has no move to `reversed` (an invoice) is refused
+  before anything is written, naming the type, instead of failing halfway in `move_document`.
+
+#### 22.2.6 The sales pack
+
+- Document types `invoice` (`I-`, first `issued`), `payment` (`P-`, first `posted`), `quote` (`Q-`, first `open`);
+  moves as 22.2.3 (by the kernel), `quote` `open → accepted`; payment `posted → reversed`.
+- Link kinds `payment_for` (payment → invoice), `from_quote` (sale or invoice → quote).
+- Settings `sales.receivable_account`, `sales.invoice_terms_days` (no defaults).
+- The template fields task 3 left without a source: `customer` (the party's name on the document's day),
+  `customer_uen` (a party field by its code: the Singapore pack defines it, task 7a), `business_gst_no` (the setting
+  `tax.registration_no`, task 7a), `due_on` and `prices_include_tax` (from `mod_sales.invoice`).
+
+### 22.3 What it must do (the task's tests)
+
+The base is the tests draft written for this design (invoices, payments, undoing a payment, quotes, the service).
+Level 1 in process (`crates/ledgerd/tests/invoices.rs`), unless marked. The ones that fix this design's choices:
+
+| Test | Expected |
+|---|---|
+| `sal_007_paid_in_two` | Issued, part paid, paid; two `P-` linked `payment_for`; the figures of 22.2.3 |
+| `sal_013_a_paid_invoice_is_not_voided` | Exit 2, `invoice.void-paid`, naming 200.00; nothing written |
+| `a_void_reverses_exactly` | Every line of the invoice negated, the stock back at the cost written; `voided`; owed 0 |
+| `a_void_keeps_its_own_rounding` | The setting changed after issue: the void's tax is the invoice's, not worked out again |
+| `a_payment_over_what_is_owed` | `payment.over`, naming owed 300.00, asked 300.01, over by 0.01 |
+| `a_payment_of_a_paid_invoice` | `payment.invoice-not-open`, naming `paid` |
+| `two_payments_at_once` | Two connections, 300.00 each on 500.00 owed, 200 rounds: one passes; no deadlock |
+| `a_payment_reversed` | Owed again; the invoice back a step; the money lines the opposite of the payment's |
+| `event_reverse_of_a_linked_document` | `event.reverse-linked`, naming the link; nothing written |
+| `event_reverse_of_an_invoice` | `event.reverse-by-command`, naming `invoice`; nothing written |
+| `sgp_003_before_tax_by_line_and_by_document` | 1.05 and 12.57; 1.04 and 12.56 |
+| `an_invoice_needs_a_party`, `…_a_redacted_party`, `…_a_merged_party` | Invalid; `invoice.party-redacted`; the survivor |
+| `due_on_from_the_terms`, `due_on_before_the_day` | Day + terms; invalid naming both dates |
+| `a_quote_accepted_as_a_sale`, `…_as_an_invoice` | One event; `from_quote`; the quote `accepted` |
+| `a_quote_s_prices_hold_its_tax_moves` | A rate row from today added after the quote: inclusive total unchanged, tax at the new rate; exclusive total recomputed |
+| `a_quote_after_valid_until`, `a_quote_accepted_twice` | `quote.expired` naming the date (on the day: taken); `quote.not-open` naming the document |
+| `the_discount_limit_on_an_invoice_and_a_quote` | Staff over 20 %: held on both; `quote.accept` not held |
+| `record_sale_unchanged` | Task 5a's tests pass as they are; its 39 breaks, re-anchored to `sale_lines`, all caught |
+| `tql_invoice_and_payment` (level 2) | `tql invoice issue …`, `tql payment record …` exit 0 |
+
+### 22.4 Breaks
+
+The tests draft's breaks, among them: the over-payment check removed; the invoice's row locked after the counter (two
+payments both pass); the invoice not moved back when a payment is reversed; a void that recomputes tax instead of
+negating it; a void allowed with a payment; the link check in `reverse_event` removed; prices before tax worked out as
+inclusive; the per-document tax of an exclusive invoice not spread back; the quote's prices taken from today; the
+quote's tax taken from its own day; an expired quote accepted; the discount rule not applied to invoices; a redacted
+party taken for a new invoice.
+
+### 22.5 Size
+
+Five to six days: the factored arithmetic and reversal with task 5a's breaks run again (one and a half), invoices and
+payments (two), quotes (one), tests and breaks (one and a half).
+
+### 22.6 Decided (the questions of the draft, answered)
+
+1. **An invoice needs a party;** a redacted one is refused for a new invoice only.
+2. **One invoice per payment;** an over-payment refused; the invoice locked before the counter.
+3. **A linked document is undone by its own command;** `event.reverse` refuses it, and refuses a type with no
+   `reversed` move.
+4. **A void is the exact opposite of the invoice**, through the same reversal step.
+5. **No job expires quotes;** a read shows it, and acceptance refuses it.
+6. **`due_on` now, aging later** (M9); terms from a setting.
+7. **The template's missing fields have sources** (party, party field, setting, the module's table).
+8. **Prices before tax on invoices and quotes only.**
+9. **Lines with no stock** (a delivery fee, a service) are not in 5b; they come before task 9a, whose orders carry
+   shipping (a follow-up).
