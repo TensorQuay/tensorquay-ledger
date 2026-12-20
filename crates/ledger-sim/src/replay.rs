@@ -134,18 +134,39 @@ pub fn journal(movement: &Movement, at: &str, key: &str) -> Result<Vec<String>, 
     Ok(args)
 }
 
-/// The fields of a record a world writes short, `SKU:4:23.50`, by command (M8, task 4): `tql` takes a record in its
-/// long form only, `sku=SKU,quantity=4,unit_cost=23.50`, so the replay writes it so. The world keeps its own reading.
-const RECORDS: [(&str, &[&str]); 2] = [
-    ("stock.receive", &["sku", "quantity", "unit_cost"]),
-    ("stockcount.record", &["sku", "counted"]),
+/// The fields of a record a world writes short, `SKU:4:23.50`, by command and input (M8, tasks 4 and 5a): `tql` takes
+/// a record in its long form only, `sku=SKU,quantity=4,unit_cost=23.50`, so the replay writes it so, under the flag
+/// `tql` gives the input (a sale's payments are `--payment`). The world keeps its own reading.
+const RECORDS: [(&str, &str, &str, &[&str]); 4] = [
+    (
+        "stock.receive",
+        "line",
+        "line",
+        &["sku", "quantity", "unit_cost"],
+    ),
+    ("stockcount.record", "line", "line", &["sku", "counted"]),
+    (
+        "sale.record",
+        "line",
+        "line",
+        &["sku", "quantity", "unit_price", "tax_code"],
+    ),
+    ("sale.record", "pay", "payment", &["method", "amount"]),
 ];
 
-/// An input's value as `tql` takes it: a stock line in its long form, anything else as the world wrote it.
-fn long_form(command: &str, name: &str, value: &str) -> Result<String, String> {
-    let Some((_, fields)) = RECORDS
+/// The flag of an input as `tql` takes it: a record's own, anything else the world's name.
+fn flag_of(command: &str, name: &str) -> String {
+    RECORDS
         .iter()
-        .find(|(c, _)| *c == command && name == "line")
+        .find(|(c, n, _, _)| *c == command && *n == name)
+        .map_or_else(|| flag(name), |(_, _, to, _)| flag(to))
+}
+
+/// An input's value as `tql` takes it: a record in its long form, anything else as the world wrote it.
+fn long_form(command: &str, name: &str, value: &str) -> Result<String, String> {
+    let Some((_, _, _, fields)) = RECORDS
+        .iter()
+        .find(|(c, n, _, _)| *c == command && *n == name)
     else {
         return Ok(value.to_string());
     };
@@ -185,7 +206,10 @@ pub fn command_args(command: &Command, zone: &Zone) -> Result<Vec<String>, Strin
     }
     let mut args: Vec<String> = command.name.split('.').map(String::from).collect();
     for (name, value) in &command.inputs {
-        args.extend([flag(name), long_form(&command.name, name, value)?]);
+        args.extend([
+            flag_of(&command.name, name),
+            long_form(&command.name, name, value)?,
+        ]);
     }
     // a posted hold and a reversal take effect at the world's time, not at the service's clock (M7, task 5d)
     if matches!(command.name.as_str(), "hold.post" | "event.reverse") {

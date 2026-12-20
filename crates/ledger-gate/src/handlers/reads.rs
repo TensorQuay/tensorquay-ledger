@@ -182,7 +182,7 @@ pub(super) fn rule_check() -> Read {
                     given("condition").unwrap_or_default(),
                     given("applies_to").unwrap_or("*"),
                     given("currency").map(str::to_uppercase).as_deref(),
-                    &gate.catalogue().command_groups(),
+                    &gate.catalogue().rule_commands(),
                 )
                 .map_err(|why| {
                     ErrorBody::new(ledger_api::ErrorCode::Invalid, format!("condition: {why}"))

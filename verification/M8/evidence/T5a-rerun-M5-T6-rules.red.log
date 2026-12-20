@@ -1,0 +1,57 @@
+# evidence: T5a-rerun-M5-T6-rules (red)
+# command: verification/M5/T6-rules-mutations.sh
+# when: 2026-12-20T07:14:12Z
+# commit: b504c9c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a rule that cannot be evaluated is taken as false: 1 test(s) fail
+           rul_011_a_rule_that_cannot_be_evaluated_never_allows
+CAUGHT   the strictest effect does not win: 5 test(s) fail
+           rul_003_the_strictest_effect_wins
+           rul_004_a_lower_layer_cannot_loosen_a_higher
+           rul_006_a_refusal_explains_itself
+           rul_009_every_refusing_rule_is_named_the_stricter_layer_first
+           rul_011_a_rule_that_cannot_be_evaluated_never_allows
+CAUGHT   refusing rules are not ordered by layer: 1 test(s) fail
+           rul_009_every_refusing_rule_is_named_the_stricter_layer_first
+CAUGHT   today is used, not the command's date: 3 test(s) fail
+           rul_002_a_rule_changes_on_a_date
+           rul_007_a_rule_ended_on_a_date
+           rul_008_a_rule_not_yet_in_force
+CAUGHT   a rule applies outside its unit: 1 test(s) fail
+           rul_005_a_rule_at_a_unit_and_below
+CAUGHT   rule.set writes a rule of another layer: 1 test(s) fail
+           rul_004_a_lower_layer_cannot_loosen_a_higher
+CAUGHT   the amount counts negative lines: 8 test(s) fail
+           rul_001_around_a_limit
+           rul_002_a_rule_changes_on_a_date
+           rul_003_the_strictest_effect_wins
+           rul_005_a_rule_at_a_unit_and_below
+           rul_006_a_refusal_explains_itself
+           rul_007_a_rule_ended_on_a_date
+           rul_008_a_rule_not_yet_in_force
+           rul_009_every_refusing_rule_is_named_the_stricter_layer_first
+CAUGHT   a journal command's plan has no lines: 8 test(s) fail
+           rul_001_around_a_limit
+           rul_002_a_rule_changes_on_a_date
+           rul_003_the_strictest_effect_wins
+           rul_005_a_rule_at_a_unit_and_below
+           rul_006_a_refusal_explains_itself
+           rul_007_a_rule_ended_on_a_date
+           rul_008_a_rule_not_yet_in_force
+           rul_011_a_rule_that_cannot_be_evaluated_never_allows
+CAUGHT   a condition is not checked when saved: 2 test(s) fail
+           a_condition_that_does_not_check_is_refused_when_saved_with_its_place
+           a_rule_for_a_group_or_every_command_reads_only_what_each_gives
+CAUGHT   a refusal names only its first rule: 1 test(s) fail
+           rul_009_every_refusing_rule_is_named_the_stricter_layer_first
+CAUGHT   the words that would satisfy it are reversed: 3 test(s) fail
+           rul_006_a_refusal_explains_itself
+           rul_006_comparisons_joined_by_and_say_that_any_one_would_do
+           rul_006_one_comparison_says_its_opposite
+CAUGHT   a rule for a group may read a fact one of its commands lacks: 1 test(s) fail
+           a_rule_for_a_group_or_every_command_reads_only_what_each_gives
+restored: the tests pass again on the code as it is
+breaks: 12 caught, 0 missed or not run
+# ----
+# exit code: 1

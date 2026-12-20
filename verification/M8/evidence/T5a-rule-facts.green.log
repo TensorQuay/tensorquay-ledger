@@ -1,0 +1,19 @@
+# evidence: T5a-rule-facts (green)
+# command: scripts/capped cargo test -p ledger-control --lib expressions::tests
+# when: 2026-12-20T07:59:17Z
+# commit: b504c9c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running unittests src/lib.rs (target/debug/build/ledger-control/1942bb5ddfda0e1a/out/ledger_control-1942bb5ddfda0e1a)
+
+running 4 tests
+test expressions::tests::a_core_command_s_facts_are_unchanged ... ok
+test expressions::tests::a_name_clash_keeps_the_core_s_fact ... ok
+test expressions::tests::a_missing_optional_input_is_zero_or_empty ... ok
+test expressions::tests::a_module_command_s_inputs_are_facts ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 36 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

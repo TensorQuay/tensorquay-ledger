@@ -54,6 +54,16 @@ const REFUND_LIMIT: i64 = 15_000;
 const RULE_REFUND_LIMIT: &str = "refund-limit";
 const RULE_BACK_DATED: &str = "sale-back-dated";
 const METHODS: [&str; 3] = ["CASH", "CARD-CLEARING", "PAYNOW-CLEARING"];
+
+/// A payment method as `sale.record` takes it (M8, task 5a): the word, whose account is the business's setting
+/// `sales.method.<word>`. The world's movement names the account.
+fn method_word(account: &str) -> &'static str {
+    match account {
+        "CASH" => "cash",
+        "CARD-CLEARING" => "card",
+        _ => "paynow",
+    }
+}
 const CURRENCY: &str = "SGD";
 
 /// The planted cases, as the manifest names them.
@@ -250,7 +260,10 @@ fn sale_inputs(lines: &[SoldLine], method: &str) -> Vec<(String, String)> {
         ));
     }
     let takings: i64 = lines.iter().map(|line| line.pairs * line.price).sum();
-    inputs.push(input("pay", format!("{method}:{}", money_text(takings))));
+    inputs.push(input(
+        "pay",
+        format!("{}:{}", method_word(method), money_text(takings)),
+    ));
     inputs
 }
 
@@ -460,7 +473,11 @@ impl Shop<'_> {
         inputs.push(input("restock", "true"));
         inputs.push(input(
             "pay",
-            format!("{method}:{}", money_text(line.pairs * line.price)),
+            format!(
+                "{}:{}",
+                method_word(method),
+                money_text(line.pairs * line.price)
+            ),
         ));
         let lines = movement_of(std::slice::from_ref(&line), method, -1);
         self.push(Self::call(at, "staff", "refund.record", inputs, lines));
@@ -567,7 +584,10 @@ impl Shop<'_> {
                 "line",
                 format!("{}:1:{}:SR", new[0].code, money_text(new[0].price)),
             ),
-            input("pay", format!("{method}:{}", money_text(difference))),
+            input(
+                "pay",
+                format!("{}:{}", method_word(method), money_text(difference)),
+            ),
         ];
         let command = Self::call(at, "staff", "exchange.record", inputs, lines)
             .planted(EXCHANGE, Outcome::Recorded);
@@ -617,7 +637,11 @@ impl Shop<'_> {
         inputs.push(input("restock", "true"));
         inputs.push(input(
             "pay",
-            format!("{}:{}", sold.method, money_text(sold.takings())),
+            format!(
+                "{}:{}",
+                method_word(sold.method),
+                money_text(sold.takings())
+            ),
         ));
         let command = Self::call(
             at,

@@ -1,6 +1,7 @@
-# The sales module's domain pack (milestone M8, task 2c; design `m8-shop-track.md`, section 17.2.4): installed, it is
-# what makes the module installed in a business, so its commands run there. A shell: task 5 adds its document types,
-# numbering and settings.
+# The sales module's domain pack (milestone M8, tasks 2c and 5a; design `m8-shop-track.md`, sections 17.2.4 and
+# 21.2.5): installed, it is what makes the module installed in a business, so its commands run there. The sale's
+# document type, the settings that name the accounts a sale moves, who may sell, and the rule that holds a large
+# discount for approval. The accounts themselves, the tax codes and the country's ways to pay are the country pack's.
 
 [pack]
 code = "sales"
@@ -8,3 +9,58 @@ kind = "domain"
 version = "1.0"
 publisher = "TensorQuay"
 module = "sales"
+
+# A sale, numbered from S-000001, posted as it is recorded; reversed by the kernel only.
+[[numbering]]
+doc_type = "sale"
+prefix = "S-"
+first = "posted"
+moves = [{ from = "posted", to = "reversed", by_kernel = true }]
+
+# The accounts a sale moves: never an input. No defaults: the business sets them (or its country pack's set-up).
+[[settings]]
+code = "sales.sales_account"
+label = "Sales go to"
+shape = "account:money"
+
+[[settings]]
+code = "sales.customers_boundary"
+label = "Goods go to customers through"
+shape = "account:boundary"
+
+# One setting per way to pay: its account. A way with no setting is not one of the business's.
+[[settings]]
+code = "sales.method.cash"
+label = "Cash payments go to"
+shape = "account:money"
+
+[[settings]]
+code = "sales.method.card"
+label = "Card payments go to"
+shape = "account:money"
+
+[[settings]]
+code = "sales.method.bank"
+label = "Bank transfers go to"
+shape = "account:money"
+
+# Staff and managers sell at their own shop. The owner holds everything already.
+[[permissions]]
+role = "staff"
+resource = "group:sales"
+scope = "unit"
+
+[[permissions]]
+role = "manager"
+resource = "group:sales"
+scope = "unit"
+
+# A discount of more than 20 % of a line, or of the order, by staff waits for a manager's or the owner's approval
+# (SAL-009). Discounts are amounts: the rule works out the percent. A rule, not code: a business may change the bound
+# or the roles.
+[[rules]]
+code = "sale-discount-limit"
+applies_to = "command:sale.record"
+effect = "approval"
+condition = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20) || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20"
+roles = ["staff"]

@@ -3162,6 +3162,9 @@ payouts 5d's.
 **Where the code lives** (decision 0018), as task 4:
 - **The kernel:** `kernel.record_sale(s jsonb)` in the next free core migration, and `kernel.document.party_id`
   (19.6 item 2): nullable, a foreign key to the party; `make_document` takes `party` and stores its last survivor.
+  The same migration lets a setting's code have three parts (`sales.method.cash`; 0061 allowed two).
+- **The rules' facts** (`ledger-control::expressions`, and the gate's catalogue, which hands them over): a module
+  command's own inputs are facts of its rules (21.2.4), so the sales pack's rule reads a sale's lines.
 - **The module** `ledger-mod-sales`: the command `sale.record`, its domain pack filled in place (version stays 1.0:
   never released), the module's version `2` with its `registry_version` test. No table of its own in 5a.
 - **The arithmetic is the kernel's.** The module passes what was asked (prices, discounts, codes, payments); the
@@ -3172,7 +3175,7 @@ payouts 5d's.
 
 | Command | Inputs (gate) | `tql` | Answer |
 |---|---|---|---|
-| `sale.record` | `location`; `lines` [{`sku`, `quantity`, `unit_price`, `tax_code`, `discount` (optional)}]; `order_discount` (optional); `payments` [{`method`, `amount`}]; `party` (optional); `source` and `outside_ref` (optional, together) | `tql sale record --location LOC-BUGIS --line sku=SHOE-43,quantity=2,unit_price=60.00,tax_code=SR --pay method=cash,amount=120.00` (the long form, as task 4) | the document (`S-…`), its status, total and tax; per line its share of the order discount, its tax and its rate; the cost of goods (the event's result); the payments by account |
+| `sale.record` | `location`; `lines` [{`sku`, `quantity`, `unit_price`, `tax_code`, `discount` (optional)}]; `order_discount` (optional); `payments` [{`method`, `amount`}]; `party` (optional); `source` and `outside_ref` (optional, together) | `tql sale record --location LOC-BUGIS --line sku=SHOE-43,quantity=2,unit_price=60.00,tax_code=SR --payment method=cash,amount=120.00` (the long form, as task 4; a list of records takes its name less the `s`) | the document (`S-…`), its status, total and tax; per line its share of the order discount, its tax and its rate; the cost of goods (the event's result); the payments by account |
 
 - **Amounts are decimals of the business's currency** (`60.00`), whole cents only: more places is invalid input,
   naming the field. Quantities are numbers above zero (a return is 5c's `refund.record`).
@@ -3184,8 +3187,10 @@ payouts 5d's.
   country pack's `tax.output_account` and `tax.rounding` (`line` or `document`). A method with no setting is invalid,
   naming it and the methods the business has. `tax.rounding` has no default: while it is unset a sale with a taxed
   line is refused, `tax.rounding-unset`, naming the setting (as 19.6 item 4: Singapore's value comes in task 7a, from
-  IRAS's own words, cited).
-- **The state token's reads:** the location's balances and the customers boundary, by variant.
+  IRAS's own words, cited). The settings are read as of the day the sale is recorded; the tax rate as of the sale's
+  own day (they differ only for an imported order's date).
+- **The state token's reads:** the location's balances, by variant. (The customers boundary is a setting, read in
+  the transaction, and takes any quantity: what it holds never changes a sale.)
 - **Permissions:** `sale.record` is `group:sales`; staff at their own shop (scope by the location's unit).
 
 #### 21.2.2 The arithmetic (exact)
@@ -3217,7 +3222,8 @@ with invoices (5b, SGP-003).
 
 #### 21.2.3 The kernel: `kernel.record_sale(s jsonb)`
 
-Granted to `ledger_app`, called only by the sales module. Its checks first, then, in the lock order (section 4.4):
+Not granted to the service: the sales module's function (`mod_sales.record`, the owner's, security definer) calls
+it, as task 4's `record_stock`, so no sale is written past the gate. Its checks first, then, in the lock order (section 4.4):
 
 ```mermaid
 sequenceDiagram
@@ -3267,7 +3273,11 @@ above the order, a party that doesn't exist, more places than cents.
 #### 21.2.4 The discount limit (SAL-009)
 
 A **rule in the sales pack**, as task 4's `stock-needs-approval`: code `sale-discount-limit`, applies to
-`command:sale.record`, effect `approval`, roles `staff`. Its condition, in the M5 language over the command's lines:
+`command:sale.record`, effect `approval`, roles `staff`. Its condition, in the M5 language over the command's lines.
+A module command's facts are the core's (`command`, `date`, `unit`, `actor`) and its own inputs, typed from their
+specs (decimals and whole numbers as numbers, codes and texts as text, a flag as true or false, records as records
+of their fields); an optional input not given is 0, "" or false, and an input named as a core fact keeps the core's
+meaning. A core command's facts are unchanged.
 
 ```
 lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20)
@@ -3347,3 +3357,5 @@ breaks (two), the world's sales and the report (one).
 6. **Cash rounding to five cents** (SGP-009) is task 7a's.
 7. **A line at 0.00 is taken; a sale of 0.00 is refused.**
 8. **The arithmetic is the kernel's;** the answer key checks it from outside.
+9. **A module command's inputs are facts of its rules** (21.2.4), typed from its input specs; the core names no
+   module's command.

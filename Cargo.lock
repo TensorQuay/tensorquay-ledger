@@ -1212,6 +1212,7 @@ dependencies = [
 name = "ledger-mod-sales"
 version = "0.1.0"
 dependencies = [
+ "ledger-api",
  "ledger-gate",
  "serde_json",
  "sha2",

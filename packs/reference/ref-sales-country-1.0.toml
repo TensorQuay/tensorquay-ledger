@@ -1,0 +1,129 @@
+# The reference country pack of the sales module's tests (M8, task 5a; design `m8-shop-track.md`, section 21.2.5): the
+# accounts a sale moves, the GST rate table and the tax codes a shop's lines carry, and the country's settings, under
+# the codes the shop world uses. Installed beside `ref-stock-country`. The country's own pack replaces it (task 7a),
+# with its rounding taken from the tax authority's own words; here `tax.rounding` has no default, as there.
+
+[pack]
+code = "ref-sales-country"
+kind = "country"
+version = "1.0"
+publisher = "TensorQuay"
+
+[[accounts]]
+code = "CASH"
+name = "Cash"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "CARD-CLEARING"
+name = "Card payments to clear"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "PAYNOW-CLEARING"
+name = "PayNow payments to clear"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "BANK"
+name = "Bank"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "SALES"
+name = "Sales"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "GST-OUTPUT"
+name = "GST output tax"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "BND-CUSTOMERS"
+name = "Customers"
+kind = "boundary"
+allow_negative = true
+
+# GST: 8 % in 2023, 9 % from 2024; a zero band for zero-rated supplies.
+[[rate_tables]]
+code = "gst"
+name = "GST"
+keys = { band = "text" }
+values = { rate = "number" }
+
+[[rate_rows]]
+table = "gst"
+keys = { band = "standard" }
+values = { rate = "8" }
+valid_from = "2023-01-01"
+valid_to = "2023-12-31"
+
+[[rate_rows]]
+table = "gst"
+keys = { band = "standard" }
+values = { rate = "9" }
+valid_from = "2024-01-01"
+
+[[rate_rows]]
+table = "gst"
+keys = { band = "zero" }
+values = { rate = "0" }
+valid_from = "2023-01-01"
+
+[[tax_codes]]
+code = "SR"
+name = "Standard-rated supply"
+applies_to = "sale"
+rate_table = "gst"
+rate_keys = { band = "standard" }
+
+[[tax_codes]]
+code = "ZR"
+name = "Zero-rated supply"
+applies_to = "sale"
+rate_table = "gst"
+rate_keys = { band = "zero" }
+
+[[tax_codes]]
+code = "ES"
+name = "Exempt supply"
+applies_to = "sale"
+
+[[tax_codes]]
+code = "TX"
+name = "Standard-rated purchase"
+applies_to = "purchase"
+rate_table = "gst"
+rate_keys = { band = "standard" }
+
+# The country's settings: where output tax goes, how it is rounded (no default: the country's pack says, from the tax
+# authority's words), and the country's own way to pay.
+[[settings]]
+code = "tax.output_account"
+label = "Output tax goes to"
+shape = "account:money"
+default = "GST-OUTPUT"
+
+[[settings]]
+code = "tax.rounding"
+label = "Tax is rounded per line or per document"
+shape = "choice:line|document"
+
+[[settings]]
+code = "sales.method.paynow"
+label = "PayNow payments go to"
+shape = "account:money"
+default = "PAYNOW-CLEARING"

@@ -313,7 +313,7 @@ fn a_rule_that_checks(
             condition,
             given("applies_to").unwrap_or("*"),
             given("currency").map(str::to_uppercase).as_deref(),
-            &catalogue.command_groups(),
+            &catalogue.rule_commands(),
         )
         .map(|_| ())
         .map_err(|why| format!("condition: {why}")),

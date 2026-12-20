@@ -4,6 +4,7 @@
 //! each command it applies to. The gate gives what it knows of a command as plain data; this module makes the facts,
 //! checks and evaluates with `ledger-expr`, and answers in JSON, so the gate never touches the evaluator itself.
 
+use ledger_api::{InputKind, InputSpec};
 use ledger_expr::{Checked, Date, Decimal, Facts, Limits, Rows, Schema, Type, Value as X, check};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -21,8 +22,90 @@ fn fields(pairs: &[(&str, Type)]) -> BTreeMap<String, Type> {
         .collect()
 }
 
+/// A command a rule may apply to, as the gate knows it: its name, its group, and for a module's command its inputs,
+/// which are facts of its rules too (M8, task 5a: a module's rules read its inputs without the core naming the
+/// module). A core command's are none: its facts are the core's.
+#[derive(Debug, Clone)]
+pub struct RuleCommand {
+    pub name: String,
+    pub group: String,
+    pub inputs: Vec<InputSpec>,
+}
+
+impl RuleCommand {
+    /// A core command: its facts are the core's alone.
+    pub fn core(name: &str, group: &str) -> Self {
+        Self {
+            name: name.to_string(),
+            group: group.to_string(),
+            inputs: Vec::new(),
+        }
+    }
+}
+
+/// The type of an input as a fact: numbers for decimals and whole numbers, text for codes, words and times, true or
+/// false for a flag, a list of texts, records of their fields. Named texts are no fact.
+fn input_type(spec: &InputSpec) -> Option<Type> {
+    Some(match spec.kind {
+        InputKind::Decimal | InputKind::Integer => Type::Number,
+        InputKind::Text
+        | InputKind::Code
+        | InputKind::Choice
+        | InputKind::Time
+        | InputKind::Date => Type::Text,
+        InputKind::Flag => Type::Bool,
+        InputKind::Codes | InputKind::Texts => Type::List(Box::new(Type::Text)),
+        InputKind::Records => Type::Records(
+            spec.fields
+                .iter()
+                .filter_map(|field| match field.kind {
+                    InputKind::Records => None,
+                    _ => input_type(field).map(|ty| (field.name.clone(), ty)),
+                })
+                .collect(),
+        ),
+        InputKind::Pairs => return None,
+    })
+}
+
+/// An input's value as a fact of its type; one not given is zero, empty or false, so a rule reads an optional input
+/// without a case of its own.
+fn input_value(spec: &InputSpec, value: &Value) -> Option<X> {
+    Some(match spec.kind {
+        InputKind::Decimal | InputKind::Integer => X::Number(decimal(value)),
+        InputKind::Text
+        | InputKind::Code
+        | InputKind::Choice
+        | InputKind::Time
+        | InputKind::Date => text(value),
+        InputKind::Flag => X::Bool(value.as_bool().unwrap_or(false)),
+        InputKind::Codes | InputKind::Texts => {
+            X::List(value.as_array().into_iter().flatten().map(text).collect())
+        }
+        InputKind::Records => X::Records(
+            value
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|record| {
+                    spec.fields
+                        .iter()
+                        .filter(|field| field.kind != InputKind::Records)
+                        .filter_map(|field| {
+                            input_value(field, &record[&field.name])
+                                .map(|v| (field.name.clone(), v))
+                        })
+                        .collect()
+                })
+                .collect(),
+        ),
+        InputKind::Pairs => return None,
+    })
+}
+
 /// The facts one command gives, with their types. `amount` only when the rule names its currency.
-fn facts_of(command: &str, group: &str, currency: Option<&str>) -> BTreeMap<String, Type> {
+fn facts_of(command: &RuleCommand, currency: Option<&str>) -> BTreeMap<String, Type> {
+    let (group, command_name) = (command.group.as_str(), command.name.as_str());
     let mut facts = fields(&[
         ("command", Type::Text),
         ("date", Type::Date),
@@ -52,7 +135,7 @@ fn facts_of(command: &str, group: &str, currency: Option<&str>) -> BTreeMap<Stri
             facts.insert("amount".into(), Type::money(currency, 2));
         }
     }
-    if CHANGES.contains(&command) {
+    if CHANGES.contains(&command_name) {
         facts.insert(
             "changed".into(),
             Type::Records(fields(&[
@@ -62,33 +145,38 @@ fn facts_of(command: &str, group: &str, currency: Option<&str>) -> BTreeMap<Stri
             ])),
         );
     }
+    // a module's command: its own inputs, under their names; a name the core gives a fact keeps the core's meaning
+    for spec in &command.inputs {
+        if let Some(ty) = input_type(spec) {
+            facts.entry(spec.name.clone()).or_insert(ty);
+        }
+    }
     facts
 }
 
 /// The facts every command a rule applies to gives: `command:<name>`, `group:<name>` or `*`. `commands` are the
-/// gate's commands, each with its group.
+/// gate's commands, each with its group and, for a module's, its inputs.
 pub fn schema(
     applies_to: &str,
     currency: Option<&str>,
-    commands: &[(String, String)],
+    commands: &[RuleCommand],
 ) -> Result<Schema, String> {
-    let reached: Vec<(&str, &str)> = commands
+    let reached: Vec<&RuleCommand> = commands
         .iter()
-        .filter(|(name, group)| match applies_to {
+        .filter(|command| match applies_to {
             "*" => true,
             other => {
-                other.strip_prefix("command:") == Some(name.as_str())
-                    || other.strip_prefix("group:") == Some(group.as_str())
+                other.strip_prefix("command:") == Some(command.name.as_str())
+                    || other.strip_prefix("group:") == Some(command.group.as_str())
             }
         })
-        .map(|(name, group)| (name.as_str(), group.as_str()))
         .collect();
-    let Some(((first, first_group), rest)) = reached.split_first() else {
+    let Some((first, rest)) = reached.split_first() else {
         return Err(format!("applies_to: {applies_to} reaches no command"));
     };
-    let mut common = facts_of(first, first_group, currency);
-    for (other, group) in rest {
-        let theirs = facts_of(other, group, currency);
+    let mut common = facts_of(first, currency);
+    for other in rest {
+        let theirs = facts_of(other, currency);
         common.retain(|name, ty| theirs.get(name) == Some(ty));
     }
     Ok(common
@@ -155,7 +243,7 @@ pub fn check_condition(
     text: &str,
     applies_to: &str,
     currency: Option<&str>,
-    commands: &[(String, String)],
+    commands: &[RuleCommand],
 ) -> Result<Checked, String> {
     let schema = schema(applies_to, currency, commands)?;
     let checked = check(text, &schema, &Limits::default()).map_err(|error| error.to_string())?;
@@ -173,7 +261,7 @@ pub fn described(
     text: &str,
     applies_to: &str,
     currency: Option<&str>,
-    commands: &[(String, String)],
+    commands: &[RuleCommand],
 ) -> Result<Value, String> {
     let checked = check_condition(text, applies_to, currency, commands)?;
     Ok(json!({
@@ -187,7 +275,7 @@ pub fn words_of(
     text: &str,
     applies_to: &str,
     currency: Option<&str>,
-    commands: &[(String, String)],
+    commands: &[RuleCommand],
 ) -> String {
     check_condition(text, applies_to, currency, commands)
         .map(|checked| checked.words())
@@ -252,7 +340,7 @@ fn decimal(value: &Value) -> Decimal {
 }
 
 /// The facts of a plan for a rule of this currency.
-fn facts(plan: &Plan<'_>, currency: Option<&str>) -> Facts {
+fn facts(plan: &Plan<'_>, currency: Option<&str>, inputs: &[InputSpec]) -> Facts {
     let mut facts = Facts::new();
     facts.insert("command".into(), X::Text(plan.command.to_string()));
     if let Ok(day) = Date::parse(&plan.date()) {
@@ -340,6 +428,14 @@ fn facts(plan: &Plan<'_>, currency: Option<&str>) -> Facts {
             .collect();
         facts.insert("changed".into(), X::Records(changed));
     }
+    for spec in inputs {
+        if facts.contains_key(&spec.name) {
+            continue;
+        }
+        if let Some(value) = input_value(spec, &plan.inputs[&spec.name]) {
+            facts.insert(spec.name.clone(), value);
+        }
+    }
     facts
 }
 
@@ -371,7 +467,7 @@ fn effect_words(effect: &str) -> &'static str {
 /// rule whose condition holds comes back with its effect, its words, the facts it read and what would satisfy it. A
 /// rule that cannot be evaluated, or no longer checks, comes back as a refusal naming it and why: it never allows
 /// (RUL-011).
-pub fn judge(rules: &Value, plan: &Plan<'_>, commands: &[(String, String)]) -> Vec<Value> {
+pub fn judge(rules: &Value, plan: &Plan<'_>, commands: &[RuleCommand]) -> Vec<Value> {
     let mut judged = Vec::new();
     for rule in rules.as_array().into_iter().flatten() {
         let code = rule["code"].as_str().unwrap_or("rule");
@@ -395,7 +491,11 @@ pub fn judge(rules: &Value, plan: &Plan<'_>, commands: &[(String, String)]) -> V
                 continue;
             }
         };
-        let facts = facts(plan, currency);
+        let inputs = commands
+            .iter()
+            .find(|command| command.name == plan.command)
+            .map_or(&[][..], |command| command.inputs.as_slice());
+        let facts = facts(plan, currency, inputs);
         match checked.evaluate(&facts, &Rows::new(), &Limits::default()) {
             Ok(X::Bool(true)) => {
                 let read: BTreeMap<String, String> = checked
@@ -416,4 +516,135 @@ pub fn judge(rules: &Value, plan: &Plan<'_>, commands: &[(String, String)]) -> V
         }
     }
     judged
+}
+
+#[cfg(test)]
+mod tests {
+    //! A module command's inputs are facts of its rules (M8, task 5a; design `m8-shop-track.md`, section 21.2.4).
+
+    use super::*;
+
+    /// The sales pack's discount limit, as 21.2.4 writes it.
+    const LIMIT: &str = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20) \
+                         || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20";
+
+    fn spec(name: &str, kind: InputKind, required: bool) -> InputSpec {
+        InputSpec::new(name, kind, required, name)
+    }
+
+    /// A module's sale command, with its inputs, and a core command beside it.
+    fn commands() -> Vec<RuleCommand> {
+        vec![
+            RuleCommand {
+                name: "sale.record".into(),
+                group: "sales".into(),
+                inputs: vec![
+                    spec("location", InputKind::Code, true),
+                    spec("unit", InputKind::Code, false),
+                    spec("lines", InputKind::Records, true).fields(vec![
+                        spec("sku", InputKind::Code, true),
+                        spec("quantity", InputKind::Decimal, true),
+                        spec("unit_price", InputKind::Decimal, true),
+                        spec("discount", InputKind::Decimal, false),
+                        spec("note", InputKind::Text, false),
+                    ]),
+                    spec("order_discount", InputKind::Decimal, false),
+                ],
+            },
+            RuleCommand::core("party.add", "master-data"),
+        ]
+    }
+
+    fn rule(condition: &str, applies_to: &str) -> Value {
+        json!([{"code": "r", "layer": "business", "effect": "approval", "applies_to": applies_to,
+                "roles": ["staff"], "text": condition}])
+    }
+
+    /// The rules that hold on these inputs of `sale.record`, landed in SHOP-BUGIS, by their effect.
+    fn judged(condition: &str, inputs: Value) -> Vec<String> {
+        let classes = BTreeMap::new();
+        let roles = vec!["staff".to_string()];
+        let plan = Plan {
+            command: "sale.record",
+            group: "sales",
+            inputs: &inputs,
+            today: "2026-12-20",
+            unit: "SHOP-BUGIS",
+            actor_kind: "person",
+            roles: &roles,
+            classes: &classes,
+        };
+        judge(&rule(condition, "command:sale.record"), &plan, &commands())
+            .into_iter()
+            .map(|r| format!("{}: {}", r["effect"].as_str().unwrap_or("?"), r["message"]))
+            .collect()
+    }
+
+    fn sale(discount: Option<&str>, order_discount: Option<&str>) -> Value {
+        let mut line = json!({"sku": "SHOE-43", "quantity": "1", "unit_price": "100.00"});
+        if let Some(discount) = discount {
+            line["discount"] = json!(discount);
+        }
+        let mut inputs = json!({"location": "LOC-BUGIS", "lines": [line]});
+        if let Some(order_discount) = order_discount {
+            inputs["order_discount"] = json!(order_discount);
+        }
+        inputs
+    }
+
+    #[test]
+    fn a_module_command_s_inputs_are_facts() {
+        let checked = check_condition(LIMIT, "command:sale.record", None, &commands());
+        assert!(checked.is_ok(), "{checked:?}");
+        let held = judged(LIMIT, sale(Some("25.00"), None));
+        assert!(
+            held.len() == 1 && held[0].starts_with("approval"),
+            "{held:?}"
+        );
+        assert_eq!(
+            judged(LIMIT, sale(Some("20.00"), None)),
+            Vec::<String>::new()
+        );
+        let held = judged(LIMIT, sale(None, Some("25.00")));
+        assert!(
+            held.len() == 1 && held[0].starts_with("approval"),
+            "{held:?}"
+        );
+    }
+
+    #[test]
+    fn a_missing_optional_input_is_zero_or_empty() {
+        // no discount on the line, no order discount: 0; no note: ""
+        assert_eq!(judged(LIMIT, sale(None, None)), Vec::<String>::new());
+        let held = judged(
+            "order_discount == 0 && lines.all(l, l.discount == 0 && l.note == \"\")",
+            sale(None, None),
+        );
+        assert!(
+            held.len() == 1 && held[0].starts_with("approval"),
+            "{held:?}"
+        );
+    }
+
+    #[test]
+    fn a_name_clash_keeps_the_core_s_fact() {
+        // the input `unit` is the core's fact: the unit the command landed in, not the input's word
+        let mut inputs = sale(None, None);
+        inputs["unit"] = json!("ELSEWHERE");
+        let held = judged("unit == \"SHOP-BUGIS\"", inputs);
+        assert!(
+            held.len() == 1 && held[0].starts_with("approval"),
+            "{held:?}"
+        );
+    }
+
+    #[test]
+    fn a_core_command_s_facts_are_unchanged() {
+        // the core's command has inputs of its own, but its rules see the core's facts only
+        let refused = check_condition("name == \"x\"", "command:party.add", None, &commands());
+        assert!(refused.is_err(), "{refused:?}");
+        assert!(
+            check_condition("unit == \"ROOT\"", "command:party.add", None, &commands()).is_ok()
+        );
+    }
 }

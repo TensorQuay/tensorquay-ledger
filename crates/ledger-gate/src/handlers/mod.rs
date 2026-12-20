@@ -390,11 +390,20 @@ impl Catalogue {
 
     /// The group of a command or read; "unlisted" for a name the catalogue does not know, which only `group:*`
     /// covers.
-    /// Every command with its group: what a rule of the expression kind may apply to (M5, task 6).
-    pub fn command_groups(&self) -> Vec<(String, String)> {
+    /// Every command with its group: what a rule of the expression kind may apply to (M5, task 6). A module's command
+    /// carries its inputs, which are facts of its rules (M8, task 5a); a core command's facts are the core's.
+    pub fn rule_commands(&self) -> Vec<ledger_control::expressions::RuleCommand> {
         self.commands
             .iter()
-            .map(|(name, handler)| (name.clone(), handler.group().to_string()))
+            .map(|(name, handler)| ledger_control::expressions::RuleCommand {
+                name: name.clone(),
+                group: handler.group().to_string(),
+                inputs: if self.owners.iter().any(|(owned, _)| owned == name) {
+                    handler.info().inputs
+                } else {
+                    Vec::new()
+                },
+            })
             .collect()
     }
 
