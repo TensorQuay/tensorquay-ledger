@@ -1,0 +1,30 @@
+# evidence: FIX-redact-merged (red)
+# command: scripts/capped cargo test -p ledger-gate --test redact_merge erasing_a_survivor
+# when: 2026-12-20T01:15:40Z
+# commit: 1c9845e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.15s
+     Running tests/redact_merge.rs (target/debug/build/ledger-gate/b6f128af5cc697e3/out/redact_merge-b6f128af5cc697e3)
+
+running 1 test
+test erasing_a_survivor_erases_every_party_merged_into_it ... FAILED
+
+failures:
+
+---- erasing_a_survivor_erases_every_party_merged_into_it stdout ----
+
+thread 'erasing_a_survivor_erases_every_party_merged_into_it' (3396497) panicked at crates/ledger-gate/tests/redact_merge.rs:418:28:
+the answer names the duplicates erased with it: {"code":"P-ALICE3","id":"01a29104-c82d-7841-bb7e-06e3875e7cf2","kind":"party","redacted":true,"versions":1}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    erasing_a_survivor_erases_every_party_merged_into_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 1.89s
+
+error: test failed, to rerun pass `-p ledger-gate --test redact_merge`
+# ----
+# exit code: 101

@@ -60,7 +60,7 @@ async fn migrate_applies_the_modules_after_the_core() {
     assert_eq!(first.status.code(), Some(0), "{}", said(&first));
     let text = String::from_utf8_lossy(&first.stdout).into_owned();
     let lines: Vec<&str> = text.lines().collect();
-    assert!(lines[0].starts_with("applied 61 migrations"), "{text}");
+    assert!(lines[0].starts_with("applied 62 migrations"), "{text}");
     let expected: Vec<String> = carried().iter().map(|m| format!("{m} 0001")).collect();
     if expected.is_empty() {
         assert_eq!(lines.len(), 1, "no module, no line: {text}");

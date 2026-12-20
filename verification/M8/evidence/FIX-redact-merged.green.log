@@ -1,0 +1,26 @@
+# evidence: FIX-redact-merged (green)
+# command: scripts/capped cargo test -p ledger-gate --test redact_merge
+# when: 2026-12-20T01:17:47Z
+# commit: 1c9845e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.58s
+     Running tests/redact_merge.rs (target/debug/build/ledger-gate/b6f128af5cc697e3/out/redact_merge-b6f128af5cc697e3)
+
+running 9 tests
+test a_party_is_merged_once_and_never_into_itself ... ok
+test a_code_merged_twice_leads_to_the_last_survivor ... ok
+test ker_018_erasing_a_person_blanks_every_version_and_the_chain_still_verifies ... ok
+test a_party_with_a_hold_is_not_merged_until_it_is_resolved ... ok
+test a_version_is_changed_only_by_the_kernel ... ok
+test erasing_a_survivor_erases_every_party_merged_into_it ... ok
+test ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor ... ok
+test erasing_a_duplicate_erases_the_party_it_was_merged_into ... ok
+test erasing_a_person_needs_a_reason ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s
+
+# ----
+# exit code: 0

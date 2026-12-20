@@ -2830,9 +2830,15 @@ set by `setting.set` where a test needs it), unless marked.
 | `merge_given_and_unknown` | The survivor `given`, the evidence still on its first row only |
 | `merge_chain` | A party merged into one later merged: every read and check reaches the last survivor |
 | `cus_008_redaction` | Notes and evidence blank; status, channel and dates kept; planned contacts `stopped` |
+| `redaction_reaches_merged_duplicates` | A merged into B, then B redacted: A is marked redacted too (the core, 0062), so A's notes and evidence are blank and A's planned contacts `stopped` |
 | `append_only_except_redaction` (level 1) | An update of a note's body refused unless the party is redacted; even then, any other column refused |
 | `cus_010_the_agent_plans_a_contact` | The gate's rules as for any command (a refusing rule refuses it); the task names the agent |
 | `registry_checked_instead_of_consent` | With the setting at 21: planned with a check 10 days old; refused with one 22 days old; refused on `email`; with the setting unset: refused, `contact.registry-off` |
+| `withdrawn_beats_a_registry_check` | Phone consent `withdrawn`, then a fresh registry check: marketing refused, `contact.needs-consent`, naming the channel and `withdrawn` |
+| `registry_check_must_last_until_due_on` | Setting 21; a check 15 days old and the contact due in 10 days: refused, `contact.registry-expired`, naming the check's last valid day |
+| `registry_check_expired_before_done` | Valid when planned, expired by `contact.done`: `stopped`, its task closed, a `flag` task naming the check's date and the day it expired |
+| `contact_task_closed_only_by_its_commands` | `task.close` on a contact's task: refused, `contact.task-owned`, naming the contact and the two commands |
+| `consent_at_in_the_future_refused` | `consent.record` with `at` after the moment it is recorded: refused, `consent.at-future`; in an import, that row refused in the preview |
 | `contact_closed_once` | A second `done` or a `cancel` after `done`: `contact.status`, naming the status |
 | `a_merged_party_is_named_by_its_survivor` | `consent.record` on the duplicate: refused, naming the survivor |
 | `notes_are_personal` | A role without personal reads sees a note exists, not its body |
@@ -2857,6 +2863,8 @@ set by `setting.set` where a test needs it), unless marked.
 | The registry check's age not checked | `registry_checked_instead_of_consent` |
 | An unset registry setting treated as "any age" | `registry_checked_instead_of_consent` |
 | `Module::held` leaves out consent rows | `pack_held_while_data` |
+| The registry path taken before the withdrawal is looked at | `withdrawn_beats_a_registry_check` |
+| The trigger on `control.task` dropped (a direct `task.close` allowed) | `contact_task_closed_only_by_its_commands` |
 
 ### 19.5 Size
 
@@ -2896,6 +2904,23 @@ All six as proposed.
    assignee planned them, and the check still stops a contact the person has refused.
 6. **Notes are append-only**: a new note corrects an old one; no edit, no delete, except the blanking of a redaction
    (section 11, "nothing rewritten"; a note may be evidence of what was said).
+
+Decided while building (questions asked on the task's issue, 20 December). These refine 19.2.3 and 19.2.4:
+
+7. **A withdrawal beats a registry check.** A check stands in only for consent that is missing or `unknown` on that
+   channel; after a `withdrawn` there, marketing is refused whatever the check says.
+8. **The check's age counts on the day of each step.** At `contact.plan` it must be valid on the planning day and still
+   valid on `due_on` (else `contact.registry-expired`, naming its last valid day). At `contact.done` it is checked
+   again: if it has expired since, the contact is `stopped` with a `flag` task, as for a withdrawal.
+9. **A redaction reaches merged duplicates, in the core.** `kernel.redact_party` erased only the party named. Migration
+   0062 makes it erase the person: the last survivor and every party merged into it, named by any of their codes,
+   each marked redacted, so each one's own erasure triggers run (the customers module's included). The same fix
+   flattens merge chains: a party merged in its turn takes its duplicates along, so every lookup's one step reaches
+   the last survivor (before it, a line naming the first duplicate of a chain landed on a merged party).
+10. **A contact's task is closed only by `contact.done` or `contact.cancel`.** A trigger of the module refuses any other
+    close (`contact.task-owned`), so the contact and its task always move in one event.
+11. **A consent statement is something already said**: an `at` later than the moment it is recorded is refused
+    (`consent.at-future`), in an import too.
 
 ## 20. Task 3 in detail: the installer's five new sections
 
