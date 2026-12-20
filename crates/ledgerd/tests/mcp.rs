@@ -372,7 +372,8 @@ async fn every_command_and_read_is_a_tool_made_from_the_business_as_it_stands() 
         .as_array()
         .cloned()
         .unwrap_or_default();
-    let registry = ledger_gate::registry();
+    // the modules' commands too: the service lists its wired catalogue
+    let registry = support::registry();
     let mut expected: Vec<String> = registry
         .commands
         .iter()

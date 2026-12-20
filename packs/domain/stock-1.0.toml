@@ -1,6 +1,7 @@
-# The stock module's domain pack (milestone M8, task 2c; design `m8-shop-track.md`, section 17.2.4): installed, it is
-# what makes the module installed in a business, so its commands run there. A shell: task 4 adds its document types,
-# numbering and settings.
+# The stock module's domain pack (milestone M8, tasks 2c and 4; design `m8-shop-track.md`, sections 17.2.4 and 18.2.10):
+# installed, it is what makes the module installed in a business, so its commands run there. Its document types and
+# their moves, the links between them, the settings that name the accounts every stock command moves, who may do what,
+# and the rule that holds a loss for approval. The accounts themselves are the country pack's.
 
 [pack]
 code = "stock"
@@ -8,3 +9,158 @@ kind = "domain"
 version = "1.0"
 publisher = "TensorQuay"
 module = "stock"
+
+# The four documents of stock, each numbered from 000001, each moved by the kernel only.
+[[numbering]]
+doc_type = "stock_receipt"
+prefix = "GR-"
+first = "posted"
+moves = [{ from = "posted", to = "reversed", by_kernel = true }]
+
+[[numbering]]
+doc_type = "stock_move"
+prefix = "SM-"
+first = "posted"
+moves = [
+  { from = "in_transit", to = "arrived", by_kernel = true },
+  { from = "posted", to = "reversed", by_kernel = true },
+]
+
+[[numbering]]
+doc_type = "stock_count"
+prefix = "SC-"
+first = "open"
+moves = [
+  { from = "open", to = "posted", by_kernel = true },
+  { from = "open", to = "cancelled", by_kernel = true },
+  { from = "posted", to = "reversed", by_kernel = true },
+]
+
+[[numbering]]
+doc_type = "stock_adjustment"
+prefix = "SA-"
+first = "posted"
+moves = [{ from = "posted", to = "reversed", by_kernel = true }]
+
+# A transfer's arrival, a count's adjustment, a loss on the way.
+[[link_kinds]]
+kind = "arrival_of"
+from = "stock_move"
+to = "stock_move"
+
+[[link_kinds]]
+kind = "counted_by"
+from = "stock_adjustment"
+to = "stock_count"
+
+[[link_kinds]]
+kind = "loss_of"
+from = "stock_adjustment"
+to = "stock_move"
+
+# The accounts every stock command moves: never an input, so staff can't post a loss to the wrong account, and one
+# setting moves every command. The defaults are the country pack's codes.
+[[settings]]
+code = "stock.inventory_account"
+label = "Stock is valued in"
+shape = "account:money"
+default = "INVENTORY"
+
+[[settings]]
+code = "stock.received_account"
+label = "Received, not yet billed"
+shape = "account:money"
+default = "RECEIVED-NOT-BILLED"
+
+[[settings]]
+code = "stock.losses_account"
+label = "Stock losses go to"
+shape = "account:money"
+default = "STOCK-LOSSES"
+
+[[settings]]
+code = "stock.supplier_boundary"
+label = "Stock comes from suppliers through"
+shape = "account:boundary"
+default = "BND-SUPPLIERS"
+
+[[settings]]
+code = "stock.adjust_boundary"
+label = "Stock is written off and found through"
+shape = "account:boundary"
+default = "BND-ADJUST"
+
+[[settings]]
+code = "stock.transit_location"
+label = "Transfers travel through"
+shape = "location"
+default = "LOC-TRANSIT"
+
+# Staff: the day's stock work at their own location, and losses and counts' posts to propose (the rule below holds
+# them). A manager: the same, and the set-up of locations and reorder points. The owner holds everything already.
+[[permissions]]
+role = "staff"
+resource = "group:stock"
+scope = "unit"
+
+[[permissions]]
+role = "staff"
+resource = "group:stock-losses"
+scope = "unit"
+
+[[permissions]]
+role = "manager"
+resource = "group:stock"
+scope = "unit"
+
+[[permissions]]
+role = "manager"
+resource = "group:stock-losses"
+scope = "unit"
+
+[[permissions]]
+role = "manager"
+resource = "group:stock-admin"
+scope = "unit"
+
+# A loss written off by staff, or a count's post, waits for a manager's or the owner's approval. A rule, not code: a
+# business may change it.
+[[rules]]
+code = "stock-needs-approval"
+applies_to = "group:stock-losses"
+effect = "approval"
+condition = "true"
+roles = ["staff"]
+
+# Stock on hand as of a day (decision 0013, item 3: a balance as of a day is asked with a period that has no start).
+# The locations are the quantity accounts, and the boundaries are not, so `account_kind = quantity` is the locations.
+[[measures]]
+code = "on_hand_start"
+subject = "journal_line"
+aggregate = "sum"
+column = "quantity"
+value_kind = "quantity"
+filter = "account_kind = quantity" # the locations, before the period
+window = "before_period"
+
+[[measures]]
+code = "on_hand_change"
+subject = "journal_line"
+aggregate = "sum"
+column = "quantity"
+value_kind = "quantity"
+filter = "account_kind = quantity" # the locations, in the period
+
+[[business_measures]]
+code = "on_hand_end"
+expression = "on_hand_start + on_hand_change"
+places = 0
+
+# On hand now, as saved (a period needs a first day for on_hand_start; nothing is before 2000); as of a day, asked
+# with that day as the period: `tql report run --code stock-on-hand --period 2027-01-31`.
+[[reports]]
+code = "stock-on-hand"
+name = "Stock on hand"
+measures = ["on_hand_end"]
+group_by = ["account", "item"]
+period = "2000-01-01.."

@@ -2113,7 +2113,9 @@ lock order (section 4.4):
 
 **Its refusals** (beyond those of the functions it calls):
 - `stock.not-a-location`: an account given as a location is not a `quantity` account (naming it).
-- `stock.unit-cost`: a receipt line's unit cost is missing or below zero. Zero is taken (a free sample).
+- `stock.unit-cost`: a receipt line's unit cost is missing, zero or below zero. Zero is refused: a line with units and
+  no money would raise the stock's units without its valuation, and the average cost would drift from then on (goods
+  free with a purchase: spread the purchase's cost over all the units received).
 - `stock.same-location`: a move whose `from` and `to` are one location.
 - `stock.beyond-on-hand`: an adjustment `damaged` or `lost` that would take the location below zero. Back-orders let
   a **sale** run ahead of the stock, not a loss: units you don't have can't be lost. A count may (point 18.2.4).
@@ -2394,10 +2396,13 @@ transfer's `sent − arrived − lost` and the count's status exact. The breaks 
 - The settings of 18.2.1 and the rule `stock-needs-approval`.
 - `Module::held`: an open count, a transfer in transit, a reorder point, each named. The removal of the pack is
   refused while there are any (section 12, decision 10).
-- The report subject `stock_on_hand` (the view `mod_stock.on_hand`, made by the module's migration), installed by a
-  core section `subjects` of the domain pack, command `subject.install` (installer only), a pack object removed with
-  the pack. Both the section and the command are this task's: T2c left them for the first real view (section
-  17.2.4), so their shape is set and tested against this one.
+- Stock on hand as of a day: no subject of its own, no view and no `subjects` section (decision 0013, item 3: "a
+  balance as of a day is asked with a period that has no start"; `reporting.journal_line` has the account, its kind,
+  the item, the quantity and the day). The pack's measures `on_hand_start` (the quantity of the quantity accounts,
+  which are the locations, before the period) and `on_hand_change` (the same, in it), its business measure
+  `on_hand_end` (their sum), and its saved report `stock-on-hand`, grouped by location and SKU, asked with the day
+  wanted as its period. The value on hand per item is not in it: a money line carries its variant as
+  `values_variant_id`, not as the line's item.
 - The accounts are not the stock pack's: they are the country pack's (`INVENTORY`, valued by variant, with `COGS` as
   its cost account; `STOCK-LOSSES`, `RECEIVED-NOT-BILLED`). The settings name them.
 

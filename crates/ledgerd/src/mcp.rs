@@ -311,9 +311,15 @@ mod tests {
         assert_eq!(tool["annotations"]["readOnlyHint"], json!(true));
     }
 
+    /// The registry this build serves: the core's catalogue and its modules' (M8, task 4; design section 18.2.12), so a
+    /// module's command cannot take a name a tool already has.
+    fn wired_registry() -> ledger_api::Registry {
+        crate::modules::wired().unwrap().catalogue().registry()
+    }
+
     #[test]
     fn tool_names_are_one_to_one_with_the_registry() {
-        let registry = ledger_gate::registry();
+        let registry = wired_registry();
         let all: Vec<&str> = registry
             .commands
             .iter()
@@ -332,11 +338,17 @@ mod tests {
             );
         }
         assert_eq!(named(&registry, "no_such"), None);
+        // the stock module's commands and its read are tools of their own
+        #[cfg(feature = "mod-stock")]
+        for name in ["stock.receive", "stockcount.post", "stock.low"] {
+            assert!(all.contains(&name), "{name} is in the wired registry");
+            assert_eq!(named(&registry, &tool_name(name)).as_deref(), Some(name));
+        }
     }
 
     #[test]
     fn no_input_of_the_registry_takes_a_settings_name() {
-        let registry = ledger_gate::registry();
+        let registry = wired_registry();
         for info in &registry.commands {
             for input in &info.inputs {
                 assert!(

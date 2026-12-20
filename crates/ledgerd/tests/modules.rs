@@ -60,8 +60,20 @@ async fn migrate_applies_the_modules_after_the_core() {
     assert_eq!(first.status.code(), Some(0), "{}", said(&first));
     let text = String::from_utf8_lossy(&first.stdout).into_owned();
     let lines: Vec<&str> = text.lines().collect();
-    assert!(lines[0].starts_with("applied 62 migrations"), "{text}");
-    let expected: Vec<String> = carried().iter().map(|m| format!("{m} 0001")).collect();
+    assert!(lines[0].starts_with("applied 63 migrations"), "{text}");
+    // each module's migrations, as the build carries them (stock has two since task 4)
+    let carried_migrations: Vec<(String, i64)> = support::modules()
+        .iter()
+        .flat_map(|m| {
+            m.migrator
+                .iter()
+                .map(|one| (m.module.to_string(), one.version))
+        })
+        .collect();
+    let expected: Vec<String> = carried_migrations
+        .iter()
+        .map(|(m, version)| format!("{m} {version:04}"))
+        .collect();
     if expected.is_empty() {
         assert_eq!(lines.len(), 1, "no module, no line: {text}");
     } else {
@@ -78,8 +90,7 @@ async fn migrate_applies_the_modules_after_the_core() {
     let recorded = ledger_kernel::module_migrations_applied(&db.owner)
         .await
         .unwrap();
-    let names: Vec<&str> = recorded.iter().map(|(m, _)| m.as_str()).collect();
-    assert_eq!(names, carried());
+    assert_eq!(recorded, carried_migrations);
     let again = ledgerd(&["migrate"], db.env(Role::Owner));
     assert!(
         said(&again).contains("nothing to apply"),

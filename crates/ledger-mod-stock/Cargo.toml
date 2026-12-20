@@ -11,12 +11,15 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+# The contract's words: a command's definition, its inputs, an error (M8, task 4).
+ledger-api = { path = "../ledger-api" }
 # The module seam (M8, task 2c): what a module implements, and the gate it hands its handlers to.
 ledger-gate = { path = "../ledger-gate" }
+# The inputs and results of its commands, as JSON.
+serde_json = "1.0.154"
 # Its migrations, embedded as the kernel embeds its own.
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate"] }
 
 [dev-dependencies]
 # The test of its registry version: a digest of its commands and reads.
-serde_json = "1.0.154"
 sha2 = "0.11.1"

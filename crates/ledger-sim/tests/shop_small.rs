@@ -571,3 +571,39 @@ fn a_sale_reads_as_a_tql_call() {
     assert_eq!(args[args.len() - 2], "--key");
     assert!(args[args.len() - 1].starts_with("shop-small-7-"));
 }
+
+/// A stock line reads as `tql` takes a record, in its long form (M8, task 4): the world keeps `SKU:pairs:cost`, the
+/// call says `sku=...,quantity=...,unit_cost=...`; a count's line `sku=...,counted=...`.
+#[test]
+fn a_stock_line_reads_in_its_long_form() {
+    let world = world(7, 1);
+    let receipt = world
+        .commands()
+        .iter()
+        .find(|c| c.name == "stock.receive")
+        .unwrap();
+    let short = inputs(receipt, "line")[0].to_string();
+    let args = command_args(receipt, &world.setup().zone).unwrap();
+    let at = args.iter().position(|a| a == "--line").unwrap();
+    let (sku, pairs, cost) = {
+        let parts: Vec<&str> = short.split(':').collect();
+        (parts[0], parts[1], parts[2])
+    };
+    assert_eq!(
+        args[at + 1],
+        format!("sku={sku},quantity={pairs},unit_cost={cost}")
+    );
+    let count = World::generate("shop-small", 7, 7).unwrap();
+    if let Some(record) = count
+        .commands()
+        .iter()
+        .find(|c| c.name == "stockcount.record")
+    {
+        let args = command_args(record, &count.setup().zone).unwrap();
+        let line = &args[args.iter().position(|a| a == "--line").unwrap() + 1];
+        assert!(
+            line.starts_with("sku=") && line.contains(",counted="),
+            "{line}"
+        );
+    }
+}

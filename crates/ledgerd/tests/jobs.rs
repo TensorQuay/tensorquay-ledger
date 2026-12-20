@@ -281,9 +281,14 @@ async fn without_the_setting_the_service_runs_every_kind_that_is_due() {
         std::process::Stdio::from(std::fs::File::create(&log).unwrap()),
     );
     the_verification_is_done(&db).await;
+    // the core's kinds, then the modules' (M8, task 4: stock's feed consumer and its nightly check)
+    #[allow(unused_mut)]
+    let mut every = vec!["expire", "follow-up", "reconcile", "verify"];
+    #[cfg(feature = "mod-stock")]
+    every.extend(["stock.low", "stock.reorder-night"]);
     assert_eq!(
         kinds_run(&db).await,
-        ["expire", "follow-up", "reconcile", "verify"],
+        every,
         "one pass: every kind, in order"
     );
     assert_eq!(

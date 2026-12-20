@@ -1,15 +1,35 @@
-//! The stock module (milestone M8, task 4 (design `m8-shop-track.md`, section 18)): stock: locations, counts, transfers and reorder points. A module of the seam (task 2c, section 17): it uses the gate
-//! and nothing of the services, and `ledgerd` alone wires it, behind the feature `mod-stock`.
+//! The stock module (milestone M8, task 4; design `m8-shop-track.md`, section 18): locations and their kinds, receipts,
+//! moves and transfers through transit, adjustments, counts, reorder points and their tasks. A module of the seam (task
+//! 2c, section 17): it uses the gate and nothing of the services, and `ledgerd` alone wires it, behind the feature
+//! `mod-stock`.
 //!
-//! A shell in task 2c: its name, its migrations (the schema `mod_stock`), its domain pack and its version. Task 4 fills it.
+//! Each command is one call of the module's own function in `mod_stock` (its migrations), in the command's transaction:
+//! the function locks the module's row first (step 0 of the lock order, section 18.2.9), reads the stock pack's settings
+//! for the accounts, and leaves every kernel table to `kernel.record_stock` (core migration 0063). No figure is cached:
+//! the settings are read in the transaction, and on hand and the average under the kernel's locks.
 
-use ledger_gate::module::{Module, ModuleMigrations};
+use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
+use ledger_gate::module::{
+    Boxed, Done, FeedJob, Handler, Job, Module, ModuleMigrations, ReadHandler, ReadSet, Step,
+    database, kernel_call,
+};
+use ledger_gate::{Gate, Principal};
+use serde_json::{Map, Value, json};
+
+pub mod low;
 
 /// Its migrations, numbered from 0001 on their own, applied after the whole core.
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "1";
+pub const VERSION: &str = "2";
+
+/// The groups a permission names: the day's stock work (staff, at their own location), what staff may only propose
+/// (the stock pack's rule `stock-needs-approval` holds it), the set-up of locations and reorder points, and the job's.
+pub const GROUP: &str = "stock";
+pub const GROUP_LOSSES: &str = "stock-losses";
+pub const GROUP_ADMIN: &str = "stock-admin";
+pub const GROUP_JOB: &str = "stock-job";
 
 /// The stock module.
 pub struct Stock;
@@ -21,6 +41,17 @@ impl Module for Stock {
 
     fn version(&self) -> &'static str {
         VERSION
+    }
+
+    fn commands(&self) -> Vec<Box<dyn Handler>> {
+        commands()
+            .into_iter()
+            .map(|command| Box::new(command) as Box<dyn Handler>)
+            .collect()
+    }
+
+    fn reads(&self) -> Vec<Box<dyn ReadHandler>> {
+        vec![Box::new(LowRead)]
     }
 
     fn migrations(&self) -> Option<ModuleMigrations> {
@@ -36,5 +67,455 @@ impl Module for Stock {
 
     fn task_kinds(&self) -> Vec<&'static str> {
         vec!["reorder"]
+    }
+
+    fn jobs(&self) -> Vec<Box<dyn Job>> {
+        vec![Box::new(FeedJob(low::Consumer)), Box::new(low::Nightly)]
+    }
+
+    fn held<'a>(&'a self, gate: &'a Gate) -> Boxed<'a, Vec<String>> {
+        Box::pin(async move {
+            let mut tx = gate.session(&Principal::built_in("job")).await?;
+            let held: Vec<String> = sqlx::query_scalar("select unnest(mod_stock.held())")
+                .fetch_all(&mut *tx)
+                .await
+                .map_err(database)?;
+            tx.rollback().await.map_err(database)?;
+            Ok(held)
+        })
+    }
+}
+
+/// A command of the module: its definition, its group, its function in `mod_stock`.
+pub struct Command {
+    info: fn() -> CommandInfo,
+    group: &'static str,
+    sql: &'static str,
+    job_only: bool,
+}
+
+impl Handler for Command {
+    fn info(&self) -> CommandInfo {
+        (self.info)()
+    }
+
+    fn group(&self) -> &'static str {
+        self.group
+    }
+
+    fn job_only(&self) -> bool {
+        self.job_only
+    }
+
+    fn check(&self, request: &ledger_api::CommandRequest) -> Result<(), String> {
+        priced(&Value::Object(request.inputs.clone())).map(|_| ())
+    }
+
+    /// The balances it touches, by location and variant, and the count or transfer it names.
+    fn reads(&self, inputs: &Value) -> ReadSet {
+        let mut set = ReadSet::default();
+        let skus: Vec<&str> = inputs["lines"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|line| line["sku"].as_str())
+            .chain(inputs["sku"].as_str())
+            .collect();
+        for name in ["location", "from", "to"] {
+            if let Some(location) = inputs[name].as_str() {
+                for sku in &skus {
+                    set.balance(location, Some(sku), None, None);
+                }
+            }
+        }
+        for name in ["count", "of"] {
+            if let Some(document) = inputs[name].as_str() {
+                set.document(document);
+            }
+        }
+        set
+    }
+
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async move {
+            let asked = priced(inputs)
+                .map_err(|why| ErrorBody::new(ledger_api::ErrorCode::Invalid, why))?;
+            let result = kernel_call(step.tx, self.sql, asked).await?;
+            Ok(Done::of(result))
+        })
+    }
+
+    /// Where the stock is, not where the kernel's lines are: a sending lands where it leaves, an arrival where it
+    /// arrives; the transit location's unit never counts (task 4, answer 3).
+    fn landing<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
+        Box::pin(async move {
+            let name = (self.info)().name;
+            let units: Vec<String> = sqlx::query_scalar("select unnest(mod_stock.landing($1, $2))")
+                .bind(name)
+                .bind(inputs)
+                .fetch_all(&mut **step.tx)
+                .await
+                .map_err(database)?;
+            Ok(units)
+        })
+    }
+}
+
+/// The inputs as the module's functions take them: a receipt line's unit cost in minor units. A cost that is not an
+/// amount is invalid input; one below zero is the kernel's refusal (`stock.unit-cost`).
+fn priced(inputs: &Value) -> Result<Value, String> {
+    let mut asked = inputs.clone();
+    if let Some(lines) = asked.get_mut("lines").and_then(Value::as_array_mut) {
+        for line in lines {
+            if let Some(cost) = line.get("unit_cost").and_then(Value::as_str) {
+                let sku = line["sku"].as_str().unwrap_or("a line").to_string();
+                let minor = minor(cost).map_err(|why| format!("{sku}: unit_cost {why}"))?;
+                line["unit_cost_minor"] = json!(minor);
+            }
+        }
+    }
+    Ok(asked)
+}
+
+/// A decimal amount ("26.00", "26", "-1.5") in minor units: at most two places.
+pub fn minor(text: &str) -> Result<i64, String> {
+    let (negative, digits) = match text.trim().strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, text.trim()),
+    };
+    let (whole, part) = digits.split_once('.').unwrap_or((digits, ""));
+    if whole.is_empty()
+        || part.len() > 2
+        || !whole
+            .chars()
+            .chain(part.chars())
+            .all(|c| c.is_ascii_digit())
+    {
+        return Err(format!("{text:?} is not an amount with up to two places"));
+    }
+    let value: i64 = format!("{whole}{part:0<2}")
+        .parse()
+        .map_err(|_| format!("{text:?} is too large"))?;
+    Ok(if negative { -value } else { value })
+}
+
+fn code(name: &str, required: bool, summary: &str) -> InputSpec {
+    InputSpec::new(name, InputKind::Code, required, summary)
+}
+
+fn decimal(name: &str, required: bool, summary: &str) -> InputSpec {
+    InputSpec::new(name, InputKind::Decimal, required, summary)
+}
+
+fn lines(required: bool, summary: &str, fields: Vec<InputSpec>) -> InputSpec {
+    InputSpec::new("lines", InputKind::Records, required, summary).fields(fields)
+}
+
+fn command(info: fn() -> CommandInfo, group: &'static str, sql: &'static str) -> Command {
+    Command {
+        info,
+        group,
+        sql,
+        job_only: false,
+    }
+}
+
+/// The module's commands, in the order the contract lists them.
+pub fn commands() -> Vec<Command> {
+    vec![
+        command(
+            info_location_add,
+            GROUP_ADMIN,
+            "select mod_stock.add_location($1)",
+        ),
+        command(
+            info_location_set,
+            GROUP_ADMIN,
+            "select mod_stock.set_location($1)",
+        ),
+        command(info_receive, GROUP, "select mod_stock.receive($1)"),
+        command(info_move, GROUP, "select mod_stock.move($1)"),
+        command(info_adjust, GROUP_LOSSES, "select mod_stock.adjust($1)"),
+        command(info_count_open, GROUP, "select mod_stock.count_open($1)"),
+        command(
+            info_count_record,
+            GROUP,
+            "select mod_stock.count_record($1)",
+        ),
+        command(
+            info_count_post,
+            GROUP_LOSSES,
+            "select mod_stock.count_post($1)",
+        ),
+        command(
+            info_count_cancel,
+            GROUP,
+            "select mod_stock.count_cancel($1)",
+        ),
+        command(
+            info_reorder_set,
+            GROUP_ADMIN,
+            "select mod_stock.reorder_set($1)",
+        ),
+        Command {
+            info: info_reorder_flag,
+            group: GROUP_JOB,
+            sql: "select mod_stock.reorder_flag($1)",
+            job_only: true,
+        },
+    ]
+}
+
+fn info_location_add() -> CommandInfo {
+    CommandInfo {
+        name: "location.add".into(),
+        summary: "Add a location: a shop, a stockroom or the in-transit location".into(),
+        inputs: vec![
+            code("code", true, "The location's code, an account's"),
+            InputSpec::new("name", InputKind::Text, true, "Its name"),
+            InputSpec::new("kind", InputKind::Choice, true, "What kind of location").choices(&[
+                "shop",
+                "stockroom",
+                "in-transit",
+            ]),
+            code(
+                "unit",
+                false,
+                "The organisation unit it belongs to; the root when not given",
+            ),
+            InputSpec::new(
+                "back_orders",
+                InputKind::Flag,
+                false,
+                "Whether a sale may take it below zero; off by default",
+            ),
+        ],
+    }
+}
+
+fn info_location_set() -> CommandInfo {
+    CommandInfo {
+        name: "location.set".into(),
+        summary: "Switch a location's back-orders on or off".into(),
+        inputs: vec![
+            code("location", true, "The location"),
+            InputSpec::new(
+                "back_orders",
+                InputKind::Flag,
+                true,
+                "On or off; off is refused while it is below zero",
+            ),
+        ],
+    }
+}
+
+fn info_receive() -> CommandInfo {
+    CommandInfo {
+        name: "stock.receive".into(),
+        summary: "Receive stock from a supplier at a location, valued at the cost given".into(),
+        inputs: vec![
+            code("location", true, "Where it arrives"),
+            code("supplier", true, "The supplier, a party"),
+            lines(
+                true,
+                "What arrived: each SKU, its quantity and its unit cost",
+                vec![
+                    code("sku", true, "The variant"),
+                    decimal("quantity", true, "How many"),
+                    decimal("unit_cost", true, "The cost of one, zero or more"),
+                ],
+            ),
+            InputSpec::new(
+                "delivery_ref",
+                InputKind::Text,
+                false,
+                "The supplier's delivery note, taken once per supplier",
+            ),
+        ],
+    }
+}
+
+fn info_move() -> CommandInfo {
+    CommandInfo {
+        name: "stock.move".into(),
+        summary: "Move stock between locations, through transit, or record a transfer's arrival"
+            .into(),
+        inputs: vec![
+            code("from", false, "Where it leaves"),
+            code("to", false, "Where it goes"),
+            InputSpec::new(
+                "by_transit",
+                InputKind::Flag,
+                false,
+                "A transfer that takes days: through the in-transit location",
+            ),
+            InputSpec::new(
+                "of",
+                InputKind::Text,
+                false,
+                "For an arrival: the transfer, by its number or its key",
+            ),
+            lines(
+                false,
+                "What moves: each SKU and its quantity (an arrival: all that is left, by default)",
+                vec![
+                    code("sku", true, "The variant"),
+                    decimal("quantity", true, "How many"),
+                ],
+            ),
+        ],
+    }
+}
+
+fn info_adjust() -> CommandInfo {
+    CommandInfo {
+        name: "stock.adjust".into(),
+        summary: "Write stock off (damaged, lost) or back on (found), valued at the average, to stock losses".into(),
+        inputs: vec![
+            code("location", true, "Where"),
+            InputSpec::new("reason", InputKind::Choice, true, "Why").choices(&["damaged", "lost", "found"]),
+            lines(
+                true,
+                "Each SKU and how many",
+                vec![code("sku", true, "The variant"), decimal("quantity", true, "How many")],
+            ),
+            InputSpec::new("of", InputKind::Text, false, "For a loss in transit: the transfer, by its number or its key"),
+        ],
+    }
+}
+
+fn info_count_open() -> CommandInfo {
+    CommandInfo {
+        name: "stockcount.open".into(),
+        summary: "Open a count of a location: one open count per location".into(),
+        inputs: vec![code("location", true, "The location counted")],
+    }
+}
+
+fn the_count() -> InputSpec {
+    InputSpec::new(
+        "count",
+        InputKind::Text,
+        true,
+        "The count, by its number or by the key of the command that opened it",
+    )
+}
+
+fn info_count_record() -> CommandInfo {
+    CommandInfo {
+        name: "stockcount.record".into(),
+        summary: "Record what was counted, with what was on hand at that moment; the latest record of a SKU wins".into(),
+        inputs: vec![
+            the_count(),
+            lines(
+                true,
+                "Each SKU and how many were counted",
+                vec![code("sku", true, "The variant"), decimal("counted", true, "How many were counted")],
+            ),
+        ],
+    }
+}
+
+fn info_count_post() -> CommandInfo {
+    CommandInfo {
+        name: "stockcount.post".into(),
+        summary: "Post a count: each difference written off or back at the average of the moment"
+            .into(),
+        inputs: vec![the_count()],
+    }
+}
+
+fn info_count_cancel() -> CommandInfo {
+    CommandInfo {
+        name: "stockcount.cancel".into(),
+        summary: "Cancel an open count".into(),
+        inputs: vec![the_count()],
+    }
+}
+
+fn info_reorder_set() -> CommandInfo {
+    CommandInfo {
+        name: "reorder.set".into(),
+        summary: "Set a variant's reorder point at a location; no min_qty removes it".into(),
+        inputs: vec![
+            code("sku", true, "The variant"),
+            code("location", true, "The location"),
+            decimal("min_qty", false, "Below this, a reorder task opens"),
+            decimal(
+                "target_qty",
+                false,
+                "What an order brings it back to; at least min_qty",
+            ),
+        ],
+    }
+}
+
+fn info_reorder_flag() -> CommandInfo {
+    CommandInfo {
+        name: "reorder.flag".into(),
+        summary:
+            "Open the reorder task of a variant at a location, or answer the one open (the job's)"
+                .into(),
+        inputs: vec![
+            code("sku", true, "The variant"),
+            code("location", true, "The location"),
+        ],
+    }
+}
+
+/// The read `stock.low`: the reorder points below their minimum (or all), with on hand, the minimum, the target and
+/// what is in transit to the location, as the reader may see them.
+pub struct LowRead;
+
+impl ReadHandler for LowRead {
+    fn info(&self) -> CommandInfo {
+        CommandInfo {
+            name: "stock.low".into(),
+            summary: "Variants below their reorder point: on hand, minimum, target, in transit"
+                .into(),
+            inputs: vec![
+                code(
+                    "location",
+                    false,
+                    "One location; every one the reader sees when not given",
+                ),
+                InputSpec::new(
+                    "all",
+                    InputKind::Flag,
+                    false,
+                    "Every reorder point, not only those below",
+                ),
+                InputSpec::new(
+                    "event",
+                    InputKind::Integer,
+                    false,
+                    "Only the pairs this event moved (the job's)",
+                ),
+            ],
+        }
+    }
+
+    fn group(&self) -> &'static str {
+        GROUP
+    }
+
+    fn run<'a>(
+        &'a self,
+        gate: &'a Gate,
+        principal: &'a Principal,
+        inputs: &'a Map<String, Value>,
+    ) -> Boxed<'a, Value> {
+        Box::pin(async move {
+            let mut tx = gate.session(principal).await?;
+            let rows: Value = sqlx::query_scalar("select mod_stock.low($1, $2, $3)")
+                .bind(inputs.get("location").and_then(Value::as_str))
+                .bind(inputs.get("all").and_then(Value::as_bool).unwrap_or(false))
+                .bind(inputs.get("event").and_then(Value::as_i64))
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(database)?;
+            tx.rollback().await.map_err(database)?;
+            Ok(json!({"rows": rows}))
+        })
     }
 }

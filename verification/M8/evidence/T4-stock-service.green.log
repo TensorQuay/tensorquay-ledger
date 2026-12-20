@@ -1,0 +1,17 @@
+# evidence: T4-stock-service (green)
+# command: scripts/capped cargo test -p ledgerd --test stock_service --no-fail-fast
+# when: 2026-12-20T05:16:52Z
+# commit: 01d8abe with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/stock_service.rs (target/debug/build/ledgerd/a8236c77a04fa19b/out/stock_service-a8236c77a04fa19b)
+
+running 2 tests
+test tql_builds_a_stock_command ... ok
+test the_world_s_stock_commands ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.82s
+
+# ----
+# exit code: 0
