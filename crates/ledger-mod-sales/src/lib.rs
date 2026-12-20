@@ -5,6 +5,10 @@
 //! Task 5a: `sale.record`, a sale paid at once. The command is one call of the module's function in `mod_sales` (its
 //! migrations), in the command's transaction; the arithmetic, the accounts (the settings) and every kernel table are
 //! `kernel.record_sale`'s (core migration 0064). The module passes what was asked, amounts as written.
+//!
+//! Task 5b (section 22): `invoice.issue`, `payment.record`, `payment.reverse`, `invoice.void`, `quote.create` and
+//! `quote.accept`, each one call of its function in `mod_sales` (migration 0003), over the kernel's functions of core
+//! migration 0065. The module keeps an invoice's due day and a quote's last day.
 
 use ledger_api::{CommandInfo, InputKind, InputSpec};
 use ledger_gate::module::{
@@ -16,7 +20,7 @@ use serde_json::Value;
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "2";
+pub const VERSION: &str = "3";
 
 /// The group a permission names: selling, at one's own shop.
 pub const GROUP: &str = "sales";
@@ -34,7 +38,39 @@ impl Module for Sales {
     }
 
     fn commands(&self) -> Vec<Box<dyn Handler>> {
-        vec![Box::new(Record)]
+        vec![
+            Box::new(Record),
+            Box::new(Call {
+                info: info_invoice_issue,
+                sql: "select mod_sales.issue($1)",
+                sold_at_location: true,
+            }),
+            Box::new(Call {
+                info: info_payment_record,
+                sql: "select mod_sales.pay($1)",
+                sold_at_location: false,
+            }),
+            Box::new(Call {
+                info: info_payment_reverse,
+                sql: "select mod_sales.unpay($1)",
+                sold_at_location: false,
+            }),
+            Box::new(Call {
+                info: info_invoice_void,
+                sql: "select mod_sales.void($1)",
+                sold_at_location: false,
+            }),
+            Box::new(Call {
+                info: info_quote_create,
+                sql: "select mod_sales.quote($1)",
+                sold_at_location: false,
+            }),
+            Box::new(Call {
+                info: info_quote_accept,
+                sql: "select mod_sales.accept($1)",
+                sold_at_location: true,
+            }),
+        ]
     }
 
     fn migrations(&self) -> Option<ModuleMigrations> {
@@ -100,6 +136,66 @@ impl Handler for Record {
     }
 }
 
+/// The location's balances of the variants a command sells (a sale's reads, 21.2.1).
+fn sold_reads(inputs: &Value) -> ReadSet {
+    let mut set = ReadSet::default();
+    if let Some(location) = inputs["location"].as_str() {
+        for line in inputs["lines"].as_array().into_iter().flatten() {
+            if let Some(sku) = line["sku"].as_str() {
+                set.balance(location, Some(sku), None, None);
+            }
+        }
+    }
+    set
+}
+
+/// A command of invoices, payments or quotes: one call of its module function, landing where `mod_sales.lands` says
+/// (its location's unit, or the unit of the document it acts on).
+pub struct Call {
+    info: fn() -> CommandInfo,
+    sql: &'static str,
+    sold_at_location: bool,
+}
+
+impl Handler for Call {
+    fn info(&self) -> CommandInfo {
+        (self.info)()
+    }
+
+    fn group(&self) -> &'static str {
+        GROUP
+    }
+
+    /// An invoice's reads are a sale's (the location's balances of what it sells); a quote's acceptance names its
+    /// lines only through the quote, and the others move money only.
+    fn reads(&self, inputs: &Value) -> ReadSet {
+        if self.sold_at_location {
+            sold_reads(inputs)
+        } else {
+            ReadSet::default()
+        }
+    }
+
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async move {
+            let result = kernel_call(step.tx, self.sql, inputs.clone()).await?;
+            Ok(Done::of(result))
+        })
+    }
+
+    fn landing<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
+        Box::pin(async move {
+            let units: Vec<String> = sqlx::query_scalar("select unnest(mod_sales.lands($1, $2))")
+                .bind((self.info)().name)
+                .bind(inputs)
+                .fetch_all(&mut **step.tx)
+                .await
+                .map_err(database)?;
+            Ok(units)
+        })
+    }
+}
+
 fn code(name: &str, required: bool, summary: &str) -> InputSpec {
     InputSpec::new(name, InputKind::Code, required, summary)
 }
@@ -155,6 +251,168 @@ fn info_record() -> CommandInfo {
                 InputKind::Text,
                 false,
                 "The order's reference there, recorded once",
+            ),
+        ],
+    }
+}
+
+/// A document's lines, as a sale's, with the words for their price.
+fn lines_input(summary: &str, price: &str) -> InputSpec {
+    InputSpec::new("lines", InputKind::Records, true, summary).fields(vec![
+        code("sku", true, "The variant"),
+        decimal("quantity", true, "How many, above zero"),
+        decimal("unit_price", true, price),
+        code(
+            "tax_code",
+            true,
+            "The tax code of the line, one of the business's for sales",
+        ),
+        decimal("discount", false, "An amount off the line, in whole cents"),
+    ])
+}
+
+fn order_discount() -> InputSpec {
+    decimal(
+        "order_discount",
+        false,
+        "An amount off the whole order, spread over the lines by value",
+    )
+}
+
+fn prices_include_tax() -> InputSpec {
+    InputSpec::new(
+        "prices_include_tax",
+        InputKind::Flag,
+        false,
+        "Whether the prices include tax (true when not given); before tax, the tax is added to each line",
+    )
+}
+
+fn date(name: &str, required: bool, summary: &str) -> InputSpec {
+    InputSpec::new(name, InputKind::Date, required, summary)
+}
+
+const PRICE: &str =
+    "The price of one, in whole cents: with tax, unless prices_include_tax is false";
+
+fn info_invoice_issue() -> CommandInfo {
+    CommandInfo {
+        name: "invoice.issue".into(),
+        summary: "Issue an invoice: its lines leave the location, what the party owes, sales and tax are written"
+            .into(),
+        inputs: vec![
+            code("party", true, "Who owes: the customer"),
+            code("location", true, "Where the goods leave from"),
+            lines_input("What was sold: each SKU, its quantity, price, tax code and a discount", PRICE),
+            order_discount(),
+            prices_include_tax(),
+            date(
+                "due_on",
+                false,
+                "When it is due, on or after today; without it, today and the business's terms, if set",
+            ),
+        ],
+    }
+}
+
+fn info_payment_record() -> CommandInfo {
+    CommandInfo {
+        name: "payment.record".into(),
+        summary: "Record a payment of one invoice, by one way to pay, up to what it still owes"
+            .into(),
+        inputs: vec![
+            code("invoice", true, "The invoice paid (I-...)"),
+            code(
+                "method",
+                true,
+                "A way to pay of the business: cash, card, bank, ...",
+            ),
+            decimal(
+                "amount",
+                true,
+                "How much, in whole cents, at most what the invoice owes",
+            ),
+        ],
+    }
+}
+
+fn info_payment_reverse() -> CommandInfo {
+    CommandInfo {
+        name: "payment.reverse".into(),
+        summary: "Undo a payment: its entries reversed exactly, its invoice owing it again".into(),
+        inputs: vec![code("payment", true, "The payment undone (P-...)")],
+    }
+}
+
+fn info_invoice_void() -> CommandInfo {
+    CommandInfo {
+        name: "invoice.void".into(),
+        summary: "Void an invoice with nothing paid: its entries reversed exactly, its goods back at the location"
+            .into(),
+        inputs: vec![code("invoice", true, "The invoice voided (I-...)")],
+    }
+}
+
+fn info_quote_create() -> CommandInfo {
+    CommandInfo {
+        name: "quote.create".into(),
+        summary: "Give a quote: its lines, prices and tax at today's rate; no stock or money moves"
+            .into(),
+        inputs: vec![
+            lines_input(
+                "What is offered: each SKU, its quantity, price, tax code and a discount",
+                PRICE,
+            ),
+            order_discount(),
+            prices_include_tax(),
+            code("party", false, "To whom; none for a walk-in"),
+            date(
+                "valid_until",
+                true,
+                "The last day it may be accepted, today or later",
+            ),
+            code(
+                "location",
+                false,
+                "The shop that offers it (the quote's unit); none for the business as a whole",
+            ),
+        ],
+    }
+}
+
+fn info_quote_accept() -> CommandInfo {
+    CommandInfo {
+        name: "quote.accept".into(),
+        summary: "Accept a quote as a sale or an invoice: its prices hold, its tax is today's"
+            .into(),
+        inputs: vec![
+            code("quote", true, "The quote accepted (Q-...)"),
+            InputSpec::new("as", InputKind::Choice, true, "What it becomes")
+                .choices(&["sale", "invoice"]),
+            code("location", true, "Where the goods leave from"),
+            InputSpec::new(
+                "payments",
+                InputKind::Records,
+                false,
+                "For a sale: how it was paid, each method and its amount; together its total",
+            )
+            .fields(vec![
+                code(
+                    "method",
+                    true,
+                    "A way to pay of the business: cash, card, ...",
+                ),
+                decimal("amount", true, "How much, in whole cents"),
+            ]),
+            code(
+                "party",
+                false,
+                "For an invoice of a quote with no party: who owes",
+            ),
+            date(
+                "due_on",
+                false,
+                "For an invoice: when it is due, on or after today",
             ),
         ],
     }

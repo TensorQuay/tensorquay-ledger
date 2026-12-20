@@ -3194,6 +3194,14 @@ impl Gate {
             "select jsonb_build_object('number', d.number, 'doc_type', d.doc_type, \
                     'day', to_char(d.effective_at at time zone b.time_zone, 'YYYY-MM-DD'), 'currency', d.currency, \
                     'total_minor', d.total_minor, 'tax_minor', d.tax_minor, \
+                    'customer', pv.name, 'customer_code', cp.code, \
+                    'customer_uen', (select rc.custom ->> f.slot from foundation.field_def f \
+                                join kernel.record_custom_seen rc on rc.business_id = f.business_id and rc.kind = 'party' \
+                                 and rc.record_id = d.party_id and rc.version = pv.version \
+                               where f.business_id = d.business_id and f.record_type = 'party' and f.name = 'uen' \
+                                 and f.status = 'active'), \
+                    'business_gst_no', control.setting_on('tax.registration_no', \
+                                (d.effective_at at time zone b.time_zone)::date) ->> 'value', \
                     'lines', (select coalesce(jsonb_agg(jsonb_build_object('line_no', l.line_no, \
                                 'description', l.description, 'sku', x.sku, 'quantity', l.quantity::text, \
                                 'unit_price_minor', l.unit_price_minor, 'tax_code', l.tax_code, \
@@ -3210,6 +3218,10 @@ impl Gate {
                                 from control.template t \
                                where t.business_id = d.business_id and d.doc_type = any (t.doc_types))) \
                from kernel.document d join foundation.business b on b.id = d.business_id \
+               left join kernel.party cp on cp.business_id = d.business_id and cp.id = d.party_id \
+               left join lateral (select v.name, v.version from kernel.party_version_seen v \
+                                   where v.business_id = d.business_id and v.party_id = d.party_id \
+                                   order by (v.valid_from <= d.effective_at) desc, v.version desc limit 1) pv on true \
               where d.business_id = $1::uuid and d.number = $2",
         )
         .bind(&self.business)
@@ -3217,6 +3229,19 @@ impl Gate {
         .fetch_one(&mut *tx)
         .await
         .map_err(database)?;
+        // the customer's name is personal: shown only to a session that holds the class, and its read is logged
+        // (ACC-021)
+        if trade["customer"].is_string() {
+            sqlx::query("select control.log_read($1, 'personal')")
+                .bind(format!(
+                    "party {}",
+                    trade["customer_code"].as_str().unwrap_or_default()
+                ))
+                .execute(&mut *tx)
+                .await
+                .map_err(database)?;
+            tx.commit().await.map_err(database)?;
+        }
         let templates: Vec<Value> = trade["templates"].as_array().cloned().unwrap_or_default();
         let doc_type = trade["doc_type"].as_str().unwrap_or_default().to_string();
         let none = |why: String| {

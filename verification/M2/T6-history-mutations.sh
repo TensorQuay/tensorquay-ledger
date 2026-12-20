@@ -9,7 +9,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0009_history.sql migrations/0023_hash_alg.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql"
+files="migrations/0009_history.sql migrations/0023_hash_alg.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0065_invoices.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -44,6 +44,8 @@ L0023=migrations/0023_hash_alg.sql
 L0044=migrations/0044_dated_postings.sql
 # M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
 L0059=migrations/0059_valuation.sql
+# M8 task 5b: reverse_event's reversal step is kernel.reverse_entries in 0065, and reverse_event is replaced there
+L0065=migrations/0065_invoices.sql
 breaks "the owner may change or remove events" $M \
   'create trigger event_unchangeable before update or delete or truncate on kernel.event' 'create trigger event_unchangeable before truncate on kernel.event'
 breaks "entry lines may be changed or removed" $M \
@@ -54,19 +56,19 @@ breaks "verification does not see a gap" $L0023 \
   'if e.seq <> expected then' 'if false then'
 breaks "verification does not check what an event points to" $L0023 \
   'if e.prev_hash is distinct from prev then' 'if false then'
-breaks "a second reversal is not refused by its rule" $L0059 \
+breaks "a second reversal is not refused by its rule" $L0065 \
   '  select v.idempotency_key into done' '  select null into done'
-breaks "a reversal repeats the lines instead of negating them" $L0059 \
+breaks "a reversal repeats the lines instead of negating them" $L0065 \
   "'quantity', (-l.quantity)::text, 'amount_minor', -l.amount_minor," "'quantity', l.quantity::text, 'amount_minor', l.amount_minor,"
 # M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
 L0055=migrations/0055_documents.sql
 breaks "the service role may write a reversing entry" $L0059 \
   "return kernel.write_entry(entry - 'reverses_entry_id' - 'document_id', null);" "return kernel.write_entry(entry - 'document_id', null);"
-breaks "the reversed document stays posted" $L0059 \
-  "    doc_number := kernel.move_document(doc, 'reversed', true);" '    doc_number := null;'
-breaks "the reversal does not point to the first event" $L0059 \
+breaks "the reversed document stays posted" $L0065 \
+  "    doc_number := kernel.move_document(doc::uuid, 'reversed', true);" '    doc_number := null;'
+breaks "the reversal does not point to the first event" $L0065 \
   "perform pg_catalog.set_config('ledger.reverses_event_id', first_event::text, true);" 'perform 1;'
-breaks "a hold may be reversed" $L0059 \
+breaks "a hold may be reversed" $L0065 \
   "where e.business_id = b and e.event_id = first_event and e.phase = 'posted' and e.reverses_entry_id is null" 'where e.business_id = b and e.event_id = first_event and e.reverses_entry_id is null'
 
 if run_tests | grep -qE '^test .* \.\.\. FAILED$'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi

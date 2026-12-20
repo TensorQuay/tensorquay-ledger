@@ -10,7 +10,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0008_documents.sql migrations/0009_history.sql migrations/0010_redact_merge.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql"
+files="migrations/0008_documents.sql migrations/0009_history.sql migrations/0010_redact_merge.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0065_invoices.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -49,6 +49,8 @@ L0044=migrations/0044_dated_postings.sql
 L0055=migrations/0055_documents.sql
 # M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
 L0059=migrations/0059_valuation.sql
+# M8 task 5b: reverse_event's reversal step is kernel.reverse_entries in 0065, and reverse_event is replaced there
+L0065=migrations/0065_invoices.sql
 breaks "a posted entry may take what a hold reserved" $L0059 \
   'short := old_q + bal.dq - old_pq < 0 or old_m + bal.dm - old_pm < 0;' 'short := old_q + bal.dq < 0 or old_m + bal.dm < 0;'
 breaks "a hold may reserve beyond what is available" $L0059 \
@@ -63,9 +65,9 @@ breaks "a part post posts the whole hold" $L0044 \
 breaks "a hold may be resolved twice" $L0044 \
   'where r.business_id = b and r.resolves_entry_id = h.id;' 'where false;'
 R=migrations/0009_history.sql
-breaks "a reversal repeats the lines" $L0059 \
+breaks "a reversal repeats the lines" $L0065 \
   "'quantity', (-l.quantity)::text, 'amount_minor', -l.amount_minor," "'quantity', l.quantity::text, 'amount_minor', l.amount_minor,"
-breaks "a journal may be reversed twice" $L0059 \
+breaks "a journal may be reversed twice" $L0065 \
   '  select v.idempotency_key into done' '  select null into done'
 
 if run_tests | grep -qE '^test .* \.\.\. FAILED$'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi

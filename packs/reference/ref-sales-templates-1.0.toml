@@ -1,0 +1,22 @@
+# The reference template pack of the sales module's tests (M8, task 5b; design `m8-shop-track.md`, section 22.2.6): an
+# invoice drawn with the header fields of its party (its name, and the party field `uen`) and of a setting (the
+# business's tax registration number). Installed after the sales pack, whose document types it names. The country's own
+# templates are task 7b's.
+
+[pack]
+code = "ref-sales-templates"
+kind = "country"
+version = "1.0"
+publisher = "TensorQuay"
+requires = [{ code = "sales", version = "1.x" }]
+
+[[templates]]
+code = "invoice"
+doc_types = ["invoice"]
+condition = "true"
+order = 1
+title = "Tax invoice"
+header = ["number", "date", "business_gst_no", "customer", "customer_uen"]
+columns = ["sku", "quantity", "unit_price", "tax_code", "tax", "line_total"]
+totals = ["before_tax", "tax_by_rate", "total"]
+text = ["Thank you."]
