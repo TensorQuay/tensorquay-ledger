@@ -213,11 +213,20 @@ pub const CORE_SECTIONS: &[SectionDef] = &[
         checked_as: "account.add",
         business: "account.add",
         identity: &[Part::Input("code")],
-        references: &[Reference {
-            input: "unit",
-            kind: "unit",
-            core: CORE_UNITS,
-        }],
+        // an account that values stock names its cost account (task 2b's flag, settable since task 3): made first when
+        // it is the same pack's, so the install previews and runs it after (M8, task 4)
+        references: &[
+            Reference {
+                input: "unit",
+                kind: "unit",
+                core: CORE_UNITS,
+            },
+            Reference {
+                input: "cost_account",
+                kind: "account",
+                core: &[],
+            },
+        ],
         expressions: &[],
         groupings: false,
     },

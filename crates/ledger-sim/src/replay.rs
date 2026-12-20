@@ -134,6 +134,36 @@ pub fn journal(movement: &Movement, at: &str, key: &str) -> Result<Vec<String>, 
     Ok(args)
 }
 
+/// The fields of a record a world writes short, `SKU:4:23.50`, by command (M8, task 4): `tql` takes a record in its
+/// long form only, `sku=SKU,quantity=4,unit_cost=23.50`, so the replay writes it so. The world keeps its own reading.
+const RECORDS: [(&str, &[&str]); 2] = [
+    ("stock.receive", &["sku", "quantity", "unit_cost"]),
+    ("stockcount.record", &["sku", "counted"]),
+];
+
+/// An input's value as `tql` takes it: a stock line in its long form, anything else as the world wrote it.
+fn long_form(command: &str, name: &str, value: &str) -> Result<String, String> {
+    let Some((_, fields)) = RECORDS
+        .iter()
+        .find(|(c, _)| *c == command && name == "line")
+    else {
+        return Ok(value.to_string());
+    };
+    let parts: Vec<&str> = value.split(':').collect();
+    if parts.len() != fields.len() {
+        return Err(format!(
+            "{command}: the line {value:?} has not the fields {}",
+            fields.join(":")
+        ));
+    }
+    Ok(fields
+        .iter()
+        .zip(parts)
+        .map(|(field, part)| format!("{field}={part}"))
+        .collect::<Vec<_>>()
+        .join(","))
+}
+
 /// The arguments of one command of a world.
 pub fn command_args(command: &Command, zone: &Zone) -> Result<Vec<String>, String> {
     if command.name == "journal.post" {
@@ -155,7 +185,7 @@ pub fn command_args(command: &Command, zone: &Zone) -> Result<Vec<String>, Strin
     }
     let mut args: Vec<String> = command.name.split('.').map(String::from).collect();
     for (name, value) in &command.inputs {
-        args.extend([flag(name), value.clone()]);
+        args.extend([flag(name), long_form(&command.name, name, value)?]);
     }
     // a posted hold and a reversal take effect at the world's time, not at the service's clock (M7, task 5d)
     if matches!(command.name.as_str(), "hold.post" | "event.reverse") {

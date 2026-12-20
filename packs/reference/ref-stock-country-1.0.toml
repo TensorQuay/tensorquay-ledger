@@ -1,0 +1,51 @@
+# The reference country pack of the stock module's tests (M8, task 4; design `m8-shop-track.md`, section 18.2.10): the
+# accounts a shop's stock moves through, under the codes the stock pack's settings name by default and the shop world
+# uses. The country's own pack carries the same codes (task 7a).
+
+[pack]
+code = "ref-stock-country"
+kind = "country"
+version = "1.0"
+publisher = "TensorQuay"
+
+[[accounts]]
+code = "COGS"
+name = "Cost of goods sold"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "INVENTORY"
+name = "Inventory"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+values_stock = true
+cost_account = "COGS"
+
+[[accounts]]
+code = "STOCK-LOSSES"
+name = "Stock losses"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "RECEIVED-NOT-BILLED"
+name = "Received, not billed"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "BND-SUPPLIERS"
+name = "Suppliers"
+kind = "boundary"
+allow_negative = true
+
+[[accounts]]
+code = "BND-ADJUST"
+name = "Stock adjustments"
+kind = "boundary"
+allow_negative = true

@@ -1,0 +1,87 @@
+# evidence: T4-stock-mutations (red)
+# command: verification/M8/T4-stock-mutations.sh
+# when: 2026-12-20T03:08:38Z
+# commit: 1c9845e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the count's difference taken at the post (counted - on hand now): 3 test(s) fail
+           stk_004_count_finds_one_missing
+           stk_016_difference_ignores_what_moved_between
+           stk_019_receipt_covers_units_below_zero
+CAUGHT   the post uses the first record of a variant, not the latest: 1 test(s) fail
+           count_recorded_twice_takes_the_latest
+CAUGHT   the count's status not checked at the post: 3 test(s) fail
+           count_cancelled
+           count_posted_twice
+           step_zero_holds_on_two_connections
+CAUGHT   the count's row not locked at the post (step 0 dropped): 1 test(s) fail
+           step_zero_holds_on_two_connections
+CAUGHT   the post locks its count row after record_stock (step 0 moved): 2 test(s) fail
+           count_posted_twice
+           step_zero_holds_on_two_connections
+CAUGHT   an arrival locks its transfer row after record_stock: 1 test(s) fail
+           step_zero_holds_on_two_connections
+CAUGHT   the one-open-count index dropped: 1 test(s) fail
+           count_one_open_per_location
+CAUGHT   a loss's cost to the account's cost account (values.cost_account ignored): 13 test(s) fail
+           adjust_by_staff_is_held
+           adjust_damaged_valued_at_cost_to_losses
+           count_posted_twice
+           count_recorded_twice_takes_the_latest
+           reorder_consumer_repeats_nothing_after_a_crash
+           reorder_task_the_feed_and_the_night_at_once
+           step_zero_holds_on_two_connections
+           stk_004_count_finds_one_missing
+           stk_016_difference_ignores_what_moved_between
+           stk_017_one_open_task
+           stk_019_receipt_covers_units_below_zero
+           the_world_s_stock_commands
+           transfer_lost_in_transit
+CAUGHT   found units taken the receipt way (the last receipt's cost moves): 1 test(s) fail
+           adjust_found_valued_at_the_average
+CAUGHT   a move locks valuations: 1 test(s) fail
+           move_between_locations
+CAUGHT   the transfer's left-over not checked: 2 test(s) fail
+           step_zero_holds_on_two_connections
+           transfer_arrival_beyond_what_is_left
+CAUGHT   a transfer moves to arrived at its first arrival: 2 test(s) fail
+           stk_015_transfer_through_transit
+           transfer_arrival_beyond_what_is_left
+CAUGHT   the transit's unit counted (a sending lands in the transit's unit): 2 test(s) fail
+           staff_send_through_transit_within_their_scope
+           transfer_lost_in_transit
+CAUGHT   a sending lands where it goes, not where it leaves from: 2 test(s) fail
+           staff_send_through_transit_within_their_scope
+           transfer_lost_in_transit
+CAUGHT   the transit location's kind not checked (stock.no-transit): 1 test(s) fail
+           a_transfer_needs_the_transit_location
+CAUGHT   a count or a transfer named by its number only, not by the key of the command that made it: 3 test(s) fail
+           count_and_transfer_named_by_number_or_key
+           count_one_open_per_location
+           the_world_s_stock_commands
+CAUGHT   location.set doesn't check below zero: 1 test(s) fail
+           back_orders_off_while_below_zero
+CAUGHT   the reorder index dropped: 1 test(s) fail
+           reorder_task_the_feed_and_the_night_at_once
+CAUGHT   the consumer moves its cursor before it acts: 1 test(s) fail
+           reorder_consumer_repeats_nothing_after_a_crash
+CAUGHT   the consumer doesn't close a task when stock comes back: 3 test(s) fail
+           at_the_minimum_is_not_below_it
+           stk_017_one_open_task
+           stk_017_one_open_task_through_a_week
+CAUGHT   the receipt's outside reference left out: 1 test(s) fail
+           receive_the_same_delivery_note_twice
+CAUGHT   a zero unit cost taken: 1 test(s) fail
+           receive_refusals
+CAUGHT   stock-needs-approval left out of the pack (its condition never holds): 4 test(s) fail
+           adjust_by_staff_is_held
+           count_posted_twice
+           stk_004_count_finds_one_missing
+           transfer_lost_in_transit
+CAUGHT   the world's stock line given in its short form: 2 test(s) fail
+           a_stock_line_reads_in_its_long_form
+           the_world_s_stock_commands
+restored: the tests pass again on the code as it is
+breaks: 24 caught, 0 missed or not run
+# ----
+# exit code: 1

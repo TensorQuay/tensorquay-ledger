@@ -1,0 +1,37 @@
+# evidence: T4-on-hand (red)
+# command: scripts/capped cargo test -p ledgerd --test stock --no-fail-fast -- stock_on_hand_as_of_a_day
+# when: 2026-12-20T05:13:17Z
+# commit: 01d8abe with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.58s
+     Running tests/stock.rs (target/debug/build/ledgerd/0b8898748eb59d69/out/stock-0b8898748eb59d69)
+
+running 1 test
+test stock_on_hand_as_of_a_day ... FAILED
+
+failures:
+
+---- stock_on_hand_as_of_a_day stdout ----
+
+thread 'stock_on_hand_as_of_a_day' (72174) panicked at crates/ledgerd/tests/stock.rs:1809:5:
+2026-12-19..2026-12-20: Reply { kind: Error, correlation_id: "report.run-18f2de46c832aac0", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no report stock-on-hand: tql report list shows the saved reports", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    stock_on_hand_as_of_a_day
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.89s
+
+error: test failed, to rerun pass `-p ledgerd --test stock`
+error: 1 target failed:
+    `-p ledgerd --test stock`
+# ----
+# exit code: 101

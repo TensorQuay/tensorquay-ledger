@@ -1,0 +1,267 @@
+# evidence: T4-stock (red)
+# command: cargo test -p ledgerd --test stock
+# when: 2026-12-20T00:44:10Z
+# commit: 1c9845e with uncommitted changes (the tests, before the code)
+# captured by hand, not by scripts/verify; its path replacements applied afterwards, and the exit code line
+# below, which the capture did not keep: cargo exits 101 on the failure the log ends with
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.94s
+     Running tests/stock.rs (target/debug/build/ledgerd/cc29fea52bae90de/out/stock-cc29fea52bae90de)
+
+running 34 tests
+test staff_send_through_transit_within_their_scope ... FAILED
+test move_between_locations ... FAILED
+test receive_the_same_delivery_note_twice ... FAILED
+test receipt_reversed ... FAILED
+test adjust_found_valued_at_the_average ... FAILED
+test adjust_found_never_received ... FAILED
+test step_zero_holds_on_two_connections ... FAILED
+test adjust_damaged_valued_at_cost_to_losses ... FAILED
+test count_one_open_per_location ... FAILED
+test receive_refusals ... FAILED
+test ledger_app_writes_no_mod_stock_table ... FAILED
+test count_and_transfer_named_by_number_or_key ... FAILED
+test count_posted_twice ... FAILED
+test reorder_consumer_repeats_nothing_after_a_crash ... FAILED
+test count_recorded_twice_takes_the_latest ... FAILED
+test location_add_kinds_and_back_orders ... FAILED
+test back_orders_off_while_below_zero ... FAILED
+test adjust_by_staff_is_held ... FAILED
+test count_cancelled ... FAILED
+test a_transfer_needs_the_transit_location ... FAILED
+test receive_values_at_the_given_cost ... FAILED
+test reorder_task_the_feed_and_the_night_at_once ... FAILED
+test count_with_no_difference ... FAILED
+test adjust_beyond_on_hand ... FAILED
+test stk_016_difference_ignores_what_moved_between ... FAILED
+test stock_low_read ... FAILED
+test stk_004_count_finds_one_missing ... FAILED
+test stk_015_transfer_through_transit ... FAILED
+test transfer_lost_in_transit ... FAILED
+test stk_017_one_open_task ... FAILED
+test stk_019_receipt_covers_units_below_zero ... FAILED
+test transfer_arrival_beyond_what_is_left ... FAILED
+test stk_014_back_orders_switch ... FAILED
+test the_stock_pack_stays_while_the_business_holds_stock_work ... FAILED
+
+failures:
+
+---- staff_send_through_transit_within_their_scope stdout ----
+
+thread 'staff_send_through_transit_within_their_scope' (3223097) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf97367bd7c3", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- move_between_locations stdout ----
+
+thread 'move_between_locations' (3223081) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf97384c2f5e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- receive_the_same_delivery_note_twice stdout ----
+
+thread 'receive_the_same_delivery_note_twice' (3223084) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf973b61f931", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- receipt_reversed stdout ----
+
+thread 'receipt_reversed' (3223082) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf973bcf169e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- adjust_found_valued_at_the_average stdout ----
+
+thread 'adjust_found_valued_at_the_average' (3223071) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf9737f14cf0", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- adjust_found_never_received stdout ----
+
+thread 'adjust_found_never_received' (3223070) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf9739181d26", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- step_zero_holds_on_two_connections stdout ----
+
+thread 'step_zero_holds_on_two_connections' (3223098) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf973aeb8852", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- adjust_damaged_valued_at_cost_to_losses stdout ----
+
+thread 'adjust_damaged_valued_at_cost_to_losses' (3223069) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf9737c69a95", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- count_one_open_per_location stdout ----
+
+thread 'count_one_open_per_location' (3223075) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf973a2d4f0b", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- receive_refusals stdout ----
+
+thread 'receive_refusals' (3223083) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf9736406f2e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- ledger_app_writes_no_mod_stock_table stdout ----
+
+thread 'ledger_app_writes_no_mod_stock_table' (3223079) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf9736402582", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- count_and_transfer_named_by_number_or_key stdout ----
+
+thread 'count_and_transfer_named_by_number_or_key' (3223073) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf973ac9af17", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- count_posted_twice stdout ----
+
+thread 'count_posted_twice' (3223076) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf973b1a2f23", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- reorder_consumer_repeats_nothing_after_a_crash stdout ----
+
+thread 'reorder_consumer_repeats_nothing_after_a_crash' (3223086) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf973b4c44c4", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- count_recorded_twice_takes_the_latest stdout ----
+
+thread 'count_recorded_twice_takes_the_latest' (3223077) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf9739fac57b", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- location_add_kinds_and_back_orders stdout ----
+
+thread 'location_add_kinds_and_back_orders' (3223080) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf973acef67a", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- back_orders_off_while_below_zero stdout ----
+
+thread 'back_orders_off_while_below_zero' (3223072) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf9737209728", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- adjust_by_staff_is_held stdout ----
+
+thread 'adjust_by_staff_is_held' (3223068) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf973a13a4f3", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- count_cancelled stdout ----
+
+thread 'count_cancelled' (3223074) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf9738361b82", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- a_transfer_needs_the_transit_location stdout ----
+
+thread 'a_transfer_needs_the_transit_location' (3223066) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf973a6fb6e6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- receive_values_at_the_given_cost stdout ----
+
+thread 'receive_values_at_the_given_cost' (3223085) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf97383a7226", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- reorder_task_the_feed_and_the_night_at_once stdout ----
+
+thread 'reorder_task_the_feed_and_the_night_at_once' (3223089) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf973c3b4a78", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- count_with_no_difference stdout ----
+
+thread 'count_with_no_difference' (3223078) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf973b7d8a4f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- adjust_beyond_on_hand stdout ----
+
+thread 'adjust_beyond_on_hand' (3223067) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf973b0a4a03", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- stk_016_difference_ignores_what_moved_between stdout ----
+
+thread 'stk_016_difference_ignores_what_moved_between' (3224153) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf9755929f17", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- stock_low_read stdout ----
+
+thread 'stock_low_read' (3224157) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf97553e8246", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- stk_004_count_finds_one_missing stdout ----
+
+thread 'stk_004_count_finds_one_missing' (3224148) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf975595a0f6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- stk_015_transfer_through_transit stdout ----
+
+thread 'stk_015_transfer_through_transit' (3224152) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf9755c1c219", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- transfer_lost_in_transit stdout ----
+
+thread 'transfer_lost_in_transit' (3224170) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf97555d3b3a", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- stk_017_one_open_task stdout ----
+
+thread 'stk_017_one_open_task' (3224154) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf97555aef5d", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- stk_019_receipt_covers_units_below_zero stdout ----
+
+thread 'stk_019_receipt_covers_units_below_zero' (3224156) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf97559d0327", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- transfer_arrival_beyond_what_is_left stdout ----
+
+thread 'transfer_arrival_beyond_what_is_left' (3224169) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf9755b8ffa6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- stk_014_back_orders_switch stdout ----
+
+thread 'stk_014_back_orders_switch' (3224150) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf9755e1319e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+---- the_stock_pack_stays_while_the_business_holds_stock_work stdout ----
+
+thread 'the_stock_pack_stays_while_the_business_holds_stock_work' (3224167) panicked at crates/ledgerd/tests/stock.rs:77:5:
+location.add l-LOC-BUGIS: Reply { kind: Error, correlation_id: "location.add-18f2cf9756397191", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command location.add", facts: {}, retry: false }) }
+
+
+failures:
+    a_transfer_needs_the_transit_location
+    adjust_beyond_on_hand
+    adjust_by_staff_is_held
+    adjust_damaged_valued_at_cost_to_losses
+    adjust_found_never_received
+    adjust_found_valued_at_the_average
+    back_orders_off_while_below_zero
+    count_and_transfer_named_by_number_or_key
+    count_cancelled
+    count_one_open_per_location
+    count_posted_twice
+    count_recorded_twice_takes_the_latest
+    count_with_no_difference
+    ledger_app_writes_no_mod_stock_table
+    location_add_kinds_and_back_orders
+    move_between_locations
+    receipt_reversed
+    receive_refusals
+    receive_the_same_delivery_note_twice
+    receive_values_at_the_given_cost
+    reorder_consumer_repeats_nothing_after_a_crash
+    reorder_task_the_feed_and_the_night_at_once
+    staff_send_through_transit_within_their_scope
+    step_zero_holds_on_two_connections
+    stk_004_count_finds_one_missing
+    stk_014_back_orders_switch
+    stk_015_transfer_through_transit
+    stk_016_difference_ignores_what_moved_between
+    stk_017_one_open_task
+    stk_019_receipt_covers_units_below_zero
+    stock_low_read
+    the_stock_pack_stays_while_the_business_holds_stock_work
+    transfer_arrival_beyond_what_is_left
+    transfer_lost_in_transit
+
+test result: FAILED. 0 passed; 34 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+error: test failed, to rerun pass `-p ledgerd --test stock`
+# ----
+# exit code: 101
