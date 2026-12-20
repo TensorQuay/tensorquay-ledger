@@ -67,13 +67,31 @@ def expand(word, variables):
     return VARIABLE.sub(lambda m: variables.get(m.group(1), m.group(0)), word)
 
 
-def breaks_of(script):
-    """Each break of a script: (description, file, text). Two forms are in use: `breaks DESCRIPTION FILE TEXT BROKEN`,
-    and the older `breaks DESCRIPTION TEXT BROKEN`, whose file is the script's `src`."""
-    text = open(script, encoding="utf-8").read()
-    # the older form's function takes three arguments; every other script, and one with no function of its own, the four
+PARAMETER = re.compile(r'([A-Za-z_][A-Za-z0-9_]*)="\$\{?(\d+)')
+TEXT = re.compile(r"^from\d*$")
+
+
+def places_of(text):
+    """Where a script's breaks name their file and their texts, read from its own `breaks()`: the argument position of
+    the file (None: the script's `src`), and the positions of each text to break (`from`, `from2`, ...). A script with
+    no function of its own takes the common form, `breaks DESCRIPTION FILE TEXT BROKEN`."""
     function = re.search(r'^breaks\(\) \{.*\n\s*local ([^\n]*)', text, re.M)
-    named_file = function is None or '"$4"' in function.group(1)
+    if function is None:
+        return 2, [3]
+    names = {name: int(at) for name, at in PARAMETER.findall(function.group(1))}
+    file_at = names.get("src", names.get("file"))
+    texts = sorted(at for name, at in names.items() if TEXT.match(name))
+    return file_at, texts or [3]
+
+
+def breaks_of(script):
+    """Each place a break of a script changes: (description, file, text). The script's own `breaks()` says which
+    arguments are the file and the texts: the common `breaks DESCRIPTION FILE TEXT BROKEN`, a break of two places
+    (`... TEXT BROKEN TEXT2 BROKEN2`; its script runs it only when every text is there once, so each is read: M8, task
+    5c found two whose second place had gone), one followed by the tests to run, and the older
+    `breaks DESCRIPTION TEXT BROKEN`, whose file is the script's `src`."""
+    text = open(script, encoding="utf-8").read()
+    file_at, texts = places_of(text)
     variables, found = {}, []
     for line in logical_lines(text):
         assignment = ASSIGNMENT.match(line)
@@ -87,12 +105,13 @@ def breaks_of(script):
         except ValueError as problem:
             found.append((line[:60], None, f"cannot be read ({problem})"))
             continue
-        if named_file and len(words) >= 5:
-            found.append((words[1], expand(words[2], variables), words[3]))
-        elif not named_file and len(words) >= 4:
-            found.append((words[1], variables.get("src"), words[2]))
-        else:
+        if len(words) <= texts[0] + 1 or (file_at is not None and len(words) <= file_at):
             found.append((line[:60], None, "cannot be read (too few parts)"))
+            continue
+        file = variables.get("src") if file_at is None else expand(words[file_at], variables)
+        for at in texts:
+            if at < len(words) and words[at]:
+                found.append((words[1], file, words[at]))
     return found
 
 

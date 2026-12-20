@@ -1,0 +1,18 @@
+# evidence: fix-anchors-every-place-mutations (red)
+# command: verification/M8/fix-anchors-every-place-mutations.sh
+# when: 2026-12-20T15:49:46Z
+# commit: 9213827 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   only a break's first text is read: 2 test(s) fail
+           BLD-012 a break whose second place is gone is named
+           BLD-012 every break of every script finds its text once, in the repository as it is
+CAUGHT   every other argument read as a text, the tests too: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-012 the tests a break names after its texts are not read as a text
+CAUGHT   the file's position not read from the script: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-012 the older form of a break, without a file, reads the script's src
+breaks: 3 caught, 0 missed or not run
+# ----
+# exit code: 1

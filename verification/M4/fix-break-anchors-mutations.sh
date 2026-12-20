@@ -40,7 +40,7 @@ breaks "a file named through a variable is not found" "$tool" \
 breaks "only the first stale break is named" "$tool" \
   '    for line in stale:' '    for line in stale[:1]:'
 breaks "the older form reads its file from the wrong place" "$tool" \
-  '            found.append((words[1], variables.get("src"), words[2]))' '            found.append((words[1], words[1], words[2]))'
+  '        file = variables.get("src") if file_at is None else expand(words[file_at], variables)' '        file = words[1] if file_at is None else expand(words[file_at], variables)'
 breaks "a stale break does not fail the check" "$tool" \
   '        return 1' '        return 0'
 breaks "a dollar escaped inside double quotes keeps its backslash" "$tool" \
