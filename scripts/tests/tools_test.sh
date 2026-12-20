@@ -294,6 +294,41 @@ expect_refused "BLD-012 a break whose text is on two lines is named" "a line tha
 out="$("$anchors" "$breakfix/gone-mutations.sh" "$breakfix/twice-mutations.sh" 2>&1)"
 if [ "$(echo "$out" | grep -cE 'not found|2 lines')" = 2 ]; then ok "BLD-012 every stale break is named, not only the first"; else no "BLD-012 every stale break is named, not only the first ($out)"; fi
 
+# a break may change two places of its file (`breaks WHAT FILE TEXT BROKEN TEXT2 BROKEN2`): its script refuses to run it
+# when either text is not there exactly once, so the check reads both (M8, task 5c found two whose second place had gone)
+cat > "$breakfix/twoplaces-mutations.sh" <<EOF
+breaks() { # description, file, the text as it is, the text broken, a second text and its break
+  local what="\$1" src="\$2" from="\$3" to="\$4" from2="\${5-}" to2="\${6-}" out failed
+}
+G=$breakfix/src/lib.rs
+breaks "two places, both there" \$G \\
+  'fn one() {' 'fn none() {' \\
+  'const GROUP: &str = "access";' 'const GROUP: &str = "none";'
+EOF
+cat > "$breakfix/secondgone-mutations.sh" <<EOF
+breaks() { # description, file, the text as it is, the text broken, a second text and its break
+  local what="\$1" src="\$2" from="\$3" to="\$4" from2="\${5-}" to2="\${6-}" out failed
+}
+G=$breakfix/src/lib.rs
+breaks "a second place that was changed since" \$G \\
+  'fn one() {' 'fn none() {' \\
+  'let sum = a + b;' 'let sum = a - b;'
+EOF
+expect_accepted "BLD-012 a break of two places is accepted when both are there once" "$anchors" "$breakfix/twoplaces-mutations.sh"
+expect_refused "BLD-012 a break whose second place is gone is named" "a second place that was changed since.*not found" "$anchors" "$breakfix/secondgone-mutations.sh"
+
+# a script whose breaks end with the tests to run (`breaks WHAT FILE TEXT BROKEN TESTS`): the tests are not a text
+cat > "$breakfix/withtests-mutations.sh" <<EOF
+breaks() { # description, file, the text as it is, the text broken, the tests
+  local what="\$1" src="\$2" from="\$3" to="\$4" tests="\$5" out failed
+}
+G=$breakfix/src/lib.rs
+breaks "a break followed by its tests" \$G \\
+  'fn one() {' 'fn none() {' \\
+  '-p ledger-gate --test nightly'
+EOF
+expect_accepted "BLD-012 the tests a break names after its texts are not read as a text" "$anchors" "$breakfix/withtests-mutations.sh"
+
 # ---------------------------------------------------------------- BLD-013: a break on a migration changes what runs
 # a break on a function that a later migration replaces changes nothing the database runs (M5, task 1c)
 livefix="$tmp/live"; mkdir -p "$livefix/migrations"

@@ -1,0 +1,60 @@
+# evidence: fix-anchors-rerun-M4-fix-break-anchors (red)
+# command: verification/M4/fix-break-anchors-mutations.sh
+# when: 2026-12-20T15:58:59Z
+# commit: 9213827 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a text on two lines is let through: 3 test(s) fail
+           BLD-012 a break whose text is on two lines is named
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-012 every stale break is named, not only the first
+CAUGHT   a text that is gone is let through: 3 test(s) fail
+           BLD-012 a break whose second place is gone is named
+           BLD-012 a break whose text is gone is named
+           BLD-012 every stale break is named, not only the first
+CAUGHT   a break over three lines is not joined: 15 test(s) fail
+           BLD-012 a break of two places is accepted when both are there once
+           BLD-012 a break whose second place is gone is named
+           BLD-012 a break whose text is gone is named
+           BLD-012 a break whose text is on two lines is named
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-012 every stale break is named, not only the first
+           BLD-012 files named by variables, a folder and a break over three lines are read
+           BLD-012 the older form of a break, without a file, reads the script's src
+           BLD-012 the tests a break names after its texts are not read as a text
+           BLD-013 a break on a function a later migration replaces is named, with both files
+           BLD-013 a break on a line outside any function is accepted
+           BLD-013 a break on the definition in force is accepted
+           BLD-016 a break after a view's end, and one on a view never replaced, are accepted
+           BLD-016 a break on a view a later migration replaces is named, with both files
+           BLD-016 a break on the view in force is accepted
+CAUGHT   a file named through a variable is not found: 11 test(s) fail
+           BLD-012 a break of two places is accepted when both are there once
+           BLD-012 a break whose text is on two lines is named
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-012 files named by variables, a folder and a break over three lines are read
+           BLD-012 the tests a break names after its texts are not read as a text
+           BLD-013 a break on a function a later migration replaces is named, with both files
+           BLD-013 a break on a line outside any function is accepted
+           BLD-013 a break on the definition in force is accepted
+           BLD-016 a break after a view's end, and one on a view never replaced, are accepted
+           BLD-016 a break on a view a later migration replaces is named, with both files
+           BLD-016 a break on the view in force is accepted
+CAUGHT   only the first stale break is named: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-012 every stale break is named, not only the first
+CAUGHT   the older form reads its file from the wrong place: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-012 the older form of a break, without a file, reads the script's src
+CAUGHT   a stale break does not fail the check: 5 test(s) fail
+           BLD-012 a break whose second place is gone is named
+           BLD-012 a break whose text is gone is named
+           BLD-012 a break whose text is on two lines is named
+           BLD-013 a break on a function a later migration replaces is named, with both files
+           BLD-016 a break on a view a later migration replaces is named, with both files
+CAUGHT   a dollar escaped inside double quotes keeps its backslash: 1 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+restored: the tests pass again on the tool as it is
+breaks caught: 8; missed: 0
+# ----
+# exit code: 1
