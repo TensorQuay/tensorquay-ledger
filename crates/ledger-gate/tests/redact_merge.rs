@@ -378,3 +378,186 @@ async fn a_party_with_a_hold_is_not_merged_until_it_is_resolved() {
     )
     .await;
 }
+
+/// A person merged from duplicates is one person: erasing the survivor erases the duplicates merged into it, directly
+/// or through a chain, so no version of any of them keeps a name, phone or email (found 20 December 2026, when the
+/// customers module asked what a redaction of a survivor does to a duplicate's own records).
+#[tokio::test]
+async fn erasing_a_survivor_erases_every_party_merged_into_it() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    for (code, name, phone, email) in [
+        ("P-ALICE", "Alice Tan", "+65 9000 0001", "alice@example.com"),
+        (
+            "P-ALICE2",
+            "Alice Tan",
+            "+65 9000 0003",
+            "alice.tan@example.com",
+        ),
+        (
+            "P-ALICE3",
+            "Alice Tan",
+            "+65 9000 0004",
+            "a.tan@example.com",
+        ),
+        ("P-BOB", "Bob Lim", "+65 9000 0009", "bob@example.com"),
+    ] {
+        ok(
+            &g,
+            "party.add",
+            request(
+                json!({"code": code, "kind": "person", "name": name, "roles": ["customer"],
+                           "phone": phone, "email": email}),
+            ),
+            code,
+        )
+        .await;
+    }
+    // P-ALICE into P-ALICE2, then P-ALICE2 into P-ALICE3: a chain whose last survivor is P-ALICE3
+    ok(
+        &g,
+        "party.merge",
+        request(json!({"survivor": "P-ALICE2", "duplicate": "P-ALICE"})),
+        "m1",
+    )
+    .await;
+    ok(
+        &g,
+        "party.merge",
+        request(json!({"survivor": "P-ALICE3", "duplicate": "P-ALICE2"})),
+        "m2",
+    )
+    .await;
+
+    let erased = ok(
+        &g,
+        "party.redact",
+        because(
+            json!({"code": "P-ALICE3"}),
+            "the customer asked to be forgotten",
+        ),
+        "erase",
+    )
+    .await;
+    assert_eq!(erased["code"], "P-ALICE3", "{erased}");
+    let mut merged: Vec<String> = erased["merged"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the answer names the duplicates erased with it: {erased}"))
+        .iter()
+        .map(|code| code.as_str().unwrap().to_string())
+        .collect();
+    merged.sort();
+    assert_eq!(merged, ["P-ALICE", "P-ALICE2"], "{erased}");
+
+    let rows = sqlx::query(
+        "select p.code, p.redacted_at is not null, count(*) filter (where v.name <> '[redacted]' or v.phone is not null or v.email is not null) \
+           from kernel.party p join kernel.party_version v on v.business_id = p.business_id and v.party_id = p.id \
+          group by p.code, p.redacted_at order by p.code",
+    )
+    .fetch_all(&db.owner)
+    .await
+    .unwrap();
+    for row in rows {
+        let (code, redacted, left): (String, bool, i64) = (row.get(0), row.get(1), row.get(2));
+        if code == "P-BOB" {
+            assert!(!redacted && left > 0, "another person is untouched");
+        } else {
+            assert!(redacted, "{code} is marked redacted");
+            assert_eq!(left, 0, "{code} keeps nothing personal in any version");
+        }
+    }
+    let verified = g.read("audit.verify", &Map::new()).await;
+    assert_eq!(
+        verified.result_value().unwrap()["ok"],
+        true,
+        "the chain still verifies: {verified:?}"
+    );
+}
+
+/// A survivor merged in its turn takes its duplicates with it: every code leads to the last survivor, and a new line
+/// naming the first duplicate lands there, never on a party that was merged (found with the test above).
+#[tokio::test]
+async fn a_code_merged_twice_leads_to_the_last_survivor() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    two_alices(&g).await;
+    ok(
+        &g,
+        "party.add",
+        request(json!({"code": "P-ALICE3", "kind": "person", "name": "Alice Tan", "roles": ["customer"]})),
+        "P-ALICE3",
+    )
+    .await;
+    ok(
+        &g,
+        "party.merge",
+        request(json!({"survivor": "P-ALICE", "duplicate": "P-ALICE2"})),
+        "m1",
+    )
+    .await;
+    ok(
+        &g,
+        "party.merge",
+        request(json!({"survivor": "P-ALICE3", "duplicate": "P-ALICE"})),
+        "m2",
+    )
+    .await;
+
+    for code in ["P-ALICE", "P-ALICE2"] {
+        let found = record(&g, code, None).await;
+        assert_eq!(
+            found["record"]["merged_into"], "P-ALICE3",
+            "{code}: {found}"
+        );
+    }
+    ok(&g, "journal.post", request(owed("P-ALICE2", 1000)), "s3").await;
+    let owing = receivable(&g).await;
+    assert_eq!(owing.len(), 1, "one debtor: {owing:?}");
+    assert_eq!(
+        (
+            owing[0]["party"].as_str(),
+            owing[0]["amount_minor"].as_i64()
+        ),
+        (Some("P-ALICE3"), Some(18000)),
+        "{owing:?}"
+    );
+}
+
+/// Erasing a person by a duplicate's code erases the person too: the survivor it was merged into, and the others.
+#[tokio::test]
+async fn erasing_a_duplicate_erases_the_party_it_was_merged_into() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    two_alices(&g).await;
+    ok(
+        &g,
+        "party.merge",
+        request(json!({"survivor": "P-ALICE", "duplicate": "P-ALICE2"})),
+        "m1",
+    )
+    .await;
+    let erased = ok(
+        &g,
+        "party.redact",
+        because(
+            json!({"code": "P-ALICE2"}),
+            "the customer asked to be forgotten",
+        ),
+        "erase",
+    )
+    .await;
+    assert_eq!(
+        (erased["code"].as_str(), erased["merged"].clone()),
+        (Some("P-ALICE2"), json!(["P-ALICE"])),
+        "{erased}"
+    );
+    let found = record(&g, "P-ALICE", None).await;
+    assert_eq!(
+        (
+            found["record"]["redacted"].clone(),
+            found["record"]["name"].clone()
+        ),
+        (json!(true), json!("[redacted]")),
+        "{found}"
+    );
+}

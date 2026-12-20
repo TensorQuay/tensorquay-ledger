@@ -11,7 +11,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0010_redact_merge.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/privacy.rs migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql"
+files="migrations/0010_redact_merge.sql migrations/0062_redact_merged.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/privacy.rs migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -45,8 +45,10 @@ L0012=migrations/0012_dimensions.sql
 L0035=migrations/0035_hot_path.sql
 # M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
 L0059=migrations/0059_valuation.sql
-breaks "only the current version is blanked" $M \
-  '   where v.business_id = b and v.party_id = pid;' '   where v.business_id = b and v.party_id = pid and v.superseded_by_event_id is null;'
+# M8 fix (20 December 2026): kernel.redact_party is replaced by 0062, which erases the parties merged with it
+L0062=migrations/0062_redact_merged.sql
+breaks "only the current version is blanked" $L0062 \
+  '   where v.business_id = b and v.party_id = any (ids);' '   where v.business_id = b and v.party_id = any (ids) and v.superseded_by_event_id is null;'
 breaks "anyone may blank a version" $M \
   "  if pg_catalog.current_setting('ledger.redacting', true) = 'yes'" '  if true'
 breaks "a merge moves no money" $M \

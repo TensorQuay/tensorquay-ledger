@@ -1,3 +1,11 @@
+e7e83c7cb7f2b169b171d152c6aa88fab37278956c9c0858c0e1d070a6d9ac33  evidence/FIX-redact-merged-mutations.red.log
+0384a86bd6cce657dc928ed35c0b471f07f304f06f03e296bdcc3b08ef30835e  evidence/FIX-redact-merged-mutations.red.png
+410f7bbbef53be6923cda6697ad0f47f381a665e0bd8ab3006f6502abb27d9de  evidence/FIX-redact-merged.green.log
+854f53addc9c9c2767b2cf5a4aef17d918dfc1986fc892f1463948f854344996  evidence/FIX-redact-merged.green.png
+b2e2975cc3bb7bac84e32d3e486933d88a4ccdf2dcb9945f255072853d45f9a8  evidence/FIX-redact-merged.red.log
+8073479448748c43e6f097b70c1c6e5bf89962f3e37a13cd013f5b3e65fbabab  evidence/FIX-redact-merged.red.png
+82429aea29c1a98b677579778001dba887595d08c15569c39ad365b9b8dd67a1  evidence/FIX-rerun-M2-T8-redact-merge.red.log
+7512cfa009512d785bbcacbc9c7bbef8078cde84a9088664b1c236ff1ee26416  evidence/FIX-rerun-M2-T8-redact-merge.red.png
 94d0b3dac696c30ddb1fef403b3a887d69c607bc9c2180f626e5da7fed2ab097  evidence/H1-own-requests-mutations.red.log
 b5f0d32e442bbe7cfc4028151a0a9f8cf6b1fbd000377aa01d152701072a14ca  evidence/H1-own-requests-mutations.red.png
 0672f6e04e28159d3795e6ed3927ff5c508f24c9482fff5613b0aae45ea45cda  evidence/H1-own-requests.green.log
