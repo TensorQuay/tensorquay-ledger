@@ -1104,7 +1104,7 @@ verification report; one pull request.
 | T4 | Stock: `location.add`, receive, move, adjust, counts, reorder and its task, back-orders | STK-003, 004, 014 to 017, 019 |
 | T5a | Sales (section 21): `kernel.record_sale`, `sale.record`, tax per line (the line's tax code checked against the business's codes), discounts and their limits, payment methods | SAL-001, 002, 009 to 011 |
 | T5b | Invoices, payments, quotes, `invoice.void` (section 22) | SAL-007, 013 |
-| T5c | Refunds and exchanges | SAL-003, 004, 006, 008 |
+| T5c | Refunds and exchanges (section 23) | SAL-003, 004, 006, 008 |
 | T5d | `payout.record` | SAL-012 |
 | T6 | Customers: notes, consent, contacts, merge and redaction rules, purchase history | CUS-001 to 010 |
 | T7a | The Singapore pack: rates, codes, accounts, the F5 return, rounding, registered and not | SGP-001 to 003, 005 to 010 |
@@ -3561,3 +3561,174 @@ payments (two), quotes (one), tests and breaks (one and a half).
 8. **Prices before tax on invoices and quotes only.**
 9. **Lines with no stock** (a delivery fee, a service) are not in 5b; they come before task 9a, whose orders carry
    shipping (a follow-up).
+
+## 23. Task 5c in detail: refunds and exchanges
+
+Section 5.1 gave the refund document; section 21 the sale; section 22 the invoice and the factored reversal. This task
+gives goods and money back: `refund.record`, `exchange.record` and `refund.reverse`, a credit note on an invoice, the
+staff's refund limit, and the back-dated sale the world plants beside them (SIM-011).
+
+### 23.1 What exists
+
+- **The sale and the invoice** (0064, 0065): their lines' written figures (total, tax, discount, order-discount share),
+  `sale_lines`, `reverse_entries`, `document.party_id`, the link kinds, the module's tables.
+- **The restock way** (16, 0059): a valued money line with the sale's own cost, units above zero and
+  `"restock": true`. It is not a receipt, so the last receipt's cost stays a supplier's price.
+- **The world** already writes `refund.record` and `exchange.record`. It names the sale by its index, which the world
+  turns into the key of the sale's command, as it does for holds and counts. It refunds at the sale line's own tax and
+  cost, and plants a refund over the staff's limit (`refund-limit`, S$150.00), an exchange to a dearer size, and a
+  back-dated sale (`sale-back-dated`).
+- **`event.reverse` refuses a linked document** (22.2.5): a refunded sale is undone by refunding the rest.
+
+### 23.2 The changes
+
+**Where the code lives:** the kernel's next free migration (`record_refund`, `record_exchange`, `reverse_refund`, the
+line cost column and its backfill); the sales module's commands, its migration `0004`, its pack (numberings `R-`,
+link kinds `refund_of` and `exchange_of`, the status `credited`, the rules `refund-limit` and `sale-back-dated`);
+the replay's records for the two commands' short lines.
+
+#### 23.2.1 The commands
+
+| Command | Inputs (gate) | Answer |
+|---|---|---|
+| `refund.record` | `of` (a sale or an invoice, by number or by its command's key); `lines` [{`sku`, `quantity`, `unit_price`?, `tax_code`?, `line`?}]; `restock` (required, true or false); `location` (optional); `payments` [{`method`, `amount`}] | the refund (`R-…`), per line what is given back, what is left of the document |
+| `exchange.record` | `of`; `returns` [{`sku`, `quantity`, `line`?}]; `lines` as `sale.record`'s; `location` (optional); `payment` {`method`, `amount`} (signed) | the refund and the sale made, the difference |
+| `refund.reverse` | `refund` | the refund (`reversed`), what is left again |
+| `sale.record` (changed) | `effective_at` (optional): a back-dated sale | as before; held when back-dated by staff |
+
+- **A refund goes by lines** of the document it names. A line is found by its SKU, or by `line` when the document has
+  that SKU twice (else invalid, naming the line numbers). A `unit_price` or `tax_code` given must equal the line's,
+  else `refund.line-differs`, naming both: a wrong line is caught, and the world sends them. A refund with no lines
+  is invalid: goodwill credits and price adjustments are later.
+- **Each line is given back at its own written figures**, never worked out again (no rate or setting read): the tax of
+  the sale's day stays the tax given back after a rate change. **Part of a line rounds cumulatively:** for a figure
+  F of a line of Q units, with r units already refunded by posted refunds and q now,
+  `round(F × (r + q) ÷ Q) − (what posted refunds gave back of F)`, half up. All units refunded give back exactly F,
+  whatever the steps, and a reversed refund in the middle leaves it exact.
+- **What is left:** per line, its units less those of posted refunds and exchange returns; per document, its total
+  less theirs. More is refused, `refund.over`, naming the document, the line, the units and the money left (SAL-006).
+  The document's row is locked and what is left read under it before the valuations and the counter (a step 0, as
+  22.2.4).
+- **`restock`:** when true, the goods return to the line's own location (or `location`, within the actor's reach) at
+  the cost the line took; when false (SIM-019, damaged or kept), no stock moves and the cost stays in cost of goods.
+- **The payments** may use any of the business's methods: a cash refund of a card sale is recorded as it happened.
+  They must equal what is paid back, else `refund.payments`, naming both and the difference.
+- **The sale or invoice named must be open:** a reversed sale or a voided invoice is refused, `refund.of-not-open`;
+  an `R-` is refused too (a refund is undone by `refund.reverse`).
+
+#### 23.2.2 The line's cost
+
+`kernel.document_line.cost_minor` (nullable) is written by `record_sale` and `record_invoice` from now on. The
+migration backfills it from each older sale's at-cost valued lines, in line order, where the variant and the units
+match. A line left without one is refused at refund (invalid, naming the sale: its line costs can't be read). No
+positional reading at run time.
+
+#### 23.2.3 The entries
+
+- **A refund of a sale:** an `R-` linked `refund_of` the sale. Money: the methods credited, sales and output tax
+  debited by the lines' figures. Restocked: the quantity entry `customers → location`, valuations locked first (4.4
+  step 1), Inventory debited at the line's cost by the restock way, cost of goods credited.
+- **A credit note (a refund of an invoice):** the same, but the total goes first to what is still owed (the
+  receivable credited under the invoice's party, up to what is owed); only the rest is paid back by `payments`. What
+  is owed becomes the total less posted payments and the receivable part of posted refunds. When every line is refunded
+  in full the invoice moves by the kernel to **`credited`**, which takes no payment. While an invoice has a posted
+  refund, `invoice.void` is refused (`invoice.void-refunded`) and so is `payment.reverse` of its payments
+  (`payment.reverse-refunded`, naming the refund): money paid back can't become owed twice.
+- **An exchange:** one event, numbers in type order, `R-` (`refund_of` the sale) then `S-` (`exchange_of` the sale);
+  four entries. The returns are always restocked at their lines' figures and cost; the new lines are a sale's, at
+  today's price and rate. The valuations of returned and new variants are locked in one call. The payment is the
+  difference: above zero the customer pays, below zero the shop pays back, zero names a method with 0.00. Another
+  amount is refused, `exchange.payments`, naming both totals and the difference. A fault between the two documents
+  leaves nothing written and no number taken (SAL-004).
+- **`refund.reverse`:** the refund's entries reversed exactly through `reverse_entries` (restocked goods taken out at
+  the cost written), `R-` moved to `reversed`, what is left grows back, a credited invoice moves back by what is owed.
+  An exchange's `R-` reverses the whole event. It is refused while the exchange's `S-` has a posted refund of its own.
+
+```mermaid
+sequenceDiagram
+  participant G as gate
+  participant M as sales module
+  participant K as kernel
+  G->>G: business write lock
+  G->>M: exchange.record (of, returns, lines, payment)
+  M->>K: record_exchange
+  K->>K: 0. the sale's row, for update; what is left read
+  K->>K: 1. valuations of returned and new variants, one call, by id
+  K->>K: 2. counters in type order: R- then S-
+  K->>K: R-: refund_of, money + restock entries at the lines' figures and cost
+  K->>K: S-: exchange_of, quantity + money entries as a sale
+  K->>K: the difference equals the payment, else exchange.payments
+  K-->>M: one event: R-, S-
+```
+
+**SAL-003's figures** (S-000001: SHOE-43 1 × 60.00 and BAG-1 1 × 40.00, cash, 9 % included, SHOE-43 at an average of
+23.00; SHOE-43 refunded, restocked): R-000001 linked `refund_of` S-000001; cash −60.00, sales +55.05, output tax
++4.95, Inventory +23.00 valuing SHOE-43 × 1, cost of goods −23.00; LOC-BUGIS +1. Left on S-000001: 40.00.
+**STK-003:** sold 2 at 23.00, then 10 received at 30.00 (average 25.50); one refunded: Inventory +23.00, not 25.50.
+**SIM-012:** SHOE-43 at 60.00 exchanged for SHOE-44 at 65.00, payment cash 5.00: the R- gives back 60.00 and 23.00 of
+cost, the S- takes 65.00 (tax 5.37) and 26.00 of cost; cash +5.00 net; R- numbered before S-.
+
+#### 23.2.4 The rules
+
+- **`refund-limit`** (SIM-013): applies to `refund.record`, approval, roles staff, condition the money going out
+  above S$150.00 (`payments.sum(p, p.amount) > 150.00`). The value is the world's; a business changes it as any rule.
+  A credit note to the receivable alone pays nobody and is not held. Exchanges: no rule in v1.
+- **`sale-back-dated`** (SIM-011): `sale.record` takes `effective_at`, a moment within the open period, not in the
+  future. The module gives the rules a fact `days_back` (today less the sale's day, in the business's zone). The rule
+  holds staff's sales with `days_back > 0`. A held sale is posted, when approved, with its own date: the tax at the
+  rate of that day, the cost the average of the moment of posting (as 21's import note).
+
+### 23.3 What it must do (the task's tests)
+
+The base is the tests draft written for this design (refunds, credit notes, exchanges, undoing, the rules, the world).
+Level 1 in process (`crates/ledgerd/tests/refunds.rs`), unless marked. The ones that fix this design's choices:
+
+| Test | Expected |
+|---|---|
+| `sal_003_one_line_refunded_restocked` | The figures of 23.2.3; `refund_of`; 40.00 left |
+| `stk_003_the_sale_s_cost_comes_back` | Inventory +23.00, not 25.50; the last receipt's cost stays 30.00 |
+| `sal_006_more_than_is_left` | 80.00 refunded, then 30.00: `refund.over` naming 20.00 left; nothing written |
+| `part_of_a_line_rounds_cumulatively` | 1 + 1 + 1 of a 10.00 line: 3.33, 3.34, 3.33; 2 then 1: 6.67, 3.33 |
+| `the_tax_given_back_is_the_sale_s` | A 10 % row added after a 9 % sale: the refund gives back 4.95 |
+| `a_refund_without_restock` | Money only; stock and valuation unchanged (SIM-019) |
+| `a_refund_line_that_differs` | `refund.line-differs` naming both prices; both codes |
+| `a_credit_note_first_settles_what_is_owed` | Receivable credited up to what is owed; the rest paid back; `credited` when whole |
+| `sgp_003_credit_notes_by_their_invoice_s_rounding` | 12.56 / 1.04 and 12.57 / 1.05, after the setting is switched |
+| `a_refunded_invoice_is_not_voided`, `…_payment_not_reversed` | The two refusals, naming the refund |
+| `sim_012_an_exchange_to_a_dearer_size` | One event; R- then S-; cash +5.00 net; both stocks right |
+| `an_exchange_paying_back`, `…_at_the_same_price` | Payment −5.00; 0.00 |
+| `sal_004_a_fault_between_the_two_documents` | Nothing written; the next refund is R-000001 |
+| `sal_008_exchanges_and_a_sale_at_once` | Two connections, 200 rounds: no deadlock, numbers without gaps per type |
+| `a_refund_reversed`, `an_exchange_reversed_whole` | What is left grows back; both documents `reversed` |
+| `a_refund_named_by_its_sale_s_key` | `of` = the sale command's key: taken |
+| `sim_013_a_refund_over_the_limit` | 150.00 not held; 150.01 held (exit 3); the owner not held |
+| `sim_011_a_back_dated_sale` | Staff: held with its date; approved: posted on that day at that day's rate |
+| `the_line_cost_backfilled` | An older sale's lines get their cost; a mismatched one is refused at refund |
+| `the_world_s_first_nine_days` (level 2) | `shop-small` days 1-9 through the service: every planted case as the key says, figures equal |
+
+### 23.4 Breaks
+
+The tests draft's breaks, among them: what is left not checked; the last unit's remainder not taken (cumulative
+rounding broken); the refund's tax worked out again at today's rate; the restock at today's average; no restock
+moving stock anyway; the credit note paying back what is still owed; `credited` never reached; a refunded invoice
+voided; the exchange's documents in the wrong number order (caught by the kernel's order of counters); the
+exchange's difference not checked; a fault point that leaves the R- written; the refund limit not applied; a
+back-dated sale not held; the backfill skipping its check. The valuation and row-lock order breaks stay out of the
+script, as 22.2.4 says: the business's write lock makes them unobservable today.
+
+### 23.5 Size
+
+Five to six days: refunds and the line cost (two), credit notes and the changes to 5b's commands (one), exchanges and
+`refund.reverse` (one and a half), the rules and the world's days 1-9 (one), tests and breaks (included).
+
+### 23.6 Decided (the questions of the draft, answered)
+
+1. **`of` by number or by key**, as stock's commands.
+2. **The line's cost is a column**, backfilled with a check; no positional reading at run time.
+3. **A refund gives back its line's written figures**, cumulatively rounded for part of a line.
+4. **Refunds go by lines; `restock` is required**; money-only credits are later.
+5. **A credit note settles what is owed first**; a fully refunded invoice is `credited`.
+6. **`refund.reverse` is in 5c**, and reverses an exchange whole.
+7. **The refund limit is on money going out**; a credit note to a receivable is not held.
+8. **`exchange_of` links the new sale to the original.**
+9. **The back-dated sale (SIM-011) is built here**, so the world runs through day 9 with no carve-outs.
