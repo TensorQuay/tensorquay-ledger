@@ -1,0 +1,36 @@
+# evidence: T6a-cli (red)
+# command: scripts/capped cargo test -p ledgerd --test tql_service cli_010_every
+# when: 2026-12-19T16:01:36Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 3.56s
+     Running tests/tql_service.rs (target/debug/build/ledgerd/8d5f367e78f53e89/out/tql_service-8d5f367e78f53e89)
+
+running 1 test
+test cli_010_every_command_and_read_of_the_registry_is_reached_through_tql ... FAILED
+
+failures:
+
+---- cli_010_every_command_and_read_of_the_registry_is_reached_through_tql stdout ----
+
+thread 'cli_010_every_command_and_read_of_the_registry_is_reached_through_tql' (309715) panicked at crates/ledgerd/tests/tql_service.rs:122:9:
+contact plan --party X1 --due-on 2026-11-30 --channel X1 --reason X1 --dry-run was not answered by the service (exit 4): {"correlation_id":"tql-18f2b313266ac22e-4baca","error":{"code":"invalid","facts":{},"message":"--reason is required: A reason defined by the customers pack","retry":false},"ok":false,"schema_version":1,"type":"error"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cli_010_every_command_and_read_of_the_registry_is_reached_through_tql
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.46s
+
+error: test failed, to rerun pass `-p ledgerd --test tql_service`
+# ----
+# exit code: 101

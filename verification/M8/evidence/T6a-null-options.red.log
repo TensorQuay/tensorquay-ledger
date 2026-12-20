@@ -1,0 +1,38 @@
+# evidence: T6a-null-options (red)
+# command: scripts/capped cargo test -p ledgerd --test customers null_
+# when: 2026-12-19T16:08:42Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.97s
+     Running tests/customers.rs (target/debug/build/ledgerd/0990b7b1fcbeec38/out/customers-0990b7b1fcbeec38)
+
+running 2 tests
+test null_assignee_defaults_to_the_caller ... FAILED
+test null_note_finishes_without_a_note ... FAILED
+
+failures:
+
+---- null_assignee_defaults_to_the_caller stdout ----
+
+thread 'null_assignee_defaults_to_the_caller' (395253) panicked at crates/ledgerd/tests/customers.rs:135:5:
+contact.plan failed: Some(ErrorBody { code: Refused, rule: Some(RuleRef { id: "contact.assignee", layer: "kernel" }), message: "the assignee (caller) must be an active person or agent", facts: {"assignee": Null}, retry: false })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- null_note_finishes_without_a_note stdout ----
+
+thread 'null_note_finishes_without_a_note' (395254) panicked at crates/ledgerd/tests/customers.rs:135:5:
+contact.done failed: Some(ErrorBody { code: Invalid, rule: None, message: "a note needs a body", facts: {}, retry: false })
+
+
+failures:
+    null_assignee_defaults_to_the_caller
+    null_note_finishes_without_a_note
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 29 filtered out; finished in 1.42s
+
+error: test failed, to rerun pass `-p ledgerd --test customers`
+# ----
+# exit code: 101

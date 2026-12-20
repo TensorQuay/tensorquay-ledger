@@ -1,0 +1,33 @@
+# evidence: T6a-scheduled (red)
+# command: scripts/capped cargo test -p ledgerd --test customers registry_check_uses_the_setting
+# when: 2026-12-20T01:04:12Z
+# commit: 1c9845e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.06s
+     Running tests/customers.rs (target/debug/build/ledgerd/0990b7b1fcbeec38/out/customers-0990b7b1fcbeec38)
+
+running 1 test
+test registry_check_uses_the_setting_effective_on_due_on ... FAILED
+
+failures:
+
+---- registry_check_uses_the_setting_effective_on_due_on stdout ----
+
+thread 'registry_check_uses_the_setting_effective_on_due_on' (1225299) panicked at crates/ledgerd/tests/customers.rs:160:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "contact.plan-18f2d0af3ae886f8", idempotency_key: Some("shop-4"), replayed: false, state_token: None, result: Some(Object {"contact": String("01a290fa-4c15-7302-91b7-26b00176b9fa"), "status": String("planned"), "task": String("01a290fa-4c17-716e-90a6-88ee1f38448c")}), warnings: [], error: None }
+  left: 0
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    registry_check_uses_the_setting_effective_on_due_on
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 1.01s
+
+error: test failed, to rerun pass `-p ledgerd --test customers`
+# ----
+# exit code: 101

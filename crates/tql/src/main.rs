@@ -721,6 +721,7 @@ fn import_pages(url: &str, step: &str, arguments: &[String]) -> Result<(String, 
     let key = key.unwrap_or_else(|| local_id("import"));
     let (mut after, mut pages) = (0_i64, 0_usize);
     let (mut counts, mut rows) = (serde_json::Map::new(), Vec::new());
+    let mut warnings = std::collections::BTreeSet::new();
     let mut first: Option<Value> = None;
     let last = loop {
         pages += 1;
@@ -779,6 +780,15 @@ fn import_pages(url: &str, step: &str, arguments: &[String]) -> Result<(String, 
                 format!("import {step}"),
             ));
         }
+        // A column warning can first occur on any page and repeat on later pages.
+        warnings.extend(
+            result["warnings"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(str::to_owned),
+        );
         for (outcome, count) in result["counts"].as_object().into_iter().flatten() {
             let so_far = counts.get(outcome).and_then(Value::as_i64).unwrap_or(0);
             counts.insert(
@@ -811,9 +821,12 @@ fn import_pages(url: &str, step: &str, arguments: &[String]) -> Result<(String, 
         }
         after = through;
     };
-    let done = serde_json::json!({"batch": last["batch"], "kind": last["kind"], "state": last["state"],
+    let mut done = serde_json::json!({"batch": last["batch"], "kind": last["kind"], "state": last["state"],
                                   "mapping_digest": last["mapping_digest"], "total_rows": last["total_rows"],
                                   "counts": counts, "rows": rows, "note": last["note"], "pages": pages});
+    if !warnings.is_empty() {
+        done["warnings"] = serde_json::json!(warnings);
+    }
     let reply = if dry_run {
         Reply::preview(&local_id("import"), done)
     } else {
@@ -1674,8 +1687,13 @@ fn table(text: &str, name: &str) -> String {
             shown.push_str(&rows_table(rows));
         } else {
             for (field, value) in result.as_object().into_iter().flatten() {
-                shown.push_str(&format!("{field}: {}\n", field_cell(value)));
+                if field != "warnings" || !value.is_array() {
+                    shown.push_str(&format!("{field}: {}\n", field_cell(value)));
+                }
             }
+        }
+        for warning in result["warnings"].as_array().into_iter().flatten() {
+            shown.push_str(&format!("warning: {}\n", cell(warning)));
         }
     }
     for warning in reply.warnings() {
@@ -1790,6 +1808,9 @@ fn describe_table(described: &Value) -> String {
             .collect();
         let columns = ["  flag", "kind", "", "what"].map(String::from);
         shown.push_str(&grid(&columns, &rows));
+        if inputs.iter().any(|input| input.name == "reason") {
+            shown.push_str("Use --change-reason for the reason recorded with the event.\n");
+        }
     }
     let rules: Vec<String> = described["rules"]
         .as_array()
@@ -2074,6 +2095,13 @@ fn read_flags(info: &CommandInfo, flags: &[String]) -> Result<Call, Stop> {
         reason: None,
         state_token: None,
     };
+    // A command can have a reason of its own (contact.plan). In that case
+    // use the same name for the event reason as the tool interface does.
+    let reason_flag = if info.inputs.iter().any(|input| input.name == "reason") {
+        "change-reason"
+    } else {
+        "reason"
+    };
     let mut json: Option<Map<String, Value>> = None;
     let mut index = 0;
     while index < flags.len() {
@@ -2095,7 +2123,7 @@ fn read_flags(info: &CommandInfo, flags: &[String]) -> Result<Call, Stop> {
                 call.key = Some(value(index)?);
                 index += 1;
             }
-            "reason" => {
+            _ if word == reason_flag => {
                 call.reason = Some(value(index)?);
                 index += 1;
             }

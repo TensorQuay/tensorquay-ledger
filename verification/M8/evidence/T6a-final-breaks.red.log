@@ -1,0 +1,48 @@
+# evidence: T6a-final-breaks (red)
+# command: verification/M8/T6a-customers-mutations.sh
+# when: 2026-12-20T07:03:24Z
+# commit: b504c9c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   completion skips the consent check
+           cus_002_withdrawn_before_done
+CAUGHT   consent on any channel counts
+           cus_003_wrong_channel
+CAUGHT   missing evidence imports as given
+           cus_005_import_with_no_evidence_column
+CAUGHT   the consent update guard is absent
+           cus_006_three_changes_three_rows
+CAUGHT   blanking allowed without erasure
+           append_only_except_redaction
+CAUGHT   a later grant beats a withdrawal on merge
+           cus_007_merge_with_a_withdrawal
+CAUGHT   current consent ordered by event alone
+           consent_entered_late_takes_its_place
+CAUGHT   redaction leaves evidence
+           cus_008_redaction
+CAUGHT   survivor stops after one hop
+           merge_chain
+CAUGHT   apply the consent check to service instead of marketing
+           cus_004_service_needs_no_consent
+           cus_003_wrong_channel
+CAUGHT   ignore the age of the registry check
+           registry_checked_instead_of_consent
+CAUGHT   an unset lifetime permits any age
+           registry_checked_instead_of_consent
+CAUGHT   consent rows do not hold the pack
+           pack_held_while_data
+CAUGHT   use a registry check even after withdrawal
+           withdrawn_beats_a_registry_check
+CAUGHT   allow task.close on a contact task
+           contact_task_closed_only_by_its_commands
+CAUGHT   check the planning day alone
+           registry_check_must_last_until_due_on
+           registry_check_uses_the_setting_effective_on_due_on
+CAUGHT   ignore expiry at completion
+           registry_check_expired_before_done
+CAUGHT   accept future statements
+           consent_at_in_the_future_refused
+           future_consent_is_refused_on_its_import_row
+customers: 18 caught, 0 missed
+# ----
+# exit code: 1

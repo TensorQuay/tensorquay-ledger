@@ -1,0 +1,63 @@
+# evidence: T6a-settings-pending (red)
+# command: scripts/capped cargo test -p ledgerd --test customers
+# when: 2026-12-19T16:02:34Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+    Finished `test` profile [unoptimized] target(s) in 0.24s
+     Running tests/customers.rs (target/debug/build/ledgerd/0990b7b1fcbeec38/out/customers-0990b7b1fcbeec38)
+
+running 28 tests
+test append_only_except_redaction ... ok
+test a_merged_party_is_named_by_its_survivor ... ok
+test another_service_can_set_the_registry_lifetime ... FAILED
+test another_service_can_withdraw_consent_before_completion ... ok
+test consent_entered_late_takes_its_place ... ok
+test contact_cancel_and_guard ... ok
+test consent_at_the_same_instant_uses_event_order ... ok
+test contact_closed_once ... ok
+test cus_001_consent_then_a_contact ... ok
+test cus_003_wrong_channel ... ok
+test cus_002_withdrawn_before_done ... ok
+test cus_004_service_needs_no_consent ... ok
+test cus_006_three_changes_three_rows ... ok
+test cus_007_merge_with_a_withdrawal ... ok
+test cus_008_redaction ... ok
+test cus_005_import_with_no_evidence_column ... ok
+test customer_rows_are_visible_only_to_their_business ... ok
+test customer_add_keeps_party_fields_and_existing_roles ... ok
+test import_evidence_must_come_from_the_row ... ok
+test cus_010_the_agent_plans_a_contact ... ok
+test invalid_consent_rolls_back_the_party ... ok
+test merge_given_and_unknown ... ok
+test import_with_evidence_column ... ok
+test merge_chain ... ok
+test the_pack_defines_channels_reasons_and_protected_tables ... ok
+test registry_checked_instead_of_consent ... FAILED
+test notes_are_personal ... ok
+test pack_held_while_data ... ok
+
+failures:
+
+---- another_service_can_set_the_registry_lifetime stdout ----
+
+thread 'another_service_can_set_the_registry_lifetime' (314382) panicked at crates/ledgerd/tests/customers.rs:135:5:
+setting.set failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command setting.set", facts: {}, retry: false })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- registry_checked_instead_of_consent stdout ----
+
+thread 'registry_checked_instead_of_consent' (315376) panicked at crates/ledgerd/tests/customers.rs:135:5:
+setting.set failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command setting.set", facts: {}, retry: false })
+
+
+failures:
+    another_service_can_set_the_registry_lifetime
+    registry_checked_instead_of_consent
+
+test result: FAILED. 26 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.19s
+
+error: test failed, to rerun pass `-p ledgerd --test customers`
+# ----
+# exit code: 101

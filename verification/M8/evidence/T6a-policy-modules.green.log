@@ -1,0 +1,80 @@
+# evidence: T6a-policy-modules (green)
+# command: scripts/capped cargo test -p ledger-mod-customers -p ledger-gate -p ledgerd --test registry_version --test modules --test pack_sections
+# when: 2026-12-20T01:07:54Z
+# commit: 1c9845e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+    Finished `test` profile [unoptimized] target(s) in 1.08s
+     Running tests/modules.rs (target/debug/build/ledger-gate/536406674d8417c2/out/modules-536406674d8417c2)
+
+running 11 tests
+test a_limit_on_a_module_s_group_counts_its_commands ... ok
+test a_module_s_job_only_command_is_the_job_s ... ok
+test a_feed_consumer_reads_with_its_grant ... ok
+test mod_001_a_name_claimed_twice_is_refused_naming_both ... ok
+test a_feed_consumer_acts_once_per_event ... ok
+test mod_003_a_module_s_command_needs_its_pack ... ok
+test a_module_s_job_runs_by_its_word ... ok
+test mod_005_the_feed_carries_no_personal_value ... ok
+test the_catalogue_is_the_gate_s_with_its_modules ... ok
+test mod_006_a_consumer_s_personal_read_is_logged_as_the_job ... ok
+test mod_003_a_removal_and_a_module_command_wait_for_each_other ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.52s
+
+     Running tests/pack_sections.rs (target/debug/build/ledger-gate/99c6e2a06d8eef18/out/pack_sections-99c6e2a06d8eef18)
+
+running 19 tests
+test a_pack_cannot_define_a_core_type ... ok
+test a_manager_sets_a_setting_and_staff_cannot ... ok
+test a_setting_from_a_date_needs_its_date ... ok
+test account_add_values_stock ... ok
+test numbering_section_installs_a_type ... ok
+test link_kind_section_allows_the_link ... ok
+test numbering_removal_refused_while_used ... ok
+test document_render_by_template ... ok
+test setting_list_and_its_epoch ... ok
+test setting_removal_refused_while_set ... ok
+test numbering_upgrade_keeps_the_counter ... ok
+test setting_from_a_date_never_backwards ... ok
+test tax_code_rate_on_a_date ... ok
+test sgp_010_upgrade_adds_a_rate_row ... ok
+test setting_upgrade_keeps_the_business_value ... ok
+test setting_shape_checked ... ok
+test tax_code_removal_refused_while_used ... ok
+test template_none_holds ... ok
+test template_first_whose_condition_holds ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.89s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-gate/99e0bdcd3b124ed0/out/registry_version-99e0bdcd3b124ed0)
+
+running 1 test
+test the_registry_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-mod-customers/6f9de5365045154b/out/registry_version-6f9de5365045154b)
+
+running 3 tests
+test the_pack_sections_and_import_kind_belong_to_customers ... ok
+test version_two_registers_the_customer_commands_and_read ... ok
+test the_module_s_version_changes_with_its_commands ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/modules.rs (target/debug/build/ledgerd/f58f5a882f31bdae/out/modules-f58f5a882f31bdae)
+
+running 4 tests
+test a_job_kind_is_named_among_the_build_s ... ok
+test migrate_applies_the_modules_after_the_core ... ok
+test the_service_serves_only_a_database_its_modules_fit ... ok
+test a_domain_pack_installs_only_where_its_module_is_carried ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.38s
+
+# ----
+# exit code: 0

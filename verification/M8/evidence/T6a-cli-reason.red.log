@@ -1,0 +1,35 @@
+# evidence: T6a-cli-reason (red)
+# command: scripts/capped cargo test -p tql --test tql a_reason_input_and_a_change_reason_are_sent_separately
+# when: 2026-12-19T16:01:51Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling base64 v0.22.1
+   Compiling pem v3.0.6
+   Compiling rcgen v0.13.2
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `test` profile [unoptimized] target(s) in 1.93s
+     Running tests/tql.rs (target/debug/build/tql/797c95451101b57b/out/tql-797c95451101b57b)
+
+running 1 test
+test a_reason_input_and_a_change_reason_are_sent_separately ... FAILED
+
+failures:
+
+---- a_reason_input_and_a_change_reason_are_sent_separately stdout ----
+
+thread 'a_reason_input_and_a_change_reason_are_sent_separately' (310324) panicked at crates/tql/tests/tql.rs:324:5:
+{"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18f2b316c07fcb55-4bc36","error":{"code":"invalid","message":"--change-reason is not an input of contact.plan; its inputs are --reason","facts":{},"retry":false}}
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_reason_input_and_a_change_reason_are_sent_separately
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p tql --test tql`
+# ----
+# exit code: 101

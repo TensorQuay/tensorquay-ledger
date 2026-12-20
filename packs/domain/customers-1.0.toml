@@ -1,6 +1,5 @@
-# The customers module's domain pack (milestone M8, task 2c; design `m8-shop-track.md`, section 17.2.4): installed, it is
-# what makes the module installed in a business, so its commands run there. A shell: task 6 adds its document types,
-# numbering and settings.
+# The customers module's channels and contact reasons (M8, task 6a, section 19).
+# The business supplies its own registry lifetime. There is no country default.
 
 [pack]
 code = "customers"
@@ -8,3 +7,36 @@ kind = "domain"
 version = "1.0"
 publisher = "TensorQuay"
 module = "customers"
+
+[[customers.channels]]
+code = "email"
+phone = false
+
+[[customers.channels]]
+code = "sms"
+phone = true
+
+[[customers.channels]]
+code = "voice"
+phone = true
+
+[[customers.channels]]
+code = "whatsapp"
+phone = true
+
+[[customers.channels]]
+code = "post"
+phone = false
+
+[[customers.contact_reasons]]
+code = "marketing"
+service = false
+
+[[customers.contact_reasons]]
+code = "order_ready"
+service = true
+
+[[settings]]
+code = "customers.registry_valid_days"
+label = "How many days a Do Not Call registry check stays valid"
+shape = "amount"

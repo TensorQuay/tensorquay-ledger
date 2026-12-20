@@ -1,0 +1,30 @@
+# evidence: T6a-job-order (red)
+# command: scripts/capped cargo test -p ledgerd --features fault-points --quiet --test jobs
+# when: 2026-12-20T08:01:52Z
+# commit: b504c9c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+
+running 7 tests
+...... 6/7
+without_the_setting_the_service_runs_every_kind_that_is_due --- FAILED
+
+failures:
+
+---- without_the_setting_the_service_runs_every_kind_that_is_due stdout ----
+
+thread 'without_the_setting_the_service_runs_every_kind_that_is_due' (1404) panicked at crates/ledgerd/tests/jobs.rs:289:5:
+assertion `left == right` failed: one pass: every kind, in order
+  left: ["expire", "follow-up", "reconcile", "verify", "stock.low"]
+ right: ["expire", "follow-up", "reconcile", "verify", "stock.low", "stock.reorder-night"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    without_the_setting_the_service_runs_every_kind_that_is_due
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.41s
+
+error: test failed, to rerun pass `-p ledgerd --test jobs`
+# ----
+# exit code: 101

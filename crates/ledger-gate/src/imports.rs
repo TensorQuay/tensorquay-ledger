@@ -1,7 +1,7 @@
 //! Imports at the gate (milestone M7, task 6; design `m7-shared-services.md`, "Task 6 in detail"): what is read of a
 //! batch. The steps themselves are commands (`handlers/imports.rs`).
 
-use crate::handlers::Catalogue;
+use crate::module::Modules;
 use crate::{Gate, Principal, database, dictionary};
 use ledger_api::{ErrorBody, ErrorCode, Registry};
 use ledger_control::imports::{
@@ -10,7 +10,7 @@ use ledger_control::imports::{
 };
 use serde_json::{Map, Value, json};
 use sqlx::{Postgres, Row, Transaction};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// What a batch of a kind this program does not carry proposes from: no synonyms, and no targets to match.
 const UNMAPPED: ImportKind = ImportKind {
@@ -78,8 +78,9 @@ pub(crate) async fn targets_in(
     tx: &mut Transaction<'_, Postgres>,
     business: &str,
     kind: &ImportKind,
-    catalogue: &Catalogue,
+    modules: &Modules,
 ) -> Result<Vec<Target>, ErrorBody> {
+    let catalogue = modules.catalogue();
     let mut registry = Registry {
         version: String::new(),
         commands: Vec::new(),
@@ -88,13 +89,28 @@ pub(crate) async fn targets_in(
     let command = kind.command;
     if let Some(handler) = catalogue.command(command) {
         let mut info = handler.info();
-        if let Some(target) = dictionary::target(command) {
+        if let Some(target) = catalogue.dictionary_target(command) {
             let fields = dictionary::Dictionary::load_in(tx, business).await?;
             info = dictionary::extend(info, target, &fields);
         }
         registry.commands.push(info);
     }
-    targets(kind, &registry).map_err(invalid)
+    import_targets(tx, business, kind, modules, &registry).await
+}
+
+/// The same columns for describe, map, preview and apply.
+async fn import_targets(
+    tx: &mut Transaction<'_, Postgres>,
+    business: &str,
+    kind: &ImportKind,
+    modules: &Modules,
+    registry: &Registry,
+) -> Result<Vec<Target>, ErrorBody> {
+    let mut fields = targets(kind, registry).map_err(invalid)?;
+    if let Some(columns) = modules.import_columns(kind) {
+        columns.targets(tx, business, &mut fields).await?;
+    }
+    Ok(fields)
 }
 
 /// Whether a text of a file is a value of a target, as the command itself judges the form of its inputs.
@@ -205,17 +221,23 @@ impl Gate {
         let mut note = None;
         // the targets as the business has them now; a kind that is not mapped here has none, and says why
         let registry = self.registry_now().await?;
-        let known = kind_of(self.modules().import_kinds(), &kind);
-        let fields = known
-            .as_ref()
-            .map_err(|error| error.message.clone())
-            .and_then(|known| targets(known, &registry))
-            .unwrap_or_else(|why| {
-                note = Some(why);
-                Vec::new()
-            });
+        let known = kind_in(self.modules().import_kinds(), &kind);
+        let fields = if let Some(known) = known {
+            import_targets(
+                &mut reading,
+                &self.business,
+                known,
+                self.modules(),
+                &registry,
+            )
+            .await?
+        } else {
+            note = Some(format!("there is no kind of import {kind}"));
+            Vec::new()
+        };
         let proposal = propose(known.unwrap_or(&UNMAPPED), &headers, &fields);
-        let personal = kind == "parties";
+        // A batch of a module no longer in the program may also contain personal values.
+        let personal = known.is_none_or(|known| known.record == "party");
         let may_see = !personal || row.get::<bool, _>(8);
         let samples: Vec<Value> = if may_see {
             sqlx::query_scalar(
@@ -233,10 +255,9 @@ impl Gate {
             .await
             .map_err(database)?
         } else {
-            note = Some(
-                "the sample values of a parties file are personal: they are shown to who holds the class personal"
-                    .to_string(),
-            );
+            note = Some(format!(
+                "the sample values of a {kind} file are personal: they are shown to who holds the class personal"
+            ));
             vec![Value::Null; headers.len()]
         };
         if personal && may_see {
@@ -289,8 +310,10 @@ pub struct ImportPlan {
     pub from: i64,
     pub through: i64,
     pub more: bool,
-    /// The reasons of a parties file are personal: given to who holds the class, and the read is logged.
+    /// The reasons of any file of parties are personal: given to who holds the class, and the read is logged.
     pub reasons_shown: bool,
+    /// Column warnings without cell values, once per preview page.
+    pub warnings: BTreeSet<String>,
     pub rows: Vec<(i64, ledger_control::imports::RowPlan)>,
 }
 
@@ -420,7 +443,18 @@ async fn plan_rows(
     if kind.kind == "items" {
         asked.extend(place(mapping, "code", "item_column", "item_fixed"));
     }
-    let page: Value = sqlx::query_scalar("select control.import_page($1)")
+    // import_page checks existing records only for the core's own kinds. For another
+    // import of parties match the same key on the returned page, once for all its rows.
+    let sql = if kind.record == "party" && kind.kind != "parties" {
+        "select coalesce(jsonb_agg(r.data || jsonb_build_object('record', p.code) order by r.n), '[]'::jsonb) \
+           from jsonb_array_elements(control.import_page($1)) with ordinality r(data, n) \
+           left join kernel.party p on foundation.session_business_is(p.business_id) \
+            and upper(p.code) = upper(btrim(coalesce($1 ->> 'key_fixed', \
+                r.data -> 'cells' ->> (($1 ->> 'key_column')::int - 1))))"
+    } else {
+        "select control.import_page($1)"
+    };
+    let page: Value = sqlx::query_scalar(sql)
         .bind(Value::Object(asked))
         .fetch_one(&mut **reading)
         .await
@@ -569,7 +603,8 @@ impl Gate {
         let mut reading = self.session(principal).await?;
         let row = sqlx::query(
             "select b.kind, b.state, b.total_rows, b.headers, b.mapping, b.mapping_digest, b.file_digest, \
-                    foundation.holds_class('personal') \
+                    foundation.holds_class('personal'), \
+                    to_char(b.uploaded_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') \
                from control.import_batch b where b.business_id = $1::uuid and b.code = $2",
         )
         .bind(&self.business)
@@ -635,7 +670,8 @@ impl Gate {
         // the targets as the business has them now, and what its update takes
         let now = self.registry_now().await?;
         let known = kind_of(self.modules().import_kinds(), &kind)?;
-        let fields = targets(known, &now).map_err(invalid)?;
+        let fields =
+            import_targets(&mut reading, &self.business, known, self.modules(), &now).await?;
         let update: Vec<String> = known
             .update
             .and_then(|command| now.command(command))
@@ -647,7 +683,7 @@ impl Gate {
         } else {
             BTreeMap::new()
         };
-        let rows: Vec<(i64, RowPlan)> = plan_rows(
+        let mut rows: Vec<(i64, RowPlan)> = plan_rows(
             &mut reading,
             Page {
                 code,
@@ -668,8 +704,17 @@ impl Gate {
         .into_iter()
         .map(|(row, what, _)| (row, what))
         .collect();
-        let shown = kind != "parties" || row.get::<bool, _>(7);
-        if kind == "parties" && shown {
+        let mut warnings = BTreeSet::new();
+        if let Some(columns) = self.modules().import_columns(known) {
+            let uploaded_at: String = row.get(8);
+            for (_, what) in &mut rows {
+                if let RowPlan::Command(command) = what {
+                    columns.row(&mapping, &uploaded_at, &mut command.inputs, &mut warnings);
+                }
+            }
+        }
+        let shown = known.record != "party" || row.get::<bool, _>(7);
+        if known.record == "party" && shown {
             // a plan whose reasons may quote personal values is logged as a read: who, which batch, when
             log_personal(&mut reading, code).await?;
             reading.commit().await.map_err(database)?;
@@ -687,6 +732,7 @@ impl Gate {
             through,
             more: through < total,
             reasons_shown: shown,
+            warnings,
             rows,
         })
     }

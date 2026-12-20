@@ -1,0 +1,71 @@
+# evidence: T6a-cli (green)
+# command: scripts/capped cargo test -p tql --test tql
+# when: 2026-12-19T16:05:06Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+    Finished `test` profile [unoptimized] target(s) in 0.05s
+     Running tests/tql.rs (target/debug/build/tql/797c95451101b57b/out/tql-797c95451101b57b)
+
+running 55 tests
+test a_command_as_a_table_is_one_line_and_its_exit_code_stays ... ok
+test a_command_whose_result_holds_a_list_is_one_line_and_a_preview_says_nothing_was_written ... ok
+test a_file_that_cannot_be_read_or_is_not_named_is_invalid_and_nothing_is_sent ... ok
+test a_certificate_for_another_name_stops_before_anything_is_sent ... ok
+test a_gateway_with_x25519_only_answers ... ok
+test a_held_command_names_its_approvers_as_words ... ok
+test a_certificate_this_machine_does_not_trust_stops_before_anything_is_sent ... ok
+test a_line_is_quoted_as_in_a_shell_and_nothing_is_expanded ... ok
+test a_line_keeps_its_own_key_a_preview_and_a_read_send_none ... ok
+test a_line_that_is_wrong_before_sending_is_invalid_and_the_file_goes_on ... ok
+test a_machine_that_trusts_no_authority_is_told_so ... ok
+test a_read_whose_first_word_is_one_of_tql_s_own_is_still_run ... ok
+test a_reason_input_and_a_change_reason_are_sent_separately ... ok
+test a_record_is_its_fields_with_lists_of_words_joined_and_nothing_as_none ... ok
+test a_read_is_a_get_with_its_inputs_in_the_query ... ok
+test an_answer_that_is_not_an_envelope_is_exit_1_and_says_so ... ok
+test a_service_that_speaks_tls_1_2_only_is_refused_at_the_handshake ... ok
+test a_service_with_the_hybrid_key_exchange_only_answers ... ok
+test an_authoritys_own_certificate_used_as_the_services_is_named_as_such ... ok
+test cli_001_a_command_is_built_from_the_registry_and_its_reply_is_one_envelope ... ok
+test an_output_that_is_neither_is_named ... ok
+test cli_002_a_refusal_leaves_with_exit_2_and_names_the_rule ... ok
+test cli_003_on_a_terminal_a_table ... ok
+test cli_004_a_missing_input_is_named_and_nothing_waits ... ok
+test cli_012_a_file_of_twenty_commands_is_twenty_outcomes_in_one_report ... ok
+test cli_015_a_replay_is_shown_as_the_service_sends_it_and_leaves_with_0 ... ok
+test cli_003_piped_the_envelope_and_asked_a_table ... ok
+test cli_011_describe_asks_the_service_by_either_name ... ok
+test cli_016_commands_lists_every_command_and_read_with_its_one_line ... ok
+test cli_017_a_changed_registry_is_taken_on_the_next_run ... ok
+test cli_021_status_is_the_read_status_get ... ok
+test cli_018_five_commands_the_third_refused_then_stop_on_error ... ok
+test cli_022_the_service_away_is_exit_1_with_an_error_that_may_be_retried ... ok
+test describe_as_a_table_gives_everything_not_only_the_errors ... ok
+test customer_preview_keeps_each_column_warning_across_pages ... ok
+test http_to_another_machine_is_refused_before_connecting ... ok
+test each_input_is_sent_as_its_kind ... ok
+test gat_004_a_command_that_does_not_exist_leaves_with_exit_4 ... ok
+test imp_006_tql_import_apply_pages_and_adds_up ... ok
+test imp_002_describe_import_asks_for_a_batch_s_proposal ... ok
+test imp_001_import_upload_sends_a_file_s_rows_and_never_the_file ... ok
+test imp_005_tql_import_preview_pages_and_adds_up ... ok
+test json_gives_all_the_inputs_at_once ... ok
+test over_https_a_service_this_machine_trusts_answers ... ok
+test input_that_is_not_right_is_named_before_anything_is_sent ... ok
+test the_credential_goes_with_every_request_and_is_never_printed ... ok
+test the_exit_code_follows_the_envelope_for_every_error ... ok
+test the_report_as_a_table_is_a_row_a_line_then_the_counts ... ok
+test the_exit_code_is_the_worst_outcome_in_its_order ... ok
+test the_same_file_applied_again_sends_the_same_keys_and_a_changed_file_new_ones ... ok
+test through_a_proxy_the_tunnel_is_asked_for_the_ledgers_name ... ok
+test what_does_not_belong_together_is_refused_before_anything_is_sent ... ok
+test imp_012_a_large_file_goes_in_parts_within_the_request_limit ... ok
+test without_a_key_tql_makes_one_and_shows_it_and_a_dry_run_sends_none ... ok
+test import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part ... ok
+
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
+
+# ----
+# exit code: 0

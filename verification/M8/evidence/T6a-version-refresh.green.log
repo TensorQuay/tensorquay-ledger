@@ -1,0 +1,17 @@
+# evidence: T6a-version-refresh (green)
+# command: scripts/capped cargo test -p ledgerd --test customers pack_upgrade_refreshes
+# when: 2026-12-19T16:05:05Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+    Finished `test` profile [unoptimized] target(s) in 0.09s
+     Running tests/customers.rs (target/debug/build/ledgerd/0990b7b1fcbeec38/out/customers-0990b7b1fcbeec38)
+
+running 1 test
+test pack_upgrade_refreshes_the_running_services_channels_and_reasons ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.35s
+
+# ----
+# exit code: 0

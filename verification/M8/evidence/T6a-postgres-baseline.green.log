@@ -1,0 +1,62 @@
+# evidence: T6a-postgres-baseline (green)
+# command: bash -ec . .dev/db.env; for role in ADMIN OWNER APP; do user="LEDGER_DB_${role}_USER"; pass="LEDGER_DB_${role}_PASSWORD"; PGPASSWORD="${!pass}" psql -XAew -P footer=off -v ON_ERROR_STOP=1 -h "$LEDGER_DB_HOST" -p "$LEDGER_DB_PORT" -U "${!user}" -d postgres -c "select current_user, inet_server_port()" -c "show server_version" -c "show max_connections" -c "show fsync" -c "show synchronous_commit" -c "show full_page_writes"; done
+# when: 2026-12-19T15:21:26Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+select current_user, inet_server_port()
+current_user|inet_server_port
+postgres|5432
+show server_version
+server_version
+18.7 (Debian 18.7-1.pgdg13+5)
+show max_connections
+max_connections
+400
+show fsync
+fsync
+off
+show synchronous_commit
+synchronous_commit
+off
+show full_page_writes
+full_page_writes
+off
+select current_user, inet_server_port()
+current_user|inet_server_port
+ledger_owner|5432
+show server_version
+server_version
+18.7 (Debian 18.7-1.pgdg13+5)
+show max_connections
+max_connections
+400
+show fsync
+fsync
+off
+show synchronous_commit
+synchronous_commit
+off
+show full_page_writes
+full_page_writes
+off
+select current_user, inet_server_port()
+current_user|inet_server_port
+ledger_app|5432
+show server_version
+server_version
+18.7 (Debian 18.7-1.pgdg13+5)
+show max_connections
+max_connections
+400
+show fsync
+fsync
+off
+show synchronous_commit
+synchronous_commit
+off
+show full_page_writes
+full_page_writes
+off
+# ----
+# exit code: 0

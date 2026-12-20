@@ -274,6 +274,12 @@ pub fn target_of(kind: &ImportKind, targets: &[Target], field: &str) -> Option<T
 /// The proposal: each header matched to a target by its name, or else by a synonym; a target is proposed once, for
 /// the first column that matches. Nothing is guessed from the values.
 pub fn propose(kind: &ImportKind, headers: &[String], targets: &[Target]) -> Vec<Proposed> {
+    // Another import of the same record keeps the core's names for its columns.
+    let inherited = CORE_IMPORT_KINDS
+        .iter()
+        .filter(|core| core.record == kind.record && core.kind != kind.kind)
+        .flat_map(|core| core.synonyms);
+    let synonyms = kind.synonyms.iter().chain(inherited);
     let mut proposal: Vec<Proposed> = headers
         .iter()
         .enumerate()
@@ -299,7 +305,7 @@ pub fn propose(kind: &ImportKind, headers: &[String], targets: &[Target]) -> Vec
                 !taken.contains(&target.field)
                     && match by {
                         "name" => plain(&target.field) == header,
-                        _ => kind.synonyms.iter().any(|(field, words)| {
+                        _ => synonyms.clone().any(|(field, words)| {
                             *field == target.field && words.iter().any(|word| plain(word) == header)
                         }),
                     }
@@ -536,11 +542,13 @@ pub fn check(
                 "on_duplicate: an opening has no record to update: an import of {} takes skip",
                 kind.kind
             )
-        } else {
+        } else if kind.kind == "items" {
             format!(
                 "on_duplicate: a {what}'s variant has no update: an import of {} takes skip",
                 kind.kind
             )
+        } else {
+            format!("on_duplicate: an import of {} takes skip", kind.kind)
         });
     }
     for target in targets.iter().filter(|target| target.required) {

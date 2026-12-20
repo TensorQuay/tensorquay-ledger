@@ -1,0 +1,24 @@
+# evidence: T6a-shop-expiry (red)
+# command: scripts/capped python3 -I -u verification/M8/T6a-customers-shop.py
+# when: 2026-12-20T01:04:10Z
+# commit: 1c9845e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+Migrated and initialised the shop and installed the customers pack
+A withdrawal stopped planned SMS marketing
+CSV preview warned twice and both consent values became unknown
+ledgerd: its input closed; stopping
+ledgerd: stopped
+Removed the temporary database
+Traceback (most recent call last):
+  File "./verification/M8/T6a-customers-shop.py", line 141, in <module>
+    main()
+  File "./verification/M8/T6a-customers-shop.py", line 126, in main
+    exercise("http://" + address, credential, directory)
+  File "./verification/M8/T6a-customers-shop.py", line 74, in exercise
+    assert registry(22, 2)["rule"]["id"] == "contact.registry-expired"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+# ----
+# exit code: 1

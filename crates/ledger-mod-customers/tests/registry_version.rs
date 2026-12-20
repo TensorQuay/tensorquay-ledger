@@ -7,8 +7,8 @@ use sha2::{Digest, Sha256};
 
 /// The version, and the SHA-256 of the module's commands and reads (their JSON), as of that version.
 const PAIRED: (&str, &str) = (
-    "1",
-    "cd9fa2c4e3759f1c95bfaa89c48e089a2dbac514a4124afa318198b989845657",
+    "2",
+    "790a3df41f626d892b3eb4758dc6a4c87b7f03c7a6d1dcb11f1633a7bf13b1e8",
 );
 
 #[test]
@@ -32,4 +32,52 @@ fn the_module_s_version_changes_with_its_commands() {
         PAIRED,
         "a command or an input changed: give VERSION a new value and write both here"
     );
+}
+
+#[test]
+fn version_two_registers_the_customer_commands_and_read() {
+    assert_eq!(Customers.version(), "2");
+    let commands = Customers.commands();
+    for name in [
+        "customer.add",
+        "consent.record",
+        "note.add",
+        "contact.plan",
+        "contact.done",
+        "contact.cancel",
+    ] {
+        let handler = commands
+            .iter()
+            .find(|h| h.info().name == name)
+            .unwrap_or_else(|| panic!("missing command {name}"));
+        assert_eq!(handler.group(), "customers", "{name}");
+    }
+    let reads = Customers.reads();
+    assert_eq!(reads.len(), 1);
+    assert_eq!(reads[0].info().name, "customer.get");
+    assert_eq!(reads[0].group(), "customers");
+}
+
+#[test]
+fn the_pack_sections_and_import_kind_belong_to_customers() {
+    let sections = Customers.sections();
+    let mut names: Vec<_> = sections.iter().map(|s| s.name).collect();
+    names.sort_unstable();
+    assert_eq!(names, ["channels", "contact_reasons"]);
+    for section in sections {
+        assert!(
+            Customers
+                .commands()
+                .iter()
+                .any(|h| h.info().name == section.command),
+            "missing installer command for {}",
+            section.name
+        );
+    }
+    assert_eq!(Customers.task_kinds(), ["contact"]);
+    let imports = Customers.import_kinds();
+    assert_eq!(imports.len(), 1);
+    assert_eq!(imports[0].kind, "customers");
+    assert_eq!(imports[0].command, "customer.add");
+    assert_eq!(imports[0].key_target, Some("code"));
 }

@@ -1,0 +1,14 @@
+# evidence: T6a-sales-jobs (green)
+# command: scripts/capped cargo test -p ledgerd --features fault-points --quiet --test jobs
+# when: 2026-12-20T10:39:42Z
+# commit: fcc26de with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+
+running 7 tests
+.......
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.86s
+
+# ----
+# exit code: 0

@@ -1,0 +1,47 @@
+# evidence: T6a-customer-pack (red)
+# command: scripts/capped cargo test -p ledgerd --test customer_pack
+# when: 2026-12-19T15:54:15Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 5.23s
+     Running tests/customer_pack.rs (target/debug/build/ledgerd/660caef526cd2268/out/customer_pack-660caef526cd2268)
+
+running 2 tests
+test only_the_installer_can_preview_its_own_sections_before_pack_begin ... FAILED
+test the_customers_pack_can_be_previewed_installed_and_removed_before_use ... FAILED
+
+failures:
+
+---- only_the_installer_can_preview_its_own_sections_before_pack_begin stdout ----
+
+thread 'only_the_installer_can_preview_its_own_sections_before_pack_begin' (283160) panicked at crates/ledgerd/tests/customer_pack.rs:75:9:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "channel.define-18f2b2ac77a2dc49", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command channel.define", facts: {}, retry: false }) }
+  left: 4
+ right: 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_customers_pack_can_be_previewed_installed_and_removed_before_use stdout ----
+
+thread 'the_customers_pack_can_be_previewed_installed_and_removed_before_use' (283161) panicked at crates/ledgerd/tests/customer_pack.rs:109:9:
+assertion `left == right` failed: {"dry_run":true,"pack":"customers","steps":[],"version":"1.0"}
+  left: 0
+ right: 5
+
+
+failures:
+    only_the_installer_can_preview_its_own_sections_before_pack_begin
+    the_customers_pack_can_be_previewed_installed_and_removed_before_use
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+error: test failed, to rerun pass `-p ledgerd --test customer_pack`
+# ----
+# exit code: 101

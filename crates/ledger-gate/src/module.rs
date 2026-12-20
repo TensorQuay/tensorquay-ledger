@@ -10,16 +10,23 @@
 //! a kind claimed twice stops it, naming both owners (case MOD-001).
 
 use crate::handlers::{Catalogue, catalogue};
-use crate::{Gate, Principal};
+pub use crate::packs;
+pub use crate::{Gate, Principal};
 use ledger_api::{CommandRequest, ErrorBody, ErrorCode};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
+pub use crate::dictionary::Target;
 pub use crate::handlers::{Boxed, Done, Handler, ReadHandler, Step};
 pub use crate::{ReadSet, database, kernel_call};
 pub use ledger_api::{CommandInfo, InputKind, InputSpec};
-pub use ledger_control::imports::ImportKind;
+pub use ledger_control::imports::{ImportKind, Mapping as ImportMapping, Target as ImportTarget};
 pub use ledger_kernel::ModuleMigrations;
+
+/// The core handler a module extends, with its input contract and event privacy policy.
+pub fn core_command(name: &str) -> Option<&'static dyn Handler> {
+    catalogue().command(name)
+}
 
 /// The kinds of task the core ships (migrations 0027, 0032, 0060).
 pub const CORE_TASK_KINDS: [&str; 4] = ["follow-up", "flag", "reconcile", "chain"];
@@ -67,6 +74,11 @@ pub trait Module: Send + Sync {
         Vec::new()
     }
 
+    /// How a file's columns differ from the inputs of its command, if at all.
+    fn import_columns(&self, _kind: &str) -> Option<&dyn ImportColumns> {
+        None
+    }
+
     /// Its jobs, a feed consumer among them. Its migration registers their kinds in `control.job_kind`.
     fn jobs(&self) -> Vec<Box<dyn Job>> {
         Vec::new()
@@ -77,6 +89,33 @@ pub trait Module: Send + Sync {
     fn held<'a>(&'a self, _gate: &'a Gate) -> Boxed<'a, Vec<String>> {
         Box::pin(async { Ok(Vec::new()) })
     }
+}
+
+/// An import whose rows take columns specific to the business, such as one per channel.
+/// The usual mapping checks, duplicate handling and dry run of each command still apply.
+pub trait ImportColumns: Send + Sync {
+    /// Adapt the command's fields for describe, map and planning, in the batch's business.
+    fn targets<'a>(
+        &'a self,
+        tx: &'a mut sqlx::Transaction<'_, sqlx::Postgres>,
+        business: &'a str,
+        targets: &'a mut Vec<ImportTarget>,
+    ) -> Boxed<'a, ()>;
+
+    /// A field whose value must come from the row and cannot be fixed for the whole file.
+    fn column_only(&self, _field: &str) -> bool {
+        false
+    }
+
+    /// Assemble the mapped inputs in both preview and apply. A warning is per column and
+    /// must name no value from the file, as the preview shows it to every importer.
+    fn row(
+        &self,
+        mapping: &ImportMapping,
+        uploaded_at: &str,
+        inputs: &mut serde_json::Map<String, Value>,
+        warnings: &mut std::collections::BTreeSet<String>,
+    );
 }
 
 /// A job: work nobody asks for by a command, done by the service as the actor `job`, one worker at a time.
@@ -341,7 +380,6 @@ impl Modules {
                 }
             }
         }
-        let catalogue = Catalogue::with_modules(&list);
         let jobs = list
             .iter()
             .flat_map(|module| {
@@ -349,11 +387,12 @@ impl Modules {
                 module.jobs().into_iter().map(move |job| (owner, job))
             })
             .collect();
-        let import_kinds = ledger_control::imports::CORE_IMPORT_KINDS
+        let import_kinds: Vec<_> = ledger_control::imports::CORE_IMPORT_KINDS
             .iter()
             .copied()
             .chain(list.iter().flat_map(|module| module.import_kinds()))
             .collect();
+        let catalogue = Catalogue::with_modules(&list, &import_kinds);
         Ok(Self {
             list,
             catalogue,
@@ -400,6 +439,15 @@ impl Modules {
         &self.import_kinds
     }
 
+    /// Only the module owning the row's command may adapt its inputs.
+    pub(crate) fn import_columns(&self, kind: &ImportKind) -> Option<&dyn ImportColumns> {
+        let owner = self.catalogue.owner(kind.command)?;
+        self.list
+            .iter()
+            .find(|module| module.name() == owner)?
+            .import_columns(kind.kind)
+    }
+
     /// The installer's sections: the core's, in their order, then each module's in its own, modules by name; and the
     /// modules this program carries.
     pub fn sections(&self) -> crate::packs::Sections {
@@ -437,7 +485,7 @@ impl Gate {
     /// commands then). The pack's row is locked `for share` until the transaction ends (`control.module_pack_held`), so
     /// a removal, which takes it `for update`, waits for the command, and the command for a removal under way.
     /// Refused otherwise, `module.not-installed`, naming the module and its pack (MOD-003).
-    pub(crate) async fn module_installed_in(
+    pub async fn module_installed_in(
         tx: &mut sqlx::PgConnection,
         module: &str,
     ) -> Result<(), ErrorBody> {

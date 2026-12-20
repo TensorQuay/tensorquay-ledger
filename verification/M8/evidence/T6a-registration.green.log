@@ -1,0 +1,138 @@
+# evidence: T6a-registration (green)
+# command: scripts/capped cargo test -p ledger-mod-customers -p ledgerd -p tql --no-fail-fast --test registry_version --test modules --test serve --test mcp --test tql_service --test tql
+# when: 2026-12-19T16:02:55Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.95s
+     Running tests/registry_version.rs (target/debug/build/ledger-mod-customers/6f9de5365045154b/out/registry_version-6f9de5365045154b)
+
+running 3 tests
+test the_pack_sections_and_import_kind_belong_to_customers ... ok
+test version_two_registers_the_customer_commands_and_read ... ok
+test the_module_s_version_changes_with_its_commands ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mcp.rs (target/debug/build/ledgerd/e0928e3c3c1e3ae7/out/mcp-e0928e3c3c1e3ae7)
+
+running 8 tests
+test a_notification_is_accepted_with_no_body ... ok
+test a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors ... ok
+test a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once ... ok
+test a_read_through_mcp_is_the_reads_own_answer ... ok
+test what_mcp_refuses_before_any_tool ... ok
+test through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person ... ok
+test initialize_names_the_version_asked_for_and_the_newest_otherwise ... ok
+test every_command_and_read_is_a_tool_made_from_the_business_as_it_stands ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.15s
+
+     Running tests/modules.rs (target/debug/build/ledgerd/078fe055faab485b/out/modules-078fe055faab485b)
+
+running 4 tests
+test a_job_kind_is_named_among_the_build_s ... ok
+test migrate_applies_the_modules_after_the_core ... ok
+test a_domain_pack_installs_only_where_its_module_is_carried ... ok
+test the_service_serves_only_a_database_its_modules_fit ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+     Running tests/serve.rs (target/debug/build/ledgerd/98495f73ec9e53dc/out/serve-98495f73ec9e53dc)
+
+running 19 tests
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test a_normal_build_never_reads_the_fault_point ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test a_service_told_to_stop_with_its_input_stops_when_its_input_closes ... ok
+test a_service_whose_test_ends_early_is_stopped ... ok
+test a_wrong_value_of_the_stop_setting_is_refused_at_start ... ok
+test acc_009_without_a_credential_nothing_but_health_answers ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test each_outcome_has_its_http_status ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test gat_024_through_the_service_its_limit_holds ... ok
+test serve_without_its_settings_says_which_is_missing ... ok
+test the_container_form_is_refused_on_a_machine ... ok
+test the_registry_is_served ... ok
+test the_statement_time_limit_is_read_at_start ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test without_the_setting_a_closed_input_changes_nothing ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.18s
+
+     Running tests/tql_service.rs (target/debug/build/ledgerd/89bf15612cd1fe3b/out/tql_service-89bf15612cd1fe3b)
+
+running 2 tests
+test describe_status_commands_and_pages_through_the_real_service ... ok
+test cli_010_every_command_and_read_of_the_registry_is_reached_through_tql ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.86s
+
+     Running tests/tql.rs (target/debug/build/tql/5c0f459148f3d710/out/tql-5c0f459148f3d710)
+
+running 54 tests
+test a_command_whose_result_holds_a_list_is_one_line_and_a_preview_says_nothing_was_written ... ok
+test a_command_as_a_table_is_one_line_and_its_exit_code_stays ... ok
+test a_certificate_for_another_name_stops_before_anything_is_sent ... ok
+test a_certificate_this_machine_does_not_trust_stops_before_anything_is_sent ... ok
+test a_file_that_cannot_be_read_or_is_not_named_is_invalid_and_nothing_is_sent ... ok
+test a_gateway_with_x25519_only_answers ... ok
+test a_line_is_quoted_as_in_a_shell_and_nothing_is_expanded ... ok
+test a_held_command_names_its_approvers_as_words ... ok
+test a_line_that_is_wrong_before_sending_is_invalid_and_the_file_goes_on ... ok
+test a_line_keeps_its_own_key_a_preview_and_a_read_send_none ... ok
+test a_machine_that_trusts_no_authority_is_told_so ... ok
+test a_read_whose_first_word_is_one_of_tql_s_own_is_still_run ... ok
+test a_reason_input_and_a_change_reason_are_sent_separately ... ok
+test a_read_is_a_get_with_its_inputs_in_the_query ... ok
+test a_record_is_its_fields_with_lists_of_words_joined_and_nothing_as_none ... ok
+test an_answer_that_is_not_an_envelope_is_exit_1_and_says_so ... ok
+test a_service_that_speaks_tls_1_2_only_is_refused_at_the_handshake ... ok
+test an_output_that_is_neither_is_named ... ok
+test cli_001_a_command_is_built_from_the_registry_and_its_reply_is_one_envelope ... ok
+test a_service_with_the_hybrid_key_exchange_only_answers ... ok
+test an_authoritys_own_certificate_used_as_the_services_is_named_as_such ... ok
+test cli_002_a_refusal_leaves_with_exit_2_and_names_the_rule ... ok
+test cli_003_on_a_terminal_a_table ... ok
+test cli_004_a_missing_input_is_named_and_nothing_waits ... ok
+test cli_012_a_file_of_twenty_commands_is_twenty_outcomes_in_one_report ... ok
+test cli_015_a_replay_is_shown_as_the_service_sends_it_and_leaves_with_0 ... ok
+test cli_003_piped_the_envelope_and_asked_a_table ... ok
+test cli_011_describe_asks_the_service_by_either_name ... ok
+test cli_016_commands_lists_every_command_and_read_with_its_one_line ... ok
+test cli_017_a_changed_registry_is_taken_on_the_next_run ... ok
+test cli_021_status_is_the_read_status_get ... ok
+test cli_022_the_service_away_is_exit_1_with_an_error_that_may_be_retried ... ok
+test cli_018_five_commands_the_third_refused_then_stop_on_error ... ok
+test describe_as_a_table_gives_everything_not_only_the_errors ... ok
+test http_to_another_machine_is_refused_before_connecting ... ok
+test each_input_is_sent_as_its_kind ... ok
+test gat_004_a_command_that_does_not_exist_leaves_with_exit_4 ... ok
+test imp_006_tql_import_apply_pages_and_adds_up ... ok
+test imp_002_describe_import_asks_for_a_batch_s_proposal ... ok
+test imp_001_import_upload_sends_a_file_s_rows_and_never_the_file ... ok
+test imp_005_tql_import_preview_pages_and_adds_up ... ok
+test json_gives_all_the_inputs_at_once ... ok
+test over_https_a_service_this_machine_trusts_answers ... ok
+test input_that_is_not_right_is_named_before_anything_is_sent ... ok
+test the_credential_goes_with_every_request_and_is_never_printed ... ok
+test the_exit_code_follows_the_envelope_for_every_error ... ok
+test the_report_as_a_table_is_a_row_a_line_then_the_counts ... ok
+test the_exit_code_is_the_worst_outcome_in_its_order ... ok
+test the_same_file_applied_again_sends_the_same_keys_and_a_changed_file_new_ones ... ok
+test what_does_not_belong_together_is_refused_before_anything_is_sent ... ok
+test through_a_proxy_the_tunnel_is_asked_for_the_ledgers_name ... ok
+test import_upload_sends_nothing_of_a_file_it_cannot_read_and_stops_at_a_refused_part ... ok
+test imp_012_a_large_file_goes_in_parts_within_the_request_limit ... ok
+test without_a_key_tql_makes_one_and_shows_it_and_a_dry_run_sends_none ... ok
+
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+
+# ----
+# exit code: 0
