@@ -3389,8 +3389,11 @@ This task sells on credit: `invoice.issue`, `payment.record`, `payment.reverse`,
   - The reversal step of `reverse_event`, factored into a kernel function that `reverse_event`, `payment.reverse` and
     `invoice.void` all use, so an undo is always the exact opposite of what was written, never worked out again.
   - Two refusals in `reverse_event` (22.2.5).
-- **The module:** its six commands; its table `mod_sales.invoice` (document, `due_on`, `prices_include_tax`) by its
-  migration `0003`; its pack (document types, numbering, workflow, settings, rules).
+- **The module:** its six commands; its tables `mod_sales.invoice` (document, `due_on`, `prices_include_tax`) and
+  `mod_sales.quote` (document, `valid_until`, `prices_include_tax`) by its migration `0003`; its pack (document types,
+  numbering, workflow, settings, rules). The module works out an invoice's due day before the kernel's call and keeps
+  it after; the kernel knows nothing of due days. The kernel's agreement check `sale_lines_agree` serves the invoice
+  too, given what is owed in place of the payments (its words name both).
 
 #### 22.2.1 The commands
 
@@ -3400,7 +3403,7 @@ This task sells on credit: `invoice.issue`, `payment.record`, `payment.reverse`,
 | `payment.record` | `invoice`, `method`, `amount` | the payment (`P-…`), what is still owed, the invoice's new status |
 | `payment.reverse` | `payment` | the payment (`reversed`), what is owed again, the invoice's status |
 | `invoice.void` | `invoice` | the invoice (`voided`), the stock returned |
-| `quote.create` | `lines`, `order_discount`, `prices_include_tax`; `party` (optional); `valid_until` (required, today or later) | the quote (`Q-…`, `open`), its total and tax at today's rate |
+| `quote.create` | `lines`, `order_discount`, `prices_include_tax`; `party` (optional); `valid_until` (required, today or later); `location` (optional: the shop that offers it, the quote's unit; none, the root's) | the quote (`Q-…`, `open`), its total and tax at today's rate |
 | `quote.accept` | `quote`; `as` (`sale` or `invoice`); `location`; for a sale `payments`, for an invoice `party` (if the quote has none) and `due_on` | the sale or invoice made, linked `from_quote` |
 
 - **An invoice needs a party** (who owes). A merged duplicate gives its last survivor. A redacted party is refused for
@@ -3417,7 +3420,14 @@ This task sells on credit: `invoice.issue`, `payment.record`, `payment.reverse`,
   **No job expires quotes:** the record stays `open`, and a read shows `expired` when `valid_until` is past.
   **The quote's prices hold; the tax is worked out on the day of acceptance** (the document made is dated then, and
   tax is due at the rate of that day).
-- **The discount limit** (21.2.4) applies to `invoice.issue` and `quote.create` too. `quote.accept` is not checked
+- **A quote with prices before tax, accepted as a sale,** is taken: `kernel.record_sale` takes `prices_include_tax`
+  from `quote.accept` only (`sale.record` has no such input, so a sale entered stays inclusive); the sale's total
+  includes the tax worked out on the day, and its payments must equal it.
+- **A quote's unit:** the gate checks where a command lands before the rules hold it, so a quote names the shop that
+  offers it (`location`) for staff to reach it; without one it lands in the root unit.
+- **An invoice of 0.00** is refused, `invoice.zero` (it would be issued owing nothing). A quote of 0.00 is taken.
+- **The discount limit** (21.2.4) applies to `invoice.issue` and `quote.create` too, by two rules of the same
+  condition, `invoice-discount-limit` and `quote-discount-limit` (a rule applies to one command). `quote.accept` is not checked
   again: the quote's discount was judged when it was made.
 
 #### 22.2.2 Prices before tax
@@ -3471,6 +3481,8 @@ the party, sales −458.72, output tax −41.28, cost of goods +20.00, inventory
 The invoice's row is locked (`for update`) and what is owed read under it **before** the `P-` counter: a step 0 for an
 existing document named by the command, as task 4's step 0 for a module's rows. Two payments of 300.00 on 500.00 owed
 can't both pass, and a refused over-payment never waits on the counter. A void locks the same row.
+Today the business's write lock already serialises two payments; the row lock keeps this true if that lock is ever
+narrowed (per unit, per document type).
 
 #### 22.2.5 Two refusals in `reverse_event`
 
@@ -3487,9 +3499,13 @@ can't both pass, and a refused over-payment never waits on the counter. A void l
   moves as 22.2.3 (by the kernel), `quote` `open → accepted`; payment `posted → reversed`.
 - Link kinds `payment_for` (payment → invoice), `from_quote` (sale or invoice → quote).
 - Settings `sales.receivable_account`, `sales.invoice_terms_days` (no defaults).
-- The template fields task 3 left without a source: `customer` (the party's name on the document's day),
-  `customer_uen` (a party field by its code: the Singapore pack defines it, task 7a), `business_gst_no` (the setting
-  `tax.registration_no`, task 7a), `due_on` and `prices_include_tax` (from `mod_sales.invoice`).
+- The template fields task 3 left without a source, given by `document.render`: `customer` (the party's name on the
+  document's day, shown to a session that holds the personal class, its read logged),
+  `customer_uen` (the party field `uen` of that version: the Singapore pack defines it, task 7a), `business_gst_no`
+  (the setting `tax.registration_no`, task 7a). `due_on` and `prices_include_tax` on a template are task 7b's: they
+  are the module's table, which the core does not name, so they wait for a seam hook ("a module adds facts to a
+  document's render"), a follow-up.
+- The rules' lines carry a trailing comment naming their rule, so each line is one of its own (a break names one).
 
 ### 22.3 What it must do (the task's tests)
 

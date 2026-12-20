@@ -1,0 +1,35 @@
+# evidence: T5b-invoices-service (red)
+# command: scripts/capped cargo test -p ledgerd --test sales_service --no-fail-fast tql_invoice_and_payment
+# when: 2026-12-20T09:29:54Z
+# commit: fcc26de with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+     Running tests/sales_service.rs (target/debug/build/ledgerd/0e700ecd6ee609d9/out/sales_service-0e700ecd6ee609d9)
+
+running 1 test
+test tql_invoice_and_payment ... FAILED
+
+failures:
+
+---- tql_invoice_and_payment stdout ----
+
+thread 'tql_invoice_and_payment' (1643613) panicked at crates/ledgerd/tests/sales_service.rs:209:9:
+assertion `left == right` failed: ["setting", "set", "--code", "sales.receivable_account", "--value", "RECEIVABLE", "--key", "s-r"]: {"ok":false,"type":"error","schema_version":1,"correlation_id":"setting.set-18f2ec47cf46b37b","error":{"code":"invalid","message":"there is no setting sales.receivable_account","facts":{},"retry":false}}
+
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tql_invoice_and_payment
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 1.76s
+
+error: test failed, to rerun pass `-p ledgerd --test sales_service`
+error: 1 target failed:
+    `-p ledgerd --test sales_service`
+# ----
+# exit code: 101

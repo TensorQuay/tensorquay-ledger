@@ -11,7 +11,9 @@ set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 M=migrations/0059_valuation.sql
-files="$M"
+# M8 task 5b: reverse_event's reversal step is kernel.reverse_entries in 0065
+L0065=migrations/0065_invoices.sql
+files="$M $L0065"
 for f in $files; do
   # restore is `git checkout`: a file git does not know would keep its break (found in task 1a)
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
@@ -67,7 +69,7 @@ breaks "the units need not agree" $M \
 breaks "a reversal leaves the valuation as it was" $M \
   '    k.amount := k.amount + amount;' \
   '    k.amount := k.amount;'
-breaks "a reversal reverses only the event's first entry" $M \
+breaks "a reversal reverses only the event's first entry" $L0065 \
   '    first_written := coalesce(first_written, written);' \
   '    first_written := coalesce(first_written, written); exit;'
 breaks "the nightly rebuild leaves the valuations out" $M \

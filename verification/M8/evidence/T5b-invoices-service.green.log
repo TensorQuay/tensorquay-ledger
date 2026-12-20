@@ -1,0 +1,18 @@
+# evidence: T5b-invoices-service (green)
+# command: scripts/capped cargo test -p ledgerd --test sales_service --no-fail-fast
+# when: 2026-12-20T12:07:34Z
+# commit: fcc26de with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/sales_service.rs (target/debug/build/ledgerd/0e700ecd6ee609d9/out/sales_service-0e700ecd6ee609d9)
+
+running 3 tests
+test tql_records_a_sale ... ok
+test tql_invoice_and_payment ... ok
+test the_world_s_first_day ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.82s
+
+# ----
+# exit code: 0

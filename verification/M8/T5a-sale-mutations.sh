@@ -20,13 +20,15 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0064_sales.sql
+# task 5b: record_sale's arithmetic is kernel.sale_lines, and record_sale and sale_lines_agree are replaced, in 0065
+K5=migrations/0065_invoices.sql
 V=migrations/0059_valuation.sql
 M=crates/ledger-mod-sales/migrations/0002_sales.sql
 PACK=packs/domain/sales-1.0.toml
 X=crates/ledger-control/src/expressions.rs
 SIM=crates/ledger-sim/src/replay.rs
 W=crates/ledger-sim/src/world/shop_small.rs
-files="$K $V $M $PACK $X $SIM $W"
+files="$K $K5 $V $M $PACK $X $SIM $W"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -78,7 +80,7 @@ breaks() {
   fi
 }
 
-breaks 'the order discount all on the first line' $K \
+breaks 'the order discount all on the first line' $K5 \
   '  shares := kernel.sale_spread(order_discount, nets);' \
   '  shares := pg_catalog.array_fill(0::bigint, array[n]); shares[1] := order_discount;'
 breaks 'the spread'\''s remainder on the first line, not the last' $K \
@@ -98,60 +100,60 @@ breaks 'the last line'\''s share left below zero' $K \
 breaks 'the last line'\''s share left above its value' $K \
   '  elsif shares[k] > weights[k] then' \
   '  elsif false then'
-breaks 'tax worked out exclusive (price x rate / 100)' $K \
+breaks 'tax worked out exclusive (price x rate / 100)' $K5 \
   'taxes[i] := pg_catalog.round(totals[i] * rates[i] / (100 + rates[i]))::bigint;' \
   'taxes[i] := pg_catalog.round(totals[i] * rates[i] / 100)::bigint;'
-breaks 'tax per line where the setting says per document' $K \
+breaks 'tax per line where the setting says per document' $K5 \
   '    if rounding = '\''document'\'' then' \
   '    if false then'
-breaks 'tax per document where the setting says per line' $K \
+breaks 'tax per document where the setting says per line' $K5 \
   '    if rounding = '\''document'\'' then' \
   '    if true then'
-breaks 'the document'\''s tax not spread back to its lines' $K \
+breaks 'the document'\''s tax not spread back to its lines' $K5 \
   '            taxes[group_idx[j]] := spread[j];' \
   '            taxes[group_idx[j]] := pg_catalog.round(group_totals[j] * rates[group_idx[j]] / (100 + rates[group_idx[j]]))::bigint;'
-breaks 'the rate read on the day recorded, not the sale'\''s own day' $K \
+breaks 'the rate read on the day recorded, not the sale'\''s own day' $K5 \
   'kernel.tax_rate_on(t.code, day)' \
   'kernel.tax_rate_on(t.code, today)'
-breaks 'tax.rounding unset taken as per line' $K \
+breaks 'tax.rounding unset taken as per line' $K5 \
   '    if rounding is null then' \
   '    if false then'
-breaks 'the agreement check'\''s body emptied' $K \
+breaks 'the agreement check'\''s body emptied' $K5 \
   '  if totals <> payments_minor or taxes <> tax_line_minor then' \
   '  if false then'
-breaks 'the payments'\'' total not checked' $K \
+breaks 'the payments'\'' total not checked' $K5 \
   '  if paid <> total then' \
   '  if false then'
-breaks 'every payment on the first method'\''s account' $K \
+breaks 'every payment on the first method'\''s account' $K5 \
   '    pay_acc := kernel.sale_account('\''sales.method.'\'' || method, today);' \
   '    pay_acc := kernel.sale_account('\''sales.method.'\'' || (s -> '\''payments'\'' -> 0 ->> '\''method'\''), today);'
-breaks 'an unknown method falls back to cash' $K \
+breaks 'an unknown method falls back to cash' $K5 \
   '    if method is null or not exists (select 1 from control.setting_def d' \
   '    if method is null and not exists (select 1 from control.setting_def d' \
   '    pay_acc := kernel.sale_account('\''sales.method.'\'' || method, today);' \
   '    pay_acc := kernel.sale_account(coalesce((select d.code from control.setting_def d where d.business_id = b and d.code = '\''sales.method.'\'' || method), '\''sales.method.cash'\''), today);'
-breaks 'the tax code not checked against the business'\''s (an unknown one taken as exempt)' $K \
+breaks 'the tax code not checked against the business'\''s (an unknown one taken as exempt)' $K5 \
   '    select * into t from kernel.tax_code x where x.business_id = b and x.code = line ->> '\''tax_code'\'';' \
   '    select * into t from kernel.tax_code x where x.business_id = b and x.code = coalesce((select y.code from kernel.tax_code y where y.business_id = b and y.code = line ->> '\''tax_code'\''), '\''ES'\'');'
-breaks 'a purchase code taken on a sale' $K \
+breaks 'a purchase code taken on a sale' $K5 \
   '    if t.applies_to = '\''purchase'\'' then' \
   '    if false then'
-breaks 'a sale of 0.00 taken' $K \
+breaks 'a sale of 0.00 taken' $K5 \
   '  if total = 0 then' \
   '  if false then'
-breaks 'a quantity of zero or below taken' $K \
+breaks 'a quantity of zero or below taken' $K5 \
   '    if q is null or q <= 0 then' \
   '    if q is null then'
 breaks 'the document'\''s party the duplicate, not the survivor' $K \
   '    select coalesce(p.merged_into_id, p.id) into party from kernel.party p' \
   '    select p.id into party from kernel.party p'
-breaks 'first_status ignored (posted always)' $K \
+breaks 'first_status ignored (posted always)' $K5 \
   '    '\''doc_type'\'', '\''sale'\'', '\''status'\'', coalesce(status, '\''posted'\''),' \
   '    '\''doc_type'\'', '\''sale'\'', '\''status'\'', '\''posted'\'','
-breaks 'the sale'\''s document in the root unit, not the location'\''s' $K \
+breaks 'the sale'\''s document in the root unit, not the location'\''s' $K5 \
   ''\''unit'\'', loc.org_unit_id, '\''party'\'', s ->> '\''party'\'','  \
   ''\''party'\'', s ->> '\''party'\'','
-breaks 'the money entry'\''s failure swallowed (two writes, not one event)' $K \
+breaks 'the money entry'\''s failure swallowed (two writes, not one event)' $K5 \
   '  written := kernel.write_entry(pg_catalog.jsonb_build_object('\''kind'\'', '\''money'\'', '\''lines'\'', mlines, '\''document_id'\'', doc.id,' \
   '  begin written := kernel.write_entry(pg_catalog.jsonb_build_object('\''kind'\'', '\''money'\'', '\''lines'\'', mlines, '\''document_id'\'', doc.id,' \
   '  perform kernel.sale_lines_agree(dlines, pay_written, tax_written);' \
@@ -177,17 +179,17 @@ breaks 'kernel.record_sale granted to the service' $M \
   'grant execute on function mod_sales.record(jsonb), mod_sales.landing(jsonb) to ledger_app;' \
   'grant execute on function mod_sales.record(jsonb), mod_sales.landing(jsonb), kernel.record_sale(jsonb) to ledger_app;'
 breaks 'the discount rule'\''s bound 20 % -> 25 %' $PACK \
-  'l.discount * 100 > l.quantity * l.unit_price * 20)' \
-  'l.discount * 100 > l.quantity * l.unit_price * 25)'
+  'l.discount * 100 > l.quantity * l.unit_price * 20) || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20" # a sale' \
+  'l.discount * 100 > l.quantity * l.unit_price * 25) || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20" # a sale'
 breaks 'the discount rule holds at the limit (>= for >)' $PACK \
-  'l.discount * 100 > l.quantity * l.unit_price * 20)' \
-  'l.discount * 100 >= l.quantity * l.unit_price * 20)'
+  'l.discount * 100 > l.quantity * l.unit_price * 20) || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20" # a sale' \
+  'l.discount * 100 >= l.quantity * l.unit_price * 20) || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20" # a sale'
 breaks 'the discount rule reads the line discount only' $PACK \
-  ' || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20"' \
-  '"'
+  ' || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20" # a sale' \
+  '" # a sale'
 breaks 'the discount rule only warns' $PACK \
-  'effect = "approval"' \
-  'effect = "warn"'
+  'effect = "approval" # a sale' \
+  'effect = "warn" # a sale'
 breaks 'a module command'\''s inputs are no facts of its rules' $X \
   '            facts.entry(spec.name.clone()).or_insert(ty);' \
   '            let _ = ty;'

@@ -38,6 +38,13 @@ currency = "SGD"
 allow_negative = true
 
 [[accounts]]
+code = "RECEIVABLE"
+name = "Customers owe"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
 code = "SALES"
 name = "Sales"
 kind = "money"
@@ -127,3 +134,11 @@ code = "sales.method.paynow"
 label = "PayNow payments go to"
 shape = "account:money"
 default = "PAYNOW-CLEARING"
+
+# The business's tax registration number, as its documents show it (the country's pack defines it, task 7a). No
+# default: the business sets it.
+[[settings]]
+code = "tax.registration_no"
+label = "Tax registration number"
+shape = "text"
+

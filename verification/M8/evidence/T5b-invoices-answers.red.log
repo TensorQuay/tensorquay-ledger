@@ -1,0 +1,320 @@
+# evidence: T5b-invoices-answers (red)
+# command: scripts/capped cargo test -p ledgerd --test invoices --no-fail-fast
+# when: 2026-12-20T09:35:31Z
+# commit: fcc26de with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+warning: function `event_of` is never used
+   --> crates/ledgerd/tests/invoices.rs:508:10
+    |
+508 | async fn event_of(db: &TestDb, number: &str) -> String {
+    |          ^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ledgerd` (test "invoices") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.59s
+     Running tests/invoices.rs (target/debug/build/ledgerd/ef13abb0290de700/out/invoices-ef13abb0290de700)
+
+running 40 tests
+test a_quote_accepted_as_a_sale ... FAILED
+test an_invoice_moves_stock_like_a_sale ... FAILED
+test an_invoice_drawn_names_its_customer ... FAILED
+test a_void_reverses_exactly ... FAILED
+test an_invoice_from_a_quote_needs_a_party ... FAILED
+test a_payment_reversed ... FAILED
+test before_tax_with_an_order_discount ... FAILED
+test a_quote_writes_no_entry ... FAILED
+test an_invoice_needs_a_party ... FAILED
+test a_quote_accepted_as_an_invoice ... FAILED
+test a_void_keeps_its_own_rounding ... FAILED
+test a_payment_of_a_paid_invoice ... FAILED
+test an_invoice_to_a_redacted_party ... FAILED
+test a_quote_s_prices_hold_its_tax_moves ... FAILED
+test a_sale_stays_inclusive ... FAILED
+test a_quote_after_valid_until ... FAILED
+test a_quote_accepted_twice ... FAILED
+test a_void_after_the_payment_is_undone ... FAILED
+test a_quote_before_tax_accepted_as_a_sale ... FAILED
+test a_payment_after_the_party_is_redacted ... FAILED
+test a_payment_over_what_is_owed ... FAILED
+test an_invoice_to_a_merged_party ... FAILED
+test before_tax_zero_rated_and_exempt ... FAILED
+test a_payment_and_a_void_at_once ... FAILED
+test event_reverse_of_a_sale_unchanged ... FAILED
+test sal_007_paid_at_once_skips_part_paid ... FAILED
+test due_on_kept_or_none ... FAILED
+test event_reverse_of_a_linked_document ... FAILED
+test due_on_from_the_terms ... FAILED
+test sal_013_a_paid_invoice_is_not_voided ... FAILED
+test sgp_003_before_tax_by_line_and_by_document ... FAILED
+test two_payments_at_once ... FAILED
+test the_discount_limit_on_an_invoice_and_a_quote ... FAILED
+test staff_in_their_shop_only ... FAILED
+test event_reverse_of_an_invoice ... FAILED
+test quotes_that_are_not ... FAILED
+test prices_include_tax_by_default ... FAILED
+test sal_007_paid_in_two ... FAILED
+test due_on_before_the_day ... FAILED
+test payments_that_are_not ... FAILED
+
+failures:
+
+---- a_quote_accepted_as_a_sale stdout ----
+
+thread 'a_quote_accepted_as_a_sale' (1698060) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec960e02feff", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_invoice_moves_stock_like_a_sale stdout ----
+
+thread 'an_invoice_moves_stock_like_a_sale' (1698073) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9612525893", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- an_invoice_drawn_names_its_customer stdout ----
+
+thread 'an_invoice_drawn_names_its_customer' (1698071) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec961339a5a4", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_void_reverses_exactly stdout ----
+
+thread 'a_void_reverses_exactly' (1698070) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9613a9d211", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- an_invoice_from_a_quote_needs_a_party stdout ----
+
+thread 'an_invoice_from_a_quote_needs_a_party' (1698072) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9612872d5f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_payment_reversed stdout ----
+
+thread 'a_payment_reversed' (1698059) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9612c4b3d4", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- before_tax_with_an_order_discount stdout ----
+
+thread 'before_tax_with_an_order_discount' (1698080) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9612ca6d5b", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_quote_writes_no_entry stdout ----
+
+thread 'a_quote_writes_no_entry' (1698066) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9613ba452b", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- an_invoice_needs_a_party stdout ----
+
+thread 'an_invoice_needs_a_party' (1698074) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9612ad0dde", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_quote_accepted_as_an_invoice stdout ----
+
+thread 'a_quote_accepted_as_an_invoice' (1698061) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec96109a29c6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_void_keeps_its_own_rounding stdout ----
+
+thread 'a_void_keeps_its_own_rounding' (1698069) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec961070de20", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_payment_of_a_paid_invoice stdout ----
+
+thread 'a_payment_of_a_paid_invoice' (1698057) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec960f338692", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- an_invoice_to_a_redacted_party stdout ----
+
+thread 'an_invoice_to_a_redacted_party' (1698079) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec96132f726e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_quote_s_prices_hold_its_tax_moves stdout ----
+
+thread 'a_quote_s_prices_hold_its_tax_moves' (1698065) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec961309a695", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_sale_stays_inclusive stdout ----
+
+thread 'a_sale_stays_inclusive' (1698067) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9613addabf", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_quote_after_valid_until stdout ----
+
+thread 'a_quote_after_valid_until' (1698063) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9611c9e9c1", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_quote_accepted_twice stdout ----
+
+thread 'a_quote_accepted_twice' (1698062) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec960fcabed7", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_void_after_the_payment_is_undone stdout ----
+
+thread 'a_void_after_the_payment_is_undone' (1698068) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec96123e4a63", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_quote_before_tax_accepted_as_a_sale stdout ----
+
+thread 'a_quote_before_tax_accepted_as_a_sale' (1698064) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec961158d024", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_payment_after_the_party_is_redacted stdout ----
+
+thread 'a_payment_after_the_party_is_redacted' (1698055) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec961255ed36", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_payment_over_what_is_owed stdout ----
+
+thread 'a_payment_over_what_is_owed' (1698058) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9611662690", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- an_invoice_to_a_merged_party stdout ----
+
+thread 'an_invoice_to_a_merged_party' (1698075) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9612569334", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- before_tax_zero_rated_and_exempt stdout ----
+
+thread 'before_tax_zero_rated_and_exempt' (1698082) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9612af24b7", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- a_payment_and_a_void_at_once stdout ----
+
+thread 'a_payment_and_a_void_at_once' (1698056) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec960e7082c7", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- event_reverse_of_a_sale_unchanged stdout ----
+
+thread 'event_reverse_of_a_sale_unchanged' (1699178) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9651494029", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- sal_007_paid_at_once_skips_part_paid stdout ----
+
+thread 'sal_007_paid_at_once_skips_part_paid' (1699191) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9651b40177", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- due_on_kept_or_none stdout ----
+
+thread 'due_on_kept_or_none' (1699172) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9651dd6e2b", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- event_reverse_of_a_linked_document stdout ----
+
+thread 'event_reverse_of_a_linked_document' (1699175) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9651f31e15", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- due_on_from_the_terms stdout ----
+
+thread 'due_on_from_the_terms' (1699171) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec965279d036", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- sal_013_a_paid_invoice_is_not_voided stdout ----
+
+thread 'sal_013_a_paid_invoice_is_not_voided' (1699195) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9651fcadd3", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- sgp_003_before_tax_by_line_and_by_document stdout ----
+
+thread 'sgp_003_before_tax_by_line_and_by_document' (1699206) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec965452c7d9", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- two_payments_at_once stdout ----
+
+thread 'two_payments_at_once' (1699209) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9654007fab", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- the_discount_limit_on_an_invoice_and_a_quote stdout ----
+
+thread 'the_discount_limit_on_an_invoice_and_a_quote' (1699208) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9652bda1a7", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- staff_in_their_shop_only stdout ----
+
+thread 'staff_in_their_shop_only' (1699207) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9651f95694", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- event_reverse_of_an_invoice stdout ----
+
+thread 'event_reverse_of_an_invoice' (1699181) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec965191c90f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- quotes_that_are_not stdout ----
+
+thread 'quotes_that_are_not' (1699189) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec96538ef6e0", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- prices_include_tax_by_default stdout ----
+
+thread 'prices_include_tax_by_default' (1699187) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec9653d73dc0", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- sal_007_paid_in_two stdout ----
+
+thread 'sal_007_paid_in_two' (1699194) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec96545e0b6c", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- due_on_before_the_day stdout ----
+
+thread 'due_on_before_the_day' (1699169) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec965233f8d6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+---- payments_that_are_not stdout ----
+
+thread 'payments_that_are_not' (1699186) panicked at crates/ledgerd/tests/invoices.rs:76:5:
+setting.set set-sales.receivable_account-RECEIVABLE: Reply { kind: Error, correlation_id: "setting.set-18f2ec965256ccdf", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no setting sales.receivable_account", facts: {}, retry: false }) }
+
+
+failures:
+    a_payment_after_the_party_is_redacted
+    a_payment_and_a_void_at_once
+    a_payment_of_a_paid_invoice
+    a_payment_over_what_is_owed
+    a_payment_reversed
+    a_quote_accepted_as_a_sale
+    a_quote_accepted_as_an_invoice
+    a_quote_accepted_twice
+    a_quote_after_valid_until
+    a_quote_before_tax_accepted_as_a_sale
+    a_quote_s_prices_hold_its_tax_moves
+    a_quote_writes_no_entry
+    a_sale_stays_inclusive
+    a_void_after_the_payment_is_undone
+    a_void_keeps_its_own_rounding
+    a_void_reverses_exactly
+    an_invoice_drawn_names_its_customer
+    an_invoice_from_a_quote_needs_a_party
+    an_invoice_moves_stock_like_a_sale
+    an_invoice_needs_a_party
+    an_invoice_to_a_merged_party
+    an_invoice_to_a_redacted_party
+    before_tax_with_an_order_discount
+    before_tax_zero_rated_and_exempt
+    due_on_before_the_day
+    due_on_from_the_terms
+    due_on_kept_or_none
+    event_reverse_of_a_linked_document
+    event_reverse_of_a_sale_unchanged
+    event_reverse_of_an_invoice
+    payments_that_are_not
+    prices_include_tax_by_default
+    quotes_that_are_not
+    sal_007_paid_at_once_skips_part_paid
+    sal_007_paid_in_two
+    sal_013_a_paid_invoice_is_not_voided
+    sgp_003_before_tax_by_line_and_by_document
+    staff_in_their_shop_only
+    the_discount_limit_on_an_invoice_and_a_quote
+    two_payments_at_once
+
+test result: FAILED. 0 passed; 40 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.81s
+
+error: test failed, to rerun pass `-p ledgerd --test invoices`
+error: 1 target failed:
+    `-p ledgerd --test invoices`
+# ----
+# exit code: 101

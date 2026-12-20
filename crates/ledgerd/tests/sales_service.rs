@@ -189,6 +189,136 @@ async fn tql_records_a_sale() {
     assert_eq!(answer["result"]["tax_minor"], 991, "{answer}");
 }
 
+/// An invoice issued and paid in two through `tql` (task 5b, section 22.3), and its void refused with exit 2: the
+/// commands built from the service's registry, a line and a payment in their long form.
+#[tokio::test]
+async fn tql_invoice_and_payment() {
+    let (_db, service) = business().await;
+    for arguments in [
+        &[
+            "location",
+            "add",
+            "--code",
+            "LOC-BUGIS",
+            "--name",
+            "Bugis",
+            "--kind",
+            "shop",
+            "--key",
+            "l1",
+        ][..],
+        &[
+            "item",
+            "add",
+            "--code",
+            "SHOE",
+            "--name",
+            "Shoe",
+            "--kind",
+            "good",
+            "--variant",
+            "sku=SHOE-43",
+            "--key",
+            "i1",
+        ],
+        &[
+            "party",
+            "add",
+            "--code",
+            "P-SUPPLY",
+            "--kind",
+            "organisation",
+            "--name",
+            "Supply",
+            "--roles",
+            "supplier",
+            "--key",
+            "p1",
+        ],
+        &[
+            "party", "add", "--code", "P-AMY", "--kind", "person", "--name", "Amy", "--roles",
+            "customer", "--key", "p2",
+        ],
+        &[
+            "stock",
+            "receive",
+            "--location",
+            "LOC-BUGIS",
+            "--supplier",
+            "P-SUPPLY",
+            "--line",
+            "sku=SHOE-43,quantity=10,unit_cost=20.00",
+            "--key",
+            "r1",
+        ],
+        &[
+            "setting",
+            "set",
+            "--code",
+            "sales.receivable_account",
+            "--value",
+            "RECEIVABLE",
+            "--key",
+            "s-r",
+        ],
+        &[
+            "setting",
+            "set",
+            "--code",
+            "sales.method.bank",
+            "--value",
+            "BANK",
+            "--key",
+            "s-b",
+        ],
+    ] {
+        let (code, _, words) = tql(&service, arguments);
+        assert_eq!(code, 0, "{arguments:?}: {words}");
+    }
+    let (code, answer, words) = tql(
+        &service,
+        &[
+            "invoice",
+            "issue",
+            "--party",
+            "P-AMY",
+            "--location",
+            "LOC-BUGIS",
+            "--line",
+            "sku=SHOE-43,quantity=1,unit_price=500.00,tax_code=SR",
+            "--key",
+            "inv1",
+        ],
+    );
+    assert_eq!(code, 0, "{words}");
+    assert_eq!(answer["result"]["document"], "I-000001", "{answer}");
+    for (amount, key, status) in [("200.00", "pay1", "part_paid"), ("300.00", "pay2", "paid")] {
+        let (code, answer, words) = tql(
+            &service,
+            &[
+                "payment",
+                "record",
+                "--invoice",
+                "I-000001",
+                "--method",
+                "bank",
+                "--amount",
+                amount,
+                "--key",
+                key,
+            ],
+        );
+        assert_eq!(code, 0, "{words}");
+        assert_eq!(answer["result"]["invoice_status"], status, "{answer}");
+    }
+    let (code, _, words) = tql(
+        &service,
+        &["invoice", "void", "--invoice", "I-000001", "--key", "void1"],
+    );
+    assert_eq!(code, 2, "{words}");
+    assert!(words.contains("refund"), "{words}");
+}
+
 /// The answer key's movements to the end of the world's first day (`ledger-sim world --moved-as-of`): per account and
 /// SKU (or currency), what went in less what went out, in whole units for quantities, minor units for money.
 fn key_moved() -> BTreeMap<(String, String), i64> {
