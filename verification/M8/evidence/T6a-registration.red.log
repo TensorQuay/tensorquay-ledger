@@ -1,0 +1,153 @@
+# evidence: T6a-registration (red)
+# command: scripts/capped cargo test -p ledger-mod-customers -p ledgerd --no-fail-fast --test registry_version --test modules --test serve --test mcp --test tql_service
+# when: 2026-12-19T15:16:13Z
+# commit: 703788e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.71s
+     Running tests/registry_version.rs (target/debug/build/ledger-mod-customers/f23338a8f2e71d85/out/registry_version-f23338a8f2e71d85)
+
+running 3 tests
+test the_pack_sections_and_import_kind_belong_to_customers ... FAILED
+test version_two_registers_the_customer_commands_and_read ... FAILED
+test the_module_s_version_changes_with_its_commands ... ok
+
+failures:
+
+---- the_pack_sections_and_import_kind_belong_to_customers stdout ----
+
+thread 'the_pack_sections_and_import_kind_belong_to_customers' (105171) panicked at crates/ledger-mod-customers/tests/registry_version.rs:66:5:
+assertion `left == right` failed
+  left: []
+ right: ["channels", "contact_reasons"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_two_registers_the_customer_commands_and_read stdout ----
+
+thread 'version_two_registers_the_customer_commands_and_read' (105172) panicked at crates/ledger-mod-customers/tests/registry_version.rs:39:5:
+assertion `left == right` failed
+  left: "1"
+ right: "2"
+
+
+failures:
+    the_pack_sections_and_import_kind_belong_to_customers
+    version_two_registers_the_customer_commands_and_read
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-mod-customers --test registry_version`
+     Running tests/mcp.rs (target/debug/build/ledgerd/129dbd289eabd224/out/mcp-129dbd289eabd224)
+
+running 8 tests
+test a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once ... ok
+test a_read_through_mcp_is_the_reads_own_answer ... ok
+test a_notification_is_accepted_with_no_body ... ok
+test a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors ... ok
+test initialize_names_the_version_asked_for_and_the_newest_otherwise ... ok
+test every_command_and_read_is_a_tool_made_from_the_business_as_it_stands ... ok
+test what_mcp_refuses_before_any_tool ... ok
+test through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.56s
+
+     Running tests/modules.rs (target/debug/build/ledgerd/b1c16556c925bedb/out/modules-b1c16556c925bedb)
+
+running 4 tests
+test a_job_kind_is_named_among_the_build_s ... ok
+test migrate_applies_the_modules_after_the_core ... FAILED
+test the_service_serves_only_a_database_its_modules_fit ... ok
+test a_domain_pack_installs_only_where_its_module_is_carried ... ok
+
+failures:
+
+---- migrate_applies_the_modules_after_the_core stdout ----
+
+thread 'migrate_applies_the_modules_after_the_core' (105691) panicked at crates/ledgerd/tests/modules.rs:74:9:
+assertion `left == right` failed: applied 60 migrations (0001 foundation, 0002 kernel, 0003 kernel functions, 0004 parties, 0005 items, 0006 who owes, 0007 holds, 0008 documents, 0009 history, 0010 redact merge, 0011 org units, 0012 dimensions, 0013 actors credentials, 0014 roles, 0015 scope, 0016 limits, 0017 field classes, 0018 state token, 0019 rules, 0020 approvals, 0021 expiry propose, 0022 status, 0023 hash alg, 0024 dictionary, 0025 field access, 0026 expression rules, 0027 follow ups, 0028 calculations, 0029 recheck, 0030 recheck lock, 0031 jobs, 0032 nightly, 0033 refused keys, 0034 versions carried, 0035 hot path, 0036 rule layers, 0037 packs, 0038 misfit missing, 0039 pack removal, 0040 pack upgrade, 0041 reporting, 0042 business measures, 0043 report fields, 0044 dated postings, 0045 field measures, 0046 saved reports, 0047 import upload, 0048 import mapping, 0049 import preview, 0050 import apply, 0051 import guards, 0052 profile, 0053 sign in, 0054 page session, 0055 documents, 0056 measure filter window, 0057 pack business measures, 0058 variant fields, 0059 valuation, 0060 module seam); the database is at version 60
+applied 3 module migrations (customers 0001, sales 0001, stock 0001)
+
+  left: "applied 3 module migrations (customers 0001, sales 0001, stock 0001)"
+ right: "applied 4 module migrations (customers 0001, customers 0002, sales 0001, stock 0001)"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    migrate_applies_the_modules_after_the_core
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+
+error: test failed, to rerun pass `-p ledgerd --test modules`
+     Running tests/serve.rs (target/debug/build/ledgerd/85dea0577cbdd132/out/serve-85dea0577cbdd132)
+
+running 19 tests
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test a_normal_build_never_reads_the_fault_point ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+test a_wrong_value_of_the_stop_setting_is_refused_at_start ... ok
+test a_service_told_to_stop_with_its_input_stops_when_its_input_closes ... ok
+test a_service_whose_test_ends_early_is_stopped ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test acc_009_without_a_credential_nothing_but_health_answers ... ok
+test each_outcome_has_its_http_status ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test gat_024_through_the_service_its_limit_holds ... ok
+test serve_without_its_settings_says_which_is_missing ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test the_container_form_is_refused_on_a_machine ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test the_registry_is_served ... FAILED
+test the_statement_time_limit_is_read_at_start ... ok
+test without_the_setting_a_closed_input_changes_nothing ... ok
+
+failures:
+
+---- the_registry_is_served stdout ----
+
+thread 'the_registry_is_served' (106021) panicked at crates/ledgerd/tests/serve.rs:249:5:
+assertion `left == right` failed
+  left: String("m8.4+customers.1+sales.1+stock.1")
+ right: "m8.4+customers.2+sales.1+stock.1"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_registry_is_served
+
+test result: FAILED. 18 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.78s
+
+error: test failed, to rerun pass `-p ledgerd --test serve`
+     Running tests/tql_service.rs (target/debug/build/ledgerd/21a60745f5476f68/out/tql_service-21a60745f5476f68)
+
+running 2 tests
+test describe_status_commands_and_pages_through_the_real_service ... FAILED
+test cli_010_every_command_and_read_of_the_registry_is_reached_through_tql ... ok
+
+failures:
+
+---- describe_status_commands_and_pages_through_the_real_service stdout ----
+
+thread 'describe_status_commands_and_pages_through_the_real_service' (106124) panicked at crates/ledgerd/tests/tql_service.rs:157:5:
+assertion `left == right` failed
+  left: String("m8.4+customers.1+sales.1+stock.1")
+ right: "m8.4+customers.2+sales.1+stock.1"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    describe_status_commands_and_pages_through_the_real_service
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.84s
+
+error: test failed, to rerun pass `-p ledgerd --test tql_service`
+error: 4 targets failed:
+    `-p ledger-mod-customers --test registry_version`
+    `-p ledgerd --test modules`
+    `-p ledgerd --test serve`
+    `-p ledgerd --test tql_service`
+# ----
+# exit code: 101

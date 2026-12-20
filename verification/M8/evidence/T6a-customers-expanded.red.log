@@ -1,0 +1,191 @@
+# evidence: T6a-customers-expanded (red)
+# command: scripts/capped cargo test -p ledgerd --test customers
+# when: 2026-12-19T15:18:43Z
+# commit: 703788e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.95s
+     Running tests/customers.rs (target/debug/build/ledgerd/16cffc8809e39645/out/customers-16cffc8809e39645)
+
+running 23 tests
+test append_only_except_redaction ... FAILED
+test a_merged_party_is_named_by_its_survivor ... FAILED
+test consent_entered_late_takes_its_place ... FAILED
+test consent_at_the_same_instant_uses_event_order ... FAILED
+test cus_002_withdrawn_before_done ... FAILED
+test contact_cancel_and_guard ... FAILED
+test contact_closed_once ... FAILED
+test cus_001_consent_then_a_contact ... FAILED
+test cus_006_three_changes_three_rows ... FAILED
+test cus_004_service_needs_no_consent ... FAILED
+test cus_003_wrong_channel ... FAILED
+test cus_005_import_with_no_evidence_column ... FAILED
+test import_with_evidence_column ... FAILED
+test cus_008_redaction ... FAILED
+test cus_007_merge_with_a_withdrawal ... FAILED
+test cus_010_the_agent_plans_a_contact ... FAILED
+test invalid_consent_rolls_back_the_party ... FAILED
+test merge_chain ... FAILED
+test merge_given_and_unknown ... FAILED
+test notes_are_personal ... FAILED
+test the_pack_defines_channels_reasons_and_protected_tables ... FAILED
+test pack_held_while_data ... FAILED
+test registry_checked_instead_of_consent ... FAILED
+
+failures:
+
+---- append_only_except_redaction stdout ----
+
+thread 'append_only_except_redaction' (107670) panicked at crates/ledgerd/tests/customers.rs:131:5:
+note.add failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command note.add", facts: {}, retry: false })
+
+---- a_merged_party_is_named_by_its_survivor stdout ----
+
+thread 'a_merged_party_is_named_by_its_survivor' (107669) panicked at crates/ledgerd/tests/customers.rs:156:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "consent.record-18f2b0bb3db98e21", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command consent.record", facts: {}, retry: false }) }
+  left: 4
+ right: 2
+
+---- consent_entered_late_takes_its_place stdout ----
+
+thread 'consent_entered_late_takes_its_place' (107672) panicked at crates/ledgerd/tests/customers.rs:131:5:
+consent.record failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command consent.record", facts: {}, retry: false })
+
+---- consent_at_the_same_instant_uses_event_order stdout ----
+
+thread 'consent_at_the_same_instant_uses_event_order' (107671) panicked at crates/ledgerd/tests/customers.rs:131:5:
+consent.record failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command consent.record", facts: {}, retry: false })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- cus_002_withdrawn_before_done stdout ----
+
+thread 'cus_002_withdrawn_before_done' (107816) panicked at crates/ledgerd/tests/customers.rs:131:5:
+consent.record failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command consent.record", facts: {}, retry: false })
+
+---- contact_cancel_and_guard stdout ----
+
+thread 'contact_cancel_and_guard' (107812) panicked at crates/ledgerd/tests/customers.rs:131:5:
+contact.plan failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command contact.plan", facts: {}, retry: false })
+
+---- contact_closed_once stdout ----
+
+thread 'contact_closed_once' (107814) panicked at crates/ledgerd/tests/customers.rs:131:5:
+contact.plan failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command contact.plan", facts: {}, retry: false })
+
+---- cus_001_consent_then_a_contact stdout ----
+
+thread 'cus_001_consent_then_a_contact' (107815) panicked at crates/ledgerd/tests/customers.rs:131:5:
+customer.add failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command customer.add", facts: {}, retry: false })
+
+---- cus_006_three_changes_three_rows stdout ----
+
+thread 'cus_006_three_changes_three_rows' (107955) panicked at crates/ledgerd/tests/customers.rs:131:5:
+consent.record failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command consent.record", facts: {}, retry: false })
+
+---- cus_004_service_needs_no_consent stdout ----
+
+thread 'cus_004_service_needs_no_consent' (107950) panicked at crates/ledgerd/tests/customers.rs:131:5:
+contact.plan failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command contact.plan", facts: {}, retry: false })
+
+---- cus_003_wrong_channel stdout ----
+
+thread 'cus_003_wrong_channel' (107949) panicked at crates/ledgerd/tests/customers.rs:131:5:
+consent.record failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command consent.record", facts: {}, retry: false })
+
+---- cus_005_import_with_no_evidence_column stdout ----
+
+thread 'cus_005_import_with_no_evidence_column' (107953) panicked at crates/ledgerd/tests/customers.rs:131:5:
+import.upload failed: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"customers\" is not one of parties, items, opening_balances", facts: {}, retry: false })
+
+---- import_with_evidence_column stdout ----
+
+thread 'import_with_evidence_column' (108093) panicked at crates/ledgerd/tests/customers.rs:131:5:
+import.upload failed: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"customers\" is not one of parties, items, opening_balances", facts: {}, retry: false })
+
+---- cus_008_redaction stdout ----
+
+thread 'cus_008_redaction' (108089) panicked at crates/ledgerd/tests/customers.rs:131:5:
+consent.record failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command consent.record", facts: {}, retry: false })
+
+---- cus_007_merge_with_a_withdrawal stdout ----
+
+thread 'cus_007_merge_with_a_withdrawal' (108087) panicked at crates/ledgerd/tests/customers.rs:131:5:
+consent.record failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command consent.record", facts: {}, retry: false })
+
+---- cus_010_the_agent_plans_a_contact stdout ----
+
+thread 'cus_010_the_agent_plans_a_contact' (108090) panicked at crates/ledgerd/tests/customers.rs:131:5:
+rule.set failed: Some(ErrorBody { code: Invalid, rule: None, message: "applies_to: there is no command contact.plan", facts: {}, retry: false })
+
+---- invalid_consent_rolls_back_the_party stdout ----
+
+thread 'invalid_consent_rolls_back_the_party' (108232) panicked at crates/ledgerd/tests/customers.rs:156:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "customer.add-18f2b0bbff0b3b2e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command customer.add", facts: {}, retry: false }) }
+  left: 4
+ right: 2
+
+---- merge_chain stdout ----
+
+thread 'merge_chain' (108234) panicked at crates/ledgerd/tests/customers.rs:131:5:
+consent.record failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command consent.record", facts: {}, retry: false })
+
+---- merge_given_and_unknown stdout ----
+
+thread 'merge_given_and_unknown' (108235) panicked at crates/ledgerd/tests/customers.rs:131:5:
+consent.record failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command consent.record", facts: {}, retry: false })
+
+---- notes_are_personal stdout ----
+
+thread 'notes_are_personal' (108238) panicked at crates/ledgerd/tests/customers.rs:131:5:
+consent.record failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command consent.record", facts: {}, retry: false })
+
+---- the_pack_defines_channels_reasons_and_protected_tables stdout ----
+
+thread 'the_pack_defines_channels_reasons_and_protected_tables' (108388) panicked at crates/ledgerd/tests/customers.rs:1003:14:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42P01", message: "relation \"mod_customers.channel\" does not exist", detail: None, hint: None, position: Some(Original(24)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_relation.c"), line: Some(1477), routine: Some("parserOpenTable") })
+
+---- pack_held_while_data stdout ----
+
+thread 'pack_held_while_data' (108385) panicked at crates/ledgerd/tests/customers.rs:131:5:
+consent.record failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command consent.record", facts: {}, retry: false })
+
+---- registry_checked_instead_of_consent stdout ----
+
+thread 'registry_checked_instead_of_consent' (108387) panicked at crates/ledgerd/tests/customers.rs:156:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "contact.plan-18f2b0bc2dfc4427", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command contact.plan", facts: {}, retry: false }) }
+  left: 4
+ right: 2
+
+
+failures:
+    a_merged_party_is_named_by_its_survivor
+    append_only_except_redaction
+    consent_at_the_same_instant_uses_event_order
+    consent_entered_late_takes_its_place
+    contact_cancel_and_guard
+    contact_closed_once
+    cus_001_consent_then_a_contact
+    cus_002_withdrawn_before_done
+    cus_003_wrong_channel
+    cus_004_service_needs_no_consent
+    cus_005_import_with_no_evidence_column
+    cus_006_three_changes_three_rows
+    cus_007_merge_with_a_withdrawal
+    cus_008_redaction
+    cus_010_the_agent_plans_a_contact
+    import_with_evidence_column
+    invalid_consent_rolls_back_the_party
+    merge_chain
+    merge_given_and_unknown
+    notes_are_personal
+    pack_held_while_data
+    registry_checked_instead_of_consent
+    the_pack_defines_channels_reasons_and_protected_tables
+
+test result: FAILED. 0 passed; 23 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.05s
+
+error: test failed, to rerun pass `-p ledgerd --test customers`
+# ----
+# exit code: 101

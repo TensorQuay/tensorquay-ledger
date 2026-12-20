@@ -1,0 +1,20 @@
+# evidence: T6a-null-options (green)
+# command: scripts/capped cargo test -p ledgerd --test customers null_
+# when: 2026-12-19T16:12:38Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.92s
+     Running tests/customers.rs (target/debug/build/ledgerd/0990b7b1fcbeec38/out/customers-0990b7b1fcbeec38)
+
+running 2 tests
+test null_assignee_defaults_to_the_caller ... ok
+test null_note_finishes_without_a_note ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 1.52s
+
+# ----
+# exit code: 0

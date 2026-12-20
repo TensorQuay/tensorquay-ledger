@@ -1,0 +1,34 @@
+# evidence: T6a-legacy-chain (red)
+# command: scripts/capped cargo test -p ledgerd --test customers -- --exact merge_chain
+# when: 2026-12-20T07:01:52Z
+# commit: b504c9c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.82s
+     Running tests/customers.rs (target/debug/build/ledgerd/287ced176a603bf6/out/customers-287ced176a603bf6)
+
+running 1 test
+test merge_chain ... FAILED
+
+failures:
+
+---- merge_chain stdout ----
+
+thread 'merge_chain' (1501183) panicked at crates/ledgerd/tests/customers.rs:713:5:
+assertion `left == right` failed
+  left: "C2"
+ right: "C3"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    merge_chain
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 1.34s
+
+error: test failed, to rerun pass `-p ledgerd --test customers`
+# ----
+# exit code: 101

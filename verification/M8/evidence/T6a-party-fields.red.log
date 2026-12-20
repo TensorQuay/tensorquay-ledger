@@ -1,0 +1,31 @@
+# evidence: T6a-party-fields (red)
+# command: scripts/capped cargo test -p ledgerd --test customers customer_add_keeps_party_fields
+# when: 2026-12-19T15:53:07Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.06s
+     Running tests/customers.rs (target/debug/build/ledgerd/16cffc8809e39645/out/customers-16cffc8809e39645)
+
+running 1 test
+test customer_add_keeps_party_fields_and_existing_roles ... FAILED
+
+failures:
+
+---- customer_add_keeps_party_fields_and_existing_roles stdout ----
+
+thread 'customer_add_keeps_party_fields_and_existing_roles' (281661) panicked at crates/ledgerd/tests/customers.rs:135:5:
+customer.add failed: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command customer.add", facts: {}, retry: false })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    customer_add_keeps_party_fields_and_existing_roles
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.63s
+
+error: test failed, to rerun pass `-p ledgerd --test customers`
+# ----
+# exit code: 101

@@ -1,0 +1,128 @@
+# evidence: T6a-wiring (green)
+# command: scripts/capped cargo test -p ledger-mod-customers -p ledgerd -p ledger-gate --no-fail-fast --test registry_version --test modules --test serve --test mcp --test tql_service --test pack_sections
+# when: 2026-12-19T16:45:19Z
+# commit: 1c9845e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 2.14s
+     Running tests/modules.rs (target/debug/build/ledger-gate/536406674d8417c2/out/modules-536406674d8417c2)
+
+running 11 tests
+test a_module_s_job_only_command_is_the_job_s ... ok
+test a_feed_consumer_reads_with_its_grant ... ok
+test a_limit_on_a_module_s_group_counts_its_commands ... ok
+test mod_001_a_name_claimed_twice_is_refused_naming_both ... ok
+test a_feed_consumer_acts_once_per_event ... ok
+test a_module_s_job_runs_by_its_word ... ok
+test mod_003_a_module_s_command_needs_its_pack ... ok
+test mod_005_the_feed_carries_no_personal_value ... ok
+test the_catalogue_is_the_gate_s_with_its_modules ... ok
+test mod_006_a_consumer_s_personal_read_is_logged_as_the_job ... ok
+test mod_003_a_removal_and_a_module_command_wait_for_each_other ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.79s
+
+     Running tests/pack_sections.rs (target/debug/build/ledger-gate/99c6e2a06d8eef18/out/pack_sections-99c6e2a06d8eef18)
+
+running 19 tests
+test a_pack_cannot_define_a_core_type ... ok
+test a_manager_sets_a_setting_and_staff_cannot ... ok
+test account_add_values_stock ... ok
+test a_setting_from_a_date_needs_its_date ... ok
+test document_render_by_template ... ok
+test numbering_section_installs_a_type ... ok
+test numbering_removal_refused_while_used ... ok
+test link_kind_section_allows_the_link ... ok
+test setting_removal_refused_while_set ... ok
+test numbering_upgrade_keeps_the_counter ... ok
+test setting_list_and_its_epoch ... ok
+test setting_from_a_date_never_backwards ... ok
+test tax_code_rate_on_a_date ... ok
+test setting_upgrade_keeps_the_business_value ... ok
+test sgp_010_upgrade_adds_a_rate_row ... ok
+test setting_shape_checked ... ok
+test tax_code_removal_refused_while_used ... ok
+test template_none_holds ... ok
+test template_first_whose_condition_holds ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.93s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-gate/99e0bdcd3b124ed0/out/registry_version-99e0bdcd3b124ed0)
+
+running 1 test
+test the_registry_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-mod-customers/6f9de5365045154b/out/registry_version-6f9de5365045154b)
+
+running 3 tests
+test version_two_registers_the_customer_commands_and_read ... ok
+test the_pack_sections_and_import_kind_belong_to_customers ... ok
+test the_module_s_version_changes_with_its_commands ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mcp.rs (target/debug/build/ledgerd/3e042ccb08db4970/out/mcp-3e042ccb08db4970)
+
+running 8 tests
+test a_notification_is_accepted_with_no_body ... ok
+test a_read_through_mcp_is_the_reads_own_answer ... ok
+test a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors ... ok
+test a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once ... ok
+test what_mcp_refuses_before_any_tool ... ok
+test every_command_and_read_is_a_tool_made_from_the_business_as_it_stands ... ok
+test through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person ... ok
+test initialize_names_the_version_asked_for_and_the_newest_otherwise ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.30s
+
+     Running tests/modules.rs (target/debug/build/ledgerd/f58f5a882f31bdae/out/modules-f58f5a882f31bdae)
+
+running 4 tests
+test a_job_kind_is_named_among_the_build_s ... ok
+test migrate_applies_the_modules_after_the_core ... ok
+test the_service_serves_only_a_database_its_modules_fit ... ok
+test a_domain_pack_installs_only_where_its_module_is_carried ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+
+     Running tests/serve.rs (target/debug/build/ledgerd/cab1d54543779f39/out/serve-cab1d54543779f39)
+
+running 19 tests
+test a_normal_build_never_reads_the_fault_point ... ok
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+test a_service_whose_test_ends_early_is_stopped ... ok
+test a_wrong_value_of_the_stop_setting_is_refused_at_start ... ok
+test a_service_told_to_stop_with_its_input_stops_when_its_input_closes ... ok
+test acc_009_without_a_credential_nothing_but_health_answers ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test each_outcome_has_its_http_status ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test serve_without_its_settings_says_which_is_missing ... ok
+test gat_024_through_the_service_its_limit_holds ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test the_container_form_is_refused_on_a_machine ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test the_registry_is_served ... ok
+test the_statement_time_limit_is_read_at_start ... ok
+test without_the_setting_a_closed_input_changes_nothing ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.36s
+
+     Running tests/tql_service.rs (target/debug/build/ledgerd/8d5f367e78f53e89/out/tql_service-8d5f367e78f53e89)
+
+running 2 tests
+test describe_status_commands_and_pages_through_the_real_service ... ok
+test cli_010_every_command_and_read_of_the_registry_is_reached_through_tql ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.91s
+
+# ----
+# exit code: 0

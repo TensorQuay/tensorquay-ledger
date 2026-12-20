@@ -1,0 +1,18 @@
+# evidence: T6a-without-module-baseline (green)
+# command: scripts/capped cargo test -p ledgerd --no-default-features --features mod-sales,mod-stock --test customers without_the_module
+# when: 2026-12-19T15:13:57Z
+# commit: 703788e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 2.78s
+     Running tests/customers.rs (target/debug/build/ledgerd/a4acc52fd3d5dd27/out/customers-a4acc52fd3d5dd27)
+
+running 1 test
+test without_the_module ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+# ----
+# exit code: 0

@@ -1,0 +1,35 @@
+# evidence: T6a-modules (green)
+# command: scripts/capped cargo test -p ledger-mod-customers
+# when: 2026-12-19T16:46:48Z
+# commit: 1c9845e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+    Finished `test` profile [unoptimized] target(s) in 3.51s
+     Running unittests src/lib.rs (target/debug/build/ledger-mod-customers/52eaa00c57ea158d/out/ledger_mod_customers-52eaa00c57ea158d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-mod-customers/6b027ce9d74f8dcf/out/registry_version-6b027ce9d74f8dcf)
+
+running 3 tests
+test version_two_registers_the_customer_commands_and_read ... ok
+test the_pack_sections_and_import_kind_belong_to_customers ... ok
+test the_module_s_version_changes_with_its_commands ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ledger_mod_customers
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

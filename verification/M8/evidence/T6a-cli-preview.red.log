@@ -1,0 +1,33 @@
+# evidence: T6a-cli-preview (red)
+# command: scripts/capped cargo test -p tql --test tql customer_preview_keeps_each_column_warning_across_pages
+# when: 2026-12-19T16:03:04Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `test` profile [unoptimized] target(s) in 0.84s
+     Running tests/tql.rs (target/debug/build/tql/797c95451101b57b/out/tql-797c95451101b57b)
+
+running 1 test
+test customer_preview_keeps_each_column_warning_across_pages ... FAILED
+
+failures:
+
+---- customer_preview_keeps_each_column_warning_across_pages stdout ----
+
+thread 'customer_preview_keeps_each_column_warning_across_pages' (319637) panicked at crates/tql/tests/tql.rs:2305:5:
+assertion `left == right` failed
+  left: Null
+ right: Array [String("email evidence missing"), String("sms evidence missing"), String("voice evidence missing")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    customer_preview_keeps_each_column_warning_across_pages
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p tql --test tql`
+# ----
+# exit code: 101

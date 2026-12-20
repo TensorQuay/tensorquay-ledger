@@ -1,0 +1,75 @@
+# evidence: T6a-without (green)
+# command: scripts/capped cargo test -p ledgerd --no-default-features --features mod-sales,mod-stock --test customers --test modules --test serve --test mcp --test tql_service
+# when: 2026-12-19T16:47:03Z
+# commit: 1c9845e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 2.53s
+     Running tests/customers.rs (target/debug/build/ledgerd/a4acc52fd3d5dd27/out/customers-a4acc52fd3d5dd27)
+
+running 1 test
+test without_the_module ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+
+     Running tests/mcp.rs (target/debug/build/ledgerd/2cd0d1725ecfb2d6/out/mcp-2cd0d1725ecfb2d6)
+
+running 8 tests
+test a_read_through_mcp_is_the_reads_own_answer ... ok
+test a_notification_is_accepted_with_no_body ... ok
+test a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once ... ok
+test a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors ... ok
+test every_command_and_read_is_a_tool_made_from_the_business_as_it_stands ... ok
+test initialize_names_the_version_asked_for_and_the_newest_otherwise ... ok
+test what_mcp_refuses_before_any_tool ... ok
+test through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.59s
+
+     Running tests/modules.rs (target/debug/build/ledgerd/6a043dae5ba007b1/out/modules-6a043dae5ba007b1)
+
+running 4 tests
+test a_job_kind_is_named_among_the_build_s ... ok
+test migrate_applies_the_modules_after_the_core ... ok
+test a_domain_pack_installs_only_where_its_module_is_carried ... ok
+test the_service_serves_only_a_database_its_modules_fit ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+     Running tests/serve.rs (target/debug/build/ledgerd/c7fcf00a42b40267/out/serve-c7fcf00a42b40267)
+
+running 19 tests
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test a_normal_build_never_reads_the_fault_point ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+test a_service_whose_test_ends_early_is_stopped ... ok
+test a_service_told_to_stop_with_its_input_stops_when_its_input_closes ... ok
+test a_wrong_value_of_the_stop_setting_is_refused_at_start ... ok
+test acc_009_without_a_credential_nothing_but_health_answers ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test each_outcome_has_its_http_status ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test gat_024_through_the_service_its_limit_holds ... ok
+test serve_without_its_settings_says_which_is_missing ... ok
+test the_container_form_is_refused_on_a_machine ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test the_registry_is_served ... ok
+test the_statement_time_limit_is_read_at_start ... ok
+test without_the_setting_a_closed_input_changes_nothing ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.97s
+
+     Running tests/tql_service.rs (target/debug/build/ledgerd/11b7863dfb52cb9d/out/tql_service-11b7863dfb52cb9d)
+
+running 2 tests
+test describe_status_commands_and_pages_through_the_real_service ... ok
+test cli_010_every_command_and_read_of_the_registry_is_reached_through_tql ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.84s
+
+# ----
+# exit code: 0

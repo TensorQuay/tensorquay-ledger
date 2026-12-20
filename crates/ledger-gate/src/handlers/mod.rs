@@ -73,6 +73,14 @@ pub trait Handler: Send + Sync {
     /// The group a permission may name instead of the command.
     fn group(&self) -> &'static str;
 
+    /// A module command may add a core record, including its business-defined fields.
+    fn dictionary_target(&self) -> Option<crate::dictionary::Target> {
+        None
+    }
+
+    /// Canonicalise optional inputs before validation. Replay still compares the original request.
+    fn normalize(&self, _inputs: &mut Map<String, Value>) {}
+
     /// A check of the request beyond the form of its inputs, made before the transaction opens. None by default.
     fn check(&self, _request: &CommandRequest) -> Result<(), String> {
         Ok(())
@@ -93,6 +101,11 @@ pub trait Handler: Send + Sync {
     /// Whether only the actor `job` may run it, as the core's `jobs::JOB_ONLY` (M8, task 2c: a module's command a
     /// job runs says so here).
     fn job_only(&self) -> bool {
+        false
+    }
+
+    /// A module's commands for installing its pack data have the same protection as the core's `packs::INSTALLER_ONLY`.
+    fn installer_only(&self) -> bool {
         false
     }
 
@@ -170,13 +183,16 @@ pub fn catalogue() -> &'static Catalogue {
 impl Catalogue {
     /// The core's handlers and nothing else.
     pub fn core() -> Self {
-        Self::new()
+        Self::new(&ledger_control::imports::CORE_IMPORT_KINDS)
     }
 
     /// The core's handlers, then each module's, modules in the order given (by name: `Modules::new` sorts them and
     /// has already refused a name claimed twice).
-    pub(crate) fn with_modules(modules: &[Box<dyn crate::module::Module>]) -> Self {
-        let mut catalogue = Self::new();
+    pub(crate) fn with_modules(
+        modules: &[Box<dyn crate::module::Module>],
+        kinds: &[ledger_control::imports::ImportKind],
+    ) -> Self {
+        let mut catalogue = Self::new(kinds);
         for module in modules {
             let owner = module.name();
             for handler in module.commands() {
@@ -209,7 +225,7 @@ impl Catalogue {
         &self.version
     }
 
-    fn new() -> Self {
+    fn new(kinds: &[ledger_control::imports::ImportKind]) -> Self {
         // in the contract's order, which is the order the commands came in: a new one is one more line here
         let commands: Vec<Box<dyn Handler>> = vec![
             Box::new(master_data::account_add()),
@@ -278,7 +294,7 @@ impl Catalogue {
             Box::new(reports::measure_uninstall()),
             Box::new(reports::SaveReport),
             Box::new(reports::report_retire()),
-            Box::new(imports::import_upload()),
+            Box::new(imports::import_upload(kinds)),
             Box::new(imports::MapImport),
             Box::new(imports::import_preview()),
             Box::new(imports::ApplyImport),
@@ -378,6 +394,10 @@ impl Catalogue {
             .map(|(_, handler)| handler.as_ref())
     }
 
+    pub(crate) fn dictionary_target(&self, name: &str) -> Option<crate::dictionary::Target> {
+        crate::dictionary::target(name).or_else(|| self.command(name)?.dictionary_target())
+    }
+
     /// Every command's name, in the contract's order.
     pub fn command_names(&self) -> Vec<String> {
         self.commands.iter().map(|(name, _)| name.clone()).collect()
@@ -440,7 +460,7 @@ type CheckAgainst = fn(&CommandRequest, &Catalogue) -> Result<(), String>;
 /// A command that is one call of a kernel or control function with its inputs as given: most commands are. The
 /// kernel applies its own defaults (an item's kind, whether an account may go negative).
 pub(crate) struct Call {
-    info: fn() -> CommandInfo,
+    info: CommandInfo,
     group: &'static str,
     sql: &'static str,
     keep: fn(&Value, &Value) -> Value,
@@ -452,9 +472,13 @@ pub(crate) struct Call {
 }
 
 impl Call {
-    pub(crate) fn new(info: fn() -> CommandInfo, group: &'static str, sql: &'static str) -> Self {
+    pub(crate) fn new(
+        info: impl FnOnce() -> CommandInfo,
+        group: &'static str,
+        sql: &'static str,
+    ) -> Self {
         Self {
-            info,
+            info: info(),
             group,
             sql,
             keep: |inputs, _| inputs.clone(),
@@ -498,7 +522,7 @@ impl Call {
 
 impl Handler for Call {
     fn info(&self) -> CommandInfo {
-        (self.info)()
+        self.info.clone()
     }
 
     fn group(&self) -> &'static str {

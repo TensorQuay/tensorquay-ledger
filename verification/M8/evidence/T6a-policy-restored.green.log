@@ -1,0 +1,65 @@
+# evidence: T6a-policy-restored (green)
+# command: scripts/capped cargo test -p ledgerd --test customers --test customer_pack -- --skip redaction_reaches_merged_duplicates
+# when: 2026-12-20T01:07:46Z
+# commit: 1c9845e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.13s
+     Running tests/customer_pack.rs (target/debug/build/ledgerd/660caef526cd2268/out/customer_pack-660caef526cd2268)
+
+running 2 tests
+test only_the_installer_can_preview_its_own_sections_before_pack_begin ... ok
+test the_customers_pack_can_be_previewed_installed_and_removed_before_use ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+
+     Running tests/customers.rs (target/debug/build/ledgerd/0990b7b1fcbeec38/out/customers-0990b7b1fcbeec38)
+
+running 39 tests
+test a_merged_party_is_named_by_its_survivor ... ok
+test append_only_except_redaction ... ok
+test another_service_can_set_the_registry_lifetime ... ok
+test another_service_can_withdraw_consent_before_completion ... ok
+test consent_entered_late_takes_its_place ... ok
+test contact_cancel_and_guard ... ok
+test consent_at_the_same_instant_uses_event_order ... ok
+test contact_closed_once ... ok
+test cus_002_withdrawn_before_done ... ok
+test cus_001_consent_then_a_contact ... ok
+test contact_task_can_only_be_closed_by_its_contact ... ok
+test cus_003_wrong_channel ... ok
+test cus_005_import_with_no_evidence_column ... ok
+test cus_004_service_needs_no_consent ... ok
+test cus_006_three_changes_three_rows ... ok
+test cus_007_merge_with_a_withdrawal ... ok
+test customer_rows_are_visible_only_to_their_business ... ok
+test cus_010_the_agent_plans_a_contact ... ok
+test cus_008_redaction ... ok
+test customer_add_keeps_party_fields_and_existing_roles ... ok
+test future_consent_cannot_override_a_withdrawal ... ok
+test future_consent_is_refused_on_its_import_row ... ok
+test import_evidence_must_come_from_the_row ... ok
+test import_with_evidence_column ... ok
+test merge_chain ... ok
+test invalid_consent_rolls_back_the_party ... ok
+test notes_are_personal ... ok
+test merge_given_and_unknown ... ok
+test null_assignee_defaults_to_the_caller ... ok
+test null_note_finishes_without_a_note ... ok
+test pack_held_while_data ... ok
+test pack_upgrade_refreshes_the_running_services_channels_and_reasons ... ok
+test registry_check_must_last_until_due_on ... ok
+test registry_check_expired_before_done ... ok
+test registry_check_uses_the_setting_effective_on_due_on ... ok
+test registry_checked_contact_can_finish_and_a_later_withdrawal_stops_it ... ok
+test registry_checked_instead_of_consent ... ok
+test the_pack_defines_channels_reasons_and_protected_tables ... ok
+test withdrawn_beats_a_registry_check ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 15.34s
+
+# ----
+# exit code: 0

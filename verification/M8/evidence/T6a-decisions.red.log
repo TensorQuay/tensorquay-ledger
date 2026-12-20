@@ -1,0 +1,85 @@
+# evidence: T6a-decisions (red)
+# command: scripts/capped cargo test -p ledgerd --test customers -- withdrawn_beats registry_check_must registry_check_expired redaction_reaches contact_task_can future_consent
+# when: 2026-12-20T01:03:55Z
+# commit: 1c9845e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 3.63s
+     Running tests/customers.rs (target/debug/build/ledgerd/0990b7b1fcbeec38/out/customers-0990b7b1fcbeec38)
+
+running 7 tests
+test future_consent_cannot_override_a_withdrawal ... FAILED
+test contact_task_can_only_be_closed_by_its_contact ... FAILED
+test redaction_reaches_merged_duplicates ... FAILED
+test future_consent_is_refused_on_its_import_row ... FAILED
+test withdrawn_beats_a_registry_check ... FAILED
+test registry_check_expired_before_done ... FAILED
+test registry_check_must_last_until_due_on ... FAILED
+
+failures:
+
+---- future_consent_cannot_override_a_withdrawal stdout ----
+
+thread 'future_consent_cannot_override_a_withdrawal' (1224697) panicked at crates/ledgerd/tests/customers.rs:160:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "consent.record-18f2d0ab1575bd01", idempotency_key: Some("shop-3"), replayed: false, state_token: None, result: Some(Object {"at": String("2026-12-21T00:00:00+00:00"), "channel": String("sms"), "has_evidence": Bool(true), "id": String("01a290fa-068e-71f1-9ef9-757bc40aad6e"), "now": String("given"), "source": String("in-shop form"), "status": String("given")}), warnings: [], error: None }
+  left: 0
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- contact_task_can_only_be_closed_by_its_contact stdout ----
+
+thread 'contact_task_can_only_be_closed_by_its_contact' (1224696) panicked at crates/ledgerd/tests/customers.rs:160:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "task.close-18f2d0ab171665bb", idempotency_key: Some("shop-4"), replayed: false, state_token: None, result: Some(Object {"status": String("closed"), "task": String("01a290fa-0681-7209-a7c3-18aac9b019f2")}), warnings: [], error: None }
+  left: 0
+ right: 2
+
+---- redaction_reaches_merged_duplicates stdout ----
+
+thread 'redaction_reaches_merged_duplicates' (1224699) panicked at crates/ledgerd/tests/customers.rs:1485:5:
+assertion `left == right` failed: the duplicate must be redacted with the survivor
+  left: (false, false, false)
+ right: (true, true, true)
+
+---- future_consent_is_refused_on_its_import_row stdout ----
+
+thread 'future_consent_is_refused_on_its_import_row' (1224698) panicked at crates/ledgerd/tests/customers.rs:1555:5:
+assertion `left == right` failed: {"batch":"IMP-000001","counts":{"would_be_done":2},"from":1,"kind":"customers","mapping_digest":"f250bd09f85fa2fb4704730365271a4454f64742dd4a10288692dd3d8a966a8561d262b910eabdc2197874074712764682df82c61e6d578675b6463c5f6ad5b9","more":false,"note":null,"rows":[{"command":"customer.add","outcome":"would_be_done","row":1},{"command":"customer.add","outcome":"would_be_done","row":2}],"state":"previewed","through":2,"total_rows":2}
+  left: Object {"would_be_done": Number(2)}
+ right: Object {"refused": Number(1), "would_be_done": Number(1)}
+
+---- withdrawn_beats_a_registry_check stdout ----
+
+thread 'withdrawn_beats_a_registry_check' (1224851) panicked at crates/ledgerd/tests/customers.rs:162:5:
+assertion `left == right` failed: ErrorBody { code: Refused, rule: Some(RuleRef { id: "contact.registry-off", layer: "kernel" }), message: "this business has not set how long a registry check stays valid", facts: {"channel": String("voice"), "setting": String("customers.registry_valid_days")}, retry: false }
+  left: Some("contact.registry-off")
+ right: Some("contact.needs-consent")
+
+---- registry_check_expired_before_done stdout ----
+
+thread 'registry_check_expired_before_done' (1224847) panicked at crates/ledgerd/tests/customers.rs:135:5:
+contact.done failed: Some(ErrorBody { code: Refused, rule: Some(RuleRef { id: "contact.needs-consent", layer: "kernel" }), message: "marketing on voice needs consent, the consent now is none", facts: {"channel": String("voice"), "consent": String("none")}, retry: false })
+
+---- registry_check_must_last_until_due_on stdout ----
+
+thread 'registry_check_must_last_until_due_on' (1224849) panicked at crates/ledgerd/tests/customers.rs:160:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "contact.plan-18f2d0ab5bc3ca69", idempotency_key: Some("shop-3"), replayed: false, state_token: None, result: Some(Object {"contact": String("01a290fa-0b26-7185-b9fb-9af77bc3f66c"), "status": String("planned"), "task": String("01a290fa-0b28-7765-ad16-1e4e5cb0edff")}), warnings: [], error: None }
+  left: 0
+ right: 2
+
+
+failures:
+    contact_task_can_only_be_closed_by_its_contact
+    future_consent_cannot_override_a_withdrawal
+    future_consent_is_refused_on_its_import_row
+    redaction_reaches_merged_duplicates
+    registry_check_expired_before_done
+    registry_check_must_last_until_due_on
+    withdrawn_beats_a_registry_check
+
+test result: FAILED. 0 passed; 7 failed; 0 ignored; 0 measured; 32 filtered out; finished in 2.57s
+
+error: test failed, to rerun pass `-p ledgerd --test customers`
+# ----
+# exit code: 101

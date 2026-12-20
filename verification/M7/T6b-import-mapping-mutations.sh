@@ -71,7 +71,7 @@ breaks "a field is proposed for every column that matches" $N \
 breaks "a synonym is looked for before a name" $N \
   "    for by in [\"name\", \"synonym\"] {" "    for by in [\"synonym\", \"name\"] {"
 breaks "the synonyms of one kind are every kind's" $N \
-  "                        _ => kind.synonyms.iter().any(|(field, words)| {" "                        _ => CORE_IMPORT_KINDS.iter().flat_map(|k| k.synonyms.iter()).any(|(field, words)| {"
+  "        .filter(|core| core.record == kind.record && core.kind != kind.kind)" "        .filter(|_| true)"
 breaks "what is not required is called missing" $N \
   "        .filter(|target| target.required)" "        .filter(|_| true)"
 breaks "a column given as - still fills something" $N \
@@ -103,7 +103,7 @@ breaks "a number is read a place off" $N \
 breaks "the samples of a parties file are shown to anyone" $G \
   "        let may_see = !personal || row.get::<bool, _>(8);" "        let may_see = true;"
 breaks "the samples of every file are personal" $G \
-  "        let personal = kind == \"parties\";" "        let personal = true;"
+  "        let personal = known.is_none_or(|known| known.record == \"party\");" "        let personal = true;"
 breaks "a read of personal samples is not logged" $G \
   "    sqlx::query(\"select control.log_read(\$1, 'personal')\")" "    sqlx::query(\"select \$1::text, 'personal'\")"
 breaks "four sample values are given" $G \

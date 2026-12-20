@@ -73,7 +73,7 @@ breaks "M7 T6b-import-mapping: an attribute is a target of every kind" crates/le
   "        .filter(|_| kind.kind == \"items\")?;" "        .filter(|_| true)?;" \
   "-p ledger-control --lib;-p tql;-p ledger-gate --test import_mapping --test imports;-p ledgerd --test imports --test tql_service --test serve"
 breaks "M7 T6b-import-mapping: the synonyms of one kind are every kind's" crates/ledger-control/src/imports.rs \
-  "                        _ => kind.synonyms.iter().any(|(field, words)| {" "                        _ => CORE_IMPORT_KINDS.iter().flat_map(|k| k.synonyms.iter()).any(|(field, words)| {" \
+  "        .filter(|core| core.record == kind.record && core.kind != kind.kind)" "        .filter(|_| true)" \
   "-p ledger-control --lib;-p tql;-p ledger-gate --test import_mapping --test imports;-p ledgerd --test imports --test tql_service --test serve"
 breaks "M7 T6c-import-preview: an item's row is known by its code" crates/ledger-control/src/imports.rs \
   "        key_target: Some(\"sku\")," "        key_target: Some(\"code\")," \

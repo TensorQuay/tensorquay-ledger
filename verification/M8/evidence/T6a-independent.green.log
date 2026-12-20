@@ -1,0 +1,51 @@
+# evidence: T6a-independent (green)
+# command: scripts/capped cargo test -p ledgerd --test customers --test customer_pack -- --skip another_service_can_set_the_registry_lifetime --skip registry_checked_instead_of_consent
+# when: 2026-12-19T16:02:44Z
+# commit: 5ded4da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+capped: no user scope available; limiting jobs only
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.54s
+     Running tests/customer_pack.rs (target/debug/build/ledgerd/660caef526cd2268/out/customer_pack-660caef526cd2268)
+
+running 2 tests
+test only_the_installer_can_preview_its_own_sections_before_pack_begin ... ok
+test the_customers_pack_can_be_previewed_installed_and_removed_before_use ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+     Running tests/customers.rs (target/debug/build/ledgerd/0990b7b1fcbeec38/out/customers-0990b7b1fcbeec38)
+
+running 26 tests
+test append_only_except_redaction ... ok
+test a_merged_party_is_named_by_its_survivor ... ok
+test consent_at_the_same_instant_uses_event_order ... ok
+test another_service_can_withdraw_consent_before_completion ... ok
+test contact_cancel_and_guard ... ok
+test consent_entered_late_takes_its_place ... ok
+test contact_closed_once ... ok
+test cus_001_consent_then_a_contact ... ok
+test cus_003_wrong_channel ... ok
+test cus_004_service_needs_no_consent ... ok
+test cus_002_withdrawn_before_done ... ok
+test cus_005_import_with_no_evidence_column ... ok
+test cus_006_three_changes_three_rows ... ok
+test cus_007_merge_with_a_withdrawal ... ok
+test cus_008_redaction ... ok
+test cus_010_the_agent_plans_a_contact ... ok
+test customer_add_keeps_party_fields_and_existing_roles ... ok
+test customer_rows_are_visible_only_to_their_business ... ok
+test import_evidence_must_come_from_the_row ... ok
+test import_with_evidence_column ... ok
+test invalid_consent_rolls_back_the_party ... ok
+test merge_chain ... ok
+test merge_given_and_unknown ... ok
+test notes_are_personal ... ok
+test pack_held_while_data ... ok
+test the_pack_defines_channels_reasons_and_protected_tables ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 7.76s
+
+# ----
+# exit code: 0

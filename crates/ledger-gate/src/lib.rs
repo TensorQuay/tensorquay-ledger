@@ -358,7 +358,10 @@ impl Gate {
     /// registry version.
     pub async fn describe(&self, name: &str) -> Result<Value, ErrorBody> {
         // a record command carries the business's fields as they stand (M5, task 4)
-        let extended = match (self.registry.command(name), dictionary::target(name)) {
+        let extended = match (
+            self.registry.command(name),
+            self.catalogue().dictionary_target(name),
+        ) {
             (Some(info), Some(target)) => Some(dictionary::extend(
                 info.clone(),
                 target,
@@ -574,7 +577,7 @@ impl Gate {
         let fields = self.dictionary().await?;
         let mut registry = self.registry.clone();
         for info in &mut registry.commands {
-            if let Some(target) = dictionary::target(&info.name) {
+            if let Some(target) = self.catalogue().dictionary_target(&info.name) {
                 *info = dictionary::extend(info.clone(), target, &fields);
             }
         }
@@ -1258,7 +1261,8 @@ impl Gate {
             );
         }
         // the installer's own commands (M7, task 2): no one else may run them, whatever they hold
-        if packs::INSTALLER_ONLY.contains(&command) && principal.kind != "installer" {
+        let installer_only = packs::INSTALLER_ONLY.contains(&command) || handler.installer_only();
+        if installer_only && principal.kind != "installer" {
             return Reply::error(
                 &correlation,
                 ErrorBody::new(
@@ -1270,7 +1274,7 @@ impl Gate {
         }
         let mut info = handler.info();
         // a record command's inputs are its own and the business's fields of its record type (M5, task 4)
-        let target = dictionary::target(command);
+        let target = self.catalogue().dictionary_target(command);
         let mut fields = None;
         if let Some(target) = target {
             match self.dictionary().await {
@@ -1306,6 +1310,7 @@ impl Gate {
         };
         // an old name or a retired field's is named as such, and a new record takes its fields' defaults (M5, task 4)
         let mut given = request.inputs.clone();
+        handler.normalize(&mut given);
         if let (Some(target), Some(fields)) = (target, &fields)
             && let Err(message) = dictionary::screen(target, &mut given, fields)
         {
@@ -2005,7 +2010,7 @@ impl Gate {
         // the business's fields, read before the transaction opens: a second connection taken inside it could starve
         // the pool (M5, task 4)
         let mut fields = None;
-        if let Some(target) = dictionary::target(command) {
+        if let Some(target) = self.catalogue().dictionary_target(command) {
             fields = Some((target, self.dictionary().await?));
         }
         let mut tx = self.writer(principal).await?;
@@ -2037,7 +2042,21 @@ impl Gate {
         // document types and settings of its domain pack, would be missing. Read here, in the command's transaction,
         // with the pack's row held until it ends, so a removal cannot commit between this check and the write.
         if let Some(module) = self.catalogue().owner(command) {
-            Self::module_installed_in(&mut tx, module).await?;
+            // The installer previews a domain pack's own definitions before pack.begin creates its row.
+            // Every write, including the installer's, still needs that row.
+            let own_preview = dry_run
+                && principal.kind == "installer"
+                && handler.installer_only()
+                && request.source.as_ref().is_some_and(|source| {
+                    source.kind == "pack"
+                        && source
+                            .reference
+                            .split_once('@')
+                            .is_some_and(|(pack, _)| pack == module)
+                });
+            if !own_preview {
+                Self::module_installed_in(&mut tx, module).await?;
+            }
         }
         // a field that names the roles that may set it: the actor holds one, and an agent's person too (M5, task 5)
         if let Some((target, fields)) = &fields {

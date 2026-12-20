@@ -144,9 +144,9 @@ breaks "a key the business holds is not said" $G \
 breaks "an item the business holds is not said" $G \
   "                item_held: one[\"item_held\"].as_str().map(str::to_string)," "                item_held: None,"
 breaks "the reasons of a parties file are given to anyone" $G \
-  "        let shown = kind != \"parties\" || row.get::<bool, _>(7);" "        let shown = true;"
+  "        let shown = known.record != \"party\" || row.get::<bool, _>(7);" "        let shown = true;"
 breaks "a plan that gives personal reasons is not logged" $G \
-  "        if kind == \"parties\" && shown {" "        if false {"
+  "        if known.record == \"party\" && shown {" "        if false {"
 breaks "a page begins at its after" $G \
   "            from: after + 1," "            from: after,"
 breaks "a page never says more" $G \
