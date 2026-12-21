@@ -1,0 +1,49 @@
+# evidence: T8b4-fashion-pack-mutations (red)
+# command: verification/M8/T8b4-fashion-pack-mutations.sh
+# when: 2026-12-21T15:25:03Z
+# commit: b3f04d5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the window read on today, not the exchange's day: 2 test(s) fail
+           fsh_008_the_window_30_from_1_march
+           the_window_read_on_the_exchange_s_day
+CAUGHT   the sale's day taken as the exchange's: 4 test(s) fail
+           a_refusal_takes_no_number
+           fsh_001_an_exchange_after_the_window
+           fsh_008_the_window_30_from_1_march
+           the_window_read_on_the_exchange_s_day
+CAUGHT   the window >=: the 14th day refused: 1 test(s) fail
+           fsh_001_an_exchange_after_the_window
+CAUGHT   the days counted in UTC: 1 test(s) fail
+           fsh_001_an_exchange_after_the_window
+CAUGHT   unset read as 0 days: 3 test(s) fail
+           no_window_unless_set
+           rpt_020_an_exchange_by_size_and_item
+           the_window_read_on_the_exchange_s_day
+CAUGHT   the same item unset read as true: 1 test(s) fail
+           another_item_unless_set
+CAUGHT   the same-item check any for all: 1 test(s) fail
+           fsh_002_an_exchange_for_another_item
+CAUGHT   a return's item taken as its SKU: 5 test(s) fail
+           fsh_001_an_exchange_after_the_window
+           fsh_002_an_exchange_for_another_item
+           fsh_003_an_exchange_to_a_dearer_size
+           fsh_004_an_exchange_to_a_cheaper_size
+           fsh_008_the_window_30_from_1_march
+CAUGHT   the checks after the kernel's call: 1 test(s) fail
+           a_refusal_takes_no_number
+CAUGHT   the pack's default not 14: 3 test(s) fail
+           fsh_001_an_exchange_after_the_window
+           fsh_008_the_window_30_from_1_march
+           the_pack_installs_and_goes
+CAUGHT   the window's list wider than 7 to 30: 2 test(s) fail
+           the_pack_installs_and_goes
+           the_window_s_bounds
+CAUGHT   units_received's sign dropped: 1 test(s) fail
+           the_pack_s_measures_answer
+CAUGHT   weeks of cover over one week's sales, not four: 1 test(s) fail
+           the_pack_s_measures_answer
+restored: the tests pass again on the code as it is
+breaks: 13 caught, 0 missed or not run
+# ----
+# exit code: 1

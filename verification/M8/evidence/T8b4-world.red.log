@@ -1,0 +1,34 @@
+# evidence: T8b4-world (red)
+# command: scripts/capped cargo test -p ledgerd --test sales_service fsh_007 --no-fail-fast
+# when: 2026-12-21T15:12:29Z
+# commit: b3f04d5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized] target(s) in 0.31s
+     Running tests/sales_service.rs (target/debug/build/ledgerd/2ed382bbc28067c7/out/sales_service-2ed382bbc28067c7)
+
+running 1 test
+test fsh_007_the_world_with_and_without_the_pack ... FAILED
+
+failures:
+
+---- fsh_007_the_world_with_and_without_the_pack stdout ----
+
+thread 'fsh_007_the_world_with_and_without_the_pack' (2477611) panicked at crates/ledgerd/tests/sales_service.rs:104:9:
+assertion `left == right` failed: trade/fashion-retail-1.0.toml: ledgerd: the file ./crates/ledgerd/../../packs/trade/fashion-retail-1.0.toml cannot be read: No such file or directory (os error 2)
+
+  left: Some(4)
+ right: Some(0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fsh_007_the_world_with_and_without_the_pack
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 10.11s
+
+error: test failed, to rerun pass `-p ledgerd --test sales_service`
+error: 1 target failed:
+    `-p ledgerd --test sales_service`
+# ----
+# exit code: 101

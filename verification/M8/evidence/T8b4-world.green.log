@@ -1,0 +1,17 @@
+# evidence: T8b4-world (green)
+# command: scripts/capped cargo test -p ledgerd --test sales_service fsh_007 --no-fail-fast
+# when: 2026-12-21T15:27:39Z
+# commit: b3f04d5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.34s
+     Running tests/sales_service.rs (target/debug/build/ledgerd/2ed382bbc28067c7/out/sales_service-2ed382bbc28067c7)
+
+running 1 test
+test fsh_007_the_world_with_and_without_the_pack ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 15.78s
+
+# ----
+# exit code: 0

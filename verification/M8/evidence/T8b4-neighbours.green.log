@@ -1,0 +1,137 @@
+# evidence: T8b4-neighbours (green)
+# command: scripts/capped cargo test -p ledgerd --test refunds --test purchases --test sales_service --test modules --test migrate --test serve --no-fail-fast
+# when: 2026-12-21T15:29:10Z
+# commit: b3f04d5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.75s
+     Running tests/migrate.rs (target/debug/build/ledgerd/1a5ce86c9a277c46/out/migrate-1a5ce86c9a277c46)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.22s
+
+     Running tests/modules.rs (target/debug/build/ledgerd/dd63a68e0b5694a0/out/modules-dd63a68e0b5694a0)
+
+running 4 tests
+test a_job_kind_is_named_among_the_build_s ... ok
+test migrate_applies_the_modules_after_the_core ... ok
+test the_service_serves_only_a_database_its_modules_fit ... ok
+test a_domain_pack_installs_only_where_its_module_is_carried ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
+
+     Running tests/purchases.rs (target/debug/build/ledgerd/e5cf9a2a01e36914/out/purchases-e5cf9a2a01e36914)
+
+running 22 tests
+test without_the_customers_pack ... ok
+test a_sale_s_lines ... ok
+test a_refund_counts_returned ... ok
+test subject_install_installer_only ... ok
+test customer_get_on_a_duplicate ... ok
+test a_merged_duplicate_s_documents ... ok
+test a_merge_chain ... ok
+test a_redacted_customer_s_history ... ok
+test an_exchange_counts_one_refund_and_one_exchange_row ... ok
+test a_sale_without_a_party ... ok
+test the_subject_is_listed ... ok
+test a_subject_read_by_a_saved_report_stays ... ok
+test a_subject_gone_with_its_pack ... ok
+test a_pack_upgrade_changes_a_subject ... ok
+test grouped_by_month ... ok
+test grouped_by_item_and_field ... ok
+test scope_is_the_unit_s ... ok
+test a_discounted_sale_refunded_in_two_steps_nets_to_zero ... ok
+test an_invoice_counts ... ok
+test customer_get_scoped ... ok
+test reversed_documents_left_out ... ok
+test customer_get_history ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.52s
+
+     Running tests/refunds.rs (target/debug/build/ledgerd/ceee9e01b88e52b3/out/refunds-ceee9e01b88e52b3)
+
+running 35 tests
+test a_discounted_line_refunded ... ok
+test left_is_per_line ... ok
+test a_refund_names_its_lines_and_restock ... ok
+test a_credit_note_reversed ... ok
+test a_refund_named_by_its_sale_s_key ... ok
+test a_refund_keeps_the_rounding_of_its_sale ... ok
+test event_reverse_of_a_refund_or_its_sale ... ok
+test part_of_a_line_rounds_a_half_up ... ok
+test sal_003_one_line_refunded_restocked ... ok
+test a_credit_note_first_settles_what_is_owed ... ok
+test a_refund_line_that_differs ... ok
+test an_exchange_s_returns_count_as_refunded ... ok
+test a_refund_reversed ... ok
+test sal_006_more_than_is_left ... ok
+test a_refund_lands_in_the_sale_s_unit ... ok
+test a_refunded_invoice_is_not_voided_nor_its_payment_reversed ... ok
+test part_of_a_line_rounds_cumulatively ... ok
+test a_refund_without_restock ... ok
+test a_refund_of_what_is_not_open ... ok
+test restock_to_the_sale_s_location ... ok
+test a_refund_is_one_event ... ok
+test an_exchange_paying_back_or_at_the_same_price ... ok
+test an_exchange_reversed_whole ... ok
+test sal_004_a_fault_between_the_two_documents ... ok
+test the_tax_given_back_is_the_sale_s ... ok
+test stk_003_the_sale_s_cost_comes_back ... ok
+test sim_012_an_exchange_to_a_dearer_size ... ok
+test two_lines_of_one_sku_need_line ... ok
+test the_line_cost_backfilled ... ok
+test the_payments_of_a_refund ... ok
+test sim_013_a_refund_over_the_limit ... ok
+test sim_011_a_back_dated_sale ... ok
+test sgp_003_credit_notes_by_their_invoice_s_rounding ... ok
+test two_refunds_of_the_last_units_at_once ... ok
+test sal_008_exchanges_and_a_sale_at_once ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.37s
+
+     Running tests/sales_service.rs (target/debug/build/ledgerd/2ed382bbc28067c7/out/sales_service-2ed382bbc28067c7)
+
+running 8 tests
+test tql_payout ... ok
+test tql_records_a_sale ... ok
+test tql_invoice_and_payment ... ok
+test tql_refund_and_exchange ... ok
+test the_world_s_first_day ... ok
+test cus_009_purchase_history ... ok
+test the_world_s_first_nine_days ... ok
+test fsh_007_the_world_with_and_without_the_pack ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.38s
+
+     Running tests/serve.rs (target/debug/build/ledgerd/f65d28a646476060/out/serve-f65d28a646476060)
+
+running 19 tests
+test serve_without_its_settings_says_which_is_missing ... ok
+test a_service_whose_test_ends_early_is_stopped ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test a_wrong_value_of_the_stop_setting_is_refused_at_start ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test acc_009_without_a_credential_nothing_but_health_answers ... ok
+test a_normal_build_never_reads_the_fault_point ... ok
+test the_container_form_is_refused_on_a_machine ... ok
+test the_registry_is_served ... ok
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test the_statement_time_limit_is_read_at_start ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+test a_service_told_to_stop_with_its_input_stops_when_its_input_closes ... ok
+test each_outcome_has_its_http_status ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test gat_024_through_the_service_its_limit_holds ... ok
+test without_the_setting_a_closed_input_changes_nothing ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.11s
+
+# ----
+# exit code: 0

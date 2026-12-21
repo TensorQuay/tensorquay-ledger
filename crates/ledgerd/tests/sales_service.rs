@@ -956,3 +956,52 @@ async fn the_world_s_first_nine_days() {
         .collect();
     assert_eq!(reported, expected);
 }
+
+/// Every entry line of a business, in event order, by codes: the event's key, the entry's kind, the account, the
+/// variant, the quantity, the amount and its currency, and the business's day.
+#[allow(clippy::type_complexity)]
+async fn entry_lines(
+    db: &TestDb,
+) -> Vec<(
+    String,
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<i64>,
+    Option<String>,
+    String,
+)> {
+    sqlx::query_as(
+        "select v.idempotency_key, e.kind, a.code, iv.sku, l.quantity::text, l.amount_minor, l.currency, \
+                (e.effective_at at time zone 'Asia/Singapore')::date::text \
+           from kernel.entry_line l \
+           join kernel.entry e on e.business_id = l.business_id and e.id = l.entry_id \
+           join kernel.event v on v.business_id = e.business_id and v.id = e.event_id \
+           join kernel.account a on a.business_id = l.business_id and a.id = l.account_id \
+           left join kernel.item_variant iv on iv.business_id = l.business_id and iv.id = l.variant_id \
+          order by v.seq, e.id, l.line_no",
+    )
+    .fetch_all(&db.owner)
+    .await
+    .unwrap()
+}
+
+/// FSH-007 (task 8b-4, section 25.2.4): the world's nine days through the service into two businesses, one with the
+/// fashion pack: the same steps held and refused, the world's exchange taken in both (within 14 days, the same item),
+/// and every entry line equal, in event order.
+#[tokio::test]
+async fn fsh_007_the_world_with_and_without_the_pack() {
+    let (plain_db, plain) = business_with(&["domain/customers-1.0.toml"]).await;
+    let counted = apply_world(&plain_db, &plain, "9").await;
+    let (fashion_db, fashion) =
+        business_with(&["domain/customers-1.0.toml", "trade/fashion-retail-1.0.toml"]).await;
+    assert_eq!(apply_world(&fashion_db, &fashion, "9").await, counted);
+    assert_eq!(counted.3, 1, "the world's exchange");
+    let (without, with) = (entry_lines(&plain_db).await, entry_lines(&fashion_db).await);
+    assert!(!without.is_empty());
+    assert_eq!(without.len(), with.len(), "as many entry lines");
+    for (n, (a, b)) in without.iter().zip(&with).enumerate() {
+        assert_eq!(a, b, "entry line {n}");
+    }
+}
