@@ -325,8 +325,10 @@ async fn sale(
 ) -> String {
     let mut inputs = json!({"location": location, "lines": lines,
                             "payments": [{"method": "cash", "amount": paid}]});
-    if let Some(day) = on {
-        inputs["effective_at"] = json!(format!("{day}T10:00:00+08:00"));
+    if let Some(day) = on
+        && let Some(at) = moment(s, day).await
+    {
+        inputs["effective_at"] = json!(at);
     }
     let result = ok(&s.g, "sale.record", inputs, key).await;
     result["document"]
@@ -849,26 +851,30 @@ async fn set_from(s: &Shop, code: &str, value: &str, day: &str, key: &str) -> Re
     .await
 }
 
-/// A sale of one SKU at SHOP-BUGIS, paid by a way, at a moment (a day alone: 10:00 that day); its number.
+/// The moment a sale of a day is recorded at: a past day's 10:00, or for today none (now), as a moment of today at a
+/// fixed hour is in the future until that hour.
+async fn moment(s: &Shop, day: &str) -> Option<String> {
+    (day != day_before(s, 0).await).then(|| format!("{day}T10:00:00+08:00"))
+}
+
+/// A sale of one SKU at SHOP-BUGIS, paid by a way, at a moment (a day alone: as `moment` says); its number.
 async fn sold_one(s: &Shop, sku: &str, price: &str, method: &str, at: &str, key: &str) -> String {
     let at = if at.contains('T') {
-        at.to_string()
+        Some(at.to_string())
     } else {
-        format!("{at}T10:00:00+08:00")
+        moment(s, at).await
     };
-    let result = ok(
-        &s.g,
-        "sale.record",
-        json!({"location": "LOC-BUGIS", "lines": [line(sku, "1", price)],
-               "payments": [{"method": method, "amount": price}], "effective_at": at}),
-        key,
-    )
-    .await;
+    let mut inputs = json!({"location": "LOC-BUGIS", "lines": [line(sku, "1", price)],
+                            "payments": [{"method": method, "amount": price}]});
+    if let Some(at) = at {
+        inputs["effective_at"] = json!(at);
+    }
+    let result = ok(&s.g, "sale.record", inputs, key).await;
     result["document"].as_str().unwrap().to_string()
 }
 
-/// An exchange of one unit of `back` from a sale for these lines, the difference paid by a way, at 10:00 on a day (none:
-/// now).
+/// An exchange of one unit of `back` from a sale for these lines, the difference paid by a way, at 10:00 on a past day
+/// (none: now; never today at 10:00, which is in the future until then).
 fn exchanging(
     of: &str,
     back: &str,

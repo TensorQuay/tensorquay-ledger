@@ -1544,13 +1544,21 @@ async fn sim_011_a_back_dated_sale() {
         (yesterday.as_str(), 900),
         "its own day, 9 %"
     );
-    // today's sale by staff is not back-dated
+    // today's sale by staff is not back-dated: dated this moment, the business's today and never in the future (a
+    // fixed hour of today is in the future until that hour)
+    let this_moment: String = sqlx::query_scalar(
+        "select to_char(now() at time zone 'Asia/Singapore', 'YYYY-MM-DD\"T\"HH24:MI:SS\"+08:00\"')",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    assert!(this_moment.starts_with(&today), "{this_moment}");
     let now = run(
         &s.g,
         "ana",
         "sale.record",
         json!({"location": "LOC-BUGIS", "lines": [line("SHOE-44", "1", "110.00", "SR")],
-               "payments": [pay("cash", "110.00")], "effective_at": format!("{today}T00:30:00+08:00")}),
+               "payments": [pay("cash", "110.00")], "effective_at": this_moment}),
         "s2",
     )
     .await;

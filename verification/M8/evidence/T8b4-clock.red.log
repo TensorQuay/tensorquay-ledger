@@ -1,0 +1,65 @@
+# evidence: T8b4-clock (red)
+# command: scripts/capped cargo test -p ledgerd --test fashion --no-fail-fast
+# when: 2026-12-21T16:21:22Z
+# commit: 5d152c4 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized] target(s) in 0.32s
+     Running tests/fashion.rs (target/debug/build/ledgerd/1e7c6489967c01e2/out/fashion-1e7c6489967c01e2)
+
+running 23 tests
+test the_words_count_the_record_type ... ok
+test rpt_020_an_exchange_by_size_and_item ... ok
+test another_item_unless_set ... FAILED
+test a_variant_without_the_attribute ... ok
+test grouped_by_a_variant_field ... ok
+test item_code_is_a_grouping ... ok
+test a_variant_field_of_a_class_not_held ... ok
+test no_variant_column_no_variant_grouping ... ok
+test a_retired_variant_field_is_not_read ... ok
+test a_refusal_takes_no_number ... FAILED
+test a_subject_s_variant_column_is_checked_and_groups ... ok
+test a_variant_field_grouping_respects_scope ... ok
+test fsh_004_an_exchange_to_a_cheaper_size ... ok
+test no_window_unless_set ... ok
+test the_window_read_on_the_exchange_s_day ... ok
+test the_window_s_bounds ... ok
+test fsh_008_the_window_30_from_1_march ... ok
+test fsh_002_an_exchange_for_another_item ... FAILED
+test fsh_003_an_exchange_to_a_dearer_size ... ok
+test fsh_001_an_exchange_after_the_window ... ok
+test the_pack_s_measures_answer ... ok
+test the_pack_installs_and_goes ... ok
+test fsh_006_the_pack_removed_while_items_hold_a_season ... ok
+
+failures:
+
+---- another_item_unless_set stdout ----
+
+thread 'another_item_unless_set' (3687251) panicked at crates/ledgerd/tests/fashion.rs:94:5:
+sale.record s1: Reply { kind: Error, correlation_id: "sale.record-18f351500816d11f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "effective_at: 2026-12-22T10:00:00+08:00 is in the future: record it when it happens", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_refusal_takes_no_number stdout ----
+
+thread 'a_refusal_takes_no_number' (3687245) panicked at crates/ledgerd/tests/fashion.rs:94:5:
+sale.record s2: Reply { kind: Error, correlation_id: "sale.record-18f351500ef34129", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "effective_at: 2026-12-22T10:00:00+08:00 is in the future: record it when it happens", facts: {}, retry: false }) }
+
+---- fsh_002_an_exchange_for_another_item stdout ----
+
+thread 'fsh_002_an_exchange_for_another_item' (3687253) panicked at crates/ledgerd/tests/fashion.rs:94:5:
+sale.record s1: Reply { kind: Error, correlation_id: "sale.record-18f35150141821f6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "effective_at: 2026-12-22T10:00:00+08:00 is in the future: record it when it happens", facts: {}, retry: false }) }
+
+
+failures:
+    a_refusal_takes_no_number
+    another_item_unless_set
+    fsh_002_an_exchange_for_another_item
+
+test result: FAILED. 20 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.10s
+
+error: test failed, to rerun pass `-p ledgerd --test fashion`
+error: 1 target failed:
+    `-p ledgerd --test fashion`
+# ----
+# exit code: 101
