@@ -53,7 +53,7 @@ breaks "a posted hold takes effect at the service's clock, whatever day it is gi
 breaks "a reversal takes effect at the service's clock, whatever day it is given" $L0065 \
   "  undone := kernel.reverse_entries(first_event, reversal -> 'effective_at');" "  undone := kernel.reverse_entries(first_event, null::jsonb);"
 breaks "the replay does not give the world's time to a posted hold" $P \
-  "    if matches!(command.name.as_str(), \"hold.post\" | \"event.reverse\") {" "    if false {"
+  "    if matches!(command.name.as_str(), \"hold.post\" | \"event.reverse\")" "    if false"
 breaks "a recheck's adjustment is kept under the day of its command" $W \
   "            key.on_day(&command.effective.unwrap_or(date).to_string());" "            key.on_day(&date.to_string());"
 breaks "a movement counts before the day it takes effect" $A \

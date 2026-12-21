@@ -137,7 +137,10 @@ pub fn journal(movement: &Movement, at: &str, key: &str) -> Result<Vec<String>, 
 /// The fields of a record a world writes short, `SKU:4:23.50`, by command and input (M8, tasks 4 and 5a): `tql` takes
 /// a record in its long form only, `sku=SKU,quantity=4,unit_cost=23.50`, so the replay writes it so, under the flag
 /// `tql` gives the input (a sale's payments are `--payment`). The world keeps its own reading.
-const RECORDS: [(&str, &str, &str, &[&str]); 4] = [
+/// The fields of a line given back or taken in exchange: a sale's line's (M8, task 5c).
+const SOLD: &[&str] = &["sku", "quantity", "unit_price", "tax_code"];
+
+const RECORDS: [(&str, &str, &str, &[&str]); 9] = [
     (
         "stock.receive",
         "line",
@@ -152,7 +155,17 @@ const RECORDS: [(&str, &str, &str, &[&str]); 4] = [
         &["sku", "quantity", "unit_price", "tax_code"],
     ),
     ("sale.record", "pay", "payment", &["method", "amount"]),
+    // M8, task 5c: a refund's lines and payments; an exchange's returns, new lines and its one payment (signed)
+    ("refund.record", "line", "line", SOLD),
+    ("refund.record", "pay", "payment", &["method", "amount"]),
+    ("exchange.record", "return", "return", &["sku", "quantity"]),
+    ("exchange.record", "line", "line", SOLD),
+    ("exchange.record", "pay", "payment", &["method", "amount"]),
 ];
+
+/// The commands that take effect at the world's time when they give none of their own (M8, task 5c): replayed later,
+/// a sale takes its own day's rate, and an exchange's new sale too.
+const DATED: [&str; 3] = ["sale.record", "refund.record", "exchange.record"];
 
 /// The flag of an input as `tql` takes it: a record's own, anything else the world's name.
 fn flag_of(command: &str, name: &str) -> String {
@@ -212,7 +225,13 @@ pub fn command_args(command: &Command, zone: &Zone) -> Result<Vec<String>, Strin
         ]);
     }
     // a posted hold and a reversal take effect at the world's time, not at the service's clock (M7, task 5d)
-    if matches!(command.name.as_str(), "hold.post" | "event.reverse") {
+    let own_time = command
+        .inputs
+        .iter()
+        .any(|(name, _)| name == "effective_at");
+    if matches!(command.name.as_str(), "hold.post" | "event.reverse")
+        || (DATED.contains(&command.name.as_str()) && !own_time)
+    {
         args.extend([flag("effective_at"), zone.text(command.at)]);
     }
     args.extend(["--key".to_string(), command.key.clone()]);

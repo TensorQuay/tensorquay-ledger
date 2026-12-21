@@ -21,12 +21,13 @@
 //!
 //! The commands' inputs are the world's reading of them until their packages land (tasks 2 to 5): the world is red
 //! through the service until then, and the commands are written to take these inputs. So are the rule codes of the
-//! held cases (`refund-limit`, as phase 1's design names it, and `sale-back-dated`), the GST table (`gst_rate`) and the
-//! staff's refund limit (S$150.00).
+//! held cases (`refund-limit`, as phase 1's design names it, and `sale-back-dated`) and the staff's refund limit
+//! (S$150.00). The GST rate is the country pack's (task 5c): its table `gst`, band `standard` (code SR), 9 % already;
+//! the world changes it there, as a real business does, and defines no table of its own.
 
 use super::{
-    Account, AccountKind, Command, Item, Outcome, RULE_NO_NEGATIVE, RateRow, RateTable, Setup,
-    account, below, moment, pairs, party, quantity, unit,
+    Account, AccountKind, Command, Item, Outcome, RULE_NO_NEGATIVE, Setup, account, below, moment,
+    party, quantity, unit,
 };
 use crate::answer::{Line, Movement, ONE};
 use crate::calendar::{Date, Instant, Zone};
@@ -44,7 +45,9 @@ const FULL: i64 = 4;
 /// A style is delivered again when fewer pairs than this are left of it, across its sizes.
 const REORDER_AT: i64 = 25;
 const GST_PERCENT: i64 = 9;
-const GST_TABLE: &str = "gst_rate";
+/// The country pack's GST table and the band of its code SR.
+const GST_TABLE: &str = "gst";
+const GST_BAND: &str = "band:standard";
 /// SIM-015: a made-up rate, from the eighth day, announced on the fifth.
 const NEW_GST_PERCENT: i64 = 10;
 const CHANGE_DAY: u32 = 8;
@@ -185,17 +188,7 @@ pub(super) fn setup(zone: Zone, first_day: Date) -> Setup {
         ],
         opening: Vec::new(),
         fields: Vec::new(),
-        tables: vec![RateTable {
-            code: GST_TABLE.to_string(),
-            name: String::from("GST by tax code"),
-            keys: pairs(&[("tax_code", "text")]),
-            values: pairs(&[("rate", "number")]),
-            rows: vec![RateRow {
-                keys: pairs(&[("tax_code", "SR")]),
-                values: pairs(&[("rate", "9")]),
-                valid_from: first_day,
-            }],
-        }],
+        tables: Vec::new(),
         calculations: Vec::new(),
         rules: Vec::new(),
     }
@@ -600,7 +593,7 @@ impl Shop<'_> {
         let from = self.setup.first_day.plus(i64::from(CHANGE_DAY) - 1);
         let inputs = vec![
             input("table", GST_TABLE),
-            input("keys", "tax_code:SR"),
+            input("keys", GST_BAND),
             input("values", format!("rate:{NEW_GST_PERCENT}")),
             input("valid_from", from.to_string()),
         ];

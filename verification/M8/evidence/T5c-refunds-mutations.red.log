@@ -1,0 +1,210 @@
+# evidence: T5c-refunds-mutations (red)
+# command: verification/M8/T5c-refunds-mutations.sh
+# when: 2026-12-20T14:02:38Z
+# commit: 9213827 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   what is left not checked: 4 test(s) fail
+           an_exchange_s_returns_count_as_refunded
+           left_is_per_line
+           sal_006_more_than_is_left
+           two_refunds_of_the_last_units_at_once
+CAUGHT   part of a line's total rounded on its own (not cumulatively): 1 test(s) fail
+           part_of_a_line_rounds_cumulatively
+CAUGHT   part of a line's tax rounded on its own (the last unit's remainder not taken): 1 test(s) fail
+           part_of_a_line_rounds_cumulatively
+CAUGHT   the refund's tax worked out again at today's rate: 6 test(s) fail
+           a_discounted_line_refunded
+           a_refund_keeps_the_rounding_of_its_sale
+           part_of_a_line_rounds_cumulatively
+           sgp_003_credit_notes_by_their_invoice_s_rounding
+           the_tax_given_back_is_the_sale_s
+           the_world_s_first_nine_days
+CAUGHT   what posted refunds gave back counts reversed ones: 1 test(s) fail
+           a_refund_reversed
+CAUGHT   what is left of a document counts reversed refunds: 1 test(s) fail
+           a_refund_reversed
+CAUGHT   the restock at today's average, not the line's cost: 3 test(s) fail
+           a_refund_reversed
+           stk_003_the_sale_s_cost_comes_back
+           the_world_s_first_nine_days
+CAUGHT   the restock written as a receipt (its last cost moved): 1 test(s) fail
+           stk_003_the_sale_s_cost_comes_back
+CAUGHT   restock ignored: the goods always go back: 1 test(s) fail
+           a_refund_without_restock
+CAUGHT   restocked at the business's shop, not where the goods left: 1 test(s) fail
+           restock_to_the_sale_s_location
+CAUGHT   the location given for a restock ignored: 1 test(s) fail
+           restock_to_the_sale_s_location
+CAUGHT   the restock's cost of goods left in cost of goods: 27 test(s) fail
+           a_credit_note_first_settles_what_is_owed
+           a_credit_note_reversed
+           a_discounted_line_refunded
+           an_exchange_paying_back_or_at_the_same_price
+           an_exchange_reversed_whole
+           an_exchange_s_returns_count_as_refunded
+           a_refunded_invoice_is_not_voided_nor_its_payment_reversed
+           a_refund_is_one_event
+           a_refund_lands_in_the_sale_s_unit
+           a_refund_line_that_differs
+           a_refund_named_by_its_sale_s_key
+           a_refund_of_what_is_not_open
+           a_refund_reversed
+           event_reverse_of_a_refund_or_its_sale
+           part_of_a_line_rounds_cumulatively
+           restock_to_the_sale_s_location
+           sal_003_one_line_refunded_restocked
+           sal_004_a_fault_between_the_two_documents
+           sal_008_exchanges_and_a_sale_at_once
+           sgp_003_credit_notes_by_their_invoice_s_rounding
+           sim_012_an_exchange_to_a_dearer_size
+           sim_013_a_refund_over_the_limit
+           stk_003_the_sale_s_cost_comes_back
+           the_payments_of_a_refund
+           the_world_s_first_nine_days
+           tql_refund_and_exchange
+           two_lines_of_one_sku_need_line
+CAUGHT   the refund's payments not checked: 2 test(s) fail
+           a_credit_note_first_settles_what_is_owed
+           the_payments_of_a_refund
+CAUGHT   a refund line's price not checked: 1 test(s) fail
+           a_refund_line_that_differs
+CAUGHT   a refund line's tax code not checked: 1 test(s) fail
+           a_refund_line_that_differs
+CAUGHT   a SKU on two lines taken without its line: 1 test(s) fail
+           two_lines_of_one_sku_need_line
+CAUGHT   the refund_of link left out: 14 test(s) fail
+           a_credit_note_first_settles_what_is_owed
+           a_credit_note_reversed
+           an_exchange_reversed_whole
+           an_exchange_s_returns_count_as_refunded
+           a_refunded_invoice_is_not_voided_nor_its_payment_reversed
+           a_refund_named_by_its_sale_s_key
+           a_refund_reversed
+           event_reverse_of_a_refund_or_its_sale
+           part_of_a_line_rounds_cumulatively
+           sal_003_one_line_refunded_restocked
+           sal_006_more_than_is_left
+           sim_012_an_exchange_to_a_dearer_size
+           tql_refund_and_exchange
+           two_refunds_of_the_last_units_at_once
+CAUGHT   a refund of a reversed sale taken: 1 test(s) fail
+           a_refund_of_what_is_not_open
+CAUGHT   a refund of a refund taken as a sale's: 1 test(s) fail
+           a_refund_of_what_is_not_open
+CAUGHT   the refund in the root unit, not its document's: 1 test(s) fail
+           a_refund_lands_in_the_sale_s_unit
+CAUGHT   a refund lands nowhere (its document's unit not checked): 1 test(s) fail
+           a_refund_lands_in_the_sale_s_unit
+CAUGHT   a line without its cost refunded anyway: 1 test(s) fail
+           the_line_cost_backfilled
+CAUGHT   a sale's lines keep no cost: 30 test(s) fail
+           a_discounted_line_refunded
+           an_exchange_paying_back_or_at_the_same_price
+           an_exchange_reversed_whole
+           an_exchange_s_returns_count_as_refunded
+           a_refund_is_one_event
+           a_refund_keeps_the_rounding_of_its_sale
+           a_refund_lands_in_the_sale_s_unit
+           a_refund_line_that_differs
+           a_refund_named_by_its_sale_s_key
+           a_refund_of_what_is_not_open
+           a_refund_reversed
+           a_refund_without_restock
+           event_reverse_of_a_refund_or_its_sale
+           left_is_per_line
+           part_of_a_line_rounds_cumulatively
+           restock_to_the_sale_s_location
+           sal_003_one_line_refunded_restocked
+           sal_004_a_fault_between_the_two_documents
+           sal_006_more_than_is_left
+           sal_008_exchanges_and_a_sale_at_once
+           sim_012_an_exchange_to_a_dearer_size
+           sim_013_a_refund_over_the_limit
+           stk_003_the_sale_s_cost_comes_back
+           the_line_cost_backfilled
+           the_payments_of_a_refund
+           the_tax_given_back_is_the_sale_s
+           the_world_s_first_nine_days
+           tql_refund_and_exchange
+           two_lines_of_one_sku_need_line
+           two_refunds_of_the_last_units_at_once
+CAUGHT   the backfill skips its check of variant and units: 1 test(s) fail
+           the_line_cost_backfilled
+CAUGHT   a credit note pays back first, not what is owed: 4 test(s) fail
+           a_credit_note_first_settles_what_is_owed
+           a_credit_note_reversed
+           a_refunded_invoice_is_not_voided_nor_its_payment_reversed
+           sgp_003_credit_notes_by_their_invoice_s_rounding
+CAUGHT   what is owed ignores credit notes: 2 test(s) fail
+           a_credit_note_first_settles_what_is_owed
+           a_credit_note_reversed
+CAUGHT   an invoice never credited: 2 test(s) fail
+           a_credit_note_first_settles_what_is_owed
+           sgp_003_credit_notes_by_their_invoice_s_rounding
+CAUGHT   a refunded invoice voided: 1 test(s) fail
+           a_refunded_invoice_is_not_voided_nor_its_payment_reversed
+CAUGHT   a payment of a refunded invoice reversed: 1 test(s) fail
+           a_refunded_invoice_is_not_voided_nor_its_payment_reversed
+CAUGHT   a credited invoice not moved back when its refund is undone: 1 test(s) fail
+           a_credit_note_reversed
+CAUGHT   the exchange takes its S- number before its R-: 8 test(s) fail
+           an_exchange_paying_back_or_at_the_same_price
+           an_exchange_reversed_whole
+           an_exchange_s_returns_count_as_refunded
+           sal_004_a_fault_between_the_two_documents
+           sal_008_exchanges_and_a_sale_at_once
+           sim_012_an_exchange_to_a_dearer_size
+           the_world_s_first_nine_days
+           tql_refund_and_exchange
+CAUGHT   the exchange's difference not checked: 1 test(s) fail
+           an_exchange_paying_back_or_at_the_same_price
+CAUGHT   the exchange's payment sign ignored: 2 test(s) fail
+           an_exchange_paying_back_or_at_the_same_price
+           tql_refund_and_exchange
+CAUGHT   the exchange_of link left out: 1 test(s) fail
+           sim_012_an_exchange_to_a_dearer_size
+CAUGHT   a fault in the exchange's sale leaves its refund written: 1 test(s) fail
+           sal_004_a_fault_between_the_two_documents
+CAUGHT   refund.reverse leaves the exchange's sale posted: 1 test(s) fail
+           an_exchange_reversed_whole
+CAUGHT   refund.reverse over the exchange's sale's own refund: 1 test(s) fail
+           an_exchange_reversed_whole
+CAUGHT   a sale in the future taken: 1 test(s) fail
+           sim_011_a_back_dated_sale
+CAUGHT   sale.record's time not passed to the kernel: 2 test(s) fail
+           sim_011_a_back_dated_sale
+           the_world_s_first_nine_days
+CAUGHT   the refund limit only warns: 2 test(s) fail
+           sim_013_a_refund_over_the_limit
+           the_world_s_first_nine_days
+CAUGHT   the refund limit holds at 150.00: 1 test(s) fail
+           sim_013_a_refund_over_the_limit
+CAUGHT   a back-dated sale only warns: 2 test(s) fail
+           sim_011_a_back_dated_sale
+           the_world_s_first_nine_days
+CAUGHT   today's sale held as back-dated: 1 test(s) fail
+           sim_011_a_back_dated_sale
+CAUGHT   today is the command's date, not the business's: 3 test(s) fail
+           expressions::tests::today_is_a_fact_beside_date
+           sim_011_a_back_dated_sale
+           the_world_s_first_nine_days
+CAUGHT   the world's sales, refunds and exchanges not dated: 2 test(s) fail
+           refunds_and_exchanges_read_in_their_long_form_with_their_time
+           the_world_s_first_nine_days
+CAUGHT   the back-dated sale's own time doubled by the world's: 2 test(s) fail
+           refunds_and_exchanges_read_in_their_long_form_with_their_time
+           the_world_s_first_nine_days
+CAUGHT   a refund's line not in its long form: 2 test(s) fail
+           refunds_and_exchanges_read_in_their_long_form_with_their_time
+           the_world_s_first_nine_days
+CAUGHT   an exchange's return not in its long form: 2 test(s) fail
+           refunds_and_exchanges_read_in_their_long_form_with_their_time
+           the_world_s_first_nine_days
+CAUGHT   the world changes a rate table of its own: 2 test(s) fail
+           sim_015_a_change_of_the_gst_rate_takes_effect_on_its_date
+           the_world_s_first_nine_days
+restored: the tests pass again on the code as it is
+breaks: 49 caught, 0 missed or not run
+# ----
+# exit code: 1

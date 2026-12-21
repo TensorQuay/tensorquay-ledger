@@ -1,0 +1,17 @@
+# evidence: T5c-refunds-mutations-r1 (red)
+# command: verification/M8/T5c-refunds-mutations.sh
+# when: 2026-12-21T02:57:09Z
+# commit: 25e53ac with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   part of a line's total rounded on its own (not cumulatively): 1 test(s) fail
+           part_of_a_line_rounds_cumulatively
+CAUGHT   part of a line's tax rounded on its own (the last unit's remainder not taken): 2 test(s) fail
+           part_of_a_line_rounds_a_half_up
+           part_of_a_line_rounds_cumulatively
+CAUGHT   part of a line's tax divided before it multiplies (an exact half lost): 1 test(s) fail
+           part_of_a_line_rounds_a_half_up
+restored: the tests pass again on the code as it is
+breaks: 3 caught, 0 missed or not run
+# ----
+# exit code: 1

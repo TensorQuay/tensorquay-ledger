@@ -20,10 +20,14 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0065_invoices.sql
+# task 5c: invoice_owed, reverse_payment, void_invoice and record_invoice are replaced in 0066; mod_sales.lands in the
+# module's 0004
+K6=migrations/0066_refunds.sql
+M4=crates/ledger-mod-sales/migrations/0004_refunds.sql
 M=crates/ledger-mod-sales/migrations/0003_invoices.sql
 PACK=packs/domain/sales-1.0.toml
 G=crates/ledger-gate/src/lib.rs
-files="$K $M $PACK $G"
+files="$K $K6 $M $M4 $PACK $G"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -86,19 +90,19 @@ breaks 'the invoice not moved when paid' $K \
 breaks 'paid when anything is paid (part paid skipped)' $K \
   '  moved_to := case when left_owed = 0 then '\''paid'\'' else '\''part_paid'\'' end;' \
   '  moved_to := '\''paid'\'';'
-breaks 'what is owed counts reversed payments' $K \
+breaks 'what is owed counts reversed payments' $K6 \
   'and l.kind = '\''payment_for'\'' and p.status = '\''posted'\''), 0)::bigint' \
   'and l.kind = '\''payment_for'\''), 0)::bigint'
 breaks 'the payment_for link not written' $K \
   '  perform kernel.link_documents(doc.id, invoice.id, '\''payment_for'\'');' \
   '  perform 1;'
-breaks 'the invoice not moved back when a payment is reversed' $K \
+breaks 'the invoice not moved back when a payment is reversed' $K6 \
   '  if invoice.status <> moved_to then' \
   '  if false then'
-breaks 'a void allowed with a payment' $K \
+breaks 'a void allowed with a payment' $K6 \
   '  if paid > 0 then' \
   '  if false then'
-breaks 'a void that works the tax out again with today'\''s rounding' $K \
+breaks 'a void that works the tax out again with today'\''s rounding' $K6 \
   '  perform kernel.move_document(invoice.id, '\''voided'\'', true);' \
   '  perform kernel.write_entry(pg_catalog.jsonb_build_object('\''kind'\'', '\''money'\'', '\''document_id'\'', invoice.id, '\''lines'\'', pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('\''account'\'', '\''GST-OUTPUT'\'', '\''currency'\'', invoice.currency, '\''amount_minor'\'', invoice.tax_minor - (kernel.sale_lines('\''invoice'\'', (select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('\''sku'\'', v.sku, '\''quantity'\'', l.quantity::text, '\''unit_price'\'', kernel.sale_money(l.unit_price_minor), '\''tax_code'\'', l.tax_code) order by l.line_no) from kernel.document_line l join kernel.item_variant v on v.business_id = l.business_id and v.id = l.variant_id where l.business_id = invoice.business_id and l.document_id = invoice.id), null, (select x.prices_include_tax::text from mod_sales.invoice x where x.document_id = invoice.id)::boolean, kernel.sale_setting('\''tax.rounding'\'', pg_catalog.now()::date), pg_catalog.now()::date) ->> '\''tax_minor'\'')::bigint), pg_catalog.jsonb_build_object('\''account'\'', '\''SALES'\'', '\''currency'\'', invoice.currency, '\''amount_minor'\'', (kernel.sale_lines('\''invoice'\'', (select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('\''sku'\'', v.sku, '\''quantity'\'', l.quantity::text, '\''unit_price'\'', kernel.sale_money(l.unit_price_minor), '\''tax_code'\'', l.tax_code) order by l.line_no) from kernel.document_line l join kernel.item_variant v on v.business_id = l.business_id and v.id = l.variant_id where l.business_id = invoice.business_id and l.document_id = invoice.id), null, (select x.prices_include_tax::text from mod_sales.invoice x where x.document_id = invoice.id)::boolean, kernel.sale_setting('\''tax.rounding'\'', pg_catalog.now()::date), pg_catalog.now()::date) ->> '\''tax_minor'\'')::bigint - invoice.tax_minor))), null); perform kernel.move_document(invoice.id, '\''voided'\'', true);'
 breaks 'event.reverse'\''s link check removed' $K \
@@ -122,10 +126,10 @@ breaks 'the per-document tax before tax not spread back' $K \
 breaks 'prices_include_tax ignored (always inclusive)' $K \
   '  return given = '\''true'\'';' \
   '  return true;'
-breaks 'a redacted party taken for a new invoice' $K \
+breaks 'a redacted party taken for a new invoice' $K6 \
   '  if named.named_redacted is not null or named.survivor_redacted is not null then' \
   '  if false then'
-breaks 'what is owed written without the party' $K \
+breaks 'what is owed written without the party' $K6 \
   '    '\''account'\'', receivable.code, '\''amount_minor'\'', total, '\''currency'\'', receivable.currency, '\''party'\'', owner_code));' \
   '    '\''account'\'', receivable.code, '\''amount_minor'\'', total, '\''currency'\'', receivable.currency));'
 breaks 'a due day before the invoice'\''s day taken' $M \
@@ -152,7 +156,7 @@ breaks 'the quote'\''s prices taken as including tax on acceptance' $M \
 breaks 'the quote'\''s tax taken from its own day' $M \
   '      '\''prices_include_tax'\'', terms.prices_include_tax::text, '\''payments'\'', m -> '\''payments'\'',' \
   '      '\''prices_include_tax'\'', terms.prices_include_tax::text, '\''payments'\'', m -> '\''payments'\'', '\''effective_at'\'', q.effective_at,'
-breaks 'a payment lands nowhere (its invoice'\''s unit not checked)' $M \
+breaks 'a payment lands nowhere (its invoice'\''s unit not checked)' $M4 \
   '  if named is not null then' \
   '  if false then'
 breaks 'the discount rule only warns on an invoice' $PACK \

@@ -1,0 +1,50 @@
+# evidence: T5c-refunds (green)
+# command: scripts/capped cargo test -p ledgerd --test refunds --no-fail-fast
+# when: 2026-12-21T02:54:41Z
+# commit: 25e53ac with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized] target(s) in 0.38s
+     Running tests/refunds.rs (target/debug/build/ledgerd/73faa8c5e97f271d/out/refunds-73faa8c5e97f271d)
+
+running 35 tests
+test a_refund_names_its_lines_and_restock ... ok
+test a_discounted_line_refunded ... ok
+test left_is_per_line ... ok
+test a_refund_named_by_its_sale_s_key ... ok
+test a_refund_of_what_is_not_open ... ok
+test part_of_a_line_rounds_a_half_up ... ok
+test a_refund_keeps_the_rounding_of_its_sale ... ok
+test a_credit_note_reversed ... ok
+test a_refund_lands_in_the_sale_s_unit ... ok
+test a_refund_is_one_event ... ok
+test a_refunded_invoice_is_not_voided_nor_its_payment_reversed ... ok
+test event_reverse_of_a_refund_or_its_sale ... ok
+test a_refund_line_that_differs ... ok
+test a_refund_without_restock ... ok
+test sal_006_more_than_is_left ... ok
+test an_exchange_s_returns_count_as_refunded ... ok
+test a_refund_reversed ... ok
+test restock_to_the_sale_s_location ... ok
+test an_exchange_paying_back_or_at_the_same_price ... ok
+test sal_003_one_line_refunded_restocked ... ok
+test sal_004_a_fault_between_the_two_documents ... ok
+test a_credit_note_first_settles_what_is_owed ... ok
+test part_of_a_line_rounds_cumulatively ... ok
+test an_exchange_reversed_whole ... ok
+test the_line_cost_backfilled ... ok
+test two_lines_of_one_sku_need_line ... ok
+test stk_003_the_sale_s_cost_comes_back ... ok
+test the_payments_of_a_refund ... ok
+test the_tax_given_back_is_the_sale_s ... ok
+test sim_012_an_exchange_to_a_dearer_size ... ok
+test sim_011_a_back_dated_sale ... ok
+test sim_013_a_refund_over_the_limit ... ok
+test sgp_003_credit_notes_by_their_invoice_s_rounding ... ok
+test two_refunds_of_the_last_units_at_once ... ok
+test sal_008_exchanges_and_a_sale_at_once ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.92s
+
+# ----
+# exit code: 0

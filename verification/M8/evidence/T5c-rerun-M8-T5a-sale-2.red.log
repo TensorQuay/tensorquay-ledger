@@ -1,0 +1,272 @@
+# evidence: T5c-rerun-M8-T5a-sale-2 (red)
+# command: verification/M8/T5a-sale-mutations.sh
+# when: 2026-12-20T15:11:51Z
+# commit: 9213827 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the order discount all on the first line: 3 test(s) fail
+           sal_010_an_order_discount_over_three_lines
+           sal_010_nearly_the_whole_order
+           sal_010_the_spread_is_by_value
+CAUGHT   the spread's remainder on the first line, not the last: 4 test(s) fail
+           sal_010_an_order_discount_over_three_lines
+           sal_010_nearly_the_whole_order
+           tax_by_document_groups_by_code
+           tax_per_document_inclusive
+CAUGHT   the spread by count, not by value: 2 test(s) fail
+           sal_010_nearly_the_whole_order
+           sal_010_the_spread_is_by_value
+CAUGHT   the spread rounded down, not half up: 3 test(s) fail
+           sal_010_nearly_the_whole_order
+           tax_by_document_groups_by_code
+           tax_per_document_inclusive
+CAUGHT   the last line's share left below zero: 1 test(s) fail
+           sal_010_nearly_the_whole_order
+CAUGHT   the last line's share left above its value: 1 test(s) fail
+           sal_010_nearly_the_whole_order
+CAUGHT   tax worked out exclusive (price x rate / 100): 9 test(s) fail
+           a_free_line_in_a_paid_sale
+           sal_001_a_sale_of_two_variants
+           sal_002_the_worked_sale
+           sal_010_an_order_discount_over_three_lines
+           tax_per_line_inclusive_by_line
+           the_rate_on_the_sale_s_date
+           the_world_s_first_day
+           the_world_s_first_nine_days
+           tql_records_a_sale
+CAUGHT   tax per line where the setting says per document: 2 test(s) fail
+           tax_by_document_groups_by_code
+           tax_per_document_inclusive
+CAUGHT   tax per document where the setting says per line: 2 test(s) fail
+           tax_per_line_inclusive_by_line
+           the_world_s_first_day
+CAUGHT   the document's tax not spread back to its lines: 2 test(s) fail
+           tax_by_document_groups_by_code
+           tax_per_document_inclusive
+CAUGHT   the rate read on the day recorded, not the sale's own day: 44 test(s) fail
+           a_free_line_in_a_paid_sale
+           a_line_given_twice
+           a_merged_customer_is_the_survivor
+           a_method_with_no_account
+           an_order_discount_bigger_than_the_order
+           an_unknown_customer
+           an_unknown_method
+           a_sale_and_a_receipt_in_opposite_orders
+           a_walk_in_sale_has_no_party
+           a_zero_sale_is_refused
+           back_orders_off_refuses_beyond_on_hand
+           back_orders_on_sells_below_zero
+           numbers_without_gaps
+           paid_by_the_country_s_method
+           payments_short_or_over
+           sal_001_a_sale_of_two_variants
+           sal_002_the_worked_sale
+           sal_009_a_discount_over_the_limit_is_held
+           sal_009_an_order_discount_over_the_limit
+           sal_009_at_the_limit_is_not_held
+           sal_009_the_owner_is_not_held
+           sal_010_an_order_discount_over_three_lines
+           sal_010_nearly_the_whole_order
+           sal_010_the_spread_is_by_value
+           sal_011_part_cash_part_card
+           sold_at_the_average_of_the_moment
+           staff_sell_in_their_shop_only
+           tax_by_document_groups_by_code
+           tax_per_document_inclusive
+           tax_per_line_inclusive_by_line
+           tax_rounding_unset_refuses
+           the_first_status_from_the_numbering
+           the_rate_on_the_sale_s_date
+           the_sale_is_one_event
+           the_same_key_twice
+           the_same_order_twice
+           the_world_s_first_day
+           the_world_s_first_nine_days
+           tql_invoice_and_payment
+           tql_records_a_sale
+           tql_refund_and_exchange
+           two_payments_of_one_method
+           two_sales_of_the_last_pair
+           zero_rated_and_exempt
+CAUGHT   tax.rounding unset taken as per line: 1 test(s) fail
+           tax_rounding_unset_refuses
+CAUGHT   the agreement check's body emptied: 1 test(s) fail
+           the_lines_must_agree
+CAUGHT   the payments' total not checked: 2 test(s) fail
+           numbers_without_gaps
+           payments_short_or_over
+CAUGHT   every payment on the first method's account: 1 test(s) fail
+           sal_011_part_cash_part_card
+CAUGHT   an unknown method falls back to cash: 1 test(s) fail
+           an_unknown_method
+CAUGHT   the tax code not checked against the business's (an unknown one taken as exempt): 1 test(s) fail
+           an_unknown_tax_code
+CAUGHT   a purchase code taken on a sale: 1 test(s) fail
+           a_purchase_code_on_a_sale
+CAUGHT   a sale of 0.00 taken: 1 test(s) fail
+           a_zero_sale_is_refused
+CAUGHT   a quantity of zero or below taken: 1 test(s) fail
+           lines_a_sale_cannot_take
+CAUGHT   the document's party the duplicate, not the survivor: 1 test(s) fail
+           a_merged_customer_is_the_survivor
+CAUGHT   first_status ignored (posted always): 1 test(s) fail
+           the_first_status_from_the_numbering
+CAUGHT   the sale's document in the root unit, not the location's: 4 test(s) fail
+           back_orders_on_sells_below_zero
+           sal_001_a_sale_of_two_variants
+           staff_sell_in_their_shop_only
+           the_world_s_first_nine_days
+CAUGHT   the money entry's failure swallowed (two writes, not one event): 1 test(s) fail
+           the_sale_is_one_event
+CAUGHT   setting codes back to two parts: 51 test(s) fail
+           a_free_line_in_a_paid_sale
+           a_line_given_twice
+           a_merged_customer_is_the_survivor
+           a_method_with_no_account
+           an_order_discount_bigger_than_the_order
+           an_unknown_customer
+           an_unknown_method
+           an_unknown_tax_code
+           a_purchase_code_on_a_sale
+           a_sale_and_a_receipt_in_opposite_orders
+           a_walk_in_sale_has_no_party
+           a_zero_sale_is_refused
+           back_orders_off_refuses_beyond_on_hand
+           back_orders_on_sells_below_zero
+           ledger_app_cannot_call_record_sale
+           lines_a_sale_cannot_take
+           no_payment_or_no_tax_code
+           numbers_without_gaps
+           paid_by_the_country_s_method
+           payments_short_or_over
+           sal_001_a_sale_of_two_variants
+           sal_002_the_worked_sale
+           sal_009_a_discount_over_the_limit_is_held
+           sal_009_an_order_discount_over_the_limit
+           sal_009_at_the_limit_is_not_held
+           sal_009_the_owner_is_not_held
+           sal_010_an_order_discount_over_three_lines
+           sal_010_nearly_the_whole_order
+           sal_010_the_spread_is_by_value
+           sal_011_part_cash_part_card
+           sold_at_the_average_of_the_moment
+           staff_sell_in_their_shop_only
+           tax_by_document_groups_by_code
+           tax_per_document_inclusive
+           tax_per_line_inclusive_by_line
+           tax_rounding_unset_refuses
+           the_first_status_from_the_numbering
+           the_lines_must_agree
+           the_location_must_be_one
+           the_rate_on_the_sale_s_date
+           the_sale_is_one_event
+           the_same_key_twice
+           the_same_order_twice
+           the_world_s_first_day
+           the_world_s_first_nine_days
+           tql_invoice_and_payment
+           tql_records_a_sale
+           tql_refund_and_exchange
+           two_payments_of_one_method
+           two_sales_of_the_last_pair
+           zero_rated_and_exempt
+CAUGHT   the location's back-order flag ignored: 3 test(s) fail
+           back_orders_off_refuses_beyond_on_hand
+           the_world_s_first_nine_days
+           two_sales_of_the_last_pair
+CAUGHT   goods sold at the last receipt's cost, not the average: 2 test(s) fail
+           sold_at_the_average_of_the_moment
+           the_world_s_first_nine_days
+CAUGHT   the outside order's reference left out: 1 test(s) fail
+           the_same_order_twice
+CAUGHT   the sale lands nowhere (the actor's reach not checked): 1 test(s) fail
+           staff_sell_in_their_shop_only
+CAUGHT   kernel.record_sale granted to the service: 1 test(s) fail
+           ledger_app_cannot_call_record_sale
+CAUGHT   the discount rule's bound 20 % -> 25 %: 1 test(s) fail
+           sal_009_a_discount_over_the_limit_is_held
+CAUGHT   the discount rule holds at the limit (>= for >): 1 test(s) fail
+           sal_009_at_the_limit_is_not_held
+CAUGHT   the discount rule reads the line discount only: 1 test(s) fail
+           sal_009_an_order_discount_over_the_limit
+CAUGHT   the discount rule only warns: 2 test(s) fail
+           sal_009_a_discount_over_the_limit_is_held
+           sal_009_an_order_discount_over_the_limit
+CAUGHT   a module command's inputs are no facts of its rules: 53 test(s) fail
+           a_free_line_in_a_paid_sale
+           a_line_given_twice
+           a_merged_customer_is_the_survivor
+           a_method_with_no_account
+           an_order_discount_bigger_than_the_order
+           an_unknown_customer
+           an_unknown_method
+           an_unknown_tax_code
+           a_purchase_code_on_a_sale
+           a_sale_and_a_receipt_in_opposite_orders
+           a_walk_in_sale_has_no_party
+           a_zero_sale_is_refused
+           back_orders_off_refuses_beyond_on_hand
+           back_orders_on_sells_below_zero
+           expressions::tests::a_missing_optional_input_is_zero_or_empty
+           expressions::tests::a_module_command_s_inputs_are_facts
+           ledger_app_cannot_call_record_sale
+           lines_a_sale_cannot_take
+           no_payment_or_no_tax_code
+           numbers_without_gaps
+           paid_by_the_country_s_method
+           payments_short_or_over
+           sal_001_a_sale_of_two_variants
+           sal_002_the_worked_sale
+           sal_009_a_discount_over_the_limit_is_held
+           sal_009_an_order_discount_over_the_limit
+           sal_009_at_the_limit_is_not_held
+           sal_009_the_owner_is_not_held
+           sal_010_an_order_discount_over_three_lines
+           sal_010_nearly_the_whole_order
+           sal_010_the_spread_is_by_value
+           sal_011_part_cash_part_card
+           sold_at_the_average_of_the_moment
+           staff_sell_in_their_shop_only
+           tax_by_document_groups_by_code
+           tax_per_document_inclusive
+           tax_per_line_inclusive_by_line
+           tax_rounding_unset_refuses
+           the_first_status_from_the_numbering
+           the_lines_must_agree
+           the_location_must_be_one
+           the_rate_on_the_sale_s_date
+           the_sale_is_one_event
+           the_same_key_twice
+           the_same_order_twice
+           the_world_s_first_day
+           the_world_s_first_nine_days
+           tql_invoice_and_payment
+           tql_records_a_sale
+           tql_refund_and_exchange
+           two_payments_of_one_method
+           two_sales_of_the_last_pair
+           zero_rated_and_exempt
+CAUGHT   an input named as a core fact takes its place: 1 test(s) fail
+           expressions::tests::a_name_clash_keeps_the_core_s_fact
+CAUGHT   the world's sale payment given as --pay: 4 test(s) fail
+           a_sale_line_and_payment_read_in_their_long_form
+           a_sale_reads_as_a_tql_call
+           the_world_s_first_day
+           the_world_s_first_nine_days
+CAUGHT   the world's sale line not in its long form: 5 test(s) fail
+           a_sale_line_and_payment_read_in_their_long_form
+           a_sale_reads_as_a_tql_call
+           refunds_and_exchanges_read_in_their_long_form_with_their_time
+           the_world_s_first_day
+           the_world_s_first_nine_days
+CAUGHT   the world pays by account, not by method: 6 test(s) fail
+           a_refund_puts_back_its_lines_price_and_tax_and_names_its_sale
+           every_sale_charges_gst_included_line_by_line_at_its_days_rate
+           every_sale_is_paid_in_each_way_somewhere
+           sim_012_an_exchange_to_a_dearer_size_charges_the_difference_in_one_command
+           the_world_s_first_day
+           the_world_s_first_nine_days
+restored: the tests pass again on the code as it is
+breaks: 39 caught, 0 missed or not run
+# ----
+# exit code: 1

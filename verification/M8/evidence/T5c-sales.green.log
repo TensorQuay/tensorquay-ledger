@@ -1,0 +1,62 @@
+# evidence: T5c-sales (green)
+# command: scripts/capped cargo test -p ledgerd --test sales --no-fail-fast
+# when: 2026-12-20T17:58:57Z
+# commit: 9213827 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.18s
+     Running tests/sales.rs (target/debug/build/ledgerd/3b8091d1a90a0798/out/sales-3b8091d1a90a0798)
+
+running 46 tests
+test a_method_with_no_account ... ok
+test an_unknown_method ... ok
+test an_order_discount_bigger_than_the_order ... ok
+test back_orders_on_sells_below_zero ... ok
+test a_free_line_in_a_paid_sale ... ok
+test a_purchase_code_on_a_sale ... ok
+test a_zero_sale_is_refused ... ok
+test an_unknown_customer ... ok
+test sal_009_the_owner_is_not_held ... ok
+test sal_009_a_discount_over_the_limit_is_held ... ok
+test sal_009_an_order_discount_over_the_limit ... ok
+test back_orders_off_refuses_beyond_on_hand ... ok
+test ledger_app_cannot_call_record_sale ... ok
+test numbers_without_gaps ... ok
+test payments_short_or_over ... ok
+test a_line_given_twice ... ok
+test paid_by_the_country_s_method ... ok
+test sal_001_a_sale_of_two_variants ... ok
+test lines_a_sale_cannot_take ... ok
+test an_unknown_tax_code ... ok
+test a_merged_customer_is_the_survivor ... ok
+test no_payment_or_no_tax_code ... ok
+test a_walk_in_sale_has_no_party ... ok
+test sal_002_the_worked_sale ... ok
+test sal_010_an_order_discount_over_three_lines ... ok
+test sal_009_at_the_limit_is_not_held ... ok
+test sal_010_nearly_the_whole_order ... ok
+test sold_at_the_average_of_the_moment ... ok
+test sal_010_the_spread_is_by_value ... ok
+test sal_011_part_cash_part_card ... ok
+test staff_sell_in_their_shop_only ... ok
+test tax_by_document_groups_by_code ... ok
+test a_sale_and_a_receipt_in_opposite_orders ... ok
+test tax_per_document_inclusive ... ok
+test tax_per_line_inclusive_by_line ... ok
+test tax_rounding_unset_refuses ... ok
+test zero_rated_and_exempt ... ok
+test the_first_status_from_the_numbering ... ok
+test two_payments_of_one_method ... ok
+test the_same_order_twice ... ok
+test the_same_key_twice ... ok
+test the_sale_is_one_event ... ok
+test the_rate_on_the_sale_s_date ... ok
+test the_location_must_be_one ... ok
+test the_lines_must_agree ... ok
+test two_sales_of_the_last_pair ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.31s
+
+# ----
+# exit code: 0

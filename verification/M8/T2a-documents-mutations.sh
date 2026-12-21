@@ -15,7 +15,9 @@ M=migrations/0055_documents.sql
 L0059=migrations/0059_valuation.sql
 # M8 task 5a: kernel.make_document is replaced by 0064 (it takes a party)
 L0064=migrations/0064_sales.sql
-files="$M migrations/0059_valuation.sql $L0064"
+# M8 task 5c: kernel.write_document_lines is replaced by 0066 (a line keeps its cost and the line it gives back)
+L0066=migrations/0066_refunds.sql
+files="$M migrations/0059_valuation.sql $L0064 $L0066"
 for f in $files; do
   # restore is `git checkout`: a file git does not know would keep its break (found in task 1a)
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
@@ -62,16 +64,16 @@ breaks "the counter's lock dropped" $M \
 breaks "the outside reference's index not unique" $M \
   'create unique index document_outside_ref on kernel.document' \
   'create index document_outside_ref on kernel.document'
-breaks "the lines' sums unchecked" $M \
+breaks "the lines' sums unchecked" $L0066 \
   '  if d.total_minor is not null and (sum_total <> d.total_minor or sum_tax <> d.tax_minor) then' \
   '  if false then'
-breaks "the lines' tax unchecked" $M \
+breaks "the lines' tax unchecked" $L0066 \
   '(sum_total <> d.total_minor or sum_tax <> d.tax_minor)' \
   '(sum_total <> d.total_minor)'
-breaks "lines written for a document of any event" $M \
+breaks "lines written for a document of any event" $L0066 \
   '  if d.created_event_id <> ev then' \
   '  if false then'
-breaks "lines written twice" $M \
+breaks "lines written twice" $L0066 \
   '  if exists (select 1 from kernel.document_line l where l.business_id = b and l.document_id = document_id) then' \
   '  if false then'
 breaks "a document with totals and no lines commits" $M \

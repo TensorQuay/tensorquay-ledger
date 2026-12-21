@@ -1,0 +1,18 @@
+# evidence: T5c-refunds-mutations-r1-rate (red)
+# command: verification/M8/T5c-refunds-mutations.sh
+# when: 2026-12-21T02:58:31Z
+# commit: 25e53ac with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the refund's tax worked out again at today's rate: 7 test(s) fail
+           a_discounted_line_refunded
+           a_refund_keeps_the_rounding_of_its_sale
+           part_of_a_line_rounds_a_half_up
+           part_of_a_line_rounds_cumulatively
+           sgp_003_credit_notes_by_their_invoice_s_rounding
+           the_tax_given_back_is_the_sale_s
+           the_world_s_first_nine_days
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1
