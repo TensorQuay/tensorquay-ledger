@@ -1,8 +1,8 @@
-# The sales module's domain pack (milestone M8, tasks 2c, 5a, 5b and 5c; design `m8-shop-track.md`, sections 17.2.4,
-# 21.2.5, 22.2.6 and 23): installed, it is what makes the module installed in a business, so its commands run there.
-# The documents of selling (a sale, an invoice, a payment of one, a quote, a refund) and their moves and links, the
-# settings that name the accounts they move, who may sell, and the rules that hold a large discount, a large refund and
-# a back-dated sale for approval. The accounts themselves, the tax codes and the country's ways to pay are the country
+# The sales module's domain pack (milestone M8, tasks 2c, 5a to 5d; design `m8-shop-track.md`, sections 17.2.4,
+# 21.2.5, 22.2.6, 23 and 24): installed, it is what makes the module installed in a business, so its commands run
+# there. The documents of selling (a sale, an invoice, a payment of one, a quote, a refund, a platform's payout) and
+# their moves and links, the settings that name the accounts they move, who may sell and who may record a payout, and
+# the rules that hold a large discount, a large refund and a back-dated sale for approval. The accounts themselves, the tax codes and the country's ways to pay are the country
 # pack's.
 
 [pack]
@@ -63,6 +63,13 @@ doc_type = "refund"
 prefix = "R-"
 first = "posted"
 moves = [{ from = "posted", to = "reversed", by_kernel = true }]
+
+# A platform's payout, numbered from PO-000001, posted as it is recorded; reversed by the kernel only (event.reverse).
+[[numbering]]
+doc_type = "payout"
+prefix = "PO-"
+first = "posted"
+moves = [{ from = "posted", to = "reversed", by_kernel = true }] # a payout
 
 # A payment pays an invoice; a sale or an invoice comes from a quote; a refund gives back a sale or an invoice; an
 # exchange's sale is made of the sale it exchanges.
@@ -135,6 +142,29 @@ code = "sales.method.bank"
 label = "Bank transfers go to"
 shape = "account:money"
 
+# A platform's payouts: the account its card and wallet payments wait in, the account it pays into, and its fees. No
+# defaults. The fees' tax code (a purchase code) is read on the day paid; unset, the whole fee is a cost and no GST is
+# claimed. It may be set from a past day: the day the business was registered for GST.
+[[settings]]
+code = "sales.payout_clearing_account"
+label = "A platform's payments wait in"
+shape = "account:money"
+
+[[settings]]
+code = "sales.payout_account"
+label = "Payouts are paid into"
+shape = "account:money"
+
+[[settings]]
+code = "sales.fee_account"
+label = "A platform's fees go to"
+shape = "account:money"
+
+[[settings]]
+code = "sales.fee_tax_code"
+label = "A platform's fees are taxed by the code"
+shape = "text"
+
 # Staff and managers sell at their own shop. The owner holds everything already.
 [[permissions]]
 role = "staff"
@@ -144,6 +174,12 @@ scope = "unit"
 [[permissions]]
 role = "manager"
 resource = "group:sales"
+scope = "unit"
+
+# Managers record a platform's payouts: a payout lands in the root unit, so only a manager there may.
+[[permissions]]
+role = "manager" # payouts
+resource = "group:payouts"
 scope = "unit"
 
 # A discount of more than 20 % of a line, or of the order, by staff waits for a manager's or the owner's approval

@@ -3786,11 +3786,11 @@ purchase code, the accounts `GST-INPUT`, `FEES` and `PLATFORM-CLEARING` (negativ
 
 - **A transaction is one row of the platform's payout statement.** `kind` is the platform's type: `charge`, `refund`
   or `adjustment`. `amount` is signed (a refund is below zero); `fee` is what the platform kept of it; `net`, when
-  given, must equal `amount − fee`, else `payout.line-differs`, naming the row and both figures. When it is not given
-  it is worked out. A payout with no transactions is invalid.
-- **The payout's `net` is what reached the bank.** It must equal the sum of the rows' net, else `payout.net-differs`,
-  naming the difference (SAL-012). That is invalid input, exit 4: the figures don't add up. Nothing is written and no
-  number is taken.
+  given, must equal `amount − fee`, else it is refused, `payout.line-differs`, naming the row and both figures. When
+  it is not given it is worked out. A payout with no transactions is invalid.
+- **The payout's `net` is what reached the bank.** It must equal the sum of the rows' net, else it is refused,
+  `payout.net-differs`, naming the difference (SAL-012). That is a refusal, exit 2, as 23's `refund.payments`: a rule
+  with its figures. Nothing is written and no number is taken.
 - **`reference` is kept as the PO-'s outside reference**, under the source `payouts`, or `<source>-payouts` when a
   `source` is given (the import gives its own; the source check allows no slash and 31 characters, so a `source`
   longer than 23 is invalid, naming it). A payout id then never meets an order id of the same number under the
@@ -3916,8 +3916,8 @@ Level 1 in process (`crates/ledgerd/tests/payouts.rs`):
 | Test | Expected |
 |---|---|
 | `the_payout_s_entries` | The figures of 24.2.3; one event; `PO-000001`; the fee line; three rows kept |
-| `sal_012_a_net_that_differs` | `payout.net-differs` naming 1.00; exit 4; nothing written; the next payout is `PO-000001` |
-| `a_row_whose_net_differs` | `payout.line-differs` naming row 2 and both figures |
+| `sal_012_a_net_that_differs` | refused, `payout.net-differs`, naming 1.00; exit 2; nothing written; the next payout is `PO-000001` |
+| `a_row_whose_net_differs` | refused, `payout.line-differs`, naming row 2 and both figures; exit 2 |
 | `a_row_without_its_net` | Worked out; the payout taken |
 | `a_payout_twice` | `payout.duplicate` naming `PO-000001`; again after it is reversed, naming it reversed |
 | `the_fee_s_gst_at_the_rate_of_paid_on` | 2023-12-31: 0.41; 2024-01-01: 0.46 |

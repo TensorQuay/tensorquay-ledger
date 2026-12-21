@@ -633,6 +633,87 @@ async fn tql_refund_and_exchange() {
     }
 }
 
+/// A payout through `tql` (task 5d, section 24): the payout's accounts and the fee's code set, then `payout record`
+/// with its rows in their long form; `describe` names its inputs.
+#[tokio::test]
+async fn tql_payout() {
+    let (_db, service) = business().await;
+    for (n, (code, value)) in [
+        ("sales.payout_clearing_account", "PLATFORM-CLEARING"),
+        ("sales.payout_account", "BANK"),
+        ("sales.fee_account", "FEES"),
+        ("tax.input_account", "GST-INPUT"),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let key = format!("po-set-{n}");
+        let (exit, _, words) = tql(
+            &service,
+            &[
+                "setting", "set", "--code", code, "--value", value, "--key", &key,
+            ],
+        );
+        assert_eq!(exit, 0, "{code}: {words}");
+    }
+    let (exit, _, words) = tql(
+        &service,
+        &[
+            "setting",
+            "set",
+            "--code",
+            "sales.fee_tax_code",
+            "--value",
+            "TX",
+            "--valid-from",
+            "2023-01-01",
+            "--key",
+            "po-set-tx",
+        ],
+    );
+    assert_eq!(exit, 0, "{words}");
+    let (code, answer, words) = tql(
+        &service,
+        &[
+            "payout",
+            "record",
+            "--reference",
+            "PAY-1",
+            "--paid-on",
+            "2024-03-01",
+            "--transaction",
+            "kind=charge,order=1001,amount=120.00,fee=3.60",
+            "--transaction",
+            "kind=refund,order=1001,amount=-60.00,fee=0.00",
+            "--net",
+            "56.40",
+            "--key",
+            "po1",
+        ],
+    );
+    assert_eq!(code, 0, "{words}");
+    assert_eq!(answer["result"]["document"], "PO-000001", "{answer}");
+    assert_eq!(answer["result"]["fee_tax_minor"], 30, "{answer}");
+    assert_eq!(
+        answer["result"]["unmatched"],
+        serde_json::json!(["1001"]),
+        "{answer}"
+    );
+    let (code, _, words) = tql(&service, &["describe", "payout.record"]);
+    assert_eq!(code, 0, "{words}");
+    for input in [
+        "reference",
+        "paid_on",
+        "transactions",
+        "net",
+        "source",
+        "currency",
+        "payouts",
+    ] {
+        assert!(words.contains(input), "{input}: {words}");
+    }
+}
+
 /// The world's first nine days through `tql` (task 5c, section 23.3): the owner runs the world's commands, and each
 /// step the key holds runs as a staff actor of the shop and is held by its rule (exit 3); the step the key refuses is
 /// refused by its rule (exit 2). Refunds (from day 2, of earlier sales by their keys), the exchange (day 4), the rate

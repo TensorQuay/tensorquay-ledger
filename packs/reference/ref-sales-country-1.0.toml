@@ -1,6 +1,6 @@
-# The reference country pack of the sales module's tests (M8, task 5a; design `m8-shop-track.md`, section 21.2.5): the
-# accounts a sale moves, the GST rate table and the tax codes a shop's lines carry, and the country's settings, under
-# the codes the shop world uses. Installed beside `ref-stock-country`. The country's own pack replaces it (task 7a),
+# The reference country pack of the sales module's tests (M8, tasks 5a and 5d; design `m8-shop-track.md`, sections
+# 21.2.5 and 24): the accounts a sale and a platform's payout move, the GST rate table and the tax codes a shop's lines
+# and a platform's fees carry, and the country's settings, under the codes the shop world uses. Installed beside `ref-stock-country`. The country's own pack replaces it (task 7a),
 # with its rounding taken from the tax authority's own words; here `tax.rounding` has no default, as there.
 
 [pack]
@@ -54,6 +54,29 @@ allow_negative = true
 [[accounts]]
 code = "GST-OUTPUT"
 name = "GST output tax"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+# What a payout moves: the input tax claimed on a platform's fees, the fees, and the account a platform's payments
+# wait in until it pays them out (below zero while a payout holds charges not yet recorded).
+[[accounts]]
+code = "GST-INPUT"
+name = "GST input tax"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "FEES"
+name = "Platform fees"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "PLATFORM-CLEARING"
+name = "Platform payments to come"
 kind = "money"
 currency = "SGD"
 allow_negative = true
@@ -116,6 +139,15 @@ applies_to = "purchase"
 rate_table = "gst"
 rate_keys = { band = "standard" }
 
+# A purchase whose GST may not be claimed: the tax is part of its cost.
+[[tax_codes]]
+code = "BL"
+name = "Purchase, GST not claimable"
+applies_to = "purchase"
+rate_table = "gst"
+rate_keys = { band = "standard" }
+claimable = false
+
 # The country's settings: where output tax goes, how it is rounded (no default: the country's pack says, from the tax
 # authority's words), and the country's own way to pay.
 [[settings]]
@@ -123,6 +155,12 @@ code = "tax.output_account"
 label = "Output tax goes to"
 shape = "account:money"
 default = "GST-OUTPUT"
+
+# Where claimable input tax goes. No default: a business that claims none leaves it unset.
+[[settings]]
+code = "tax.input_account"
+label = "Input tax goes to"
+shape = "account:money"
 
 [[settings]]
 code = "tax.rounding"

@@ -1,0 +1,51 @@
+# evidence: T5d-payouts (green)
+# command: scripts/capped cargo test -p ledgerd --test payouts --no-fail-fast
+# when: 2026-12-21T06:16:38Z
+# commit: b403d78 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 2.96s
+     Running tests/payouts.rs (target/debug/build/ledgerd/376b803d0d419aa8/out/payouts-376b803d0d419aa8)
+
+running 29 tests
+test a_row_whose_net_differs ... ok
+test a_payout_of_nothing ... ok
+test a_payout_reversed ... ok
+test a_payout_without_a_fee ... ok
+test a_payout_named_by_its_source ... ok
+test a_source_too_long ... ok
+test a_payout_with_no_transactions ... ok
+test more_than_two_places ... ok
+test a_payout_twice ... ok
+test orders_without_a_source ... ok
+test a_fee_code_set_from_today ... ok
+test a_payout_that_takes_money_back ... ok
+test a_row_without_its_net ... ok
+test a_fault_after_the_kernel_s_part ... ok
+test paid_on_in_the_future ... ok
+test another_currency ... ok
+test fee_codes_that_are_not ... ok
+test no_fee_code_on_paid_on ... ok
+test a_negative_fee ... ok
+test sal_012_a_net_that_differs ... ok
+test an_order_not_found ... ok
+test a_blocked_fee_code ... ok
+test staff_may_not_record_a_payout ... ok
+test the_clearing_account_below_zero ... ok
+test the_payout_s_entries ... ok
+test the_fee_s_gst_at_the_rate_of_paid_on ... ok
+test the_accounts_on_the_day_recorded ... ok
+test two_payouts_at_once ... ok
+test settings_unset ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.65s
+
+# ----
+# exit code: 0

@@ -21,13 +21,14 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0065_invoices.sql
 # task 5c: invoice_owed, reverse_payment, void_invoice and record_invoice are replaced in 0066; mod_sales.lands in the
-# module's 0004
+# module's 0004, and again in its 0005 (task 5d)
 K6=migrations/0066_refunds.sql
 M4=crates/ledger-mod-sales/migrations/0004_refunds.sql
+M5=crates/ledger-mod-sales/migrations/0005_payouts.sql
 M=crates/ledger-mod-sales/migrations/0003_invoices.sql
 PACK=packs/domain/sales-1.0.toml
 G=crates/ledger-gate/src/lib.rs
-files="$K $K6 $M $M4 $PACK $G"
+files="$K $K6 $M $M4 $M5 $PACK $G"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -156,7 +157,7 @@ breaks 'the quote'\''s prices taken as including tax on acceptance' $M \
 breaks 'the quote'\''s tax taken from its own day' $M \
   '      '\''prices_include_tax'\'', terms.prices_include_tax::text, '\''payments'\'', m -> '\''payments'\'',' \
   '      '\''prices_include_tax'\'', terms.prices_include_tax::text, '\''payments'\'', m -> '\''payments'\'', '\''effective_at'\'', q.effective_at,'
-breaks 'a payment lands nowhere (its invoice'\''s unit not checked)' $M4 \
+breaks 'a payment lands nowhere (its invoice'\''s unit not checked)' $M5 \
   '  if named is not null then' \
   '  if false then'
 breaks 'the discount rule only warns on an invoice' $PACK \
