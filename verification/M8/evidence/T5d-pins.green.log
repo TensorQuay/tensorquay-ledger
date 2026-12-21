@@ -1,0 +1,29 @@
+# evidence: T5d-pins (green)
+# command: scripts/capped cargo test -p ledgerd --test migrate --test modules --no-fail-fast
+# when: 2026-12-21T06:20:27Z
+# commit: b403d78 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.52s
+     Running tests/migrate.rs (target/debug/build/ledgerd/1a5ce86c9a277c46/out/migrate-1a5ce86c9a277c46)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.18s
+
+     Running tests/modules.rs (target/debug/build/ledgerd/dd63a68e0b5694a0/out/modules-dd63a68e0b5694a0)
+
+running 4 tests
+test a_job_kind_is_named_among_the_build_s ... ok
+test migrate_applies_the_modules_after_the_core ... ok
+test the_service_serves_only_a_database_its_modules_fit ... ok
+test a_domain_pack_installs_only_where_its_module_is_carried ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s
+
+# ----
+# exit code: 0

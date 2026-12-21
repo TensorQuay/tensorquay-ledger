@@ -1,0 +1,56 @@
+# evidence: T5d-invoices (green)
+# command: scripts/capped cargo test -p ledgerd --test invoices --no-fail-fast
+# when: 2026-12-21T06:18:21Z
+# commit: b403d78 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.01s
+     Running tests/invoices.rs (target/debug/build/ledgerd/009cb11f5d1804ac/out/invoices-009cb11f5d1804ac)
+
+running 40 tests
+test before_tax_with_an_order_discount ... ok
+test a_sale_stays_inclusive ... ok
+test a_quote_accepted_twice ... ok
+test a_void_reverses_exactly ... ok
+test an_invoice_needs_a_party ... ok
+test a_payment_of_a_paid_invoice ... ok
+test a_quote_s_prices_hold_its_tax_moves ... ok
+test an_invoice_drawn_names_its_customer ... ok
+test a_void_after_the_payment_is_undone ... ok
+test a_payment_over_what_is_owed ... ok
+test a_quote_writes_no_entry ... ok
+test an_invoice_from_a_quote_needs_a_party ... ok
+test an_invoice_to_a_redacted_party ... ok
+test an_invoice_moves_stock_like_a_sale ... ok
+test an_invoice_to_a_merged_party ... ok
+test a_quote_accepted_as_an_invoice ... ok
+test a_quote_after_valid_until ... ok
+test a_payment_after_the_party_is_redacted ... ok
+test before_tax_zero_rated_and_exempt ... ok
+test a_void_keeps_its_own_rounding ... ok
+test a_quote_accepted_as_a_sale ... ok
+test a_quote_before_tax_accepted_as_a_sale ... ok
+test a_payment_reversed ... ok
+test due_on_before_the_day ... ok
+test event_reverse_of_an_invoice ... ok
+test prices_include_tax_by_default ... ok
+test sal_007_paid_at_once_skips_part_paid ... ok
+test event_reverse_of_a_linked_document ... ok
+test due_on_from_the_terms ... ok
+test payments_that_are_not ... ok
+test event_reverse_of_a_sale_unchanged ... ok
+test due_on_kept_or_none ... ok
+test sgp_003_before_tax_by_line_and_by_document ... ok
+test sal_013_a_paid_invoice_is_not_voided ... ok
+test sal_007_paid_in_two ... ok
+test the_discount_limit_on_an_invoice_and_a_quote ... ok
+test quotes_that_are_not ... ok
+test staff_in_their_shop_only ... ok
+test a_payment_and_a_void_at_once ... ok
+test two_payments_at_once ... ok
+
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.05s
+
+# ----
+# exit code: 0

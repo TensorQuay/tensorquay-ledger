@@ -1,0 +1,51 @@
+# evidence: T5d-stock (green)
+# command: scripts/capped cargo test -p ledgerd --test stock --no-fail-fast
+# when: 2026-12-21T06:19:25Z
+# commit: b403d78 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.01s
+     Running tests/stock.rs (target/debug/build/ledgerd/2d867cb58ae44d0a/out/stock-2d867cb58ae44d0a)
+
+running 35 tests
+test adjust_found_valued_at_the_average ... ok
+test count_cancelled ... ok
+test count_and_transfer_named_by_number_or_key ... ok
+test adjust_found_never_received ... ok
+test adjust_damaged_valued_at_cost_to_losses ... ok
+test back_orders_off_while_below_zero ... ok
+test a_transfer_needs_the_transit_location ... ok
+test adjust_beyond_on_hand ... ok
+test ledger_app_writes_no_mod_stock_table ... ok
+test location_add_kinds_and_back_orders ... ok
+test move_between_locations ... ok
+test count_with_no_difference ... ok
+test receipt_reversed ... ok
+test receive_the_same_delivery_note_twice ... ok
+test receive_refusals ... ok
+test count_recorded_twice_takes_the_latest ... ok
+test staff_send_through_transit_within_their_scope ... ok
+test adjust_by_staff_is_held ... ok
+test receive_values_at_the_given_cost ... ok
+test count_one_open_per_location ... ok
+test count_posted_twice ... ok
+test reorder_consumer_repeats_nothing_after_a_crash ... ok
+test reorder_task_the_feed_and_the_night_at_once ... ok
+test the_stock_pack_stays_while_the_business_holds_stock_work ... ok
+test transfer_arrival_beyond_what_is_left ... ok
+test stk_015_transfer_through_transit ... ok
+test stk_016_difference_ignores_what_moved_between ... ok
+test stk_014_back_orders_switch ... ok
+test stock_low_read ... ok
+test stk_019_receipt_covers_units_below_zero ... ok
+test stock_on_hand_as_of_a_day ... ok
+test transfer_lost_in_transit ... ok
+test stk_004_count_finds_one_missing ... ok
+test stk_017_one_open_task ... ok
+test step_zero_holds_on_two_connections ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.22s
+
+# ----
+# exit code: 0

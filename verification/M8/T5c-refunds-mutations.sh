@@ -22,11 +22,13 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0066_refunds.sql
 M=crates/ledger-mod-sales/migrations/0004_refunds.sql
+# mod_sales.lands is replaced in the module's 0005 (task 5d)
+M5=crates/ledger-mod-sales/migrations/0005_payouts.sql
 PACK=packs/domain/sales-1.0.toml
 X=crates/ledger-control/src/expressions.rs
 SIM=crates/ledger-sim/src/replay.rs
 W=crates/ledger-sim/src/world/shop_small.rs
-files="$K $M $PACK $X $SIM $W"
+files="$K $M $M5 $PACK $X $SIM $W"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -141,7 +143,7 @@ breaks 'a refund of a refund taken as a sale'\''s' $K \
 breaks 'the refund in the root unit, not its document'\''s' $K \
   '    '\''doc_type'\'', '\''refund'\'', '\''status'\'', coalesce(status, '\''posted'\''), '\''unit'\'', orig.org_unit_id, '\''party'\'', party_code,' \
   '    '\''doc_type'\'', '\''refund'\'', '\''status'\'', coalesce(status, '\''posted'\''), '\''unit'\'', null, '\''party'\'', party_code,'
-breaks 'a refund lands nowhere (its document'\''s unit not checked)' $M \
+breaks 'a refund lands nowhere (its document'\''s unit not checked)' $M5 \
   '  if named is not null then' \
   '  if false then'
 breaks 'a line without its cost refunded anyway' $K \

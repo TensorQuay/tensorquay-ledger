@@ -24,10 +24,13 @@ use serde_json::Value;
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "4";
+pub const VERSION: &str = "5";
 
 /// The group a permission names: selling, at one's own shop.
 pub const GROUP: &str = "sales";
+
+/// The group of a platform's payouts: the money of every shop, granted to managers.
+pub const PAYOUTS: &str = "payouts";
 
 /// The sales module.
 pub struct Sales;
@@ -48,46 +51,61 @@ impl Module for Sales {
                 info: info_invoice_issue,
                 sql: "select mod_sales.issue($1)",
                 sold_at_location: true,
+                group: GROUP,
             }),
             Box::new(Call {
                 info: info_payment_record,
                 sql: "select mod_sales.pay($1)",
                 sold_at_location: false,
+                group: GROUP,
             }),
             Box::new(Call {
                 info: info_payment_reverse,
                 sql: "select mod_sales.unpay($1)",
                 sold_at_location: false,
+                group: GROUP,
             }),
             Box::new(Call {
                 info: info_invoice_void,
                 sql: "select mod_sales.void($1)",
                 sold_at_location: false,
+                group: GROUP,
             }),
             Box::new(Call {
                 info: info_quote_create,
                 sql: "select mod_sales.quote($1)",
                 sold_at_location: false,
+                group: GROUP,
             }),
             Box::new(Call {
                 info: info_quote_accept,
                 sql: "select mod_sales.accept($1)",
                 sold_at_location: true,
+                group: GROUP,
             }),
             Box::new(Call {
                 info: info_refund_record,
                 sql: "select mod_sales.refund($1)",
                 sold_at_location: false,
+                group: GROUP,
             }),
             Box::new(Call {
                 info: info_exchange_record,
                 sql: "select mod_sales.exchange($1)",
                 sold_at_location: true,
+                group: GROUP,
             }),
             Box::new(Call {
                 info: info_refund_reverse,
                 sql: "select mod_sales.unrefund($1)",
                 sold_at_location: false,
+                group: GROUP,
+            }),
+            Box::new(Call {
+                info: info_payout_record,
+                sql: "select mod_sales.payout($1)",
+                sold_at_location: false,
+                group: PAYOUTS,
             }),
         ]
     }
@@ -168,12 +186,13 @@ fn sold_reads(inputs: &Value) -> ReadSet {
     set
 }
 
-/// A command of invoices, payments or quotes: one call of its module function, landing where `mod_sales.lands` says
-/// (its location's unit, or the unit of the document it acts on).
+/// A command of invoices, payments, quotes, refunds or payouts: one call of its module function, in its group, landing
+/// where `mod_sales.lands` says (its location's unit, the unit of the document it acts on, or the root for a payout).
 pub struct Call {
     info: fn() -> CommandInfo,
     sql: &'static str,
     sold_at_location: bool,
+    group: &'static str,
 }
 
 impl Handler for Call {
@@ -182,7 +201,7 @@ impl Handler for Call {
     }
 
     fn group(&self) -> &'static str {
-        GROUP
+        self.group
     }
 
     /// An invoice's reads are a sale's (the location's balances of what it sells); a quote's acceptance names its
@@ -300,6 +319,55 @@ fn payment_fields(amount: &str) -> Vec<InputSpec> {
         ),
         decimal("amount", true, amount),
     ]
+}
+
+fn info_payout_record() -> CommandInfo {
+    CommandInfo {
+        name: "payout.record".into(),
+        summary: "Record what a platform paid out: its clearing account cleared by the gross, the net to the bank, its fee and the fee's GST booked; each row kept and its order looked up"
+            .into(),
+        inputs: vec![
+            InputSpec::new(
+                "reference",
+                InputKind::Text,
+                true,
+                "The platform's payout id: taken once (per source)",
+            ),
+            InputSpec::new(
+                "paid_on",
+                InputKind::Date,
+                true,
+                "The day it was paid: never in the future",
+            ),
+            InputSpec::new(
+                "transactions",
+                InputKind::Records,
+                true,
+                "The platform's rows: each charge, refund or adjustment, its order, amount, fee and net",
+            )
+            .fields(vec![
+                InputSpec::new("kind", InputKind::Choice, true, "What the row is")
+                    .choices(&["charge", "refund", "adjustment"]),
+                InputSpec::new(
+                    "order",
+                    InputKind::Text,
+                    false,
+                    "The order it names: the platform's order id or a sale's or invoice's number",
+                ),
+                decimal("amount", true, "Its amount, signed (a refund below zero), in whole cents"),
+                decimal("fee", true, "The platform's fee on it, in whole cents"),
+                decimal("net", false, "Its net, as a check: its amount less its fee"),
+            ]),
+            decimal("net", true, "What reached the bank: the rows' net together"),
+            InputSpec::new(
+                "source",
+                InputKind::Text,
+                false,
+                "The platform, as its sales name their source; at most 23 characters",
+            ),
+            code("currency", false, "The business's currency, as a check"),
+        ],
+    }
 }
 
 fn info_refund_record() -> CommandInfo {

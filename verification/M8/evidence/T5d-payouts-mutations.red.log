@@ -1,0 +1,234 @@
+# evidence: T5d-payouts-mutations (red)
+# command: verification/M8/T5d-payouts-mutations.sh
+# when: 2026-12-21T06:43:48Z
+# commit: b403d78 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the payout's net check removed (SAL-012): 1 test(s) fail
+           sal_012_a_net_that_differs
+CAUGHT   the rows' net check removed: 1 test(s) fail
+           a_row_whose_net_differs
+CAUGHT   a row's net kept as given (not worked out) when absent: 25 test(s) fail
+           a_blocked_fee_code
+           a_fault_after_the_kernel_s_part
+           a_fee_code_set_from_today
+           a_negative_fee
+           an_order_not_found
+           another_currency
+           a_payout_named_by_its_source
+           a_payout_reversed
+           a_payout_that_takes_money_back
+           a_payout_twice
+           a_payout_without_a_fee
+           a_row_without_its_net
+           a_source_too_long
+           no_fee_code_on_paid_on
+           orders_without_a_source
+           paid_on_in_the_future
+           sal_012_a_net_that_differs
+           settings_unset
+           staff_may_not_record_a_payout
+           the_accounts_on_the_day_recorded
+           the_clearing_account_below_zero
+           the_fee_s_gst_at_the_rate_of_paid_on
+           the_payout_s_entries
+           tql_payout
+           two_payouts_at_once
+CAUGHT   the fee's GST at the rate of the day recorded, not paid_on's: 2 test(s) fail
+           fee_codes_that_are_not
+           the_fee_s_gst_at_the_rate_of_paid_on
+CAUGHT   the fee's GST rounded down: 6 test(s) fail
+           a_blocked_fee_code
+           a_negative_fee
+           no_fee_code_on_paid_on
+           the_fee_s_gst_at_the_rate_of_paid_on
+           the_payout_s_entries
+           tql_payout
+CAUGHT   GST claimed on a blocked code: 2 test(s) fail
+           a_blocked_fee_code
+           settings_unset
+CAUGHT   a sale code taken for the fee: 1 test(s) fail
+           fee_codes_that_are_not
+CAUGHT   the fee's code read as of the day recorded: 3 test(s) fail
+           a_fee_code_set_from_today
+           fee_codes_that_are_not
+           no_fee_code_on_paid_on
+CAUGHT   the answer does not name the day the fee's code starts: 2 test(s) fail
+           a_fee_code_set_from_today
+           no_fee_code_on_paid_on
+CAUGHT   the answer does not name the fee's code used: 3 test(s) fail
+           a_blocked_fee_code
+           no_fee_code_on_paid_on
+           the_payout_s_entries
+CAUGHT   the clearing account credited by the net: 23 test(s) fail
+           a_blocked_fee_code
+           a_fault_after_the_kernel_s_part
+           a_fee_code_set_from_today
+           a_negative_fee
+           an_order_not_found
+           another_currency
+           a_payout_named_by_its_source
+           a_payout_reversed
+           a_payout_twice
+           a_row_without_its_net
+           a_source_too_long
+           no_fee_code_on_paid_on
+           orders_without_a_source
+           paid_on_in_the_future
+           sal_012_a_net_that_differs
+           settings_unset
+           staff_may_not_record_a_payout
+           the_accounts_on_the_day_recorded
+           the_clearing_account_below_zero
+           the_fee_s_gst_at_the_rate_of_paid_on
+           the_payout_s_entries
+           tql_payout
+           two_payouts_at_once
+CAUGHT   the input-tax line kept at 0.00 (not left out): 4 test(s) fail
+           a_blocked_fee_code
+           a_payout_that_takes_money_back
+           a_payout_without_a_fee
+           settings_unset
+CAUGHT   the entry dated now, not the start of paid_on: 2 test(s) fail
+           paid_on_in_the_future
+           the_payout_s_entries
+CAUGHT   the duplicate check removed: 2 test(s) fail
+           a_payout_twice
+           two_payouts_at_once
+CAUGHT   the fee line's GST not on the document line: 22 test(s) fail
+           a_blocked_fee_code
+           a_fault_after_the_kernel_s_part
+           a_negative_fee
+           an_order_not_found
+           another_currency
+           a_payout_named_by_its_source
+           a_payout_reversed
+           a_payout_twice
+           a_row_without_its_net
+           a_source_too_long
+           no_fee_code_on_paid_on
+           orders_without_a_source
+           paid_on_in_the_future
+           sal_012_a_net_that_differs
+           settings_unset
+           staff_may_not_record_a_payout
+           the_accounts_on_the_day_recorded
+           the_clearing_account_below_zero
+           the_fee_s_gst_at_the_rate_of_paid_on
+           the_payout_s_entries
+           tql_payout
+           two_payouts_at_once
+CAUGHT   the PO-'s total the gross, not the fee: 25 test(s) fail
+           a_blocked_fee_code
+           a_fault_after_the_kernel_s_part
+           a_fee_code_set_from_today
+           a_negative_fee
+           an_order_not_found
+           another_currency
+           a_payout_named_by_its_source
+           a_payout_reversed
+           a_payout_that_takes_money_back
+           a_payout_twice
+           a_payout_without_a_fee
+           a_row_without_its_net
+           a_source_too_long
+           no_fee_code_on_paid_on
+           orders_without_a_source
+           paid_on_in_the_future
+           sal_012_a_net_that_differs
+           settings_unset
+           staff_may_not_record_a_payout
+           the_accounts_on_the_day_recorded
+           the_clearing_account_below_zero
+           the_fee_s_gst_at_the_rate_of_paid_on
+           the_payout_s_entries
+           tql_payout
+           two_payouts_at_once
+CAUGHT   the reference kept under payouts whatever the source: 1 test(s) fail
+           a_payout_named_by_its_source
+CAUGHT   the source's length not checked: 1 test(s) fail
+           a_source_too_long
+CAUGHT   another currency taken: 1 test(s) fail
+           another_currency
+CAUGHT   paid_on in the future taken: 1 test(s) fail
+           paid_on_in_the_future
+CAUGHT   the rows not written: 5 test(s) fail
+           a_fault_after_the_kernel_s_part
+           an_order_not_found
+           a_payout_reversed
+           a_row_without_its_net
+           the_payout_s_entries
+CAUGHT   an order not found refused instead of listed: 24 test(s) fail
+           a_blocked_fee_code
+           a_fault_after_the_kernel_s_part
+           a_fee_code_set_from_today
+           a_negative_fee
+           an_order_not_found
+           another_currency
+           a_payout_named_by_its_source
+           a_payout_reversed
+           a_payout_that_takes_money_back
+           a_payout_twice
+           a_payout_without_a_fee
+           a_row_without_its_net
+           a_source_too_long
+           no_fee_code_on_paid_on
+           orders_without_a_source
+           paid_on_in_the_future
+           sal_012_a_net_that_differs
+           settings_unset
+           staff_may_not_record_a_payout
+           the_accounts_on_the_day_recorded
+           the_clearing_account_below_zero
+           the_fee_s_gst_at_the_rate_of_paid_on
+           tql_payout
+           two_payouts_at_once
+CAUGHT   orders not matched by number: 2 test(s) fail
+           an_order_not_found
+           orders_without_a_source
+CAUGHT   orders without a source matched by outside reference: 1 test(s) fail
+           orders_without_a_source
+CAUGHT   the payout lands nowhere: 1 test(s) fail
+           staff_may_not_record_a_payout
+CAUGHT   staff granted payouts (and not managers): 1 test(s) fail
+           staff_may_not_record_a_payout
+CAUGHT   a payout has no move to reversed: 35 test(s) fail
+           a_blocked_fee_code
+           a_fault_after_the_kernel_s_part
+           a_fee_code_set_from_today
+           a_negative_fee
+           an_order_not_found
+           another_currency
+           a_payout_named_by_its_source
+           a_payout_of_nothing
+           a_payout_reversed
+           a_payout_that_takes_money_back
+           a_payout_twice
+           a_payout_with_no_transactions
+           a_payout_without_a_fee
+           a_row_whose_net_differs
+           a_row_without_its_net
+           a_source_too_long
+           fee_codes_that_are_not
+           more_than_two_places
+           no_fee_code_on_paid_on
+           orders_without_a_source
+           paid_on_in_the_future
+           sal_012_a_net_that_differs
+           settings_unset
+           staff_may_not_record_a_payout
+           the_accounts_on_the_day_recorded
+           the_clearing_account_below_zero
+           the_fee_s_gst_at_the_rate_of_paid_on
+           the_payout_s_entries
+           the_world_s_first_day
+           the_world_s_first_nine_days
+           tql_invoice_and_payment
+           tql_payout
+           tql_records_a_sale
+           tql_refund_and_exchange
+           two_payouts_at_once
+restored: the tests pass again on the code as it is
+breaks: 27 caught, 0 missed or not run
+# ----
+# exit code: 1
