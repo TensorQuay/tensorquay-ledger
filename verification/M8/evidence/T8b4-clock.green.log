@@ -1,0 +1,38 @@
+# evidence: T8b4-clock (green)
+# command: scripts/capped cargo test -p ledgerd --test fashion --no-fail-fast
+# when: 2026-12-21T16:24:37Z
+# commit: 5d152c4 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized] target(s) in 0.33s
+     Running tests/fashion.rs (target/debug/build/ledgerd/1e7c6489967c01e2/out/fashion-1e7c6489967c01e2)
+
+running 23 tests
+test a_variant_field_of_a_class_not_held ... ok
+test a_refusal_takes_no_number ... ok
+test the_words_count_the_record_type ... ok
+test no_variant_column_no_variant_grouping ... ok
+test a_variant_without_the_attribute ... ok
+test item_code_is_a_grouping ... ok
+test a_variant_field_grouping_respects_scope ... ok
+test rpt_020_an_exchange_by_size_and_item ... ok
+test a_retired_variant_field_is_not_read ... ok
+test grouped_by_a_variant_field ... ok
+test no_window_unless_set ... ok
+test a_subject_s_variant_column_is_checked_and_groups ... ok
+test fsh_004_an_exchange_to_a_cheaper_size ... ok
+test another_item_unless_set ... ok
+test fsh_003_an_exchange_to_a_dearer_size ... ok
+test the_window_read_on_the_exchange_s_day ... ok
+test the_window_s_bounds ... ok
+test fsh_001_an_exchange_after_the_window ... ok
+test fsh_008_the_window_30_from_1_march ... ok
+test fsh_002_an_exchange_for_another_item ... ok
+test the_pack_s_measures_answer ... ok
+test the_pack_installs_and_goes ... ok
+test fsh_006_the_pack_removed_while_items_hold_a_season ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.99s
+
+# ----
+# exit code: 0

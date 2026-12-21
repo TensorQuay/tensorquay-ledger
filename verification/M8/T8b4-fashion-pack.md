@@ -140,6 +140,34 @@ receive and sell in one day; the measures' windows are 8b-1's, tested there).
 1. The sell-through reports' saved period, as above.
 2. The removal's words, as above (corrected in place).
 
+## Changed after review: the tests pass at any hour
+
+The lead's whole check, run at 00:18 (+08), failed three fashion tests (`a_refusal_takes_no_number`,
+`another_item_unless_set`, `fsh_002_an_exchange_for_another_item`): they dated today's sales at 10:00 (+08), which is
+in the future, and refused as such, from 00:00 to 10:00. The runs above were in the evening.
+
+- `fashion.rs`: a sale of today is recorded now, with no `effective_at` (`moment`); a past day's stays at 10:00, and an
+  exchange is dated only on a past day (else now). Now is never in the future and always today, and it keeps the
+  order the tests need (a sale before its exchange). A past day keeps a fixed hour because FSH-001 depends on it: its
+  sale at 00:30 and its exchange at 10:00 the day before today are days apart in the business's zone and one more in
+  UTC.
+- `refunds.rs`, `sim_011_a_back_dated_sale` (task 5c): today's sale by staff was dated `{today}T00:30:00+08:00`, in the
+  future from 00:00 to 00:30; it is dated this moment, read from the database, and the test asserts it is today.
+
+**The sweep:** every moment the tests build from a day (`grep` for `T<hh>:<mm>` after a variable day, in every crate's
+tests). The others cannot fail by the hour: a past day (`{yesterday}T15:00`, `{yesterday}T07:00`); a fixed date in the
+past; a journal posting or a document made directly, which may be dated in the future (`measure_windows.rs`,
+`pack_business_measures.rs`, `expression_rules.rs`, `pack_sections.rs`, `dated_postings.rs`); or a moment meant to be in
+the future (`customers.rs`: tomorrow's 08:00, `consent.at-future`). The shop world, replayed by `sales_service.rs` and
+`purchases.rs`, dates no command today at a fixed hour: they passed at 00:24.
+
+| Run | Evidence | What it shows |
+|---|---|---|
+| Red, clock | `evidence/T8b4-clock.red.log` | at 00:21 (+08): the three tests fail, `effective_at ... is in the future` |
+| Green, clock | `evidence/T8b4-clock.green.log` | at 00:24: the 23 fashion tests pass |
+| Green, refunds | `evidence/T8b4-clock-refunds.green.log` | at 00:25: the 35 refund tests pass |
+| The whole check | `evidence/T8b4-clock-workspace.green.log` | from 00:26 to 00:33 (+08), `scripts/check` lean: all passed; the tests (1559), the guard tests (74), the tool tests (71), break anchors (2106), secrets, the evidence audit |
+
 ## Not done
 
 - **A relative saved period** for saved reports (this season, this month, the last 30 days), so a sell-through report
