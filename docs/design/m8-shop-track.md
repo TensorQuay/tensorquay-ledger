@@ -840,23 +840,23 @@ sell-through "work from pack data alone", and that the same shop runs with and w
 
 | Section | The fashion pack's content |
 |---|---|
-| `pack` | `fashion-retail`, kind `trade`; requires the Stock, Sales and Customers modules and a country pack |
+| `pack` | `fashion-retail`, kind `trade`; requires the Stock, Sales and Customers domain packs (section 25) |
 | `fields` | On an item: `category` (choice: apparel, footwear, bag, accessory), `season` (choice, e.g. `SS27`, `AW27`, `core`) and `collection` (text), all groupable. On a variant: `size` and `colour`, as variant attributes (M2, 0005) |
-| `rules` (trade layer) | The exchange window (14 days by default; the business may set 7 to 30). An exchange is for the same item in another size or colour. A return names its sale |
+| `settings` | The exchange window, `sales.exchange_window_days` (14 days by default; the business may set 7 to 30). An exchange is for the same item in another size or colour, `sales.exchange_same_item` (on by default). Both are read by the sales module (section 25). A return names its sale: `exchange.record`'s `of` is required |
 | `measures`, `reports` | Section 8.2 |
 | `templates` | A receipt that prints size and colour per line; the label "Exchange" on the refund half of an exchange |
 
 **Three changes from phase 1's sketch of the pack,** each to use what exists rather than add sections:
 - **Item kinds** become the `category` choice field. The kernel's item `kind` stays as it is, and no new manifest section is
   needed.
-- **Advice for the agent** goes in the rules' own refusal messages. For example, an exchange for another item is refused
+- **Advice for the agent** goes in the refusals' own messages. For example, an exchange for another item is refused
   with: "an exchange is for the same item; record a refund and a new sale". The agent reads refusals already (M7 T9f:
   describe before guessing).
 - **Store credit** for an exchange to a cheaper size is later. In M8 the difference is refunded by the sale's payment
   method.
 
-**A trade pack can't loosen a country pack's rule** (M7, PCK-007). The fashion pack's exchange window narrows nothing
-the Singapore pack decides.
+**A trade pack can't loosen a country pack's rule** (M7, PCK-007). The fashion pack's exchange checks are
+settings of the sales module, not rules, so they narrow nothing the Singapore pack decides.
 
 **What the pack doesn't hold:** code, or the exchange flow itself. That is the Sales module's `exchange.record` (two
 documents, four entries, one event; section 5).
@@ -872,7 +872,7 @@ it in the database, below every command (a trigger on the dictionary and one on 
   field ("season is a field of the item, not of a variant"); an attribute with no field is free, as before;
 - a pack's variant field held by variants holds the pack back ("it holds values in 2 variants").
 
-Grouping a report by a variant field is task 8b-3.
+Grouping a report by a variant field is task 8b-3; the exchange settings and the pack are 8b-4 (section 25).
 
 ### 8.2 Decision 0017: a measure may carry its own filter and window
 
@@ -941,20 +941,21 @@ best sellers; slow stock; stock at cost by season.
    - Both runs' money and stock balances are equal, entry by entry.
 2. **Removing the pack:** refused while documents of its types exist; the items holding season values are counted and
    named (M7).
-3. **Upgrading the pack:** a window changed from 14 to 30 days from a date. Exchanges before the date keep the old window.
+3. **A dated change:** the window set to 30 days from a date (`setting.set`). Exchanges dated before it keep the old
+   window, however late they are recorded.
 
 ### 8.4 What it must do (cases FSH and RPT)
 
 | Case | What happens | Right outcome |
 |---|---|---|
-| FSH-001 | An exchange on day 15 with a 14-day window | Refused, naming the window and the sale's date |
+| FSH-001 | An exchange 15 days after the sale, with a 14-day window | Refused, naming the window and the sale's date |
 | FSH-002 | An exchange for a different item | Refused as an exchange; the message says to record a refund and a sale |
-| FSH-003 | An exchange to a dearer size | The difference charged; GST on the difference only |
-| FSH-004 | An exchange to a cheaper size | The difference refunded by the sale's method |
+| FSH-003 | An exchange to a dearer size | The difference charged; the net GST is the new line's less the returned line's |
+| FSH-004 | An exchange to a cheaper size | The difference refunded (by the sale's method in the test; any method may be used, 23.2.1) |
 | FSH-005 | A season field put on a variant | Refused by the pack's field definition |
 | FSH-006 | The pack removed while season values exist | Refused, naming how many items hold one |
 | FSH-007 | The same shop world with and without the pack | Money and stock equal, entry by entry |
-| FSH-008 | The window upgraded from 14 to 30 days on 1 Mar | Earlier exchanges keep 14 days |
+| FSH-008 | The window set to 30 days from 1 Mar | Earlier exchanges keep 14 days |
 | RPT-016 | Sell-through for a season | Equals the key to 0.1 % |
 | RPT-017 | Sell-through with nothing on hand and nothing received | "No stock in the period", not an error |
 | RPT-018 | A person limited to one shop asks for sell-through | That shop only: the fixed filter never widens the scope |
@@ -965,12 +966,14 @@ best sellers; slow stock; stock at cost by season.
 - the fixed filter replaces the question's filter, widening scope;
 - `before_period` includes the period's first day;
 - units sold counted gross, ignoring returns;
-- the trade rule allowed to loosen a country rule.
+- the exchange window read on the day recorded, not the exchange's own day.
 
 ### 8.5 Size
 
 DEV-PLAN gives P1-06 four days. The pack's data, measures, reports and cases are 4. The measure's own filter and window
 (decision 0017, a reporting task) add 1.5. **5.5 days**, as already counted in the total.
+
+Tasks 8b-3 and 8b-4 add 4.5 days (section 25.5), 2.5 more than this count left.
 
 ## 9. P1-14 Our own books, the shadow run, and the exit
 
@@ -1109,8 +1112,11 @@ verification report; one pull request.
 | T6 | Customers: notes, consent, contacts, merge and redaction rules, purchase history | CUS-001 to 010 |
 | T7a | The Singapore pack: rates, codes, accounts, the F5 return, rounding, registered and not | SGP-001 to 003, 005 to 010 |
 | T7b | The Singapore pack's invoice templates, after reading IRAS's field lists word for word | SGP-004 |
-| T8a | A measure's own filter and window (decision 0017) | RPT-016 (part), RPT-017 to 020 |
-| T8b | The fashion pack | FSH-001 to 008 |
+| T8a | A measure's own filter and window (decision 0017) | RPT-016 (part), RPT-017 to 019, RPT-020 (with T8b-3) |
+| T8b-1 | A pack's business measures | |
+| T8b-2 | Variant fields | FSH-005 |
+| T8b-3 | Grouping by a variant's field and the item's code; the pack's words count items (section 25) | RPT-020, FSH-006 (the words) |
+| T8b-4 | The exchange settings in the sales module; the fashion pack (section 25) | FSH-001 to 004, 006 to 008 |
 | T9a | The grouped orders kind: one order, one event; the key; changes to known orders; the opening | IMP-015 to 020 |
 | T9b | The refunds, payout transactions and stock levels kinds | SAL-012 (by file), IMP |
 | T10a | The worlds `shop-branches`, `shop-online` (the platform's records and figures) and `shop-busy` with `run-world` | SIM-016 to 024, STK-002 |
@@ -3986,3 +3992,217 @@ One day: the kernel's function and the module's table and command (half a day), 
 9. **Found while drafting the tests** (checked against the code): the root unit as the landing; `<source>-payouts`
    (no slash); no closed-period test until P2-03; zero lines left out and a payout of zeros invalid; the PO-'s total
    is its fee; the fault test by a trigger on the module's table, with no new fault point.
+
+## 25. Task 8b-3 and 8b-4 in detail: the fashion pack
+
+Section 8 gave the pack; tasks 8a, 8b-1 and 8b-2 built a measure's own filter and window, a pack's business measures
+and variant fields. This section is the rest, in two tasks. **8b-3** lets a report group by a variant's field
+(`variant.size`), as it groups by an item's or a party's, and by the item's code, so an exchange of sizes is −1 / +1
+per size and 0 per item (RPT-020). **8b-4** gives exchanges their two checks, a window and the same item, as dated
+settings read by the sales module, and writes the fashion pack as data: fields, the two settings, measures, business
+measures and starter reports (FSH-001 to 004, 006 to 008).
+
+### 25.1 What exists
+
+- **Field groupings** (M7, 0043): a grouping `party.<field>` or `item.<field>` is found through the subject's
+  `party_column` or `item_column` and read by joining `control.record_fields_on(kind, day)`: the record's fields as of
+  the period's last day, only the classes the session holds. The function takes the kinds `party` and `item` only.
+- **The journal's view** `reporting.journal_line` (latest in 0045) has `item` (the SKU), `item_id` and `party_id`, but
+  neither the variant's id nor the item's code. `reporting.purchase` (6b) has the item's code and the SKU, not the
+  variant's id.
+- **Variant fields** (8b-2, 0058): `field.add` with `record_type` `variant`, text or choice, public or internal. Their
+  values stay in `kernel.item_variant.attributes` by name, which is never updated. A pack's field holding values holds
+  the pack back, in the words of `control.pack_object_use` (0068): "it holds values in N records" (a variant field's:
+  "in N variants").
+- **Settings** (T3, 20.2.5): `control.setting_def` holds a code, label, shape, one default and `from_a_date`; the
+  shapes are `text`, `flag`, `date`, `amount`, `location`, `choice:<a|b>` and `account:<kind>`. `setting.set` checks a
+  value against its shape (a choice outside the list is invalid, naming the list) and, for a `from_a_date` setting,
+  refuses a `valid_from` before today. `control.setting_on(code, day)` reads the latest value from a day on or before
+  `day`, else the default; a code no pack defines reads as nothing. A pack defines a setting and its default; it
+  gives no value, and the prefix `business.` is the only one reserved. A setting the business has set holds its pack
+  back (`setting.in-use`).
+- **Exchanges** (5c, section 23): `exchange.record` (`of`, `returns`, `lines`, `location`, `payments`,
+  `effective_at`) is one call of `mod_sales.exchange`, which calls `kernel.record_exchange`: an R- and an S- in one
+  event. The sale named by `of` is found and its row locked by `kernel.refund_of_named` (0066). The R- gives back the
+  sale line's written tax and the S- charges its own. The payments may use any of the business's methods (23.2.1).
+  No window and no item check exist: 23.2.4 put "no rule in v1". `of` is required, so a return always names its sale.
+- **Packs:** the domain packs `stock` (with `on_hand_start`, `on_hand_change` and the business measure
+  `on_hand_end`), `sales` and `customers`; the reference packs `ref-stock` (a test `units_sold` and `sell_through`)
+  and `ref-variants` (item `season`, variant `size` and `colour`). No `packs/trade/fashion-retail` yet.
+- **Templates** have a closed list of columns: no variant field can be printed.
+
+### 25.2 The changes
+
+**Where the code lives:** 8b-3 is the core's next migration (`0069_variant_groupings.sql`), the report builder and the
+gate's report model; 8b-4 is the sales module's migration `0006` (its version `6`) and the pack
+`packs/trade/fashion-retail-1.0.toml`. Two branches, 8b-3 first.
+
+#### 25.2.1 Task 8b-3: grouping by a variant's field
+
+Migration 0069:
+- **`reporting.journal_line` again**, every column and every condition as 0045's (its security exactly), with two
+  columns appended: `variant_id` (the line's variant) and `item_code` (the code of the variant's item).
+- **`control.report_subject.variant_column`** (a plain word, may be empty). The core's `journal_line` subject has
+  `variant_id`, shipped and set for every business that exists. `subject.install` takes `variant_column`, checked
+  against the view as the other columns are (registry `m8.7`, an input added). `purchase` gets none in M8.
+- **The core grouping `item_code`** (kind `column`) on `journal_line`, shipped and added for every business.
+- **`control.record_fields_on('variant', day)`**: each variant's attributes that are a live variant field's, of a class
+  the session holds, as `{name: value}`. The day is taken and not read, because attributes are never updated.
+
+The builder finds `variant.<field>` through `variant_column` as it finds `party.` and `item.`, joins
+`record_fields_on('variant', …)` on it with a left join (a variant without the attribute groups under empty), and
+binds the field's name. A subject without a variant column refuses the grouping: "the subject purchase has no variant
+to read a field of". A field of a class the reader doesn't hold is an unknown grouping, as an item field's is. A
+measure's own filter stays on a column or a unit (8a), not on a field.
+
+**The pack's words count the record type** (FSH-006): 0069 replaces `control.pack_object_use` so that a field holding
+values says "it holds values in 3 items" (or "2 parties", "4 variants"), not "records". The breaks of five earlier
+tasks anchored on the function (M7 T4 and T5e, M8 T3, T8b-1, T8b-2) are re-pointed to 0069 and run again.
+
+#### 25.2.2 Task 8b-4: the exchange settings, read by the sales module
+
+Two settings, with the sales module's names because the sales module reads them and owns their meaning; the fashion
+pack defines them (25.2.3):
+
+| Setting | Shape | Meaning |
+|---|---|---|
+| `sales.exchange_window_days` | `choice:7\|8\|…\|30`, from a date | An exchange more than this many days after its sale's day is refused |
+| `sales.exchange_same_item` | `flag`, from a date | `true`: every new line of an exchange is the item of a line given back |
+
+The sales module's migration 0006 replaces `mod_sales.exchange`. **Before it calls the kernel**, so a refusal writes
+nothing and takes no number:
+1. **The exchange's day**: its `effective_at` (already refused in the future) in the business's zone, else today.
+2. **The sale**: `kernel.refund_of_named(of)`, which locks the sale's row first, as the kernel then does again (the
+   same lock order as 5c). Its day is its `effective_at` in the business's zone.
+3. **The window**: `control.setting_on('sales.exchange_window_days', the exchange's day)`. With a value, and more
+   days than it from the sale's day to the exchange's, refused, `exchange.window`, exit 2, with `sale`, `sold_on`,
+   `exchanged_on`, `days` and `window`: "S-000012 was sold on 2027-03-02, 15 days before this exchange: the window is
+   14 days. Record a refund instead, if the shop agrees."
+4. **The same item**: `control.setting_on('sales.exchange_same_item', the exchange's day)`. When it is `true` and a
+   new line's item is not the item of any line given back (a return's item is its sale line's, named by `line` or
+   SKU), refused, `exchange.another-item`, exit 2, with `given_back` and `taken` (item codes): "an exchange is for
+   the same item: BAG-01 is not what was given back (SHOE-01). Record a refund and a sale."
+
+**Unset is no check**: when no pack defines the settings, or the value is empty, an exchange is taken as 5c built it.
+**Each setting is read on the exchange's own day**, so a value set from 1 March leaves an exchange dated before it to
+the earlier value, however late it is recorded (FSH-008). The kernel and its counters are untouched.
+
+#### 25.2.3 Task 8b-4: the fashion pack
+
+`packs/trade/fashion-retail-1.0.toml`, kind `trade`. It requires the domain packs `stock`, `sales` and `customers`
+(`1.x`) and no country pack: its measures name the boundary accounts by code (`BND-CUSTOMERS`, `BND-SUPPLIERS`), a
+filter's value is not a reference, and with no such accounts they answer 0. The tests install the reference country
+packs, which have them; task 7a's Singapore pack will.
+
+| Section | Content |
+|---|---|
+| `fields` | Item `category` (choice: apparel, footwear, bag, accessory), `season` (choice: `SS27`, `AW27`, `core`), `collection` (text). Variant `size` and `colour` (text: shoes and clothes share `size`; a business may add its own choice field) |
+| `settings` | `sales.exchange_window_days` ("Days after a sale an exchange is taken", `choice:7\|…\|30`, default `14`, from a date); `sales.exchange_same_item` ("An exchange is for the same item", `flag`, default `true`, from a date) |
+| `measures` | `units_sold` (`journal_line`, the sum of quantity, `account = BND-CUSTOMERS`); `units_received_in` (the same, `account = BND-SUPPLIERS`, negative as stored); `sold_4w` (as `units_sold`, window `trailing:28d`) |
+| `business_measures` | `units_received` = `0 - units_received_in`; `sell_through` = `units_sold / (on_hand_start - units_received_in)`, 4 places, empty note "No stock in the period"; `weekly_sales_4w` = `sold_4w / 4`; `weeks_of_cover` = `(on_hand_start + on_hand_change) / (sold_4w / 4)`, 1 place, empty note "No sales in 4 weeks" (over base measures only, 8b-1) |
+| `reports` | `sell-through-by-season` (`sell_through`, `units_sold`, `units_received` by `item.season`); `sell-through-by-size` (by `item_code` and `variant.size`); `units-sold-by-size` (`units_sold` by `variant.size`) |
+
+- **The bounds, 7 to 30 days, are the shape**, a closed list, so `setting.set` refuses 6 or 45 at once, naming the
+  list, and no exchange ever reads a value outside it. No core change; the words list 24 values.
+- **Without the fashion pack the settings don't exist**, which the sales module reads as no check. With it, a
+  business changes the window by `setting.set` within 7 to 30, from a date, or turns the same-item check off.
+- **FSH-008** is `setting.set sales.exchange_window_days 30` with `valid_from` 1 March. A pack upgrade can't do it
+  exactly: it changes the one undated default, so a back-dated exchange recorded after the upgrade would read 30.
+- **Removal** is refused while items hold a season ("field item.season: it holds values in 3 items") and while the
+  business has set either setting (`setting.in-use`).
+
+#### 25.2.4 The world (FSH-007)
+
+No change to `shop-small`. Its exchange (SIM-012) is of a sale of an earlier day, the same style one size up: within
+14 days and the same item, so the pack's settings take it. The test runs the world twice through the service, into
+two businesses, one with the fashion pack, and compares their entries line by line.
+
+### 25.3 What it must do (the task's tests)
+
+Level 1 in process (`crates/ledgerd/tests/fashion.rs`, the three modules; the domain packs and the reference country
+packs installed, and the fashion pack where it says), unless marked.
+
+| Test | Expected |
+|---|---|
+| **8b-3** | |
+| `grouped_by_a_variant_field` | SHOE-38 ×2 and SHOE-39 ×1 sold: `units_sold` by `variant.size`: 38: 2, 39: 1 |
+| `rpt_020_an_exchange_by_size_and_item` | An exchange 38 → 39: by `variant.size` −1 / +1; by `item_code` 0 |
+| `a_variant_field_grouping_respects_scope` | A manager of one shop: that shop's sizes only |
+| `a_variant_without_the_attribute` | Grouped under empty, not dropped |
+| `item_code_is_a_grouping` | Two sizes of one style in one row |
+| `a_variant_field_of_a_class_not_held` | An internal `colour`, asked without the class: an unknown grouping |
+| `no_variant_column_no_variant_grouping` | `purchase` by `variant.size`: "the subject purchase has no variant to read a field of" |
+| `the_words_count_the_record_type` (gate) | "it holds values in 3 items"; a party field's "2 parties" |
+| builder: `variant_field_binds_its_name` | The field's name a bind; the join on `variant_id` |
+| **8b-4, the sales module** (settings defined by the test, no fashion pack) | |
+| `no_window_unless_set` | Not defined: an exchange 60 days after its sale taken, as 5c |
+| `the_window_read_on_the_exchange_s_day` | Window set from a day; an exchange back-dated before it: taken |
+| `another_item_unless_set` | `false` or not defined: a shoe for a bag taken |
+| `a_refusal_takes_no_number` | Refused for the window: no R-, no S-; the next exchange's numbers are the next ones |
+| **8b-4, the cases** (the fashion pack installed) | |
+| `fsh_001_an_exchange_after_the_window` | Sale 1 Mar; exchange dated 15 Mar (14 days): taken; 16 Mar (15 days): refused, `exchange.window`, exit 2, naming the sale, its day, 15 days and the window 14; nothing written |
+| `fsh_002_an_exchange_for_another_item` | A shoe given back, a bag taken: refused, `exchange.another-item`, "record a refund and a sale"; then a refund and a sale taken |
+| `fsh_003_an_exchange_to_a_dearer_size` | 60.00 → 65.00 at 9 %: cash +5.00; GST net −0.42 (R- +4.95, S- −5.37), the new line's less the returned line's |
+| `fsh_004_an_exchange_to_a_cheaper_size` | 65.00 → 60.00, paid back by the sale's method (card): card clearing −5.00; GST net +0.42 |
+| `fsh_006_the_pack_removed_while_items_hold_a_season` | Three items with a season: refused, "field item.season: it holds values in 3 items"; none: removed with its settings, measures and reports |
+| `fsh_007_the_world_with_and_without_the_pack` (level 2, `sales_service.rs`) | `shop-small` seed 7, 9 days, into two businesses: every entry line equal (event order, account, variant, amount, quantity, day); the exchange taken in both |
+| `fsh_008_the_window_30_from_1_march` | 30 set from 1 Mar (on 28 Feb): sale 20 Feb, exchange dated 7 Mar (15 days): taken; sale 1 Feb, exchange dated 27 Feb, recorded on 2 Mar: refused (14) |
+| `the_window_s_bounds` | `setting.set` 6 and 45: invalid, naming the list; 30 taken |
+| `the_pack_s_measures_answer` | `sell_through` and `weeks_of_cover` over a small key by `item.season`; the empty notes |
+| `the_pack_installs_and_goes` | Every object the pack's; removal refused while the window is set; `requires` without `sales`: refused at the plan |
+
+RPT-016 against `shop-small`'s key stays with the worlds (T10a): the world has no seasons.
+
+### 25.4 Breaks
+
+- **8b-3:** the variant field's name written into the SQL (no bind); `record_fields_on('variant')` without the class
+  check; the journal's view without its scope condition; `item_code` from the SKU; a variant without the attribute
+  dropped (an inner join); "records" again in the words.
+- **8b-4:** the window read on today, not the exchange's day; the sale's day taken as the exchange's; the window
+  `>=` (14 days refused); the days counted in UTC; the same-item check `any` for `all`; a return's item taken as its
+  SKU; the checks after the kernel's call (a number taken by a refusal); unset read as 0 days; the pack's default not
+  14; `units_received`'s sign dropped.
+- **Earlier tasks:** 0069 replaces `record_fields_on` (0043), `pack_object_use` and `install_subject` (0068) and the
+  journal's view (0045); the sales module's 0006 replaces `mod_sales.exchange`. Every break anchored on them is
+  re-pointed and run again.
+
+### 25.5 Size
+
+8b-3: 1.5 days (the migration, builder, gate, words, tests and breaks, the re-pointed ones included). 8b-4: 3 days
+(the module's checks 0.5, the pack and its cases 1.5, FSH-007 through the service 0.5, breaks and report 0.5).
+**4.5 days**, 2.5 more than section 8.5 left after 8a, 8b-1 and 8b-2: the cases and the variant grouping were not in
+its count.
+
+### 25.6 Decided (the questions of the draft, answered)
+
+1. **The window and the same item are dated settings read by the sales module**, not rules. A rule sees only its
+   command's inputs, and `exchange.record` carries neither the sale's day nor its items. Settings are pack data too,
+   dated values give FSH-008 exactly, the refusals carry their own words, and no core seam is needed.
+2. **No advice field on rules.** The module's refusals say what to do instead.
+3. **The 15th day after the sale is refused**; up to 14 days is taken.
+4. **The business sets the window itself**, 7 to 30 days, checked at `setting.set` by the shape.
+5. **Both documents' tax as written.** An exchange's net GST is the new line's less the returned line's, which can
+   differ by a cent from the GST in the difference (0.42 against 0.41 for 5.00 at 9 %).
+6. **No rule for the method of a refunded difference**: any method may be used (23.2.1); the test uses the sale's.
+7. **`variant.<field>` through a `variant_column`** on the subject, one mechanism for the three record types; no
+   grouping row per field. No variant column on `purchase` in M8.
+8. **"3 items", not "3 records"**, in 0069.
+9. **Later work** stays in 25.7.
+10. **Two branches**, 8b-3 first.
+11. **`size` and `colour` are text.**
+12. **The pack requires the three domain packs only.**
+13. **The fashion pack defines both settings** (defaults 14 and `true`) under the sales module's names. A pack can't
+    give a value or change another pack's default; the module that reads a setting owns its meaning, whichever pack
+    defines it. FSH-008 is a dated `setting.set`.
+
+### 25.7 Open (later)
+
+- **Looked-up facts for rules:** a module's command declares typed facts it looks up (`sale.date`, the items given
+  back and taken) beside its inputs, and their values are read in its transaction before its rules are judged, with
+  a rule's own advice text. Then a pack could write such checks as rules. About 1.5 days.
+- **A whole-number range shape** for settings (`whole:7-30`), for shorter words than a closed list.
+- **A dated default in a pack**, so an upgrade can change a setting from a date.
+- **Templates with variant fields** (size and colour on the receipt; "Exchange" on the R-).
+- **`stock_at_cost`** (the valuation is not a subject yet), **`size_curve`** (shares of a group's total),
+  **`slow_stock`** (a condition on a value), **store credit**.
+- **Purchases by size**: a variant column on `purchase` (a customers migration and a pack version).
