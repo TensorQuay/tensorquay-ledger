@@ -1105,7 +1105,7 @@ verification report; one pull request.
 | T5a | Sales (section 21): `kernel.record_sale`, `sale.record`, tax per line (the line's tax code checked against the business's codes), discounts and their limits, payment methods | SAL-001, 002, 009 to 011 |
 | T5b | Invoices, payments, quotes, `invoice.void` (section 22) | SAL-007, 013 |
 | T5c | Refunds and exchanges (section 23) | SAL-003, 004, 006, 008 |
-| T5d | `payout.record` | SAL-012 |
+| T5d | `payout.record` (section 24) | SAL-012 |
 | T6 | Customers: notes, consent, contacts, merge and redaction rules, purchase history | CUS-001 to 010 |
 | T7a | The Singapore pack: rates, codes, accounts, the F5 return, rounding, registered and not | SGP-001 to 003, 005 to 010 |
 | T7b | The Singapore pack's invoice templates, after reading IRAS's field lists word for word | SGP-004 |
@@ -3743,3 +3743,227 @@ Five to six days: refunds and the line cost (two), credit notes and the changes 
 7. **The refund limit is on money going out**; a credit note to a receivable is not held.
 8. **`exchange_of` links the new sale to the original.**
 9. **The back-dated sale (SIM-011) is built here**, so the world runs through day 9 with no carve-outs.
+
+## 24. Task 5d in detail: payouts
+
+Section 5.5 gave the payout; section 7 the GST on the platform's fees. This task records what the platform pays the
+shop: `payout.record`, a `PO-` document that clears the platform's clearing account by the payout's gross, puts the
+net in the bank, and books the fee and its GST. The orders import's `payout_transactions` kind (task 9b) and the
+online world (task 10a, SIM-021) both use this command; neither exists yet, so the task's tests are level 1.
+
+### 24.1 What exists
+
+- **The documents** (0055, 0064 to 0066): numberings in type order, `kernel.document.source` and `outside_ref` unique
+  per business and source (`document_outside_ref`), document lines with a tax code, rate and tax.
+- **Dated postings** (M7): `write_entry` takes any `effective_at`. The kernel refuses no future moment and there are
+  no closed periods yet (phase 2, P2-03); the sales module refuses a future date itself (`mod_sales.not_future`, 5c).
+- **`kernel.tax_rate_on(code, day)`** (0061) reads a code's rate from its table on a day; a code with no rate that
+  day is invalid input, naming both. `kernel.tax_code.claimable` says whether a purchase code's tax is input tax
+  (`TX`) or part of the cost (`BL`).
+- **`event.reverse`** (0065) reverses an event whose documents have a move to `reversed` and no links.
+- **The settings pattern** (21.2.1): the accounts come from settings of shape `account:money`, with no defaults; a
+  setting that names no account is invalid input, naming it. A setting holds from its `valid_from` (today when none
+  is given) and is unset on every day before it.
+- **`write_entry` refuses a money line of 0.00** and an entry of fewer than two lines; `write_document_lines` refuses
+  lines that don't add up to the document's total and tax (`document.lines-add-up`).
+- **A money account has no unit** (0011): a command that touches only money accounts lands in no unit of its own.
+- **Nothing of payouts:** no command, numbering, setting or table. No world sends a payout yet.
+
+### 24.2 The changes
+
+**Where the code lives:** the kernel's next free migration (`kernel.record_payout`); the sales module's migration
+`0005` (its table `mod_sales.payout_transaction` and the function the command calls), its command, its pack (the
+numbering `PO-`, four settings, the group `payouts` and its grant), its version (`5`; its generic handler gains a
+`group` field, so one command can be in a group of its own); the reference country pack in the tests gains a `BL`
+purchase code, the accounts `GST-INPUT`, `FEES` and `PLATFORM-CLEARING` (negative balances allowed) and the setting
+`tax.input_account` (task 7a puts them in the Singapore pack).
+
+#### 24.2.1 The command
+
+| Command | Inputs (gate) | Answer |
+|---|---|---|
+| `payout.record` | `reference` (the platform's payout id); `paid_on` (date); `transactions` [{`kind`, `order`?, `amount`, `fee`, `net`?}]; `net`; `source` (optional); `currency` (optional) | the payout (`PO-…`), its gross, fee, fee tax and net, the clearing account's balance after it, the orders not found |
+
+- **A transaction is one row of the platform's payout statement.** `kind` is the platform's type: `charge`, `refund`
+  or `adjustment`. `amount` is signed (a refund is below zero); `fee` is what the platform kept of it; `net`, when
+  given, must equal `amount − fee`, else `payout.line-differs`, naming the row and both figures. When it is not given
+  it is worked out. A payout with no transactions is invalid.
+- **The payout's `net` is what reached the bank.** It must equal the sum of the rows' net, else `payout.net-differs`,
+  naming the difference (SAL-012). That is invalid input, exit 4: the figures don't add up. Nothing is written and no
+  number is taken.
+- **`reference` is kept as the PO-'s outside reference**, under the source `payouts`, or `<source>-payouts` when a
+  `source` is given (the import gives its own; the source check allows no slash and 31 characters, so a `source`
+  longer than 23 is invalid, naming it). A payout id then never meets an order id of the same number under the
+  index. A second payout of the same reference is refused, `payout.duplicate`, naming the PO- and its status, checked
+  under the business's write lock before the counter. A reversed payout's reference stays taken (as a reversed sale's
+  order does).
+- **`paid_on`** gives the entry's `effective_at`: the start of that day in the business's zone. A `paid_on` after
+  the business's today is invalid, naming it, as 5c's back-dated sale is checked. (A closed period's refusal waits
+  for closed periods, P2-03.)
+- **A payout that moves nothing** (gross, fee and net all 0.00) is invalid.
+- **Amounts are decimals of the business's currency**, whole cents only. A `currency` given must be the business's,
+  else invalid, naming it: one currency in v1.
+- **The orders are looked up, never required.** A row's `order` is matched to a sale or an invoice by its outside
+  reference under `source` when one is given, else by its number. A row whose order is not found is taken (platform
+  adjustments, orders from before the opening) and listed in the answer's `unmatched`. Matching is for the reader;
+  it moves no money and makes no link.
+- **Permissions:** `payout.record` is in the module's group `payouts`. The pack grants it to managers (scope `unit`);
+  staff don't get it, because a payout moves the bank. The owner holds everything already. **It lands in the root
+  unit**, and the PO- is made there: money accounts have no unit, and a command that lands nowhere would pass any
+  grant, so a shop's manager could record the business's payouts. Only a manager granted at the root may.
+
+#### 24.2.2 The settings and the fee's GST
+
+The sales pack's settings, with no defaults:
+
+| Setting | What it names |
+|---|---|
+| `sales.payout_clearing_account` (`account:money`, as the next two) | The account the platform's sales land in. A business points its card and wallet methods (`sales.method.*`) at the same account |
+| `sales.payout_account` | The bank the payout reaches |
+| `sales.fee_account` | Where the platform's fee goes, less its GST |
+| `sales.fee_tax_code` (shape `text`, may stay unset) | The purchase tax code of the fee, e.g. `TX` |
+
+And the country pack's `tax.input_account`, needed only when a fee's GST is claimable.
+
+- **The accounts are read as of the day the payout is recorded**, as a sale's are (21.2.1).
+- **The fee's tax code is read as of `paid_on`**, and so is its rate. Whether the fee's GST is claimable depends on
+  the payout's day, because registration takes effect from a date (section 7.2). The setting is not `from_a_date`:
+  a business sets it from its registration day, which may be in the past. **A code set from today leaves every
+  earlier payout without GST**, so the answer names the code it used, or none and the day the setting starts when it
+  starts later. A setting changed later never changes an older payout.
+- **The fee's GST is worked out per payout:** `round(fee × r ÷ (100 + r))`, half away from zero, with `r` the rate of
+  `tax_rate_on(code, paid_on)`. Fees include GST in Singapore (section 7).
+  - The code unset on `paid_on`: no GST is worked out, and the whole fee goes to fees.
+  - A code that is not claimable (`BL`): the GST is part of the fee's cost, so the whole fee goes to fees.
+  - A code with no rate on `paid_on`: invalid input, as `tax_rate_on` says.
+  - A code that does not apply to purchases: invalid input, naming it.
+- **Per payout, not per transaction:** one rounding, one fee line. The platform invoices its fees by month, in UTC
+  (7.3), so a month's input tax can differ from its invoice by the payouts near the month's ends and by a cent of
+  rounding. The accountant's question 7.7 (3) may ask for the monthly invoice instead; that would be a setting later.
+
+#### 24.2.3 The entries and what is kept
+
+One event, one `PO-` document, one money entry under it:
+
+- the clearing account credited by the gross (the sum of the amounts; refunds lower it);
+- the bank debited by the net;
+- fees debited by the fee less its GST;
+- input tax debited by the fee's GST, when there is one.
+
+Gross = net + fee, so the entry balances. A gross below zero, or a net below zero (the platform took money back),
+flips the signs and is taken as it is. A line that comes to 0.00 is left out (the kernel takes no zero line): fees
+when the fee less its GST is 0.00, input tax when there is no GST, the bank when the net is 0.00.
+
+- **One document line, the fee:** description `platform fees`, quantity 1, total the fee, its tax code, rate and GST
+  (a `BL` line keeps them too, with no input tax). The PO-'s own total and tax are the fee and its GST, so the lines
+  add up; its gross and net are its rows'. A fee then reaches the GST return as any purchase line of its code does
+  (boxes 5 and 7 for `TX`, none for `BL`, task 7a).
+- **The transactions are the module's**, rows of `mod_sales.payout_transaction` under the PO-, written in the same
+  SQL call after the kernel's part (`mod_sales.payout` calls `kernel.record_payout`, then inserts them), exactly as
+  the kernel checked them. The kernel's line has no fee, and the
+  transactions are the platform's statement, not goods or a tax supply.
+- **The clearing account may go below zero:** a payout may include charges not yet recorded. The answer shows
+  `clearing_after`; reconciling the clearing account by order is a report, later.
+- **`event.reverse`** undoes a payout: the PO- has `posted → reversed` (the kernel's move) and no links. Its entry is
+  reversed exactly; its rows stay, under a reversed document.
+
+```mermaid
+erDiagram
+  document ||--|{ document_line : "the fee, one line"
+  document ||--|{ payout_transaction : "the platform's rows"
+  payout_transaction }o--o| document : "the sale or invoice found"
+  payout_transaction {
+    uuid business_id
+    uuid document_id
+    int line_no
+    text kind
+    text order_ref
+    bigint amount_minor
+    bigint fee_minor
+    bigint net_minor
+    uuid order_document_id
+  }
+```
+
+```mermaid
+sequenceDiagram
+  participant G as gate
+  participant M as sales module
+  participant K as kernel
+  G->>G: business write lock
+  G->>M: payout.record (reference, paid_on, transactions, net)
+  M->>K: record_payout
+  K->>K: 1. rows' net = amount − fee, else payout.line-differs
+  K->>K: 2. net = the sum of the rows' net, else payout.net-differs
+  K->>K: 3. reference not taken, else payout.duplicate
+  K->>K: 4. the fee's code and rate on paid_on; the fee's GST
+  K->>K: 5. the counter: PO-; the fee line; the money entry dated paid_on
+  K-->>M: document, gross, fee, fee tax, net, clearing after
+  M->>M: the rows into payout_transaction; orders matched
+  M-->>G: one event: PO-, unmatched orders
+```
+
+**The figures** (`sales.fee_tax_code` = `TX`, 9 % on `paid_on`): charges 120.00 (fee 3.60) and 65.00 (fee 1.95), a
+refund −60.00 (fee 0.00). Gross 125.00, fee 5.55, the fee's GST `round(5.55 × 9 ÷ 109)` = 0.46, net 119.45. Clearing
+−125.00, bank +119.45, fees +5.09, input tax +0.46. The fee line: 5.55, `TX`, 9 %, 0.46. **SAL-012:** the same
+payout with a net of 118.45 is refused, `payout.net-differs`, naming 1.00. At 8 % (a `paid_on` in 2023) the fee's
+GST is 0.41 and fees +5.14.
+
+### 24.3 What it must do (the task's tests)
+
+Level 1 in process (`crates/ledgerd/tests/payouts.rs`):
+
+| Test | Expected |
+|---|---|
+| `the_payout_s_entries` | The figures of 24.2.3; one event; `PO-000001`; the fee line; three rows kept |
+| `sal_012_a_net_that_differs` | `payout.net-differs` naming 1.00; exit 4; nothing written; the next payout is `PO-000001` |
+| `a_row_whose_net_differs` | `payout.line-differs` naming row 2 and both figures |
+| `a_row_without_its_net` | Worked out; the payout taken |
+| `a_payout_twice` | `payout.duplicate` naming `PO-000001`; again after it is reversed, naming it reversed |
+| `the_fee_s_gst_at_the_rate_of_paid_on` | 2023-12-31: 0.41; 2024-01-01: 0.46 |
+| `no_fee_code_on_paid_on` | The code set from a later day: the whole fee to fees, no input tax, the fee line without a code |
+| `a_blocked_fee_code` | `BL`: the whole fee to fees |
+| `an_order_not_found` | Taken; `unmatched` names it; the found ones are matched to their sales |
+| `the_clearing_account_below_zero` | Taken; `clearing_after` below zero |
+| `a_payout_that_takes_money_back` | Net −20.00: bank credited; the entry balances |
+| `paid_on_in_the_future` | Invalid, naming `paid_on`; today's `paid_on` taken |
+| `a_payout_that_moves_nothing` | All 0.00: invalid |
+| `a_fee_code_set_from_today` | An earlier payout: no GST; the answer names the setting and the day it starts |
+| `another_currency`, `more_than_two_places` | Invalid, naming the field |
+| `a_payout_reversed` | `event.reverse`: entry reversed exactly, PO- `reversed`, clearing back |
+| `staff_may_not_record_a_payout` | Staff refused (no grant); a shop's manager refused (the root unit); a manager at the root taken |
+| `a_fault_after_the_kernel_s_part` | A trigger on `payout_transaction` that fails the insert (set up by the test as the database's owner; no new fault point): nothing written, no number taken |
+
+### 24.4 Breaks
+
+The payout's net check removed (SAL-012); the rows' net check removed; the fee's GST at the rate of the day recorded,
+not `paid_on`'s; the fee's GST rounded down; GST claimed on a blocked code; the fee's code read as of the day
+recorded; the clearing account credited by the net; the duplicate check removed (the index then answers with
+`document.outside-ref-taken`, so the test asserts the refusal's name and the status it names); an order not found
+refused instead of listed; the rows not written; staff granted `payouts`; the payout landing nowhere. ("The rows
+written in a transaction of their own" can't be written in plpgsql, which has no autonomous transactions: left out.)
+
+### 24.5 Size
+
+One day: the kernel's function and the module's table and command (half a day), the tests and breaks (half a day).
+
+### 24.6 Decided (the questions of the draft, answered)
+
+1. **The inputs mirror the platform's statement row by row,** so task 9b groups a payout's rows into one command, as
+   orders group into one sale.
+2. **One clearing account** for the platform, `sales.payout_clearing_account`; the bank, fees and the fee's tax code
+   are settings with no defaults.
+3. **The fee's GST is worked out per payout** at the rate of `paid_on`. The fee's code is read on `paid_on`: unset
+   that day, the whole fee goes to fees, and the answer says so. The setting may be set from a past day. (The draft
+   said "no rate that day"; a code with no rate stays invalid input, as `tax_rate_on` has it, and an unset code is
+   how a business not yet registered says so.)
+4. **No links.** The fee is the PO-'s one document line; the transactions are the module's rows. (The draft put the
+   transactions on the kernel's lines, but a kernel line has no fee, and the return reads lines by tax code: one
+   line for the fee keeps the fee's GST where task 7a looks for it.) Orders not found are listed, not refused.
+5. **The clearing account may go below zero,** shown in the answer.
+6. **No rules in v1:** the grant decides who records payouts: managers at the root unit, where a payout lands.
+7. **One currency,** the business's.
+8. **Both checks:** each row's net, and the payout's net against the rows'.
+9. **Found while drafting the tests** (checked against the code): the root unit as the landing; `<source>-payouts`
+   (no slash); no closed-period test until P2-03; zero lines left out and a payout of zeros invalid; the PO-'s total
+   is its fee; the fault test by a trigger on the module's table, with no new fault point.
