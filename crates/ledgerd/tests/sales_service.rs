@@ -1,6 +1,7 @@
 //! A sale through the running service and `tql` (milestone M8, task 5a; design `m8-shop-track.md`, section 21.3):
 //! `tql` builds `sale.record` from the service's registry, and the shop world's first day, sales and all, runs through
-//! it with the answer key's figures. Written before the code.
+//! it with the answer key's figures. Written before the code. Task 5c (section 23.3): a refund and an exchange through
+//! `tql`, and the world's first nine days, refunds, exchanges, holds and the rate change, through the service.
 //!
 //! A line and a payment are written in their long form, `--line sku=...,quantity=...,unit_price=...,tax_code=...` and
 //! `--payment method=...,amount=...`, as task 4's records: the replay writes the world's short form so.
@@ -322,6 +323,12 @@ async fn tql_invoice_and_payment() {
 /// The answer key's movements to the end of the world's first day (`ledger-sim world --moved-as-of`): per account and
 /// SKU (or currency), what went in less what went out, in whole units for quantities, minor units for money.
 fn key_moved() -> BTreeMap<(String, String), i64> {
+    key_moved_to("1")
+}
+
+/// The same to the end of the world's `days`-th day: the last day's section of `--moved-as-of` (each row of a later
+/// day takes the place of the earlier's).
+fn key_moved_to(days: &str) -> BTreeMap<(String, String), i64> {
     let out = Command::new(program("ledger-sim"))
         .args([
             "world",
@@ -330,7 +337,7 @@ fn key_moved() -> BTreeMap<(String, String), i64> {
             "--seed",
             "7",
             "--days",
-            "1",
+            days,
             "--moved-as-of",
         ])
         .output()
@@ -473,5 +480,324 @@ async fn the_world_s_first_day() {
         .filter(|((account, _), _)| account.starts_with("LOC-"))
         .collect();
     assert_eq!(expected.len(), 200, "every variant at the shop");
+    assert_eq!(reported, expected);
+}
+
+fn tql_as(service: &Service, credential: &str, arguments: &[&str]) -> (i32, Value, String) {
+    let out = Command::new(program("tql"))
+        .args(arguments)
+        .args(["--output", "json"])
+        .env_clear()
+        .env("LEDGER_URL", &service.url)
+        .env("LEDGER_CREDENTIAL", credential)
+        .output()
+        .unwrap();
+    (
+        out.status.code().unwrap_or(-1),
+        serde_json::from_slice(&out.stdout).unwrap_or(Value::Null),
+        said(&out),
+    )
+}
+
+/// A refund, an exchange paying back (a signed amount), and the refund's reversal through `tql` (task 5c): the
+/// commands built from the service's registry, their records in their long form.
+#[tokio::test]
+async fn tql_refund_and_exchange() {
+    let (_db, service) = business().await;
+    for arguments in [
+        &[
+            "location",
+            "add",
+            "--code",
+            "LOC-BUGIS",
+            "--name",
+            "Bugis",
+            "--kind",
+            "shop",
+            "--key",
+            "l1",
+        ][..],
+        &[
+            "item",
+            "add",
+            "--code",
+            "SHOE",
+            "--name",
+            "Shoe",
+            "--kind",
+            "good",
+            "--variant",
+            "sku=SHOE-43",
+            "--variant",
+            "sku=SHOE-44",
+            "--key",
+            "i1",
+        ],
+        &[
+            "party",
+            "add",
+            "--code",
+            "P-SUPPLY",
+            "--kind",
+            "organisation",
+            "--name",
+            "Supply",
+            "--roles",
+            "supplier",
+            "--key",
+            "p1",
+        ],
+        &[
+            "stock",
+            "receive",
+            "--location",
+            "LOC-BUGIS",
+            "--supplier",
+            "P-SUPPLY",
+            "--line",
+            "sku=SHOE-43,quantity=10,unit_cost=20.00",
+            "--line",
+            "sku=SHOE-44,quantity=10,unit_cost=20.00",
+            "--key",
+            "r1",
+        ],
+        &[
+            "sale",
+            "record",
+            "--location",
+            "LOC-BUGIS",
+            "--line",
+            "sku=SHOE-43,quantity=1,unit_price=60.00,tax_code=SR",
+            "--line",
+            "sku=SHOE-44,quantity=1,unit_price=65.00,tax_code=SR",
+            "--payment",
+            "method=cash,amount=125.00",
+            "--key",
+            "s1",
+        ],
+    ] {
+        let (code, _, words) = tql(&service, arguments);
+        assert_eq!(code, 0, "{arguments:?}: {words}");
+    }
+    let (code, answer, words) = tql(
+        &service,
+        &[
+            "refund",
+            "record",
+            "--of",
+            "s1",
+            "--line",
+            "sku=SHOE-43,quantity=1,unit_price=60.00,tax_code=SR",
+            "--restock",
+            "true",
+            "--payment",
+            "method=cash,amount=60.00",
+            "--key",
+            "f1",
+        ],
+    );
+    assert_eq!(code, 0, "{words}");
+    assert_eq!(answer["result"]["document"], "R-000001", "{answer}");
+    assert_eq!(answer["result"]["left_minor"], 6_500, "{answer}");
+    let (code, answer, words) = tql(
+        &service,
+        &[
+            "exchange",
+            "record",
+            "--of",
+            "S-000001",
+            "--return",
+            "sku=SHOE-44,quantity=1",
+            "--line",
+            "sku=SHOE-43,quantity=1,unit_price=60.00,tax_code=SR",
+            "--payment",
+            "method=cash,amount=-5.00",
+            "--key",
+            "e1",
+        ],
+    );
+    assert_eq!(code, 0, "{words}");
+    assert_eq!(answer["result"]["refund"], "R-000002", "{answer}");
+    assert_eq!(answer["result"]["sale"], "S-000002", "{answer}");
+    assert_eq!(answer["result"]["difference_minor"], -500, "{answer}");
+    let (code, answer, words) = tql(
+        &service,
+        &["refund", "reverse", "--refund", "R-000001", "--key", "x1"],
+    );
+    assert_eq!(code, 0, "{words}");
+    assert_eq!(answer["result"]["status"], "reversed", "{answer}");
+    let (code, _, words) = tql(&service, &["describe", "refund.record"]);
+    assert_eq!(code, 0, "{words}");
+    for input in ["of", "lines", "restock", "payments", "effective_at"] {
+        assert!(words.contains(input), "{input}: {words}");
+    }
+}
+
+/// The world's first nine days through `tql` (task 5c, section 23.3): the owner runs the world's commands, and each
+/// step the key holds runs as a staff actor of the shop and is held by its rule (exit 3); the step the key refuses is
+/// refused by its rule (exit 2). Refunds (from day 2, of earlier sales by their keys), the exchange (day 4), the rate
+/// change on the country pack's table (from day 8) and the count (day 7) are recorded; at the end of day 9 every money
+/// account and every location's stock is as the key says.
+#[tokio::test]
+async fn the_world_s_first_nine_days() {
+    let (db, service) = business().await;
+    let written = Command::new(program("ledger-sim"))
+        .args([
+            "tql-file",
+            "--profile",
+            "shop-small",
+            "--seed",
+            "7",
+            "--days",
+            "9",
+        ])
+        .output()
+        .unwrap();
+    assert!(written.status.success(), "{}", said(&written));
+    let script = String::from_utf8_lossy(&written.stdout).into_owned();
+    let theirs = [
+        "INVENTORY",
+        "COGS",
+        "RECEIVED-NOT-BILLED",
+        "STOCK-LOSSES",
+        "BND-SUPPLIERS",
+        "BND-ADJUST",
+        "BND-CUSTOMERS",
+        "CASH",
+        "CARD-CLEARING",
+        "PAYNOW-CLEARING",
+        "SALES",
+        "GST-OUTPUT",
+    ];
+    let folder = std::env::temp_dir().join(format!("refunds-world-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut staff: Option<String> = None;
+    let (mut segment, mut part) = (Vec::new(), 0);
+    let mut expect: Option<(i32, String)> = None;
+    let (mut held, mut refused, mut refunds, mut exchanges) = (0, 0, 0, 0);
+    let apply = |lines: &mut Vec<String>, part: &mut usize| {
+        if lines.is_empty() {
+            return;
+        }
+        *part += 1;
+        let path = folder.join(format!("part-{part}.tql"));
+        std::fs::write(&path, lines.join("\n") + "\n").unwrap();
+        let (code, _, words) = tql(
+            &service,
+            &["apply", "-f", path.to_str().unwrap(), "--stop-on-error"],
+        );
+        assert_eq!(code, 0, "part {part}: {words}");
+        lines.clear();
+    };
+    for line in script.lines() {
+        if let Some(rule) = line.strip_prefix("# expect: held by ") {
+            expect = Some((3, rule.to_string()));
+            continue;
+        }
+        if let Some(rule) = line.strip_prefix("# expect: refused by ") {
+            expect = Some((2, rule.to_string()));
+            continue;
+        }
+        let made_by_pack = theirs
+            .iter()
+            .any(|code| line.starts_with(&format!("account add --code {code} ")));
+        if made_by_pack || line.starts_with('#') || line.trim().is_empty() {
+            continue;
+        }
+        refunds += usize::from(line.starts_with("refund record "));
+        exchanges += usize::from(line.starts_with("exchange record "));
+        let Some((exit, rule)) = expect.take() else {
+            segment.push(line.to_string());
+            continue;
+        };
+        apply(&mut segment, &mut part);
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let credential = if exit == 3 {
+            if staff.is_none() {
+                for arguments in [
+                    &[
+                        "actor", "add", "--code", "staff", "--kind", "person", "--key", "w-staff",
+                    ][..],
+                    &[
+                        "role",
+                        "grant",
+                        "--actor",
+                        "staff",
+                        "--role",
+                        "staff",
+                        "--units",
+                        "SHOP-BUGIS",
+                        "--key",
+                        "w-staff-role",
+                    ],
+                ] {
+                    let (code, _, said) = tql(&service, arguments);
+                    assert_eq!(code, 0, "{arguments:?}: {said}");
+                }
+                staff = Some(db.credential("staff").await);
+            }
+            held += 1;
+            staff.clone().unwrap()
+        } else {
+            refused += 1;
+            service.credential.clone()
+        };
+        let (code, answer, said) = tql_as(&service, &credential, &words);
+        assert_eq!(code, exit, "{line}: {said}");
+        assert!(
+            said.contains(&rule) || answer.to_string().contains(&rule),
+            "{rule}: {said}"
+        );
+    }
+    apply(&mut segment, &mut part);
+    assert_eq!((held, refused), (2, 1), "the planted holds and the refusal");
+    assert!(
+        refunds >= 5 && exchanges == 1,
+        "{refunds} refunds, {exchanges} exchanges"
+    );
+    let key = key_moved_to("9");
+    for account in [
+        "GST-OUTPUT",
+        "COGS",
+        "SALES",
+        "CASH",
+        "CARD-CLEARING",
+        "PAYNOW-CLEARING",
+        "INVENTORY",
+        "STOCK-LOSSES",
+    ] {
+        assert_eq!(
+            balance(&db, account).await,
+            key[&(account.to_string(), "SGD".to_string())],
+            "{account}"
+        );
+    }
+    let (code, answer, words) = tql(&service, &["report", "run", "--code", "stock-on-hand"]);
+    assert_eq!(code, 0, "{words}");
+    let mut reported = BTreeMap::new();
+    for row in answer["result"]["rows"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{answer}"))
+    {
+        let location = row["account"].as_str().unwrap_or_default();
+        if !location.starts_with("LOC-") {
+            continue;
+        }
+        let units: i64 = row["on_hand_end"]
+            .as_str()
+            .and_then(|n| n.parse().ok())
+            .unwrap_or_else(|| panic!("{row}"));
+        reported.insert(
+            (
+                location.to_string(),
+                row["item"].as_str().unwrap_or_default().to_string(),
+            ),
+            units,
+        );
+    }
+    let expected: BTreeMap<(String, String), i64> = key
+        .into_iter()
+        .filter(|((account, _), _)| account.starts_with("LOC-"))
+        .collect();
     assert_eq!(reported, expected);
 }

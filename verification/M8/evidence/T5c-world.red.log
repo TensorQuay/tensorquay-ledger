@@ -1,0 +1,61 @@
+# evidence: T5c-world (red)
+# command: scripts/capped cargo test -p ledger-sim --test shop_small --no-fail-fast
+# when: 2026-12-20T13:21:00Z
+# commit: 9213827 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/shop_small.rs (target/debug/build/ledger-sim/8f305d2784c3399e/out/shop_small-8f305d2784c3399e)
+
+running 20 tests
+test a_sale_reads_as_a_tql_call ... ok
+test every_style_arrives_before_the_doors_open_on_the_first_day ... ok
+test a_sale_line_and_payment_read_in_their_long_form ... ok
+test every_sale_is_paid_in_each_way_somewhere ... ok
+test a_stock_line_reads_in_its_long_form ... ok
+test refunds_and_exchanges_read_in_their_long_form_with_their_time ... FAILED
+test sim_011_a_back_dated_sale_is_held_with_its_date ... ok
+test the_shop_has_two_hundred_variants_and_sells_about_thirty_times_a_day ... ok
+test sim_015_a_change_of_the_gst_rate_takes_effect_on_its_date ... FAILED
+test a_style_that_runs_low_is_delivered_again ... ok
+test a_refund_puts_back_its_lines_price_and_tax_and_names_its_sale ... ok
+test every_sale_charges_gst_included_line_by_line_at_its_days_rate ... ok
+test every_days_end_keeps_what_was_received_on_the_shelf_or_in_cost_of_goods ... ok
+test every_command_is_a_shop_command_and_the_same_seed_makes_the_same_world ... ok
+test every_recorded_command_costs_its_goods_at_the_keys_own_average ... ok
+test sim_012_an_exchange_to_a_dearer_size_charges_the_difference_in_one_command ... ok
+test the_six_planted_cases_are_in_the_manifest_with_their_outcomes ... ok
+test sim_013_a_refund_over_the_limit_is_held ... ok
+test sim_014_a_count_that_finds_a_pair_missing_posts_it_at_the_average ... ok
+test sim_010_the_last_pair_sold_twice_at_the_same_moment ... ok
+
+failures:
+
+---- refunds_and_exchanges_read_in_their_long_form_with_their_time stdout ----
+
+thread 'refunds_and_exchanges_read_in_their_long_form_with_their_time' (1997176) panicked at crates/ledger-sim/tests/shop_small.rs:666:5:
+assertion `left == right` failed
+  left: "STY-15-45:1:60.00:SR"
+ right: "sku=STY-15-45,quantity=1,unit_price=60.00,tax_code=SR"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- sim_015_a_change_of_the_gst_rate_takes_effect_on_its_date stdout ----
+
+thread 'sim_015_a_change_of_the_gst_rate_takes_effect_on_its_date' (1997182) panicked at crates/ledger-sim/tests/shop_small.rs:550:5:
+assertion `left == right` failed
+  left: ["gst_rate"]
+ right: ["gst"]
+
+
+failures:
+    refunds_and_exchanges_read_in_their_long_form_with_their_time
+    sim_015_a_change_of_the_gst_rate_takes_effect_on_its_date
+
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+error: test failed, to rerun pass `-p ledger-sim --test shop_small`
+error: 1 target failed:
+    `-p ledger-sim --test shop_small`
+# ----
+# exit code: 101

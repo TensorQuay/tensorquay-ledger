@@ -1,0 +1,34 @@
+# evidence: T5c-half-up (red)
+# command: scripts/capped cargo test -p ledgerd --test refunds part_of_a_line_rounds_a_half_up --no-fail-fast
+# when: 2026-12-21T02:52:50Z
+# commit: 25e53ac with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 2.64s
+     Running tests/refunds.rs (target/debug/build/ledgerd/73faa8c5e97f271d/out/refunds-73faa8c5e97f271d)
+
+running 1 test
+test part_of_a_line_rounds_a_half_up ... FAILED
+
+failures:
+
+---- part_of_a_line_rounds_a_half_up stdout ----
+
+thread 'part_of_a_line_rounds_a_half_up' (759160) panicked at crates/ledgerd/tests/refunds.rs:912:5:
+assertion `left == right` failed: {"credited_minor":0,"document":"R-000001","left_minor":78,"lines":[{"cost_minor":2000,"discount_minor":0,"line":1,"order_discount_minor":0,"quantity":"1.0000","sku":"BAG-1","tax_code":"SR","tax_minor":0,"total_minor":6}],"of":"S-000001","paid_back_minor":6,"payments":[{"account":"CASH","amount_minor":6}],"status":"posted","tax_minor":0,"total_minor":6,"valuations_locked":1}
+  left: (6, 0)
+ right: (6, 1)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    part_of_a_line_rounds_a_half_up
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 3.26s
+
+error: test failed, to rerun pass `-p ledgerd --test refunds`
+error: 1 target failed:
+    `-p ledgerd --test refunds`
+# ----
+# exit code: 101

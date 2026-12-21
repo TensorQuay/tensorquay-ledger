@@ -1,8 +1,9 @@
-# The sales module's domain pack (milestone M8, tasks 2c, 5a and 5b; design `m8-shop-track.md`, sections 17.2.4,
-# 21.2.5 and 22.2.6): installed, it is what makes the module installed in a business, so its commands run there. The
-# documents of selling (a sale, an invoice, a payment of one, a quote) and their moves and links, the settings that
-# name the accounts they move, who may sell, and the rules that hold a large discount for approval. The accounts
-# themselves, the tax codes and the country's ways to pay are the country pack's.
+# The sales module's domain pack (milestone M8, tasks 2c, 5a, 5b and 5c; design `m8-shop-track.md`, sections 17.2.4,
+# 21.2.5, 22.2.6 and 23): installed, it is what makes the module installed in a business, so its commands run there.
+# The documents of selling (a sale, an invoice, a payment of one, a quote, a refund) and their moves and links, the
+# settings that name the accounts they move, who may sell, and the rules that hold a large discount, a large refund and
+# a back-dated sale for approval. The accounts themselves, the tax codes and the country's ways to pay are the country
+# pack's.
 
 [pack]
 code = "sales"
@@ -19,7 +20,8 @@ first = "posted"
 moves = [{ from = "posted", to = "reversed", by_kernel = true }]
 
 # An invoice, issued as it is recorded; paid in part or whole, and back when a payment is undone; voided while nothing
-# is paid. Every move is the kernel's (its commands'): an invoice has no move to reversed, so event.reverse refuses it.
+# is paid; credited when every line is given back by refunds, and back when one is undone. Every move is the kernel's
+# (its commands'): an invoice has no move to reversed, so event.reverse refuses it.
 [[numbering]]
 doc_type = "invoice"
 prefix = "I-"
@@ -32,6 +34,12 @@ moves = [
   { from = "paid", to = "issued", by_kernel = true },
   { from = "part_paid", to = "issued", by_kernel = true },
   { from = "issued", to = "voided", by_kernel = true },
+  { from = "issued", to = "credited", by_kernel = true },
+  { from = "part_paid", to = "credited", by_kernel = true },
+  { from = "paid", to = "credited", by_kernel = true },
+  { from = "credited", to = "issued", by_kernel = true },
+  { from = "credited", to = "part_paid", by_kernel = true },
+  { from = "credited", to = "paid", by_kernel = true },
 ]
 
 # A payment of one invoice, posted as it is recorded; reversed by payment.reverse.
@@ -48,7 +56,16 @@ prefix = "Q-"
 first = "open"
 moves = [{ from = "open", to = "accepted", by_kernel = true }]
 
-# A payment pays an invoice; a sale or an invoice comes from a quote.
+# A refund of a sale or an invoice (a credit note), numbered from R-000001, posted as it is recorded; reversed by
+# refund.reverse.
+[[numbering]]
+doc_type = "refund"
+prefix = "R-"
+first = "posted"
+moves = [{ from = "posted", to = "reversed", by_kernel = true }]
+
+# A payment pays an invoice; a sale or an invoice comes from a quote; a refund gives back a sale or an invoice; an
+# exchange's sale is made of the sale it exchanges.
 [[link_kinds]]
 kind = "payment_for"
 from = "payment"
@@ -63,6 +80,21 @@ to = "quote"
 kind = "from_quote"
 from = "invoice"
 to = "quote"
+
+[[link_kinds]]
+kind = "refund_of"
+from = "refund"
+to = "sale"
+
+[[link_kinds]]
+kind = "refund_of"
+from = "refund"
+to = "invoice"
+
+[[link_kinds]]
+kind = "exchange_of"
+from = "sale"
+to = "sale"
 
 # The accounts a sale moves: never an input. No defaults: the business sets them (or its country pack's set-up).
 [[settings]]
@@ -138,4 +170,21 @@ code = "quote-discount-limit"
 applies_to = "command:quote.create"
 effect = "approval" # a quote
 condition = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20) || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20" # a quote
+roles = ["staff"]
+
+# A refund by staff that pays out more than S$150.00 waits for a manager's or the owner's approval (SIM-013). The money
+# going out: a credit note settled against what is owed pays nobody and is not held. Exchanges have no rule in v1.
+[[rules]]
+code = "refund-limit"
+applies_to = "command:refund.record"
+effect = "approval" # a refund
+condition = "payments.sum(p, p.amount) > 150.00" # a refund
+roles = ["staff"]
+
+# A sale by staff dated before today waits for approval (SIM-011); approved, it is posted on its own day.
+[[rules]]
+code = "sale-back-dated"
+applies_to = "command:sale.record"
+effect = "approval" # a back-dated sale
+condition = "date < today" # a back-dated sale
 roles = ["staff"]

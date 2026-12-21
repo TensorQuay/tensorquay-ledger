@@ -545,6 +545,15 @@ fn sim_015_a_change_of_the_gst_rate_takes_effect_on_its_date() {
         "announced ahead"
     );
     assert_eq!(inputs(change, "values"), ["rate:10"]);
+    // the country pack's table, through its code SR, as a real business changes it (M8, task 5c): the world has no
+    // table of its own
+    assert_eq!(inputs(change, "table"), ["gst"]);
+    assert_eq!(inputs(change, "keys"), ["band:standard"]);
+    assert!(
+        world.setup().tables.is_empty(),
+        "{:?}",
+        world.setup().tables
+    );
     let (before, after): (Vec<&Command>, Vec<&Command>) = world
         .commands()
         .iter()
@@ -641,4 +650,62 @@ fn a_sale_line_and_payment_read_in_their_long_form() {
     let at = args.iter().position(|a| a == "--payment").unwrap();
     assert_eq!(args[at + 1], format!("method={},amount={}", pay[0], pay[1]));
     assert!(!args.contains(&String::from("--pay")));
+}
+
+/// A refund's and an exchange's records read in their long form, and each sale, refund and exchange carries the world's
+/// time as `--effective-at` (M8, task 5c): replayed later, each takes its own day's rate; the back-dated sale keeps its
+/// own. An exchange's payment may be below zero.
+#[test]
+fn refunds_and_exchanges_read_in_their_long_form_with_their_time() {
+    let world = world(7, 9);
+    let zone = world.setup().zone;
+    let refund = world
+        .commands()
+        .iter()
+        .find(|c| c.name == "refund.record")
+        .unwrap();
+    let args = command_args(refund, &zone).unwrap();
+    let line: Vec<&str> = inputs(refund, "line")[0].split(':').collect();
+    let at = args.iter().position(|a| a == "--line").unwrap();
+    assert_eq!(
+        args[at + 1],
+        format!(
+            "sku={},quantity={},unit_price={},tax_code={}",
+            line[0], line[1], line[2], line[3]
+        )
+    );
+    let pay: Vec<&str> = inputs(refund, "pay")[0].split(':').collect();
+    let at = args.iter().position(|a| a == "--payment").unwrap();
+    assert_eq!(args[at + 1], format!("method={},amount={}", pay[0], pay[1]));
+    let at = args.iter().position(|a| a == "--of").unwrap();
+    assert!(args[at + 1].starts_with("shop-small-7-"), "{args:?}");
+    let at = args.iter().position(|a| a == "--effective-at").unwrap();
+    assert_eq!(args[at + 1], zone.text(refund.at));
+    assert_eq!(args[args.len() - 2], "--key");
+    let exchange = planted(&world, "an exchange to a dearer size")[0];
+    let args = command_args(exchange, &zone).unwrap();
+    let back: Vec<&str> = inputs(exchange, "return")[0].split(':').collect();
+    let at = args.iter().position(|a| a == "--return").unwrap();
+    assert_eq!(
+        args[at + 1],
+        format!("sku={},quantity={}", back[0], back[1])
+    );
+    let at = args.iter().position(|a| a == "--line").unwrap();
+    assert!(args[at + 1].starts_with("sku="), "{args:?}");
+    let at = args.iter().position(|a| a == "--payment").unwrap();
+    assert!(args[at + 1].starts_with("method="), "{args:?}");
+    assert!(args.contains(&String::from("--effective-at")));
+    for sale in world.commands().iter().filter(|c| c.name == "sale.record") {
+        let args = command_args(sale, &zone).unwrap();
+        let times: Vec<&String> = args
+            .iter()
+            .zip(args.iter().skip(1))
+            .filter(|(flag, _)| *flag == "--effective-at")
+            .map(|(_, time)| time)
+            .collect();
+        match inputs(sale, "effective_at").first() {
+            Some(own) => assert_eq!(times, [own], "the back-dated sale keeps its own"),
+            None => assert_eq!(times, [&zone.text(sale.at)]),
+        }
+    }
 }

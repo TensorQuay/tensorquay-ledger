@@ -3591,11 +3591,14 @@ the replay's records for the two commands' short lines.
 
 | Command | Inputs (gate) | Answer |
 |---|---|---|
-| `refund.record` | `of` (a sale or an invoice, by number or by its command's key); `lines` [{`sku`, `quantity`, `unit_price`?, `tax_code`?, `line`?}]; `restock` (required, true or false); `location` (optional); `payments` [{`method`, `amount`}] | the refund (`R-…`), per line what is given back, what is left of the document |
-| `exchange.record` | `of`; `returns` [{`sku`, `quantity`, `line`?}]; `lines` as `sale.record`'s; `location` (optional); `payment` {`method`, `amount`} (signed) | the refund and the sale made, the difference |
+| `refund.record` | `of` (a sale or an invoice, by number or by its command's key); `lines` [{`sku`, `quantity`, `unit_price`?, `tax_code`?, `line`?}]; `restock` (required, true or false); `location` (optional); `payments` [{`method`, `amount`}] (left out for a credit note settling only what is owed); `effective_at` (optional) | the refund (`R-…`), per line what is given back, what is left of the document |
+| `exchange.record` | `of` (a sale: an invoice is refused, invalid); `returns` [{`sku`, `quantity`, `line`?}]; `lines` as `sale.record`'s; `location` (optional); `payments`, a list of exactly one {`method`, `amount`} (signed); `effective_at` (optional) | the refund and the sale made, the difference |
 | `refund.reverse` | `refund` | the refund (`reversed`), what is left again |
 | `sale.record` (changed) | `effective_at` (optional): a back-dated sale | as before; held when back-dated by staff |
 
+- **`payments` of an exchange is a list of one**, not a single record: the gate's record lists are what `tql` and the
+  replay already write (a repeated `--pay`), and more than one is invalid. `effective_at` on a refund or an exchange
+  dates it as `sale.record`'s (never in the future); the world gives each of the three its time.
 - **A refund goes by lines** of the document it names. A line is found by its SKU, or by `line` when the document has
   that SKU twice (else invalid, naming the line numbers). A `unit_price` or `tax_code` given must equal the line's,
   else `refund.line-differs`, naming both: a wrong line is caught, and the world sends them. A refund with no lines
@@ -3603,7 +3606,7 @@ the replay's records for the two commands' short lines.
 - **Each line is given back at its own written figures**, never worked out again (no rate or setting read): the tax of
   the sale's day stays the tax given back after a rate change. **Part of a line rounds cumulatively:** for a figure
   F of a line of Q units, with r units already refunded by posted refunds and q now,
-  `round(F × (r + q) ÷ Q) − (what posted refunds gave back of F)`, half up. All units refunded give back exactly F,
+  `round(F × (r + q) ÷ Q) − (what posted refunds gave back of F)`, half away from zero (`round`). All units refunded give back exactly F,
   whatever the steps, and a reversed refund in the middle leaves it exact.
 - **What is left:** per line, its units less those of posted refunds and exchange returns; per document, its total
   less theirs. More is refused, `refund.over`, naming the document, the line, the units and the money left (SAL-006).
@@ -3618,7 +3621,9 @@ the replay's records for the two commands' short lines.
 
 #### 23.2.2 The line's cost
 
-`kernel.document_line.cost_minor` (nullable) is written by `record_sale` and `record_invoice` from now on. The
+`kernel.document_line.cost_minor` (nullable) is written by `record_sale` and `record_invoice` from now on, from the
+money entry's valued lines: the document's lines are written after the money entry, not before it. A refund's line
+carries `of_line_no`, the line of the document it gives back, so what is left is read per line. The
 migration backfills it from each older sale's at-cost valued lines, in line order, where the variant and the units
 match. A line left without one is refused at refund (invalid, naming the sale: its line costs can't be read). No
 positional reading at run time.
@@ -3674,9 +3679,15 @@ cost, the S- takes 65.00 (tax 5.37) and 26.00 of cost; cash +5.00 net; R- number
   above S$150.00 (`payments.sum(p, p.amount) > 150.00`). The value is the world's; a business changes it as any rule.
   A credit note to the receivable alone pays nobody and is not held. Exchanges: no rule in v1.
 - **`sale-back-dated`** (SIM-011): `sale.record` takes `effective_at`, a moment within the open period, not in the
-  future. The module gives the rules a fact `days_back` (today less the sale's day, in the business's zone). The rule
-  holds staff's sales with `days_back > 0`. A held sale is posted, when approved, with its own date: the tax at the
+  future. Every rule has a core fact `today`, the business's day, beside `date` (the command's own day: from
+  `effective_at` when given, else today). The rule holds staff's sales with `date < today`. A held sale is posted, when approved, with its own date: the tax at the
   rate of that day, the cost the average of the moment of posting (as 21's import note).
+
+**The world:** `shop-small` changes the GST rate in the country pack's table `gst` (key `band:standard`), not in a
+table of its own, so its sales through the service take the rate it set. The replay writes `--effective-at` with the
+world's time for `sale.record`, `refund.record` and `exchange.record`, unless the command gives its own (the
+back-dated sale). In the level-2 test each `# expect: held by` step runs with a staff credential and the rest as the
+owner.
 
 ### 23.3 What it must do (the task's tests)
 

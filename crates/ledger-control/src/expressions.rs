@@ -109,6 +109,8 @@ fn facts_of(command: &RuleCommand, currency: Option<&str>) -> BTreeMap<String, T
     let mut facts = fields(&[
         ("command", Type::Text),
         ("date", Type::Date),
+        // the business's day, beside the command's own (M8, task 5c: a back-dated sale is `date < today`)
+        ("today", Type::Date),
         ("unit", Type::Text),
         (
             "actor",
@@ -345,6 +347,9 @@ fn facts(plan: &Plan<'_>, currency: Option<&str>, inputs: &[InputSpec]) -> Facts
     facts.insert("command".into(), X::Text(plan.command.to_string()));
     if let Ok(day) = Date::parse(&plan.date()) {
         facts.insert("date".into(), X::Date(day));
+    }
+    if let Ok(day) = Date::parse(plan.today) {
+        facts.insert("today".into(), X::Date(day));
     }
     facts.insert("unit".into(), X::Text(plan.unit.to_string()));
     facts.insert(
@@ -624,6 +629,28 @@ mod tests {
             held.len() == 1 && held[0].starts_with("approval"),
             "{held:?}"
         );
+    }
+
+    /// `today` is a fact of every rule, the business's day (M8, task 5c, 23.2.4): a back-dated command's `date` is
+    /// before it; a command without `effective_at` is dated today.
+    #[test]
+    fn today_is_a_fact_beside_date() {
+        let back_dated = "date < today";
+        let checked = check_condition(back_dated, "command:sale.record", None, &commands());
+        assert!(checked.is_ok(), "{checked:?}");
+        let checked = check_condition(back_dated, "command:party.add", None, &commands());
+        assert!(checked.is_ok(), "a core command's too: {checked:?}");
+        let mut yesterday = sale(None, None);
+        yesterday["effective_at"] = json!("2026-12-19T15:00:00+08:00");
+        let held = judged(back_dated, yesterday);
+        assert!(
+            held.len() == 1 && held[0].starts_with("approval"),
+            "{held:?}"
+        );
+        assert_eq!(judged(back_dated, sale(None, None)), Vec::<String>::new());
+        let mut today = sale(None, None);
+        today["effective_at"] = json!("2026-12-20T00:30:00+08:00");
+        assert_eq!(judged(back_dated, today), Vec::<String>::new());
     }
 
     #[test]

@@ -1,0 +1,283 @@
+# evidence: T5c-refunds (red)
+# command: scripts/capped cargo test -p ledgerd --test refunds --no-fail-fast
+# when: 2026-12-20T13:12:22Z
+# commit: 9213827 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.97s
+     Running tests/refunds.rs (target/debug/build/ledgerd/1d38922c300b8d31/out/refunds-1d38922c300b8d31)
+
+running 34 tests
+test an_exchange_s_returns_count_as_refunded ... FAILED
+test restock_to_the_sale_s_location ... FAILED
+test a_refund_line_that_differs ... FAILED
+test a_refund_lands_in_the_sale_s_unit ... FAILED
+test a_refunded_invoice_is_not_voided_nor_its_payment_reversed ... FAILED
+test a_discounted_line_refunded ... FAILED
+test an_exchange_paying_back_or_at_the_same_price ... FAILED
+test sal_006_more_than_is_left ... FAILED
+test a_refund_names_its_lines_and_restock ... FAILED
+test an_exchange_reversed_whole ... FAILED
+test sal_003_one_line_refunded_restocked ... FAILED
+test a_refund_keeps_the_rounding_of_its_sale ... FAILED
+test a_credit_note_reversed ... FAILED
+test part_of_a_line_rounds_cumulatively ... FAILED
+test a_refund_without_restock ... FAILED
+test sal_004_a_fault_between_the_two_documents ... FAILED
+test a_refund_is_one_event ... FAILED
+test event_reverse_of_a_refund_or_its_sale ... FAILED
+test a_refund_named_by_its_sale_s_key ... FAILED
+test left_is_per_line ... FAILED
+test a_refund_reversed ... FAILED
+test a_refund_of_what_is_not_open ... FAILED
+test sal_008_exchanges_and_a_sale_at_once ... FAILED
+test a_credit_note_first_settles_what_is_owed ... FAILED
+test sim_013_a_refund_over_the_limit ... FAILED
+test sim_011_a_back_dated_sale ... FAILED
+test the_line_cost_backfilled ... FAILED
+test two_refunds_of_the_last_units_at_once ... FAILED
+test the_payments_of_a_refund ... FAILED
+test the_tax_given_back_is_the_sale_s ... FAILED
+test stk_003_the_sale_s_cost_comes_back ... FAILED
+test sim_012_an_exchange_to_a_dearer_size ... FAILED
+test two_lines_of_one_sku_need_line ... FAILED
+test sgp_003_credit_notes_by_their_invoice_s_rounding ... FAILED
+
+failures:
+
+---- an_exchange_s_returns_count_as_refunded stdout ----
+
+thread 'an_exchange_s_returns_count_as_refunded' (1945116) panicked at crates/ledgerd/tests/refunds.rs:1583:5:
+Reply { kind: Error, correlation_id: "exchange.record-18f2f86b4ac4b6ac", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command exchange.record", facts: {}, retry: false }) }
+
+---- restock_to_the_sale_s_location stdout ----
+
+thread 'restock_to_the_sale_s_location' (1945120) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record f1: Reply { kind: Error, correlation_id: "refund.record-18f2f86b4bbefb98", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- a_refund_line_that_differs stdout ----
+
+thread 'a_refund_line_that_differs' (1945107) panicked at crates/ledgerd/tests/refunds.rs:89:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "refund.record-18f2f86b49ba8153", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+  left: Invalid
+ right: Refused
+
+---- a_refund_lands_in_the_sale_s_unit stdout ----
+
+thread 'a_refund_lands_in_the_sale_s_unit' (1945106) panicked at crates/ledgerd/tests/refunds.rs:107:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "refund.record-18f2f86b4926b12f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+  left: Invalid
+ right: Forbidden
+
+---- a_refunded_invoice_is_not_voided_nor_its_payment_reversed stdout ----
+
+thread 'a_refunded_invoice_is_not_voided_nor_its_payment_reversed' (1945113) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record c1: Reply { kind: Error, correlation_id: "refund.record-18f2f86b4bea098a", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- a_discounted_line_refunded stdout ----
+
+thread 'a_discounted_line_refunded' (1945103) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record f1: Reply { kind: Error, correlation_id: "refund.record-18f2f86b4ba65c18", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- an_exchange_paying_back_or_at_the_same_price stdout ----
+
+thread 'an_exchange_paying_back_or_at_the_same_price' (1945114) panicked at crates/ledgerd/tests/refunds.rs:89:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "exchange.record-18f2f86b4bfedb71", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command exchange.record", facts: {}, retry: false }) }
+  left: Invalid
+ right: Refused
+
+---- sal_006_more_than_is_left stdout ----
+
+thread 'sal_006_more_than_is_left' (1945123) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record f1: Reply { kind: Error, correlation_id: "refund.record-18f2f86b49c43e24", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- a_refund_names_its_lines_and_restock stdout ----
+
+thread 'a_refund_names_its_lines_and_restock' (1945109) panicked at crates/ledgerd/tests/refunds.rs:906:5:
+there is no command refund.record
+
+---- an_exchange_reversed_whole stdout ----
+
+thread 'an_exchange_reversed_whole' (1945115) panicked at crates/ledgerd/tests/refunds.rs:1611:5:
+Reply { kind: Error, correlation_id: "exchange.record-18f2f86b4b457bde", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command exchange.record", facts: {}, retry: false }) }
+
+---- sal_003_one_line_refunded_restocked stdout ----
+
+thread 'sal_003_one_line_refunded_restocked' (1945121) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record f1: Reply { kind: Error, correlation_id: "refund.record-18f2f86b4b4a38e0", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- a_refund_keeps_the_rounding_of_its_sale stdout ----
+
+thread 'a_refund_keeps_the_rounding_of_its_sale' (1945105) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record f1: Reply { kind: Error, correlation_id: "refund.record-18f2f86b49c5bfce", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- a_credit_note_reversed stdout ----
+
+thread 'a_credit_note_reversed' (1945102) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record c1: Reply { kind: Error, correlation_id: "refund.record-18f2f86b4a7cb9ab", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- part_of_a_line_rounds_cumulatively stdout ----
+
+thread 'part_of_a_line_rounds_cumulatively' (1945119) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record f0: Reply { kind: Error, correlation_id: "refund.record-18f2f86b494d72a7", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- a_refund_without_restock stdout ----
+
+thread 'a_refund_without_restock' (1945112) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record f1: Reply { kind: Error, correlation_id: "refund.record-18f2f86b47860925", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- sal_004_a_fault_between_the_two_documents stdout ----
+
+thread 'sal_004_a_fault_between_the_two_documents' (1945122) panicked at crates/ledgerd/tests/refunds.rs:89:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "exchange.record-18f2f86b4ad14870", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command exchange.record", facts: {}, retry: false }) }
+  left: Invalid
+ right: Refused
+
+---- a_refund_is_one_event stdout ----
+
+thread 'a_refund_is_one_event' (1945104) panicked at crates/ledgerd/tests/refunds.rs:1114:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "refund.record-18f2f86b4a6144d8", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+  left: None
+ right: Some("entry.balances")
+
+---- event_reverse_of_a_refund_or_its_sale stdout ----
+
+thread 'event_reverse_of_a_refund_or_its_sale' (1945117) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record f1: Reply { kind: Error, correlation_id: "refund.record-18f2f86b4b59fe10", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- a_refund_named_by_its_sale_s_key stdout ----
+
+thread 'a_refund_named_by_its_sale_s_key' (1945108) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record f1: Reply { kind: Error, correlation_id: "refund.record-18f2f86b48f3bd36", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- left_is_per_line stdout ----
+
+thread 'left_is_per_line' (1945118) panicked at crates/ledgerd/tests/refunds.rs:89:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "refund.record-18f2f86b496318ff", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+  left: Invalid
+ right: Refused
+
+---- a_refund_reversed stdout ----
+
+thread 'a_refund_reversed' (1945111) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record f1: Reply { kind: Error, correlation_id: "refund.record-18f2f86b48e0cf35", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- a_refund_of_what_is_not_open stdout ----
+
+thread 'a_refund_of_what_is_not_open' (1945110) panicked at crates/ledgerd/tests/refunds.rs:89:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "refund.record-18f2f86b4c75e803", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+  left: Invalid
+ right: Refused
+
+---- sal_008_exchanges_and_a_sale_at_once stdout ----
+
+thread 'sal_008_exchanges_and_a_sale_at_once' (1945124) panicked at crates/ledgerd/tests/refunds.rs:1673:9:
+round 0: Reply { kind: Error, correlation_id: "exchange.record-18f2f86b4c8341b5", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command exchange.record", facts: {}, retry: false }) } Reply { kind: Result, correlation_id: "sale.record-18f2f86b4c836850", idempotency_key: Some("t-0"), replayed: false, state_token: None, result: Some(Object {"document": String("S-000002"), "lines": Array [Object {"cost_minor": Number(2000), "discount_minor": Number(0), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-44"), "tax_code": String("SR"), "tax_minor": Number(495), "tax_rate": Number(9), "total_minor": Number(6000)}, Object {"cost_minor": Number(2000), "discount_minor": Number(0), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-43"), "tax_code": String("SR"), "tax_minor": Number(495), "tax_rate": Number(9), "total_minor": Number(6000)}], "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(12000)}], "status": String("posted"), "tax_minor": Number(990), "total_minor": Number(12000), "valuations_locked": Number(2)}), warnings: [], error: None }
+
+---- a_credit_note_first_settles_what_is_owed stdout ----
+
+thread 'a_credit_note_first_settles_what_is_owed' (1945101) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record c1: Reply { kind: Error, correlation_id: "refund.record-18f2f86b4c0c8b2e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- sim_013_a_refund_over_the_limit stdout ----
+
+thread 'sim_013_a_refund_over_the_limit' (1946362) panicked at crates/ledgerd/tests/refunds.rs:1186:5:
+Reply { kind: Error, correlation_id: "refund.record-18f2f86bac937857", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- sim_011_a_back_dated_sale stdout ----
+
+thread 'sim_011_a_back_dated_sale' (1946355) panicked at crates/ledgerd/tests/refunds.rs:113:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "sale.record-18f2f86bacbfc556", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "effective_at: not an input of this command", facts: {}, retry: false }) }
+  left: Invalid
+ right: NeedsApproval
+
+---- the_line_cost_backfilled stdout ----
+
+thread 'the_line_cost_backfilled' (1946366) panicked at crates/ledgerd/tests/refunds.rs:1732:10:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42703", message: "column l.cost_minor does not exist", detail: None, hint: None, position: Some(Original(8)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_relation.c"), line: Some(3854), routine: Some("errorMissingColumn") })
+
+---- two_refunds_of_the_last_units_at_once stdout ----
+
+thread 'two_refunds_of_the_last_units_at_once' (1946382) panicked at crates/ledgerd/tests/refunds.rs:1710:9:
+assertion `left == right` failed: round 0: Reply { kind: Error, correlation_id: "refund.record-18f2f86bafe29ab5", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) } Reply { kind: Error, correlation_id: "refund.record-18f2f86bafe2b70b", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+  left: 0
+ right: 1
+
+---- the_payments_of_a_refund stdout ----
+
+thread 'the_payments_of_a_refund' (1946368) panicked at crates/ledgerd/tests/refunds.rs:89:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "refund.record-18f2f86bac8d19e9", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+  left: Invalid
+ right: Refused
+
+---- the_tax_given_back_is_the_sale_s stdout ----
+
+thread 'the_tax_given_back_is_the_sale_s' (1946369) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record f1: Reply { kind: Error, correlation_id: "refund.record-18f2f86bacff78f3", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- stk_003_the_sale_s_cost_comes_back stdout ----
+
+thread 'stk_003_the_sale_s_cost_comes_back' (1946365) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record f1: Reply { kind: Error, correlation_id: "refund.record-18f2f86bae47edca", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+---- sim_012_an_exchange_to_a_dearer_size stdout ----
+
+thread 'sim_012_an_exchange_to_a_dearer_size' (1946357) panicked at crates/ledgerd/tests/refunds.rs:1462:5:
+Reply { kind: Error, correlation_id: "exchange.record-18f2f86badb63975", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command exchange.record", facts: {}, retry: false }) }
+
+---- two_lines_of_one_sku_need_line stdout ----
+
+thread 'two_lines_of_one_sku_need_line' (1946370) panicked at crates/ledgerd/tests/refunds.rs:877:5:
+there is no command refund.record
+
+---- sgp_003_credit_notes_by_their_invoice_s_rounding stdout ----
+
+thread 'sgp_003_credit_notes_by_their_invoice_s_rounding' (1946353) panicked at crates/ledgerd/tests/refunds.rs:75:5:
+refund.record c1: Reply { kind: Error, correlation_id: "refund.record-18f2f86bad47f448", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command refund.record", facts: {}, retry: false }) }
+
+
+failures:
+    a_credit_note_first_settles_what_is_owed
+    a_credit_note_reversed
+    a_discounted_line_refunded
+    a_refund_is_one_event
+    a_refund_keeps_the_rounding_of_its_sale
+    a_refund_lands_in_the_sale_s_unit
+    a_refund_line_that_differs
+    a_refund_named_by_its_sale_s_key
+    a_refund_names_its_lines_and_restock
+    a_refund_of_what_is_not_open
+    a_refund_reversed
+    a_refund_without_restock
+    a_refunded_invoice_is_not_voided_nor_its_payment_reversed
+    an_exchange_paying_back_or_at_the_same_price
+    an_exchange_reversed_whole
+    an_exchange_s_returns_count_as_refunded
+    event_reverse_of_a_refund_or_its_sale
+    left_is_per_line
+    part_of_a_line_rounds_cumulatively
+    restock_to_the_sale_s_location
+    sal_003_one_line_refunded_restocked
+    sal_004_a_fault_between_the_two_documents
+    sal_006_more_than_is_left
+    sal_008_exchanges_and_a_sale_at_once
+    sgp_003_credit_notes_by_their_invoice_s_rounding
+    sim_011_a_back_dated_sale
+    sim_012_an_exchange_to_a_dearer_size
+    sim_013_a_refund_over_the_limit
+    stk_003_the_sale_s_cost_comes_back
+    the_line_cost_backfilled
+    the_payments_of_a_refund
+    the_tax_given_back_is_the_sale_s
+    two_lines_of_one_sku_need_line
+    two_refunds_of_the_last_units_at_once
+
+test result: FAILED. 0 passed; 34 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.68s
+
+error: test failed, to rerun pass `-p ledgerd --test refunds`
+error: 1 target failed:
+    `-p ledgerd --test refunds`
+# ----
+# exit code: 101

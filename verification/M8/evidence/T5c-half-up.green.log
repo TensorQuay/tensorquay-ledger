@@ -1,0 +1,23 @@
+# evidence: T5c-half-up (green)
+# command: scripts/capped cargo test -p ledgerd --test refunds part_of_a_line_rounds_a_half_up --no-fail-fast
+# when: 2026-12-21T02:53:55Z
+# commit: 25e53ac with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 5.39s
+     Running tests/refunds.rs (target/debug/build/ledgerd/73faa8c5e97f271d/out/refunds-73faa8c5e97f271d)
+
+running 1 test
+test part_of_a_line_rounds_a_half_up ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 2.03s
+
+# ----
+# exit code: 0

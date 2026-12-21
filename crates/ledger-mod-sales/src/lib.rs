@@ -9,6 +9,10 @@
 //! Task 5b (section 22): `invoice.issue`, `payment.record`, `payment.reverse`, `invoice.void`, `quote.create` and
 //! `quote.accept`, each one call of its function in `mod_sales` (migration 0003), over the kernel's functions of core
 //! migration 0065. The module keeps an invoice's due day and a quote's last day.
+//!
+//! Task 5c (section 23): `refund.record`, `exchange.record` and `refund.reverse`, each one call of its function in
+//! `mod_sales` (migration 0004), over the kernel's functions of core migration 0066; `sale.record` takes an
+//! `effective_at` (a back-dated sale, held for staff by the pack's rule `sale-back-dated`).
 
 use ledger_api::{CommandInfo, InputKind, InputSpec};
 use ledger_gate::module::{
@@ -20,7 +24,7 @@ use serde_json::Value;
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "3";
+pub const VERSION: &str = "4";
 
 /// The group a permission names: selling, at one's own shop.
 pub const GROUP: &str = "sales";
@@ -69,6 +73,21 @@ impl Module for Sales {
                 info: info_quote_accept,
                 sql: "select mod_sales.accept($1)",
                 sold_at_location: true,
+            }),
+            Box::new(Call {
+                info: info_refund_record,
+                sql: "select mod_sales.refund($1)",
+                sold_at_location: false,
+            }),
+            Box::new(Call {
+                info: info_exchange_record,
+                sql: "select mod_sales.exchange($1)",
+                sold_at_location: true,
+            }),
+            Box::new(Call {
+                info: info_refund_reverse,
+                sql: "select mod_sales.unrefund($1)",
+                sold_at_location: false,
             }),
         ]
     }
@@ -252,7 +271,135 @@ fn info_record() -> CommandInfo {
                 false,
                 "The order's reference there, recorded once",
             ),
+            effective_at("When it was sold, if not now: never in the future (staff's back-dated sale waits for approval)"),
         ],
+    }
+}
+
+fn effective_at(summary: &str) -> InputSpec {
+    InputSpec::new("effective_at", InputKind::Time, false, summary)
+}
+
+/// The sale or invoice a refund or an exchange gives back.
+fn of_input() -> InputSpec {
+    InputSpec::new(
+        "of",
+        InputKind::Text,
+        true,
+        "The sale or invoice given back, by its number or by the key of the command that made it",
+    )
+}
+
+/// One way to pay and its amount.
+fn payment_fields(amount: &str) -> Vec<InputSpec> {
+    vec![
+        code(
+            "method",
+            true,
+            "A way to pay of the business: cash, card, ...",
+        ),
+        decimal("amount", true, amount),
+    ]
+}
+
+fn info_refund_record() -> CommandInfo {
+    CommandInfo {
+        name: "refund.record".into(),
+        summary: "Give back lines of a sale or an invoice at their own figures: the money paid back (an invoice's first settles what it owes), the goods restocked or not"
+            .into(),
+        inputs: vec![
+            of_input(),
+            InputSpec::new(
+                "lines",
+                InputKind::Records,
+                true,
+                "What is given back: each SKU and its units; its price and tax code, if given, must be the line's",
+            )
+            .fields(vec![
+                code("sku", true, "The variant"),
+                decimal("quantity", true, "How many, above zero, at most what is left of the line"),
+                decimal("unit_price", false, "The line's price, as a check"),
+                code("tax_code", false, "The line's tax code, as a check"),
+                InputSpec::new(
+                    "line",
+                    InputKind::Integer,
+                    false,
+                    "The line's number, when the document has the SKU twice",
+                ),
+            ]),
+            InputSpec::new(
+                "restock",
+                InputKind::Flag,
+                true,
+                "Whether the goods go back on the shelf at the cost they left at (false: kept or damaged)",
+            ),
+            code(
+                "location",
+                false,
+                "Where restocked goods go, if not where they left from",
+            ),
+            InputSpec::new(
+                "payments",
+                InputKind::Records,
+                false,
+                "How the money is paid back: each way and its amount; together what is paid back",
+            )
+            .fields(payment_fields("How much, in whole cents")),
+            effective_at("When it was given back, if not now: never in the future"),
+        ],
+    }
+}
+
+fn info_exchange_record() -> CommandInfo {
+    CommandInfo {
+        name: "exchange.record".into(),
+        summary: "Exchange goods of a sale for others: a refund of the returns, restocked, and a sale of the new lines in one event; the payment is the difference"
+            .into(),
+        inputs: vec![
+            of_input(),
+            InputSpec::new(
+                "returns",
+                InputKind::Records,
+                true,
+                "What is given back: each SKU and its units, at its line's figures",
+            )
+            .fields(vec![
+                code("sku", true, "The variant"),
+                decimal("quantity", true, "How many, above zero"),
+                InputSpec::new(
+                    "line",
+                    InputKind::Integer,
+                    false,
+                    "The line's number, when the sale has the SKU twice",
+                ),
+            ]),
+            lines_input(
+                "What is taken instead: each SKU, its quantity, its price with tax and its tax code",
+                "The price of one, tax included, in whole cents",
+            ),
+            code(
+                "location",
+                false,
+                "Where the returns go back and the new goods leave, if not the sale's location",
+            ),
+            InputSpec::new(
+                "payments",
+                InputKind::Records,
+                true,
+                "The difference, one way and its amount: below zero the shop pays back, 0.00 when even",
+            )
+            .fields(payment_fields("How much, in whole cents, signed")),
+            effective_at("When it was exchanged, if not now: never in the future"),
+        ],
+    }
+}
+
+fn info_refund_reverse() -> CommandInfo {
+    CommandInfo {
+        name: "refund.reverse".into(),
+        summary: "Undo a refund: its entries reversed exactly (an exchange's sale with it), what is left of its document back"
+            .into(),
+        inputs: vec![code("refund", true, "The refund undone (R-...)")],
     }
 }
 

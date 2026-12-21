@@ -22,13 +22,16 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 K=migrations/0064_sales.sql
 # task 5b: record_sale's arithmetic is kernel.sale_lines, and record_sale and sale_lines_agree are replaced, in 0065
 K5=migrations/0065_invoices.sql
+# task 5c: record_sale is replaced in 0066 (its lines keep their cost); mod_sales.record in the module's 0004
+K6=migrations/0066_refunds.sql
+M4=crates/ledger-mod-sales/migrations/0004_refunds.sql
 V=migrations/0059_valuation.sql
 M=crates/ledger-mod-sales/migrations/0002_sales.sql
 PACK=packs/domain/sales-1.0.toml
 X=crates/ledger-control/src/expressions.rs
 SIM=crates/ledger-sim/src/replay.rs
 W=crates/ledger-sim/src/world/shop_small.rs
-files="$K $K5 $V $M $PACK $X $SIM $W"
+files="$K $K5 $K6 $V $M $M4 $PACK $X $SIM $W"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -121,13 +124,13 @@ breaks 'tax.rounding unset taken as per line' $K5 \
 breaks 'the agreement check'\''s body emptied' $K5 \
   '  if totals <> payments_minor or taxes <> tax_line_minor then' \
   '  if false then'
-breaks 'the payments'\'' total not checked' $K5 \
+breaks 'the payments'\'' total not checked' $K6 \
   '  if paid <> total then' \
   '  if false then'
-breaks 'every payment on the first method'\''s account' $K5 \
+breaks 'every payment on the first method'\''s account' $K6 \
   '    pay_acc := kernel.sale_account('\''sales.method.'\'' || method, today);' \
   '    pay_acc := kernel.sale_account('\''sales.method.'\'' || (s -> '\''payments'\'' -> 0 ->> '\''method'\''), today);'
-breaks 'an unknown method falls back to cash' $K5 \
+breaks 'an unknown method falls back to cash' $K6 \
   '    if method is null or not exists (select 1 from control.setting_def d' \
   '    if method is null and not exists (select 1 from control.setting_def d' \
   '    pay_acc := kernel.sale_account('\''sales.method.'\'' || method, today);' \
@@ -138,7 +141,7 @@ breaks 'the tax code not checked against the business'\''s (an unknown one taken
 breaks 'a purchase code taken on a sale' $K5 \
   '    if t.applies_to = '\''purchase'\'' then' \
   '    if false then'
-breaks 'a sale of 0.00 taken' $K5 \
+breaks 'a sale of 0.00 taken' $K6 \
   '  if total = 0 then' \
   '  if false then'
 breaks 'a quantity of zero or below taken' $K5 \
@@ -147,17 +150,17 @@ breaks 'a quantity of zero or below taken' $K5 \
 breaks 'the document'\''s party the duplicate, not the survivor' $K \
   '    select coalesce(p.merged_into_id, p.id) into party from kernel.party p' \
   '    select p.id into party from kernel.party p'
-breaks 'first_status ignored (posted always)' $K5 \
+breaks 'first_status ignored (posted always)' $K6 \
   '    '\''doc_type'\'', '\''sale'\'', '\''status'\'', coalesce(status, '\''posted'\''),' \
   '    '\''doc_type'\'', '\''sale'\'', '\''status'\'', '\''posted'\'','
-breaks 'the sale'\''s document in the root unit, not the location'\''s' $K5 \
+breaks 'the sale'\''s document in the root unit, not the location'\''s' $K6 \
   ''\''unit'\'', loc.org_unit_id, '\''party'\'', s ->> '\''party'\'','  \
   ''\''party'\'', s ->> '\''party'\'','
-breaks 'the money entry'\''s failure swallowed (two writes, not one event)' $K5 \
+breaks 'the money entry'\''s failure swallowed (two writes, not one event)' $K6 \
   '  written := kernel.write_entry(pg_catalog.jsonb_build_object('\''kind'\'', '\''money'\'', '\''lines'\'', mlines, '\''document_id'\'', doc.id,' \
   '  begin written := kernel.write_entry(pg_catalog.jsonb_build_object('\''kind'\'', '\''money'\'', '\''lines'\'', mlines, '\''document_id'\'', doc.id,' \
-  '  perform kernel.sale_lines_agree(dlines, pay_written, tax_written);' \
-  '  exception when others then written := '\''{}'\''::jsonb; end; perform kernel.sale_lines_agree(dlines, pay_written, tax_written);'
+  '  perform kernel.sale_lines_agree(costed, pay_written, tax_written);' \
+  '  exception when others then written := '\''{}'\''::jsonb; end; perform kernel.sale_lines_agree(costed, pay_written, tax_written);'
 breaks 'setting codes back to two parts' $K \
   '(\.[a-z][a-z0-9_]{0,40}){0,2}$'\'');' \
   '(\.[a-z][a-z0-9_]{0,40})?$'\'');'
@@ -167,11 +170,11 @@ breaks 'the location'\''s back-order flag ignored' $V \
 breaks 'goods sold at the last receipt'\''s cost, not the average' $V \
   'average := pg_catalog.round(k.amount::numeric / k.on_hand)::bigint;' \
   'average := coalesce(k.last_receipt, 0);'
-breaks 'the outside order'\''s reference left out' $M \
+breaks 'the outside order'\''s reference left out' $M4 \
   ''\''party'\'', m ->> '\''party'\'', '\''source'\'', m ->> '\''source'\'',' \
   ''\''party'\'', m ->> '\''party'\'',' \
-  '    '\''outside_ref'\'', m ->> '\''outside_ref'\'')) - '\''document_id'\'';' \
-  '    '\''outside_ref'\'', null)) - '\''document_id'\'';'
+  '    '\''outside_ref'\'', m ->> '\''outside_ref'\'', '\''effective_at'\'', mod_sales.not_future(' \
+  '    '\''outside_ref'\'', null, '\''effective_at'\'', mod_sales.not_future('
 breaks 'the sale lands nowhere (the actor'\''s reach not checked)' $M \
   'pg_catalog.upper(m ->> '\''location'\'')' \
   'pg_catalog.upper(m ->> '\''nothing'\'')'

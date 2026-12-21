@@ -1,0 +1,137 @@
+# evidence: T5c-rerun-M8-T5b-invoices (red)
+# command: verification/M8/T5b-invoices-mutations.sh
+# when: 2026-12-20T15:46:30Z
+# commit: 9213827 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the over-payment check removed: 2 test(s) fail
+           a_payment_over_what_is_owed
+           two_payments_at_once
+CAUGHT   a payment of a paid invoice taken: 3 test(s) fail
+           a_payment_and_a_void_at_once
+           a_payment_of_a_paid_invoice
+           a_void_reverses_exactly
+CAUGHT   the invoice not moved when paid: 7 test(s) fail
+           a_payment_and_a_void_at_once
+           a_payment_of_a_paid_invoice
+           a_payment_reversed
+           sal_007_paid_at_once_skips_part_paid
+           sal_007_paid_in_two
+           sal_013_a_paid_invoice_is_not_voided
+           two_payments_at_once
+CAUGHT   paid when anything is paid (part paid skipped): 6 test(s) fail
+           a_payment_over_what_is_owed
+           a_payment_reversed
+           sal_007_paid_in_two
+           sal_013_a_paid_invoice_is_not_voided
+           tql_invoice_and_payment
+           two_payments_at_once
+CAUGHT   what is owed counts reversed payments: 2 test(s) fail
+           a_payment_reversed
+           a_void_after_the_payment_is_undone
+CAUGHT   the payment_for link not written: 9 test(s) fail
+           a_payment_and_a_void_at_once
+           a_payment_over_what_is_owed
+           a_payment_reversed
+           a_void_after_the_payment_is_undone
+           event_reverse_of_a_linked_document
+           sal_007_paid_in_two
+           sal_013_a_paid_invoice_is_not_voided
+           tql_invoice_and_payment
+           two_payments_at_once
+CAUGHT   the invoice not moved back when a payment is reversed: 2 test(s) fail
+           a_payment_reversed
+           a_void_after_the_payment_is_undone
+CAUGHT   a void allowed with a payment: 3 test(s) fail
+           a_payment_and_a_void_at_once
+           sal_013_a_paid_invoice_is_not_voided
+           tql_invoice_and_payment
+CAUGHT   a void that works the tax out again with today's rounding: 5 test(s) fail
+           a_payment_and_a_void_at_once
+           a_void_after_the_payment_is_undone
+           a_void_keeps_its_own_rounding
+           a_void_reverses_exactly
+           staff_in_their_shop_only
+CAUGHT   event.reverse's link check removed: 1 test(s) fail
+           event_reverse_of_a_linked_document
+CAUGHT   event.reverse's check of a type with no move to reversed removed: 1 test(s) fail
+           event_reverse_of_an_invoice
+CAUGHT   prices before tax worked out as inclusive (per line): 4 test(s) fail
+           a_quote_before_tax_accepted_as_a_sale
+           a_quote_s_prices_hold_its_tax_moves
+           before_tax_with_an_order_discount
+           sgp_003_before_tax_by_line_and_by_document
+CAUGHT   prices before tax worked out as inclusive (per document): 2 test(s) fail
+           a_void_keeps_its_own_rounding
+           sgp_003_before_tax_by_line_and_by_document
+CAUGHT   a line's total before tax kept without its tax: 5 test(s) fail
+           a_quote_before_tax_accepted_as_a_sale
+           a_quote_s_prices_hold_its_tax_moves
+           a_void_keeps_its_own_rounding
+           before_tax_with_an_order_discount
+           sgp_003_before_tax_by_line_and_by_document
+CAUGHT   the per-document tax before tax not spread back: 2 test(s) fail
+           a_void_keeps_its_own_rounding
+           sgp_003_before_tax_by_line_and_by_document
+CAUGHT   prices_include_tax ignored (always inclusive): 5 test(s) fail
+           a_quote_before_tax_accepted_as_a_sale
+           a_quote_s_prices_hold_its_tax_moves
+           a_void_keeps_its_own_rounding
+           before_tax_with_an_order_discount
+           sgp_003_before_tax_by_line_and_by_document
+CAUGHT   a redacted party taken for a new invoice: 1 test(s) fail
+           an_invoice_to_a_redacted_party
+CAUGHT   what is owed written without the party: 17 test(s) fail
+           an_invoice_to_a_merged_party
+           a_payment_after_the_party_is_redacted
+           a_payment_and_a_void_at_once
+           a_payment_of_a_paid_invoice
+           a_payment_over_what_is_owed
+           a_payment_reversed
+           a_quote_accepted_as_an_invoice
+           a_void_after_the_payment_is_undone
+           a_void_keeps_its_own_rounding
+           event_reverse_of_a_linked_document
+           sal_007_paid_at_once_skips_part_paid
+           sal_007_paid_in_two
+           sal_013_a_paid_invoice_is_not_voided
+           sgp_003_before_tax_by_line_and_by_document
+           staff_in_their_shop_only
+           tql_invoice_and_payment
+           two_payments_at_once
+CAUGHT   a due day before the invoice's day taken: 1 test(s) fail
+           due_on_before_the_day
+CAUGHT   the terms ignored: 1 test(s) fail
+           due_on_from_the_terms
+CAUGHT   a quote's last day in the past taken: 1 test(s) fail
+           quotes_that_are_not
+CAUGHT   an expired quote accepted: 1 test(s) fail
+           a_quote_after_valid_until
+CAUGHT   a quote not moved when accepted (accepted twice): 4 test(s) fail
+           a_quote_accepted_as_an_invoice
+           a_quote_accepted_as_a_sale
+           a_quote_accepted_twice
+           a_quote_before_tax_accepted_as_a_sale
+CAUGHT   the from_quote link left out: 3 test(s) fail
+           a_quote_accepted_as_an_invoice
+           a_quote_accepted_as_a_sale
+           a_quote_accepted_twice
+CAUGHT   the quote's prices taken as including tax on acceptance: 1 test(s) fail
+           a_quote_before_tax_accepted_as_a_sale
+CAUGHT   the quote's tax taken from its own day: 1 test(s) fail
+           a_quote_s_prices_hold_its_tax_moves
+CAUGHT   a payment lands nowhere (its invoice's unit not checked): 1 test(s) fail
+           staff_in_their_shop_only
+CAUGHT   the discount rule only warns on an invoice: 1 test(s) fail
+           the_discount_limit_on_an_invoice_and_a_quote
+CAUGHT   the discount rule only warns on a quote: 1 test(s) fail
+           the_discount_limit_on_an_invoice_and_a_quote
+CAUGHT   the template's customer left out: 1 test(s) fail
+           an_invoice_drawn_names_its_customer
+CAUGHT   the template's customer UEN from no field: 1 test(s) fail
+           an_invoice_drawn_names_its_customer
+CAUGHT   the template's GST number from no setting: 1 test(s) fail
+           an_invoice_drawn_names_its_customer
+NOT RESTORED: the tests fail on the code as it is
+# ----
+# exit code: 3
