@@ -714,20 +714,20 @@ any module use them. A module registers only sections for data no one else reads
 | Section | The Singapore pack's content |
 |---|---|
 | `rate_tables`, `rate_rows` | GST by date: 7 % to 31 Dec 2022, 8 % in 2023, 9 % from 1 Jan 2024 |
-| `tax_codes` | `SR` standard-rated, `ZR` zero-rated, `ES` exempt, `OS` out of scope; on purchases `TX` (claimable) and `BL` (blocked) |
+| `tax_codes` | `SR` standard-rated, `ZR` zero-rated, `ES` exempt, `OS` out of scope, `NR` not registered; on purchases `TX` (claimable) and `BL` (blocked), and `NR` |
 | `accounts` | GST output, GST input, card clearing, PayNow clearing, received-not-billed, cash rounding, fees |
 | `numbering`, `link_kinds` | **Moved to the domain packs** (section 13): `Q-`, `S-`, `I-`, `P-`, `R-`, `PO-` and the link kinds are Sales'; `GR-`, `C-`, `A-` are Stock's |
 | `templates` | Simplified tax invoice, full tax invoice, credit note, receipt |
 | `measures`, `reports` | The F5 boxes and the saved report "GST return (F5)" |
 | `rules` | Simplified or full invoice by total; service contact reasons; the Do Not Call note |
-| `settings` | `gst_registered`, `gst_rounding` (`line` or `invoice`: IRAS's item-by-item and subtotal methods), `cash_rounding` (5 cents), `tourist_refund` (off); the value of `customers.registry_valid_days`, the customers pack's setting (how long a Do Not Call check stays valid, from the regulator's current text, cited) |
+| `settings` | `tax.registered` (from a date), `tax.rounding` (`line` or `document`: IRAS's item-by-item and subtotal methods), `sales.cash_rounding` (to 5 cents, cash only) (section 26); the value of `customers.registry_valid_days`, the customers pack's setting (how long a Do Not Call check stays valid, from the regulator's current text, cited) |
 
 ### 7.2 Two kinds of business: registered for GST, and not
 
 **Phase 1's sketch assumed registration.** A business with taxable supplies under S$1M a year need not register, and many small
 shops don't. TensorQuay's own books, version 1's first real user, may well be one; the accountant will say.
 
-**With `gst_registered: false`:**
+**With `tax.registered` false:**
 - sales carry no GST and the codes are hidden;
 - GST paid on purchases is part of the cost, not input tax (so a stock receipt's GST raises the average cost);
 - there is no F5, and invoices are plain invoices, never "tax invoices".
@@ -763,7 +763,7 @@ GST is claimable. The set-up asks for the first return's pre-registration claims
   "Item-by-item method: Apply 9% to the value of each item (excluding GST), and then sum the GST computed for each
   item"; "Subtotal method: Apply 9% to the sum of the value of each item (excluding GST)"; "Both methods are acceptable
   and you must apply the chosen method consistently." Its example: three pens at $1.28 give $0.36 item by item and $0.35
-  on the subtotal. So the setting `gst_rounding` is `line` (IRAS's item-by-item method) or `invoice` (its subtotal
+  on the subtotal. So the setting `tax.rounding` is `line` (IRAS's item-by-item method) or `document` (its subtotal
   method), chosen once; a change takes effect from a date. A credit note always reverses exactly what its invoice
   charged, by the invoice's own method.
 - **GST in a GST-inclusive price** = price × 9 ÷ 109, rounded the same way.
@@ -1110,14 +1110,14 @@ verification report; one pull request.
 | T5c | Refunds and exchanges (section 23) | SAL-003, 004, 006, 008 |
 | T5d | `payout.record` (section 24) | SAL-012 |
 | T6 | Customers: notes, consent, contacts, merge and redaction rules, purchase history | CUS-001 to 010 |
-| T7a | The Singapore pack: rates, codes, accounts, the F5 return, rounding, registered and not | SGP-001 to 003, 005 to 010 |
+| T7a | The Singapore pack: rates, codes, accounts, the F5 return, rounding, registered and not (section 26) | SGP-001 to 003, 005 to 007, 009, 010 |
 | T7b | The Singapore pack's invoice templates, after reading IRAS's field lists word for word | SGP-004 |
 | T8a | A measure's own filter and window (decision 0017) | RPT-016 (part), RPT-017 to 019, RPT-020 (with T8b-3) |
 | T8b-1 | A pack's business measures | |
 | T8b-2 | Variant fields | FSH-005 |
 | T8b-3 | Grouping by a variant's field and the item's code; the pack's words count items (section 25) | RPT-020, FSH-006 (the words) |
 | T8b-4 | The exchange settings in the sales module; the fashion pack (section 25) | FSH-001 to 004, 006 to 008 |
-| T9a | The grouped orders kind: one order, one event; the key; changes to known orders; the opening | IMP-015 to 020 |
+| T9a | The grouped orders kind: one order, one event; the key; changes to known orders; the opening | IMP-015 to 020, SGP-008 |
 | T9b | The refunds, payout transactions and stock levels kinds | SAL-012 (by file), IMP |
 | T10a | The worlds `shop-branches`, `shop-online` (the platform's records and figures) and `shop-busy` with `run-world` | SIM-016 to 024, STK-002 |
 | T10b | `ledger-sim export` and `ledger-sim shadow`, three seeds | Section 9.2 |
@@ -3081,7 +3081,7 @@ code = "stock.inventory_account"
 label = "The account stock is valued in"
 shape = "account:money"                # text, flag, date, amount, choice:<a|b>, account:<kind>, location
 default = "INVENTORY"
-from_a_date = false                    # true: a change takes effect from a date, never backwards (gst_registered)
+from_a_date = false                    # true: a change takes effect from a date, never backwards (tax.registered)
 ```
 
 - `control.setting_def` (business, code, owner pack, label, shape, default, `from_a_date`) and
@@ -3100,7 +3100,7 @@ from_a_date = false                    # true: a change takes effect from a date
     `year_start`), wherever the pack puts them (`stock.currency` too), naming the answer it repeats;
   - no setting reads a set-up answer in T3. A pack that ever needs one brings a read of it with itself.
 - **One setting guarded more:** no roles per setting in v1. A business that wants one setting held adds a rule, M4's
-  way: a rule `gst-registration-held`, `applies_to = "command:setting.set"`, `condition = "code = 'gst_registered'"`,
+  way: a rule `gst-registration-held`, `applies_to = "command:setting.set"`, `condition = "code = 'tax.registered'"`,
   effect `approval`, roles `owner`, holds a change of registration for the owner.
 - **Upgrade:** a changed default or label applies; a business's own value stays. A changed shape is refused while a
   value is set (a pack can't make a business's answer wrong).
@@ -4206,3 +4206,143 @@ its count.
 - **`stock_at_cost`** (the valuation is not a subject yet), **`size_curve`** (shares of a group's total),
   **`slow_stock`** (a condition on a value), **store credit**.
 - **Purchases by size**: a variant column on `purchase` (a customers migration and a pack version).
+
+## 26. Task 7a in detail: the Singapore pack
+
+Section 7 is the intent; this section is what task 7a builds, against main as it stands after task 6b and the fashion
+pack's design (section 25). Cases: SGP-001 to 003 and 005 to 010 (SGP-004, the invoice templates, is task 7b). SGP-008
+(an imported order's `Taxes` off by 3 cents) moves to task 9a, which builds the grouped orders kind it needs.
+
+### 26.1 What exists
+
+- **Tax codes** (task 3, 0061): `kernel.tax_code` with `applies_to` (`sale`, `purchase`, `both`), a rate table and
+  keys (none: no tax), and `claimable` (a purchase's tax is input tax; false, it is part of the cost).
+- **Rates by date** (M5): `rate_tables` and `rate_rows` with `valid_from`; `kernel.tax_rate_on(code, day)`.
+- **Settings by date** (task 3, 0061): `control.setting_value` is append-only, each value with its `valid_from`;
+  `setting.set` takes any day, past included; `control.setting_on(code, day)` reads the value on a day.
+- **Tax on a sale** (task 5a, 0064): every line names a tax code of the business for sales, else refused
+  (`sale.tax-code`, `sale.tax-code-side`). Prices include the tax; `tax.rounding` (`line` or `document`) is read on
+  the sale's day and refused while unset (`tax.rounding-unset`). Output tax goes to `tax.output_account`.
+- **A sale's payments** must equal its lines' total, in the kernel's own check (`kernel.sale_lines_agree`), by method
+  (`sales.method.<method>` names each method's account).
+- **Refunds and credit notes** (task 5c) give back what each line took, by the line's own figures and cumulative
+  rounding; **payout fees** (task 5d) take a purchase code on the day paid, with claimable GST as input tax
+  (`tax.input_account`) and blocked GST in the fees.
+- **Reporting** (M7, tasks 8a and 8b-1, 6b): subjects, measures with their own filter and window, a pack's measures
+  and business measures, saved reports, and since task 6b a module's subject as a pack object (core 0068).
+- **The reference packs** `ref-sales-country-1.0` and `ref-stock-country-1.0` are test packs, not Singapore's: they
+  hold accounts, a `gst` table with rows from 2023 and 2024, and the codes the tests need.
+
+**What doesn't exist:**
+1. A Singapore pack.
+2. Registration: nothing knows whether a business is registered for GST.
+3. Purchases with tax, other than a payout's fee. Phase 1 has no purchase documents (section 4.2): a receipt credits
+   received-not-billed at the unit cost given.
+4. A way to ask a total by tax code. `reporting.journal_line` has no tax code, so the F5 boxes can't be measures
+   over it.
+5. Cash rounding: a sale's payments must equal its total to the cent.
+
+### 26.2 The changes
+
+**1. The pack, `packs/country/sg-1.0.toml`** (a country pack: no module of its own; its Stock and Sales content is
+filed under those modules and loads only where they are installed, MOD-002):
+- `rate_tables` `gst`, `rate_rows`: 7 % from 2007-07-01, 8 % from 2023-01-01, 9 % from 2024-01-01 (band `standard`).
+- `tax_codes`: on sales `SR` (standard-rated, `gst`), `ZR` (zero-rated, no rate), `ES` (exempt, no rate), `OS` (out
+  of scope, no rate), `NR` (not registered, no rate: the code of every sale while the business isn't registered); on
+  purchases `TX` (standard-rated, claimable) and `BL` (blocked, not claimable), and `NR` for purchases too
+  (`applies_to = 'both'`).
+- `accounts`: GST output, GST input, card clearing, PayNow clearing, platform clearing, received-not-billed, cash
+  rounding, platform fees (their kinds and units as the reference packs').
+- `settings` with the pack's values: `tax.rounding` (`line`), `tax.output_account`, `tax.input_account`,
+  `sales.fee_tax_code` (`TX`), `tax.registered` (below), `sales.cash_rounding` (below).
+- `measures` and `reports`: the F5 boxes and the saved report "GST return (F5)" (change 4).
+- `rules`: none new in 7a (the invoice choice is task 7b's).
+
+**2. Registration, `tax.registered`:** a setting, `true` or `false`, dated like every setting. It is read on a
+document's day:
+- not registered: a sale's or a refund's line may name only a code with no rate (`NR`, `ZR`, `ES`, `OS`); a code with
+  a rate is refused, `tax.not-registered`, naming the day registration starts if a later value says so. Charging GST
+  while not registered is not allowed in Singapore, so this is a refusal, not a warning;
+- registered: as today.
+- **Never backwards** (SGP-007): `tax.registered` is a `from_a_date` setting, so `setting.set` already refuses a
+  `valid_from` before today (section 20). 7a adds one check: not on a day that already has a posted sale, invoice or
+  refund (`tax.registered-backwards`, naming that document). A business that
+  registers from 1 Mar records it before its first sale of 1 Mar. *Why:* documents keep the figures they were
+  written with (decision 0011); a setting that reaches back would leave posted documents disagreeing with it. A
+  registration IRAS backdates is a case for the accountant (26.6, question 3).
+- The pack sets it `false`; the set-up answers it (M7's set-up questions gain one).
+
+**3. Tax on stock receipts (SGP-006):** `stock.receive` takes an optional `tax_code` per line (a purchase code). The
+unit cost given is before GST; the GST is the line's cost × the rate on the receipt's day, rounded per line, half away
+from zero:
+- registered and the code claimable (`TX`): the GST is input tax (`tax.input_account`) and received-not-billed is
+  credited with the cost plus the GST;
+- not registered, or the code not claimable (`BL`): the GST is part of the line's cost (the average rises,
+  decision 0016) and no input tax is written;
+- no `tax_code`: as today.
+Phase 2's purchase invoice still clears received-not-billed, now by the amount owed.
+
+**4. The F5 return.** A core subject over document lines, `tax_line` (core migration 0069, view
+`reporting.tax_line`): one row per line of a posted document with a tax code (sales, invoices not voided, refunds
+signed below zero, stock receipts, payout fees), with its day by the business's zone, document type, code,
+`applies_to`, value before tax and tax. The pack's measures are then filters on it (decision 0017):
+- Box 1 = value of `SR` sales; Box 2 = `ZR`; Box 3 = `ES`; Box 4 = 1 + 2 + 3;
+- Box 5 = value of taxable purchases: `TX` (claimable) purchases before GST. Blocked (`BL`) and `NR` purchases are
+  left out: IRAS, "Completing GST returns (F5/F8)", last updated 9 December 2026, read 21 December, Box 5 excludes
+  "Expenses where input tax is disallowed" and "Purchases from non-GST registered businesses". Pre-registration
+  purchases count in the first return only;
+- Box 6 = tax of `SR` sales; Box 7 = tax of claimable purchases; Box 8 = 6 − 7;
+- Box 13 = revenue, from the revenue accounts over `reporting.journal_line`.
+The saved report "GST return (F5)" shows the boxes for a period. **Box 8 under S$5** (SGP-002): the report shows
+"not payable" with IRAS's reason; nothing in the books changes. Boxes 9 to 12 and 14 to 21 are answered "No" with the
+pack's note why.
+
+**5. Cash rounding (SGP-009):** the setting `sales.cash_rounding`: `none` (the default) or `nearest_5`. With
+`nearest_5`, a sale's cash payment may differ from its total by the rounding to the nearest 5 cents (a last cent of 1,
+2, 6 or 7 goes down, of 3, 4, 8 or 9 up); the difference is posted to the cash rounding account.
+`kernel.sale_lines_agree` takes the rounding: payments + rounding = total. Card, PayNow and invoices are never rounded.
+The tax is unchanged.
+
+### 26.3 What it must do (the task's tests)
+
+| Test | Expected |
+|---|---|
+| `sgp_001_the_worlds_quarter` | Boxes 1 to 8 and 13 for `shop-small`'s first quarter equal the key's |
+| `sgp_002_net_gst_under_five_dollars` | Box 8 S$4.99: "not payable", with the reason; no entry written |
+| `sgp_003_three_lines_of_3_84` | three lines at S$4.19 including GST (S$3.84 before): `line` S$1.05 tax (0.35 each), `document` S$1.04 (12.57 × 9 ÷ 109); each refund gives back its own document's |
+| `sgp_005_the_rate_at_new_year` | a sale on 31 Dec 2023 at 8 %, one on 1 Jan 2024 at 9 % |
+| `sgp_006_not_registered_buys_with_gst` | the GST in the receipt's cost; the average rises by it; no input tax |
+| `a_registered_receipt_claims_its_gst` | `TX`: input tax written; received-not-billed is cost plus GST |
+| `a_blocked_receipt_costs_its_gst` | `BL`, registered: as SGP-006 |
+| `sgp_007_registered_from_1_march` | 28 Feb `SR` refused (`tax.not-registered`, naming 1 Mar); 1 Mar taxed |
+| `registration_never_backwards` | `valid_from` on or before the last sale's day refused, naming it |
+| `sgp_009_a_cash_sale_of_12_32` | S$12.30 paid in cash; 2 cents to cash rounding; tax unchanged |
+| `card_is_never_rounded` | a card payment of S$12.30 for S$12.32 refused as today |
+| `sgp_010_an_upgrade_with_a_new_rate` | the new row applies from its day; earlier sales keep their tax |
+| `mod_002_without_stock` | the pack in a business without Stock: Sales sections load, Stock's skipped |
+| `the_f5_by_line_and_by_document` | the boxes agree with the documents in both rounding modes |
+
+### 26.4 Breaks (to be listed in full with the tests)
+
+The registration check removed; registration read on today instead of the document's day; the backwards check
+removed; a blocked receipt's GST written as input tax; the cash rounding applied to card; the rounding's sign turned;
+Box 6 counting `ZR`; refunds not signed in `tax_line`; Box 8's S$5 line moved to S$0.
+
+### 26.5 Size
+
+About 3 days: the pack and its tests 1, registration and receipts 1, the F5 subject, measures and report 1.
+
+### 26.6 Decided (the draft's questions, answered)
+
+1. **`NR` is a code** for every sale and purchase while not registered: every line already names a code, imports can
+   map to it, and the F5 leaves it out.
+2. **Cash rounding to the nearest 5 cents only.** IRAS allows rounding up or down if applied consistently; nobody has
+   asked for the other, so it is later.
+3. **A registration IRAS backdates** (approved after its effective date) is out of scope for 7a: the accountant decides
+   how to book the GST owed on sales already made, and the refusal names this case and points to a manual adjustment.
+4. **Box 5 leaves out `BL` and `NR`:** IRAS's own list (26.2, change 4).
+5. **Country packs live in `packs/country/`**, beside `domain`, `trade` and `reference`; this one is `sg-1.0.toml`.
+6. **SGP-008 is task 9a's**, with the grouped orders kind it needs.
+7. **The settings are `tax.registered` and `sales.cash_rounding`**, beside the `tax.rounding` (`line` or `document`)
+   that task 5a built; section 7's `gst_registered`, `gst_rounding` and `cash_rounding` are renamed in place.
+   `tourist_refund` is not a setting: the tourist refund boxes are answered No.
