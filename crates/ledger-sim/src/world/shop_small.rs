@@ -33,6 +33,7 @@ use crate::answer::{Line, Movement, ONE};
 use crate::calendar::{Date, Instant, Zone};
 use crate::rng::Rng;
 use crate::valuation::Valuation;
+use std::collections::BTreeMap;
 
 pub(super) const PROFILE: &str = "shop-small";
 const SHOP: &str = "LOC-BUGIS";
@@ -68,6 +69,15 @@ fn method_word(account: &str) -> &'static str {
     }
 }
 const CURRENCY: &str = "SGD";
+/// The customers a sale may name (M8, task 6b): about one sale in four, from its own stream of the seed, so the money
+/// and the stock are the same with them as without. P-ALICE-2 is Alice again, merged into P-ALICE from `MERGE_DAY` on,
+/// once she has bought under it.
+const CUSTOMERS: [&str; 4] = ["P-ALICE", "P-BEN", "P-CHUA", "P-ALICE-2"];
+const DUPLICATE: &str = "P-ALICE-2";
+const SURVIVOR: &str = "P-ALICE";
+const MERGE_DAY: u32 = 5;
+/// What the customers' stream adds to the seed.
+const CUSTOMERS_STREAM: u64 = 0x6375_7374_6f6d_6572;
 
 /// The planted cases, as the manifest names them.
 pub const LAST_PAIR: &str = "the last pair sold twice";
@@ -185,6 +195,9 @@ pub(super) fn setup(zone: Zone, first_day: Date) -> Setup {
         parties: vec![
             party("P-SUPPLY", "supplier", &[]),
             party("P-ALICE", "customer", &[]),
+            party("P-BEN", "customer", &[]),
+            party("P-CHUA", "customer", &[]),
+            party(DUPLICATE, "customer", &[]),
         ],
         opening: Vec::new(),
         fields: Vec::new(),
@@ -245,7 +258,15 @@ fn movement_of(lines: &[SoldLine], method: &str, sign: i64) -> Vec<Line> {
 }
 
 fn sale_inputs(lines: &[SoldLine], method: &str) -> Vec<(String, String)> {
+    sale_inputs_to(None, lines, method)
+}
+
+/// A sale's inputs, naming its customer if it has one.
+fn sale_inputs_to(party: Option<&str>, lines: &[SoldLine], method: &str) -> Vec<(String, String)> {
     let mut inputs = vec![input("location", SHOP)];
+    if let Some(party) = party {
+        inputs.push(input("party", party));
+    }
     for line in lines {
         inputs.push(input(
             "line",
@@ -268,6 +289,10 @@ struct Shop<'a> {
     variants: Vec<String>,
     commands: Vec<Command>,
     sold: Vec<Sold>,
+    /// The customers' own stream (task 6b), whether the duplicate has bought, and whether it is merged.
+    customers: Rng,
+    duplicate_bought: bool,
+    merged: bool,
 }
 
 impl Shop<'_> {
@@ -330,11 +355,12 @@ impl Shop<'_> {
         let percent = self.percent_on(date);
         let lines = Self::lines(&mut self.stock, picks, percent)?;
         let method = self.method();
+        let party = self.customer();
         let command = Self::call(
             at,
             "staff",
             "sale.record",
-            sale_inputs(&lines, method),
+            sale_inputs_to(party, &lines, method),
             movement_of(&lines, method, 1),
         );
         let index = self.push(command);
@@ -345,6 +371,34 @@ impl Shop<'_> {
             date,
             open: true,
         });
+        Ok(())
+    }
+
+    /// The customer a sale names, if any (task 6b): one sale in four, from the customers' own stream; the duplicate
+    /// no longer once merged.
+    fn customer(&mut self) -> Option<&'static str> {
+        if below(&mut self.customers, 4) != 0 {
+            return None;
+        }
+        let named: Vec<&'static str> = CUSTOMERS
+            .into_iter()
+            .filter(|party| !(self.merged && *party == DUPLICATE))
+            .collect();
+        let party = *self.customers.pick(&named);
+        self.duplicate_bought |= party == DUPLICATE;
+        Some(party)
+    }
+
+    /// Before the doors open from `MERGE_DAY` on (task 6b): the duplicate customer merged into the survivor, once it
+    /// has bought. A change of records: nothing moves.
+    fn merge(&mut self, date: Date, day: u32) -> Result<(), String> {
+        if self.merged || !self.duplicate_bought || day < MERGE_DAY {
+            return Ok(());
+        }
+        let at = self.setup.zone.at(date, 7, 30, 0)?;
+        let inputs = vec![input("survivor", SURVIVOR), input("duplicate", DUPLICATE)];
+        self.push(Self::call(at, "owner", "party.merge", inputs, Vec::new()));
+        self.merged = true;
         Ok(())
     }
 
@@ -752,6 +806,9 @@ pub(super) fn script(setup: &Setup, seed: u64, days: u32) -> Result<Vec<Command>
             .collect(),
         commands: Vec::new(),
         sold: Vec::new(),
+        customers: Rng::new(seed.wrapping_add(CUSTOMERS_STREAM)),
+        duplicate_bought: false,
+        merged: false,
     };
     let mut waiting = vec![
         Plant::BackDated,
@@ -765,6 +822,7 @@ pub(super) fn script(setup: &Setup, seed: u64, days: u32) -> Result<Vec<Command>
     }
     for day in 1..=days {
         let date = setup.first_day.plus(i64::from(day) - 1);
+        shop.merge(date, day)?;
         shop.deliveries(date)?;
         let sales = 28 + below(&mut shop.rng, 5);
         let mut extras: Vec<Extra> = waiting
@@ -811,4 +869,157 @@ pub(super) fn script(setup: &Setup, seed: u64, days: u32) -> Result<Vec<Command>
         }
     }
     Ok(shop.commands)
+}
+
+/// A customer's figures in the key (task 6b, CUS-009): pairs bought, pairs given back, net in cents (after returns,
+/// before GST), visits.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Bought {
+    pub bought: i64,
+    pub returned: i64,
+    pub net: i64,
+    pub visits: i64,
+}
+
+/// The GST rate of a day of a world of `days` days from `first_day`.
+fn percent_of(first_day: Date, days: u32, date: Date) -> i64 {
+    if days >= CHANGE_DAY && date >= first_day.plus(i64::from(CHANGE_DAY) - 1) {
+        NEW_GST_PERCENT
+    } else {
+        GST_PERCENT
+    }
+}
+
+/// The figures of each customer, under its survivor, from the world's recorded commands as the documents keep them: a
+/// sale's lines at its day's rate and one visit; a refund's line back at its sale's figures; an exchange's pair back at
+/// its share of its sale's line (rounded half up, as the kernel shares a line) and its new pair at the exchange's day's
+/// rate, no visit.
+pub(super) fn purchases(
+    setup: &Setup,
+    days: u32,
+    commands: &[Command],
+) -> Result<BTreeMap<String, Bought>, String> {
+    let zone = setup.zone;
+    let percent = |command: &Command| percent_of(setup.first_day, days, zone.date_of(command.at));
+    let named = |command: &Command, name: &str| -> Vec<String> {
+        command
+            .inputs
+            .iter()
+            .filter(|(n, _)| n == name)
+            .map(|(_, v)| v.clone())
+            .collect()
+    };
+    // a line "code:pairs:price[:tax code]" as (code, pairs, price in cents)
+    let line_of = |line: &str| -> Result<(String, i64, i64), String> {
+        let parts: Vec<&str> = line.split(':').collect();
+        let cents = |text: &str| -> Option<i64> {
+            let (whole, part) = text.split_once('.')?;
+            Some(whole.parse::<i64>().ok()? * 100 + part.parse::<i64>().ok()?)
+        };
+        match parts.as_slice() {
+            [code, pairs, price, ..] => Ok((
+                (*code).to_string(),
+                pairs
+                    .parse()
+                    .map_err(|_| format!("a line of {pairs} pairs"))?,
+                cents(price).ok_or_else(|| format!("a price of {price}"))?,
+            )),
+            _ => Err(format!("the line {line} has no price")),
+        }
+    };
+    let net_of = |pairs: i64, price: i64, percent: i64| {
+        let total = pairs * price;
+        total - gst_in(total, percent)
+    };
+    let sale_of = |command: &Command| -> Result<&Command, String> {
+        let of = named(command, "of").into_iter().next().unwrap_or_default();
+        commands
+            .iter()
+            .find(|c| c.key == of)
+            .ok_or_else(|| format!("{} names no sale ({of})", command.key))
+    };
+    let mut by: BTreeMap<String, Bought> = BTreeMap::new();
+    let mut survivor: BTreeMap<String, String> = BTreeMap::new();
+    for command in commands.iter().filter(|c| c.expect == Outcome::Recorded) {
+        match command.name.as_str() {
+            "sale.record" => {
+                let Some(party) = named(command, "party").into_iter().next() else {
+                    continue;
+                };
+                let entry = by.entry(party).or_default();
+                for line in named(command, "line") {
+                    let (_, pairs, price) = line_of(&line)?;
+                    entry.bought += pairs;
+                    entry.net += net_of(pairs, price, percent(command));
+                }
+                entry.visits += 1;
+            }
+            "refund.record" => {
+                let sale = sale_of(command)?;
+                let Some(party) = named(sale, "party").into_iter().next() else {
+                    continue;
+                };
+                let entry = by.entry(party).or_default();
+                for line in named(command, "line") {
+                    let (_, pairs, price) = line_of(&line)?;
+                    entry.returned += pairs;
+                    entry.net -= net_of(pairs, price, percent(sale));
+                }
+            }
+            "exchange.record" => {
+                let sale = sale_of(command)?;
+                let Some(party) = named(sale, "party").into_iter().next() else {
+                    continue;
+                };
+                let entry = by.entry(party).or_default();
+                for back in named(command, "return") {
+                    let (code, returned) = back
+                        .split_once(':')
+                        .and_then(|(code, n)| Some((code.to_string(), n.parse::<i64>().ok()?)))
+                        .ok_or_else(|| format!("a return of {back}"))?;
+                    let (pairs, price) = named(sale, "line")
+                        .iter()
+                        .map(|line| line_of(line))
+                        .collect::<Result<Vec<_>, _>>()?
+                        .into_iter()
+                        .find(|(sold, _, _)| *sold == code)
+                        .map(|(_, pairs, price)| (pairs, price))
+                        .ok_or_else(|| {
+                            format!("{} gives back {code}, not of its sale", command.key)
+                        })?;
+                    let total = pairs * price;
+                    let tax = gst_in(total, percent(sale));
+                    let share = |whole: i64| (2 * whole * returned + pairs) / (2 * pairs);
+                    entry.returned += returned;
+                    entry.net -= share(total) - share(tax);
+                }
+                for line in named(command, "line") {
+                    let (_, pairs, price) = line_of(&line)?;
+                    entry.bought += pairs;
+                    entry.net += net_of(pairs, price, percent(command));
+                }
+            }
+            "party.merge" => {
+                let (Some(kept), Some(gone)) = (
+                    named(command, "survivor").into_iter().next(),
+                    named(command, "duplicate").into_iter().next(),
+                ) else {
+                    continue;
+                };
+                survivor.insert(gone, kept);
+            }
+            _ => {}
+        }
+    }
+    let mut key: BTreeMap<String, Bought> = BTreeMap::new();
+    for (party, figures) in by {
+        let entry = key
+            .entry(survivor.get(&party).cloned().unwrap_or(party))
+            .or_default();
+        entry.bought += figures.bought;
+        entry.returned += figures.returned;
+        entry.net += figures.net;
+        entry.visits += figures.visits;
+    }
+    Ok(key)
 }

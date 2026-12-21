@@ -2776,12 +2776,31 @@ sequenceDiagram
 - **The tie:** task 5a's `record_sale`, and 5c's refunds and exchanges, put the customer on the document,
   `kernel.document.party_id` (new, nullable, the kernel's; `make_document` takes `party`): task 5a's, decided as an
   input to its design (19.6, 2).
-- **The subject** `purchase` (the module's report subject): one row per document line of a `sale`, `refund` or
-  `exchange`, with its document's number, date, type, the party's survivor, SKU, quantity, total and tax. Measures:
-  `bought_qty`, `bought_net`, `returned_qty`, `visits` (count of sale documents). Groupings: party, month, item,
-  and the party's and items' groupable fields (the fashion pack's `shoe_size`).
-- **`customer.get`** adds the last 20 documents and the totals, from the subject.
-- **CUS-009:** the history of a customer of `shop-small` equals the key's, merged duplicates included.
+- **The subject** `purchase`, a pack object (section 13's question 6, decided in T6b): the customers module's
+  migration makes the view `reporting.purchase`; the customers pack's `[[subjects]]` entry makes the subject's row
+  (origin `pack`) and its groupings through the core section `subjects` and the installer's own command
+  `subject.install` (core migration 0068); `[[measures]]` entries make its measures. A pack removal takes them away
+  (`subject.retire`, refused while a measure or saved report of the business's own reads it), an upgrade sets them
+  anew. Without the customers pack there is no such subject.
+- **Its rows:** one per document line of a posted `sale`, an `invoice` that is issued, part paid, paid or credited
+  (not a voided one), a posted `refund`, and the new sale of an exchange (there is no exchange document: task 5c's
+  exchange is a refund and a sale linked `exchange_of`; that sale's row says `exchange`). A reversed document is not
+  counted. Each row has its document's number, day (in the business's zone), `doc_type` (`sale`, `invoice`,
+  `refund`, `exchange`), units, currency, the party's survivor (resolved when read: a document written before a merge
+  names the duplicate), item, SKU, and its quantity, total and tax as the document keeps them (after the line's share
+  of an order discount), a refund's signed below zero. Read only in the units the caller may see, as the journal's
+  view is.
+- **Measures:** `bought_qty` (units of sales, invoices and exchanges), `returned_qty` (units of refunds, above zero),
+  `bought_net` (total less tax over every row, signed: net of returns, before tax), `visits` (sales and invoices; an
+  exchange is no visit). Groupings: party, month, year, item, SKU, `doc_type`, document, unit, currency, and the
+  party's and items' groupable fields (the fashion pack's `shoe_size`).
+- **`customer.get`** adds `history`, the last 20 documents of the survivor and its duplicates, newest first (day,
+  then number), each with number, day, `doc_type`, `total_minor`, `tax_minor` and its count of lines; and `totals`,
+  the four measures as `report.query` answers them. Both are scoped as the subject is. A redaction keeps the history.
+- **CUS-009:** the history of a customer of `shop-small` equals the key's, merged duplicates included. The world
+  names a customer on about one sale in four (P-ALICE, P-BEN, P-CHUA, P-ALICE-2), from a stream of its own so that
+  money and stock are unchanged, and merges P-ALICE-2 into P-ALICE from day 5 once it has bought; the key's figures
+  come from `ledger-sim world --purchases`.
 
 #### 19.2.7 The service layer and its cache
 

@@ -12,7 +12,7 @@ impl ReadHandler for CustomerGet {
         CommandInfo {
             name: "customer.get".into(),
             summary:
-                "Read a customer's party, consent history by channel, notes and planned contacts"
+                "Read a customer's party, consent history by channel, notes, planned contacts, and purchase history: the last 20 documents and the totals"
                     .into(),
             inputs: vec![InputSpec::new(
                 "party",
@@ -41,6 +41,20 @@ impl ReadHandler for CustomerGet {
                 .fetch_optional(&mut *tx)
                 .await
                 .map_err(database)?;
+            // the purchase history (task 6b), from the subject's view as the caller may see it, in the same snapshot
+            let row = match row {
+                Some((code, personal, mut customer)) => {
+                    let (history, totals): (Value, Value) = sqlx::query_as(PURCHASES)
+                        .bind(inputs["party"].as_str().unwrap_or_default())
+                        .fetch_one(&mut *tx)
+                        .await
+                        .map_err(database)?;
+                    customer["history"] = history;
+                    customer["totals"] = totals;
+                    Some((code, personal, customer))
+                }
+                None => None,
+            };
             // A name is required on every party and visible to exactly the class that may
             // read evidence and note bodies. Log the party actually read, even for a duplicate.
             if let Some((code, true, _)) = &row {
@@ -55,6 +69,31 @@ impl ReadHandler for CustomerGet {
         })
     }
 }
+
+// The last 20 documents of the named party's survivor (and so of every duplicate merged into it), newest first, and
+// the four measures over all of them: from `reporting.purchase`, which reads only the units the caller may see.
+const PURCHASES: &str = r#"
+    with whose as (
+        select mod_customers.survivor(p.id) as id from kernel.party p
+         where foundation.session_business_is(p.business_id) and upper(p.code) = upper($1)
+    ), rows as (
+        select r.* from reporting.purchase r join whose w on r.party_id = w.id
+    ), documents as (
+        select r.document, r.day, r.doc_type, sum(r.total_minor) as total_minor, sum(r.tax_minor) as tax_minor,
+               count(*) as lines
+          from rows r group by r.document, r.day, r.doc_type
+         order by r.day desc, r.document desc limit 20
+    )
+    select coalesce((select jsonb_agg(jsonb_build_object('number', d.document, 'day', d.day::text,
+                                                         'doc_type', d.doc_type, 'total_minor', d.total_minor,
+                                                         'tax_minor', d.tax_minor, 'lines', d.lines)
+                                      order by d.day desc, d.document desc) from documents d), '[]'::jsonb),
+           (select jsonb_build_object(
+                'bought_qty', coalesce(sum(r.bought_qty), 0)::numeric(28, 4)::text,
+                'returned_qty', coalesce(sum(r.returned_qty), 0)::numeric(28, 4)::text,
+                'bought_net', coalesce(sum(r.net_minor), 0)::bigint,
+                'visits', coalesce(sum(r.visit), 0)::bigint) from rows r)
+"#;
 
 // Read the survivor and its details in the same snapshot. A concurrent merge or
 // redaction must never pair one party version with another version's notes or consent.

@@ -27,7 +27,7 @@ async fn ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_di
     let first = ledgerd(&["migrate"], &settings);
     assert_eq!(first.status.code(), Some(0), "{}", text(&first.stderr));
     let said = text(&first.stdout);
-    assert!(said.contains("applied 67 migrations"), "{said}");
+    assert!(said.contains("applied 68 migrations"), "{said}");
     assert!(
         said.contains("0001")
             && said.contains("0002")
@@ -61,7 +61,7 @@ async fn ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_di
             && said.contains("0030"),
         "{said}"
     );
-    assert!(said.contains("version 67"), "{said}");
+    assert!(said.contains("version 68"), "{said}");
     let tables: i64 =
         sqlx::query("select count(*) from pg_tables where schemaname in ('foundation', 'kernel')")
             .fetch_one(&db.owner)
@@ -77,7 +77,7 @@ async fn ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_di
     assert_eq!(second.status.code(), Some(0));
     let said = text(&second.stdout);
     assert!(said.contains("nothing to apply"), "{said}");
-    assert!(said.contains("version 67"), "{said}");
+    assert!(said.contains("version 68"), "{said}");
     db.drop().await;
 }
 

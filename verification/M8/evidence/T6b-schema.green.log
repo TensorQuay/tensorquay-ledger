@@ -1,0 +1,25 @@
+# evidence: T6b-schema (green)
+# command: scripts/capped cargo test -p ledger-kernel --test schema --no-fail-fast
+# when: 2026-12-21T09:07:51Z
+# commit: 71ca5a1 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized] target(s) in 0.74s
+     Running tests/schema.rs (target/debug/build/ledger-kernel/4904e5633022502d/out/schema-4904e5633022502d)
+
+running 9 tests
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test the_business_of_a_session_must_be_set ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test each_test_has_a_database_of_its_own ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+# ----
+# exit code: 0

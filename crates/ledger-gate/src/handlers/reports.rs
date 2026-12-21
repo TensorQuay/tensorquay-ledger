@@ -144,6 +144,64 @@ fn info_measure_install() -> CommandInfo {
     }
 }
 
+/// `subject.install` (M8, task 6b): a module's report subject, from its domain pack's `subjects` section; the
+/// installer's own. Its view is the module's (made by its migration, in the schema `reporting`); the row says which of
+/// the view's columns are the day, the units, the party and the item, and which columns it groups by. Run again by an
+/// upgrade, it sets the subject anew.
+pub(super) fn subject_install() -> Call {
+    Call::new(
+        info_subject_install,
+        GROUP,
+        "select control.install_subject($1)",
+    )
+}
+
+/// `subject.retire` (M8, task 6b): a pack's subject taken away with its measures and groupings, unless the business's
+/// own measures or saved reports read it; the installer's own.
+pub(super) fn subject_retire() -> Call {
+    Call::new(
+        info_subject_retire,
+        GROUP,
+        "select control.retire_subject($1)",
+    )
+}
+
+fn info_subject_install() -> CommandInfo {
+    CommandInfo {
+        name: "subject.install".into(),
+        summary: "Install a report subject of a pack over its module's view (the installer's own command)".into(),
+        inputs: vec![
+            code("code", true, "The subject's code"),
+            code("view", true, "The view it reads, in the schema reporting"),
+            code("day_column", true, "The view's column that is a row's day"),
+            code("unit_column", true, "The view's column of the unit codes, from the root down"),
+            code("party_column", false, "The view's column of the party's id: its fields group"),
+            code("item_column", false, "The view's column of the item's id: its fields group"),
+            code("read_group", true, "The group of the reads that may ask it"),
+            InputSpec::new(
+                "groupings",
+                InputKind::Records,
+                true,
+                "What it groups by: each code, its kind and the column it reads",
+            )
+            .fields(vec![
+                code("code", true, "The grouping's code"),
+                InputSpec::new("kind", InputKind::Choice, true, "What the column is")
+                    .choices(&["column", "unit", "day", "month", "year"]),
+                code("column", true, "The view's column"),
+            ]),
+        ],
+    }
+}
+
+fn info_subject_retire() -> CommandInfo {
+    CommandInfo {
+        name: "subject.retire".into(),
+        summary: "Retire a pack's report subject (the installer's own command)".into(),
+        inputs: vec![code("code", true, "The subject's code")],
+    }
+}
+
 fn info_measure_uninstall() -> CommandInfo {
     CommandInfo {
         name: "measure.uninstall".into(),

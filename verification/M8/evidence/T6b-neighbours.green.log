@@ -1,0 +1,301 @@
+# evidence: T6b-neighbours (green)
+# command: scripts/capped cargo test -p ledgerd --test sales --test invoices --test refunds --test payouts --test stock --test customers --test serve --no-fail-fast
+# when: 2026-12-21T09:07:18Z
+# commit: 71ca5a1 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 3.05s
+     Running tests/customers.rs (target/debug/build/ledgerd/9b017c70f737a534/out/customers-9b017c70f737a534)
+
+running 40 tests
+test consent_at_the_same_instant_uses_event_order ... ok
+test consent_entered_late_takes_its_place ... ok
+test consent_at_in_the_future_refused ... ok
+test contact_cancel_and_guard ... ok
+test contact_closed_once ... ok
+test a_merged_party_is_named_by_its_survivor ... ok
+test customer_rows_are_visible_only_to_their_business ... ok
+test cus_010_the_agent_plans_a_contact ... ok
+test customer_add_keeps_party_fields_and_existing_roles ... ok
+test cus_007_merge_with_a_withdrawal ... ok
+test cus_004_service_needs_no_consent ... ok
+test import_evidence_must_come_from_the_row ... ok
+test import_with_evidence_column ... ok
+test cus_006_three_changes_three_rows ... ok
+test cus_005_import_with_no_evidence_column ... ok
+test cus_002_withdrawn_before_done ... ok
+test cus_001_consent_then_a_contact ... ok
+test cus_003_wrong_channel ... ok
+test append_only_except_redaction ... ok
+test contact_task_closed_only_by_its_commands ... ok
+test future_consent_is_refused_on_its_import_row ... ok
+test cus_008_redaction ... ok
+test another_service_can_set_the_registry_lifetime ... ok
+test another_service_can_withdraw_consent_before_completion ... ok
+test registry_check_must_last_until_due_on ... ok
+test merge_chain ... ok
+test notes_are_personal ... ok
+test null_assignee_defaults_to_the_caller ... ok
+test the_pack_defines_channels_reasons_and_protected_tables ... ok
+test registry_checked_contact_can_finish_and_a_later_withdrawal_stops_it ... ok
+test redaction_reaches_merged_duplicates ... ok
+test registry_checked_instead_of_consent ... ok
+test withdrawn_beats_a_registry_check ... ok
+test registry_check_uses_the_setting_effective_on_due_on ... ok
+test invalid_consent_rolls_back_the_party ... ok
+test registry_check_expired_before_done ... ok
+test pack_upgrade_refreshes_the_running_services_channels_and_reasons ... ok
+test null_note_finishes_without_a_note ... ok
+test merge_given_and_unknown ... ok
+test pack_held_while_data ... ok
+
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.69s
+
+     Running tests/invoices.rs (target/debug/build/ledgerd/009cb11f5d1804ac/out/invoices-009cb11f5d1804ac)
+
+running 40 tests
+test a_quote_accepted_twice ... ok
+test a_payment_after_the_party_is_redacted ... ok
+test a_void_after_the_payment_is_undone ... ok
+test a_quote_before_tax_accepted_as_a_sale ... ok
+test a_quote_accepted_as_a_sale ... ok
+test an_invoice_needs_a_party ... ok
+test a_payment_reversed ... ok
+test before_tax_zero_rated_and_exempt ... ok
+test an_invoice_to_a_redacted_party ... ok
+test a_quote_writes_no_entry ... ok
+test a_sale_stays_inclusive ... ok
+test before_tax_with_an_order_discount ... ok
+test a_void_keeps_its_own_rounding ... ok
+test a_void_reverses_exactly ... ok
+test a_quote_accepted_as_an_invoice ... ok
+test an_invoice_from_a_quote_needs_a_party ... ok
+test an_invoice_to_a_merged_party ... ok
+test a_quote_s_prices_hold_its_tax_moves ... ok
+test an_invoice_moves_stock_like_a_sale ... ok
+test a_payment_over_what_is_owed ... ok
+test a_quote_after_valid_until ... ok
+test an_invoice_drawn_names_its_customer ... ok
+test a_payment_of_a_paid_invoice ... ok
+test due_on_before_the_day ... ok
+test due_on_from_the_terms ... ok
+test event_reverse_of_a_sale_unchanged ... ok
+test event_reverse_of_an_invoice ... ok
+test due_on_kept_or_none ... ok
+test event_reverse_of_a_linked_document ... ok
+test prices_include_tax_by_default ... ok
+test sal_007_paid_at_once_skips_part_paid ... ok
+test payments_that_are_not ... ok
+test quotes_that_are_not ... ok
+test sal_007_paid_in_two ... ok
+test sal_013_a_paid_invoice_is_not_voided ... ok
+test sgp_003_before_tax_by_line_and_by_document ... ok
+test staff_in_their_shop_only ... ok
+test the_discount_limit_on_an_invoice_and_a_quote ... ok
+test a_payment_and_a_void_at_once ... ok
+test two_payments_at_once ... ok
+
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.86s
+
+     Running tests/payouts.rs (target/debug/build/ledgerd/376b803d0d419aa8/out/payouts-376b803d0d419aa8)
+
+running 29 tests
+test a_payout_of_nothing ... ok
+test a_row_without_its_net ... ok
+test a_payout_without_a_fee ... ok
+test a_payout_named_by_its_source ... ok
+test a_blocked_fee_code ... ok
+test a_fee_code_set_from_today ... ok
+test a_fault_after_the_kernel_s_part ... ok
+test an_order_not_found ... ok
+test more_than_two_places ... ok
+test no_fee_code_on_paid_on ... ok
+test fee_codes_that_are_not ... ok
+test a_payout_that_takes_money_back ... ok
+test a_source_too_long ... ok
+test another_currency ... ok
+test a_row_whose_net_differs ... ok
+test a_payout_with_no_transactions ... ok
+test paid_on_in_the_future ... ok
+test orders_without_a_source ... ok
+test staff_may_not_record_a_payout ... ok
+test a_negative_fee ... ok
+test sal_012_a_net_that_differs ... ok
+test a_payout_reversed ... ok
+test a_payout_twice ... ok
+test the_payout_s_entries ... ok
+test the_fee_s_gst_at_the_rate_of_paid_on ... ok
+test the_clearing_account_below_zero ... ok
+test the_accounts_on_the_day_recorded ... ok
+test two_payouts_at_once ... ok
+test settings_unset ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.68s
+
+     Running tests/refunds.rs (target/debug/build/ledgerd/ceee9e01b88e52b3/out/refunds-ceee9e01b88e52b3)
+
+running 35 tests
+test a_refund_keeps_the_rounding_of_its_sale ... ok
+test a_refund_named_by_its_sale_s_key ... ok
+test a_credit_note_reversed ... ok
+test a_refund_line_that_differs ... ok
+test restock_to_the_sale_s_location ... ok
+test a_discounted_line_refunded ... ok
+test a_refund_without_restock ... ok
+test a_refund_names_its_lines_and_restock ... ok
+test a_refund_reversed ... ok
+test event_reverse_of_a_refund_or_its_sale ... ok
+test left_is_per_line ... ok
+test an_exchange_s_returns_count_as_refunded ... ok
+test a_refunded_invoice_is_not_voided_nor_its_payment_reversed ... ok
+test a_refund_is_one_event ... ok
+test part_of_a_line_rounds_a_half_up ... ok
+test sal_006_more_than_is_left ... ok
+test sal_004_a_fault_between_the_two_documents ... ok
+test sal_003_one_line_refunded_restocked ... ok
+test a_credit_note_first_settles_what_is_owed ... ok
+test a_refund_lands_in_the_sale_s_unit ... ok
+test a_refund_of_what_is_not_open ... ok
+test part_of_a_line_rounds_cumulatively ... ok
+test an_exchange_reversed_whole ... ok
+test an_exchange_paying_back_or_at_the_same_price ... ok
+test stk_003_the_sale_s_cost_comes_back ... ok
+test the_payments_of_a_refund ... ok
+test sim_011_a_back_dated_sale ... ok
+test two_lines_of_one_sku_need_line ... ok
+test sim_012_an_exchange_to_a_dearer_size ... ok
+test the_line_cost_backfilled ... ok
+test the_tax_given_back_is_the_sale_s ... ok
+test sim_013_a_refund_over_the_limit ... ok
+test sgp_003_credit_notes_by_their_invoice_s_rounding ... ok
+test two_refunds_of_the_last_units_at_once ... ok
+test sal_008_exchanges_and_a_sale_at_once ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.01s
+
+     Running tests/sales.rs (target/debug/build/ledgerd/27ce65b8169df5cd/out/sales-27ce65b8169df5cd)
+
+running 46 tests
+test an_unknown_customer ... ok
+test no_payment_or_no_tax_code ... ok
+test numbers_without_gaps ... ok
+test a_zero_sale_is_refused ... ok
+test an_order_discount_bigger_than_the_order ... ok
+test payments_short_or_over ... ok
+test a_purchase_code_on_a_sale ... ok
+test a_walk_in_sale_has_no_party ... ok
+test back_orders_on_sells_below_zero ... ok
+test a_free_line_in_a_paid_sale ... ok
+test sal_002_the_worked_sale ... ok
+test a_method_with_no_account ... ok
+test an_unknown_tax_code ... ok
+test a_merged_customer_is_the_survivor ... ok
+test sal_001_a_sale_of_two_variants ... ok
+test back_orders_off_refuses_beyond_on_hand ... ok
+test ledger_app_cannot_call_record_sale ... ok
+test a_line_given_twice ... ok
+test an_unknown_method ... ok
+test sal_009_a_discount_over_the_limit_is_held ... ok
+test sal_009_an_order_discount_over_the_limit ... ok
+test lines_a_sale_cannot_take ... ok
+test paid_by_the_country_s_method ... ok
+test tax_per_document_inclusive ... ok
+test tax_per_line_inclusive_by_line ... ok
+test sold_at_the_average_of_the_moment ... ok
+test tax_rounding_unset_refuses ... ok
+test sal_010_nearly_the_whole_order ... ok
+test sal_009_at_the_limit_is_not_held ... ok
+test sal_010_the_spread_is_by_value ... ok
+test tax_by_document_groups_by_code ... ok
+test staff_sell_in_their_shop_only ... ok
+test sal_009_the_owner_is_not_held ... ok
+test sal_011_part_cash_part_card ... ok
+test sal_010_an_order_discount_over_three_lines ... ok
+test the_location_must_be_one ... ok
+test the_lines_must_agree ... ok
+test the_first_status_from_the_numbering ... ok
+test the_sale_is_one_event ... ok
+test two_payments_of_one_method ... ok
+test the_rate_on_the_sale_s_date ... ok
+test the_same_key_twice ... ok
+test zero_rated_and_exempt ... ok
+test the_same_order_twice ... ok
+test a_sale_and_a_receipt_in_opposite_orders ... ok
+test two_sales_of_the_last_pair ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.48s
+
+     Running tests/serve.rs (target/debug/build/ledgerd/f65d28a646476060/out/serve-f65d28a646476060)
+
+running 19 tests
+test serve_without_its_settings_says_which_is_missing ... ok
+test the_container_form_is_refused_on_a_machine ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test a_wrong_value_of_the_stop_setting_is_refused_at_start ... ok
+test a_service_whose_test_ends_early_is_stopped ... ok
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test a_service_told_to_stop_with_its_input_stops_when_its_input_closes ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test a_normal_build_never_reads_the_fault_point ... ok
+test each_outcome_has_its_http_status ... ok
+test acc_009_without_a_credential_nothing_but_health_answers ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+test the_registry_is_served ... ok
+test the_statement_time_limit_is_read_at_start ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test gat_024_through_the_service_its_limit_holds ... ok
+test without_the_setting_a_closed_input_changes_nothing ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.07s
+
+     Running tests/stock.rs (target/debug/build/ledgerd/2d867cb58ae44d0a/out/stock-2d867cb58ae44d0a)
+
+running 35 tests
+test adjust_found_never_received ... ok
+test adjust_damaged_valued_at_cost_to_losses ... ok
+test adjust_found_valued_at_the_average ... ok
+test adjust_beyond_on_hand ... ok
+test back_orders_off_while_below_zero ... ok
+test count_cancelled ... ok
+test location_add_kinds_and_back_orders ... ok
+test a_transfer_needs_the_transit_location ... ok
+test move_between_locations ... ok
+test receive_values_at_the_given_cost ... ok
+test ledger_app_writes_no_mod_stock_table ... ok
+test receive_refusals ... ok
+test staff_send_through_transit_within_their_scope ... ok
+test receive_the_same_delivery_note_twice ... ok
+test adjust_by_staff_is_held ... ok
+test receipt_reversed ... ok
+test count_recorded_twice_takes_the_latest ... ok
+test count_posted_twice ... ok
+test count_with_no_difference ... ok
+test count_one_open_per_location ... ok
+test count_and_transfer_named_by_number_or_key ... ok
+test reorder_consumer_repeats_nothing_after_a_crash ... ok
+test reorder_task_the_feed_and_the_night_at_once ... ok
+test stk_014_back_orders_switch ... ok
+test stk_015_transfer_through_transit ... ok
+test stk_016_difference_ignores_what_moved_between ... ok
+test stk_004_count_finds_one_missing ... ok
+test transfer_arrival_beyond_what_is_left ... ok
+test stock_low_read ... ok
+test the_stock_pack_stays_while_the_business_holds_stock_work ... ok
+test stk_017_one_open_task ... ok
+test stk_019_receipt_covers_units_below_zero ... ok
+test stock_on_hand_as_of_a_day ... ok
+test transfer_lost_in_transit ... ok
+test step_zero_holds_on_two_connections ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.96s
+
+# ----
+# exit code: 0

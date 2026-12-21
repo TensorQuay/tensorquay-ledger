@@ -1,0 +1,174 @@
+# evidence: T6b-purchases (red)
+# command: scripts/capped cargo test -p ledgerd --test purchases --no-fail-fast
+# when: 2026-12-21T07:40:04Z
+# commit: 71ca5a1 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.34s
+     Running tests/purchases.rs (target/debug/build/ledgerd/e5cf9a2a01e36914/out/purchases-e5cf9a2a01e36914)
+
+running 21 tests
+test without_the_customers_pack ... ok
+test a_subject_gone_with_its_pack ... FAILED
+test a_merge_chain ... FAILED
+test a_sale_s_lines ... FAILED
+test customer_get_on_a_duplicate ... FAILED
+test subject_install_installer_only ... FAILED
+test grouped_by_item_and_field ... FAILED
+test a_sale_without_a_party ... FAILED
+test the_subject_is_listed ... FAILED
+test customer_get_scoped ... FAILED
+test a_pack_upgrade_changes_a_subject ... FAILED
+test a_redacted_customer_s_history ... FAILED
+test grouped_by_month ... FAILED
+test a_merged_duplicate_s_documents ... FAILED
+test a_refund_counts_returned ... FAILED
+test an_exchange_counts_one_refund_and_one_exchange_row ... FAILED
+test an_invoice_counts ... FAILED
+test a_discounted_sale_refunded_in_two_steps_nets_to_zero ... FAILED
+test scope_is_the_unit_s ... FAILED
+test reversed_documents_left_out ... FAILED
+test customer_get_history ... FAILED
+
+failures:
+
+---- a_subject_gone_with_its_pack stdout ----
+
+thread 'a_subject_gone_with_its_pack' (1350179) panicked at crates/ledgerd/tests/purchases.rs:638:5:
+assertion `left == right` failed: the subject is installed with the pack
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_merge_chain stdout ----
+
+thread 'a_merge_chain' (1350172) panicked at crates/ledgerd/tests/purchases.rs:266:5:
+owner ["party"]: Reply { kind: Error, correlation_id: "report.query-18f334dde3e9b0dc", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure bought_qty; there is no measure returned_qty; there is no measure bought_net; there is no measure visits", facts: {}, retry: false }) }
+
+---- a_sale_s_lines stdout ----
+
+thread 'a_sale_s_lines' (1350177) panicked at crates/ledgerd/tests/purchases.rs:266:5:
+owner ["party"]: Reply { kind: Error, correlation_id: "report.query-18f334dde378b39d", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure bought_qty; there is no measure returned_qty; there is no measure bought_net; there is no measure visits", facts: {}, retry: false }) }
+
+---- customer_get_on_a_duplicate stdout ----
+
+thread 'customer_get_on_a_duplicate' (1350183) panicked at crates/ledgerd/tests/purchases.rs:600:42:
+called `Option::unwrap()` on a `None` value
+
+---- subject_install_installer_only stdout ----
+
+thread 'subject_install_installer_only' (1350189) panicked at crates/ledgerd/tests/purchases.rs:667:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "subject.install-18f334dde353f7e6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command subject.install", facts: {}, retry: false }) }
+  left: 4
+ right: 5
+
+---- grouped_by_item_and_field stdout ----
+
+thread 'grouped_by_item_and_field' (1350185) panicked at crates/ledgerd/tests/purchases.rs:266:5:
+owner ["party.shoe_size"]: Reply { kind: Error, correlation_id: "report.query-18f334dde33b5467", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure bought_qty; there is no measure returned_qty; there is no measure bought_net; there is no measure visits", facts: {}, retry: false }) }
+
+---- a_sale_without_a_party stdout ----
+
+thread 'a_sale_without_a_party' (1350178) panicked at crates/ledgerd/tests/purchases.rs:266:5:
+owner ["party"]: Reply { kind: Error, correlation_id: "report.query-18f334dde4fe3051", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure bought_qty; there is no measure returned_qty; there is no measure bought_net; there is no measure visits", facts: {}, retry: false }) }
+
+---- the_subject_is_listed stdout ----
+
+thread 'the_subject_is_listed' (1350190) panicked at crates/ledgerd/tests/purchases.rs:313:28:
+no purchase: {"dimensions":[],"subjects":[{"code":"journal_line","groupings":[{"code":"account","kind":"column","origin":"core"},{"code":"account_kind","kind":"column","origin":"core"},{"code":"currency","kind":"column","origin":"core"},{"code":"day","kind":"day","origin":"core"},{"code":"document","kind":"column","origin":"core"},{"code":"item","kind":"column","origin":"core"},{"code":"month","kind":"month","origin":"core"},{"code":"party","kind":"column","origin":"core"},{"code":"unit","kind":"unit","origin":"core"},{"code":"year","kind":"year","origin":"core"}],"measures":[{"code":"amount_in","definition":"the sum of amount_minor above zero","kind":"base","origin":"core","value":"money","version":1},{"code":"amount_out","definition":"the sum of amount_minor below zero, given above zero","kind":"base","origin":"core","value":"money","version":1},{"code":"amount_total","definition":"the sum of amount_minor","kind":"base","origin":"core","value":"money","version":1},{"code":"line_count","definition":"how many lines","kind":"base","origin":"core","value":"number","version":1},{"code":"on_hand_change","definition":"the sum of quantity, where account_kind = quantity","kind":"base","origin":"pack","value":"quantity","version":1},{"code":"on_hand_end","definition":"on_hand_start + on_hand_change","kind":"business","origin":"pack","places":0,"value":"number","version":1},{"code":"on_hand_start","definition":"the sum of quantity, where account_kind = quantity, before the period","kind":"base","origin":"pack","value":"quantity","version":1},{"code":"quantity_in","definition":"the sum of quantity above zero","kind":"base","origin":"core","value":"quantity","version":1},{"code":"quantity_out","definition":"the sum of quantity below zero, given above zero","kind":"base","origin":"core","value":"quantity","version":1},{"code":"quantity_total","definition":"the sum of quantity","kind":"base","origin":"core","value":"quantity","version":1}]}]}
+
+---- customer_get_scoped stdout ----
+
+thread 'customer_get_scoped' (1350184) panicked at crates/ledgerd/tests/purchases.rs:611:64:
+{"consent":{},"contacts":[],"found":true,"notes":[],"party":{"code":"P-AMY","email":null,"fields":{"shoe_size":"38"},"kind":"person","merged_into":null,"name":"Amy","phone":null,"redacted":false,"roles":["customer"],"type":"party","valid_from":"2026-12-21 07:40:03.721413+00","version":1}}
+
+---- a_pack_upgrade_changes_a_subject stdout ----
+
+thread 'a_pack_upgrade_changes_a_subject' (1350174) panicked at crates/ledgerd/tests/purchases.rs:691:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+
+---- a_redacted_customer_s_history stdout ----
+
+thread 'a_redacted_customer_s_history' (1350175) panicked at crates/ledgerd/tests/purchases.rs:542:5:
+assertion `left == right` failed: {"consent":{},"contacts":[],"found":true,"notes":[],"party":{"code":"P-AMY","email":null,"fields":{"shoe_size":"38"},"kind":"person","merged_into":null,"name":"Amy","phone":null,"redacted":false,"roles":["customer"],"type":"party","valid_from":"2026-12-21 07:40:03.751485+00","version":1}}
+  left: None
+ right: Some(1)
+
+---- grouped_by_month stdout ----
+
+thread 'grouped_by_month' (1350186) panicked at crates/ledgerd/tests/purchases.rs:266:5:
+owner ["month"]: Reply { kind: Error, correlation_id: "report.query-18f334dde73d9fe9", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure bought_qty; there is no measure returned_qty; there is no measure bought_net; there is no measure visits", facts: {}, retry: false }) }
+
+---- a_merged_duplicate_s_documents stdout ----
+
+thread 'a_merged_duplicate_s_documents' (1350173) panicked at crates/ledgerd/tests/purchases.rs:266:5:
+owner ["party"]: Reply { kind: Error, correlation_id: "report.query-18f334dde6eb6d43", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure bought_qty; there is no measure returned_qty; there is no measure bought_net; there is no measure visits", facts: {}, retry: false }) }
+
+---- a_refund_counts_returned stdout ----
+
+thread 'a_refund_counts_returned' (1350176) panicked at crates/ledgerd/tests/purchases.rs:266:5:
+owner ["party"]: Reply { kind: Error, correlation_id: "report.query-18f334dde6b824f9", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure bought_qty; there is no measure returned_qty; there is no measure bought_net; there is no measure visits", facts: {}, retry: false }) }
+
+---- an_exchange_counts_one_refund_and_one_exchange_row stdout ----
+
+thread 'an_exchange_counts_one_refund_and_one_exchange_row' (1350180) panicked at crates/ledgerd/tests/purchases.rs:266:5:
+owner ["doc_type"]: Reply { kind: Error, correlation_id: "report.query-18f334dde7898261", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure bought_qty; there is no measure returned_qty; there is no measure bought_net; there is no measure visits; there is no grouping doc_type", facts: {}, retry: false }) }
+
+---- an_invoice_counts stdout ----
+
+thread 'an_invoice_counts' (1350181) panicked at crates/ledgerd/tests/purchases.rs:266:5:
+owner ["party"]: Reply { kind: Error, correlation_id: "report.query-18f334dde7a45896", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure bought_qty; there is no measure returned_qty; there is no measure bought_net; there is no measure visits", facts: {}, retry: false }) }
+
+---- a_discounted_sale_refunded_in_two_steps_nets_to_zero stdout ----
+
+thread 'a_discounted_sale_refunded_in_two_steps_nets_to_zero' (1350171) panicked at crates/ledgerd/tests/purchases.rs:266:5:
+owner ["party"]: Reply { kind: Error, correlation_id: "report.query-18f334dde85e7878", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure bought_qty; there is no measure returned_qty; there is no measure bought_net; there is no measure visits", facts: {}, retry: false }) }
+
+---- scope_is_the_unit_s stdout ----
+
+thread 'scope_is_the_unit_s' (1350188) panicked at crates/ledgerd/tests/purchases.rs:266:5:
+owner ["party"]: Reply { kind: Error, correlation_id: "report.query-18f334dde9893ae9", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure bought_qty; there is no measure returned_qty; there is no measure bought_net; there is no measure visits", facts: {}, retry: false }) }
+
+---- reversed_documents_left_out stdout ----
+
+thread 'reversed_documents_left_out' (1350187) panicked at crates/ledgerd/tests/purchases.rs:266:5:
+owner ["party"]: Reply { kind: Error, correlation_id: "report.query-18f334ddea47af52", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure bought_qty; there is no measure returned_qty; there is no measure bought_net; there is no measure visits", facts: {}, retry: false }) }
+
+---- customer_get_history stdout ----
+
+thread 'customer_get_history' (1350182) panicked at crates/ledgerd/tests/purchases.rs:579:63:
+{"consent":{},"contacts":[],"found":true,"notes":[],"party":{"code":"P-AMY","email":null,"fields":{"shoe_size":"38"},"kind":"person","merged_into":null,"name":"Amy","phone":null,"redacted":false,"roles":["customer"],"type":"party","valid_from":"2026-12-21 07:40:03.699012+00","version":1}}
+
+
+failures:
+    a_discounted_sale_refunded_in_two_steps_nets_to_zero
+    a_merge_chain
+    a_merged_duplicate_s_documents
+    a_pack_upgrade_changes_a_subject
+    a_redacted_customer_s_history
+    a_refund_counts_returned
+    a_sale_s_lines
+    a_sale_without_a_party
+    a_subject_gone_with_its_pack
+    an_exchange_counts_one_refund_and_one_exchange_row
+    an_invoice_counts
+    customer_get_history
+    customer_get_on_a_duplicate
+    customer_get_scoped
+    grouped_by_item_and_field
+    grouped_by_month
+    reversed_documents_left_out
+    scope_is_the_unit_s
+    subject_install_installer_only
+    the_subject_is_listed
+
+test result: FAILED. 1 passed; 20 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.35s
+
+error: test failed, to rerun pass `-p ledgerd --test purchases`
+error: 1 target failed:
+    `-p ledgerd --test purchases`
+# ----
+# exit code: 101

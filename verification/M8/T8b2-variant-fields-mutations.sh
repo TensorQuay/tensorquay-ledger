@@ -15,10 +15,10 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 V=migrations/0058_variant_fields.sql
-# control.pack_object_use, as task 3 (0061) replaces it
-V61=migrations/0061_installer_sections.sql
+# control.pack_object_use, as task 3 (0061) replaced it and task 6b (0068) replaces it again
+V61=migrations/0068_subjects.sql
 D=crates/ledger-gate/src/handlers/dictionary.rs
-files="$V $D"
+files="$V $V61 $D"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done

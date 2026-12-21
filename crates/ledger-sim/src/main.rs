@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
 
-const USAGE: &str = "usage: ledger-sim run-cases --program <path> [--state-hash \"<arguments>\"] [--time-limit-ms <n>] <directory of cases>\n       ledger-sim world --profile <shop-tiny|office-tiny|shop-small> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of]\n       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --list-plays --task <file>";
+const USAGE: &str = "usage: ledger-sim run-cases --program <path> [--state-hash \"<arguments>\"] [--time-limit-ms <n>] <directory of cases>\n       ledger-sim world --profile <shop-tiny|office-tiny|shop-small> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases]\n       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --list-plays --task <file>";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -127,6 +127,8 @@ enum Show {
     Moved,
     /// The same by the day each movement takes effect, as the whole world's record tells it at its end (task 5d).
     MovedAsOf,
+    /// Each customer's purchase history, under its survivor (M8, task 6b).
+    Purchases,
 }
 
 /// The text asked for of a world: its commands, its planted cases, or its answer key at each day end.
@@ -152,6 +154,7 @@ fn world(args: &[String]) -> Result<String, String> {
             "--day-ends" => show = Show::DayEnds,
             "--moved" => show = Show::Moved,
             "--moved-as-of" => show = Show::MovedAsOf,
+            "--purchases" => show = Show::Purchases,
             other => return Err(format!("unknown word {other}")),
         }
     }
@@ -159,6 +162,7 @@ fn world(args: &[String]) -> Result<String, String> {
     Ok(match show {
         Show::Script => world.script(),
         Show::Manifest => world.manifest(),
+        Show::Purchases => world.purchases()?,
         Show::DayEnds => world
             .day_ends()
             .iter()

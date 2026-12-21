@@ -312,6 +312,8 @@ async fn the_registry_is_served() {
         "pack.retire",
         "pack.release",
         "rule.uninstall",
+        "subject.install",
+        "subject.retire",
         "measure.define",
         "measure.retire",
         "measure.install",

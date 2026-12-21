@@ -1,0 +1,27 @@
+# evidence: T6b-registry (green)
+# command: scripts/capped cargo test -p ledger-gate -p ledger-mod-customers --test registry_version --no-fail-fast
+# when: 2026-12-21T09:08:22Z
+# commit: 71ca5a1 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+    Finished `test` profile [unoptimized] target(s) in 1.58s
+     Running tests/registry_version.rs (target/debug/build/ledger-gate/08cac50b270d0bea/out/registry_version-08cac50b270d0bea)
+
+running 1 test
+test the_registry_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-mod-customers/e500e5f8ba162f7a/out/registry_version-e500e5f8ba162f7a)
+
+running 3 tests
+test the_pack_sections_and_import_kind_belong_to_customers ... ok
+test version_three_registers_the_customer_commands_and_read ... ok
+test the_module_s_version_changes_with_its_commands ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

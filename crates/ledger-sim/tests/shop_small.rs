@@ -189,7 +189,8 @@ fn walk(world: &World) -> Vec<Valuation> {
                     assert_eq!(money_line(c, "STOCK-LOSSES"), cost, "{at}");
                     assert_eq!(money_line(c, "INVENTORY"), -cost, "{at}");
                 }
-                "stockcount.open" | "raterow.set" => {}
+                // a merge of two customers (task 6b) moves nothing
+                "stockcount.open" | "raterow.set" | "party.merge" => {}
                 other => panic!("{other} is not a shop command"),
             }
         }
@@ -231,6 +232,7 @@ fn every_command_is_a_shop_command_and_the_same_seed_makes_the_same_world() {
         names,
         BTreeSet::from([
             "exchange.record",
+            "party.merge",
             "raterow.set",
             "refund.record",
             "sale.record",
@@ -708,4 +710,130 @@ fn refunds_and_exchanges_read_in_their_long_form_with_their_time() {
             None => assert_eq!(times, [&zone.text(sale.at)]),
         }
     }
+}
+
+/// The key's figures per customer (task 6b, CUS-009), worked out here from the world's own commands: each recorded
+/// sale to a party (its lines' total less their tax, at the rate of the sale's day; one visit), each refund (its whole
+/// line back, at its sale's figures), each exchange (one pair back at its sale's line's share, one new pair at the
+/// exchange's day's rate; no visit); a duplicate merged later counted under its survivor. Equal to `world --purchases`.
+#[test]
+fn the_key_s_purchases() {
+    let (seed, days) = (7, 9);
+    let world = world(seed, days);
+    // party -> (bought pairs, returned pairs, net in cents, visits)
+    let mut by: BTreeMap<String, (i64, i64, i64, i64)> = BTreeMap::new();
+    let mut merged: BTreeMap<String, String> = BTreeMap::new();
+    let party_of = |sale: &Command| inputs(sale, "party").first().map(|p| p.to_string());
+    let net_of = |line: &str, percent: i64| {
+        let (_, pairs, rest) = fields(line);
+        let total = pairs * cents(&rest[0]);
+        (pairs, total - gst(total, percent))
+    };
+    for command in world
+        .commands()
+        .iter()
+        .filter(|c| c.expect == Outcome::Recorded)
+    {
+        match command.name.as_str() {
+            "sale.record" => {
+                let Some(party) = party_of(command) else {
+                    continue;
+                };
+                let percent = percent_on(&world, sale_day(&world, command));
+                let entry = by.entry(party).or_default();
+                for line in inputs(command, "line") {
+                    let (pairs, net) = net_of(line, percent);
+                    entry.0 += pairs;
+                    entry.2 += net;
+                }
+                entry.3 += 1;
+            }
+            "refund.record" => {
+                let sale = by_key(&world, inputs(command, "of")[0]);
+                let Some(party) = party_of(sale) else {
+                    continue;
+                };
+                let percent = percent_on(&world, sale_day(&world, sale));
+                let entry = by.entry(party).or_default();
+                for line in inputs(command, "line") {
+                    let (pairs, net) = net_of(line, percent);
+                    entry.1 += pairs;
+                    entry.2 -= net;
+                }
+            }
+            "exchange.record" => {
+                let sale = by_key(&world, inputs(command, "of")[0]);
+                let Some(party) = party_of(sale) else {
+                    continue;
+                };
+                let (code, _, _) = fields(inputs(command, "return")[0]);
+                let sold = inputs(sale, "line")
+                    .into_iter()
+                    .find(|line| fields(line).0 == code)
+                    .unwrap();
+                let (pairs, price) = (fields(sold).1, cents(&fields(sold).2[0]));
+                let total = pairs * price;
+                let tax = gst(total, percent_on(&world, sale_day(&world, sale)));
+                // one pair of the line: its share, rounded half up
+                let share = |whole: i64| (2 * whole + pairs) / (2 * pairs);
+                let entry = by.entry(party).or_default();
+                entry.1 += 1;
+                entry.2 -= share(total) - share(tax);
+                let (new_pairs, new_net) = net_of(
+                    inputs(command, "line")[0],
+                    percent_on(&world, date_of(&world, command)),
+                );
+                entry.0 += new_pairs;
+                entry.2 += new_net;
+            }
+            "party.merge" => {
+                merged.insert(
+                    inputs(command, "duplicate")[0].to_string(),
+                    inputs(command, "survivor")[0].to_string(),
+                );
+            }
+            _ => {}
+        }
+    }
+    assert!(!merged.is_empty(), "the world merges a duplicate");
+    let mut key: BTreeMap<String, (i64, i64, i64, i64)> = BTreeMap::new();
+    for (party, figures) in by {
+        let survivor = merged.get(&party).cloned().unwrap_or(party);
+        let entry = key.entry(survivor).or_default();
+        entry.0 += figures.0;
+        entry.1 += figures.1;
+        entry.2 += figures.2;
+        entry.3 += figures.3;
+    }
+    assert!(key.len() >= 3, "{key:?}");
+    let expected: serde_json::Map<String, serde_json::Value> = key
+        .into_iter()
+        .map(|(party, (bought, returned, net, visits))| {
+            (
+                party,
+                serde_json::json!({"bought_qty": format!("{bought}.0000"), "returned_qty": format!("{returned}.0000"),
+                                   "bought_net": net, "visits": visits}),
+            )
+        })
+        .collect();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_ledger-sim"))
+        .args([
+            "world",
+            "--profile",
+            "shop-small",
+            "--seed",
+            &seed.to_string(),
+            "--days",
+            &days.to_string(),
+            "--purchases",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let printed: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(printed, serde_json::Value::Object(expected));
 }

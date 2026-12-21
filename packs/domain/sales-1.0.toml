@@ -1,9 +1,9 @@
-# The sales module's domain pack (milestone M8, tasks 2c, 5a to 5d; design `m8-shop-track.md`, sections 17.2.4,
-# 21.2.5, 22.2.6, 23 and 24): installed, it is what makes the module installed in a business, so its commands run
-# there. The documents of selling (a sale, an invoice, a payment of one, a quote, a refund, a platform's payout) and
-# their moves and links, the settings that name the accounts they move, who may sell and who may record a payout, and
-# the rules that hold a large discount, a large refund and a back-dated sale for approval. The accounts themselves, the tax codes and the country's ways to pay are the country
-# pack's.
+# The sales module's domain pack (milestone M8, tasks 2c, 5a to 5d; design `m8-shop-track.md`, sections 17.2.4, 21.2.5,
+# 22.2.6, 23 and 24): installed, it is what makes the module installed in a business, so its commands run there. The
+# documents of selling (a sale, an invoice, a payment of one, a quote, a refund, a platform's payout) and their moves
+# and links, the settings that name the accounts they move, who may sell and who may record a payout, and the rules that
+# hold a large discount, a large refund and a back-dated sale for approval. The accounts themselves, the tax codes and
+# the country's ways to pay are the country pack's.
 
 [pack]
 code = "sales"
