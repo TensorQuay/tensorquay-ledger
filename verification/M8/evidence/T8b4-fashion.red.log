@@ -1,0 +1,115 @@
+# evidence: T8b4-fashion (red)
+# command: scripts/capped cargo test -p ledgerd --test fashion --no-fail-fast
+# when: 2026-12-21T15:11:52Z
+# commit: b3f04d5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized] target(s) in 0.12s
+     Running tests/fashion.rs (target/debug/build/ledgerd/1e7c6489967c01e2/out/fashion-1e7c6489967c01e2)
+
+running 23 tests
+test fsh_001_an_exchange_after_the_window ... FAILED
+test fsh_003_an_exchange_to_a_dearer_size ... FAILED
+test rpt_020_an_exchange_by_size_and_item ... ok
+test the_words_count_the_record_type ... ok
+test grouped_by_a_variant_field ... ok
+test the_pack_installs_and_goes ... FAILED
+test fsh_008_the_window_30_from_1_march ... FAILED
+test fsh_004_an_exchange_to_a_cheaper_size ... FAILED
+test the_window_s_bounds ... FAILED
+test fsh_006_the_pack_removed_while_items_hold_a_season ... FAILED
+test the_pack_s_measures_answer ... FAILED
+test fsh_002_an_exchange_for_another_item ... FAILED
+test a_variant_field_of_a_class_not_held ... ok
+test no_variant_column_no_variant_grouping ... ok
+test a_variant_without_the_attribute ... ok
+test a_variant_field_grouping_respects_scope ... ok
+test a_retired_variant_field_is_not_read ... ok
+test item_code_is_a_grouping ... ok
+test a_refusal_takes_no_number ... FAILED
+test a_subject_s_variant_column_is_checked_and_groups ... ok
+test the_window_read_on_the_exchange_s_day ... FAILED
+test another_item_unless_set ... ok
+test no_window_unless_set ... ok
+
+failures:
+
+---- fsh_001_an_exchange_after_the_window stdout ----
+
+thread 'fsh_001_an_exchange_after_the_window' (2472210) panicked at crates/ledgerd/tests/fashion.rs:54:91:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- fsh_003_an_exchange_to_a_dearer_size stdout ----
+
+thread 'fsh_003_an_exchange_to_a_dearer_size' (2472212) panicked at crates/ledgerd/tests/fashion.rs:54:91:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- the_pack_installs_and_goes stdout ----
+
+thread 'the_pack_installs_and_goes' (2472221) panicked at crates/ledgerd/tests/fashion.rs:54:91:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- fsh_008_the_window_30_from_1_march stdout ----
+
+thread 'fsh_008_the_window_30_from_1_march' (2472215) panicked at crates/ledgerd/tests/fashion.rs:54:91:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- fsh_004_an_exchange_to_a_cheaper_size stdout ----
+
+thread 'fsh_004_an_exchange_to_a_cheaper_size' (2472213) panicked at crates/ledgerd/tests/fashion.rs:54:91:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- the_window_s_bounds stdout ----
+
+thread 'the_window_s_bounds' (2472224) panicked at crates/ledgerd/tests/fashion.rs:54:91:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- fsh_006_the_pack_removed_while_items_hold_a_season stdout ----
+
+thread 'fsh_006_the_pack_removed_while_items_hold_a_season' (2472214) panicked at crates/ledgerd/tests/fashion.rs:54:91:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- the_pack_s_measures_answer stdout ----
+
+thread 'the_pack_s_measures_answer' (2472222) panicked at crates/ledgerd/tests/fashion.rs:54:91:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- fsh_002_an_exchange_for_another_item stdout ----
+
+thread 'fsh_002_an_exchange_for_another_item' (2472211) panicked at crates/ledgerd/tests/fashion.rs:54:91:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- a_refusal_takes_no_number stdout ----
+
+thread 'a_refusal_takes_no_number' (2472203) panicked at crates/ledgerd/tests/fashion.rs:807:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "exchange.record-18f34d856db307c6", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Refused, rule: Some(RuleRef { id: "exchange.payments", layer: "kernel" }), message: "60.00 is given back and 65.00 taken: the payment is the difference, 5.00, not 1.00", facts: {"difference_minor": Number(500), "payment_minor": Number(100), "returned_minor": Number(6000), "sold_minor": Number(6500)}, retry: false }) }
+  left: Some("exchange.payments")
+ right: Some("exchange.window")
+
+---- the_window_read_on_the_exchange_s_day stdout ----
+
+thread 'the_window_read_on_the_exchange_s_day' (2472223) panicked at crates/ledgerd/tests/fashion.rs:804:28:
+expected a refusal: Reply { kind: Result, correlation_id: "exchange.record-18f34d857e5b3e1e", idempotency_key: Some("e2"), replayed: false, state_token: None, result: Some(Object {"difference_minor": Number(500), "document": String("R-000002"), "left_minor": Number(0), "lines": Array [Object {"cost_minor": Number(2000), "discount_minor": Number(0), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-39"), "tax_code": String("SR"), "tax_minor": Number(537), "tax_rate": Number(9), "total_minor": Number(6500)}], "of": String("S-000003"), "refund": String("R-000002"), "returned_minor": Number(6000), "returns": Array [Object {"cost_minor": Number(2000), "discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(495), "total_minor": Number(6000)}], "sale": String("S-000004"), "sold_minor": Number(6500)}), warnings: [], error: None }
+
+
+failures:
+    a_refusal_takes_no_number
+    fsh_001_an_exchange_after_the_window
+    fsh_002_an_exchange_for_another_item
+    fsh_003_an_exchange_to_a_dearer_size
+    fsh_004_an_exchange_to_a_cheaper_size
+    fsh_006_the_pack_removed_while_items_hold_a_season
+    fsh_008_the_window_30_from_1_march
+    the_pack_installs_and_goes
+    the_pack_s_measures_answer
+    the_window_read_on_the_exchange_s_day
+    the_window_s_bounds
+
+test result: FAILED. 12 passed; 11 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.12s
+
+error: test failed, to rerun pass `-p ledgerd --test fashion`
+error: 1 target failed:
+    `-p ledgerd --test fashion`
+# ----
+# exit code: 101

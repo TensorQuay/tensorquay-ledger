@@ -4094,6 +4094,11 @@ nothing and takes no number:
 **Each setting is read on the exchange's own day**, so a value set from 1 March leaves an exchange dated before it to
 the earlier value, however late it is recorded (FSH-008). The kernel and its counters are untouched.
 
+*As built, task 8b-4:* as above, in the sales module's migration 0006; `exchange.record`'s summary names the two
+settings (module version 6). A return's item is looked up on the sale's lines, by `line`, else by SKU; a return that
+names no line of the sale, or a new line whose SKU does not exist, is left to the kernel to refuse in its own words.
+No break of an earlier task was anchored on 0004's `mod_sales.exchange`.
+
 #### 25.2.3 Task 8b-4: the fashion pack
 
 `packs/trade/fashion-retail-1.0.toml`, kind `trade`. It requires the domain packs `stock`, `sales` and `customers`
@@ -4115,8 +4120,13 @@ packs, which have them; task 7a's Singapore pack will.
   business changes the window by `setting.set` within 7 to 30, from a date, or turns the same-item check off.
 - **FSH-008** is `setting.set sales.exchange_window_days 30` with `valid_from` 1 March. A pack upgrade can't do it
   exactly: it changes the one undated default, so a back-dated exchange recorded after the upgrade would read 30.
-- **Removal** is refused while items hold a season ("field item.season: it holds values in 3 items") and while the
-  business has set either setting (`setting.in-use`).
+- **Removal** is refused while items hold a season ("field [item.season]: it holds values in 3 items") and while the
+  business has set either setting ("setting [sales.exchange_window_days]: the business has set its own value").
+
+*As built, task 8b-4:* the pack as the table says, with one addition: the two sell-through reports save the period
+`2000-01-01..`, as the stock pack's `stock-on-hand` does. Sell-through reads `on_hand_start`, so a saved report needs a
+period with a first day, and a saved period is a fixed one; run it for a season with `--period`. A business measure is
+a pack object of the kind `measure`.
 
 #### 25.2.4 The world (FSH-007)
 
@@ -4147,13 +4157,13 @@ packs installed, and the fashion pack where it says), unless marked.
 | `no_window_unless_set` | Not defined: an exchange 60 days after its sale taken, as 5c |
 | `the_window_read_on_the_exchange_s_day` | Window set from a day; an exchange back-dated before it: taken |
 | `another_item_unless_set` | `false` or not defined: a shoe for a bag taken |
-| `a_refusal_takes_no_number` | Refused for the window: no R-, no S-; the next exchange's numbers are the next ones |
+| `a_refusal_takes_no_number` | Refused for the window, though its payment is wrong too (the checks come first): no R-, no S-; the next exchange's numbers are the next ones |
 | **8b-4, the cases** (the fashion pack installed) | |
 | `fsh_001_an_exchange_after_the_window` | Sale 1 Mar; exchange dated 15 Mar (14 days): taken; 16 Mar (15 days): refused, `exchange.window`, exit 2, naming the sale, its day, 15 days and the window 14; nothing written |
 | `fsh_002_an_exchange_for_another_item` | A shoe given back, a bag taken: refused, `exchange.another-item`, "record a refund and a sale"; then a refund and a sale taken |
 | `fsh_003_an_exchange_to_a_dearer_size` | 60.00 → 65.00 at 9 %: cash +5.00; GST net −0.42 (R- +4.95, S- −5.37), the new line's less the returned line's |
 | `fsh_004_an_exchange_to_a_cheaper_size` | 65.00 → 60.00, paid back by the sale's method (card): card clearing −5.00; GST net +0.42 |
-| `fsh_006_the_pack_removed_while_items_hold_a_season` | Three items with a season: refused, "field item.season: it holds values in 3 items"; none: removed with its settings, measures and reports |
+| `fsh_006_the_pack_removed_while_items_hold_a_season` | Three items with a season: refused, "field [item.season]: it holds values in 3 items"; none: removed with its settings, measures and reports |
 | `fsh_007_the_world_with_and_without_the_pack` (level 2, `sales_service.rs`) | `shop-small` seed 7, 9 days, into two businesses: every entry line equal (event order, account, variant, amount, quantity, day); the exchange taken in both |
 | `fsh_008_the_window_30_from_1_march` | 30 set from 1 Mar (on 28 Feb): sale 20 Feb, exchange dated 7 Mar (15 days): taken; sale 1 Feb, exchange dated 27 Feb, recorded on 2 Mar: refused (14) |
 | `the_window_s_bounds` | `setting.set` 6 and 45: invalid, naming the list; 30 taken |
@@ -4210,6 +4220,8 @@ its count.
   back and taken) beside its inputs, and their values are read in its transaction before its rules are judged, with
   a rule's own advice text. Then a pack could write such checks as rules. About 1.5 days.
 - **A whole-number range shape** for settings (`whole:7-30`), for shorter words than a closed list.
+- **A relative saved period** (this season, this month, the last 30 days) for saved reports, so a sell-through
+  report needs no period when run; a core change.
 - **A dated default in a pack**, so an upgrade can change a setting from a date.
 - **Templates with variant fields** (size and colour on the receipt; "Exchange" on the R-).
 - **`stock_at_cost`** (the valuation is not a subject yet), **`size_curve`** (shares of a group's total),

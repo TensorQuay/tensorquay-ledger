@@ -13,6 +13,9 @@
 //! Task 5c (section 23): `refund.record`, `exchange.record` and `refund.reverse`, each one call of its function in
 //! `mod_sales` (migration 0004), over the kernel's functions of core migration 0066; `sale.record` takes an
 //! `effective_at` (a back-dated sale, held for staff by the pack's rule `sale-back-dated`).
+//!
+//! Task 8b-4 (section 25.2.2): `exchange.record` checks the window and the same item (migration 0006), dated settings
+//! read on the exchange's day before the kernel is called, so a refusal writes nothing and takes no number.
 
 use ledger_api::{CommandInfo, InputKind, InputSpec};
 use ledger_gate::module::{
@@ -24,7 +27,7 @@ use serde_json::Value;
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "5";
+pub const VERSION: &str = "6";
 
 /// The group a permission names: selling, at one's own shop.
 pub const GROUP: &str = "sales";
@@ -421,7 +424,7 @@ fn info_refund_record() -> CommandInfo {
 fn info_exchange_record() -> CommandInfo {
     CommandInfo {
         name: "exchange.record".into(),
-        summary: "Exchange goods of a sale for others: a refund of the returns, restocked, and a sale of the new lines in one event; the payment is the difference"
+        summary: "Exchange goods of a sale for others: a refund of the returns, restocked, and a sale of the new lines in one event; the payment is the difference. Refused after the window (sales.exchange_window_days) or for another item (sales.exchange_same_item), each read on the exchange's day, when set"
             .into(),
         inputs: vec![
             of_input(),

@@ -1,0 +1,136 @@
+# The fashion retail trade pack (M8, tasks 8b-3 and 8b-4; design docs/design/m8-shop-track.md, section 25): a shop of
+# clothes, shoes, bags and accessories, sold in sizes and colours. Its fields, the two settings of an exchange, its
+# measures and starter reports. Cases FSH-001 to FSH-008, tested in crates/ledgerd/tests/fashion.rs (FSH-007 in
+# sales_service.rs).
+#
+# It names no country pack: its measures name the boundary accounts by code (BND-CUSTOMERS, BND-SUPPLIERS), and with
+# no such accounts they answer 0.
+
+[pack]
+code = "fashion-retail"
+kind = "trade"
+version = "1.0"
+publisher = "TensorQuay"
+requires = [
+  { code = "stock", version = "1.x" },
+  { code = "sales", version = "1.x" },
+  { code = "customers", version = "1.x" },
+]
+
+# What an item is, its season and its collection; a variant's size and colour. Size is text: shoes and clothes share
+# it, and a business may add a choice field of its own.
+[[fields]]
+record_type = "item"
+name = "category"
+data_type = "choice"
+allowed_values = ["apparel", "footwear", "bag", "accessory"]
+
+[[fields]]
+record_type = "item"
+name = "season"
+data_type = "choice"
+allowed_values = ["SS27", "AW27", "core"]
+
+[[fields]]
+record_type = "item"
+name = "collection"
+data_type = "text"
+
+[[fields]]
+record_type = "variant"
+name = "size"
+data_type = "text"
+
+[[fields]]
+record_type = "variant"
+name = "colour"
+data_type = "text"
+
+# An exchange's two checks, read by the sales module on the exchange's own day (its names: the module owns their
+# meaning). The window is 7 to 30 days, a closed list, so a value outside it is refused when set; both change from a
+# date, so an exchange dated before a change keeps the window of its day (FSH-008). Unset, there is no check.
+[[settings]]
+code = "sales.exchange_window_days"
+label = "Days after a sale an exchange is taken"
+shape = "choice:7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30"
+default = "14"
+from_a_date = true
+
+[[settings]]
+code = "sales.exchange_same_item"
+label = "An exchange is for the same item"
+shape = "flag"
+default = "true"
+from_a_date = true
+
+# Units taken by customers, net of returns; units come in from suppliers (negative, as the boundary stores them); and
+# units sold in the 28 days to the period's last day.
+[[measures]]
+code = "units_sold"
+subject = "journal_line"
+aggregate = "sum"
+column = "quantity"
+value_kind = "quantity"
+filter = "account = BND-CUSTOMERS"
+
+[[measures]]
+code = "units_received_in"
+subject = "journal_line"
+aggregate = "sum"
+column = "quantity"
+value_kind = "quantity"
+filter = "account = BND-SUPPLIERS"
+
+[[measures]]
+code = "sold_4w"
+subject = "journal_line"
+aggregate = "sum"
+column = "quantity"
+value_kind = "quantity"
+filter = "account = BND-CUSTOMERS"
+window = "trailing:28d"
+
+# Over base measures only: the stock pack's on_hand_start and on_hand_change, and this pack's.
+[[business_measures]]
+code = "units_received"
+expression = "0 - units_received_in"
+places = 4
+
+[[business_measures]]
+code = "sell_through"
+expression = "units_sold / (on_hand_start - units_received_in)"
+places = 4
+empty_note = "No stock in the period"
+
+[[business_measures]]
+code = "weekly_sales_4w"
+expression = "sold_4w / 4"
+places = 2
+
+[[business_measures]]
+code = "weeks_of_cover"
+expression = "(on_hand_start + on_hand_change) / (sold_4w / 4)"
+places = 1
+empty_note = "No sales in 4 weeks"
+
+# Sell-through reads what was on hand before its period, so a saved report needs a period with a first day: from
+# the first day there can be, as the stock pack's stock-on-hand; run it for a season with --period (2027-03..2027-08).
+[[reports]]
+code = "sell-through-by-season"
+name = "Sell-through, by season"
+measures = ["sell_through", "units_sold", "units_received"]
+group_by = ["item.season"]
+period = "2000-01-01.."
+
+[[reports]]
+code = "sell-through-by-size"
+name = "Sell-through, by style and size"
+measures = ["sell_through", "units_sold", "units_received"]
+group_by = ["item_code", "variant.size"]
+period = "2000-01-01.."
+
+[[reports]]
+code = "units-sold-by-size"
+name = "Units sold, by size"
+measures = ["units_sold"]
+group_by = ["variant.size"]
