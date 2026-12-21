@@ -1,0 +1,25 @@
+# evidence: T8b3-registry (green)
+# command: scripts/capped cargo test -p ledger-gate --test registry_version --no-fail-fast
+# when: 2026-12-21T14:01:56Z
+# commit: a60debe with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling tokio v1.54.1
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling tokio-stream v0.1.19
+   Compiling sqlx-core v0.9.1
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 6.37s
+     Running tests/registry_version.rs (target/debug/build/ledger-gate/08cac50b270d0bea/out/registry_version-08cac50b270d0bea)
+
+running 1 test
+test the_registry_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

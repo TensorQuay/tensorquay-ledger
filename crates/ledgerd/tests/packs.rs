@@ -764,7 +764,7 @@ async fn pck_011_removal_is_refused_while_used_or_required() {
         "{said}"
     );
     assert!(
-        said.contains("field [party.grade]") && said.contains("1 record"),
+        said.contains("field [party.grade]") && said.contains("1 party"),
         "{said}"
     );
     assert_eq!(events(&db).await.len(), before, "nothing written");
@@ -1125,7 +1125,7 @@ async fn pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused() {
     let (code, said) = ledgerd_pack(&db, &["upgrade", file.to_str().unwrap()]);
     assert_eq!(code, 4, "{said}");
     assert!(
-        said.contains("field [party.grade]") && said.contains("drop") && said.contains("1 record"),
+        said.contains("field [party.grade]") && said.contains("drop") && said.contains("1 party"),
         "{said}"
     );
     assert_eq!(events(&db).await.len(), before, "nothing written");

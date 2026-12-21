@@ -19,8 +19,8 @@ U=migrations/0040_pack_upgrade.sql
 # the latest definition of what uses an object (task 5e replaced task 4's, with a line's field and a measure; M8,
 # task 8b-1, again: a pack's measure is held back by the business's own measures only; task 8b-2, again: a variant's
 # field by the variants that hold it; task 3, again: the five new kinds of the installer's sections; task 6b, again:
-# a subject)
-F=migrations/0068_subjects.sql
+# a subject; task 8b-3, again: a field's holders named as items or parties)
+F=migrations/0069_variant_groupings.sql
 files="$R $G $P $I $U $F"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -65,7 +65,7 @@ breaks "the installer's door retires a business rule" $R \
 breaks "an account with entry lines counts as unused" $F \
   "    return case when n > 0 then pg_catalog.format('it has %s entry line%s', n, case when n = 1 then '' else 's' end) end;" "    return case when false then pg_catalog.format('it has %s entry line%s', n, case when n = 1 then '' else 's' end) end;"
 breaks "a field that holds values counts as unused" $F \
-  "    return case when n > 0 then pg_catalog.format('it holds values in %s record%s', n, case when n = 1 then '' else 's' end) end;" "    return case when false then pg_catalog.format('it holds values in %s record%s', n, case when n = 1 then '' else 's' end) end;"
+  "    return case when n > 0 then pg_catalog.format('it holds values in %s %s', n," "    return case when false then pg_catalog.format('it holds values in %s %s', n,"
 breaks "the service's role is given the removal" $R \
   "revoke all on function control.retire_pack(jsonb) from public;" "grant execute on function control.retire_pack(jsonb) to ledger_app;"
 breaks "a pack that another requires is removed" $P \

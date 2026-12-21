@@ -48,6 +48,9 @@ pub struct Subject {
     /// are joined on them.
     pub party_column: Option<String>,
     pub item_column: Option<String>,
+    /// The column holding the id of the row's variant, when the subject has one: a variant's fields are joined on it
+    /// (M8, task 8b-3).
+    pub variant_column: Option<String>,
     /// The column holding a line's own fields by slot, as the session may see them, when the subject has one.
     pub line_fields_column: Option<String>,
     /// The base measures: what the statement sums.
@@ -354,9 +357,9 @@ fn named(value: &Value, field: &str, of: &str) -> Result<String, String> {
 /// A field as the model gives it: its record type, name and class; for a line's field its slot, `f` and a number.
 fn field_of(value: &Value) -> Result<Field, String> {
     let record_type = word(value, "record_type", "a field")?;
-    if !matches!(record_type.as_str(), "party" | "item" | "line") {
+    if !matches!(record_type.as_str(), "party" | "item" | "variant" | "line") {
         return Err(format!(
-            "a field of {record_type}: a field read by a report is of a party, an item or a line"
+            "a field of {record_type}: a field read by a report is of a party, an item, a variant or a line"
         ));
     }
     let slot = match value["slot"].as_str() {
@@ -536,6 +539,11 @@ impl Model {
                     None
                 } else {
                     Some(named(subject, "item_column", &of)?)
+                },
+                variant_column: if subject["variant_column"].is_null() {
+                    None
+                } else {
+                    Some(named(subject, "variant_column", &of)?)
                 },
                 line_fields_column: if subject["line_fields_column"].is_null() {
                     None
@@ -962,7 +970,7 @@ impl Question {
 enum Found<'a> {
     Own(&'a Grouping),
     Dimension(&'a str),
-    /// A field of the row's party or item, and the subject's column that holds that record's id.
+    /// A field of the row's party, item or variant, and the subject's column that holds that record's id.
     Field(&'a Field, &'a str),
     /// A field of the line itself, and the subject's column that holds a line's fields by slot.
     LineField(&'a Field, &'a str),
@@ -1293,6 +1301,7 @@ pub fn build(model: &Model, question: &Question, business: &str) -> Result<State
             let column = match record_type {
                 "party" => subject.party_column.as_deref(),
                 "item" => subject.item_column.as_deref(),
+                "variant" => subject.variant_column.as_deref(),
                 _ => None,
             };
             return model
@@ -1327,6 +1336,7 @@ pub fn build(model: &Model, question: &Question, business: &str) -> Result<State
         let has_column = match record_type {
             "party" => subject.party_column.is_some(),
             "line" => subject.line_fields_column.is_some(),
+            "variant" => subject.variant_column.is_some(),
             _ => subject.item_column.is_some(),
         };
         (!has_column).then(|| {

@@ -11,8 +11,9 @@ set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 M=migrations/0041_reporting.sql
-# the journal's view as it is now: task 5e's migration replaced it again, with a line's fields
-V=migrations/0045_field_measures.sql
+# the journal's view as it is now: task 5e's migration replaced it again, with a line's fields, and M8's task 8b-3
+# again, with the line's variant and its item's code
+V=migrations/0069_variant_groupings.sql
 B=crates/ledger-control/src/reports.rs
 R=crates/ledger-gate/src/reports.rs
 files="$M $V $B $R"

@@ -9,11 +9,13 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-V=migrations/0043_report_fields.sql
+# control.record_fields_on as it is now: M8's task 8b-3 replaced it, with a variant's fields
+V=migrations/0069_variant_groupings.sql
 B=crates/ledger-control/src/reports.rs
 R=crates/ledger-gate/src/reports.rs
-# the core's subject as it is shipped now: task 5e replaced the function, with the column of a line's fields
-S=migrations/0045_field_measures.sql
+# the core's subject as it is shipped now: task 5e replaced the function, with the column of a line's fields, and M8's
+# task 8b-3 again, with the variant column and the grouping item_code
+S=migrations/0069_variant_groupings.sql
 files="$V $B $R $S"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -55,7 +57,7 @@ breaks "a field of a class the session does not hold is given" $V \
 breaks "a record that did not exist yet has its facts" $V \
   "     where x.then_version is not null)" "     where true)"
 breaks "a new business's subject does not name its party and item columns" $S \
-  "  values (b, 'journal_line', 'journal_line', 'day', 'units', 'dims', 'journal-read', 'core', 'party_id', 'item_id', 'line_fields')" "  values (b, 'journal_line', 'journal_line', 'day', 'units', 'dims', 'journal-read', 'core', null, null, 'line_fields')"
+  "  values (b, 'journal_line', 'journal_line', 'day', 'units', 'dims', 'journal-read', 'core', 'party_id', 'item_id', 'line_fields'," "  values (b, 'journal_line', 'journal_line', 'day', 'units', 'dims', 'journal-read', 'core', null, null, 'line_fields',"
 breaks "a field's class is not needed to group by it" $B \
   "                    needs.push((code.clone(), field.class.clone()));" "                    let _ = field;"
 breaks "a field's class is not needed to filter on it" $B \

@@ -1,0 +1,60 @@
+# evidence: T8b3-rerun-M7-T5e-field-measures (red)
+# command: verification/M7/T5e-field-measures-mutations.sh
+# when: 2026-12-21T13:21:29Z
+# commit: a60debe with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the view gives a line's fields of every class: 1 test(s) fail
+           rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced
+CAUGHT   a field that is not a number is summed: 1 test(s) fail
+           rpt_014_a_base_measure_is_installed_by_the_installer_and_by_no_one_else
+CAUGHT   a pack's measure takes the code of a measure of the core: 1 test(s) fail
+           rpt_014_a_base_measure_is_installed_by_the_installer_and_by_no_one_else
+CAUGHT   a column that is not the subject's is measured: 1 test(s) fail
+           rpt_014_a_base_measure_is_installed_by_the_installer_and_by_no_one_else
+CAUGHT   a field of a party is measured: 1 test(s) fail
+           rpt_014_a_base_measure_is_installed_by_the_installer_and_by_no_one_else
+CAUGHT   a measure installed again leaves its earlier version live: 2 test(s) fail
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+           rpt_014_a_base_measure_is_installed_by_the_installer_and_by_no_one_else
+CAUGHT   the installer uninstalls a measure of the core: 1 test(s) fail
+           rpt_014_a_base_measure_is_installed_by_the_installer_and_by_no_one_else
+CAUGHT   a line's field that holds values counts as unused: 1 test(s) fail
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+CAUGHT   a measure the business's own measure reads counts as unused: 2 test(s) fail
+           a_pack_s_business_measures_install_upgrade_and_go_with_it
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+CAUGHT   a measure over a field needs no class: 3 test(s) fail
+           rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced
+           rpt_006_a_measure_over_a_line_s_field_needs_the_field_s_class
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+CAUGHT   a line's field as a grouping needs no class: 2 test(s) fail
+           rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced
+           rpt_006_a_measure_over_a_line_s_field_needs_the_field_s_class
+CAUGHT   a field's values are summed as text: 3 test(s) fail
+           rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced
+           rpt_006_a_measure_over_a_line_s_field_needs_the_field_s_class
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+CAUGHT   a count over a field is given as text: 1 test(s) fail
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+CAUGHT   a measure whose field is retired stays in the model: 1 test(s) fail
+           rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced
+CAUGHT   the service may install a measure: 1 test(s) fail
+           rpt_014_a_base_measure_is_installed_by_the_installer_and_by_no_one_else
+CAUGHT   a pack's measure is kept when the pack is removed: 4 test(s) fail
+           an_upgrade_changes_a_pack_s_business_measure_in_place_and_adds_one
+           a_pack_s_business_measure_is_installed_after_the_measures_it_reads
+           a_pack_s_business_measures_install_upgrade_and_go_with_it
+           a_pack_s_measure_is_installed_after_its_field_and_uninstalled_before_it
+CAUGHT   a changed measure stops an upgrade: 4 test(s) fail
+           an_upgrade_changes_a_pack_s_business_measure_in_place_and_adds_one
+           a_pack_s_business_measures_install_upgrade_and_go_with_it
+           a_pack_s_measure_is_installed_after_its_field_and_uninstalled_before_it
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+CAUGHT   a dropped measure stops an upgrade: 2 test(s) fail
+           an_upgrade_changes_a_pack_s_business_measure_in_place_and_adds_one
+           a_pack_s_measure_is_installed_after_its_field_and_uninstalled_before_it
+restored: the tests pass again on the code as it is
+breaks: 18 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -1073,3 +1073,108 @@ fn a_measure_over_a_field_needs_a_subject_that_gives_a_line_s_fields() {
     read["subjects"][0]["measures"][0]["column"] = json!("amount_minor");
     assert!(Model::from_json(&read).is_err());
 }
+
+/// The model of 8b-3 (M8; design `m8-shop-track.md`, section 25.2.1): the journal with a variant column and the core
+/// grouping `item_code`, a second subject without one; on variants a size (public) and a fit (internal).
+fn model_with_variants() -> Model {
+    Model::from_json(&json!({
+        "subjects": [
+            {"code": "journal_line", "view": "journal_line", "day_column": "day", "unit_column": "units",
+             "dims_column": "dims", "party_column": "party_id", "item_column": "item_id", "variant_column": "variant_id",
+             "measures": [
+                 {"code": "quantity_total", "version": 1, "kind": "base", "aggregate": "sum", "column": "quantity", "sign": "any", "value_kind": "quantity"}
+             ],
+             "groupings": [{"code": "item_code", "kind": "column", "column": "item_code"}]},
+            {"code": "purchase", "view": "purchase", "day_column": "day", "unit_column": "units",
+             "dims_column": null, "party_column": "party_id", "item_column": "item_id",
+             "measures": [
+                 {"code": "bought_qty", "version": 1, "kind": "base", "aggregate": "sum", "column": "quantity", "sign": "any", "value_kind": "quantity"}
+             ],
+             "groupings": []}
+        ],
+        "dimensions": [],
+        "fields": [
+            {"record_type": "item", "name": "season", "class": "public"},
+            {"record_type": "variant", "name": "size", "class": "public"},
+            {"record_type": "variant", "name": "fit", "class": "internal"}
+        ]
+    }))
+    .unwrap()
+}
+
+#[test]
+fn variant_field_binds_its_name() {
+    let model = model_with_variants();
+    let made = build(
+        &model,
+        &question(
+            json!({"measures": ["quantity_total"], "group_by": ["variant.size", "item_code"],
+                         "where": "variant.fit = slim", "period": "2027-01"}),
+        ),
+        BUSINESS,
+    )
+    .unwrap();
+    assert_eq!(
+        codes(&made),
+        vec!["variant.size", "item_code", "quantity_total"]
+    );
+    // the variants' fields joined once, with a left join, on the subject's variant column
+    assert_eq!(
+        made.sql
+            .matches("left join control.record_fields_on(")
+            .count(),
+        1,
+        "{}",
+        made.sql
+    );
+    assert!(
+        made.sql
+            .contains("on f_variant.record_id = l.\"variant_id\""),
+        "{}",
+        made.sql
+    );
+    assert!(made.sql.contains("(f_variant.fields ->> $"), "{}", made.sql);
+    // the record type and the fields' names are binds, never the SQL's text
+    assert!(
+        made.binds.iter().any(|bind| bind == "variant")
+            && made.binds.iter().any(|bind| bind == "size")
+            && made.binds.iter().any(|bind| bind == "fit"),
+        "{:?}",
+        made.binds
+    );
+    assert!(
+        !made.sql.contains("size") && !made.sql.contains("fit") && !made.sql.contains('\''),
+        "{}",
+        made.sql
+    );
+    // what the asker must hold: each field with its class
+    assert_eq!(
+        made.needs,
+        vec![
+            ("variant.size".to_string(), "public".to_string()),
+            ("variant.fit".to_string(), "internal".to_string())
+        ]
+    );
+    // a subject with no variant column: said so, in its own words
+    let said = build(
+        &model,
+        &question(json!({"measures": ["bought_qty"], "group_by": ["variant.size"]})),
+        BUSINESS,
+    )
+    .unwrap_err();
+    has(
+        &said,
+        &["the subject purchase has no variant to read a field of"],
+    );
+    // a variant field is not an item's, nor an item field a variant's
+    let said = build(
+        &model,
+        &question(
+            json!({"measures": ["quantity_total"], "group_by": ["item.size", "variant.season"]}),
+        ),
+        BUSINESS,
+    )
+    .unwrap_err();
+    has(&said, &["item.size"]);
+    has(&said, &["variant.season"]);
+}

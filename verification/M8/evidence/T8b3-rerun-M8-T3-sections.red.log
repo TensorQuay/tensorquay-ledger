@@ -1,0 +1,64 @@
+# evidence: T8b3-rerun-M8-T3-sections (red)
+# command: verification/M8/T3-sections-mutations.sh
+# when: 2026-12-21T13:34:04Z
+# commit: a60debe with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the counter reset by an upgrade: 1 test(s) fail
+           numbering_upgrade_keeps_the_counter
+CAUGHT   a document's number worked out again from the current prefix: 1 test(s) fail
+           numbering_upgrade_keeps_the_counter
+CAUGHT   the core's type definable by a pack: 1 test(s) fail
+           a_pack_cannot_define_a_core_type
+CAUGHT   a type retired while it has documents: 1 test(s) fail
+           numbering_removal_refused_while_used
+CAUGHT   a link kind written the wrong way round: 1 test(s) fail
+           link_kind_section_allows_the_link
+CAUGHT   a tax code's rate read on one day, not the document's: 2 test(s) fail
+           sgp_010_upgrade_adds_a_rate_row
+           tax_code_rate_on_a_date
+CAUGHT   a tax code retired while a line carries it: 1 test(s) fail
+           tax_code_removal_refused_while_used
+CAUGHT   the first template drawn whether its condition holds or not: 2 test(s) fail
+           template_first_whose_condition_holds
+           template_none_holds
+CAUGHT   a template's unknown name let through at the plan: 1 test(s) fail
+           template_names_only_known_fields
+CAUGHT   amounts drawn in minor units: 2 test(s) fail
+           document_render_by_template
+           exports::printed::tests::a_templated_document_prints_its_title_and_columns
+CAUGHT   a setting's account shape not checked: 1 test(s) fail
+           setting_shape_checked
+CAUGHT   a setting's choice not checked: 1 test(s) fail
+           setting_shape_checked
+CAUGHT   a setting set backwards: 1 test(s) fail
+           setting_from_a_date_never_backwards
+CAUGHT   a setting from a date taken without its date: 1 test(s) fail
+           a_setting_from_a_date_needs_its_date
+CAUGHT   the default read over the business's own value: 2 test(s) fail
+           setting_from_a_date_never_backwards
+           setting_upgrade_keeps_the_business_value
+CAUGHT   a setting retired while the business has set it: 1 test(s) fail
+           setting_removal_refused_while_set
+CAUGHT   setting.set leaves the settings epoch where it was: 1 test(s) fail
+           setting_list_and_its_epoch
+CAUGHT   an install leaves the settings epoch where it was: 1 test(s) fail
+           setting_list_and_its_epoch
+CAUGHT   the group settings given to staff, not the managers: 1 test(s) fail
+           a_manager_sets_a_setting_and_staff_cannot
+CAUGHT   the prefix business. let through: 1 test(s) fail
+           a_pack_cannot_define_a_business_setting
+CAUGHT   a set-up answer repeated under a module's name: 1 test(s) fail
+           a_pack_cannot_repeat_a_setup_answer
+CAUGHT   a document type with documents counts as unused at removal: 1 test(s) fail
+           a_pack_s_sections_hold_back_its_removal_while_used
+CAUGHT   a tax code on a line counts as unused at removal: 1 test(s) fail
+           a_pack_s_sections_hold_back_its_removal_while_used
+CAUGHT   the page leaves out all but the title: 1 test(s) fail
+           exports::printed::tests::a_templated_document_prints_its_title_and_columns
+CAUGHT   account.add's flag not set: 1 test(s) fail
+           account_add_values_stock
+restored: the tests pass again on the code as it is
+breaks: 25 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -997,6 +997,7 @@ async fn the_model_comes_with_the_business_and_the_service_cannot_write_it() {
             "day",
             "document",
             "item",
+            "item_code",
             "month",
             "party",
             "unit",

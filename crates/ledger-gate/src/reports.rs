@@ -12,13 +12,13 @@ use serde_json::{Map, Value, json};
 use sqlx::{Postgres, Row, Transaction};
 
 /// The model of a business as one JSON value: its subjects, each with its live measures and its groupings, and
-/// the business's dimensions and the fields of its dictionary on parties and items. A dimension groups whatever its
+/// the business's dimensions and the fields of its dictionary on parties, items, variants and lines. A dimension groups whatever its
 /// status: the lines of the past still carry its values.
 const MODEL: &str = "select jsonb_build_object( \
     'subjects', coalesce((select jsonb_agg(jsonb_build_object( \
         'code', s.code, 'view', s.view_name, 'day_column', s.day_column, 'unit_column', s.unit_column, \
         'dims_column', s.dims_column, 'party_column', s.party_column, 'item_column', s.item_column, \
-        'line_fields_column', s.line_fields_column, \
+        'variant_column', s.variant_column, 'line_fields_column', s.line_fields_column, \
         'measures', coalesce((select jsonb_agg(jsonb_build_object( \
             'code', m.code, 'version', m.version, 'kind', m.kind, 'aggregate', m.aggregate, \
             'column', m.column_name, 'sign', m.sign, 'value_kind', m.value_kind, 'expression', m.expression, \
@@ -47,7 +47,7 @@ const MODEL: &str = "select jsonb_build_object( \
         'record_type', f.record_type, 'name', f.name, 'class', f.field_class, 'slot', f.slot) \
         order by f.record_type, f.name) \
       from foundation.field_def f \
-     where f.business_id = $1::uuid and f.record_type in ('party', 'item', 'line') and f.origin <> 'core' \
+     where f.business_id = $1::uuid and f.record_type in ('party', 'item', 'variant', 'line') and f.origin <> 'core' \
        and f.slot is not null \
        and f.status = 'active'), '[]'::jsonb))";
 
