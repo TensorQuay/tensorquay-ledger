@@ -12,9 +12,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 K=migrations/0045_field_measures.sql
 # M8, task 8a: 0056 replaces control.install_measure; the five breaks in it are anchored there now
 N=migrations/0056_measure_filter_window.sql
-# M8, task 8b-1: 0057 replaced control.pack_object_use, task 8b-2's 0058 again, and task 3's 0061 again; its two
-# breaks are anchored there now
-Q=migrations/0061_installer_sections.sql
+# M8, task 8b-1: 0057 replaced control.pack_object_use, task 8b-2's 0058 again, task 3's 0061 again, and task 6b's
+# 0068 again; its two breaks are anchored there now
+Q=migrations/0068_subjects.sql
 B=crates/ledger-control/src/reports.rs
 R=crates/ledger-gate/src/reports.rs
 G=crates/ledger-gate/src/packs.rs

@@ -67,6 +67,11 @@ const SETTINGS: [(&str, &str); 5] = [
 /// A business with the two reference country packs and the stock and sales packs installed, by `ledgerd pack`, its
 /// sales settings set, and its service.
 async fn business() -> (TestDb, Service) {
+    business_with(&[]).await
+}
+
+/// The same, with more packs installed after the four.
+async fn business_with(more: &[&str]) -> (TestDb, Service) {
     let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
@@ -86,7 +91,10 @@ async fn business() -> (TestDb, Service) {
         "reference/ref-sales-country-1.0.toml",
         "domain/stock-1.0.toml",
         "domain/sales-1.0.toml",
-    ] {
+    ]
+    .iter()
+    .chain(more)
+    {
         let out = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
             .args(["pack", "install", &pack(path)])
             .env_clear()
@@ -714,14 +722,68 @@ async fn tql_payout() {
     }
 }
 
-/// The world's first nine days through `tql` (task 5c, section 23.3): the owner runs the world's commands, and each
-/// step the key holds runs as a staff actor of the shop and is held by its rule (exit 3); the step the key refuses is
-/// refused by its rule (exit 2). Refunds (from day 2, of earlier sales by their keys), the exchange (day 4), the rate
-/// change on the country pack's table (from day 8) and the count (day 7) are recorded; at the end of day 9 every money
-/// account and every location's stock is as the key says.
+/// CUS-009 (task 6b, section 19.2.6): the world's first nine days through `tql`, with the customers pack; per
+/// customer, the subject `purchase` grouped by party equals the key's figures (`ledger-sim world --purchases`), the
+/// duplicate merged after it bought counted under its survivor and listed nowhere itself.
 #[tokio::test]
-async fn the_world_s_first_nine_days() {
-    let (db, service) = business().await;
+async fn cus_009_purchase_history() {
+    let (db, service) = business_with(&["domain/customers-1.0.toml"]).await;
+    apply_world(&db, &service, "9").await;
+    let out = Command::new(program("ledger-sim"))
+        .args([
+            "world",
+            "--profile",
+            "shop-small",
+            "--seed",
+            "7",
+            "--days",
+            "9",
+            "--purchases",
+        ])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{}", said(&out));
+    let key: Value =
+        serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{}", said(&out)));
+    let key = key.as_object().unwrap_or_else(|| panic!("{key}"));
+    assert!(key.len() >= 3, "the world's customers: {key:?}");
+    assert!(
+        !key.contains_key("P-ALICE-2"),
+        "a merged duplicate is its survivor's: {key:?}"
+    );
+    let (code, answer, words) = tql(
+        &service,
+        &[
+            "report",
+            "query",
+            "--measures",
+            "bought_qty,returned_qty,bought_net,visits",
+            "--group-by",
+            "party",
+        ],
+    );
+    assert_eq!(code, 0, "{words}");
+    let mut reported = serde_json::Map::new();
+    for row in answer["result"]["rows"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{answer}"))
+    {
+        let Some(party) = row["party"].as_str() else {
+            continue;
+        };
+        reported.insert(
+            party.to_string(),
+            serde_json::json!({"bought_qty": row["bought_qty"], "returned_qty": row["returned_qty"],
+                               "bought_net": row["bought_net"], "visits": row["visits"]}),
+        );
+    }
+    assert_eq!(&reported, key);
+}
+
+/// The world's first `days` days through `tql apply`, as the owner; each step the key holds is run as a staff actor of
+/// the shop and must be held by its rule (exit 3), and the step the key refuses must be refused by its rule (exit 2).
+/// What it counted: held, refused, refunds, exchanges.
+async fn apply_world(db: &TestDb, service: &Service, days: &str) -> (usize, usize, usize, usize) {
     let written = Command::new(program("ledger-sim"))
         .args([
             "tql-file",
@@ -730,7 +792,7 @@ async fn the_world_s_first_nine_days() {
             "--seed",
             "7",
             "--days",
-            "9",
+            days,
         ])
         .output()
         .unwrap();
@@ -750,7 +812,7 @@ async fn the_world_s_first_nine_days() {
         "SALES",
         "GST-OUTPUT",
     ];
-    let folder = std::env::temp_dir().join(format!("refunds-world-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("refunds-world-{days}-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let mut staff: Option<String> = None;
     let (mut segment, mut part) = (Vec::new(), 0);
@@ -764,7 +826,7 @@ async fn the_world_s_first_nine_days() {
         let path = folder.join(format!("part-{part}.tql"));
         std::fs::write(&path, lines.join("\n") + "\n").unwrap();
         let (code, _, words) = tql(
-            &service,
+            service,
             &["apply", "-f", path.to_str().unwrap(), "--stop-on-error"],
         );
         assert_eq!(code, 0, "part {part}: {words}");
@@ -812,7 +874,7 @@ async fn the_world_s_first_nine_days() {
                         "w-staff-role",
                     ],
                 ] {
-                    let (code, _, said) = tql(&service, arguments);
+                    let (code, _, said) = tql(service, arguments);
                     assert_eq!(code, 0, "{arguments:?}: {said}");
                 }
                 staff = Some(db.credential("staff").await);
@@ -823,7 +885,7 @@ async fn the_world_s_first_nine_days() {
             refused += 1;
             service.credential.clone()
         };
-        let (code, answer, said) = tql_as(&service, &credential, &words);
+        let (code, answer, said) = tql_as(service, &credential, &words);
         assert_eq!(code, exit, "{line}: {said}");
         assert!(
             said.contains(&rule) || answer.to_string().contains(&rule),
@@ -831,6 +893,18 @@ async fn the_world_s_first_nine_days() {
         );
     }
     apply(&mut segment, &mut part);
+    (held, refused, refunds, exchanges)
+}
+
+/// The world's first nine days through `tql` (task 5c, section 23.3): the owner runs the world's commands, and each
+/// step the key holds runs as a staff actor of the shop and is held by its rule (exit 3); the step the key refuses is
+/// refused by its rule (exit 2). Refunds (from day 2, of earlier sales by their keys), the exchange (day 4), the rate
+/// change on the country pack's table (from day 8) and the count (day 7) are recorded; at the end of day 9 every money
+/// account and every location's stock is as the key says.
+#[tokio::test]
+async fn the_world_s_first_nine_days() {
+    let (db, service) = business().await;
+    let (held, refused, refunds, exchanges) = apply_world(&db, &service, "9").await;
     assert_eq!((held, refused), (2, 1), "the planted holds and the refusal");
     assert!(
         refunds >= 5 && exchanges == 1,

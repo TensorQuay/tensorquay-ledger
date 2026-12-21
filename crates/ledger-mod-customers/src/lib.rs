@@ -16,7 +16,7 @@ use ledger_gate::module::{
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "2";
+pub const VERSION: &str = "3";
 
 /// The customers module.
 pub struct Customers;

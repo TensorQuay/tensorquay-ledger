@@ -17,11 +17,13 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 M=migrations/0061_installer_sections.sql
+# control.pack_object_use, as task 6b (0068) replaces 0061's: the two breaks of what uses an object are anchored there
+M68=migrations/0068_subjects.sql
 T=crates/ledger-control/src/templates.rs
 P=crates/ledger-services/src/packs/plan.rs
 GP=crates/ledger-gate/src/packs.rs
 PR=crates/ledger-services/src/exports/printed.rs
-files="$M $T $P $GP $PR"
+files="$M $M68 $T $P $GP $PR"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -116,10 +118,10 @@ breaks "the prefix business. let through" $GP \
 breaks "a set-up answer repeated under a module's name" $GP \
   "        .find(|(_, spellings)| spellings.contains(&last))" "        .find(|(_, spellings)| spellings.contains(&code))"
 # removal at the plan, and the page
-breaks "a document type with documents counts as unused at removal" $M \
+breaks "a document type with documents counts as unused at removal" $M68 \
   "    return case when n > 0 then pg_catalog.format('it has %s document%s', n, case when n = 1 then '' else 's' end) end;" \
   "    return null;"
-breaks "a tax code on a line counts as unused at removal" $M \
+breaks "a tax code on a line counts as unused at removal" $M68 \
   "    return case when n > 0 then pg_catalog.format('it is on %s line%s', n, case when n = 1 then '' else 's' end) end;" \
   "    return null;"
 breaks "the page leaves out all but the title" $PR \

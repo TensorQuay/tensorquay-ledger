@@ -288,6 +288,8 @@ impl Catalogue {
             Box::new(configuration::pack_retire()),
             Box::new(configuration::pack_release()),
             Box::new(configuration::rule_uninstall()),
+            Box::new(reports::subject_install()),
+            Box::new(reports::subject_retire()),
             Box::new(reports::DefineMeasure),
             Box::new(reports::measure_retire()),
             Box::new(reports::InstallMeasure),

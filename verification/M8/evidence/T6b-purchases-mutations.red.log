@@ -1,0 +1,169 @@
+# evidence: T6b-purchases-mutations (red)
+# command: verification/M8/T6b-purchases-mutations.sh
+# when: 2026-12-21T08:20:31Z
+# commit: 71ca5a1 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a refund's row not signed below zero: 5 test(s) fail
+           a_discounted_sale_refunded_in_two_steps_nets_to_zero
+           an_exchange_counts_one_refund_and_one_exchange_row
+           an_invoice_counts
+           a_refund_counts_returned
+           cus_009_purchase_history
+CAUGHT   an exchange's sale not called exchange: 2 test(s) fail
+           an_exchange_counts_one_refund_and_one_exchange_row
+           cus_009_purchase_history
+CAUGHT   a voided invoice counted: 1 test(s) fail
+           an_invoice_counts
+CAUGHT   a reversed sale or refund counted: 1 test(s) fail
+           reversed_documents_left_out
+CAUGHT   invoices left out: 1 test(s) fail
+           an_invoice_counts
+CAUGHT   the party as written, not its survivor: 4 test(s) fail
+           a_merge_chain
+           a_merged_duplicate_s_documents
+           cus_009_purchase_history
+           customer_get_on_a_duplicate
+CAUGHT   a visit on every line: 12 test(s) fail
+           a_discounted_sale_refunded_in_two_steps_nets_to_zero
+           a_merged_duplicate_s_documents
+           a_redacted_customer_s_history
+           a_refund_counts_returned
+           a_sale_s_lines
+           a_sale_without_a_party
+           cus_009_purchase_history
+           customer_get_on_a_duplicate
+           customer_get_scoped
+           grouped_by_item_and_field
+           reversed_documents_left_out
+           scope_is_the_unit_s
+CAUGHT   an exchange counted as a visit: 2 test(s) fail
+           an_exchange_counts_one_refund_and_one_exchange_row
+           cus_009_purchase_history
+CAUGHT   net with its tax: 15 test(s) fail
+           a_merge_chain
+           a_merged_duplicate_s_documents
+           an_exchange_counts_one_refund_and_one_exchange_row
+           an_invoice_counts
+           a_redacted_customer_s_history
+           a_refund_counts_returned
+           a_sale_s_lines
+           a_sale_without_a_party
+           cus_009_purchase_history
+           customer_get_on_a_duplicate
+           customer_get_scoped
+           grouped_by_item_and_field
+           grouped_by_month
+           reversed_documents_left_out
+           scope_is_the_unit_s
+CAUGHT   a refund's units counted as bought: 5 test(s) fail
+           a_discounted_sale_refunded_in_two_steps_nets_to_zero
+           an_exchange_counts_one_refund_and_one_exchange_row
+           an_invoice_counts
+           a_refund_counts_returned
+           cus_009_purchase_history
+CAUGHT   a refund's units not counted as returned: 5 test(s) fail
+           a_discounted_sale_refunded_in_two_steps_nets_to_zero
+           an_exchange_counts_one_refund_and_one_exchange_row
+           an_invoice_counts
+           a_refund_counts_returned
+           cus_009_purchase_history
+CAUGHT   every unit seen, whatever the caller's scope: 2 test(s) fail
+           customer_get_scoped
+           scope_is_the_unit_s
+CAUGHT   the day in UTC, not the business's zone: 1 test(s) fail
+           grouped_by_month
+CAUGHT   an upgrade adds to the groupings it had (not set anew): 1 test(s) fail
+           a_pack_upgrade_changes_a_subject
+CAUGHT   the subject kept when retired: 1 test(s) fail
+           a_subject_gone_with_its_pack
+CAUGHT   retired though a saved report reads it: 1 test(s) fail
+           a_subject_read_by_a_saved_report_stays
+CAUGHT   subject.install not the installer's alone: 1 test(s) fail
+           subject_install_installer_only
+CAUGHT   a measure does not wait for its pack's subject: 22 test(s) fail
+           a_discounted_sale_refunded_in_two_steps_nets_to_zero
+           a_merge_chain
+           a_merged_duplicate_s_documents
+           an_exchange_counts_one_refund_and_one_exchange_row
+           an_invoice_counts
+           a_pack_upgrade_changes_a_subject
+           a_redacted_customer_s_history
+           a_refund_counts_returned
+           a_sale_s_lines
+           a_sale_without_a_party
+           a_subject_gone_with_its_pack
+           a_subject_read_by_a_saved_report_stays
+           cus_009_purchase_history
+           customer_get_history
+           customer_get_on_a_duplicate
+           customer_get_scoped
+           grouped_by_item_and_field
+           grouped_by_month
+           reversed_documents_left_out
+           scope_is_the_unit_s
+           subject_install_installer_only
+           the_subject_is_listed
+CAUGHT   a pack's removal releases its subject (not retired): 1 test(s) fail
+           a_subject_gone_with_its_pack
+CAUGHT   an upgrade refuses to change a subject: 1 test(s) fail
+           a_pack_upgrade_changes_a_subject
+CAUGHT   the history past 20 documents: 1 test(s) fail
+           customer_get_history
+CAUGHT   the history oldest first: 1 test(s) fail
+           customer_get_history
+CAUGHT   the history of the party named, not of its survivor: 1 test(s) fail
+           customer_get_on_a_duplicate
+CAUGHT   no totals: 4 test(s) fail
+           a_redacted_customer_s_history
+           customer_get_history
+           customer_get_on_a_duplicate
+           customer_get_scoped
+CAUGHT   bought_net reads the gross: 12 test(s) fail
+           a_merge_chain
+           a_merged_duplicate_s_documents
+           an_exchange_counts_one_refund_and_one_exchange_row
+           an_invoice_counts
+           a_refund_counts_returned
+           a_sale_s_lines
+           a_sale_without_a_party
+           cus_009_purchase_history
+           grouped_by_item_and_field
+           grouped_by_month
+           reversed_documents_left_out
+           scope_is_the_unit_s
+CAUGHT   no grouping by party: 13 test(s) fail
+           a_discounted_sale_refunded_in_two_steps_nets_to_zero
+           a_merge_chain
+           a_merged_duplicate_s_documents
+           an_exchange_counts_one_refund_and_one_exchange_row
+           an_invoice_counts
+           a_refund_counts_returned
+           a_sale_s_lines
+           a_sale_without_a_party
+           a_subject_read_by_a_saved_report_stays
+           cus_009_purchase_history
+           reversed_documents_left_out
+           scope_is_the_unit_s
+           the_subject_is_listed
+CAUGHT   the world never merges its duplicate: 3 test(s) fail
+           cus_009_purchase_history
+           every_command_is_a_shop_command_and_the_same_seed_makes_the_same_world
+           the_key_s_purchases
+CAUGHT   the world names no customer: 3 test(s) fail
+           cus_009_purchase_history
+           every_command_is_a_shop_command_and_the_same_seed_makes_the_same_world
+           the_key_s_purchases
+CAUGHT   the key counts a duplicate apart from its survivor: 2 test(s) fail
+           cus_009_purchase_history
+           the_key_s_purchases
+CAUGHT   the key adds a refund instead of taking it away: 2 test(s) fail
+           cus_009_purchase_history
+           the_key_s_purchases
+CAUGHT   the key counts an exchange as a visit: 2 test(s) fail
+           cus_009_purchase_history
+           the_key_s_purchases
+restored: the tests pass again on the code as it is
+breaks: 31 caught, 0 missed or not run
+# ----
+# exit code: 1

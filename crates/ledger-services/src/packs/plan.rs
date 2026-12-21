@@ -76,6 +76,7 @@ fn retiring(kind: &str, code: &str) -> Option<(&'static str, Value)> {
     Some(match kind {
         "rule" => ("rule.uninstall", serde_json::json!({"code": code})),
         "measure" => ("measure.uninstall", serde_json::json!({"code": code})),
+        "subject" => ("subject.retire", serde_json::json!({"code": code})),
         "report" => ("report.retire", serde_json::json!({"code": code})),
         "field" => {
             let (record_type, name) = two('.')?;
@@ -746,7 +747,7 @@ impl Plan {
                 Some(_)
                     if matches!(
                         step.kind.as_str(),
-                        "rule" | "calculation" | "permission" | "measure" | "report"
+                        "rule" | "calculation" | "permission" | "measure" | "report" | "subject"
                     ) =>
                 {
                     steps.push(step)
@@ -780,6 +781,8 @@ impl Plan {
             }
             let retired = match held.kind.as_str() {
                 "rule" | "permission" | "measure" | "report" => retiring(&held.kind, &held.code),
+                // a module's report subject (task 6b)
+                "subject" => retiring(&held.kind, &held.code),
                 kind if SECTIONS_OF_TASK_3.contains(&kind) => retiring(&held.kind, &held.code),
                 "field" => match &held.used {
                     None => retiring(&held.kind, &held.code),

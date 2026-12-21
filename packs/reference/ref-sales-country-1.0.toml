@@ -1,7 +1,8 @@
 # The reference country pack of the sales module's tests (M8, tasks 5a and 5d; design `m8-shop-track.md`, sections
 # 21.2.5 and 24): the accounts a sale and a platform's payout move, the GST rate table and the tax codes a shop's lines
-# and a platform's fees carry, and the country's settings, under the codes the shop world uses. Installed beside `ref-stock-country`. The country's own pack replaces it (task 7a),
-# with its rounding taken from the tax authority's own words; here `tax.rounding` has no default, as there.
+# and a platform's fees carry, and the country's settings, under the codes the shop world uses. Installed beside
+# `ref-stock-country`. The country's own pack replaces it (task 7a), with its rounding taken from the tax authority's
+# own words; here `tax.rounding` has no default, as there.
 
 [pack]
 code = "ref-sales-country"

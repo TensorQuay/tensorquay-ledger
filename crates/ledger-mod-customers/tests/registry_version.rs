@@ -7,8 +7,8 @@ use sha2::{Digest, Sha256};
 
 /// The version, and the SHA-256 of the module's commands and reads (their JSON), as of that version.
 const PAIRED: (&str, &str) = (
-    "2",
-    "790a3df41f626d892b3eb4758dc6a4c87b7f03c7a6d1dcb11f1633a7bf13b1e8",
+    "3",
+    "8ff2c6f31ccbec64519858f9e4de61a007dc6c744f4ae0e969ca772de1f85fe3",
 );
 
 #[test]
@@ -35,8 +35,8 @@ fn the_module_s_version_changes_with_its_commands() {
 }
 
 #[test]
-fn version_two_registers_the_customer_commands_and_read() {
-    assert_eq!(Customers.version(), "2");
+fn version_three_registers_the_customer_commands_and_read() {
+    assert_eq!(Customers.version(), "3");
     let commands = Customers.commands();
     for name in [
         "customer.add",

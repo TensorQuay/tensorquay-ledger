@@ -623,6 +623,34 @@ impl World {
             .map(|end| &end.key)
     }
 
+    /// The key's purchase history (M8, task 6b, CUS-009), as JSON: each customer of a shop-small world under its
+    /// survivor, with the four measures of the report subject `purchase` as `report.query` answers them (a quantity
+    /// as text with four decimals, money in cents and visits as numbers), from the recorded commands.
+    pub fn purchases(&self) -> Result<String, String> {
+        if self.setup.profile != shop_small::PROFILE {
+            return Err(format!(
+                "{} names no customers: the purchase history is shop-small's",
+                self.setup.profile
+            ));
+        }
+        let key = shop_small::purchases(&self.setup, self.days, &self.commands)?;
+        let customers: serde_json::Map<String, serde_json::Value> = key
+            .into_iter()
+            .map(|(party, figures)| {
+                (
+                    party,
+                    serde_json::json!({
+                        "bought_qty": format!("{}.0000", figures.bought),
+                        "returned_qty": format!("{}.0000", figures.returned),
+                        "bought_net": figures.net,
+                        "visits": figures.visits,
+                    }),
+                )
+            })
+            .collect();
+        Ok(serde_json::Value::Object(customers).to_string() + "\n")
+    }
+
     /// The commands as text, one a line: position, moment in business time, actor, command, key, the lines
     /// moved, and what must happen. A planted case is marked at the end of its line.
     pub fn script(&self) -> String {

@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 /// The commands only the installer may run: the gate refuses them to anyone else, rule `installer.only`, and the
 /// database refuses their functions to the service's role.
-pub const INSTALLER_ONLY: [&str; 18] = [
+pub const INSTALLER_ONLY: [&str; 20] = [
     "pack.begin",
     "pack.finish",
     "rule.install",
@@ -27,6 +27,9 @@ pub const INSTALLER_ONLY: [&str; 18] = [
     "template.retire",
     "setting.define",
     "setting.retire",
+    // a module's report subject (M8, task 6b), and its retiring command
+    "subject.install",
+    "subject.retire",
 ];
 
 /// What a pack's step made, or what it took from the pack, from the step's key, where `reference`
@@ -118,6 +121,8 @@ pub const CORE_ROLES: &[&str] = &[
     "back-office-agent",
 ];
 pub const CORE_UNITS: &[&str] = &["ROOT"];
+/// The report subjects the core ships (migration 0041): a pack's measure may be of one, or of a subject of a pack.
+pub const CORE_SUBJECTS: &[&str] = &["journal_line"];
 /// The measures the core ships for the journal (migration 0041): a pack's report may ask for them.
 pub const CORE_MEASURES: &[&str] = &[
     "amount_total",
@@ -245,6 +250,19 @@ pub const CORE_SECTIONS: &[SectionDef] = &[
         expressions: &[],
         groupings: false,
     },
+    // a module's report subject (M8, task 6b; section 13, question 6): the installer's command, over the view the
+    // module's migration made. Before the measures, which may be of it.
+    SectionDef {
+        name: "subjects",
+        kind: "subject",
+        command: "subject.install",
+        checked_as: "subject.install",
+        business: "subject.install",
+        identity: &[Part::Input("code")],
+        references: &[],
+        expressions: &[],
+        groupings: false,
+    },
     // a base measure of the pack: the installer's command (task 5e). After the fields: it may read one of a line.
     SectionDef {
         name: "measures",
@@ -253,11 +271,19 @@ pub const CORE_SECTIONS: &[SectionDef] = &[
         checked_as: "measure.install",
         business: "measure.define", // a profile's measure is the business's own
         identity: &[Part::Input("code")],
-        references: &[Reference {
-            input: "field",
-            kind: "field",
-            core: &[],
-        }],
+        // its subject: the core's journal, or a subject of a pack (task 6b), made before it
+        references: &[
+            Reference {
+                input: "field",
+                kind: "field",
+                core: &[],
+            },
+            Reference {
+                input: "subject",
+                kind: "subject",
+                core: CORE_SUBJECTS,
+            },
+        ],
         expressions: &[],
         groupings: false,
     },
