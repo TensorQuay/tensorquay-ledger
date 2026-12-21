@@ -17,8 +17,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 M=migrations/0061_installer_sections.sql
-# control.pack_object_use, as task 6b (0068) replaces 0061's: the two breaks of what uses an object are anchored there
-M68=migrations/0068_subjects.sql
+# control.pack_object_use, as task 6b (0068) replaced 0061's and task 8b-3 (0069) replaces it again: the two breaks of
+# what uses an object are anchored there
+M68=migrations/0069_variant_groupings.sql
 T=crates/ledger-control/src/templates.rs
 P=crates/ledger-services/src/packs/plan.rs
 GP=crates/ledger-gate/src/packs.rs

@@ -177,6 +177,7 @@ fn info_subject_install() -> CommandInfo {
             code("unit_column", true, "The view's column of the unit codes, from the root down"),
             code("party_column", false, "The view's column of the party's id: its fields group"),
             code("item_column", false, "The view's column of the item's id: its fields group"),
+            code("variant_column", false, "The view's column of the variant's id: its fields group"),
             code("read_group", true, "The group of the reads that may ask it"),
             InputSpec::new(
                 "groupings",

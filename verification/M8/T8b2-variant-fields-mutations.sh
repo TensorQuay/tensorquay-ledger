@@ -15,8 +15,8 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 V=migrations/0058_variant_fields.sql
-# control.pack_object_use, as task 3 (0061) replaced it and task 6b (0068) replaces it again
-V61=migrations/0068_subjects.sql
+# control.pack_object_use, as task 3 (0061) replaced it, task 6b (0068) again and task 8b-3 (0069) again
+V61=migrations/0069_variant_groupings.sql
 D=crates/ledger-gate/src/handlers/dictionary.rs
 files="$V $V61 $D"
 for f in $files; do

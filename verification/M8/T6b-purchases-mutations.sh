@@ -20,12 +20,14 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 V=crates/ledger-mod-customers/migrations/0003_purchases.sql
 K=migrations/0068_subjects.sql
+# control.install_subject and control.pack_object_use, as task 8b-3 (0069) replaces 0068's
+K69=migrations/0069_variant_groupings.sql
 G=crates/ledger-gate/src/packs.rs
 P=crates/ledger-services/src/packs/plan.rs
 R=crates/ledger-mod-customers/src/reads.rs
 PACK=packs/domain/customers-1.0.toml
 W=crates/ledger-sim/src/world/shop_small.rs
-files="$V $K $G $P $R $PACK $W"
+files="$V $K $K69 $G $P $R $PACK $W"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -114,13 +116,13 @@ breaks 'every unit seen, whatever the caller'\''s scope' $V \
 breaks 'the day in UTC, not the business'\''s zone' $V \
   '(d.effective_at at time zone b.time_zone)::date as day' \
   '(d.effective_at at time zone '\''UTC'\'')::date as day'
-breaks 'an upgrade adds to the groupings it had (not set anew)' $K \
+breaks 'an upgrade adds to the groupings it had (not set anew)' $K69 \
   '  delete from control.report_grouping x where x.business_id = b and x.subject_code = code;' \
   '  perform 1;'
 breaks 'the subject kept when retired' $K \
   '  delete from control.report_subject x where x.business_id = b and x.code = code;' \
   '  perform 1;'
-breaks 'retired though a saved report reads it' $K \
+breaks 'retired though a saved report reads it' $K69 \
   '                     where p.subject_code = code)) x;' \
   '                     where false)) x;'
 breaks 'subject.install not the installer'\''s alone' $G \

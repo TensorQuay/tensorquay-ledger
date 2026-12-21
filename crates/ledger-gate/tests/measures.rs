@@ -342,7 +342,7 @@ async fn rpt_007_a_business_measure_combines_measures() {
         &json!({"code": "amount_out", "version": 1, "kind": "base",
                 "definition": "the sum of amount_minor below zero, given above zero", "value": "money", "origin": "core"})
     );
-    assert_eq!(subject["groupings"].as_array().unwrap().len(), 10);
+    assert_eq!(subject["groupings"].as_array().unwrap().len(), 11);
     assert_eq!(listed["dimensions"], json!(["channel"]));
 
     // retired: asking for it is an unknown measure; its code is free, and the next definition is version 3

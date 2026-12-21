@@ -13,13 +13,15 @@ K=migrations/0045_field_measures.sql
 # M8, task 8a: 0056 replaces control.install_measure; the five breaks in it are anchored there now
 N=migrations/0056_measure_filter_window.sql
 # M8, task 8b-1: 0057 replaced control.pack_object_use, task 8b-2's 0058 again, task 3's 0061 again, and task 6b's
-# 0068 again; its two breaks are anchored there now
-Q=migrations/0068_subjects.sql
+# 0068 again, and task 8b-3's 0069 again; its two breaks are anchored there now
+Q=migrations/0069_variant_groupings.sql
+# the journal's view as it is now: M8's task 8b-3 replaced 0045's, with the line's variant and its item's code
+K69=migrations/0069_variant_groupings.sql
 B=crates/ledger-control/src/reports.rs
 R=crates/ledger-gate/src/reports.rs
 G=crates/ledger-gate/src/packs.rs
 P=crates/ledger-services/src/packs/plan.rs
-files="$K $N $Q $B $R $G $P"
+files="$K $N $Q $K69 $B $R $G $P"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -50,7 +52,7 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "the view gives a line's fields of every class" $K \
+breaks "the view gives a line's fields of every class" $K69 \
   "         kernel.custom_seen(l.business_id, 'line', coalesce(c.custom, '{}'::jsonb)) as line_fields" "         coalesce(c.custom, '{}'::jsonb) as line_fields"
 breaks "a field that is not a number is summed" $N \
   "    if aggregate <> 'count' and f.data_type not in ('whole', 'decimal', 'money') then" "    if false then"

@@ -639,7 +639,7 @@ async fn onl_008_removal_is_refused_while_the_pack_s_field_and_role_are_used() {
     let (exit, said) = ledgerd_pack(&db, &["remove", "online-seller"]);
     assert_eq!(exit, 4, "refused: {said}");
     assert!(
-        said.contains("party.channel") && said.contains("it holds values in 1 record"),
+        said.contains("party.channel") && said.contains("it holds values in 1 party"),
         "names the field and its values: {said}"
     );
     assert!(

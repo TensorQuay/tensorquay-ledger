@@ -4059,6 +4059,13 @@ measure's own filter stays on a column or a unit (8a), not on a field.
 values says "it holds values in 3 items" (or "2 parties", "4 variants"), not "records". The breaks of five earlier
 tasks anchored on the function (M7 T4 and T5e, M8 T3, T8b-1, T8b-2) are re-pointed to 0069 and run again.
 
+*As built, task 8b-3:* as above, in migration 0069, the builder (`ledger-control`) and the gate's report model, which
+now reads the variant fields of the dictionary and each subject's `variant_column`; registry `m8.7`. A field of a class
+the reader doesn't hold is refused before anything is read, naming it and its class (exit 5), as an item field's is;
+`record_fields_on` gives that session no value of it either. The breaks re-pointed to 0069 are those of what uses an
+object (M7 T4 and T5e, M8 T3, T6b, T8b-1, T8b-2), of the journal's view (M7 T5 and T5e), of `record_fields_on` and
+the core's shipped subject (M7 T5c), and of `install_subject` (T6b).
+
 #### 25.2.2 Task 8b-4: the exchange settings, read by the sales module
 
 Two settings, with the sales module's names because the sales module reads them and owns their meaning; the fashion
@@ -4130,7 +4137,9 @@ packs installed, and the fashion pack where it says), unless marked.
 | `a_variant_field_grouping_respects_scope` | A manager of one shop: that shop's sizes only |
 | `a_variant_without_the_attribute` | Grouped under empty, not dropped |
 | `item_code_is_a_grouping` | Two sizes of one style in one row |
-| `a_variant_field_of_a_class_not_held` | An internal `colour`, asked without the class: an unknown grouping |
+| `a_variant_field_of_a_class_not_held` | An internal field, asked without the class: refused, exit 5, naming it and its class, as an item field's is; `record_fields_on('variant')` gives that session no value of it |
+| `a_retired_variant_field_is_not_read` | Retired: no longer among a variant's fields, and no grouping |
+| `a_subject_s_variant_column_is_checked_and_groups` | `subject.install` with a column its view lacks: refused, naming it; with `variant_id`: kept, and its measure groups by `variant.size` |
 | `no_variant_column_no_variant_grouping` | `purchase` by `variant.size`: "the subject purchase has no variant to read a field of" |
 | `the_words_count_the_record_type` (gate) | "it holds values in 3 items"; a party field's "2 parties" |
 | builder: `variant_field_binds_its_name` | The field's name a bind; the join on `variant_id` |

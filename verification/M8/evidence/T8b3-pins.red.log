@@ -1,0 +1,94 @@
+# evidence: T8b3-pins (red)
+# command: scripts/capped cargo test -p ledgerd -p ledger-kernel --test migrate --test modules --test schema --no-fail-fast
+# when: 2026-12-21T11:08:45Z
+# commit: a60debe with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.55s
+     Running tests/schema.rs (target/debug/build/ledger-kernel/7cf647cfd8cbdd31/out/schema-7cf647cfd8cbdd31)
+
+running 9 tests
+test the_business_of_a_session_must_be_set ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... FAILED
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test each_test_has_a_database_of_its_own ... ok
+
+failures:
+
+---- migrations_apply_to_an_empty_database_and_again_without_change stdout ----
+
+thread 'migrations_apply_to_an_empty_database_and_again_without_change' (1433481) panicked at crates/ledger-kernel/tests/schema.rs:51:5:
+assertion `left == right` failed
+  left: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68]
+ right: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    migrations_apply_to_an_empty_database_and_again_without_change
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+error: test failed, to rerun pass `-p ledger-kernel --test schema`
+     Running tests/migrate.rs (target/debug/build/ledgerd/1a5ce86c9a277c46/out/migrate-1a5ce86c9a277c46)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... FAILED
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+failures:
+
+---- ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did stdout ----
+
+thread 'ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did' (1433644) panicked at crates/ledgerd/tests/migrate.rs:30:5:
+applied 68 migrations (0001 foundation, 0002 kernel, 0003 kernel functions, 0004 parties, 0005 items, 0006 who owes, 0007 holds, 0008 documents, 0009 history, 0010 redact merge, 0011 org units, 0012 dimensions, 0013 actors credentials, 0014 roles, 0015 scope, 0016 limits, 0017 field classes, 0018 state token, 0019 rules, 0020 approvals, 0021 expiry propose, 0022 status, 0023 hash alg, 0024 dictionary, 0025 field access, 0026 expression rules, 0027 follow ups, 0028 calculations, 0029 recheck, 0030 recheck lock, 0031 jobs, 0032 nightly, 0033 refused keys, 0034 versions carried, 0035 hot path, 0036 rule layers, 0037 packs, 0038 misfit missing, 0039 pack removal, 0040 pack upgrade, 0041 reporting, 0042 business measures, 0043 report fields, 0044 dated postings, 0045 field measures, 0046 saved reports, 0047 import upload, 0048 import mapping, 0049 import preview, 0050 import apply, 0051 import guards, 0052 profile, 0053 sign in, 0054 page session, 0055 documents, 0056 measure filter window, 0057 pack business measures, 0058 variant fields, 0059 valuation, 0060 module seam, 0061 installer sections, 0062 redact merged, 0063 stock, 0064 sales, 0065 invoices, 0066 refunds, 0067 payouts, 0068 subjects); the database is at version 68
+applied 10 module migrations (customers 0001, customers 0002, customers 0003, sales 0001, sales 0002, sales 0003, sales 0004, sales 0005, stock 0001, stock 0002)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.18s
+
+error: test failed, to rerun pass `-p ledgerd --test migrate`
+     Running tests/modules.rs (target/debug/build/ledgerd/dd63a68e0b5694a0/out/modules-dd63a68e0b5694a0)
+
+running 4 tests
+test a_job_kind_is_named_among_the_build_s ... ok
+test migrate_applies_the_modules_after_the_core ... FAILED
+test the_service_serves_only_a_database_its_modules_fit ... ok
+test a_domain_pack_installs_only_where_its_module_is_carried ... ok
+
+failures:
+
+---- migrate_applies_the_modules_after_the_core stdout ----
+
+thread 'migrate_applies_the_modules_after_the_core' (1435047) panicked at crates/ledgerd/tests/modules.rs:63:5:
+applied 68 migrations (0001 foundation, 0002 kernel, 0003 kernel functions, 0004 parties, 0005 items, 0006 who owes, 0007 holds, 0008 documents, 0009 history, 0010 redact merge, 0011 org units, 0012 dimensions, 0013 actors credentials, 0014 roles, 0015 scope, 0016 limits, 0017 field classes, 0018 state token, 0019 rules, 0020 approvals, 0021 expiry propose, 0022 status, 0023 hash alg, 0024 dictionary, 0025 field access, 0026 expression rules, 0027 follow ups, 0028 calculations, 0029 recheck, 0030 recheck lock, 0031 jobs, 0032 nightly, 0033 refused keys, 0034 versions carried, 0035 hot path, 0036 rule layers, 0037 packs, 0038 misfit missing, 0039 pack removal, 0040 pack upgrade, 0041 reporting, 0042 business measures, 0043 report fields, 0044 dated postings, 0045 field measures, 0046 saved reports, 0047 import upload, 0048 import mapping, 0049 import preview, 0050 import apply, 0051 import guards, 0052 profile, 0053 sign in, 0054 page session, 0055 documents, 0056 measure filter window, 0057 pack business measures, 0058 variant fields, 0059 valuation, 0060 module seam, 0061 installer sections, 0062 redact merged, 0063 stock, 0064 sales, 0065 invoices, 0066 refunds, 0067 payouts, 0068 subjects); the database is at version 68
+applied 10 module migrations (customers 0001, customers 0002, customers 0003, sales 0001, sales 0002, sales 0003, sales 0004, sales 0005, stock 0001, stock 0002)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    migrate_applies_the_modules_after_the_core
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
+
+error: test failed, to rerun pass `-p ledgerd --test modules`
+error: 3 targets failed:
+    `-p ledger-kernel --test schema`
+    `-p ledgerd --test migrate`
+    `-p ledgerd --test modules`
+# ----
+# exit code: 101

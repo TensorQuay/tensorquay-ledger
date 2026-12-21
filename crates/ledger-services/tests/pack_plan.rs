@@ -737,12 +737,12 @@ fn an_upgrade_drops_a_rule_a_permission_or_an_unused_field_and_nothing_else() {
         .iter_mut()
         .find(|o| o.kind == "field" && o.code == "party.joined")
         .unwrap()
-        .used = Some("it holds values in 3 records".into());
+        .used = Some("it holds values in 3 parties".into());
     has(
         &upgrade(&no_joined, &used).unwrap_err(),
         "field",
         "party.joined",
-        &["drop", "3 records"],
+        &["drop", "3 parties"],
     );
     // an account gone: an upgrade does not drop it
     let no_account = block(

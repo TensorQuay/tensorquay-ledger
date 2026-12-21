@@ -1,0 +1,68 @@
+# evidence: T8b3-variant-groupings-mutations (red)
+# command: verification/M8/T8b3-variant-groupings-mutations.sh
+# when: 2026-12-21T11:35:34Z
+# commit: a60debe with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a field's name written into the SQL, not bound: 2 test(s) fail
+           rpt_002_a_record_s_field_is_a_grouping_read_as_of_the_period_s_last_day
+           variant_field_binds_its_name
+CAUGHT   the fields joined with an inner join: a variant without the attribute dropped: 2 test(s) fail
+           rpt_002_a_record_s_field_is_a_grouping_read_as_of_the_period_s_last_day
+           variant_field_binds_its_name
+CAUGHT   a variant's field joined on the item's column: 7 test(s) fail
+           a_subject_s_variant_column_is_checked_and_groups
+           a_variant_field_grouping_respects_scope
+           a_variant_field_of_a_class_not_held
+           a_variant_without_the_attribute
+           grouped_by_a_variant_field
+           rpt_020_an_exchange_by_size_and_item
+           variant_field_binds_its_name
+CAUGHT   a subject without a variant column not said so: 2 test(s) fail
+           no_variant_column_no_variant_grouping
+           variant_field_binds_its_name
+CAUGHT   the model reads no variant column: 6 test(s) fail
+           a_subject_s_variant_column_is_checked_and_groups
+           a_variant_field_grouping_respects_scope
+           a_variant_field_of_a_class_not_held
+           a_variant_without_the_attribute
+           grouped_by_a_variant_field
+           rpt_020_an_exchange_by_size_and_item
+CAUGHT   the model leaves out the variant fields: 7 test(s) fail
+           a_subject_s_variant_column_is_checked_and_groups
+           a_variant_field_grouping_respects_scope
+           a_variant_field_of_a_class_not_held
+           a_variant_without_the_attribute
+           grouped_by_a_variant_field
+           no_variant_column_no_variant_grouping
+           rpt_020_an_exchange_by_size_and_item
+CAUGHT   the journal's view without its scope: 1 test(s) fail
+           a_variant_field_grouping_respects_scope
+CAUGHT   item_code read from the SKU: 2 test(s) fail
+           item_code_is_a_grouping
+           rpt_020_an_exchange_by_size_and_item
+CAUGHT   a new business's journal has no variant column: 5 test(s) fail
+           a_variant_field_grouping_respects_scope
+           a_variant_field_of_a_class_not_held
+           a_variant_without_the_attribute
+           grouped_by_a_variant_field
+           rpt_020_an_exchange_by_size_and_item
+CAUGHT   a new business has no grouping item_code: 2 test(s) fail
+           item_code_is_a_grouping
+           rpt_020_an_exchange_by_size_and_item
+CAUGHT   a variant's fields read without the class check: 1 test(s) fail
+           a_variant_field_of_a_class_not_held
+CAUGHT   a retired variant field read: 1 test(s) fail
+           a_retired_variant_field_is_not_read
+CAUGHT   subject.install keeps no variant column: 1 test(s) fail
+           a_subject_s_variant_column_is_checked_and_groups
+CAUGHT   subject.install does not check the variant column against its view: 1 test(s) fail
+           a_subject_s_variant_column_is_checked_and_groups
+CAUGHT   "records" again in the words: 1 test(s) fail
+           the_words_count_the_record_type
+CAUGHT   two parties said as one: 1 test(s) fail
+           the_words_count_the_record_type
+restored: the tests pass again on the code as it is
+breaks: 16 caught, 0 missed or not run
+# ----
+# exit code: 1

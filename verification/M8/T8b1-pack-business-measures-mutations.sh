@@ -17,9 +17,9 @@ X=crates/ledger-control/src/expressions.rs
 P=crates/ledger-services/src/packs/plan.rs
 GP=crates/ledger-gate/src/packs.rs
 Q=migrations/0057_pack_business_measures.sql
-# task 8b-2's 0058 replaced control.pack_object_use, task 3's 0061 again, and task 6b's 0068 again: its break is
-# anchored there now
-U=migrations/0068_subjects.sql
+# task 8b-2's 0058 replaced control.pack_object_use, task 3's 0061 again, task 6b's 0068 again and task 8b-3's 0069
+# again: its break is anchored there now
+U=migrations/0069_variant_groupings.sql
 files="$C $X $P $Q $U $GP"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi

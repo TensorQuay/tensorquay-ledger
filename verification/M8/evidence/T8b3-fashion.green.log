@@ -1,0 +1,26 @@
+# evidence: T8b3-fashion (green)
+# command: scripts/capped cargo test -p ledgerd --test fashion --no-fail-fast
+# when: 2026-12-21T14:15:49Z
+# commit: a60debe with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.84s
+     Running tests/fashion.rs (target/debug/build/ledgerd/1e7c6489967c01e2/out/fashion-1e7c6489967c01e2)
+
+running 10 tests
+test the_words_count_the_record_type ... ok
+test rpt_020_an_exchange_by_size_and_item ... ok
+test a_retired_variant_field_is_not_read ... ok
+test grouped_by_a_variant_field ... ok
+test no_variant_column_no_variant_grouping ... ok
+test item_code_is_a_grouping ... ok
+test a_variant_field_of_a_class_not_held ... ok
+test a_variant_without_the_attribute ... ok
+test a_variant_field_grouping_respects_scope ... ok
+test a_subject_s_variant_column_is_checked_and_groups ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s
+
+# ----
+# exit code: 0
