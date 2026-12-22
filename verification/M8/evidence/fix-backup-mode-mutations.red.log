@@ -1,0 +1,19 @@
+# evidence: fix-backup-mode-mutations (red)
+# command: verification/M8/fix-backup-mode-mutations.sh
+# when: 2026-12-22T11:49:55Z
+# commit: fe9200f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a backup has the mode its caller's umask gives
+           FAIL backup: the file, its SHA-256 and the part being written are their owner's only (644, 644 644 )
+           FAIL backup: stopped half-way it leaves no part behind, and nobody else could read it
+CAUGHT   an old part of a looser mode is written on
+           FAIL backup: the file, its SHA-256 and the part being written are their owner's only (644, 644 600 )
+CAUGHT   an old SHA-256 of a looser mode is written on
+           FAIL backup: the file, its SHA-256 and the part being written are their owner's only (600, 600 644 )
+CAUGHT   a part is left behind when it stops half-way
+           FAIL backup: stopped half-way it leaves no part behind, and nobody else could read it
+restored: the checks pass again on the script as it is
+breaks: 4 caught, 0 missed or not run
+# ----
+# exit code: 1

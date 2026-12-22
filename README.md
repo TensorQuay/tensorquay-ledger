@@ -17,14 +17,16 @@ its reports, the red and green runs, the deliberate breaks that its tests catch,
 | M2 | The kernel: entries that balance, holds, documents, history, an audit chain of every event | Done |
 | M3 | Access: units, dimensions, actors and credentials, roles, scope, limits, field classes | Done |
 | M4 | The gate and `tql`: one door for every command, state tokens, rules, approvals, failures | Done |
-| M5 | The business's own fields, expression rules, rate tables and calculations, each explained | Done |
-| M6 | The foundation's exit: nightly self-checks, attack tests, backup and restore, budgets measured | Done |
-| M7 | Shared services: packs, reports, guided set-up, import and export, documents as PDF, agent tools over the command line and MCP, an approval page with a code from an authenticator app | Done |
+| M5 | The business's own fields, expression rules, rate tables and calculations, each explained | Built; reopened, see below |
+| M6 | The foundation's exit: nightly self-checks, attack tests, backup and restore, budgets measured | Built; reopened, see below |
+| M7 | Shared services: packs, reports, guided set-up, import and export, documents as PDF, agent tools over the command line and MCP, an approval page with a code from an authenticator app | Built; reopened, see below |
 | M8 | The first shop: stock valued at average cost, sales and invoices, customers, the Singapore GST pack, a fashion pack, running beside a shop's current tools | In progress |
 | M9 | People: employees, leave, hours | Next |
 
-This is an early preview, published while version 1 is built: everything above marked Done works and is proven in
-`verification/`. There is no release yet. It is not ready to keep a real business's books.
+This is an early preview, published while version 1 is built. On 22 December 2026 we ran every milestone together on one real
+install for the first time. M0 to M4 held. M5, M6 and M7 had each passed their own tests, but faults showed where they meet:
+they are reopened until that run passes. The faults we know, and what to do meanwhile, are in
+[known issues](docs/KNOWN-ISSUES.md). There is no release yet. It is not ready to keep a real business's books.
 
 ## Trying it
 
@@ -54,6 +56,7 @@ the nightly checks, backup and restore, upgrades and the measured limits.
 
 ## Documents
 
+- [Known issues](docs/KNOWN-ISSUES.md): what doesn't work yet, and what to do meanwhile
 - [Product requirements](docs/PRD.md): what Ledger is, who it is for, and the requirements for version 1
 - [High-level architecture](docs/ARCHITECTURE.md): the command gate, the kernel, rules, packs, the reporting model
   and the `tql` command-line interface

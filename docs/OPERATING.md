@@ -622,6 +622,9 @@ scripts/restore ledger-2026-12-05.dump ledger-restored # into a NEW server; refu
 - **The proof** is the drill, `verification/M6/T5-restore-drill.sh`: a week of a shop backed up, a damaged copy
   refused, the backup restored in a new server with every balance, document and event the same, and a new command
   following the last event.
+- **A backup holds everything,** customers' phone numbers too, past every role and past the access log, and it is not
+  encrypted. The file is readable by its owner only. Keep it on an encrypted disk, or encrypt it before it leaves the
+  machine, for example `gpg --symmetric bugis-2026-12-05.dump`, and delete old ones.
 - **Keep backups off the machine,** and try a restore before you need one.
 - **The install's folder goes with the backup:** its `secrets/page` is the approval page's key, which the database's
   backup does not hold.
