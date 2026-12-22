@@ -26,12 +26,14 @@ K5=migrations/0065_invoices.sql
 K6=migrations/0066_refunds.sql
 M4=crates/ledger-mod-sales/migrations/0004_refunds.sql
 V=migrations/0059_valuation.sql
+# kernel.write_entry is replaced in 0076 (M8, stock without a cost)
+L0076=migrations/0076_stock_open.sql
 M=crates/ledger-mod-sales/migrations/0002_sales.sql
 PACK=packs/domain/sales-1.0.toml
 X=crates/ledger-control/src/expressions.rs
 SIM=crates/ledger-sim/src/replay.rs
 W=crates/ledger-sim/src/world/shop_small.rs
-files="$K $K5 $K6 $V $M $M4 $PACK $X $SIM $W"
+files="$K $K5 $K6 $V $L0076 $M $M4 $PACK $X $SIM $W"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -164,7 +166,7 @@ breaks 'the money entry'\''s failure swallowed (two writes, not one event)' $K6 
 breaks 'setting codes back to two parts' $K \
   '(\.[a-z][a-z0-9_]{0,40}){0,2}$'\'');' \
   '(\.[a-z][a-z0-9_]{0,40})?$'\'');'
-breaks 'the location'\''s back-order flag ignored' $V \
+breaks 'the location'\''s back-order flag ignored' $L0076 \
   '    if not bal.allow_negative and short then' \
   '    if false and short then'
 breaks 'goods sold at the last receipt'\''s cost, not the average' $V \

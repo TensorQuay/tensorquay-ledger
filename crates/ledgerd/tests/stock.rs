@@ -1915,3 +1915,168 @@ async fn stock_on_hand_as_of_a_day() {
         "as of day 2, day 1 before the period"
     );
 }
+
+// ---------------------------------------------------------------- the stock of the first day (stock.open)
+
+async fn opening_accounts(s: &Shop) {
+    for (code, kind) in [("BND-OPENING", "boundary"), ("OPENING", "money")] {
+        let mut inputs = json!({"code": code, "name": code, "kind": kind, "allow_negative": true});
+        if kind == "money" {
+            inputs["currency"] = json!("SGD");
+        }
+        ok(&s.g, "owner", "account.add", inputs, &format!("o-{code}")).await;
+    }
+}
+
+fn opened(lines: &[(&str, &str, &str, &str)]) -> Value {
+    let lines: Vec<Value> = lines
+        .iter()
+        .map(|(location, sku, quantity, cost)| {
+            json!({"location": location, "sku": sku, "quantity": quantity, "unit_cost": cost})
+        })
+        .collect();
+    json!({"lines": lines})
+}
+
+/// The goods of the first day come in with their cost, from the opening boundary against the opening balance account, on
+/// the day given; once for a variant at a location, and not after it has moved.
+#[tokio::test]
+async fn opening_stock_comes_in_once_with_its_cost() {
+    let s = shop().await;
+    opening_accounts(&s).await;
+    let mut first = opened(&[
+        ("LOC-BUGIS", "SHOE-43", "10", "26.00"),
+        ("LOC-ORCHARD", "SHOE-43", "5", "29.00"),
+        ("LOC-BUGIS", "BAG-1", "2", "12.50"),
+    ]);
+    first["effective_at"] = json!("2026-12-01T00:00:00+08:00");
+    let done = ok(&s.g, "owner", "stock.open", first, "open-1").await;
+    assert_eq!(done["amount_minor"], 26000 + 14500 + 2500, "{done}");
+    assert_eq!(
+        (
+            on_hand(&s.db, "LOC-BUGIS", "SHOE-43").await,
+            on_hand(&s.db, "LOC-ORCHARD", "SHOE-43").await
+        ),
+        (10, 5)
+    );
+    assert_eq!(valuation(&s.db, "SHOE-43").await, (40500, Some(2900)));
+    assert_eq!(
+        (
+            money(&s.db, "INVENTORY").await,
+            money(&s.db, "OPENING").await
+        ),
+        (43000, -43000)
+    );
+    let days: Vec<String> = sqlx::query_scalar(
+        "select distinct (effective_at at time zone 'Asia/Singapore')::date::text from kernel.entry e \
+           join kernel.event v on v.id = e.event_id where v.idempotency_key = 'open-1'",
+    )
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(days, ["2026-12-01"]);
+    let again = run(
+        &s.g,
+        "owner",
+        "stock.open",
+        opened(&[("LOC-BUGIS", "SHOE-43", "1", "26.00")]),
+        "open-2",
+    )
+    .await;
+    refused(&again, "stock.open-after-movements");
+    // received first: what is there has a cost and a history
+    receive(&s, "SHOE-44", 3, "20.00", "r1").await;
+    let late = run(
+        &s.g,
+        "owner",
+        "stock.open",
+        opened(&[("LOC-BUGIS", "SHOE-44", "3", "20.00")]),
+        "open-3",
+    )
+    .await;
+    refused(&late, "stock.open-after-movements");
+    // the same variant where it never was: it is opened there
+    ok(
+        &s.g,
+        "owner",
+        "stock.open",
+        opened(&[("LOC-ORCHARD", "SHOE-44", "1", "24.00")]),
+        "open-4",
+    )
+    .await;
+    assert_eq!(valuation(&s.db, "SHOE-44").await, (6000 + 2400, Some(2400)));
+    // undone, as a receipt is: the goods and their cost are gone
+    ok(
+        &s.g,
+        "owner",
+        "event.reverse",
+        json!({"event": "open-4"}),
+        "undo",
+    )
+    .await;
+    assert_eq!(
+        (
+            on_hand(&s.db, "LOC-ORCHARD", "SHOE-44").await,
+            valuation(&s.db, "SHOE-44").await.0
+        ),
+        (0, 6000)
+    );
+}
+
+/// What cannot be opened: no cost, a day to come, a line twice, no opening accounts; and nothing is written.
+#[tokio::test]
+async fn what_opening_stock_refuses() {
+    let s = shop().await;
+    let line = ("LOC-BUGIS", "SHOE-43", "10", "26.00");
+    let e = error(&run(&s.g, "owner", "stock.open", opened(&[line]), "no-accounts").await);
+    assert!(
+        e.message.contains("there is no account BND-OPENING") && e.message.contains("tql setup"),
+        "{e:?}"
+    );
+    opening_accounts(&s).await;
+    let free = run(
+        &s.g,
+        "owner",
+        "stock.open",
+        opened(&[("LOC-BUGIS", "SHOE-43", "10", "0")]),
+        "free",
+    )
+    .await;
+    refused(&free, "stock.unit-cost");
+    let twice = error(&run(&s.g, "owner", "stock.open", opened(&[line, line]), "twice").await);
+    assert_eq!(twice.code, ErrorCode::Invalid, "{twice:?}");
+    let mut ahead = opened(&[line]);
+    ahead["effective_at"] = json!("2099-01-01T00:00:00+08:00");
+    let ahead = error(&run(&s.g, "owner", "stock.open", ahead, "ahead").await);
+    assert!(ahead.message.contains("in the future"), "{ahead:?}");
+    // staff open nothing: it is part of setting a shop up
+    let ana = error(&run(&s.g, "ana", "stock.open", opened(&[line]), "ana").await);
+    assert_eq!(ana.code, ErrorCode::Forbidden, "{ana:?}");
+    // nor a manager at another shop, whatever stands beside it in the command
+    ok(
+        &s.g,
+        "owner",
+        "actor.add",
+        json!({"code": "mia", "kind": "person"}),
+        "a-mia",
+    )
+    .await;
+    ok(
+        &s.g,
+        "owner",
+        "role.grant",
+        json!({"actor": "mia", "role": "manager", "units": ["SHOP-ORCHARD"]}),
+        "g-mia",
+    )
+    .await;
+    let both = opened(&[("LOC-ORCHARD", "SHOE-43", "1", "26.00"), line]);
+    let mia = error(&run(&s.g, "mia", "stock.open", both, "mia").await);
+    assert_eq!(mia.code, ErrorCode::Forbidden, "{mia:?}");
+    assert_eq!(
+        (
+            business_on_hand(&s.db, "SHOE-43").await,
+            money(&s.db, "OPENING").await
+        ),
+        (0, 0)
+    );
+}

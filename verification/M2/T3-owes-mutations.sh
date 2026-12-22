@@ -9,7 +9,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0006_who_owes.sql crates/ledger-gate/src/lib.rs migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql"
+files="migrations/0006_who_owes.sql crates/ledger-gate/src/lib.rs migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0076_stock_open.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -18,12 +18,15 @@ trap restore EXIT
 # The migrations are built into the kernel crate: touch it so that a broken migration is really the one tested.
 run_tests() {
   touch crates/ledger-kernel/src/lib.rs
-  scripts/capped cargo test -p ledger-gate -p ledgerd --no-fail-fast 2>&1
+  # TESTS=<arguments>: a part of them, for a few breaks (what a part catches, all of them catch)
+  scripts/capped cargo test ${TESTS:--p ledger-gate -p ledgerd} --no-fail-fast 2>&1
 }
 
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
@@ -45,15 +48,17 @@ L0035=migrations/0035_hot_path.sql
 L0055=migrations/0055_documents.sql
 # M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
 L0059=migrations/0059_valuation.sql
-breaks "a party that does not exist is let through" $L0059 \
+# kernel.write_entry is replaced in 0076 (M8, stock without a cost)
+L0076=migrations/0076_stock_open.sql
+breaks "a party that does not exist is let through" $L0076 \
   "perform kernel.invalid(pg_catalog.format('line %s: the party %s does not exist', n, line ->> 'party'));" 'perform 1;'
-breaks "a balance is updated for every party at once" $L0059 \
+breaks "a balance is updated for every party at once" $L0076 \
   "and coalesce(k.party_id, '00000000-0000-0000-0000-000000000000'::uuid) = coalesce(bal.party_id, '00000000-0000-0000-0000-000000000000'::uuid);" ';'
-breaks "the line forgets its party" $L0059 \
+breaks "the line forgets its party" $L0076 \
   'select b, entry_id, l.line_no, l.account_id, l.variant_id, l.quantity, l.amount_minor, l.currency, l.party_id' 'select b, entry_id, l.line_no, l.account_id, l.variant_id, l.quantity, l.amount_minor, l.currency, null::uuid'
-breaks "a refusal does not say for whom" $L0059 \
+breaks "a refusal does not say for whom" $L0076 \
   "'asked', asked_q::numeric(28, 4)::text, 'party', bal.party_code))," "'asked', asked_q::numeric(28, 4)::text)),"
-breaks "a new balance is opened for no party" $L0059 \
+breaks "a new balance is opened for no party" $L0076 \
   'values (b, bal.account_id, bal.variant_id, bal.currency, bal.party_id, 0, 0, ev);' 'values (b, bal.account_id, bal.variant_id, bal.currency, null, 0, 0, ev);'
 G=crates/ledger-gate/src/lib.rs
 breaks "balance.list ignores the party asked for" $G \

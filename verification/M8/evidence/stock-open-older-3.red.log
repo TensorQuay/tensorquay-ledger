@@ -1,0 +1,40 @@
+# evidence: stock-open-older-3 (red)
+# command: bash -c ONLY='^write_entry takes a document of any event$' verification/M8/T2a-documents-mutations.sh; ONLY='^an account not flagged takes a valued line$|^a flagged account takes a line with no variant$|^units cross the boundary without the lock$|^the cost account.s line is not added$|^a line.s cost account is ignored$' verification/M8/T2b-valuation-mutations.sh; ONLY='back-order flag ignored' verification/M8/T5a-sale-mutations.sh
+# when: 2026-12-22T21:30:40Z
+# commit: 5b04a65 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   write_entry takes a document of any event: 1 test(s) fail
+           sal_005_an_entry_pointed_at_an_earlier_events_document_is_refused
+caught 1, missed 0
+CAUGHT   an account not flagged takes a valued line: 1 test(s) fail
+           stk_008_only_a_flagged_account_is_valued_and_always_with_its_variant
+CAUGHT   a flagged account takes a line with no variant: 1 test(s) fail
+           stk_008_only_a_flagged_account_is_valued_and_always_with_its_variant
+CAUGHT   units cross the boundary without the lock: 1 test(s) fail
+           stk_011_crossing_the_boundary_needs_the_lock
+CAUGHT   the cost account's line is not added: 10 test(s) fail
+           a_loss_goes_to_the_account_the_line_names
+           a_restock_puts_back_the_sales_cost_and_is_not_a_receipt
+           stk_001_a_sale_costs_the_average
+           stk_005_the_last_unit_takes_the_remainder
+           stk_010_opposite_orders_never_deadlock_and_cost_as_the_book
+           stk_012_a_move_between_locations_is_not_valued
+           stk_013_a_held_sale_costs_the_average_when_posted
+           stk_018_the_result_names_the_cost_and_old_events_verify
+           stk_019_a_receipt_covers_units_sold_below_zero_first
+           two_hundred_random_moves_cost_as_the_book
+CAUGHT   a line's cost account is ignored: 2 test(s) fail
+           a_cost_account_is_a_money_account_that_values_nothing
+           a_loss_goes_to_the_account_the_line_names
+caught 5, missed 0
+CAUGHT   the location's back-order flag ignored: 5 test(s) fail
+           back_orders_off_refuses_beyond_on_hand
+           cus_009_purchase_history
+           fsh_007_the_world_with_and_without_the_pack
+           the_world_s_first_nine_days
+           two_sales_of_the_last_pair
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

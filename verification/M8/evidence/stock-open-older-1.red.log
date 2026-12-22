@@ -1,0 +1,74 @@
+# evidence: stock-open-older-1 (red)
+# command: bash -c ONLY='^an entry need not balance for an item$|^an entry need not balance in a currency$|^an account may go below zero whatever it allows$|^a balance moves by the opposite of its lines$|^an unknown account is not named$' verification/M1/T4-functions-mutations.sh; ONLY='^a posted entry may take what a hold reserved$|^a hold may reserve beyond what is available$|^an entry need not balance for each item$' verification/M2/T9-property-mutations.sh; ONLY='^the dims of a new document are not checked$|^the dims are not kept$' verification/M3/T2-dimensions-mutations.sh; ONLY='^a journal answers with no balances$|^a journal answers with every balance of its accounts$|^a sale.s balance is found by reading its account.s balances$' verification/M6/T8a-hot-path-mutations.sh
+# when: 2026-12-22T21:12:01Z
+# commit: 5b04a65 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an entry need not balance for an item: 2 test(s) fail
+           ker_003_an_unbalanced_entry_is_refused_and_changes_nothing
+           ker_007_an_entry_must_balance_for_each_item
+CAUGHT   an entry need not balance in a currency: 1 test(s) fail
+           ker_006_an_entry_must_balance_in_each_currency_and_the_refusal_names_it
+CAUGHT   an account may go below zero whatever it allows: 1 test(s) fail
+           ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked
+CAUGHT   a balance moves by the opposite of its lines: 18 test(s) fail
+           a_cost_account_is_a_money_account_that_values_nothing
+           a_loss_goes_to_the_account_the_line_names
+           a_restock_puts_back_the_sales_cost_and_is_not_a_receipt
+           a_transaction_that_writes_an_entry_but_no_event_cannot_commit
+           ker_001_a_balanced_quantity_entry_moves_exactly_its_lines
+           ker_003_an_unbalanced_entry_is_refused_and_changes_nothing
+           ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked
+           ker_008_a_boundary_may_go_below_zero
+           stk_001_a_sale_costs_the_average
+           stk_005_the_last_unit_takes_the_remainder
+           stk_006_a_reversed_receipt_takes_its_value_back
+           stk_007_the_rebuild_finds_a_changed_valuation
+           stk_010_opposite_orders_never_deadlock_and_cost_as_the_book
+           stk_012_a_move_between_locations_is_not_valued
+           stk_013_a_held_sale_costs_the_average_when_posted
+           stk_018_the_result_names_the_cost_and_old_events_verify
+           stk_019_a_receipt_covers_units_sold_below_zero_first
+           two_hundred_random_moves_cost_as_the_book
+CAUGHT   an unknown account is not named: 1 test(s) fail
+           an_account_or_a_sku_that_does_not_exist_is_invalid_input_and_named
+restored: the tests pass again on the code as it is
+breaks caught: 5; missed: 0
+only the breaks that match: ^a posted entry may take what a hold reserved$|^a hold may reserve beyond what is available$|^an entry need not balance for each item$
+CAUGHT   a posted entry may take what a hold reserved: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   a hold may reserve beyond what is available: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   an entry need not balance for each item: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+NOT ASKED resolving a hold releases nothing
+NOT ASKED a part post posts the whole hold
+NOT ASKED a hold may be resolved twice
+NOT ASKED a reversal repeats the lines
+NOT ASKED a journal may be reversed twice
+restored: the tests pass again on the code as it is
+breaks caught: 3; missed: 0
+ran 3 of 8 breaks
+CAUGHT   the dims of a new document are not checked: 5 test(s) fail
+           a_dimension_for_documents_only_is_refused_on_an_entry_line
+           org_003_a_value_that_cannot_be_used_is_named
+           org_008_a_value_has_dates
+           org_010_a_retired_dimension_takes_no_new_line_and_old_lines_keep_theirs
+           the_kernel_itself_takes_one_value_per_dimension
+CAUGHT   the dims are not kept: 3 test(s) fail
+           a_reversal_and_the_post_of_a_hold_carry_the_dims_of_their_lines
+           org_003_a_value_that_cannot_be_used_is_named
+           org_010_a_retired_dimension_takes_no_new_line_and_old_lines_keep_theirs
+restored: the tests pass again on the code as it is
+breaks caught: 2; missed: 0
+CAUGHT   a journal answers with no balances: 1 test(s) fail
+           a_journal_answers_with_the_balances_it_touched_only
+CAUGHT   a journal answers with every balance of its accounts: 2 test(s) fail
+           a_journal_answers_with_the_balances_it_touched_only
+           a_sale_reads_a_few_rows_however_big_the_shop
+CAUGHT   a sale's balance is found by reading its account's balances: 1 test(s) fail
+           a_sale_reads_a_few_rows_however_big_the_shop
+restored: the tests pass again on the code as it is
+breaks: 3 caught, 0 missed or not run
+# ----
+# exit code: 1

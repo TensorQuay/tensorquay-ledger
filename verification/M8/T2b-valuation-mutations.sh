@@ -11,9 +11,11 @@ set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 M=migrations/0059_valuation.sql
+# kernel.write_entry is replaced in 0076 (M8, stock without a cost)
+L0076=migrations/0076_stock_open.sql
 # M8 task 5b: reverse_event's reversal step is kernel.reverse_entries in 0065
 L0065=migrations/0065_invoices.sql
-files="$M $L0065"
+files="$M $L0065 $L0076"
 for f in $files; do
   # restore is `git checkout`: a file git does not know would keep its break (found in task 1a)
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
@@ -32,6 +34,8 @@ run_kernel() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken; run by $runner
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -51,16 +55,16 @@ breaks "a sale costs the last receipt's cost, not the average" $M \
 breaks "the last units leave the remainder behind" $M \
   '        line_amount := k.amount + pg_catalog.round(average * beyond)::bigint;' \
   '        line_amount := pg_catalog.round(average * units)::bigint;'
-breaks "an account not flagged takes a valued line" $M \
+breaks "an account not flagged takes a valued line" $L0076 \
   '        if not acc.valued_by_variant then' \
   '        if false then'
-breaks "a flagged account takes a line with no variant" $M \
+breaks "a flagged account takes a line with no variant" $L0076 \
   '      elsif acc.valued_by_variant then' \
   '      elsif false then'
 breaks "lock_valuations locks in the order given" $M \
   '     order by v.id' \
   '     order by pg_catalog.array_position(array(select pg_catalog.jsonb_array_elements_text(skus)), v.sku)'
-breaks "units cross the boundary without the lock" $M \
+breaks "units cross the boundary without the lock" $L0076 \
   '          perform kernel.refuse('"'"'valuation.not-locked'"'"', pg_catalog.jsonb_build_object('"'"'sku'"'"', crossing.sku),' \
   '          perform pg_catalog.concat('"'"'valuation.not-locked'"'"', pg_catalog.jsonb_build_object('"'"'sku'"'"', crossing.sku),'
 breaks "the units need not agree" $M \
@@ -84,10 +88,10 @@ breaks "a restock sets the last receipt's cost" $M \
 breaks "a receipt does not cover units sold below zero" $M \
   '    if k.on_hand < 0 then' \
   '    if false then'
-breaks "the cost account's line is not added" $M \
+breaks "the cost account's line is not added" $L0076 \
   '    if (priced ->> '"'"'cost_minor'"'"')::bigint <> 0 then' \
   '    if false then'
-breaks "a line's cost account is ignored" $M \
+breaks "a line's cost account is ignored" $L0076 \
   "        if line -> 'values' ? 'cost_account' then" \
   '        if false then'
 breaks "a journal may value a variant" $M \

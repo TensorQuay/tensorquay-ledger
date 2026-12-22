@@ -127,12 +127,16 @@ impl Job for Nightly {
                 .await?;
             let job = Principal::built_in("job");
             let mut acted = 0;
-            for (n, (command, inputs)) in
-                actions(&rows, "the nightly check").into_iter().enumerate()
-            {
+            // what stands or was sold without a cost, looked at in the same round (M8)
+            let uncosted = gate
+                .feed_read(self.kind(), "stock.uncosted", json!({}))
+                .await?;
+            let mut due = actions(&rows, "the nightly check");
+            due.extend(crate::uncosted::actions(&uncosted, true));
+            for (n, (command, inputs)) in due.into_iter().enumerate() {
                 let request = CommandRequest {
                     inputs: inputs.as_object().cloned().unwrap_or_default(),
-                    reason: Some(format!("the nightly reorder check, run {run}")),
+                    reason: Some(format!("the nightly check of stock, run {run}")),
                     source: None,
                     state_token: None,
                 };

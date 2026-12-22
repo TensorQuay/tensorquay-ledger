@@ -1,0 +1,67 @@
+# evidence: stock-open-mutations (red)
+# command: verification/M8/stock-open-mutations.sh
+# when: 2026-12-22T21:41:59Z
+# commit: 5b04a65 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   stock is opened after it has moved: 2 test(s) fail
+           goods_counted_before_the_packs_get_their_cost
+           opening_stock_comes_in_once_with_its_cost
+CAUGHT   goods that are there come in once more: 3 test(s) fail
+           a_wrong_opening_cost_is_put_right
+           goods_counted_before_the_packs_get_their_cost
+           goods_without_a_cost_are_asked_for_and_then_given_one
+CAUGHT   any quantity is taken for the shelf: 1 test(s) fail
+           goods_counted_before_the_packs_get_their_cost
+CAUGHT   a cost at one of two shelves: 1 test(s) fail
+           goods_counted_before_the_packs_get_their_cost
+CAUGHT   the cost of what is there adds units: 3 test(s) fail
+           a_wrong_opening_cost_is_put_right
+           goods_counted_before_the_packs_get_their_cost
+           goods_without_a_cost_are_asked_for_and_then_given_one
+CAUGHT   where opening stock lands is not asked: 1 test(s) fail
+           what_opening_stock_refuses
+CAUGHT   goods without a cost: 1 test(s) fail
+           what_opening_stock_refuses
+CAUGHT   a day to come: 1 test(s) fail
+           what_opening_stock_refuses
+CAUGHT   a line twice: 1 test(s) fail
+           what_opening_stock_refuses
+CAUGHT   staff open stock: 1 test(s) fail
+           what_opening_stock_refuses
+CAUGHT   a cost comes onto goods without one: 1 test(s) fail
+           goods_without_a_cost_are_sold_and_take_none_beside_them
+CAUGHT   goods sold at nothing come back among goods with a cost: 1 test(s) fail
+           goods_without_a_cost_are_asked_for_and_then_given_one
+CAUGHT   the other side of nothing is a line of 0: 3 test(s) fail
+           a_cost_that_rounds_to_nothing_stops_no_sale
+           goods_without_a_cost_are_asked_for_and_then_given_one
+           what_moves_at_no_cost_can_be_taken_back
+CAUGHT   a line that values goods may not be 0: 3 test(s) fail
+           a_cost_that_rounds_to_nothing_stops_no_sale
+           goods_without_a_cost_are_asked_for_and_then_given_one
+           what_moves_at_no_cost_can_be_taken_back
+CAUGHT   goods lost at nothing need a second line: 2 test(s) fail
+           goods_without_a_cost_are_sold_and_take_none_beside_them
+           what_moves_at_no_cost_can_be_taken_back
+CAUGHT   the database refuses a line of 0: 4 test(s) fail
+           a_cost_that_rounds_to_nothing_stops_no_sale
+           goods_without_a_cost_are_asked_for_and_then_given_one
+           goods_without_a_cost_are_sold_and_take_none_beside_them
+           what_moves_at_no_cost_can_be_taken_back
+CAUGHT   an opening is reversed and leaves the goods without a cost, in other words: 1 test(s) fail
+           a_wrong_opening_cost_is_put_right
+CAUGHT   the opening does not say what is missing: 1 test(s) fail
+           goods_without_a_cost_are_asked_for_and_then_given_one
+CAUGHT   a sale without a cost says nothing: 1 test(s) fail
+           goods_without_a_cost_are_sold_and_take_none_beside_them
+CAUGHT   a sale without a cost opens no task: 1 test(s) fail
+           goods_without_a_cost_are_asked_for_and_then_given_one
+CAUGHT   no list at night: 1 test(s) fail
+           goods_without_a_cost_are_asked_for_and_then_given_one
+CAUGHT   the opening closes no task: 1 test(s) fail
+           goods_without_a_cost_are_asked_for_and_then_given_one
+restored: the tests pass again on the code as it is
+breaks: 22 caught, 0 missed or not run
+# ----
+# exit code: 1

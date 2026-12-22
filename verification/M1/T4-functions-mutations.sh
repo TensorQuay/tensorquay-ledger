@@ -9,7 +9,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0003_kernel_functions.sql migrations/0011_org_units.sql migrations/0023_hash_alg.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql"
+files="migrations/0003_kernel_functions.sql migrations/0011_org_units.sql migrations/0023_hash_alg.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0076_stock_open.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -20,6 +20,8 @@ run_tests() { touch crates/ledger-kernel/src/lib.rs; scripts/capped cargo test -
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
@@ -41,13 +43,15 @@ L0035=migrations/0035_hot_path.sql
 L0055=migrations/0055_documents.sql
 # M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
 L0059=migrations/0059_valuation.sql
-breaks "an entry need not balance for an item" $L0059 \
+# kernel.write_entry is replaced in 0076 (M8, stock without a cost)
+L0076=migrations/0076_stock_open.sql
+breaks "an entry need not balance for an item" $L0076 \
   'group by l.variant_id, l.sku having pg_catalog.sum(l.quantity) <> 0' 'group by l.variant_id, l.sku having false'
-breaks "an entry need not balance in a currency" $L0059 \
+breaks "an entry need not balance in a currency" $L0076 \
   'group by l.currency having pg_catalog.sum(l.amount_minor) <> 0' 'group by l.currency having false'
-breaks "an account may go below zero whatever it allows" $L0059 \
+breaks "an account may go below zero whatever it allows" $L0076 \
   "if not bal.allow_negative and short then" "if false then"
-breaks "a balance moves by the opposite of its lines" $L0059 \
+breaks "a balance moves by the opposite of its lines" $L0076 \
   "set quantity_posted = k.quantity_posted + case when is_pending then 0 else bal.dq end," "set quantity_posted = k.quantity_posted - case when is_pending then 0 else bal.dq end,"
 breaks "a refusal leaves without its facts" $F \
   "detail = pg_catalog.jsonb_build_object('rule', rule, 'facts', facts)::text;" "detail = pg_catalog.jsonb_build_object('rule', rule)::text;"
@@ -63,7 +67,7 @@ breaks "a code may be used twice" $L0011 \
 # the table's rule refuses the row and the function reports that as invalid input. Defence in depth, not a gap.)
 breaks "a record the table refuses comes back as a raw database error" $L0011 \
   "perform kernel.invalid(pg_catalog.format('account %s is not well formed', code));" 'raise;'
-breaks "an unknown account is not named" $L0059 \
+breaks "an unknown account is not named" $L0076 \
   "perform kernel.invalid(pg_catalog.format('line %s: the account %s does not exist', n, coalesce(line ->> 'account', '(none)')));" "perform kernel.invalid('a line is wrong');"
 breaks "the service role may not call the functions" $F \
   'grant execute on function kernel.post_entry(jsonb) to ledger_app;' '-- (no grant)'

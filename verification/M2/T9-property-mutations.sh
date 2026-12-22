@@ -12,7 +12,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0008_documents.sql migrations/0009_history.sql migrations/0010_redact_merge.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0065_invoices.sql migrations/0071_reach_journal.sql"
+files="migrations/0008_documents.sql migrations/0009_history.sql migrations/0010_redact_merge.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0065_invoices.sql migrations/0071_reach_journal.sql migrations/0076_stock_open.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -55,15 +55,17 @@ L0044=migrations/0044_dated_postings.sql
 L0055=migrations/0055_documents.sql
 # M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
 L0059=migrations/0059_valuation.sql
+# kernel.write_entry is replaced in 0076 (M8, stock without a cost)
+L0076=migrations/0076_stock_open.sql
 # M8 task 5b: reverse_event's reversal step is kernel.reverse_entries in 0065, and reverse_event is replaced there
 L0065=migrations/0065_invoices.sql
 # after 8b-4: replaced again in 0071, the journal's commands in reach
 L0071=migrations/0071_reach_journal.sql
-breaks "a posted entry may take what a hold reserved" $L0059 \
+breaks "a posted entry may take what a hold reserved" $L0076 \
   'short := old_q + bal.dq - old_pq < 0 or old_m + bal.dm - old_pm < 0;' 'short := old_q + bal.dq < 0 or old_m + bal.dm < 0;'
-breaks "a hold may reserve beyond what is available" $L0059 \
+breaks "a hold may reserve beyond what is available" $L0076 \
   'short := old_q - old_pq - bal.out_q < 0 or old_m - old_pm - bal.out_m < 0;' 'short := false;'
-breaks "an entry need not balance for each item" $L0059 \
+breaks "an entry need not balance for each item" $L0076 \
   'group by l.variant_id, l.sku having pg_catalog.sum(l.quantity) <> 0' 'group by l.variant_id, l.sku having false'
 H=migrations/0008_documents.sql
 breaks "resolving a hold releases nothing" $L0071 \

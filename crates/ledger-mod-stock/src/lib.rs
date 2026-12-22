@@ -18,12 +18,13 @@ use ledger_gate::{Gate, Principal};
 use serde_json::{Map, Value, json};
 
 pub mod low;
+pub mod uncosted;
 
 /// Its migrations, numbered from 0001 on their own, applied after the whole core.
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "3";
+pub const VERSION: &str = "4";
 
 /// The groups a permission names: the day's stock work (staff, at their own location), what staff may only propose
 /// (the stock pack's rule `stock-needs-approval` holds it), the set-up of locations and reorder points, and the job's.
@@ -64,7 +65,7 @@ impl Module for Stock {
     }
 
     fn reads(&self) -> Vec<Box<dyn ReadHandler>> {
-        vec![Box::new(LowRead)]
+        vec![Box::new(LowRead), Box::new(uncosted::Uncosted)]
     }
 
     fn migrations(&self) -> Option<ModuleMigrations> {
@@ -79,11 +80,15 @@ impl Module for Stock {
     }
 
     fn task_kinds(&self) -> Vec<&'static str> {
-        vec!["reorder"]
+        vec!["no-cost", "reorder"]
     }
 
     fn jobs(&self) -> Vec<Box<dyn Job>> {
-        vec![Box::new(FeedJob(low::Consumer)), Box::new(low::Nightly)]
+        vec![
+            Box::new(FeedJob(low::Consumer)),
+            Box::new(FeedJob(uncosted::Consumer)),
+            Box::new(low::Nightly),
+        ]
     }
 
     /// A profile's locations: made by `location.add`, so that a shop's stockroom is one in the next business too.
@@ -150,6 +155,18 @@ impl Module for Stock {
     }
 }
 
+/// Opening stock names a location on each line, not one for the whole.
+const OPEN: &str = "stock.open";
+
+/// Every unit whose location a line names.
+async fn lines_land(step: Step<'_>, inputs: &Value) -> Result<Vec<String>, ErrorBody> {
+    sqlx::query_scalar("select unnest(mod_stock.lines_land($1))")
+        .bind(inputs)
+        .fetch_all(&mut **step.tx)
+        .await
+        .map_err(database)
+}
+
 /// A command of the module: its definition, its group, its function in `mod_stock`.
 pub struct Command {
     info: fn() -> CommandInfo,
@@ -192,6 +209,11 @@ impl Handler for Command {
                 }
             }
         }
+        for line in inputs["lines"].as_array().into_iter().flatten() {
+            if let (Some(location), Some(sku)) = (line["location"].as_str(), line["sku"].as_str()) {
+                set.balance(location, Some(sku), None, None);
+            }
+        }
         for name in ["count", "of"] {
             if let Some(document) = inputs[name].as_str() {
                 set.document(document);
@@ -205,7 +227,16 @@ impl Handler for Command {
             let asked = priced(inputs)
                 .map_err(|why| ErrorBody::new(ledger_api::ErrorCode::Invalid, why))?;
             let result = kernel_call(step.tx, self.sql, asked).await?;
-            Ok(Done::of(result))
+            // an opening of goods that were sold before it: what is missing is said, and is the owner's to post
+            let warnings = result["sold_at_no_cost"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(uncosted::missing)
+                .collect();
+            let mut done = Done::of(result);
+            done.warnings = warnings;
+            Ok(done)
         })
     }
 
@@ -214,6 +245,9 @@ impl Handler for Command {
     fn landing<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
         Box::pin(async move {
             let name = (self.info)().name;
+            if name == OPEN {
+                return lines_land(step, inputs).await;
+            }
             let units: Vec<String> = sqlx::query_scalar("select unnest(mod_stock.landing($1, $2))")
                 .bind(name)
                 .bind(inputs)
@@ -228,6 +262,9 @@ impl Handler for Command {
     /// a new location (`location.add`) holds nothing yet.
     fn lands_first<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
         Box::pin(async move {
+            if (self.info)().name == OPEN {
+                return lines_land(step, inputs).await;
+            }
             let mut named = Map::new();
             if inputs["of"].is_null() && inputs["count"].is_null() {
                 for name in ["location", "from"] {
@@ -323,6 +360,7 @@ pub fn commands() -> Vec<Command> {
             "select mod_stock.set_location($1)",
         ),
         command(info_receive, GROUP, "select mod_stock.receive($1)"),
+        command(info_open, GROUP_ADMIN, "select mod_stock.open($1)"),
         command(info_move, GROUP, "select mod_stock.move($1)"),
         command(info_adjust, GROUP_LOSSES, "select mod_stock.adjust($1)"),
         command(info_count_open, GROUP, "select mod_stock.count_open($1)"),
@@ -350,6 +388,12 @@ pub fn commands() -> Vec<Command> {
             info: info_reorder_flag,
             group: GROUP_JOB,
             sql: "select mod_stock.reorder_flag($1)",
+            job_only: true,
+        },
+        Command {
+            info: info_uncosted_flag,
+            group: GROUP_JOB,
+            sql: "select mod_stock.flag_uncosted($1)",
             job_only: true,
         },
     ]
@@ -401,6 +445,33 @@ fn info_location_set() -> CommandInfo {
                 "What it is: a location made before the stock pack is a shop until it says otherwise",
             )
             .choices(&["shop", "stockroom"]),
+        ],
+    }
+}
+
+fn info_open() -> CommandInfo {
+    CommandInfo {
+        name: "stock.open".into(),
+        summary: "Bring in the stock on the shelves on the first day, with its cost: once for each variant at each location; \
+                  for goods counted before stock had a cost, the cost of what is there"
+            .into(),
+        inputs: vec![
+            lines(
+                true,
+                "What is there: each location and SKU once",
+                vec![
+                    code("location", true, "Where it is"),
+                    code("sku", true, "The variant"),
+                    decimal("quantity", true, "How many"),
+                    decimal("unit_cost", true, "What one cost, above zero"),
+                ],
+            ),
+            InputSpec::new(
+                "effective_at",
+                InputKind::Time,
+                false,
+                "When it was there, if not now, such as the start of the first day: never in the future",
+            ),
         ],
     }
 }
@@ -543,6 +614,15 @@ fn info_reorder_set() -> CommandInfo {
                 "What an order brings it back to; at least min_qty",
             ),
         ],
+    }
+}
+
+fn info_uncosted_flag() -> CommandInfo {
+    CommandInfo {
+        name: "uncosted.flag".into(),
+        summary: "Open the task of a variant sold at no cost, or the one that lists what is on hand without a cost (the job's)"
+            .into(),
+        inputs: vec![code("sku", false, "The variant sold; the list when not given")],
     }
 }
 

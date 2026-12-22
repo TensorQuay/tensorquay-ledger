@@ -614,6 +614,34 @@ calculations and rules) can be saved as a profile and applied to another busines
 - **A step refused stops the apply,** naming the step (for example a role of the same code already there). The steps
   before it are made; fix the cause and apply the same profile again: it goes on from there.
 
+## The stock of the first day
+
+```
+tql stock open --line location=LOC-BUGIS,sku=SHOE-38,quantity=10,unit_cost=26.00 --effective-at 2026-12-14T00:00:00+08:00
+```
+
+- **Open the stock before the first sale.** Everything below on goods without a cost is for when that did not happen.
+- **Goods come in with their cost,** once for each variant at each location, against the opening balance account.
+- **Goods counted before stock had a cost** are given theirs by the same command, with the quantity that is there; nothing
+  moves. Until then a sale of them is recorded with a cost of 0 and a warning, and a task asks for the cost. `tql stock
+  uncosted` lists them. A receipt of the same variant is refused until they have theirs.
+- **What was sold before it stays at 0.** The answer says how many, and how much cost of goods is missing. An opening
+  dated on the first day has the right quantities on every day, and is short of that amount in value until the sale. One
+  journal puts it right from the day of the sale on: debit `COGS`, credit `OPENING`, with the missing amount, here 78.00:
+
+  ```
+  tql journal post --kind money --line account=COGS,amount_minor=7800,currency=SGD --line account=OPENING,amount_minor=-7800,currency=SGD --effective-at 2027-01-05T12:00:00+08:00 --key cost-of-shoe-38
+  ```
+
+  **If a period ends between the opening day and that sale,** say the year on 31 December, the balance sheet of that day lacks
+  the amount in stock and in the opening balance, and no journal puts that right. Tell your accountant before you close the year.
+- **A wrong cost for goods that were there** can't be taken back by `event reverse`. Before any of them is sold:
+  1. `tql stock adjust --reason lost` for all of them: out at the wrong cost, to stock losses;
+  2. `tql stock receive` at the right cost, from a supplier made for it;
+  3. one money journal: the supplier's debt cleared, the loss taken back, the difference to the opening balance.
+
+  Once some are sold, their cost of goods is wrong too: ask your accountant.
+
 ## Backup and restore
 
 ```
