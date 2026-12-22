@@ -12,7 +12,7 @@
 //!     the value and the derivation {calculation, version, party, party_version, rows [{table, keys, valid_from}]}
 
 use ledger_api::{CommandRequest, ErrorCode, Reply};
-use ledger_gate::Gate;
+use ledger_gate::{Gate, Principal};
 use ledger_kernel::testing::TestDb;
 use serde_json::{Map, Value, json};
 use sqlx::Row;
@@ -489,4 +489,93 @@ async fn a_rate_row_gives_the_keys_and_values_its_table_names() {
         .unwrap();
     assert_eq!(rows, 0, "nothing stored");
     db.drop().await;
+}
+
+/// A posting from another unit's account is refused for where it lands, whatever that account holds (M8): with nothing
+/// there, and with enough.
+#[tokio::test]
+async fn a_posting_from_another_unit_s_account_does_not_tell_what_it_holds() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    office(&g).await;
+    for (unit, account) in [("OFFICE-A", "LEAVE-A"), ("OFFICE-B", "LEAVE-B")] {
+        ok(
+            &g,
+            "unit.add",
+            json!({"code": unit, "name": unit, "under": "ROOT"}),
+            unit,
+        )
+        .await;
+        ok(
+            &g,
+            "account.add",
+            json!({"code": account, "name": account, "kind": "quantity", "unit": unit}),
+            account,
+        )
+        .await;
+    }
+    ok(
+        &g,
+        "actor.add",
+        json!({"code": "mia", "kind": "person"}),
+        "a-mia",
+    )
+    .await;
+    ok(
+        &g,
+        "role.grant",
+        json!({"actor": "mia", "role": "manager", "units": ["OFFICE-A"]}),
+        "g-mia",
+    )
+    .await;
+    let mia = Principal {
+        actor: "mia".into(),
+        kind: "person".into(),
+        on_behalf_of: None,
+    };
+    let post = |from: &str| {
+        let mut inputs = post("2027-01-01");
+        inputs["from"] = json!(from);
+        inputs["to"] = json!("LEAVE-A");
+        request(inputs)
+    };
+    let mut said = Vec::new();
+    for round in ["empty", "enough"] {
+        let reply = g
+            .run_as(
+                &mia,
+                "calculation.post",
+                &post("LEAVE-B"),
+                Some(round),
+                false,
+            )
+            .await;
+        let e = reply.error_body().unwrap();
+        said.push(json!([format!("{:?}", e.code), e.rule, e.message, e.facts]).to_string());
+        ok(
+            &g,
+            "journal.post",
+            json!({"kind": "quantity", "lines": [
+                {"account": "BND-ENTITLEMENT", "sku": "LEAVE-DAY", "quantity": "-40"},
+                {"account": "LEAVE-B", "sku": "LEAVE-DAY", "quantity": "40"}]}),
+            &format!("fill-{round}"),
+        )
+        .await;
+    }
+    assert_eq!(said[0], said[1]);
+    assert!(
+        said[0].contains("it lands outside the units of its grants"),
+        "{said:?}"
+    );
+    // from the boundary into their own unit's, as before
+    let own = g
+        .run_as(
+            &mia,
+            "calculation.post",
+            &post("BND-ENTITLEMENT"),
+            Some("own"),
+            false,
+        )
+        .await;
+    assert!(own.is_ok(), "{own:?}");
 }

@@ -1,0 +1,22 @@
+# evidence: fix-reach-3-M4-T1-handlers (red)
+# command: verification/M4/T1-handlers-mutations.sh
+# when: 2026-12-22T08:51:27Z
+# commit: 5c5e851 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+only the breaks that match: tree.s commands land only
+NOT ASKED the catalogue answers any name with its first handler
+NOT ASKED the contract lists a command twice
+NOT ASKED a definition changes in the move
+NOT ASKED hold.post voids the hold
+NOT ASKED the event keeps every input, personal ones too
+NOT ASKED a command's own check of the request is skipped
+CAUGHT   the tree's commands land only where the kernel wrote: 1 test(s) fail
+           a_command_on_the_tree_lands_in_the_units_it_names
+NOT ASKED a credential's secret is never shown
+NOT ASKED asking who you are needs the audit group
+restored: the tests pass again on the code as it is
+breaks caught: 1; missed: 0
+ran 1 of 9 breaks
+# ----
+# exit code: 1

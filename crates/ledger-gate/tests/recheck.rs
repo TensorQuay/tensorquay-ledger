@@ -604,3 +604,61 @@ async fn two_rechecks_at_once_adjust_once() {
     assert_eq!(adjustments, ["1.0"], "one adjustment, not one each");
     assert!(leave(&g).await.contains("16.0"), "{}", leave(&g).await);
 }
+
+/// The task of a value to look at again says what was posted and where it stands now: it is listed to who reaches the
+/// posting (M8), here one office's manager and not the other's.
+#[tokio::test]
+async fn a_flag_is_listed_to_who_reaches_the_posting() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    office(&g, "flag").await;
+    for (unit, manager) in [("OFFICE-A", "mia"), ("OFFICE-B", "ben")] {
+        ok(
+            &g,
+            "unit.add",
+            json!({"code": unit, "name": unit, "under": "ROOT"}),
+            unit,
+        )
+        .await;
+        ok(
+            &g,
+            "actor.add",
+            json!({"code": manager, "kind": "person"}),
+            manager,
+        )
+        .await;
+        ok(
+            &g,
+            "role.grant",
+            json!({"actor": manager, "role": "manager", "units": [unit]}),
+            &format!("g-{manager}"),
+        )
+        .await;
+    }
+    ok(
+        &g,
+        "account.add",
+        json!({"code": "LEAVE-A", "name": "Leave of A", "kind": "quantity", "unit": "OFFICE-A"}),
+        "leave-a",
+    )
+    .await;
+    let mut inputs = post("2027-01-01");
+    inputs["to"] = json!("LEAVE-A");
+    ok(&g, "calculation.post", inputs, "p2027").await;
+    promote(&g, "promo").await;
+    ok(&g, "calculation.recheck", json!({}), "r1").await;
+    for (manager, tasks) in [("mia", 1), ("ben", 0)] {
+        let who = ledger_gate::Principal {
+            actor: manager.into(),
+            kind: "person".into(),
+            on_behalf_of: None,
+        };
+        let listed = g.read_as(&who, "task.list", &Default::default()).await;
+        let listed = listed.result_value().unwrap()["tasks"].clone();
+        assert_eq!(
+            listed.as_array().unwrap().len(),
+            tasks,
+            "{manager}: {listed}"
+        );
+    }
+}

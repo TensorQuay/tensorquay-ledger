@@ -5,13 +5,15 @@
 #
 # Run from the root of the repository, with the development database up and nothing unstaged in the files it changes:
 #   . .dev/local.env && scripts/dev-db up && verification/M2/T2-items-mutations.sh
+# or only the breaks whose description matches a pattern (grep -E), the others said to be NOT ASKED:
+#   ONLY="..." verification/M2/T2-items-mutations.sh
 # It exits 1 when every break was caught (the tests failed, as they must), and 2 when a break went unnoticed.
 # 30 November 2026 (scripts/check-break-anchors, case BLD-012): the breaks whose text later work had changed point at
 # the same faults in the code as it is now.
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0005_items.sql crates/ledger-gate/src/lib.rs migrations/0034_versions_carried.sql"
+files="migrations/0072_lands_first.sql migrations/0005_items.sql crates/ledger-gate/src/lib.rs migrations/0034_versions_carried.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -24,8 +26,13 @@ run_tests() {
 }
 
 missed=0; caught=0
+all=0; asked=0
+if [ -n "${ONLY-}" ]; then echo "only the breaks that match: $ONLY"; else echo "every break is run: no ONLY is given"; fi
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  all=$((all+1))
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then echo "NOT ASKED $what"; return; fi
+  asked=$((asked+1))
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
@@ -41,11 +48,13 @@ breaks() { # description, file, the text as it is, the text broken
 
 M=migrations/0005_items.sql
 V=migrations/0034_versions_carried.sql
+# M8, after fix-reach-2: kernel.close_variant is replaced in 0072
+L0072=migrations/0072_lands_first.sql
 breaks "a closed variant may still be named" $M \
   'if closed_sku is not null then' 'if false then'
-breaks "a variant that holds stock may be closed" $M \
+breaks "a variant that holds stock may be closed" $L0072 \
   "where bal.business_id = b and bal.variant_id = vid and a.kind <> 'boundary' and bal.quantity_posted <> 0" "where bal.business_id = b and bal.variant_id = vid and false"
-breaks "what the boundary holds blocks closing" $M \
+breaks "what the boundary holds blocks closing" $L0072 \
   "where bal.business_id = b and bal.variant_id = vid and a.kind <> 'boundary' and bal.quantity_posted <> 0" "where bal.business_id = b and bal.variant_id = vid and bal.quantity_posted <> 0"
 # (the refusal spans two lines; the first becomes a call that does nothing, so the migration stays valid)
 breaks "a barcode used twice is not refused by a rule" $M \
@@ -67,5 +76,6 @@ breaks "attributes are not checked" $G \
 if run_tests | grep -qE '^test .* \.\.\. FAILED$'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
 echo "breaks caught: $caught; missed: $missed"
+echo "ran $asked of $all breaks"
 [ "$missed" -eq 0 ] || exit 2
 exit 1

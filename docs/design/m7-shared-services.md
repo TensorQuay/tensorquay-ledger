@@ -3945,8 +3945,9 @@ Settled before the tests:
     - a second press of the same decision is answered as the first, by its key;
     - another decision in the same session is refused: sign in again.
 - **Who sees the request on the page:** the people the request names as able to decide it (`approvers`), its
-  proposer, and the person an agent proposed it for. Anyone else who signs in reads only that they are not among
-  them.
+  proposer, and the person an agent proposed it for. Anyone else who would find the request with `approval.get` or
+  `approval.approve` reads only that they are not among them; for all others there is no such request, in the words of
+  a number that does not exist (as built in M8: the page says no more than `tql` does).
   - The proposer and the agent's person see the request, so that the gate's own refusal, not the page's, tells them
     why they cannot decide.
 - **The request in plain words:**

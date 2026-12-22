@@ -5,11 +5,13 @@
 #
 # Run from the root of the repository, with the development database up and nothing unstaged in the files it changes:
 #   . .dev/local.env && scripts/dev-db up && verification/M3/T1-tree-mutations.sh
+# or only the breaks whose description matches a pattern (grep -E), the others said to be NOT ASKED:
+#   ONLY="..." verification/M3/T1-tree-mutations.sh
 # It exits 1 when every break was caught (the tests failed, as they must), and 2 when a break went unnoticed.
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0011_org_units.sql migrations/0012_dimensions.sql migrations/0055_documents.sql"
+files="migrations/0072_lands_first.sql migrations/0011_org_units.sql migrations/0012_dimensions.sql migrations/0055_documents.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -22,8 +24,13 @@ run_tests() {
 }
 
 missed=0; caught=0
+all=0; asked=0
+if [ -n "${ONLY-}" ]; then echo "only the breaks that match: $ONLY"; else echo "every break is run: no ONLY is given"; fi
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  all=$((all+1))
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then echo "NOT ASKED $what"; return; fi
+  asked=$((asked+1))
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
@@ -38,6 +45,8 @@ breaks() { # description, file, the text as it is, the text broken
 # A break must be written on one line: the check that it is there exactly once reads each line as its own pattern.
 
 M=migrations/0011_org_units.sql
+# M8, after fix-reach-2: kernel.unit_for_entry is replaced in 0072, its choice made by kernel.entry_lands
+L0072=migrations/0072_lands_first.sql
 # M5 task 1c: a break that names $Lnnnn is re-pointed to the definition in force (a later migration replaced the first)
 L0012=migrations/0012_dimensions.sql
 breaks "a unit may move under itself or below" $M \
@@ -54,14 +63,14 @@ breaks "a unit with open units under it may close" $M \
 L0055=migrations/0055_documents.sql
 breaks "a closed unit takes a new document" $L0055 \
   "  if the_unit.status = 'closed' then" '  if false then'
-breaks "a location of a closed unit takes a new document" $M \
+breaks "a location of a closed unit takes a new document" $L0072 \
   "    if loc.status = 'closed' then" '    if false then'
-breaks "a line may name another unit" $M \
+breaks "a line may name another unit" $L0072 \
   "    if line ->> 'unit' is not null and pg_catalog.upper(line ->> 'unit') <> chosen.code then" '    if false then'
-breaks "a unit given need not hold the locations" $M \
+breaks "a unit given need not hold the locations" $L0072 \
   '    if not pg_catalog.starts_with(loc.path, chosen.path) then' '    if false then'
-breaks "the farthest unit instead of the nearest" $M \
-  '     order by pg_catalog.length(u.path) desc' '     order by pg_catalog.length(u.path) asc'
+breaks "the farthest unit instead of the nearest" $L0072 \
+  '   order by pg_catalog.length(u.path) desc' '   order by pg_catalog.length(u.path) asc'
 breaks "a move leaves what is under the unit behind" $M \
   '   where u.business_id = b and pg_catalog.starts_with(u.path, moved.path);' '   where u.business_id = b and u.id = moved.id;'
 breaks "a line forgets its document's unit" $L0012 \
@@ -74,5 +83,6 @@ breaks "money may belong to a unit" $M \
 if run_tests | grep -qE '^test .* \.\.\. FAILED$'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
 echo "breaks caught: $caught; missed: $missed"
+echo "ran $asked of $all breaks"
 [ "$missed" -eq 0 ] || exit 2
 exit 1

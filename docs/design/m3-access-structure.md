@@ -381,6 +381,22 @@ shop to another is the sending shop's document and undoing it changes both. The 
 their way belong to the shop that sent them. An event that touched no unit belongs to no shop and answers as before.
 `kernel.in_reach` says no unless it is yes: an unknown is not in reach.
 
+**Where a command lands is asked first** (migration 0072). A location is named by its code, and a refusal could tell
+what it holds. The gate asks a handler for the units its inputs alone name (`Handler::lands_first`), before anything
+there is locked or read, and answers as it does after the command, where it asks again of what was written:
+- a location: the module's own rule (`mod_stock.landing`, `mod_sales.landing`); an entry's accounts and unit:
+  `kernel.entry_lands`, which `kernel.unit_for_entry` uses too; a unit named by the tree's commands: that unit;
+- never the document a command names: its lookup says that it does not exist, and the early answer would tell it apart.
+
+Every path runs commands through the one function that asks: a preview, a file of commands, an import's rows, a
+follow-up, and a held command when it is approved. `variant.close` names a location that still holds the variant only
+if the session sees it.
+
+**A request is found** by who proposed it, by the person it was proposed for, and by whoever's permission for the
+command they use (`approval.get`, `.approve`, `.reject`) reaches every unit it lands in; one that lands in no unit, by
+whoever holds that permission. **A task is found** (`task.list`, `task.close`) by who sees the locations it names and
+reaches the event that caused it; one that names neither belongs to the whole business (`control.task_in_reach`).
+
 **What row-level security is for, and what it is not.** It makes a wrong query in the service return only what the
 actor may see (ACC-004). It does not defend against a service that is itself taken over: `ledger_app` sets its own
 session. That attack is answered by the kernel's invariants, the hash chain and the absence of write privileges

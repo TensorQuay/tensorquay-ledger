@@ -184,8 +184,10 @@ pub struct PageSession {
 pub enum PageView {
     /// The request, with the words around it: the command's summary and its inputs', and the rule's words.
     Request(Value),
-    /// The person is not among those the request names: its approvers, its proposer, the person an agent acted for.
+    /// The person finds the request, and is not among those it names: its approvers, its proposer, the person an agent
+    /// acted for.
     NotAmong,
+    /// There is no such request, or it is not theirs to find.
     Unknown,
 }
 
@@ -977,8 +979,19 @@ impl Gate {
         }))
     }
 
-    /// A request as the page shows it to a signed-in person, if they are among those it names.
+    /// A request as the page shows it to a signed-in person, if they are among those it names. One they would not find
+    /// with a command is unknown here too: the page says no more than `tql` does (M8).
     pub async fn page_request(&self, actor: &str, number: &str) -> Result<PageView, ErrorBody> {
+        let person = Principal {
+            actor: actor.to_string(),
+            kind: "person".to_string(),
+            on_behalf_of: None,
+        };
+        if !self.finds(&person, "approval.get", number).await?
+            && !self.finds(&person, "approval.approve", number).await?
+        {
+            return Ok(PageView::Unknown);
+        }
         let asked = match self.request(number.to_string()).await {
             Ok(asked) => asked,
             Err(error) if error.code == ErrorCode::Invalid => return Ok(PageView::Unknown),
@@ -1779,17 +1792,19 @@ impl Gate {
         Ok(json!({"packs": packs}))
     }
 
-    /// `task.list`: the open tasks, oldest first (M5, task 7).
-    pub(crate) async fn tasks(&self) -> Result<Value, ErrorBody> {
+    /// `task.list`: the open tasks the principal's session reaches, oldest first (M5, task 7; M8).
+    pub(crate) async fn tasks(&self, principal: &Principal) -> Result<Value, ErrorBody> {
+        let mut tx = self.session(principal).await?;
         let tasks: Value = sqlx::query_scalar(
             "select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'kind', t.kind, 'subject', t.subject, \
                     'sentence', t.sentence, 'status', t.status) order by t.id), '[]') \
-               from control.task t where t.business_id = $1::uuid and t.status = 'open'",
+               from control.task t where t.business_id = $1::uuid and t.status = 'open' and control.task_in_reach(t)",
         )
         .bind(&self.business)
-        .fetch_one(&self.pool)
+        .fetch_one(&mut *tx)
         .await
         .map_err(database)?;
+        tx.rollback().await.map_err(database)?;
         Ok(json!({"tasks": tasks}))
     }
 
@@ -2088,6 +2103,30 @@ impl Gate {
             self.catalogue().group(name)
         })
         .await?;
+        // where the inputs alone say it lands, asked before anything there is locked, read or judged (M8): a refusal
+        // must not tell what a location out of reach holds. Asked again of what was written, below. The limits above
+        // are the actor's own, whatever the location.
+        // Nothing to ask of a grant that reaches everywhere.
+        if !reach.all {
+            let named = handler
+                .lands_first(
+                    Step {
+                        tx: &mut tx,
+                        business: &self.business,
+                        modules: &self.modules,
+                        key,
+                        preview: dry_run,
+                        page: self.page.as_ref(),
+                        public: self.public.as_deref(),
+                    },
+                    inputs,
+                )
+                .await?;
+            if named.iter().any(|unit| !reach.covers(unit)) {
+                tx.rollback().await.map_err(database)?;
+                return Err(outside(principal, command));
+            }
+        }
         // the versions of what the outcome depends on, under the kernel's locks; a commit's token is checked against
         // them before anything is written, and a preview's token is made of them (M4, task 3)
         let versions = kernel_call(
@@ -2168,14 +2207,7 @@ impl Gate {
             .await?;
         if !reach.all && landed.iter().any(|unit| !reach.covers(unit)) {
             tx.rollback().await.map_err(database)?;
-            return Err(ErrorBody::new(
-                ErrorCode::Forbidden,
-                format!(
-                    "{} may not {command} there: it lands outside the units of its grants",
-                    principal.actor
-                ),
-            )
-            .with_rule("access.not-permitted", "access"));
+            return Err(outside(principal, command));
         }
         // the rules: every live rule that applies, judged by the database; the strictest effect wins (M4, task 4).
         // A refusal or a hold leaves with the transaction undone.
@@ -2499,6 +2531,14 @@ impl Gate {
     ) -> Result<Executed, ErrorBody> {
         // a dry run has no digest (as in execute()): it checks all, and writes nothing (H4: it decided for real)
         let dry_run = sent_digest.is_none();
+        // whose it is, before anything is said of it: its state, who asked, what
+        let name = match decision {
+            Decision::Approve => "approval.approve",
+            Decision::Reject => "approval.reject",
+        };
+        if !self.finds(principal, name, number).await? {
+            return Err(no_request(number));
+        }
         // what is asked, looked at without holding it: the checks need no lock, and the decision below takes it
         let mut look = self.session(principal).await?;
         let asked = kernel_call(
@@ -2749,6 +2789,35 @@ impl Gate {
         }))
     }
 
+    /// Whether a request is the principal's to find, by the command or read they use (M8): they made it, it was made for
+    /// them, or the permission that lets them use it reaches every unit the request lands in. One that lands in no unit
+    /// (a party, a setting) is found by whoever holds that permission.
+    pub(crate) async fn finds(
+        &self,
+        principal: &Principal,
+        name: &str,
+        number: &str,
+    ) -> Result<bool, ErrorBody> {
+        if self.made_request(principal, number).await? {
+            return Ok(true);
+        }
+        let inputs = Map::from_iter([("request".to_string(), json!(number))]);
+        let reach = match self.authorize(principal, name, &inputs).await {
+            Ok(permit) => permit.reach,
+            Err(error) if error.code == ErrorCode::Forbidden => return Ok(false),
+            Err(error) => return Err(error),
+        };
+        let units: Option<Vec<String>> = sqlx::query_scalar(
+            "select p.units from control.pending_command p where p.business_id = $1::uuid and p.number = $2",
+        )
+        .bind(&self.business)
+        .bind(number)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(database)?;
+        Ok(units.is_some_and(|units| units.iter().all(|unit| reach.covers(unit))))
+    }
+
     /// A request for approval, as it stands (M4, task 5), with the event that decided it, named as `event.list` and
     /// `event.reverse` name an event: an approval's is the held command's own.
     async fn request(&self, number: String) -> Result<Value, ErrorBody> {
@@ -2771,9 +2840,7 @@ impl Gate {
         .fetch_optional(&self.pool)
         .await
         .map_err(database)?;
-        found.ok_or_else(|| {
-            ErrorBody::new(ErrorCode::Invalid, format!("there is no request {number}"))
-        })
+        found.ok_or_else(|| no_request(&number))
     }
 
     /// The live rules, each in words (M4, task 4).
@@ -3666,6 +3733,23 @@ pub fn database(error: sqlx::Error) -> ErrorBody {
     // the caller sees a plain message; the cause goes to the service's log, without inputs or settings
     eprintln!("ledger-gate: database error: {error}");
     ErrorBody::new(ErrorCode::Error, "the record could not be read or written").retry()
+}
+
+/// A command that lands where the actor's grants do not reach: one answer, whether asked before it runs or after.
+fn outside(principal: &Principal, command: &str) -> ErrorBody {
+    ErrorBody::new(
+        ErrorCode::Forbidden,
+        format!(
+            "{} may not {command} there: it lands outside the units of its grants",
+            principal.actor
+        ),
+    )
+    .with_rule("access.not-permitted", "access")
+}
+
+/// A request that does not exist, or is not the asker's to find: one answer.
+pub(crate) fn no_request(number: &str) -> ErrorBody {
+    ErrorBody::new(ErrorCode::Invalid, format!("there is no request {number}"))
 }
 
 fn invalid(correlation: &str, message: String) -> Reply {

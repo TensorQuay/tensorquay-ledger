@@ -911,7 +911,35 @@ async fn an_approver_must_reach_where_the_command_lands() {
         !approvers.contains("\"wh\""),
         "wh does not reach RETAIL: {approvers}"
     );
-    let refused = decide(&g, &person("wh"), "approval.approve", &number, "w3").await;
+    // it lands where wh does not reach: it is not theirs to find (M8)
+    let not_found = decide(&g, &person("wh"), "approval.approve", &number, "w3").await;
+    assert_eq!(
+        not_found.error_body().map(|e| e.message.clone()),
+        Some(format!("there is no request {number}"))
+    );
+    // one who may decide requests everywhere, but journals at WHOLESALE only, finds it and may not decide it
+    ok(
+        &g,
+        "role.add",
+        json!({"code": "decider", "name": "Decider", "for_kind": "person"}),
+        "w4",
+    )
+    .await;
+    ok(
+        &g,
+        "permission.set",
+        json!({"role": "decider", "resource": "group:approval", "scope": "all"}),
+        "w5",
+    )
+    .await;
+    ok(
+        &g,
+        "role.grant",
+        json!({"actor": "wh", "role": "decider"}),
+        "w6",
+    )
+    .await;
+    let refused = decide(&g, &person("wh"), "approval.approve", &number, "w7").await;
     assert_eq!(refused.exit_code(), 5);
     // the reach is checked first, by its own words: since M4, task 6 the check of where a permit runs refuses this
     // too, and without the words no test could tell the two apart (found in M5, task 1c)

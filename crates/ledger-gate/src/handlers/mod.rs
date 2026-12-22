@@ -131,10 +131,56 @@ pub trait Handler: Send + Sync {
         })
     }
 
+    /// The units the inputs alone say the command lands in, asked before it runs (M8): a location, an account or a unit
+    /// they name. It must not look at a document they name: whether that is in reach is its lookup's to say, in the
+    /// words of one that does not exist. None by default, and none for what does not exist: the command says so.
+    fn lands_first<'a>(&'a self, _step: Step<'a>, _inputs: &'a Value) -> Boxed<'a, Vec<String>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
     /// The inputs the event keeps. All of them by default.
     fn recorded(&self, inputs: &Value, _result: &Value) -> Value {
         inputs.clone()
     }
+}
+
+/// Where an entry lands, from the unit and the accounts it names: the kernel's own choice, asked before it is written.
+pub(super) async fn entry_lands(
+    step: Step<'_>,
+    unit: Option<&str>,
+    accounts: Vec<&str>,
+) -> Result<Vec<String>, ErrorBody> {
+    let accounts: Vec<String> = accounts.into_iter().map(str::to_string).collect();
+    let unit: Option<String> = sqlx::query_scalar("select kernel.entry_lands($1, $2)::text")
+        .bind(unit)
+        .bind(&accounts)
+        .fetch_one(&mut **step.tx)
+        .await
+        .map_err(database)?;
+    Ok(unit.into_iter().collect())
+}
+
+/// The units the inputs name (`unit`, `under`), and the root for a new unit given no parent.
+async fn named_units(
+    step: Step<'_>,
+    inputs: &Value,
+    root_without_parent: bool,
+) -> Result<Vec<String>, ErrorBody> {
+    let codes: Vec<String> = ["unit", "under"]
+        .iter()
+        .filter_map(|field| inputs.get(*field).and_then(Value::as_str))
+        .map(str::to_uppercase)
+        .chain((root_without_parent && inputs.get("under").is_none()).then(|| "ROOT".to_string()))
+        .collect();
+    sqlx::query_scalar(
+        "select coalesce(array_agg(id::text), '{}') from foundation.org_unit \
+          where business_id = $1::uuid and code = any($2)",
+    )
+    .bind(step.business)
+    .bind(&codes)
+    .fetch_one(&mut **step.tx)
+    .await
+    .map_err(database)
 }
 
 /// A read's handler. It writes nothing.
@@ -578,27 +624,20 @@ impl Handler for Call {
                     .map_err(database),
                 Landing::NamedUnits {
                     root_without_parent,
-                } => {
-                    let codes: Vec<String> = ["unit", "under"]
-                        .iter()
-                        .filter_map(|field| inputs.get(*field).and_then(Value::as_str))
-                        .map(str::to_uppercase)
-                        .chain(
-                            (root_without_parent && inputs.get("under").is_none())
-                                .then(|| "ROOT".to_string()),
-                        )
-                        .collect();
-                    sqlx::query_scalar(
-                        "select coalesce(array_agg(id::text), '{}') from foundation.org_unit \
-                          where business_id = $1::uuid and code = any($2)",
-                    )
-                    .bind(step.business)
-                    .bind(&codes)
-                    .fetch_one(&mut **step.tx)
-                    .await
-                    .map_err(database)
-                }
+                } => named_units(step, inputs, root_without_parent).await,
             }
+        })
+    }
+
+    fn lands_first<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
+        Box::pin(async move {
+            let Landing::NamedUnits {
+                root_without_parent,
+            } = self.landing
+            else {
+                return Ok(Vec::new());
+            };
+            named_units(step, inputs, root_without_parent).await
         })
     }
 
