@@ -19,6 +19,8 @@ pub struct Profile {
     /// The SHA-512 of everything but `exported_at`, in hexadecimal: the same set-up exported twice is one profile.
     pub digest: String,
     pub sections: Vec<Section>,
+    /// The settings the exporting business had and the file does not carry, by code (M8): whoever applies it gives their own.
+    pub left_out: Vec<String>,
 }
 
 impl Profile {
@@ -41,11 +43,13 @@ impl Profile {
         };
         let mut faults = Vec::new();
         for key in head.keys() {
-            if !["name", "format", "exported_at"].contains(&key.as_str()) {
+            if !["name", "format", "exported_at", "left_out"].contains(&key.as_str()) {
                 faults.push(Fault::new(
                     "profile",
                     "",
-                    format!("{key}: the header has name, format and exported_at, nothing else"),
+                    format!(
+                        "{key}: the header has name, format, exported_at and left_out, nothing else"
+                    ),
                 ));
             }
         }
@@ -56,6 +60,21 @@ impl Profile {
                 "profile",
                 "",
                 "name: a profile names its business",
+            ));
+        }
+        let left_out: Option<Vec<String>> = match head.get("left_out") {
+            None => Some(Vec::new()),
+            Some(Value::Array(codes)) => codes
+                .iter()
+                .map(|code| code.as_str().map(str::to_string))
+                .collect(),
+            Some(_) => None,
+        };
+        if left_out.is_none() {
+            faults.push(Fault::new(
+                "profile",
+                "",
+                "left_out: a list of settings' codes",
             ));
         }
         let exported_at = text_of("exported_at").unwrap_or_default();
@@ -139,6 +158,7 @@ impl Profile {
             requires,
             digest: digest(canonical.as_bytes()),
             sections,
+            left_out: left_out.unwrap_or_default(),
         })
     }
 
@@ -249,7 +269,8 @@ pub async fn apply(
         Err(crate::packs::Outcome::Failed(why)) => return refused(ErrorCode::Error, why),
         Err(_) => return refused(ErrorCode::Error, "the plan could not be looked at".into()),
     };
-    // and each step that hangs on no other of the plan, tried: what would stop it part-way is said now
+    // and each step that hangs on no other of the plan, tried: most of what would stop it part-way is said now. A step that
+    // needs another is not: its need is not made yet
     let keys: Vec<&str> = plan.steps.iter().map(|step| step.key.as_str()).collect();
     let made_before = match gate.recorded_keys(&keys).await {
         Ok(keys) => keys,
@@ -290,6 +311,33 @@ pub async fn apply(
         return Reply::error(&correlation, stopped);
     }
     let kept = plan.kept.clone();
+    // what the file does not carry and this business has not given: said, in tql's words
+    let own: Vec<(String, String)> = profile
+        .left_out
+        .iter()
+        .map(|code| ("setting_value".to_string(), code.clone()))
+        .collect();
+    let given = match gate.there(&own).await {
+        Ok(given) => given,
+        Err(error) => return Reply::error(&correlation, error),
+    };
+    let labels = match gate.setting_labels(&profile.left_out).await {
+        Ok(labels) => labels,
+        Err(error) => return Reply::error(&correlation, error),
+    };
+    let next: Vec<String> = profile
+        .left_out
+        .iter()
+        .filter(|code| !given.iter().any(|there| there["code"] == code.as_str()))
+        .map(|code| {
+            format!(
+                "{}: give this business's own, tql setting set --code {code} --value <value> (and --valid-from <day> \
+                 where it changes from a date)",
+                // as a shop owner knows it; its code, where no pack here defines it
+                labels[code.as_str()].as_str().unwrap_or(code)
+            )
+        })
+        .collect();
     let total = plan.steps.len();
     if dry_run {
         let steps: Vec<serde_json::Value> = plan
@@ -299,7 +347,7 @@ pub async fn apply(
             .collect();
         return Reply::preview(
             &correlation,
-            json!({"name": profile.name, "digest": profile.digest, "steps": total, "plan": steps, "kept": kept}),
+            json!({"name": profile.name, "digest": profile.digest, "steps": total, "plan": steps, "kept": kept, "next": next}),
         );
     }
     let Some(key) = key.filter(|key| !key.is_empty()) else {
@@ -356,7 +404,7 @@ pub async fn apply(
     }
     let reply = Reply::result(
         &correlation,
-        json!({"name": profile.name, "digest": profile.digest, "steps": total, "made": made, "replayed": replayed, "kept": kept}),
+        json!({"name": profile.name, "digest": profile.digest, "steps": total, "made": made, "replayed": replayed, "kept": kept, "next": next}),
     )
     .with_key(key);
     if recorded.is_replayed() {

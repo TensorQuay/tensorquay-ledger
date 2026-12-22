@@ -337,6 +337,7 @@ impl Catalogue {
             Box::new(calculations::ratetable_define()),
             Box::new(calculations::raterow_set()),
             Box::new(calculations::DefineCalculation),
+            Box::new(calculations::calculation_retire()),
             Box::new(calculations::PostCalculation),
             Box::new(calculations::RecheckCalculations),
             Box::new(calculations::task_close()),

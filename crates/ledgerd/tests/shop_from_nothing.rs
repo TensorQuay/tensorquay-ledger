@@ -1119,3 +1119,173 @@ async fn a_cost_that_rounds_to_nothing_stops_no_sale() {
     );
     assert_eq!(nightly(&s, "reconcile")["count"], 0);
 }
+
+/// A second shop made from the first one's profile has its settings, and sells with its tax once it has given what is its
+/// own. The file names those, and holds the value of none.
+#[tokio::test]
+async fn a_second_shop_made_from_a_profile_sells() {
+    let first = shop("Bugis Shoes").await;
+    install(&first);
+    let fashion = pack("trade", "fashion-retail");
+    let (code, _, said) = ledgerd(&first.db, &["pack", "install", &fashion]);
+    assert_eq!(code, 0, "{said}");
+    ok(&first, "setup --answers answers.toml");
+    let today: String =
+        sqlx::query_scalar("select (now() at time zone 'Asia/Singapore')::date::text")
+            .fetch_one(&first.db.owner)
+            .await
+            .unwrap();
+    ok(
+        &first,
+        "location add --code LOC-WAY --name Way --kind in-transit --key l1",
+    );
+    for (n, line) in [
+        "setting set --code tax.rounding --value line".to_string(),
+        "setting set --code sales.invoice_terms_days --value 45".to_string(),
+        "setting set --code stock.transit_location --value LOC-WAY".to_string(),
+        "setting set --code tax.registration_no --value M9-7654321-X".to_string(),
+        format!("setting set --code sales.exchange_window_days --value 21 --valid-from {today}"),
+    ]
+    .iter()
+    .enumerate()
+    {
+        ok(&first, &format!("{line} --key s{n}"));
+    }
+    let file = first.folder.join("first.toml").display().to_string();
+    let exported = ok(&first, &format!("profile export --file {file}"));
+    let left: Vec<&str> = exported["left_out"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|left| left["code"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        left,
+        ["sales.exchange_window_days", "tax.registration_no"],
+        "{exported}"
+    );
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(
+        !text.contains("M9-7654321-X") && !exported.to_string().contains("M9-7654321-X"),
+        "{text}"
+    );
+    assert!(
+        text.contains("tax.registration_no") && text.contains("[[setting_values]]"),
+        "{text}"
+    );
+
+    let second = shop("Bugis Shoes Orchard").await;
+    install(&second);
+    let (code, _, said) = ledgerd(&second.db, &["pack", "install", &fashion]);
+    assert_eq!(code, 0, "{said}");
+    let planned = ok(&second, &format!("profile apply {file} --dry-run"));
+    let applied = ok(&second, &format!("profile apply {file}"));
+    assert_eq!(planned["next"], applied["next"]);
+    let next = applied["next"].to_string();
+    let label: String = sqlx::query_scalar(
+        "select label from control.setting_def where code = 'tax.registration_no'",
+    )
+    .fetch_one(&second.db.owner)
+    .await
+    .unwrap();
+    assert!(
+        next.contains(&format!("{label}: give this business's own"))
+            && next.contains("--code tax.registration_no")
+            && next.contains("--code sales.exchange_window_days"),
+        "{next}"
+    );
+    for (code, value) in [
+        ("sales.invoice_terms_days", "45"),
+        ("stock.transit_location", "LOC-WAY"),
+        ("sales.method.cash", "CASH"),
+    ] {
+        assert_eq!(
+            ok(&second, &format!("setting get --code {code}"))["value"],
+            value
+        );
+    }
+    // what is its own, given: no longer asked for
+    ok(
+        &second,
+        "setting set --code tax.registration_no --value M9-1234567-A --key n1",
+    );
+    let again = ok(&second, &format!("profile apply {file}"));
+    assert!(
+        !again["next"].to_string().contains("tax.registration_no"),
+        "{again}"
+    );
+    for (n, line) in [
+        "item add --code SHOE --name Shoe --variant sku=SHOE-38",
+        "party add --code P-SUPPLY --kind organisation --name Supply --roles supplier",
+        "stock receive --location LOC-BUGIS --supplier P-SUPPLY --line sku=SHOE-38,quantity=10,unit_cost=26.00",
+        "sale record --location LOC-BUGIS --line sku=SHOE-38,quantity=1,unit_price=109.00,tax_code=SR \
+         --payment method=cash,amount=109.00",
+    ]
+    .iter()
+    .enumerate()
+    {
+        ok(&second, &format!("{line} --key b{n}"));
+    }
+    let books = money(&second);
+    assert_eq!(
+        (&books["CASH"], &books["SALES"], &books["GST-OUTPUT"]),
+        (&json!(10900), &json!(-10000), &json!(-900)),
+        "{books}"
+    );
+}
+
+/// Every shape a setting may have is decided on: only these go along by themselves. A new one stays out until somebody says.
+#[tokio::test]
+async fn only_settings_that_say_nothing_of_a_business_go_along() {
+    let s = shop("Bugis Shoes").await;
+    ok(
+        &s,
+        "account add --code TILL --name Till --kind money --currency SGD --key a1",
+    );
+    ok(
+        &s,
+        "account add --code SHELF --name Shelf --kind quantity --key a2",
+    );
+    let shapes = [
+        ("a.account", "account:money", "TILL", None, true),
+        ("a.location", "location", "SHELF", None, true),
+        ("a.choice", "choice:x|y", "x", None, true),
+        ("a.flag", "flag", "true", None, true),
+        ("a.amount", "amount", "14", None, true),
+        ("a.day", "date", "2026-12-01", None, true),
+        ("a.text", "text", "SECRET-1", None, false),
+        ("a.said_text", "text", "OPEN-1", Some(true), true),
+        ("a.said_flag", "flag", "true", Some(false), false),
+    ];
+    for (code, shape, value, says, _) in shapes {
+        sqlx::query(
+            "insert into control.setting_def (business_id, code, label, shape, in_profile) \
+             select id, $1, $1, $2, $3 from foundation.business",
+        )
+        .bind(code)
+        .bind(shape)
+        .bind(says)
+        .execute(&s.db.owner)
+        .await
+        .unwrap();
+        ok(
+            &s,
+            &format!("setting set --code {code} --value {value} --key {code}"),
+        );
+    }
+    let exported = ok(&s, "profile export");
+    let along: Vec<&str> = exported["profile"]["setting_values"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["code"].as_str().unwrap())
+        .collect();
+    let mut wanted: Vec<&str> = shapes
+        .iter()
+        .filter(|(.., goes)| *goes)
+        .map(|(code, ..)| *code)
+        .collect();
+    wanted.sort_unstable();
+    assert_eq!(along, wanted);
+    assert!(!exported.to_string().contains("SECRET-1"), "{exported}");
+}

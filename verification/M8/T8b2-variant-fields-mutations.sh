@@ -17,8 +17,10 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 V=migrations/0058_variant_fields.sql
 # control.pack_object_use, as task 3 (0061) replaced it, task 6b (0068) again and task 8b-3 (0069) again
 V61=migrations/0069_variant_groupings.sql
+# control.pack_object_use is replaced in 0077 (M8, what a removed pack leaves behind)
+L0077=migrations/0077_settings_in_profile.sql
 D=crates/ledger-gate/src/handlers/dictionary.rs
-files="$V $V61 $D"
+files="$V $V61 $D $L0077"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -41,6 +43,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken
   local what="$1" src="$2" from="$3" to="$4" out failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -88,7 +92,7 @@ breaks "a party field's name is refused as a variant's attribute too" $V \
 breaks "a variant written in its table is checked on update only" $V \
   "create trigger item_variant_attributes_checked before insert or update of attributes on kernel.item_variant" \
   "create trigger item_variant_attributes_checked before update of attributes on kernel.item_variant"
-breaks "a variant field held by variants counts as unused at removal" $V61 \
+breaks "a variant field held by variants counts as unused at removal" $L0077 \
   "      select pg_catalog.count(*) into n from kernel.item_variant v where v.business_id = b and v.attributes ? f.name;" \
   "      select pg_catalog.count(*) into n from kernel.item_variant v where v.business_id = b and v.attributes ? 'none';"
 breaks "the gate's record_type has no variant" $D \

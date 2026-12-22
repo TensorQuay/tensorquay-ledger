@@ -1,0 +1,47 @@
+# evidence: profile-settings-older (red)
+# command: bash -c ONLY='^an account with entry lines counts as unused$|^a field that holds values counts as unused$' verification/M7/T4-remove-mutations.sh; ONLY="^a line's field that holds values counts as unused$|^a measure the business's own measure reads counts as unused$" verification/M7/T5e-field-measures-mutations.sh; ONLY='^a document type with documents counts as unused at removal$|^a tax code on a line counts as unused at removal$' verification/M8/T3-sections-mutations.sh; ONLY='retired though a saved report reads it' verification/M8/T6b-purchases-mutations.sh; ONLY="^a pack's own business measures hold back its removal$" verification/M8/T8b1-pack-business-measures-mutations.sh; ONLY='^a variant field held by variants counts as unused at removal$' verification/M8/T8b2-variant-fields-mutations.sh; ONLY='"records" again in the words' verification/M8/T8b3-variant-groupings-mutations.sh; ONLY='two parties said as one' verification/M8/T8b3-variant-groupings-mutations.sh
+# when: 2026-12-22T22:41:53Z
+# commit: 5e06372 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an account with entry lines counts as unused: 1 test(s) fail
+           pck_011_removal_is_refused_while_used_or_required
+CAUGHT   a field that holds values counts as unused: 2 test(s) fail
+           pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused
+           pck_011_removal_is_refused_while_used_or_required
+restored: the tests pass again on the code as it is
+breaks: 2 caught, 0 missed or not run
+CAUGHT   a line's field that holds values counts as unused: 1 test(s) fail
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+CAUGHT   a measure the business's own measure reads counts as unused: 2 test(s) fail
+           a_pack_s_business_measures_install_upgrade_and_go_with_it
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+restored: the tests pass again on the code as it is
+breaks: 2 caught, 0 missed or not run
+CAUGHT   a document type with documents counts as unused at removal: 1 test(s) fail
+           a_pack_s_sections_hold_back_its_removal_while_used
+CAUGHT   a tax code on a line counts as unused at removal: 1 test(s) fail
+           a_pack_s_sections_hold_back_its_removal_while_used
+restored: the tests pass again on the code as it is
+breaks: 2 caught, 0 missed or not run
+CAUGHT   retired though a saved report reads it: 1 test(s) fail
+           a_subject_read_by_a_saved_report_stays
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+CAUGHT   a pack's own business measures hold back its removal: 1 test(s) fail
+           a_pack_s_business_measures_install_upgrade_and_go_with_it
+caught 1, missed 0
+CAUGHT   a variant field held by variants counts as unused at removal: 1 test(s) fail
+           a_pack_s_variant_fields_check_variants_and_hold_back_its_removal
+caught 1, missed 0
+CAUGHT   "records" again in the words: 2 test(s) fail
+           fsh_006_the_pack_removed_while_items_hold_a_season
+           the_words_count_the_record_type
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+CAUGHT   two parties said as one: 1 test(s) fail
+           the_words_count_the_record_type
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -21,7 +21,9 @@ U=migrations/0040_pack_upgrade.sql
 # field by the variants that hold it; task 3, again: the five new kinds of the installer's sections; task 6b, again:
 # a subject; task 8b-3, again: a field's holders named as items or parties)
 F=migrations/0069_variant_groupings.sql
-files="$R $G $P $I $U $F"
+# control.pack_object_use is replaced in 0077 (M8, what a removed pack leaves behind)
+L0077=migrations/0077_settings_in_profile.sql
+files="$R $G $P $I $U $F $L0077"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -38,6 +40,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -62,9 +66,9 @@ breaks "an object the pack never made leaves it" $R \
   "    perform kernel.invalid(pg_catalog.format('pack %s made no %s %s that is still its own'," "    perform pg_catalog.format('pack %s made no %s %s that is still its own',"
 breaks "the installer's door retires a business rule" $R \
   "  if held = 'business' then" "  if false then"
-breaks "an account with entry lines counts as unused" $F \
+breaks "an account with entry lines counts as unused" $L0077 \
   "    return case when n > 0 then pg_catalog.format('it has %s entry line%s', n, case when n = 1 then '' else 's' end) end;" "    return case when false then pg_catalog.format('it has %s entry line%s', n, case when n = 1 then '' else 's' end) end;"
-breaks "a field that holds values counts as unused" $F \
+breaks "a field that holds values counts as unused" $L0077 \
   "    return case when n > 0 then pg_catalog.format('it holds values in %s %s', n," "    return case when false then pg_catalog.format('it holds values in %s %s', n,"
 breaks "the service's role is given the removal" $R \
   "revoke all on function control.retire_pack(jsonb) from public;" "grant execute on function control.retire_pack(jsonb) to ledger_app;"

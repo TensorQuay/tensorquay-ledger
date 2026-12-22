@@ -1,0 +1,126 @@
+# evidence: profile-settings (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; scripts/capped cargo test --no-fail-fast -p ledgerd --test shop_from_nothing --test packs
+# when: 2026-12-22T22:20:12Z
+# commit: 5e06372 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 3.41s
+     Running tests/packs.rs (target/debug/build/ledgerd/312a4cf0c8fba7b0/out/packs-312a4cf0c8fba7b0)
+
+running 24 tests
+test pck_006_a_missing_requirement_is_refused ... ok
+test pck_003_the_dry_run_writes_nothing ... ok
+test pck_014_the_file_installed_is_the_file_as_it_is ... ok
+test pck_008_the_service_cannot_install_a_pack ... ok
+test a_pack_s_sections_hold_back_its_removal_while_used ... ok
+test pck_019_an_upgrade_changes_a_rule_and_drops_one ... ok
+test a_profile_leaves_out_what_names_a_retired_field ... FAILED
+test pck_022_an_upgrade_in_place_is_refused_before_anything_is_written ... ok
+test pck_016_two_installs_of_one_file_at_once_make_each_object_once ... ok
+test pck_017_an_install_refused_part_way_stops_and_says_where ... ok
+test a_pack_s_variant_fields_check_variants_and_hold_back_its_removal ... ok
+test a_removal_leaves_nothing_that_names_what_is_gone ... FAILED
+test pck_020_what_has_no_retiring_command_is_kept_and_said_so ... FAILED
+test pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing ... ok
+test pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused ... ok
+test rpt_012_saved_reports_through_tql_and_a_pack ... ok
+test pck_018_the_business_s_own_rules_do_not_judge_the_installer ... ok
+test pck_009_an_upgrade_adds_and_never_rewrites ... ok
+test pck_011_removal_is_refused_while_used_or_required ... ok
+test rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql ... ok
+test a_pack_s_business_measures_install_upgrade_and_go_with_it ... ok
+test pck_007_a_trade_pack_cannot_loosen_a_country_rule ... ok
+test pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade ... ok
+test pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again ... ok
+
+failures:
+
+---- a_profile_leaves_out_what_names_a_retired_field stdout ----
+
+thread 'a_profile_leaves_out_what_names_a_retired_field' (2651504) panicked at crates/ledgerd/tests/packs.rs:2027:5:
+assertion `left == right` failed: {"file":"<tmp>/ledger-left-2651500/profile.toml","sections":{"calculations":1}}
+  left: Null
+ right: Object {"code": String("bonus"), "kind": String("calculation"), "why": String("it names party.level, which is retired")}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_removal_leaves_nothing_that_names_what_is_gone stdout ----
+
+thread 'a_removal_leaves_nothing_that_names_what_is_gone' (2651505) panicked at crates/ledgerd/tests/packs.rs:1984:5:
+assertion `left == right` failed: {"kept":7,"pack":"ref-domain","retired":4,"state":"removed","version":"1.0"}
+
+  left: 0
+ right: 4
+
+---- pck_020_what_has_no_retiring_command_is_kept_and_said_so stdout ----
+
+thread 'pck_020_what_has_no_retiring_command_is_kept_and_said_so' (2651524) panicked at crates/ledgerd/tests/packs.rs:903:5:
+assertion `left == right` failed
+  left: Object {"kept": Number(7), "pack": String("ref-domain"), "retired": Number(4), "state": String("removed"), "version": String("1.0")}
+ right: Object {"kept": Number(6), "pack": String("ref-domain"), "retired": Number(5), "state": String("removed"), "version": String("1.0")}
+
+
+failures:
+    a_profile_leaves_out_what_names_a_retired_field
+    a_removal_leaves_nothing_that_names_what_is_gone
+    pck_020_what_has_no_retiring_command_is_kept_and_said_so
+
+test result: FAILED. 21 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.91s
+
+error: test failed, to rerun pass `-p ledgerd --test packs`
+     Running tests/shop_from_nothing.rs (target/debug/build/ledgerd/15fc759fdabd360b/out/shop_from_nothing-15fc759fdabd360b)
+
+running 20 tests
+test a_key_too_long_is_said ... ok
+test a_different_account_stops_it_before_the_first_step ... ok
+test only_settings_that_say_nothing_of_a_business_go_along ... FAILED
+test a_kept_account_is_kept_by_an_upgrade_too ... ok
+test a_kept_account_is_nobody_s ... ok
+test a_file_of_before_is_read ... ok
+test the_set_up_applied_again_keeps_what_the_owner_changed ... ok
+test the_next_steps_name_what_the_packs_still_ask ... ok
+test a_stockroom_says_so ... ok
+test a_wrong_opening_cost_is_put_right ... ok
+test packs_then_set_up_then_a_sale ... ok
+test goods_counted_before_the_packs_get_their_cost ... ok
+test goods_without_a_cost_are_sold_and_take_none_beside_them ... ok
+test a_cost_that_rounds_to_nothing_stops_no_sale ... ok
+test set_up_then_packs_then_a_sale ... ok
+test a_second_shop_made_from_a_profile_sells ... FAILED
+test goods_without_a_cost_are_asked_for_and_then_given_one ... ok
+test keys_have_a_length ... ok
+test what_moves_at_no_cost_can_be_taken_back ... ok
+test the_first_shop_s_profile_makes_a_second ... ok
+
+failures:
+
+---- only_settings_that_say_nothing_of_a_business_go_along stdout ----
+
+thread 'only_settings_that_say_nothing_of_a_business_go_along' (2655584) panicked at crates/ledgerd/tests/shop_from_nothing.rs:1270:10:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42703", message: "column \"in_profile\" of relation \"setting_def\" does not exist", detail: None, hint: None, position: Some(Original(67)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_target.c"), line: Some(1068), routine: Some("checkInsertTargets") })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_second_shop_made_from_a_profile_sells stdout ----
+
+thread 'a_second_shop_made_from_a_profile_sells' (2655576) panicked at crates/ledgerd/tests/shop_from_nothing.rs:1158:10:
+called `Option::unwrap()` on a `None` value
+
+
+failures:
+    a_second_shop_made_from_a_profile_sells
+    only_settings_that_say_nothing_of_a_business_go_along
+
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.51s
+
+error: test failed, to rerun pass `-p ledgerd --test shop_from_nothing`
+error: 2 targets failed:
+    `-p ledgerd --test packs`
+    `-p ledgerd --test shop_from_nothing`
+# ----
+# exit code: 101
