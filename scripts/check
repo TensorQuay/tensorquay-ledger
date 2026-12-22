@@ -1,36 +1,22 @@
 #!/usr/bin/env bash
 # The one check. Nothing is merged unless it passes.
+#
+#   scripts/check             everything (scripts/check-whole)
+#   scripts/check --records   only what can still change once the same code has passed whole: the breaks' anchors, secrets,
+#                             evidence. The commit hook asks for it, when scripts/check-stamp says so; nothing else should.
 set -eu
 root="$(git rev-parse --show-toplevel)"; cd "$root"
-[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-echo "== test services"; scripts/stop-test-services
-echo "== format";     cargo fmt --all -- --check
-echo "== lint";       scripts/capped cargo clippy --workspace --all-targets --quiet -- -D warnings
-# the fault points (M4, task 7): built only for their own tests, before the workspace's tests build everything again
-echo "== fault points"; scripts/capped cargo clippy -p ledger-gate -p ledgerd --all-targets --quiet --features fault-points -- -D warnings
-# every test that needs them: the gate's, the crash, the killed job worker (M6, task 1: missed here until M7's task 3),
-# and the interrupted install
-# The interrupted install drives the `tql` program beside `ledgerd`, which `ledgerd` alone does not build: build it
-# here, or a target without it fails this stage.
-scripts/capped cargo build -p tql --quiet
-scripts/capped cargo test -p ledger-gate --features fault-points --quiet --test fault_points
-scripts/capped cargo test -p ledgerd --features fault-points --quiet --test crash --test jobs --test packs_interrupted
-echo "== tests";      scripts/capped cargo test --workspace --quiet
-# DEP-003 (M8, task 2c; design m8-shop-track.md, section 17.2.6): ledgerd builds with each module alone and with none,
-# and its modules' cases pass in each; the whole suite ran above, with all three. Then the default build again, as the
-# steps after this one run the program.
-echo "== modules alone"
-for features in "" mod-customers mod-sales mod-stock; do
-  echo "-- ledgerd with ${features:-no module}"
-  scripts/capped cargo test -p ledgerd --no-default-features ${features:+--features "$features"} --quiet --test modules
-done
-scripts/capped cargo build -p ledgerd --quiet
-[ -f .dev/local.env ] && . .dev/local.env
-echo "== crate graph"; scripts/check-crate-graph
-echo "== licences";  scripts/check-licences
-echo "== guardrails"; scripts/tests/guard_test.sh
-echo "== tools";      scripts/tests/tools_test.sh
-echo "== break anchors"; scripts/check-break-anchors
-echo "== secrets";    scripts/scan-secrets --tree
-echo "== evidence";   scripts/audit-evidence
-echo "check: all passed"
+case "${1:-}" in
+  --records)
+    echo "== break anchors"; scripts/check-break-anchors
+    echo "== secrets";       scripts/scan-secrets --tree
+    echo "== evidence";      scripts/audit-evidence
+    echo "check: the records passed"; exit 0 ;;
+  "") ;;
+  *) echo "usage: scripts/check [--records]" >&2; exit 64 ;;
+esac
+# A stamp is kept only for a tree that was the index before the check and is the same one after it.
+scripts/check-stamp drop
+before="$(scripts/check-stamp digest 2>/dev/null || true)"
+scripts/check-whole
+if [ -n "$before" ] && [ "$before" = "$(scripts/check-stamp digest 2>/dev/null || true)" ]; then scripts/check-stamp keep "$before"; fi

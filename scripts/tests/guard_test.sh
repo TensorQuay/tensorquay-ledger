@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests of the commit guardrails: cases BLD-002 to BLD-006.
+# Tests of the commit guardrails: cases BLD-002 to BLD-007, BLD-018, BLD-019.
 # Each test builds a scratch repository that uses this repository's hooks,
 # with a stub in place of the check command.
 set -u
@@ -25,7 +25,7 @@ scratch() {
   git -C "$t" config user.name Test; git -C "$t" config user.email test@example.invalid
   mkdir -p "$t/.githooks" "$t/scripts" "$t/crates/x/src" "$t/verification/M0/evidence"
   cp "$root"/.githooks/* "$t/.githooks/" 2>/dev/null
-  cp "$root/scripts/audit-evidence" "$root/scripts/scan-secrets" "$root/scripts/release-gate" "$root/scripts/check-signoff" \
+  cp "$root/scripts/audit-evidence" "$root/scripts/scan-secrets" "$root/scripts/release-gate" "$root/scripts/check-signoff" "$root/scripts/check-stamp" \
     "$t/scripts/" 2>/dev/null
   printf '#!/bin/sh\nexit "${STUB_CHECK:-0}"\n' > "$t/scripts/check"; chmod +x "$t/scripts/check"
   echo "Test <test@example.invalid>" > "$t/.githooks/identity"   # the scratch repository's own project identity
@@ -192,6 +192,48 @@ expect_refused "BLD-018 and still refuses one its author did not sign off" "secr
 out="$(LEDGER_JOBS=3 LEDGER_MEM_MAX=2G "$root/scripts/capped" sh -c 'echo "jobs=$CARGO_BUILD_JOBS"; cat "/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.max"' 2>/dev/null)"
 if echo "$out" | grep -q "jobs=3"; then ok "BLD-006 the capped wrapper limits parallel jobs"; else no "BLD-006 the capped wrapper limits parallel jobs"; fi
 if echo "$out" | grep -q "^2147483648$"; then ok "BLD-006 the capped wrapper limits memory"; else no "BLD-006 the capped wrapper limits memory"; fi
+
+# BLD-019: a commit of the code that has just passed the whole check runs only the records' checks; anything else runs it all
+stamped() { # a scratch repository with the real scripts/check, and stubs that say what ran
+  local t; t="$(scratch)"
+  cp "$root/scripts/check" "$t/scripts/check"
+  printf '#!/bin/sh\necho whole >> "$(git rev-parse --absolute-git-dir)/ran"\nexit "${STUB_CHECK:-0}"\n' > "$t/scripts/check-whole"
+  printf '#!/bin/sh\necho records >> "$(git rev-parse --absolute-git-dir)/ran"\n' > "$t/scripts/check-break-anchors"
+  chmod +x "$t/scripts/check-whole" "$t/scripts/check-break-anchors"; mkdir -p "$t/docs/design/test-cases" "$t/docs/decisions"
+  git -C "$t" add -A; git -C "$t" -c core.hooksPath=/dev/null commit -s -q -m "build: stubs" >/dev/null 2>&1; echo "$t"
+}
+ran() { cat "$1/.git/ran" 2>/dev/null | tr '\n' ' '; rm -f "$1/.git/ran"; }
+checked() { ( cd "$1" && scripts/check ) >/dev/null 2>&1; ran "$1" >/dev/null; }  # the whole check, before the commit
+report() { echo "# report $RANDOM" > "$1/verification/M0/x.md"; echo "log $RANDOM" > "$1/verification/M0/evidence/x.txt"
+  ( cd "$1/verification/M0" && sha256sum evidence/x.txt > MANIFEST.sha256 ); echo "page $RANDOM" >> "$1/docs/design/m9-page.md"; git -C "$1" add -A; }
+commit() { git -C "$1" commit -s -m "feat: add a" -m "Verified-by: verification/M0/x.md" >/dev/null 2>&1; }
+says() { local got; got="$(ran "$2")"; if [ "$got" = "$3" ]; then ok "BLD-019 $1"; else no "BLD-019 $1 (ran: ${got:-nothing})"; fi; }
+
+t="$(stamped)"; code_change "$t"; checked "$t"; report "$t"; commit "$t"
+says "the code just checked, with its report, runs the records' checks only" "$t" "records "
+t="$(stamped)"; code_change "$t"; report "$t"; commit "$t"
+says "code never checked runs the whole check" "$t" "whole "
+t="$(stamped)"; code_change "$t"; checked "$t"; code_change "$t"; report "$t"; commit "$t"
+says "code changed after its check runs the whole check" "$t" "whole "
+t="$(stamped)"; code_change "$t"; checked "$t"; report "$t"; echo loose > "$t/crates/x/loose.rs"; commit "$t"
+says "a file git doesn't know runs the whole check" "$t" "whole "
+t="$(stamped)"; code_change "$t"; checked "$t"; report "$t"; echo "// more" >> "$t/crates/x/src/lib.rs"; commit "$t"
+says "a file that differs from the index runs the whole check" "$t" "whole "
+t="$(stamped)"; code_change "$t"; checked "$t"; report "$t"; echo "case" > "$t/docs/design/test-cases/a.md"; git -C "$t" add -A; commit "$t"
+says "a changed case, which a test reads, runs the whole check" "$t" "whole "
+t="$(stamped)"; code_change "$t"; checked "$t"; report "$t"; echo "row" > "$t/docs/design/DEPENDENCIES.md"; git -C "$t" add -A; commit "$t"
+says "a changed crate table, which a check reads, runs the whole check" "$t" "whole "
+t="$(stamped)"; code_change "$t"; checked "$t"; report "$t"; sed -i "s/^[0-9]*/$(( $(date +%s) - 7300 ))/" "$t/.git/ledger-check-stamp"; commit "$t"
+says "a check older than two hours is run again" "$t" "whole "
+t="$(stamped)"; code_change "$t"; checked "$t"; ( cd "$t" && STUB_CHECK=1 scripts/check ) >/dev/null 2>&1; ran "$t" >/dev/null; report "$t"; commit "$t"
+says "a check that failed since forgets the one that passed" "$t" "whole "
+# the same code in two worktrees: the stamp of the one says nothing of the other
+t="$(stamped)"; checked "$t"; git -C "$t" worktree add -q "$t-w" -b other >/dev/null 2>&1
+if ( cd "$t" && scripts/check-stamp fresh ) >/dev/null 2>&1 && ! ( cd "$t-w" && scripts/check-stamp fresh ) >/dev/null 2>&1
+then ok "BLD-019 another worktree's check does not count"; else no "BLD-019 another worktree's check does not count"; fi
+if grep -rnE '(docs/design/m[0-9][A-Za-z0-9_-]*\.md|docs/decisions/[0-9]|verification/M[0-9]+/[A-Za-z0-9_-]+\.md)' "$root"/crates/*/src "$root"/crates/*/tests \
+  "$root"/scripts/check-* "$root/scripts/tests/tools_test.sh" 2>/dev/null | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(//|#|--|\*)' | grep -qE 'include_str|read|open|cat |grep |root'
+then no "BLD-019 no test reads a record"; else ok "BLD-019 no test reads a record"; fi
 
 # BLD-007: the capture tool keeps the whole run, hides private paths, and knows red from green
 t="$(scratch)"; cp "$root/scripts/verify" "$root/scripts/term-shot" "$t/scripts/"
