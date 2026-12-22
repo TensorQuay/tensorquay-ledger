@@ -48,7 +48,7 @@ breaks() { # description, file, the text as it is (one line), the text broken
 breaks "a follow-up run is not marked done" $G \
   "\"select '{}'::jsonb from (select control.follow_up_done(\$1 #>> '{}')) done\"," "\"select '{}'::jsonb\","
 breaks "a follow-up blocks its command" $R \
-  '(of("refuse"), of("approval"), of("warn"))' '([of("refuse"), of("follow-up")].concat(), of("approval"), of("warn"))'
+  '(of("refuse"), of("warn"))' '([of("refuse"), of("follow-up")].concat(), of("warn"))'
 breaks "the follow-up's event does not name its cause" $G \
   'reference: follow["cause"].as_str().unwrap_or_default().to_string(),' 'reference: String::new(),'
 breaks "a refused follow-up opens no task" $G \

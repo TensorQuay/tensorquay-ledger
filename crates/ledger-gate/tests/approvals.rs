@@ -1029,3 +1029,417 @@ async fn a_held_command_sent_again_with_its_key_is_held_still_by_the_same_reques
         .await;
     assert_eq!(other.exit_code(), 6, "{other:?}");
 }
+
+/// Two rules that both ask for approval: one request that names both, and one approval that settles both (M8: the
+/// second rule stopped the approval, and the request closed as refused, whoever approved).
+#[tokio::test]
+async fn two_approval_rules_one_approval() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    // the second is an expression, judged apart from the threshold
+    ok(
+        &g,
+        "rule.set",
+        json!({"code": "journal.sgd", "applies_to": "command:journal.post", "effect": "approval",
+               "condition": "amount > 100.00", "currency": "SGD", "roles": ["manager"], "expires_after": "1 day"}),
+        "r2",
+    )
+    .await;
+    let reply = g
+        .run_as(
+            &person("mgr"),
+            "journal.post",
+            &request(cash(60_000)),
+            Some("p1"),
+            false,
+        )
+        .await;
+    let e = reply.error_body().unwrap().clone();
+    assert_eq!(e.code, ErrorCode::NeedsApproval, "{e:?}");
+    let number = e.facts["request"].as_str().unwrap().to_string();
+    let approved = decide(&g, &person("owner"), "approval.approve", &number, "o1").await;
+    assert!(approved.is_ok(), "one approval is enough: {approved:?}");
+    assert_eq!(status(&g, &number).await, "committed");
+    assert_eq!(cash_balance(&db).await, 60_000);
+    let codes = |rules: &Value| -> Vec<String> {
+        rules
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|rule| rule["code"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(
+        codes(&json!(e.facts["rules"])),
+        ["journal.limit", "journal.sgd"]
+    );
+    assert!(
+        e.message.contains("journal.limit") && e.message.contains("journal.sgd"),
+        "{e:?}"
+    );
+    // the shorter of their waits
+    let days: f64 = sqlx::query_scalar(
+        "select (extract(epoch from expires_at - created_at) / 86400)::float8 from control.pending_command",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    assert!((0.9..1.1).contains(&days), "{days}");
+}
+
+/// A rule that begins to hold while a request waits: the approval does not pass it by, and does not close the request.
+/// It waits still, the rule added; who looks again and approves records it.
+#[tokio::test]
+async fn a_rule_that_holds_since_keeps_the_request_waiting() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let number = held(&g, &db).await;
+    ok(
+        &g,
+        "rule.set",
+        json!({"code": "every.journal", "applies_to": "group:journal", "effect": "approval",
+               "fact": "amount_minor", "currency": "SGD", "over": "100", "roles": ["manager"]}),
+        "r2",
+    )
+    .await;
+    let count = async || -> i64 {
+        sqlx::query_scalar("select count(*) from kernel.event")
+            .fetch_one(&db.owner)
+            .await
+            .unwrap()
+    };
+    // previewed: said, and nothing written
+    let before = count().await;
+    let mut asked = request(json!({"request": number}));
+    asked.reason = Some("checked".into());
+    let look = g
+        .run_as(&person("owner"), "approval.approve", &asked, None, true)
+        .await;
+    assert_eq!(look.exit_code(), 3, "{look:?}");
+    assert_eq!(count().await, before);
+    let first = decide(&g, &person("owner"), "approval.approve", &number, "o1").await;
+    let e = first.error_body().unwrap();
+    assert_eq!(e.code, ErrorCode::NeedsApproval, "{e:?}");
+    assert!(
+        e.message.contains("every.journal") && e.message.contains("waits still"),
+        "{e:?}"
+    );
+    assert_eq!(status(&g, &number).await, "pending");
+    assert_eq!(cash_balance(&db).await, 0);
+    let rules: Vec<String> = sqlx::query_scalar("select rules from control.pending_command")
+        .fetch_one(&db.owner)
+        .await
+        .unwrap();
+    assert_eq!(rules, ["journal.limit", "every.journal"]);
+    // the same press again: the same answer, and nothing more written
+    let written = count().await;
+    let again = decide(&g, &person("owner"), "approval.approve", &number, "o1").await;
+    assert!(again.is_replayed(), "{again:?}");
+    assert_eq!(again.error_body().unwrap().message, e.message);
+    assert_eq!(count().await, written);
+    // looked at again, and decided
+    let second = decide(&g, &person("owner"), "approval.approve", &number, "o2").await;
+    assert!(second.is_ok(), "{second:?}");
+    assert_eq!(status(&g, &number).await, "committed");
+    assert_eq!(cash_balance(&db).await, 60_000);
+    let ok: bool = sqlx::query_scalar(
+        "select (kernel.verify_chain((select id from foundation.business)) ->> 'ok')::boolean",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    assert!(ok, "the chain verifies");
+}
+
+/// An actor who has been disabled is stopped: what they asked for before is not run in their name, whoever approves
+/// (M8). The agent, and the person an agent asked for; and the disabling says how many of theirs wait.
+#[tokio::test]
+async fn a_disabled_agent_s_request_is_not_run() {
+    for stopped in ["agent-b", "mgr"] {
+        let db = TestDb::fresh().await;
+        let g = gate(&db).await;
+        shop(&g).await;
+        let asked = async |key: &str| {
+            let reply = g
+                .run_as(
+                    &agent("agent-b", "mgr"),
+                    "journal.post",
+                    &request(cash(60_000)),
+                    Some(key),
+                    false,
+                )
+                .await;
+            reply.error_body().unwrap().facts["request"]
+                .as_str()
+                .unwrap()
+                .to_string()
+        };
+        let (approved, rejected, looked_at) =
+            (asked("a-1").await, asked("a-2").await, asked("a-3").await);
+        let done = ok(&g, "actor.disable", json!({"actor": stopped}), "stop").await;
+        let reply = decide(&g, &person("owner"), "approval.approve", &approved, "o1").await;
+        assert!(
+            !reply.is_ok(),
+            "{stopped} is stopped, and it ran: {reply:?}"
+        );
+        let e = reply.error_body().unwrap();
+        assert_eq!(e.code, ErrorCode::Refused, "{stopped}: {e:?}");
+        assert_eq!(e.rule.as_ref().unwrap().id, "approval.asker-disabled");
+        // the one who is gone, and not the other
+        assert!(
+            e.message
+                .contains(&format!("and {stopped} no longer acts here")),
+            "{e:?}"
+        );
+        assert_eq!(status(&g, &approved).await, "refused");
+        // to say no is always possible
+        assert!(
+            decide(&g, &person("owner"), "approval.reject", &rejected, "o2")
+                .await
+                .is_ok()
+        );
+        assert_eq!(cash_balance(&db).await, 0, "{stopped}: nothing recorded");
+        let look = g
+            .run_as(
+                &person("owner"),
+                "approval.approve",
+                &request(json!({"request": looked_at})),
+                None,
+                true,
+            )
+            .await;
+        assert_eq!(
+            look.error_body().unwrap().rule.as_ref().unwrap().id,
+            "approval.asker-disabled"
+        );
+        assert_eq!(done["requests_waiting"], 3, "{done}");
+    }
+}
+
+/// A key revoked stops the key: its agent is active still, so what it asked for may be decided, and the revoking says
+/// how many wait.
+#[tokio::test]
+async fn a_revoked_key_says_what_still_waits() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let issued = ok(
+        &g,
+        "credential.issue",
+        json!({"actor": "agent-b", "label": "laptop"}),
+        "k1",
+    )
+    .await;
+    let reply = g
+        .run_as(
+            &agent("agent-b", "mgr"),
+            "journal.post",
+            &request(cash(60_000)),
+            Some("a-1"),
+            false,
+        )
+        .await;
+    let number = reply.error_body().unwrap().facts["request"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let done = ok(
+        &g,
+        "credential.revoke",
+        json!({"credential": issued["credential_id"]}),
+        "rv",
+    )
+    .await;
+    assert_eq!(done["requests_waiting"], 1, "{done}");
+    assert!(
+        decide(&g, &person("owner"), "approval.approve", &number, "o1")
+            .await
+            .is_ok()
+    );
+}
+
+/// A rule of an effect this gate does not know, written by a later version: it holds the command, and is shown as one
+/// that does; it is never passed over.
+#[tokio::test]
+async fn an_unknown_effect_holds() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    sqlx::query("alter table control.rule drop constraint rule_effect_check")
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    sqlx::query("update control.rule set effect = 'of-a-later-version'")
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    let number = held(&g, &db).await;
+    assert_eq!(status(&g, &number).await, "pending");
+    let described = g.read("business.describe", &Map::new()).await;
+    let held_by = described.result_value().unwrap()["held_by"].to_string();
+    assert!(
+        held_by.contains("journal.limit") && held_by.contains("needs approval"),
+        "{held_by}"
+    );
+}
+
+/// Whose request it is may take it back (F3): the person an agent asked for, and who asked. Nothing of it is recorded, and
+/// the record says that it was withdrawn, not decided. To approve it stays closed to both.
+#[tokio::test]
+async fn one_s_own_request_is_withdrawn() {
+    let (owner, mgr, bot) = (person("owner"), person("mgr"), agent("agent-b", "mgr"));
+    // who asked, who takes it back
+    for (asker, who) in [(&bot, &mgr), (&bot, &bot), (&mgr, &mgr)] {
+        let db = TestDb::fresh().await;
+        let g = gate(&db).await;
+        shop(&g).await;
+        let reply = g
+            .run_as(
+                asker,
+                "journal.post",
+                &request(cash(60_000)),
+                Some("ask"),
+                false,
+            )
+            .await;
+        let number = reply.error_body().unwrap().facts["request"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let approved = decide(&g, who, "approval.approve", &number, "yes").await;
+        assert_eq!(
+            approved.error_body().unwrap().code,
+            ErrorCode::Forbidden,
+            "{approved:?}"
+        );
+        let done = decide(&g, who, "approval.reject", &number, "no").await;
+        assert!(done.is_ok(), "{}: {done:?}", who.actor);
+        assert_eq!(
+            done.result_value().unwrap()["withdrawn_by"],
+            who.actor.as_str()
+        );
+        let inputs = Map::from_iter([("request".to_string(), json!(number))]);
+        let seen = g.read_as(&owner, "approval.get", &inputs).await;
+        let seen = seen.result_value().unwrap();
+        assert_eq!(
+            (&seen["status"], &seen["withdrawn_by"]),
+            (&json!("rejected"), &json!(who.actor))
+        );
+        assert_eq!(cash_balance(&db).await, 0);
+        let late = decide(&g, &owner, "approval.approve", &number, "late").await;
+        assert_eq!(
+            late.error_body().unwrap().rule.as_ref().unwrap().id,
+            "approval.not-pending"
+        );
+    }
+}
+
+/// Only one's own: an agent does not take back what its person asked, nor what another agent of theirs did; and the
+/// owner's rejection is a decision, not a withdrawal.
+#[tokio::test]
+async fn an_agent_withdraws_only_what_it_asked() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    ok(
+        &g,
+        "actor.add",
+        json!({"code": "agent-c", "kind": "agent", "for": "mgr"}),
+        "c",
+    )
+    .await;
+    let mut numbers = Vec::new();
+    for (asker, key) in [(person("mgr"), "m"), (agent("agent-b", "mgr"), "b")] {
+        let reply = g
+            .run_as(
+                &asker,
+                "journal.post",
+                &request(cash(60_000)),
+                Some(key),
+                false,
+            )
+            .await;
+        numbers.push(
+            reply.error_body().unwrap().facts["request"]
+                .as_str()
+                .unwrap()
+                .to_string(),
+        );
+    }
+    for (who, number) in [
+        ("agent-b", &numbers[0]),
+        ("agent-c", &numbers[0]),
+        ("agent-c", &numbers[1]),
+    ] {
+        let reply = decide(
+            &g,
+            &agent(who, "mgr"),
+            "approval.reject",
+            number,
+            &format!("{who}-{number}"),
+        )
+        .await;
+        assert_eq!(
+            reply.error_body().unwrap().code,
+            ErrorCode::Forbidden,
+            "{who}: {reply:?}"
+        );
+        assert_eq!(status(&g, number).await, "pending");
+    }
+    let decided = decide(&g, &person("owner"), "approval.reject", &numbers[1], "o").await;
+    assert!(
+        decided.result_value().unwrap()["withdrawn_by"].is_null(),
+        "{decided:?}"
+    );
+}
+
+/// The upgrade of a business that holds requests: one that waits, one decided and one expired each keep the one rule that
+/// held them, the table's guards are back in force, and the one that waits can be decided.
+#[tokio::test]
+async fn requests_of_before_keep_their_rule() {
+    let db = TestDb::at(72).await;
+    let business: String = sqlx::query_scalar(
+        "insert into foundation.business (name, time_zone) values ('Bugis Shoes', 'Asia/Singapore') returning id::text",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    sqlx::query("insert into foundation.actor (business_id, code, kind) values ($1::uuid, 'owner', 'person'), ($1::uuid, 'mgr', 'person')")
+        .bind(&business)
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    for (n, status) in ["pending", "rejected", "expired"].into_iter().enumerate() {
+        sqlx::query(
+            "insert into control.pending_command (business_id, number, command, inputs, proposed_by, rule_code, status, \
+                                                  request_event_id, expires_at) \
+             select a.business_id, $2, 'journal.post', '{}', a.id, 'journal.limit', $3, uuidv7(), \
+                    clock_timestamp() + interval '7 days' \
+               from foundation.actor a where a.business_id = $1::uuid and a.code = 'mgr'",
+        )
+        .bind(&business)
+        .bind(format!("APR-00000{}", n + 1))
+        .bind(status)
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    }
+    ledger_kernel::migrate(&db.owner).await.unwrap();
+    let rules: Vec<Vec<String>> =
+        sqlx::query_scalar("select rules from control.pending_command order by number")
+            .fetch_all(&db.owner)
+            .await
+            .unwrap();
+    assert_eq!(rules, vec![vec!["journal.limit".to_string()]; 3]);
+    let guarded =
+        sqlx::query("update control.pending_command set reason = 'x' where number = 'APR-000002'")
+            .execute(&db.owner)
+            .await;
+    assert!(guarded.is_err(), "a decided request stays as it is");
+    let g = Gate::open(db.app.clone()).await.unwrap();
+    let done = decide(&g, &person("owner"), "approval.reject", "APR-000001", "no").await;
+    assert!(done.is_ok(), "{done:?}");
+    assert_eq!(status(&g, "APR-000001").await, "rejected");
+}

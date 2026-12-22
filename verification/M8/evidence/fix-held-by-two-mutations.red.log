@@ -1,0 +1,83 @@
+# evidence: fix-held-by-two-mutations (red)
+# command: verification/M8/fix-held-by-two-mutations.sh
+# when: 2026-12-22T13:05:02Z
+# commit: 78e90ac with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the first rule only is kept: 2 test(s) fail
+           two_approval_rules_one_approval
+           yesterday_s_sale_with_a_large_discount_is_approved_once
+CAUGHT   an approval sets aside no threshold: 16 test(s) fail
+           a_browsers_own_forms_are_taken
+           acc_018_an_approver_within_their_own_limits
+           a_committed_approval_sent_again_with_its_key_gives_its_first_answer
+           a_dry_run_approval_through_tql_leaves_the_request_pending
+           an_approval_from_the_page_is_the_gates_own
+           a_new_rule_is_read_and_then_approved_in_the_same_session
+           a_page_read_before_a_rule_was_added_does_not_approve_it
+           a_revoked_key_says_what_still_waits
+           a_rule_that_holds_since_keeps_the_request_waiting
+           gat_017_a_committed_approval_sent_again_gives_its_first_answer
+           gat_017_a_committed_approvals_key_answers_no_one_else
+           gat_017_the_owner_approves_and_it_commits_naming_both
+           gat_030_a_dry_run_approval_decides_nothing
+           the_chain_covers_who_approved
+           two_approval_rules_one_approval
+           two_approvals_at_once_commit_once
+CAUGHT   an approval sets aside no expression: 3 test(s) fail
+           sal_009_a_discount_over_the_limit_is_held
+           two_approval_rules_one_approval
+           yesterday_s_sale_with_a_large_discount_is_approved_once
+CAUGHT   a rule that holds since closes the request: 5 test(s) fail
+           after_a_new_rule_the_same_session_may_reject
+           a_new_rule_is_read_and_then_approved_in_the_same_session
+           a_page_read_before_a_rule_was_added_does_not_approve_it
+           a_rule_that_holds_since_keeps_the_request_waiting
+           the_page_names_every_rule_that_holds_it
+CAUGHT   the rules found are not added: 4 test(s) fail
+           a_new_rule_is_read_and_then_approved_in_the_same_session
+           a_page_read_before_a_rule_was_added_does_not_approve_it
+           a_rule_that_holds_since_keeps_the_request_waiting
+           the_page_names_every_rule_that_holds_it
+CAUGHT   the longest of the waits: 1 test(s) fail
+           two_approval_rules_one_approval
+CAUGHT   a disabled proposer's request runs: 1 test(s) fail
+           a_disabled_agent_s_request_is_not_run
+CAUGHT   a request for a disabled person runs: 1 test(s) fail
+           a_disabled_agent_s_request_is_not_run
+CAUGHT   nobody asks whether they are active: 1 test(s) fail
+           a_disabled_agent_s_request_is_not_run
+CAUGHT   the disabling says nothing of what waits: 2 test(s) fail
+           a_disabled_agent_s_request_is_not_run
+           a_revoked_key_says_what_still_waits
+CAUGHT   an unknown effect is no rule: 2 test(s) fail
+           an_unknown_effect_holds
+           rules::tests::every_rule_that_holds_is_named_and_an_unknown_effect_holds
+CAUGHT   an unknown effect is worded as a warning: 2 test(s) fail
+           an_unknown_effect_holds
+           rules::tests::every_rule_that_holds_is_named_and_an_unknown_effect_holds
+CAUGHT   business.describe leaves out what it does not know: 1 test(s) fail
+           an_unknown_effect_holds
+CAUGHT   nobody takes back their own request: 2 test(s) fail
+           one_s_own_request_is_withdrawn
+           the_agents_person_withdraws_on_the_page
+CAUGHT   whose request it is may approve it too: 3 test(s) fail
+           gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot
+           one_s_own_request_is_withdrawn
+           the_proposer_and_the_agents_person_are_refused_and_others_see_nothing
+CAUGHT   a withdrawal is recorded as a decision: 1 test(s) fail
+           one_s_own_request_is_withdrawn
+CAUGHT   who may not decide may not take back their own: 1 test(s) fail
+           one_s_own_request_is_withdrawn
+CAUGHT   the page approves what it did not show: 1 test(s) fail
+           a_page_read_before_a_rule_was_added_does_not_approve_it
+CAUGHT   the page shown again gives the first answer for ever: 1 test(s) fail
+           a_new_rule_is_read_and_then_approved_in_the_same_session
+CAUGHT   a session that was told of a new rule may not reject: 1 test(s) fail
+           after_a_new_rule_the_same_session_may_reject
+CAUGHT   the wrong one is named as gone: 1 test(s) fail
+           a_disabled_agent_s_request_is_not_run
+restored: the tests pass again on the code as it is
+breaks: 21 caught, 0 missed or not run
+# ----
+# exit code: 1

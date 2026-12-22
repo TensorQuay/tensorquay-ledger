@@ -14,7 +14,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="crates/ledger-control/src/rules.rs migrations/0019_rules.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/configuration.rs migrations/0020_approvals.sql"
+files="crates/ledger-control/src/rules.rs migrations/0019_rules.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/configuration.rs migrations/0020_approvals.sql migrations/0074_every_rule_that_held.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -24,13 +24,16 @@ trap restore EXIT
 run_tests() {
   touch crates/ledger-kernel/src/lib.rs
   scripts/capped cargo build -p tql -p ledgerd >/dev/null 2>&1
-  scripts/capped cargo test -p ledger-gate -p ledger-control -p ledgerd --no-fail-fast 2>&1
+  # TESTS=<arguments>: a part of them, for a few breaks (what a part catches, all of them catch)
+  scripts/capped cargo test ${TESTS:--p ledger-gate -p ledger-control -p ledgerd} --no-fail-fast 2>&1
 }
 
 
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
@@ -50,24 +53,26 @@ G=crates/ledger-gate/src/lib.rs
 C=crates/ledger-gate/src/handlers/configuration.rs
 # M5 task 1c: a break that names $Lnnnn is re-pointed to the definition in force (a later migration replaced the first)
 L0020=migrations/0020_approvals.sql
+# M8, after the third fix: control.judge is replaced in 0074, every rule that held a request
+L0074=migrations/0074_every_rule_that_held.sql
 breaks "a refusal does not win over a hold" $R \
   '    if !refusing.is_empty() {' '    if false {'
-breaks "the bound itself counts as over" $L0020 \
+breaks "the bound itself counts as over" $L0074 \
   "   where value > (condition ->> 'over')::numeric" "   where value >= (condition ->> 'over')::numeric"
-breaks "a rule for some roles applies to everyone" $L0020 \
+breaks "a rule for some roles applies to everyone" $L0074 \
   '       and (pg_catalog.cardinality(x.roles) = 0 or exists (' '       and (true or exists ('
-breaks "a rule at a unit applies everywhere" $L0020 \
+breaks "a rule at a unit applies everywhere" $L0074 \
   '       and (x.org_unit_id is null or exists (' '       and (true or exists ('
-breaks "a rule's dates are ignored" $L0020 \
+breaks "a rule's dates are ignored" $L0074 \
   '       and (x.valid_from is null or x.valid_from <= this.day) and (x.valid_to is null or x.valid_to >= this.day)' '       and true'
-breaks "a retired rule still applies" $L0020 \
+breaks "a retired rule still applies" $L0074 \
   "     where x.retired_event_id is null and x.kind = 'threshold'" "     where x.kind = 'threshold'"
-breaks "a rule in one currency judges another" $L0020 \
+breaks "a rule in one currency judges another" $L0074 \
   "                  and upper(line ->> 'currency') = x.condition ->> 'currency')" '                  and true)'
 breaks "a warning is lost" $G \
   '                    reply = reply.with_warning(warning);' '                    let _ = warning;'
 breaks "a held command is done" $R \
-  '    } else if let Some(rule) = holding.into_iter().next() {' '    } else if let Some(rule) = holding.into_iter().next().filter(|_| false) {'
+  '    } else if !holding.is_empty() {' '    } else if false && !holding.is_empty() {'
 breaks "the rules see no lines" $G \
   '                "lines": inputs.get("lines").cloned().unwrap_or(json!([])),' '                "lines": json!([]),'
 breaks "a rule may name a command that does not exist" $C \

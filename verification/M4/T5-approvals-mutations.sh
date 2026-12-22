@@ -14,7 +14,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="crates/ledger-gate/src/lib.rs migrations/0020_approvals.sql migrations/0021_expiry_propose.sql migrations/0023_hash_alg.sql"
+files="crates/ledger-gate/src/lib.rs migrations/0020_approvals.sql migrations/0021_expiry_propose.sql migrations/0023_hash_alg.sql migrations/0074_every_rule_that_held.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -24,13 +24,16 @@ trap restore EXIT
 run_tests() {
   touch crates/ledger-kernel/src/lib.rs
   scripts/capped cargo build -p tql -p ledgerd >/dev/null 2>&1
-  scripts/capped cargo test -p ledger-gate -p ledger-control -p ledgerd --no-fail-fast 2>&1
+  # TESTS=<arguments>: a part of them, for a few breaks (what a part catches, all of them catch)
+  scripts/capped cargo test ${TESTS:--p ledger-gate -p ledger-control -p ledgerd} --no-fail-fast 2>&1
 }
 
 
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
@@ -49,6 +52,8 @@ M=migrations/0020_approvals.sql
 M21=migrations/0021_expiry_propose.sql
 # M5 task 1c: a break that names $Lnnnn is re-pointed to the definition in force (a later migration replaced the first)
 L0023=migrations/0023_hash_alg.sql
+# M8, after the third fix: control.judge and pending_command_moves are replaced in 0074, every rule that held a request
+L0074=migrations/0074_every_rule_that_held.sql
 breaks "an agent may decide" $G \
   '        if principal.kind != "person" {' '        if false {'
 breaks "the proposer may decide its own request" $G \
@@ -61,11 +66,11 @@ breaks "the event forgets who approved" $G \
   '            event["approved_by"] = json!(approval.approver);' '            let _ = &approval.approver;'
 breaks "the request stays pending after its approval" $G \
   '"status": "committed", "decided_by": approval.approver' '"status": "pending", "decided_by": approval.approver'
-breaks "the rule that held a command also judges its approval" $M \
-  "       and (facts ->> 'except' is null or x.code <> facts ->> 'except')" '       and true'
+breaks "the rule that held a command also judges its approval" $L0074 \
+  "       and not coalesce(facts -> 'except' ? x.code, false)" '       and true'
 breaks "the chain leaves out who approved" $L0023 \
   "|| coalesce('|' || e.on_behalf_of, '') || coalesce('|approved:' || e.approved_by, '');" "|| coalesce('|' || e.on_behalf_of, '');"
-breaks "a decided request moves again" $M21 \
+breaks "a decided request moves again" $L0074 \
   "  if old.status <> 'pending' then" '  if false then'
 breaks "nobody is listed to decide" $M21 \
   "who.kind = 'person' and who.status = 'active'" "who.kind = 'nobody' and who.status = 'active'"

@@ -1677,3 +1677,28 @@ async fn a_sale_and_a_receipt_in_opposite_orders() {
         assert_eq!(amount, 20_000, "{sku}: ten at 20.00");
     }
 }
+
+/// Yesterday's sale entered today with a quarter off: two rules of the pack hold it, and a manager approves it once
+/// (M8). Before, the second rule stopped the approval and the request closed as refused: it could not be recorded.
+#[tokio::test]
+async fn yesterday_s_sale_with_a_large_discount_is_approved_once() {
+    let s = shop().await;
+    let yesterday: String = sqlx::query_scalar(
+        "select ((now() at time zone 'Asia/Singapore')::date - 1)::text || 'T10:00:00+08:00'",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    let mut inputs = at_bugis(vec![discounted("25.00")], vec![pay("cash", "75.00")]);
+    inputs["effective_at"] = json!(yesterday);
+    let reply = sell(&s, "ana", inputs, "s1").await;
+    let number = held(&reply);
+    let done = approve_as(&s.g, "max", &number, "ok1").await;
+    assert!(done.is_ok(), "one approval is enough: {done:?}");
+    assert_eq!(sales_count(&s.db).await, 1);
+    let rules = json!(reply.error_body().unwrap().facts["rules"]).to_string();
+    assert!(
+        rules.contains("sale-discount-limit") && rules.contains("sale-back-dated"),
+        "{rules}"
+    );
+}

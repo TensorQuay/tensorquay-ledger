@@ -10,7 +10,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="crates/ledger-gate/src/lib.rs crates/ledger-control/src/rules.rs migrations/0020_approvals.sql"
+files="crates/ledger-gate/src/lib.rs crates/ledger-control/src/rules.rs migrations/0020_approvals.sql migrations/0074_every_rule_that_held.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -27,6 +27,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
@@ -43,9 +45,11 @@ breaks() { # description, file, the text as it is, the text broken
 G=crates/ledger-gate/src/lib.rs
 R=crates/ledger-control/src/rules.rs
 M=migrations/0020_approvals.sql
+# M8, after the third fix: control.judge is replaced in 0074, every rule that held a request
+L0074=migrations/0074_every_rule_that_held.sql
 
 breaks "a held command is done" $R \
-  '    } else if let Some(rule) = holding.into_iter().next() {' '    } else if let Some(rule) = holding.into_iter().next().filter(|_| false) {'
+  '    } else if !holding.is_empty() {' '    } else if false && !holding.is_empty() {'
 breaks "an agent may decide" $G \
   '        if principal.kind != "person" {' '        if false {'
 breaks "one who may only propose the command decides it" $G \
@@ -58,8 +62,8 @@ breaks "the request stays pending after its approval" $G \
   '"status": "committed", "decided_by": approval.approver' '"status": "pending", "decided_by": approval.approver'
 breaks "a request refused at its approval is not closed as refused" $G \
   '                    json!({"request": number, "status": "refused", "decided_by": principal.actor,' '                    json!({"request": number, "status": "rejected", "decided_by": principal.actor,'
-breaks "the rule that held a command also judges its approval" $M \
-  "       and (facts ->> 'except' is null or x.code <> facts ->> 'except')" '       and true'
+breaks "the rule that held a command also judges its approval" $L0074 \
+  "       and not coalesce(facts -> 'except' ? x.code, false)" '       and true'
 breaks "a command its asker may only propose runs" $G \
   '        if approval.is_none() && !permit.runs_at(&landed) {' '        if false && !permit.runs_at(&landed) {'
 

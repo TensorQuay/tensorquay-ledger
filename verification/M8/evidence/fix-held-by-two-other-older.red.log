@@ -1,0 +1,40 @@
+# evidence: fix-held-by-two-other-older (red)
+# command: bash -c ONLY='a held command is done|also judges its approval' verification/M4/T10-exit-mutations.sh; ONLY='a follow-up blocks its command' verification/M5/T7-follow-ups-mutations.sh; ONLY='only warns' verification/M7/T9f-describe-mutations.sh; ONLY='a dry-run rejection' verification/M8/H4-dry-run-decisions-mutations.sh
+# when: 2026-12-22T13:18:58Z
+# commit: 78e90ac with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a held command is done: 2 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+           gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused
+CAUGHT   the rule that held a command also judges its approval: 2 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+           gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused
+restored: the tests pass again on the code as it is
+breaks caught: 2; missed: 0
+CAUGHT   a follow-up blocks its command: 11 test(s) fail
+           a_chain_runs_to_its_end_and_a_ring_ends
+           a_follow_up_does_not_set_itself_off_again
+           a_follow_up_of_before_ends_too
+           a_held_follow_up_keeps_its_chain_when_it_is_approved
+           a_refused_follow_up_begins_no_new_one
+           a_refused_follow_up_opens_a_task_and_is_not_run_again
+           a_rule_that_matches_its_own_follow_up_runs_once
+           only_the_job_marks_a_follow_up_done
+           rul_014_a_follow_up_runs_once_after_the_service_comes_back
+           rul_014_a_follow_up_runs_once_as_its_own_command_naming_its_cause
+           the_job_may_run_only_the_command_its_follow_up_names
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+CAUGHT   describe lists a rule that only warns: 1 test(s) fail
+           set_024_business_describe_says_what_there_is_and_what_the_caller_may_do
+
+1 caught, 0 missed or not run
+CAUGHT   a dry-run rejection closes the request: 2 test(s) fail
+           a_dry_run_rejection_through_tql_leaves_the_request_pending
+           gat_030_a_dry_run_rejection_decides_nothing
+CAUGHT   a dry-run rejection shows another status: 1 test(s) fail
+           a_dry_run_rejection_through_tql_leaves_the_request_pending
+caught 2, missed 0
+# ----
+# exit code: 1

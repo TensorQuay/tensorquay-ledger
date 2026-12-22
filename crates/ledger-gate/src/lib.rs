@@ -76,10 +76,10 @@ pub const DEFAULT_VERIFY_PART: i32 = 20_000;
 use ledger_control::rules::{self, Verdict};
 pub use ledger_control::{Permit, Principal, Reach};
 
-/// An approval being carried out (M4, task 5): the request, the rule that held it (set aside now), the approver.
+/// An approval being carried out (M4, task 5): the request, the rules that held it (all set aside now), the approver.
 struct Approval {
     request: String,
-    rule: String,
+    rules: Vec<String>,
     approver: String,
 }
 
@@ -88,6 +88,25 @@ struct Approval {
 /// before the job's round closes it).
 fn pending(asked: &Value) -> bool {
     asked["status"] == json!("pending") && asked["expired"] != json!(true)
+}
+
+/// A request of an actor who has been disabled since, or for a person who has: it is not run in their name (M8).
+fn disabled(asked: &Value) -> ErrorBody {
+    let number = asked["request"].as_str().unwrap_or_default();
+    let who = match asked["person"].as_str() {
+        Some(person) => format!("{} for {person}", asked["proposer"].as_str().unwrap_or("?")),
+        None => asked["proposer"].as_str().unwrap_or("?").to_string(),
+    };
+    // the one who is gone, by name: of an agent and its person, it may be either
+    ErrorBody::new(
+        ErrorCode::Refused,
+        format!(
+            "the request {number} was asked by {who}, and {} no longer acts here: it is not run",
+            asked["gone"].as_str().unwrap_or("who asked")
+        ),
+    )
+    .with_rule("approval.asker-disabled", "gate")
+    .with_fact("request", number)
 }
 
 fn not_pending(asked: &Value) -> ErrorBody {
@@ -229,6 +248,9 @@ pub enum PageDecision {
     Already { approved: bool },
     /// This session already made another decision: sign in again.
     Other,
+    /// More rules hold the request than the page showed: it is shown again, and what is decided then is decided knowing
+    /// them (M8).
+    LookAgain,
     /// No live session for this request.
     NoSession,
     /// The form did not carry the session's own form token.
@@ -513,7 +535,7 @@ impl Gate {
         principal: &Principal,
         landed: &[String],
         fields: Option<&dictionary::Dictionary>,
-        except: Option<&str>,
+        except: &[String],
         judged: Value,
     ) -> Result<Value, ErrorBody> {
         let context = kernel_call(
@@ -571,7 +593,7 @@ impl Gate {
         all.extend(
             ledger_control::expressions::judge(&listed, &plan, &self.catalogue().rule_commands())
                 .into_iter()
-                .filter(|rule| except.is_none_or(|code| rule["code"] != json!(code))),
+                .filter(|rule| !except.iter().any(|code| rule["code"] == json!(code))),
         );
         Ok(Value::Array(all))
     }
@@ -1028,15 +1050,21 @@ impl Gate {
                     .collect::<Map<String, Value>>()
             );
         }
-        let rule = shown["rule"].as_str().unwrap_or_default().to_string();
-        if let Ok(rules) = self.rules().await
-            && let Some(found) = rules["rules"]
+        // every rule that holds it, in its words (a rule retired since has none)
+        if let Ok(rules) = self.rules().await {
+            let live = rules["rules"].as_array().cloned().unwrap_or_default();
+            shown["rules"] = shown["rules"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .find(|r| r["code"] == json!(rule))
-        {
-            shown["rule_words"] = found["words"].clone();
+                .map(|code| {
+                    let words = live
+                        .iter()
+                        .find(|rule| rule["code"] == *code)
+                        .map(|rule| rule["words"].clone());
+                    json!({"code": code, "words": words})
+                })
+                .collect();
         }
         Ok(PageView::Request(shown))
     }
@@ -1115,12 +1143,26 @@ impl Gate {
         form: &str,
         approve: bool,
         reason: Option<&str>,
+        rules_shown: usize,
     ) -> Result<PageDecision, ErrorBody> {
         let Some(session) = self.page_session(token, request, Some(form)).await? else {
             return Ok(PageDecision::NoSession);
         };
         if !session.form_ok {
             return Ok(PageDecision::BadForm);
+        }
+        // the request as it stands, if it is theirs to see; the gate answers for the rest
+        let waits = match self.page_request(&session.principal.actor, request).await? {
+            PageView::Request(asked) if asked["status"] == json!("pending") => Some(asked),
+            _ => None,
+        };
+        // nobody approves what a rule holds without having read it: the page they press on named fewer
+        let held_by = |asked: &Value| asked["rules"].as_array().map_or(0, Vec::len);
+        let read_all = waits
+            .as_ref()
+            .is_none_or(|asked| held_by(asked) == rules_shown);
+        if approve && !read_all {
+            return Ok(PageDecision::LookAgain);
         }
         let decision = if approve { "approve" } else { "reject" };
         let mut tx = self.unsigned().await?;
@@ -1132,7 +1174,8 @@ impl Gate {
                 .await
                 .map_err(database)?;
         tx.commit().await.map_err(database)?;
-        if kept == "other" {
+        // a session decides once; while the request waits still, nothing was decided by it
+        if kept == "other" && waits.is_none() {
             return Ok(PageDecision::Other);
         }
         if kept == "none" {
@@ -1167,7 +1210,9 @@ impl Gate {
         } else {
             "approval.reject"
         };
-        let key = format!("page-{}", session.id);
+        // one press of what one page showed: pressed twice it is one decision, and the page shown again with one rule more
+        // is another
+        let key = format!("page-{}-{decision}-{rules_shown}", session.id);
         Ok(PageDecision::Done(Box::new(
             self.run_as(&session.principal, command, &asked, Some(&key), false)
                 .await,
@@ -1326,6 +1371,20 @@ impl Gate {
             Some(permit) => permit,
             None => match self.authorize(principal, command, &request.inputs).await {
                 Ok(permit) => permit,
+                // one's own request may be taken back without the permission to decide any other (M8)
+                Err(error) if error.code == ErrorCode::Forbidden => {
+                    let own = self.withdraws(principal, handler, &request.inputs).await;
+                    // not theirs, or not to be told just now: forbidden, as before
+                    if !own.unwrap_or(false) {
+                        return Reply::error(&correlation, error);
+                    }
+                    Permit {
+                        reach: ledger_control::Reach::everywhere(),
+                        runs: ledger_control::Reach::everywhere(),
+                        may_run: true,
+                        limited: Vec::new(),
+                    }
+                }
                 Err(error) => return Reply::error(&correlation, error),
             },
         };
@@ -1385,8 +1444,13 @@ impl Gate {
         }
 
         if let Some(decision) = handler.decision() {
-            // a decision is never proposed: one whose permission to decide only proposes does not decide (M4, task 6)
-            if !permit.runs_at(&[]) {
+            // a decision is never proposed: one whose permission to decide only proposes does not decide (M4, task 6);
+            // to take back one's own request is no decision on another's
+            let own = match self.withdraws(principal, handler, &request.inputs).await {
+                Ok(own) => own,
+                Err(error) => return Reply::error(&correlation, error),
+            };
+            if !own && !permit.runs_at(&[]) {
                 return Reply::error(
                     &correlation,
                     ErrorBody::new(
@@ -1534,10 +1598,11 @@ impl Gate {
                 .replayed(),
             ));
         }
-        // an approval the gate refused: its event under the key is the approver's, with the status refused; it answers
+        // an approval the gate refused, or found held by one more rule (the status pending): its event under the key is
+        // the approver's; it answers
         // the refusal kept under the key, as it was given (H3: it was replayed as done, exit 0)
         if stored_command == "approval.approve"
-            && result["status"] == "refused"
+            && (result["status"] == "refused" || result["status"] == "pending")
             && command == "approval.approve"
             && same
             && stored_actor == principal.actor
@@ -2210,6 +2275,10 @@ impl Gate {
             if !pending(&asked) {
                 return Err(not_pending(&asked));
             }
+            // asked here, under the business's write lock, so that a disabling cannot slip in between
+            if asked["active"] != json!(true) {
+                return Err(disabled(&asked));
+            }
         }
         let inputs_digest = token::digest(&request.inputs);
         if !dry_run && let Some(carried) = &request.state_token {
@@ -2282,7 +2351,7 @@ impl Gate {
                 "command": command, "group": self.catalogue().group(command), "actor": principal.actor,
                 "person": principal.on_behalf_of, "units": landed,
                 "lines": inputs.get("lines").cloned().unwrap_or(json!([])),
-                "except": approval.map(|a| a.rule.clone()),
+                "except": approval.map(|a| a.rules.clone()),
             }),
         )
         .await?;
@@ -2295,7 +2364,7 @@ impl Gate {
                 principal,
                 &landed,
                 fields.as_ref().map(|(_, fields)| fields.as_ref()),
-                approval.map(|a| a.rule.as_str()),
+                approval.map_or(&[][..], |a| &a.rules),
                 judged,
             )
             .await?;
@@ -2317,11 +2386,12 @@ impl Gate {
         let warnings = match rules::verdict(&judged) {
             Verdict::Allow => Vec::new(),
             Verdict::Warn(warnings) => warnings,
-            // in an approval, another rule's hold is not decided here: the approval does not go through
-            Verdict::Hold { rule, .. } if dry_run || approval.is_some() => {
-                return Err(rules::held(&rule));
+            // in an approval, a rule that did not hold it when it was asked: the request waits still, now for that rule
+            // too (`decide`)
+            Verdict::Hold { rules, .. } if dry_run || approval.is_some() => {
+                return Err(rules::held(&rules));
             }
-            Verdict::Hold { rule, .. } => {
+            Verdict::Hold { rules, .. } => {
                 tx.rollback().await.map_err(database)?;
                 return Err(self
                     .hold(
@@ -2329,7 +2399,7 @@ impl Gate {
                         handler,
                         inputs,
                         &landed,
-                        &rule,
+                        &rules,
                         key,
                         correlation,
                         digest,
@@ -2393,7 +2463,7 @@ impl Gate {
         // a command its asker may only propose is held for a person who may run it; an approval is that decision
         // (M4, task 6)
         if approval.is_none() && !permit.runs_at(&landed) {
-            let rule = rules::propose_only(command, &principal.actor);
+            let rule = [rules::propose_only(command, &principal.actor)];
             tx.rollback().await.map_err(database)?;
             // a preview answers as the commit would, and keeps nothing
             return Err(match digest {
@@ -2477,7 +2547,7 @@ impl Gate {
         handler: &dyn Handler,
         inputs: &Value,
         landed: &[String],
-        rule: &Value,
+        rules: &[Value],
         key: &str,
         correlation: &str,
         digest: Option<&str>,
@@ -2486,7 +2556,10 @@ impl Gate {
         let kept = async {
             let mut tx = self.writer(principal).await?;
             // the person an agent acted for may decide what it only proposed: that is the point of proposing
-            let person = if rule["code"] == json!(rules::PROPOSE_ONLY) {
+            let first = &rules[0];
+            let codes: Vec<&Value> = rules.iter().map(|rule| &rule["code"]).collect();
+            let waits: Vec<&Value> = rules.iter().map(|rule| &rule["expires_after"]).collect();
+            let person = if first["code"] == json!(ledger_control::rules::PROPOSE_ONLY) {
                 None
             } else {
                 principal.on_behalf_of.as_deref()
@@ -2502,8 +2575,8 @@ impl Gate {
                 "select control.hold_command($1)",
                 json!({
                     "command": command, "inputs": inputs, "inputs_digest": digest, "proposer": principal.actor,
-                    "person": principal.on_behalf_of, "rule": rule["code"], "units": landed,
-                    "approvers": approvers, "expires_after": rule["expires_after"],
+                    "person": principal.on_behalf_of, "rules": codes, "units": landed,
+                    "approvers": approvers, "waits": waits,
                 }),
             )
             .await?;
@@ -2513,7 +2586,8 @@ impl Gate {
                 "select kernel.append_event($1)",
                 json!({
                     "command": "approval.request", "inputs": handler.recorded(inputs, &json!({})),
-                    "result": {"request": number, "command": command, "rule": rule["code"], "layer": rule["layer"],
+                    "result": {"request": number, "command": command, "rule": first["code"], "layer": first["layer"],
+                               "rules": codes,
                                "approvers": approvers},
                     "on_behalf_of": principal.on_behalf_of, "actor": principal.actor,
                     "idempotency_key": key, "correlation_id": correlation, "inputs_digest": digest,
@@ -2534,7 +2608,7 @@ impl Gate {
             Ok((number, approvers)) => {
                 let request = json!(number);
                 self.linked(
-                    rules::held(rule)
+                    ledger_control::rules::held(rules)
                         .with_fact("request", number)
                         .with_fact("approvers", approvers),
                     &request,
@@ -2621,6 +2695,13 @@ impl Gate {
         if !pending(&asked) {
             return Err(not_pending(&asked));
         }
+        // taken back by who asked it, or by the person it was asked for: it harms nobody, so none of what follows is asked
+        // (M8: it waited out its days, and nobody it belonged to could end it). To approve it stays closed to both.
+        if decision == Decision::Reject && self.made_request(principal, number).await? {
+            return self
+                .reject(principal, number, request, key, correlation, dry_run, true)
+                .await;
+        }
         let forbidden = |message: String| {
             ErrorBody::new(ErrorCode::Forbidden, message)
                 .with_rule("access.not-permitted", "access")
@@ -2697,45 +2778,10 @@ impl Gate {
             ))
         })?;
 
-        if decision == Decision::Reject && dry_run {
-            return Ok(Executed {
-                result: json!({"request": number, "status": "rejected"}),
-                token: None,
-                warnings: Vec::new(),
-            });
-        }
         if decision == Decision::Reject {
-            let mut tx = self.writer(principal).await?;
-            let again = kernel_call(
-                &mut tx,
-                "select control.open_request($1 #>> '{}')",
-                json!(number),
-            )
-            .await?;
-            if !pending(&again) {
-                return Err(not_pending(&again));
-            }
-            let result = json!({"request": number, "status": "rejected"});
-            kernel_call(
-                &mut tx,
-                "select control.close_request($1)",
-                json!({"request": number, "status": "rejected", "decided_by": principal.actor,
-                       "reason": request.inputs.get("reason").or(request.reason.as_ref().map(|r| json!(r)).as_ref())}),
-            )
-            .await?;
-            kernel_call(
-                &mut tx,
-                "select kernel.append_event($1)",
-                json!({"command": "approval.reject", "inputs": request.inputs, "result": result,
-                       "actor": principal.actor, "idempotency_key": key, "correlation_id": correlation}),
-            )
-            .await?;
-            tx.commit().await.map_err(database)?;
-            return Ok(Executed {
-                result,
-                token: None,
-                warnings: Vec::new(),
-            });
+            return self
+                .reject(principal, number, request, key, correlation, dry_run, false)
+                .await;
         }
 
         // the approval: the held command runs again as its proposer, on the state as it is now
@@ -2755,7 +2801,12 @@ impl Gate {
         };
         let approval = Approval {
             request: number.to_string(),
-            rule: asked["rule"].as_str().unwrap_or_default().to_string(),
+            rules: asked["rules"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|rule| rule.as_str().map(String::from))
+                .collect(),
             approver: principal.actor.clone(),
         };
         let digest = self.digest(&asked["inputs"]).await?;
@@ -2795,6 +2846,20 @@ impl Gate {
             }
             // a dry run: the refusal it would meet, and the request left as it is
             Err(error) if dry_run => Err(error),
+            // a rule that did not hold it when it was asked: it is added, and the request waits for whoever decides
+            // knowing it (M8: it closed as refused)
+            Err(error) if error.code == ErrorCode::NeedsApproval => {
+                self.held_by_more(
+                    principal,
+                    number,
+                    request,
+                    key,
+                    correlation,
+                    sent_digest,
+                    error,
+                )
+                .await
+            }
             // no longer valid on the state as it is: the request closes as refused, by the approver's event
             Err(error) => {
                 let mut tx = self.writer(principal).await?;
@@ -2837,6 +2902,139 @@ impl Gate {
                 Err(error)
             }
         }
+    }
+
+    /// Whether this is `approval.reject` of a request the principal made, or that was made for them: an agent's own only.
+    async fn withdraws(
+        &self,
+        principal: &Principal,
+        handler: &dyn Handler,
+        inputs: &Map<String, Value>,
+    ) -> Result<bool, ErrorBody> {
+        match inputs.get("request").and_then(Value::as_str) {
+            Some(number) if handler.decision() == Some(Decision::Reject) => {
+                self.made_request(principal, number).await
+            }
+            _ => Ok(false),
+        }
+    }
+
+    /// The request closed as rejected by the decider's event, nothing of it recorded: by who may decide it, or taken back
+    /// by whose it is (`withdrawn`).
+    #[allow(clippy::too_many_arguments)]
+    async fn reject(
+        &self,
+        principal: &Principal,
+        number: &str,
+        request: &CommandRequest,
+        key: &str,
+        correlation: &str,
+        shown_only: bool,
+        withdrawn: bool,
+    ) -> Result<Executed, ErrorBody> {
+        let mut result = json!({"request": number, "status": "rejected"});
+        if withdrawn {
+            result["withdrawn_by"] = json!(principal.actor);
+        }
+        let done = Executed {
+            result: result.clone(),
+            token: None,
+            warnings: Vec::new(),
+        };
+        if shown_only {
+            return Ok(done);
+        }
+        let mut tx = self.writer(principal).await?;
+        let again = kernel_call(
+            &mut tx,
+            "select control.open_request($1 #>> '{}')",
+            json!(number),
+        )
+        .await?;
+        if !pending(&again) {
+            return Err(not_pending(&again));
+        }
+        kernel_call(
+            &mut tx,
+            "select control.close_request($1)",
+            json!({"request": number, "status": "rejected", "decided_by": principal.actor,
+                   "reason": request.inputs.get("reason").or(request.reason.as_ref().map(|r| json!(r)).as_ref())}),
+        )
+        .await?;
+        kernel_call(
+            &mut tx,
+            "select kernel.append_event($1)",
+            json!({"command": "approval.reject", "inputs": request.inputs, "result": result,
+                   "on_behalf_of": principal.on_behalf_of, "actor": principal.actor,
+                   "idempotency_key": key, "correlation_id": correlation}),
+        )
+        .await?;
+        tx.commit().await.map_err(database)?;
+        Ok(done)
+    }
+
+    /// A request that more rules hold than when it was asked, found by its approval: the rules are added by the approver's
+    /// event, the request stays pending, and the answer, kept under the approver's key, names them.
+    #[allow(clippy::too_many_arguments)]
+    async fn held_by_more(
+        &self,
+        principal: &Principal,
+        number: &str,
+        request: &CommandRequest,
+        key: &str,
+        correlation: &str,
+        sent_digest: Option<&str>,
+        held: ErrorBody,
+    ) -> Result<Executed, ErrorBody> {
+        let mut tx = self.writer(principal).await?;
+        let again = kernel_call(
+            &mut tx,
+            "select control.open_request($1 #>> '{}')",
+            json!(number),
+        )
+        .await?;
+        if !pending(&again) {
+            return Err(not_pending(&again));
+        }
+        let codes: Vec<Value> = held.facts["rules"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|rule| rule["code"].clone())
+            .collect();
+        let all = kernel_call(
+            &mut tx,
+            "select control.hold_by_more($1 ->> 'request', $1 -> 'more')",
+            json!({"request": number, "more": codes}),
+        )
+        .await?;
+        kernel_call(
+            &mut tx,
+            "select kernel.append_event($1)",
+            json!({"command": "approval.approve", "inputs": request.inputs,
+                   "result": {"request": number, "status": "pending", "rules": all},
+                   "actor": principal.actor, "idempotency_key": key, "correlation_id": correlation}),
+        )
+        .await?;
+        let message = format!(
+            "{}. This did not hold {number} when it was asked: it waits still, now for this too; look at it again and decide",
+            held.message
+        );
+        let error = ErrorBody { message, ..held }
+            .with_fact("request", number)
+            .with_fact("status", "pending");
+        if let Some(digest) = sent_digest {
+            sqlx::query("select control.keep_refusal($1)")
+                .bind(
+                    json!({"key": key, "command": "approval.approve", "inputs_digest": digest,
+                             "actor": principal.actor, "refusal": &error}),
+                )
+                .execute(&mut *tx)
+                .await
+                .map_err(database)?;
+        }
+        tx.commit().await.map_err(database)?;
+        Err(error)
     }
 
     /// Whether the principal made this request (GAT-029): it proposed it, for the same person if it is an agent; or
@@ -2896,8 +3094,9 @@ impl Gate {
     async fn request(&self, number: String) -> Result<Value, ErrorBody> {
         let found: Option<Value> = sqlx::query_scalar(
             "select jsonb_build_object('request', p.number, 'status', p.status, 'command', p.command, \
-                    'inputs', p.inputs, 'proposed_by', a.code, 'on_behalf_of', x.code, 'rule', p.rule_code, \
+                    'inputs', p.inputs, 'proposed_by', a.code, 'on_behalf_of', x.code, 'rule', p.rule_code, 'rules', p.rules, \
                     'approvers', p.approvers, 'decided_by', d.code, 'reason', p.reason, \
+                    'withdrawn_by', case when p.status = 'rejected' and p.decided_by in (p.proposed_by, p.on_behalf_of) then d.code end, \
                     'expires_at', p.expires_at, 'decided_at', p.decided_at, \
                     'event', case when v.id is not null then \
                        jsonb_build_object('seq', v.seq, 'command', v.command, 'key', v.idempotency_key) end) \
@@ -2948,11 +3147,7 @@ impl Gate {
                     rule["message"] = json!(format!(
                         "{}: {said}, so it {}",
                         rule["code"].as_str().unwrap_or("rule"),
-                        match rule["effect"].as_str() {
-                            Some("refuse") => "is refused",
-                            Some("approval") => "needs approval",
-                            _ => "is warned of",
-                        }
+                        rules::effect_words(rule["effect"].as_str().unwrap_or_default())
                     ));
                 }
                 rule["words"] = json!(rules::words(&rule));

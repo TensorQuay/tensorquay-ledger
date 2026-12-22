@@ -424,16 +424,25 @@ fn request_page(request: &Value, token: &str) -> String {
         })
         .collect();
     body.push_str(&format!("<table>{inputs}</table>"));
-    let rule_words = request["rule_words"].as_str().unwrap_or_default();
-    body.push_str(&format!(
-        "<p>Held by the rule <code>{rule}</code>{said}</p>",
-        rule = escaped(&text("rule")),
-        said = if rule_words.is_empty() {
-            String::new()
-        } else {
-            format!(": {}", escaped(rule_words))
-        },
-    ));
+    let rules: String = request["rules"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|rule| {
+            let words = rule["words"].as_str().unwrap_or_default();
+            format!(
+                "<p>Held by the rule <code>{}</code>{}</p>",
+                // its code alone, when its words could not be read
+                escaped(rule["code"].as_str().or(rule.as_str()).unwrap_or_default()),
+                if words.is_empty() {
+                    String::new()
+                } else {
+                    format!(": {}", escaped(words))
+                },
+            )
+        })
+        .collect();
+    body.push_str(&rules);
     let for_whom = text("on_behalf_of");
     body.push_str(&format!(
         "<p>Proposed by {by}{whom}. It waits until {until}.</p>",
@@ -448,17 +457,21 @@ fn request_page(request: &Value, token: &str) -> String {
     if text("status") == "pending" {
         body.push_str(&format!(
             "<form method=\"post\" action=\"/approve/{number}/decision\"><input type=\"hidden\" name=\"form\" \
-             value=\"{form}\"><label for=\"reason\">A reason, for a rejection</label><input id=\"reason\" \
+             value=\"{form}\"><input type=\"hidden\" name=\"rules\" value=\"{named}\"><label for=\"reason\">A reason, for a rejection</label><input id=\"reason\" \
              name=\"reason\" maxlength=\"500\"><br>\
              <button type=\"submit\" name=\"decision\" value=\"approve\">Approve</button> \
              <button type=\"submit\" name=\"decision\" value=\"reject\">Reject</button></form>",
             number = escaped(&number),
+            named = request["rules"].as_array().map_or(1, Vec::len),
             form = page_form_of(token),
         ));
     } else {
         body.push_str(&format!(
             "<p>It is {status}, by {by}, at {at}.</p>",
-            status = escaped(&text("status")),
+            status = match request["withdrawn_by"].as_str() {
+                Some(_) => "withdrawn".to_string(),
+                None => escaped(&text("status")),
+            },
             by = escaped(&text("decided_by")),
             at = escaped(&text("decided_at")),
         ));
@@ -615,13 +628,31 @@ pub(crate) async fn decision_post(
         }
     };
     let reason = field(&body, "reason");
+    // how many rules the page named when the button was pressed; a page that doesn't say named one, as every page did
+    let rules_shown = field(&body, "rules")
+        .and_then(|shown| shown.parse().ok())
+        .unwrap_or(1);
     match service
         .gate
-        .decide_on_page(&token, request, &form, approve, reason.as_deref())
+        .decide_on_page(
+            &token,
+            request,
+            &form,
+            approve,
+            reason.as_deref(),
+            rules_shown,
+        )
         .await
     {
+        Ok(PageDecision::LookAgain) => shown_again(&service, request, &token).await,
         Ok(PageDecision::Done(reply)) => {
-            if reply.is_ok() {
+            if approve
+                && reply
+                    .error_body()
+                    .is_some_and(|error| error.code == ledger_api::ErrorCode::NeedsApproval)
+            {
+                shown_again(&service, request, &token).await
+            } else if reply.is_ok() {
                 let what = if approve {
                     format!("{request} is approved, and its command is recorded.")
                 } else {
@@ -684,6 +715,42 @@ pub(crate) async fn decision_post(
             StatusCode::FORBIDDEN,
             "Refused",
             "This form is not the page's own: nothing was decided.",
+        ),
+        Err(problem) => trouble(&problem.message),
+    }
+}
+
+/// The request again, with every rule that holds it now, for the same session to decide: one held it that the page did not
+/// name (M8).
+async fn shown_again(service: &Shared, request: &str, token: &str) -> Response {
+    let session = match service.gate.page_session(token, request, None).await {
+        Ok(Some(session)) => session,
+        Ok(None) => {
+            return page(
+                StatusCode::UNAUTHORIZED,
+                "Sign in",
+                &sign_in_form(request, Some("Your sign-in has ended: sign in again.")),
+            );
+        }
+        Err(problem) => return trouble(&problem.message),
+    };
+    match service
+        .gate
+        .page_request(&session.principal.actor, request)
+        .await
+    {
+        Ok(PageView::Request(shown)) => page(
+            StatusCode::CONFLICT,
+            &format!("Request {request}"),
+            &format!(
+                "<p><b>Not approved yet: another rule holds this now. Read the rules below, and decide again.</b></p>{}",
+                request_page(&shown, token)
+            ),
+        ),
+        Ok(_) => words(
+            StatusCode::NOT_FOUND,
+            "No such request",
+            &format!("There is no request {request}."),
         ),
         Err(problem) => trouble(&problem.message),
     }

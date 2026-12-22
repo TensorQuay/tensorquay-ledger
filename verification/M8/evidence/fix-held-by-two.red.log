@@ -1,0 +1,258 @@
+# evidence: fix-held-by-two (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; scripts/capped cargo test --no-fail-fast -p ledger-gate --test approvals; scripts/capped cargo test --no-fail-fast -p ledgerd --test approval_page --test sales
+# when: 2026-12-22T12:44:34Z
+# commit: 78e90ac with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 2.52s
+     Running tests/approvals.rs (target/debug/build/ledger-gate/ad88aec0270982d3/out/approvals-ad88aec0270982d3)
+
+running 26 tests
+test requests_of_before_keep_their_rule ... FAILED
+test gat_012_a_journal_over_the_limit_is_held_and_its_request_is_an_event ... ok
+test an_unknown_effect_holds ... FAILED
+test a_revoked_key_says_what_still_waits ... FAILED
+test gat_030_a_dry_run_approval_decides_nothing ... ok
+test an_agent_withdraws_only_what_it_asked ... ok
+test gat_018_a_refused_approval_sent_again_gives_its_first_refusal ... ok
+test acc_018_an_approver_within_their_own_limits ... ok
+test gat_017_a_committed_approvals_key_answers_no_one_else ... ok
+test gat_019_rejected_then_approved ... ok
+test gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot ... ok
+test gat_018_approved_but_no_longer_valid ... ok
+test one_s_own_request_is_withdrawn ... FAILED
+test a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request ... ok
+test gat_017_a_committed_approval_sent_again_gives_its_first_answer ... ok
+test a_rule_that_holds_since_keeps_the_request_waiting ... FAILED
+test gat_030_a_dry_run_rejection_decides_nothing ... ok
+test a_decided_request_does_not_move_again_even_at_the_door ... ok
+test the_chain_covers_who_approved ... ok
+test gat_017_the_owner_approves_and_it_commits_naming_both ... ok
+test gat_030_a_dry_run_of_an_approval_the_gate_would_refuse_closes_nothing ... ok
+test an_approver_must_reach_where_the_command_lands ... ok
+test an_agent_cannot_decide_even_with_a_role_that_could ... ok
+test a_disabled_agent_s_request_is_not_run ... FAILED
+test two_approval_rules_one_approval ... FAILED
+test two_approvals_at_once_commit_once ... ok
+
+failures:
+
+---- requests_of_before_keep_their_rule stdout ----
+
+thread 'requests_of_before_keep_their_rule' (3368848) panicked at crates/ledger-gate/tests/approvals.rs:1434:14:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42703", message: "column \"rules\" does not exist", detail: None, hint: None, position: Some(Original(8)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_relation.c"), line: Some(3854), routine: Some("errorMissingColumn") })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_unknown_effect_holds stdout ----
+
+thread 'an_unknown_effect_holds' (3368835) panicked at crates/ledger-gate/tests/approvals.rs:159:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "journal.post-18f3940bfcf3d29c", idempotency_key: Some("p1"), replayed: false, state_token: None, result: Some(Object {"balances": Array [Object {"account": String("CASH"), "amount_minor": Number(60000), "available_minor": Number(60000), "currency": String("SGD"), "pending_out_minor": Number(0)}, Object {"account": String("SALES"), "amount_minor": Number(-60000), "available_minor": Number(-60000), "currency": String("SGD"), "pending_out_minor": Number(0)}], "document": String("J-000001"), "entry_id": String("01a29dc7-eef3-702e-9f1e-0a55acec72b9"), "unit": String("ROOT")}), warnings: [], error: None }
+  left: None
+ right: Some(NeedsApproval)
+
+---- a_revoked_key_says_what_still_waits stdout ----
+
+thread 'a_revoked_key_says_what_still_waits' (3368829) panicked at crates/ledger-gate/tests/approvals.rs:1255:5:
+assertion `left == right` failed: {"credential_id":"01a29dc7eed578908ba20cf1d57919a7","kind":"credential","status":"revoked"}
+  left: Null
+ right: 1
+
+---- one_s_own_request_is_withdrawn stdout ----
+
+thread 'one_s_own_request_is_withdrawn' (3368847) panicked at crates/ledger-gate/tests/approvals.rs:1318:9:
+mgr: Reply { kind: Error, correlation_id: "approval.reject-18f3940c026b07c1", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "mgr proposed APR-000001: another person decides", facts: {}, retry: false }) }
+
+---- a_rule_that_holds_since_keeps_the_request_waiting stdout ----
+
+thread 'a_rule_that_holds_since_keeps_the_request_waiting' (3368830) panicked at crates/ledger-gate/tests/approvals.rs:1125:5:
+ErrorBody { code: NeedsApproval, rule: Some(RuleRef { id: "every.journal", layer: "business" }), message: "every.journal: a journal command over SGD 1.00 by a manager needs approval", facts: {"fact": String("amount_minor"), "over": String("100"), "rules": Array [Object {"code": String("every.journal"), "facts": Object {"fact": String("amount_minor"), "over": String("100"), "value": String("60000")}, "layer": String("business"), "satisfy": Null, "words": String("every.journal: a journal command over SGD 1.00 by a manager needs approval")}], "value": String("60000")}, retry: false }
+
+---- a_disabled_agent_s_request_is_not_run stdout ----
+
+thread 'a_disabled_agent_s_request_is_not_run' (3368827) panicked at crates/ledger-gate/tests/approvals.rs:1183:9:
+agent-b is stopped, and it ran: Reply { kind: Result, correlation_id: "approval.approve-18f3940c0368c2ce", idempotency_key: Some("o1"), replayed: false, state_token: None, result: Some(Object {"balances": Array [Object {"account": String("CASH"), "amount_minor": Number(60000), "available_minor": Number(60000), "currency": String("SGD"), "pending_out_minor": Number(0)}, Object {"account": String("SALES"), "amount_minor": Number(-60000), "available_minor": Number(-60000), "currency": String("SGD"), "pending_out_minor": Number(0)}], "document": String("J-000001"), "entry_id": String("01a29dc7-ef5d-7dc0-8070-2eaa7d12f5ec"), "unit": String("ROOT")}), warnings: [], error: None }
+
+---- two_approval_rules_one_approval stdout ----
+
+thread 'two_approval_rules_one_approval' (3369190) panicked at crates/ledger-gate/tests/approvals.rs:1062:5:
+one approval is enough: Reply { kind: Error, correlation_id: "approval.approve-18f3940c11750cec", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: NeedsApproval, rule: Some(RuleRef { id: "journal.sgd", layer: "business" }), message: "journal.sgd: the amount is over SGD 100.00, so it needs approval", facts: {"fact": Null, "over": Null, "rules": Array [Object {"code": String("journal.sgd"), "facts": Object {"amount": String("SGD 600.00")}, "layer": String("business"), "satisfy": String("the amount would have to be at most SGD 100.00"), "words": String("journal.sgd: the amount is over SGD 100.00, so it needs approval")}], "value": Null}, retry: false }) }
+
+
+failures:
+    a_disabled_agent_s_request_is_not_run
+    a_revoked_key_says_what_still_waits
+    a_rule_that_holds_since_keeps_the_request_waiting
+    an_unknown_effect_holds
+    one_s_own_request_is_withdrawn
+    requests_of_before_keep_their_rule
+    two_approval_rules_one_approval
+
+test result: FAILED. 19 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+error: test failed, to rerun pass `-p ledger-gate --test approvals`
+error: 1 target failed:
+    `-p ledger-gate --test approvals`
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 3.74s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/47cd23e62972b4eb/out/approval_page-47cd23e62972b4eb)
+
+running 34 tests
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test a_code_works_once ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test a_dry_run_approval_through_tql_leaves_the_request_pending ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test a_committed_approval_sent_again_with_its_key_gives_its_first_answer ... ok
+test after_a_new_rule_the_same_session_may_reject ... FAILED
+test a_page_read_before_a_rule_was_added_does_not_approve_it ... FAILED
+test a_new_rule_is_read_and_then_approved_in_the_same_session ... FAILED
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_dry_run_rejection_through_tql_leaves_the_request_pending ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... ok
+test a_second_reject_press_says_rejected_again ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test a_browsers_own_forms_are_taken ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test the_database_keeps_its_own_guards ... ok
+test without_a_key_no_one_is_enrolled ... ok
+test one_who_finds_the_request_and_is_not_named_is_told_so ... ok
+test the_agents_person_withdraws_on_the_page ... FAILED
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test the_page_names_every_rule_that_holds_it ... FAILED
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+
+failures:
+
+---- after_a_new_rule_the_same_session_may_reject stdout ----
+
+thread 'after_a_new_rule_the_same_session_may_reject' (3370300) panicked at crates/ledgerd/tests/approval_page.rs:1792:5:
+assertion `left == right` failed: <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Decided already - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Decided already</h1><p>This sign-in already decided once: sign in again to decide anew.</p></body></html>
+  left: 409
+ right: 200
+
+---- a_page_read_before_a_rule_was_added_does_not_approve_it stdout ----
+
+thread 'a_page_read_before_a_rule_was_added_does_not_approve_it' (3370291) panicked at crates/ledgerd/tests/approval_page.rs:1684:5:
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Not decided - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Not decided</h1><p>APR-000001 was not decided: the request APR-000001 is already refused</p></body></html>
+
+---- a_new_rule_is_read_and_then_approved_in_the_same_session stdout ----
+
+thread 'a_new_rule_is_read_and_then_approved_in_the_same_session' (3370290) panicked at crates/ledgerd/tests/approval_page.rs:1736:9:
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Not decided - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Not decided</h1><p>APR-000001 was not decided: sale.more: a journal command over a quantity of 1 by a manager needs approval</p></body></html>
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_agents_person_withdraws_on_the_page stdout ----
+
+thread 'the_agents_person_withdraws_on_the_page' (3373874) panicked at crates/ledgerd/tests/approval_page.rs:1633:5:
+assertion `left == right` failed: <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Not decided - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Not decided</h1><p>APR-000001 was not decided: mei proposed APR-000001: another person decides</p></body></html>
+  left: 403
+ right: 200
+
+---- the_page_names_every_rule_that_holds_it stdout ----
+
+thread 'the_page_names_every_rule_that_holds_it' (3374283) panicked at crates/ledgerd/tests/approval_page.rs:2541:5:
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Not decided - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Not decided</h1><p>APR-000001 was not decided: sale.any: a journal command over a quantity of 1 by a manager needs approval</p></body></html>
+
+
+failures:
+    a_new_rule_is_read_and_then_approved_in_the_same_session
+    a_page_read_before_a_rule_was_added_does_not_approve_it
+    after_a_new_rule_the_same_session_may_reject
+    the_agents_person_withdraws_on_the_page
+    the_page_names_every_rule_that_holds_it
+
+test result: FAILED. 29 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.32s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+     Running tests/sales.rs (target/debug/build/ledgerd/27ce65b8169df5cd/out/sales-27ce65b8169df5cd)
+
+running 47 tests
+test a_method_with_no_account ... ok
+test an_unknown_tax_code ... ok
+test an_unknown_customer ... ok
+test a_walk_in_sale_has_no_party ... ok
+test a_line_given_twice ... ok
+test a_purchase_code_on_a_sale ... ok
+test ledger_app_cannot_call_record_sale ... ok
+test a_merged_customer_is_the_survivor ... ok
+test no_payment_or_no_tax_code ... ok
+test a_zero_sale_is_refused ... ok
+test back_orders_off_refuses_beyond_on_hand ... ok
+test a_free_line_in_a_paid_sale ... ok
+test an_unknown_method ... ok
+test payments_short_or_over ... ok
+test lines_a_sale_cannot_take ... ok
+test paid_by_the_country_s_method ... ok
+test an_order_discount_bigger_than_the_order ... ok
+test numbers_without_gaps ... ok
+test sal_002_the_worked_sale ... ok
+test back_orders_on_sells_below_zero ... ok
+test sal_001_a_sale_of_two_variants ... ok
+test sal_009_a_discount_over_the_limit_is_held ... ok
+test sal_009_an_order_discount_over_the_limit ... ok
+test sal_010_an_order_discount_over_three_lines ... ok
+test sal_009_at_the_limit_is_not_held ... ok
+test sal_010_the_spread_is_by_value ... ok
+test sal_009_the_owner_is_not_held ... ok
+test staff_sell_in_their_shop_only ... ok
+test sold_at_the_average_of_the_moment ... ok
+test sal_011_part_cash_part_card ... ok
+test tax_by_document_groups_by_code ... ok
+test sal_010_nearly_the_whole_order ... ok
+test tax_per_line_inclusive_by_line ... ok
+test tax_rounding_unset_refuses ... ok
+test the_lines_must_agree ... ok
+test tax_per_document_inclusive ... ok
+test the_first_status_from_the_numbering ... ok
+test the_location_must_be_one ... ok
+test the_rate_on_the_sale_s_date ... ok
+test zero_rated_and_exempt ... ok
+test the_sale_is_one_event ... ok
+test the_same_order_twice ... ok
+test the_same_key_twice ... ok
+test two_payments_of_one_method ... ok
+test yesterday_s_sale_with_a_large_discount_is_approved_once ... FAILED
+test a_sale_and_a_receipt_in_opposite_orders ... ok
+test two_sales_of_the_last_pair ... ok
+
+failures:
+
+---- yesterday_s_sale_with_a_large_discount_is_approved_once stdout ----
+
+thread 'yesterday_s_sale_with_a_large_discount_is_approved_once' (3377755) panicked at crates/ledgerd/tests/sales.rs:1697:5:
+one approval is enough: Reply { kind: Error, correlation_id: "approval.approve-18f3940eaf47252c", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: NeedsApproval, rule: Some(RuleRef { id: "sale-discount-limit", layer: "module" }), message: "sale-discount-limit: for some line, the line's discount times 100 is over the line's quantity times the line's unit price times 20 or the order discount times 100 is over the sum over the lines of the line's quantity times the line's unit price minus the line's discount times 20, so it needs approval", facts: {"fact": Null, "over": Null, "rules": Array [Object {"code": String("sale-discount-limit"), "facts": Object {"order_discount": String("0")}, "layer": String("module"), "satisfy": Null, "words": String("sale-discount-limit: for some line, the line's discount times 100 is over the line's quantity times the line's unit price times 20 or the order discount times 100 is over the sum over the lines of the line's quantity times the line's unit price minus the line's discount times 20, so it needs approval")}], "value": Null}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    yesterday_s_sale_with_a_large_discount_is_approved_once
+
+test result: FAILED. 46 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.01s
+
+error: test failed, to rerun pass `-p ledgerd --test sales`
+error: 2 targets failed:
+    `-p ledgerd --test approval_page`
+    `-p ledgerd --test sales`
+# ----
+# exit code: 101

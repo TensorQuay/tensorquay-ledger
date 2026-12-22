@@ -31,6 +31,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken
   local what="$1" src="$2" from="$3" to="$4" out failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -48,10 +50,10 @@ breaks() { # description, file, the text as it is (one line), the text broken
 breaks "a dry run is taken for a decision" $G \
   '        let dry_run = sent_digest.is_none();' '        let dry_run = false;'
 breaks "a dry-run rejection closes the request" $G \
-  '        if decision == Decision::Reject && dry_run {' '        if decision == Decision::Reject && dry_run && false {'
+  '        if shown_only {' '        if false {'
 breaks "a dry-run rejection shows another status" $G \
-  '                result: json!({"request": number, "status": "rejected"}),' \
-  '                result: json!({"request": number, "status": "pending"}),'
+  '        let mut result = json!({"request": number, "status": "rejected"});' \
+  '        let mut result = json!({"request": number, "status": "pending"});'
 breaks "a dry-run approval commits the held command" $G \
   '                    (!dry_run).then_some(digest.as_str()),' '                    Some(digest.as_str()),'
 breaks "a dry run that would be refused closes the request as refused" $G \

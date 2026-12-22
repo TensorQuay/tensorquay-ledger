@@ -35,6 +35,8 @@ runner=all
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken; run by $runner
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -79,7 +81,7 @@ breaks "describe says nothing of the items past fifty" $D \
   '        let more_items = if count > ITEMS {' \
   '        let more_items = if count > ITEMS + 1 {'
 breaks "describe lists a rule that only warns" $D \
-  '            .filter(|rule| rule["effect"] == json!("approval"))' \
+  '            .filter(|rule| rules::holds(rule["effect"].as_str().unwrap_or_default()))' \
   '            .filter(|rule| rule["effect"] != json!("refuse"))'
 breaks "describe lists the job's and the installer's commands" $D \
   '            .filter(|name| !theirs(name))' \
