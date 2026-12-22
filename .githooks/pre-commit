@@ -27,4 +27,9 @@ if [ -n "$want" ] && [ "$(git config --bool ledger.maintainer 2>/dev/null)" = tr
   done
 fi
 scripts/scan-secrets --staged || { echo "refused: a secret, or a file that holds secrets, is staged"; exit 1; }
-scripts/check || { echo "refused: the check failed"; exit 1; }
+# The same code that has just passed whole is not checked a second time; its records are (scripts/check-stamp).
+if scripts/check-stamp fresh; then
+  scripts/check --records || { echo "refused: the check of the records failed"; exit 1; }
+else
+  scripts/check || { echo "refused: the check failed"; exit 1; }
+fi

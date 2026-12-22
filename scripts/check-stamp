@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# What the whole check last passed on, so that a commit of the same code need not run it a second time.
+#
+#   digest   the digest of all that the whole check reads: every file of the index but the records (below), and the compiler.
+#            Fails when the working tree is not the index, or holds a file git doesn't know: then nobody can say what was checked
+#   keep D   the whole check passed on D, now (scripts/check calls it)
+#   fresh    exit 0 when the index is what passed, less than two hours ago
+#   drop     forget it
+#
+# The records: a milestone's reports, evidence and manifest, a milestone's design (docs/design/m*.md; the crate graph's table
+# and the cases stay in, as a check and a test read them) and the decisions. No test reads them (scripts/tests/guard_test.sh, BLD-019, looks for one that would); what checks them
+# (secrets, evidence, anchors) runs at every commit. Break scripts are not records: the anchors' tests read them.
+# Two hours, because a test can depend on the hour of the day. The stamp is the worktree's own, never in the repository.
+set -eu
+root="$(git rev-parse --show-toplevel)"; cd "$root"
+code=(. ':(exclude,glob)docs/design/m[0-9]*.md' ':(exclude,glob)docs/decisions/*.md' ':(exclude,glob)verification/*/*.md'
+  ':(exclude,glob)verification/*/evidence/**' ':(exclude,glob)verification/*/MANIFEST.sha256')
+stamp="$(git rev-parse --absolute-git-dir)/ledger-check-stamp"
+digest() {
+  git diff --quiet -- "${code[@]}" || { echo "check-stamp: a file differs from the index" >&2; return 1; }
+  [ -z "$(git ls-files --others --exclude-standard -- "${code[@]}")" ] || { echo "check-stamp: a file is not in the index" >&2; return 1; }
+  { git ls-files --stage -- "${code[@]}"; rustc --version 2>/dev/null || echo "no compiler"; } | sha256sum | cut -d' ' -f1
+}
+case "${1:-}" in
+  digest) digest ;;
+  keep) [ -n "${2:-}" ] || exit 64; printf '%s %s\n' "$(date +%s)" "$2" > "$stamp" ;;
+  drop) rm -f "$stamp" ;;
+  fresh)
+    [ -f "$stamp" ] || exit 1
+    read -r at kept < "$stamp" || exit 1
+    age=$(( $(date +%s) - at ))
+    [ "$age" -ge 0 ] && [ "$age" -lt 7200 ] || exit 1
+    [ "$(digest 2>/dev/null || true)" = "$kept" ] || exit 1
+    echo "check: this code passed the whole check $(( age / 60 )) minutes ago" ;;
+  *) echo "usage: scripts/check-stamp digest | keep <digest> | fresh | drop" >&2; exit 64 ;;
+esac

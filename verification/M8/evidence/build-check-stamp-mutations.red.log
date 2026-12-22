@@ -1,0 +1,40 @@
+# evidence: build-check-stamp-mutations (red)
+# command: verification/M8/build-check-stamp-mutations.sh
+# when: 2026-12-22T06:47:57Z
+# commit: 4aa0fe5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the digest is not compared: 5 test(s) fail
+           BLD-019 code changed after its check runs the whole check (ran: records )
+           BLD-019 a file git doesn't know runs the whole check (ran: records )
+           BLD-019 a file that differs from the index runs the whole check (ran: records )
+           BLD-019 a changed case, which a test reads, runs the whole check (ran: records )
+           BLD-019 a changed crate table, which a check reads, runs the whole check (ran: records )
+CAUGHT   a stamp never grows old: 1 test(s) fail
+           BLD-019 a check older than two hours is run again (ran: records )
+CAUGHT   a file git does not know is let through: 1 test(s) fail
+           BLD-019 a file git doesn't know runs the whole check (ran: records )
+CAUGHT   a file that differs from the index is let through: 1 test(s) fail
+           BLD-019 a file that differs from the index runs the whole check (ran: records )
+CAUGHT   every page under the design is a record, the cases too: 2 test(s) fail
+           BLD-019 a changed case, which a test reads, runs the whole check (ran: records )
+           BLD-019 a changed crate table, which a check reads, runs the whole check (ran: records )
+CAUGHT   the crate table is a record: 1 test(s) fail
+           BLD-019 a changed crate table, which a check reads, runs the whole check (ran: records )
+CAUGHT   a failed check keeps the old stamp: 1 test(s) fail
+           BLD-019 a check that failed since forgets the one that passed (ran: records )
+CAUGHT   the hook asks for the records only, whatever was checked: 9 test(s) fail
+           BLD-002 a commit while the check fails is refused (it failed for another reason: refused: the check of the records failed)
+           BLD-019 code never checked runs the whole check (ran: records )
+           BLD-019 code changed after its check runs the whole check (ran: records )
+           BLD-019 a file git doesn't know runs the whole check (ran: records )
+           BLD-019 a file that differs from the index runs the whole check (ran: records )
+           BLD-019 a changed case, which a test reads, runs the whole check (ran: records )
+           BLD-019 a changed crate table, which a check reads, runs the whole check (ran: records )
+           BLD-019 a check older than two hours is run again (ran: records )
+           BLD-019 a check that failed since forgets the one that passed (ran: records )
+CAUGHT   the stamp is one for all worktrees: 1 test(s) fail
+           BLD-019 another worktree's check does not count
+caught 9, missed 0
+# ----
+# exit code: 1
