@@ -1,0 +1,14 @@
+# evidence: fix-reach-T4-key (red)
+# command: env ONLY=named by its number only verification/M8/T4-stock-mutations.sh
+# when: 2026-12-21T23:55:00Z
+# commit: b4ffb20 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a count or a transfer named by its number only, not by the key of the command that made it: 3 test(s) fail
+           count_and_transfer_named_by_number_or_key
+           count_one_open_per_location
+           the_world_s_stock_commands
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

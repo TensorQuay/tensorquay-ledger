@@ -21,6 +21,8 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0066_refunds.sql
+# kernel.refund_of_named, reverse_refund and reverse_payment are replaced in 0070 (the reach fix)
+K70=migrations/0070_reach.sql
 M=crates/ledger-mod-sales/migrations/0004_refunds.sql
 # mod_sales.lands is replaced in the module's 0005 (task 5d)
 M5=crates/ledger-mod-sales/migrations/0005_payouts.sql
@@ -28,7 +30,7 @@ PACK=packs/domain/sales-1.0.toml
 X=crates/ledger-control/src/expressions.rs
 SIM=crates/ledger-sim/src/replay.rs
 W=crates/ledger-sim/src/world/shop_small.rs
-files="$K $M $M5 $PACK $X $SIM $W"
+files="$K $K70 $M $M5 $PACK $X $SIM $W"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -134,10 +136,10 @@ breaks 'a SKU on two lines taken without its line' $K \
 breaks 'the refund_of link left out' $K \
   '  perform kernel.link_documents(doc.id, orig.id, '\''refund_of'\'');' \
   '  perform 1;'
-breaks 'a refund of a reversed sale taken' $K \
+breaks 'a refund of a reversed sale taken' $K70 \
   '  if (d.doc_type = '\''sale'\'' and d.status <> '\''posted'\'')' \
   '  if (false)'
-breaks 'a refund of a refund taken as a sale'\''s' $K \
+breaks 'a refund of a refund taken as a sale'\''s' $K70 \
   '  if d.doc_type = '\''refund'\'' then' \
   '  if false then'
 breaks 'the refund in the root unit, not its document'\''s' $K \
@@ -167,10 +169,10 @@ breaks 'an invoice never credited' $K \
 breaks 'a refunded invoice voided' $K \
   '  if refunded_by is not null then' \
   '  if false then'
-breaks 'a payment of a refunded invoice reversed' $K \
+breaks 'a payment of a refunded invoice reversed' $K70 \
   '  if refund is not null then' \
   '  if false then'
-breaks 'a credited invoice not moved back when its refund is undone' $K \
+breaks 'a credited invoice not moved back when its refund is undone' $K70 \
   '    standing := kernel.invoice_standing(orig.id, false);' \
   '    standing := orig.status;'
 breaks 'the exchange takes its S- number before its R-' $K \
@@ -190,10 +192,10 @@ breaks 'a fault in the exchange'\''s sale leaves its refund written' $K \
   '  begin made := kernel.record_sale(pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object(' \
   '                                                                           '\''amount'\'', kernel.sale_money(sold))))));' \
   '                                                                           '\''amount'\'', kernel.sale_money(sold)))))); exception when others then return pg_catalog.jsonb_build_object('\''document'\'', refunded ->> '\''document'\'', '\''refund'\'', refunded ->> '\''document'\''); end;'
-breaks 'refund.reverse leaves the exchange'\''s sale posted' $K \
+breaks 'refund.reverse leaves the exchange'\''s sale posted' $K70 \
   '    perform kernel.move_document(docid::uuid, '\''reversed'\'', true);' \
   '    perform kernel.move_document(refund.id, '\''reversed'\'', true) where docid::uuid = refund.id;'
-breaks 'refund.reverse over the exchange'\''s sale'\''s own refund' $K \
+breaks 'refund.reverse over the exchange'\''s sale'\''s own refund' $K70 \
   '    if other is not null then' \
   '    if false then'
 breaks 'a sale in the future taken' $M \

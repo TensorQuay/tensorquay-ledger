@@ -359,6 +359,15 @@ The job worker's own search for due holds uses a session that sees every unit.
 The kernel functions run as `ledger_owner`, the tables' owner, so they see every row: an invariant (the last pair on
 the shelf) must be judged on the whole truth, never on the part one actor may see.
 
+*As built, M8 (a fix after task 8b-4):* a document a command names is the exception. The landing is checked only once
+the command is done, so a command refused before it wrote could tell of a document its actor may not see, and a role
+scoped `own` could act on another actor's. The lookups by number or key of a sale, an invoice, a quote, a refund and a
+payment, and the stock module's of a transfer and a count, now find a document only where the session sees it
+(`kernel.in_reach`, migration 0070: the document policy's own test), and answer otherwise word for word as for a
+document that does not exist. So to refund, exchange or pay against a document one must be able to read it: a role with
+a write permission at a unit and no read permission there finds nothing. A transfer is also in reach at the unit it
+goes to, whose work its arrival is.
+
 **What row-level security is for, and what it is not.** It makes a wrong query in the service return only what the
 actor may see (ACC-004). It does not defend against a service that is itself taken over: `ledger_app` sets its own
 session. That attack is answered by the kernel's invariants, the hash chain and the absence of write privileges

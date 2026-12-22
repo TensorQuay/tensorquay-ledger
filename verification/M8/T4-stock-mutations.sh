@@ -20,12 +20,14 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0063_stock.sql
 M=crates/ledger-mod-stock/migrations/0002_stock.sql
+# mod_stock.document_named is replaced in the module's 0003 (the reach fix)
+M3=crates/ledger-mod-stock/migrations/0003_reach.sql
 LOW=crates/ledger-mod-stock/src/low.rs
 FEED=crates/ledger-gate/src/module.rs
 SEAM=migrations/0060_module_seam.sql
 PACK=packs/domain/stock-1.0.toml
 SIM=crates/ledger-sim/src/replay.rs
-files="$K $M $LOW $FEED $SEAM $PACK $SIM"
+files="$K $M $M3 $LOW $FEED $SEAM $PACK $SIM"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -121,7 +123,7 @@ breaks "a sending lands where it goes, not where it leaves from" $M \
   "  code := case when command = 'stock.move' then m ->> 'from'" "  code := case when command = 'stock.move' then m ->> 'to'"
 breaks "the transit location's kind not checked (stock.no-transit)" $M \
   "  if not found or mod_stock.kind_of(b, a.id) <> 'in-transit' then" "  if not found then"
-breaks "a count or a transfer named by its number only, not by the key of the command that made it" $M \
+breaks "a count or a transfer named by its number only, not by the key of the command that made it" $M3 \
   "   where x.business_id = b and x.doc_type = doc_type and e.idempotency_key = name" \
   "   where x.business_id = b and x.doc_type = doc_type and false"
 # locations

@@ -1,0 +1,13 @@
+# evidence: fix-reach-T5b-reversed (red)
+# command: env ONLY=a payment is reversed verification/M8/T5b-invoices-mutations.sh
+# when: 2026-12-21T23:57:38Z
+# commit: b4ffb20 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the invoice not moved back when a payment is reversed: 2 test(s) fail
+           a_payment_reversed
+           a_void_after_the_payment_is_undone
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

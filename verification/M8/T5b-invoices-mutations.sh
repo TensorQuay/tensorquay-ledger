@@ -23,12 +23,14 @@ K=migrations/0065_invoices.sql
 # task 5c: invoice_owed, reverse_payment, void_invoice and record_invoice are replaced in 0066; mod_sales.lands in the
 # module's 0004, and again in its 0005 (task 5d)
 K6=migrations/0066_refunds.sql
+# and the reach fix (0070) replaces kernel.reverse_payment again
+K70=migrations/0070_reach.sql
 M4=crates/ledger-mod-sales/migrations/0004_refunds.sql
 M5=crates/ledger-mod-sales/migrations/0005_payouts.sql
 M=crates/ledger-mod-sales/migrations/0003_invoices.sql
 PACK=packs/domain/sales-1.0.toml
 G=crates/ledger-gate/src/lib.rs
-files="$K $K6 $M $M4 $M5 $PACK $G"
+files="$K $K6 $K70 $M $M4 $M5 $PACK $G"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -97,7 +99,7 @@ breaks 'what is owed counts reversed payments' $K6 \
 breaks 'the payment_for link not written' $K \
   '  perform kernel.link_documents(doc.id, invoice.id, '\''payment_for'\'');' \
   '  perform 1;'
-breaks 'the invoice not moved back when a payment is reversed' $K6 \
+breaks 'the invoice not moved back when a payment is reversed' $K70 \
   '  if invoice.status <> moved_to then' \
   '  if false then'
 breaks 'a void allowed with a payment' $K6 \

@@ -1,0 +1,12 @@
+# evidence: fix-reach-T5c-paid (red)
+# command: env ONLY=a payment of a refunded verification/M8/T5c-refunds-mutations.sh
+# when: 2026-12-22T00:21:45Z
+# commit: b4ffb20 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a payment of a refunded invoice reversed: 1 test(s) fail
+           a_refunded_invoice_is_not_voided_nor_its_payment_reversed
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

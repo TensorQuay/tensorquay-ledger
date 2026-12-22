@@ -15,6 +15,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use support::Service;
 
 fn program(name: &str) -> PathBuf {
@@ -812,7 +813,13 @@ async fn apply_world(db: &TestDb, service: &Service, days: &str) -> (usize, usiz
         "SALES",
         "GST-OUTPUT",
     ];
-    let folder = std::env::temp_dir().join(format!("refunds-world-{days}-{}", std::process::id()));
+    // a folder of this call's own: the tests of this file run at once, and one must not read a part another is writing
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    let call = CALLS.fetch_add(1, Ordering::Relaxed);
+    let folder = std::env::temp_dir().join(format!(
+        "refunds-world-{days}-{}-{call}",
+        std::process::id()
+    ));
     std::fs::create_dir_all(&folder).unwrap();
     let mut staff: Option<String> = None;
     let (mut segment, mut part) = (Vec::new(), 0);
