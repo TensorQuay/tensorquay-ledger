@@ -64,7 +64,7 @@ impl Gate {
             .as_array()
             .into_iter()
             .flatten()
-            .filter(|rule| rule["effect"] == json!("approval"))
+            .filter(|rule| rules::holds(rule["effect"].as_str().unwrap_or_default()))
             .map(|rule| {
                 json!({"code": rule["code"], "applies_to": rule["applies_to"], "unit": rule["unit"],
                        "words": rule["words"]})

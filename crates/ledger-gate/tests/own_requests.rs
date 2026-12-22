@@ -342,13 +342,22 @@ async fn gat_029_to_read_it_is_not_to_decide_it() {
         .iter()
         .enumerate()
     {
-        for command in ["approval.approve", "approval.reject"] {
-            let reply = decide(&g, who, command, &number, &format!("{command}-{n}")).await;
-            assert_eq!(reply.exit_code(), 5, "{who:?} {command}: {reply:?}");
-        }
+        let reply = decide(&g, who, "approval.approve", &number, &format!("yes-{n}")).await;
+        assert_eq!(reply.exit_code(), 5, "{who:?}: {reply:?}");
     }
     let seen = get(&g, &person("owner"), &number).await;
     assert_eq!(seen.result_value().unwrap()["status"], "pending");
+    // to take it back is theirs, and it is said to be that (fix-held-by-two)
+    let back = decide(
+        &g,
+        &agent("cleo-agent", "cleo"),
+        "approval.reject",
+        &number,
+        "back",
+    )
+    .await;
+    assert_eq!(back.exit_code(), 0, "{back:?}");
+    assert_eq!(back.result_value().unwrap()["withdrawn_by"], "cleo-agent");
 }
 
 #[tokio::test]

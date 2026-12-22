@@ -9,7 +9,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="crates/ledger-gate/src/lib.rs crates/ledger-control/src/lib.rs migrations/0021_expiry_propose.sql"
+files="crates/ledger-gate/src/lib.rs crates/ledger-control/src/lib.rs migrations/0021_expiry_propose.sql migrations/0074_every_rule_that_held.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -19,13 +19,16 @@ trap restore EXIT
 run_tests() {
   touch crates/ledger-kernel/src/lib.rs
   scripts/capped cargo build -p tql -p ledgerd >/dev/null 2>&1
-  scripts/capped cargo test -p ledger-gate -p ledger-control -p ledgerd --no-fail-fast 2>&1
+  # TESTS=<arguments>: a part of them, for a few breaks (what a part catches, all of them catch)
+  scripts/capped cargo test ${TESTS:--p ledger-gate -p ledger-control -p ledgerd} --no-fail-fast 2>&1
 }
 
 
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
@@ -42,6 +45,8 @@ breaks() { # description, file, the text as it is, the text broken
 G=crates/ledger-gate/src/lib.rs
 C=crates/ledger-control/src/lib.rs
 M=migrations/0021_expiry_propose.sql
+# M8, after the third fix: control.pending_command_moves is replaced in 0074, every rule that held a request
+L0074=migrations/0074_every_rule_that_held.sql
 breaks "a command its asker may only propose runs" $G \
   '        if approval.is_none() && !permit.runs_at(&landed) {' '        if false && !permit.runs_at(&landed) {'
 breaks "a permission that only proposes counts as one that runs" $C \
@@ -55,14 +60,14 @@ breaks "the person an agent acted for may decide what a rule held" $G \
 breaks "one who may only propose the command decides it" $G \
   '        if !permit.runs_at(&units) {' '        if false {'
 breaks "a permission to decide that only proposes decides" $G \
-  '            if !permit.runs_at(&[]) {' '            if false {'
+  '            if !own && !permit.runs_at(&[]) {' '            if false {'
 breaks "the person is left off the list of a proposal" $G \
-  '            let person = if rule["code"] == json!(rules::PROPOSE_ONLY) {' '            let person = if false {'
+  '            let person = if first["code"] == json!(ledger_control::rules::PROPOSE_ONLY) {' '            let person = if false {'
 breaks "a permission that only proposes is listed to decide" $M \
   '             and not p.propose' '             and true'
 breaks "propose is not kept" $M \
   "              coalesce((p ->> 'propose')::boolean, false), ev)" '              false, ev)'
-breaks "a request past its time moves at the door" $M \
+breaks "a request past its time moves at the door" $L0074 \
   "  if new.status <> 'expired' and old.expires_at <= pg_catalog.clock_timestamp() then" '  if false then'
 breaks "a request is expired before its time" $M \
   '  if asked.expires_at > pg_catalog.clock_timestamp() then' '  if false then'
@@ -79,7 +84,7 @@ breaks "M3 T4: an agent may do more than its person" $C \
   '        (Some(own), Some(person)) => reach_of(person, running).map(|theirs| own.intersect(&theirs)),' '        (Some(own), Some(_)) => Some(own),'
 breaks "M4 T5: the proposer may decide its own request" $G \
   '        if principal.actor == proposer || (!proposed && person == Some(principal.actor.as_str())) {' '        if false {'
-breaks "M4 T5: a decided request moves again" $M \
+breaks "M4 T5: a decided request moves again" $L0074 \
   "  if old.status <> 'pending' then" '  if false then'
 breaks "M4 T5: nobody is listed to decide" $M \
   "who.kind = 'person' and who.status = 'active'" "who.kind = 'nobody' and who.status = 'active'"

@@ -14,10 +14,28 @@ pub enum Verdict {
     Allow,
     /// Done, with these warnings.
     Warn(Vec<Value>),
-    /// Held for approval by this rule (task 5 keeps the request), with the warnings that also apply.
-    Hold { rule: Value, warnings: Vec<Value> },
+    /// Held for approval by these rules, every one of them (task 5 keeps the request), with the warnings that also apply.
+    Hold {
+        rules: Vec<Value>,
+        warnings: Vec<Value>,
+    },
     /// Refused by these rules, the first named in the error.
     Refuse(Vec<Value>),
+}
+
+/// Whether a rule of this effect holds a command. One of an effect this gate does not know holds it too (M8): a rule
+/// newer than the program must never be read as no rule.
+pub fn holds(effect: &str) -> bool {
+    !matches!(effect, "refuse" | "warn" | "follow-up")
+}
+
+/// What a rule of this effect does to a command, in words.
+pub fn effect_words(effect: &str) -> &'static str {
+    match effect {
+        "refuse" => "is refused",
+        "warn" | "follow-up" => "is warned of",
+        _ => "needs approval",
+    }
 }
 
 /// The verdict of the rules `control.judge` gave.
@@ -30,14 +48,22 @@ pub fn verdict(judged: &Value) -> Verdict {
             .map(|rule| (*rule).clone())
             .collect()
     };
-    let (mut refusing, holding, warning) = (of("refuse"), of("approval"), of("warn"));
+    let (mut refusing, warning) = (of("refuse"), of("warn"));
+    let holding: Vec<Value> = rules
+        .iter()
+        .filter(|rule| holds(rule["effect"].as_str().unwrap_or_default()))
+        .map(|rule| (*rule).clone())
+        .collect();
     // the stricter layer first (RUL-009): module, country, trade, then the business's own
     refusing.sort_by_key(|rule| layer_rank(rule["layer"].as_str().unwrap_or("business")));
     let warnings: Vec<Value> = warning.iter().map(warning_of).collect();
     if !refusing.is_empty() {
         Verdict::Refuse(refusing)
-    } else if let Some(rule) = holding.into_iter().next() {
-        Verdict::Hold { rule, warnings }
+    } else if !holding.is_empty() {
+        Verdict::Hold {
+            rules: holding,
+            warnings,
+        }
     } else if !warnings.is_empty() {
         Verdict::Warn(warnings)
     } else {
@@ -83,17 +109,20 @@ pub fn refusal(rules: &[Value]) -> ErrorBody {
     error.with_fact("rules", json!(rules.iter().map(named).collect::<Vec<_>>()))
 }
 
-/// The error of a command held for approval (task 4; task 5 keeps the request and answers with its number).
-pub fn held(rule: &Value) -> ErrorBody {
-    ErrorBody::new(ErrorCode::NeedsApproval, words(rule))
+/// The error of a command held for approval (task 4; task 5 keeps the request and answers with its number): every rule
+/// that holds it in its words, the first one's code, layer and facts, and each by name.
+pub fn held(rules: &[Value]) -> ErrorBody {
+    let first = rules.first().cloned().unwrap_or(Value::Null);
+    let said: Vec<String> = rules.iter().map(words).collect();
+    ErrorBody::new(ErrorCode::NeedsApproval, said.join("; "))
         .with_rule(
-            rule["code"].as_str().unwrap_or("rule"),
-            rule["layer"].as_str().unwrap_or("business"),
+            first["code"].as_str().unwrap_or("rule"),
+            first["layer"].as_str().unwrap_or("business"),
         )
-        .with_fact("fact", rule["fact"].clone())
-        .with_fact("value", rule["value"].clone())
-        .with_fact("over", rule["over"].clone())
-        .with_fact("rules", json!([named(rule)]))
+        .with_fact("fact", first["fact"].clone())
+        .with_fact("value", first["value"].clone())
+        .with_fact("over", first["over"].clone())
+        .with_fact("rules", json!(rules.iter().map(named).collect::<Vec<_>>()))
 }
 
 /// Whether what a rule applies to (`*`, `command:<name>`, `group:<name>`) takes in this command of this group.
@@ -146,11 +175,7 @@ pub fn words(rule: &Value) -> String {
     } else {
         format!(" by a {}", roles.join(" or a "))
     };
-    let effect = match rule["effect"].as_str() {
-        Some("refuse") => "is refused",
-        Some("approval") => "needs approval",
-        _ => "is warned of",
-    };
+    let effect = effect_words(rule["effect"].as_str().unwrap_or_default());
     format!(
         "{}: {applies} over {bound}{by} {effect}",
         rule["code"].as_str().unwrap_or("rule")
@@ -165,4 +190,41 @@ fn major(minor: &str) -> String {
     let padded = format!("{minor:0>3}");
     let (units, cents) = padded.split_at(padded.len() - 2);
     format!("{units}.{cents}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every rule that asks for approval holds the command, not the first only; and a rule whose effect this gate does
+    /// not know holds it too: it is never passed over (M8).
+    #[test]
+    fn every_rule_that_holds_is_named_and_an_unknown_effect_holds() {
+        let rule = |code: &str, effect: &str| json!({"code": code, "layer": "business", "effect": effect, "message": code});
+        let judged = json!([
+            rule("a", "approval"),
+            rule("b", "warn"),
+            rule("c", "approval")
+        ]);
+        let Verdict::Hold { rules, warnings } = verdict(&judged) else {
+            panic!("held");
+        };
+        assert_eq!(rules.len(), 2);
+        assert_eq!(warnings.len(), 1);
+        let said = held(&rules);
+        assert_eq!(said.message, "a; c");
+        assert_eq!(said.rule.as_ref().unwrap().id, "a");
+        assert_eq!(said.facts["rules"][1]["code"], "c");
+        let newer = verdict(&json!([rule("d", "an-effect-of-a-later-version")]));
+        assert!(matches!(newer, Verdict::Hold { .. }), "{newer:?}");
+        // each known effect has its words, and the unknown is not called a warning
+        for (effect, said) in [
+            ("refuse", "is refused"),
+            ("approval", "needs approval"),
+            ("warn", "is warned of"),
+            ("an-effect-of-a-later-version", "needs approval"),
+        ] {
+            assert_eq!(effect_words(effect), said);
+        }
+    }
 }

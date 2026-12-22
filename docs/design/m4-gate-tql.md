@@ -327,7 +327,8 @@ status refused. The request is locked by `control.open_request` inside the comma
 request, for whoever made it: the actor that proposed it (an agent, while it acts for the same person) and the person
 an agent proposed it for. So a clerk's agent can tell "approved" from "still waiting". Anyone else is refused
 (`access.not-permitted`), in the same words whether or not the request exists. To read is not to decide: who may
-approve or reject is unchanged. The answer names the event that decided the request, `event {seq, command, key}` (null
+approve is unchanged. To take it back is theirs, though (M8): `approval.reject` by whoever made the request, an agent only what
+it proposed itself, needs no approval right, and the answer and the request say `withdrawn_by`. The answer names the event that decided the request, `event {seq, command, key}` (null
 while it waits): of an approval, the held command's own. A request past its time reads `pending`, with its
 `expires_at`, until the job closes it.
 

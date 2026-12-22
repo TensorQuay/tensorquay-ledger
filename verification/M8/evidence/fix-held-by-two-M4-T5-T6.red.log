@@ -1,0 +1,39 @@
+# evidence: fix-held-by-two-M4-T5-T6 (red)
+# command: bash -c ONLY='also judges its approval|a decided request moves again' TESTS='-p ledger-gate' verification/M4/T5-approvals-mutations.sh; ONLY='only proposes decides|left off the list|moves at the door|a decided request moves again' TESTS='-p ledger-gate' verification/M4/T6-expiry-propose-mutations.sh
+# when: 2026-12-22T13:15:46Z
+# commit: 78e90ac with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the rule that held a command also judges its approval: 14 test(s) fail
+           acc_018_an_approver_within_their_own_limits
+           a_held_follow_up_keeps_its_chain_when_it_is_approved
+           a_request_in_its_time_does_not_expire
+           a_revoked_key_says_what_still_waits
+           a_rule_that_holds_since_keeps_the_request_waiting
+           gat_017_a_committed_approval_sent_again_gives_its_first_answer
+           gat_017_a_committed_approvals_key_answers_no_one_else
+           gat_017_the_owner_approves_and_it_commits_naming_both
+           gat_029_once_approved_they_read_who_decided_and_the_event_it_made
+           gat_030_a_dry_run_approval_decides_nothing
+           the_chain_covers_who_approved
+           the_person_an_agent_acted_for_may_not_decide_what_a_rule_held
+           two_approval_rules_one_approval
+           two_approvals_at_once_commit_once
+CAUGHT   a decided request moves again: 2 test(s) fail
+           a_decided_request_does_not_move_again_even_at_the_door
+           requests_of_before_keep_their_rule
+restored: the tests pass again on the code as it is
+breaks caught: 2; missed: 0
+CAUGHT   a permission to decide that only proposes decides: 1 test(s) fail
+           a_permission_to_decide_that_only_proposes_does_not_decide
+CAUGHT   the person is left off the list of a proposal: 1 test(s) fail
+           the_person_an_agent_proposed_for_may_decide_it
+CAUGHT   a request past its time moves at the door: 1 test(s) fail
+           a_request_past_its_time_does_not_move_even_at_the_door
+CAUGHT   M4 T5: a decided request moves again: 2 test(s) fail
+           a_decided_request_does_not_move_again_even_at_the_door
+           requests_of_before_keep_their_rule
+restored: the tests pass again on the code as it is
+breaks caught: 4; missed: 0
+# ----
+# exit code: 1

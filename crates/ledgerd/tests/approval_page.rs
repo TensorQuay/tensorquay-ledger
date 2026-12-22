@@ -1624,6 +1624,182 @@ async fn the_proposer_and_the_agents_person_are_refused_and_others_see_nothing()
     );
 }
 
+/// The person an agent asked for takes its request back on the page (F3), where only another could end it before.
+#[tokio::test]
+async fn the_agents_person_withdraws_on_the_page() {
+    let (_db, service, owner, seeds, _folder) = shop_with_request().await;
+    let (cookie, form, _) = session(&service, "APR-000001", "mei", &next_code(&seeds["mei"]));
+    let done = decide(&service, "APR-000001", &cookie, &form, "reject");
+    assert_eq!(done.status, 200, "{}", done.text);
+    let (_, reply, _) = tql(
+        &service,
+        &owner,
+        &["approval", "get", "--request", "APR-000001"],
+    );
+    assert_eq!(reply["result"]["status"], "rejected", "{reply}");
+    assert_eq!(reply["result"]["withdrawn_by"], "mei", "{reply}");
+}
+
+/// Another approver met the new rule first, through `tql`: the request names it since, and a page read before that does not
+/// approve what it never showed.
+#[tokio::test]
+async fn a_page_read_before_a_rule_was_added_does_not_approve_it() {
+    let (db, service, owner, seeds, _folder) = shop_with_request().await;
+    let (cookie, form, page) =
+        session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    assert!(!page.text.contains("sale.more"), "{}", page.text);
+    let set = "rule set --code sale.more --applies-to group:journal --effect approval --fact quantity --over 1 --roles manager \
+               --key more";
+    let (code, _, text) = tql(
+        &service,
+        &owner,
+        &set.split_whitespace().collect::<Vec<_>>(),
+    );
+    assert_eq!(code, 0, "{text}");
+    let approve = "approval approve --request APR-000001 --key elsewhere";
+    let (code, _, text) = tql(
+        &service,
+        &owner,
+        &approve.split_whitespace().collect::<Vec<_>>(),
+    );
+    assert_eq!(code, 3, "it waits still, with the rule named: {text}");
+    let press = |rules: usize| {
+        http_with(
+            &service,
+            "POST",
+            "/approve/APR-000001/decision",
+            &[("Cookie", &cookie)],
+            Some(&format!("form={form}&rules={rules}&decision=approve")),
+        )
+    };
+    let recorded = "select count(*) from kernel.event where command = 'journal.post' and approved_by is not null";
+    let told = press(1);
+    assert_eq!(
+        count(&db, recorded).await,
+        0,
+        "approved unread: {}",
+        told.text
+    );
+    assert_eq!(told.status, 409, "{}", told.text);
+    assert!(told.text.contains("sale.more"), "{}", told.text);
+    assert_eq!(press(2).status, 200);
+    assert_eq!(count(&db, recorded).await, 1);
+}
+
+/// One more rule holds the request since it was asked: the first press says so and shows the page again with it; the
+/// second, in the same session, approves, once however often it is pressed. A form that named fewer rules approves
+/// nothing.
+#[tokio::test]
+async fn a_new_rule_is_read_and_then_approved_in_the_same_session() {
+    let (db, service, owner, seeds, _folder) = shop_with_request().await;
+    let set = |code: &str, key: &str| {
+        let (exit, _, text) = tql(
+            &service,
+            &owner,
+            &[
+                "rule",
+                "set",
+                "--code",
+                code,
+                "--applies-to",
+                "group:journal",
+                "--effect",
+                "approval",
+                "--fact",
+                "quantity",
+                "--over",
+                "1",
+                "--roles",
+                "manager",
+                "--key",
+                key,
+            ],
+        );
+        assert_eq!(exit, 0, "{text}");
+    };
+    let (cookie, form, _) = session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    let press = |decision: &str, rules: usize| {
+        http_with(
+            &service,
+            "POST",
+            "/approve/APR-000001/decision",
+            &[("Cookie", &cookie)],
+            Some(&format!("form={form}&rules={rules}&decision={decision}")),
+        )
+    };
+    let recorded = "select count(*) from kernel.event where command = 'journal.post' and approved_by is not null";
+    set("sale.more", "more");
+    // pressed, and pressed again on the page as it was: told of the new rule each time
+    for _ in 0..2 {
+        let told = press("approve", 1);
+        assert_eq!(told.status, 409, "{}", told.text);
+        assert!(
+            told.text.contains("another rule holds this now") && told.text.contains("sale.more"),
+            "{}",
+            told.text
+        );
+        assert!(
+            told.text.contains("name=\"rules\" value=\"2\""),
+            "{}",
+            told.text
+        );
+        assert_eq!(count(&db, recorded).await, 0);
+    }
+    // read, and approved, twice at a double press: recorded once
+    for _ in 0..2 {
+        let done = press("approve", 2);
+        assert_eq!(done.status, 200, "{}", done.text);
+        assert!(done.text.contains("is approved"), "{}", done.text);
+    }
+    assert_eq!(count(&db, recorded).await, 1);
+    // decided now: another decision is refused, as before
+    assert_eq!(press("reject", 2).status, 409);
+}
+
+/// While the request waits still, the session may also say no after it was told of a new rule.
+#[tokio::test]
+async fn after_a_new_rule_the_same_session_may_reject() {
+    let (db, service, owner, seeds, _folder) = shop_with_request().await;
+    let (cookie, form, _) = session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    let (exit, _, text) = tql(
+        &service,
+        &owner,
+        &[
+            "rule",
+            "set",
+            "--code",
+            "sale.more",
+            "--applies-to",
+            "group:journal",
+            "--effect",
+            "approval",
+            "--fact",
+            "quantity",
+            "--over",
+            "1",
+            "--roles",
+            "manager",
+            "--key",
+            "more",
+        ],
+    );
+    assert_eq!(exit, 0, "{text}");
+    assert_eq!(
+        decide(&service, "APR-000001", &cookie, &form, "approve").status,
+        409
+    );
+    let done = decide(&service, "APR-000001", &cookie, &form, "reject");
+    assert_eq!(done.status, 200, "{}", done.text);
+    assert_eq!(
+        count(
+            &db,
+            "select count(*) from kernel.event where approved_by is not null"
+        )
+        .await,
+        0
+    );
+}
+
 /// Someone who would find the request with a command, and whom it does not name, is told so, and nothing of it: kim,
 /// made a manager after the request was held.
 #[tokio::test]
@@ -2323,4 +2499,68 @@ async fn a_connect_sign_in_serves_the_connect_page_only() {
     );
     assert_eq!(elsewhere.status, 403, "{}", elsewhere.text);
     assert_eq!(credentials(&db).await, before, "nothing made");
+}
+
+/// The page names every rule that holds the request, each in its words, one that began to hold since among them; and
+/// the press that found it says that the request waits still (M8).
+#[tokio::test]
+async fn the_page_names_every_rule_that_holds_it() {
+    let (db, service, owner, seeds, _folder) = shop_with_request().await;
+    let (code, _, text) = tql(
+        &service,
+        &owner,
+        &[
+            "rule",
+            "set",
+            "--code",
+            "sale.any",
+            "--applies-to",
+            "group:journal",
+            "--effect",
+            "approval",
+            "--fact",
+            "quantity",
+            "--over",
+            "1",
+            "--roles",
+            "manager",
+            "--key",
+            "late-rule",
+        ],
+    );
+    assert_eq!(code, 0, "{text}");
+    let (cookie, form, page) =
+        session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    assert!(
+        page.text.contains("sale.big") && !page.text.contains("sale.any"),
+        "{}",
+        page.text
+    );
+    let pressed = decide(&service, "APR-000001", &cookie, &form, "approve");
+    assert_eq!(pressed.status, 409, "{}", pressed.text);
+    assert!(
+        pressed.text.contains("sale.any") && pressed.text.contains("Not approved yet"),
+        "{}",
+        pressed.text
+    );
+    let (status, rules): (String, Vec<String>) =
+        sqlx::query_as("select status, rules from control.pending_command")
+            .fetch_one(&db.owner)
+            .await
+            .unwrap();
+    assert_eq!(status, "pending");
+    assert_eq!(rules, ["sale.big", "sale.any"]);
+    // the same session reads the request again: both rules, in their words
+    let again = http_with(
+        &service,
+        "GET",
+        "/approve/APR-000001",
+        &[("Cookie", &cookie)],
+        None,
+    );
+    assert!(
+        again.text.contains("sale.big") && again.text.contains("sale.any"),
+        "{}",
+        again.text
+    );
 }

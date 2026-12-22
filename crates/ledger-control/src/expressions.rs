@@ -460,12 +460,8 @@ fn read(facts: &Facts, path: &str) -> Option<String> {
     }
 }
 
-fn effect_words(effect: &str) -> &'static str {
-    match effect {
-        "refuse" => "so it is refused",
-        "approval" => "so it needs approval",
-        _ => "so it is warned of",
-    }
+fn effect_words(effect: &str) -> String {
+    format!("so it {}", crate::rules::effect_words(effect))
 }
 
 /// Judge the expression rules that apply to a command (as `control.expression_rules` lists them) on its plan. Each

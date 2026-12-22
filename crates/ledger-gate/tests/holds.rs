@@ -562,6 +562,7 @@ async fn the_service_role_may_call_exactly_the_kernel_doors() {
             "control.follow_up_held",
             "control.follow_up_of_request",
             "control.grant_role",
+            "control.hold_by_more",
             "control.hold_command",
             "control.import_page",
             "control.job_begin",

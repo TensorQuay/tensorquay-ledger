@@ -10,8 +10,49 @@ pub(super) fn actor_add() -> Call {
     Call::new(info_actor_add, GROUP, "select kernel.add_actor($1)")
 }
 
-pub(super) fn actor_disable() -> Call {
-    Call::new(info_actor_disable, GROUP, "select kernel.disable_actor($1)")
+/// A command that stops an actor or a key, and says how many requests of theirs still wait (M8).
+pub(super) struct Stop {
+    info: fn() -> CommandInfo,
+    sql: &'static str,
+    named: &'static str,
+    /// How many wait, of the business ($1) and what the command names ($2).
+    waiting: &'static str,
+}
+
+/// `actor.disable`: the requests it made, or that were made for it, wait still and are not run in its name.
+pub(super) fn actor_disable() -> Stop {
+    Stop {
+        info: info_actor_disable,
+        sql: "select kernel.disable_actor($1)",
+        named: "actor",
+        waiting: "select count(*) from control.pending_command p \
+                    join foundation.actor a on a.business_id = p.business_id and a.id in (p.proposed_by, p.on_behalf_of) \
+                   where p.business_id = $1::uuid and a.code = $2 and p.status = 'pending' and p.expires_at > clock_timestamp()",
+    }
+}
+
+impl Handler for Stop {
+    fn info(&self) -> CommandInfo {
+        (self.info)()
+    }
+
+    fn group(&self) -> &'static str {
+        GROUP
+    }
+
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async move {
+            let mut result = kernel_call(step.tx, self.sql, inputs.clone()).await?;
+            let waiting: i64 = sqlx::query_scalar(self.waiting)
+                .bind(step.business)
+                .bind(inputs[self.named].as_str())
+                .fetch_one(&mut **step.tx)
+                .await
+                .map_err(database)?;
+            result["requests_waiting"] = json!(waiting);
+            Ok(Done::of(result))
+        })
+    }
 }
 
 /// `credential.issue`: the secret is made here, kept by the database only as its digest, and shown once, in the
@@ -162,12 +203,16 @@ impl Handler for ConnectAgent {
     }
 }
 
-pub(super) fn credential_revoke() -> Call {
-    Call::new(
-        info_credential_revoke,
-        GROUP,
-        "select kernel.revoke_credential($1)",
-    )
+/// `credential.revoke`: the key stops at once; its actor is still active, so what it asked for may still be decided.
+pub(super) fn credential_revoke() -> Stop {
+    Stop {
+        info: info_credential_revoke,
+        sql: "select kernel.revoke_credential($1)",
+        named: "credential",
+        waiting: "select count(*) from control.pending_command p \
+                    join foundation.credential c on c.business_id = p.business_id and c.actor_id = p.proposed_by \
+                   where p.business_id = $1::uuid and c.id = $2::uuid and p.status = 'pending' and p.expires_at > clock_timestamp()",
+    }
 }
 
 /// `signin.enrol` (M7, task 10b): a one-time link for a person to enrol their authenticator app on the approval page.
