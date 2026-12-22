@@ -33,7 +33,7 @@ in shadow mode with matching counts.
 | P1-02 | Stock module | L | P1-01 | Receive, move, count, adjust and reorder cases pass; average cost matches the answer key |
 | P1-03 | Sales and invoices module | L | P1-02 | Sale, invoice, payment, refund and exchange cases pass to the cent |
 | P1-04 | Customers module | M | P1-01 | History, follow-ups and consent cases pass |
-| P1-05 | Singapore pack | M | P1-03 | Tax cases pass, including a rate change on a date; an accountant has reviewed it |
+| P1-05 | Singapore pack | M | P1-03 | Tax cases pass, including a rate change on a date; each rule quotes the tax authority's page (decision 0021) |
 | P1-06 | Fashion retail pack | M | P1-02, P1-04 | Variants, seasons, exchanges and sell-through work from pack data alone |
 | P1-07 | Reporting model and starter reports, with roll-up by organisation unit and grouping by dimension | L | P1-03 | Every starter report equals the answer key under every role's scope |
 | P1-08 | Install, guided setup, company profile | M | P1-05, P1-06 | A second branch is set up from an exported profile |

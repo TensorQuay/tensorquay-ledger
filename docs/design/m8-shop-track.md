@@ -22,12 +22,13 @@ retail pack, proven on a complete shop world and on a simulated online shop run 
 | 6 | P1-05 The Singapore pack | P1-03 | Written (section 7): five new manifest sections, registered and not, F5, rounding, invoices |
 | 7 | P1-06 The fashion retail pack, with measures that carry their own filter and window | P1-02, P1-04, P1-07 | Written (section 8): pack data; decision 0017 (a measure's own filter and window) |
 | 8 | P1-15 The Agent as the face (added 17 December 2026) | P1-11, P1-12 | Decided (decision 0019); its tasks in section 12 (T14), each detailed before its tests |
-| 9 | P1-14 Our own books, the simulated shop's two weeks in shadow mode, the exit | all | Written (section 9): own books on a real install, shadow run, exit; the date depends on the accountant |
+| 9 | P1-14 Our own books, the simulated shop's two weeks in shadow mode, the exit | all | Written (section 9): own books on a real install, shadow run, exit; needs a month of papers and a second reader (decision 0021) |
 
 **Exit test** (phase 1's, as the founder settled it on 12 December 2026):
 
 - The shop world's scenario suite is green, with every planted case caught as its key says.
-- TensorQuay's own company books run in Ledger with the Singapore pack, and an accountant has reviewed them.
+- TensorQuay's own company books run in Ledger with the Singapore pack, and a second reader has recomputed a month of them from its papers
+  (decision 0021).
 - A simulated online shop, shaped like a real one (products with sizes and colours, orders, discounts, refunds,
   exchanges, GST-inclusive prices, payouts), runs two simulated weeks in shadow mode. Every day's files go through
   Ledger's import, and every day's figures equal the shop's own books.
@@ -41,7 +42,8 @@ shadow mode" becomes the simulated shop above. A real shop is the next step afte
 
 **Decided by the founder:**
 - The pilot shop is simulated, "like one from amazon or shopify" (12 December 2026).
-- An accountant reviews the books, "using tensorquay company"; our own books are TensorQuay's (12 December 2026).
+- An accountant reviews the books, "using tensorquay company"; our own books are TensorQuay's (12 December 2026). **Replaced on 22 December 2026:**
+  the maintainers' agent keeps them, with no outside review (decision 0021).
 - The repository goes public at version 1, not before; "no rush, we need to deliver quality" (10 and 15 December 2026).
 
 **Decided here (architect's decisions, each a record in `docs/decisions/`):**
@@ -70,9 +72,6 @@ shadow mode" becomes the simulated shop above. A real shop is the next step afte
   M8's packages; M9 and M12 follow from it (`DEV-PLAN.md`).
 
 **Waiting, none of which blocks the design or the build:**
-- **The accountant:** who it is and the cost (over US$50, or anything recurring, is the founder's call). Their answers on
-  TensorQuay's GST registration, the rounding method and fee GST (section 7).
-- **TensorQuay's entity name and start date, and who keeps paper originals,** for our own books.
 - **A one-person business and a rule that asks for approval** (found by M7's hand check). The recommendation is a rule
   that asks the agent's principal to *confirm*. It sits in M8 if the founder agrees; about two days.
 - **TLS for the Agent (decision 0019, point 6):** whether the proxy also accepts X25519 beside the hybrid. Until then the
@@ -478,8 +477,10 @@ Read in M7's code (`imports.rs`) and against the platform's documented exports (
   - newly cancelled: a refund of what is left, restocked if it wasn't shipped;
   - newly shipped: a status row on the sale document (fulfilment), no entry;
   - any other change: shown in the preview, not booked.
-- **What is booked:** Total, Taxes and Shipping as the platform states them. The goods amount = Total − Taxes − Shipping.
-  - The order discount = the lines' (price × quantity − line discount) − the goods amount.
+- **What is booked:** Total, Taxes and Shipping as the platform states them. The goods, GST included = Total − Shipping (corrected on 22 December
+  2026: the first draft took the Taxes away too, and would have shown every order's GST as a discount; section 27.2).
+  - The order discount = the lines' (price × quantity − line discount) − the goods.
+  - Each order's own figures must show that its prices include the tax; an export that adds the tax on top is refused (section 27.2).
   - A negative order discount means the order doesn't add up: flagged for a person, not booked (SIM-022).
 - **Other kinds:** `refunds` (our own documented shape), `payout_transactions` (keyed by payout, date, type, order, amount
   and the position among identical rows), and `stock_levels`, applied once as the opening.
@@ -690,8 +691,8 @@ This adds:
 ## 7. P1-05 The Singapore pack in detail
 
 A country pack: Singapore's GST, its return, its invoices, and the accounts and settings a Singapore business needs.
-IRAS is the authority, and the accountant reviews the pack before M8's exit. Everything below is for that review, not a
-final ruling. The IRAS pages were read on 15 December 2026.
+IRAS is the authority: each rule quotes its page. Until a qualified accountant has reviewed the pack, it says so itself, and we claim no compliance
+(decision 0021). Nothing below is a final ruling. The IRAS pages were read on 15 December 2026.
 
 ### 7.1 What the pack holds
 
@@ -725,7 +726,7 @@ any module use them. A module registers only sections for data no one else reads
 ### 7.2 Two kinds of business: registered for GST, and not
 
 **Phase 1's sketch assumed registration.** A business with taxable supplies under S$1M a year need not register, and many small
-shops don't. TensorQuay's own books, version 1's first real user, may well be one; the accountant will say.
+shops don't. TensorQuay's own books, version 1's first real user, may well be one.
 
 **With `tax.registered` false:**
 - sales carry no GST and the codes are hidden;
@@ -817,12 +818,13 @@ GST is claimable. The set-up asks for the first return's pre-registration claims
 - a blocked purchase's GST claimed as input tax;
 - registration applied backwards.
 
-### 7.7 Questions for the accountant (before M8's exit)
+### 7.7 Questions for a qualified reviewer, or for the shop's own accountant
 
-1. Is TensorQuay registered for GST?
-2. Which rounding method do they prefer?
-3. Do they want the platform's fee GST as input tax per transaction, or from the monthly invoice?
-4. The pack's box mapping (section 7.3) and the two invoice templates.
+They no longer hold M8's exit (decision 0021). Until each is answered, the pack takes the plainest reading of IRAS's page and says so.
+
+1. Which rounding method do they prefer?
+2. Do they want the platform's fee GST as input tax per transaction, or from the monthly invoice?
+3. The pack's box mapping (section 7.3) and the two invoice templates.
 
 ### 7.8 Size
 
@@ -978,7 +980,7 @@ Tasks 8b-3 and 8b-4 add 4.5 days (section 25.5), 2.5 more than this count left.
 ## 9. P1-14 Our own books, the shadow run, and the exit
 
 Phase 1's exit, as the founder settled it on 12 December 2026 (section 1): the scenario suite is green; TensorQuay's own
-books run in Ledger and an accountant has reviewed them; a simulated online shop runs two simulated weeks in shadow mode
+books run in Ledger and a second reader has recomputed a month of them (decision 0021); a simulated online shop runs two simulated weeks in shadow mode
 with matching figures.
 
 ### 9.1 Our own books
@@ -989,21 +991,23 @@ with matching figures.
 - **Who:**
   - the founder is the owner, signed in with his authenticator;
   - the maintainers' agent keeps the books as an agent acting for him, with a bookkeeper's role;
-  - the accountant gets the accountant's read-only file (M7), which names no people.
+  - a second reader, who entered none of them, gets the accountant's read-only file (M7), which names no people, and the month's papers.
 - **TensorQuay is a one-person business.** Every rule that asks for approval meets the question in section 2: with the
   "confirm" rule, the founder confirms what the agent asks; without it, the books need a rule set with no approvals.
   **This is the first real case of that decision.**
 - **What goes in:**
-  - opening balances at the start date (the accountant and ACRA's facts);
+  - opening balances at the start date (from its papers and ACRA's facts);
   - the company's costs from the spend log and the receipts the founder sends;
   - any income.
-  The Singapore pack runs as registered or not registered for GST, as the accountant confirms (section 7.2). Paper
+  The Singapore pack runs as registered or not registered for GST, as the company is (section 7.2). A company that is not registered never
+  touches the GST return: the simulated shop proves that part (section 9.2). Paper
   originals stay with whoever the founder names.
 - **What counts as done:**
-  - at least one full calendar month entered;
+  - at least one full calendar month entered from its papers (a past month will do);
   - the nightly reconciliation is clean, and the history verifies;
-  - the accountant has reviewed it in writing, and each of their comments is closed, either by a fix with a test that
-    failed first, or by a pack change with its case.
+  - the second reader has recomputed the month's balances from the papers alone and got the same figures; each difference is closed,
+    either by a fix with a test that failed first, or by a pack change with its case;
+  - the founder has read the month's statement and says it is the company's.
 
 ### 9.2 The shadow run
 
@@ -1034,7 +1038,7 @@ The simulator's design is in section 3. This is the part that runs the files:
 
 - **The scenario suite** (section 3) is green, with every planted case caught as its key says, including the busy shop's
   two years (target under an hour on the capped machine, measured).
-- **Our own books** (section 9.1) are done, with the accountant's review closed.
+- **Our own books** (section 9.1) are done, with the second reader's differences closed.
 - **The shadow run** (section 9.2) passes for its three seeds.
 - **The same shop world** with and without the fashion pack has equal money and stock (FSH-007).
 - **Every earlier case** still passes, and every planted break is caught.
@@ -1047,9 +1051,8 @@ The simulator's design is in section 3. This is the part that runs the files:
 
 - **Work:** DEV-PLAN gives P1-14 five days: exports 1, shadow 1.5, our own books' install and flow 1.5, the exit 1.
   **5 days; it holds.**
-- **Calendar:** the two shadow weeks are simulated and run in minutes. Our own books need a real month and the
-  accountant's review, so **M8's exit date depends on the accountant, not on the code.** With the code done by
-  mid-January, a January month of books and a review in late January give an exit around the end of January.
+- **Calendar:** the two shadow weeks are simulated and run in minutes. Our own books need one month's papers and a second reader, and a past
+  month can be entered at once, so **M8's exit depends on the code and on the papers,** not on an outside review (decision 0021).
 
 ## 10. The cases
 
@@ -1122,7 +1125,7 @@ verification report; one pull request.
 | T10a | The worlds `shop-branches`, `shop-online` (the platform's records and figures) and `shop-busy` with `run-world` | SIM-016 to 024, STK-002 |
 | T10b | `ledger-sim export` and `ledger-sim shadow`, three seeds | Section 9.2 |
 | T11 | **If the founder agrees:** the "confirm" rule for a one-person business (section 2) | With its design |
-| T12 | Our own books: the install, the opening, a month, the accountant's review closed | Section 9.1 |
+| T12 | Our own books: the install, the opening, a month, the second reader's differences closed (decision 0021) | Section 9.1 |
 | T14a | The compact MCP at `/mcp/compact`: `ledger_commands`, `ledger_describe`, `ledger_run`, through the same gate and envelope (decision 0019) | With its detail |
 | T14b | The reference generator: `reference/<area>.md` from `describe`, written again when a pack or a module changes | With its detail |
 | T14c | `scripts/agent-plugin` through the Agent's admin API (a dry run against a recorded copy of it); the static `tql` and the environment image | With its detail |
@@ -1134,8 +1137,7 @@ verification report; one pull request.
 **The founder's part:**
 - T11 waits for his answer on the confirm rule.
 - T14e's TLS part waits for his answer on X25519 (decision 0019, point 6).
-- T12 waits for the accountant: who it is and the cost (his call); TensorQuay's name, start date and who keeps the
-  paper originals.
+- T12 needs the company's papers for one month. It waits for no outside review (decision 0021).
 - Nothing else in M8 waits for a decision.
 
 ## 13. Modules as crates: what `DEPENDENCIES.md` requires (decision 0018)
@@ -3864,7 +3866,7 @@ And the country pack's `tax.input_account`, needed only when a fee's GST is clai
   - A code that does not apply to purchases: invalid input, naming it.
 - **Per payout, not per transaction:** one rounding, one fee line. The platform invoices its fees by month, in UTC
   (7.3), so a month's input tax can differ from its invoice by the payouts near the month's ends and by a cent of
-  rounding. The accountant's question 7.7 (3) may ask for the monthly invoice instead; that would be a setting later.
+  rounding. Question 7.7 (2) may ask for the monthly invoice instead; that would be a setting later.
 
 #### 24.2.3 The entries and what is kept
 
@@ -4342,6 +4344,7 @@ The tax is unchanged.
 | `sgp_010_an_upgrade_with_a_new_rate` | the new row applies from its day; earlier sales keep their tax |
 | `mod_002_without_stock` | the pack in a business without Stock: Sales sections load, Stock's skipped |
 | `the_f5_by_line_and_by_document` | the boxes agree with the documents in both rounding modes |
+| `the_pack_says_it_is_not_reviewed` (decision 0021) | `pack.describe` and the F5 report carry "Not reviewed by a qualified accountant. Check it before you file."; the words go only when the pack's own manifest names a review (who, which day), never by a setting |
 
 ### 26.4 Breaks (to be listed in full with the tests)
 
@@ -4367,3 +4370,150 @@ About 3 days: the pack and its tests 1, registration and receipts 1, the F5 subj
 7. **The settings are `tax.registered` and `sales.cash_rounding`**, beside the `tax.rounding` (`line` or `document`)
    that task 5a built; section 7's `gst_registered`, `gst_rounding` and `cash_rounding` are renamed in place.
    `tourist_refund` is not a setting: the tourist refund boxes are answered No.
+
+## 27. Task 9a in detail: the grouped orders import
+
+Section 5.6 gave the import of a platform's orders; this section is what task 9a builds, on main after sections 25 and
+26. Cases: IMP-015 to IMP-020, SIM-022 (an order that does not add up) and SGP-008 (moved here by section 26). The
+refunds and payout transactions kinds are task 9b.
+
+### 27.1 What exists
+
+- **The import** (M7, tasks 6a to 6e): upload, mapping, preview, apply and cancel. `ImportKind { kind, command, record,
+  key_target, update, synonyms }` (`ledger-control` imports.rs); `Planner::row(cells, situation)` makes each row one
+  `RowPlan`: `Done`, `Held`, `DuplicateOfRow`, `DuplicateOfRecord`, `Fault` or `Command`. The gate reads a batch in
+  pages of row keys (`row_key(file, mapping, row)`) and looks existing records up by the kind's `key_target`. One row
+  is one command and one event.
+- **A module's kinds** (task 6a): the seam `ImportColumns` (`targets`, `column_only`, `row`) lets a module shape the
+  fields of its kind; `customers` is the first.
+- **A document's outside reference** (task 2a, 0055): unique per business and source (`document_outside_ref`); a second
+  record with the same pair is refused in `kernel.make_document`, `document.outside-ref-taken`, naming the first
+  document, and its transaction is rolled back, so no number is lost.
+- **A sale** (task 5a): `sale.record` takes lines (SKU, quantity, price, discount, tax code), an order discount spread
+  over the lines, payments by method, a party, `source` and `outside_ref`, and `effective_at`. Its tax is worked out
+  by the codes' rates and `tax.rounding`. **No shipping**, and no way to state the tax.
+- **Refunds** (task 5c): `refund.record` of what is left of a sale, restocked or not.
+- **Stock** (task 4): receipts from a supplier (credited to received-not-billed), moves, adjustments and counts.
+  **No opening:** a count carries no cost, and a receipt books the wrong account for stock a business already owns.
+- **Tasks:** the core kind `flag` (0060) for anything a person must look at.
+
+### 27.2 The changes
+
+**1. Grouped kinds** (the core's import):
+- `ImportKind.group_by: Option<&str>`: the field whose value makes one group (an order's `Name`). None: one row is one
+  command, as today.
+- **A group's rows are together.** An export lists an order's rows one after another; a group key seen again after
+  another group is a fault of both groups, naming the rows (`import.group-split`). This keeps a page's reading local.
+- **A page holds whole groups:** `limit` rows, extended to the end of the last group it starts.
+- **One plan per group:** the planner checks each row as today, then the module assembles the group's inputs
+  (`ImportColumns::assemble(rows)`), giving one `RowPlan` that names its rows. A fault on any row faults the group,
+  naming that row (IMP-018). The preview shows a group as one line with its row numbers.
+- **Apply** runs a group's command once: one event (IMP-015).
+
+**2. The orders kind** (the sales module): command `sale.record`, record `sale`, `group_by` = the order's name,
+`key_target` = the order's `Id` (the sale's `outside_ref`, under the batch's `source`), `update` none.
+- **Columns** (the platform's documented export, section 3): name, id, created at, line SKU, quantity, price and
+  discount, total, taxes, shipping, payment method, financial and fulfilment status, cancelled at. The customer's
+  e-mail is personal and maps to a party only when the business maps it (task 6a's rules).
+- **What is booked** (5.6): Total, Taxes and Shipping as stated. **A correction to 5.6:** its goods amount
+  (Total − Taxes − Shipping) is right only when the export's prices exclude tax. Ledger's prices include GST (section
+  5, "GST-inclusive prices"), and a Singapore shop shows the public GST-inclusive prices, so in its export the Taxes are
+  inside the Total, not added to it. With Taxes subtracted, every order would show its tax as an extra discount.
+  - The mapping states `prices_include_tax` (default true). Goods, GST included = Total − Shipping; the order discount
+    = the lines' value (price × quantity − line discount) − the goods.
+  - An export whose prices exclude tax (`prices_include_tax: false`) is refused at mapping for now: "this business
+    records GST-inclusive prices" (an exclusive-price import is later work).
+  - The order doesn't add up when the order discount is negative or the Taxes exceed the goods plus shipping: the group
+    is a fault with the figures, and a `flag` task for a person (SIM-022). Nothing is booked for it.
+  - `shop-online`'s export states its Total the same way (GST included), so the simulator and the import agree.
+  - **What the sources say** (read 22 December 2026):
+    - IRAS, "Displaying and quoting prices": "If you are GST-registered, you must display and quote prices inclusive of GST to the
+      public."
+    - The platform's help page on exporting orders: "orders with multiple line items display their additional line items on
+      separate lines"; Subtotal is "The order's subtotal before shipping and taxes"; Total is "The total cost of the order". It
+      doesn't say what Subtotal and Total hold when prices include tax. Its page on tax-inclusive prices gives the tax inside a
+      price as "Tax = (Tax Rate X Price) / (1 + Tax Rate)".
+  - **So the file proves it, not the setting.** For each order with Taxes above 0, to the cent:
+    - Subtotal + Shipping = Total: the tax is inside. This is what the import books.
+    - Subtotal + Shipping + Taxes = Total: the tax was added on top. The whole file is refused at the preview, whatever the mapping says,
+      naming the first such order: "order #1042 adds its taxes to the total: this export's prices don't include GST".
+    - Neither: the order's group is a fault with its figures (SIM-022), and the rest of the file goes on.
+    With Taxes above 0 the first two can't both be true. An order without tax passes either way.
+  - Not proven yet: the first rule on a real shop's export. The simulator writes it, so our own tests can't disprove it. A founding
+    shop's first file is checked by a person before it is applied, and the preview shows the three figures.
+- **A duplicate** (IMP-016): an order whose `Id` the business already holds under that source is shown as "duplicate
+  of S-000981" and skipped. Apply treats `document.outside-ref-taken` from a race as skipped too. An overlapping
+  export (Monday's, then Monday to Tuesday's) is caught the same way.
+- **`on_duplicate: update` is refused** for orders at mapping (IMP-019): a sale is corrected by a refund or a reversal.
+
+**3. Changes to a known order:**
+- **Newly cancelled** (the row has `cancelled at`, the sale has something left): the plan is `refund.record` of what
+  is left, restocked if the order was not shipped (IMP-017). Shown in the preview as "cancelled: refund of …".
+- **Newly shipped:** the sales module keeps `mod_sales.fulfilment` (document, shipped on, event): a row is written, no
+  entry. Shown as "shipped".
+- **Anything else changed** (a total, a line): shown, "changed in the export: not booked", never booked.
+
+**4. Shipping on a sale:** `sale.record` takes `shipping` (an amount, tax included, and a tax code). It is written as a
+document line without a variant, kind `charge`, description "shipping", and posted to the setting
+`sales.shipping_account`; its tax as any line's. A counter sale may use it too.
+
+**5. A stated tax (SGP-008):** `sale.record` takes `tax_stated`, only with a `source`.
+- The tax is worked out as today, then the stated amount is BOOKED, spread over the taxed lines by
+  `kernel.sale_spread` (the `document` method's spread), so the lines and the GST line add up to the platform's
+  figure (section 7.4).
+- Within 1 cent: nothing else. Over 1 cent: a `flag` task for a person, naming the order, the document and both
+  figures, and the answer's `tax_differs_minor`. Never corrected.
+- Refused when no line is taxed but the stated tax is above 0 (a mapping error), and when the business is not
+  registered (section 26).
+
+**6. The stock opening (IMP-020):** Stock's `stock.open` (variant, location, quantity, unit cost, day): a receipt from
+the core's opening boundary, Inventory debited and the opening balance account credited, once per variant and
+location, refused when that pair already has movements (`stock.open-after-movements`). The kind `stock_levels` maps
+an inventory export onto it: quantity = On hand − Committed (5.6); the cost from the export's cost column, or a
+fixed value, else the row is a fault ("a unit cost is required").
+
+### 27.3 What it must do (the task's tests)
+
+| Test | Expected |
+|---|---|
+| `imp_015_an_order_of_three_rows` | One S- with three lines, one event; preview: one line naming rows 2 to 4 |
+| `imp_016_the_same_file_twice_then_an_overlap` | Second apply: all duplicates, skipped; the overlap books only the new orders |
+| `imp_017_cancelled_before_shipping` | A later export with `cancelled at`: a refund of what is left, restocked |
+| `cancelled_after_shipping_not_restocked` | The same, shipped: refunded, not restocked |
+| `imp_018_a_fault_on_row_2` | The group faulted, naming row 2; nothing booked for the order |
+| `imp_019_update_refused` | `on_duplicate: update` on orders refused at mapping |
+| `imp_020_the_opening` | On hand 10, committed 3: 7 opened at the given cost; a second opening refused |
+| `a_group_split_across_the_file` | Rows 2-3 and 7 with one name: both groups faulted, naming the rows |
+| `a_page_never_splits_a_group` | `limit` 2 on a three-row order: the page holds all three |
+| `sim_022_an_order_that_does_not_add_up` | A fault with the figures and one `flag` task; nothing booked |
+| `taxes_inside_the_total_are_no_discount` | Lines S$109, Taxes S$9, Total S$109, no shipping: order discount 0, GST 9 |
+| `prices_excluding_tax_refused` | `prices_include_tax: false` refused at mapping |
+| `the_file_shows_tax_added_on_top` | Subtotal S$100, Taxes S$9, Total S$109, mapped as inclusive: the file refused at the preview, naming the order; nothing booked |
+| `an_order_without_tax_passes` | Taxes 0: Subtotal + Shipping = Total; booked |
+| `sgp_008_taxes_off_by_3_cents` | Booked as stated; one `flag` task naming both figures; `tax_differs_minor` 3 |
+| `a_one_cent_difference` | Booked as stated; no task |
+| `tax_stated_needs_a_source` | Refused on a counter sale |
+| `shipping_on_a_sale` | A charge line, no variant, to the shipping account, taxed |
+| `newly_shipped` | A fulfilment row; no entry |
+| `a_changed_total_is_shown_not_booked` | Preview: "changed in the export"; apply books nothing for it |
+| `a_race_on_the_same_order` | Two imports at once: one sale; the other skipped as a duplicate |
+
+### 27.4 Breaks
+
+Taxes subtracted from an inclusive Total (the tax booked as a discount); the tax-on-top check left out (S$9 booked as a discount on every order); the check stopping at the first order only; the group key ignored (one sale per row); a page that splits a group; a fault on one row that books the rest; the
+duplicate check skipped (two sales for one order); `outside-ref-taken` counted as a failure; a cancel restocked after
+shipping; the stated tax ignored; the flag at 1 cent, not over it; the spread not summing to the stated tax;
+`tax_stated` taken without a source; the opening on committed units included; a second opening taken.
+
+### 27.5 Size
+
+About 4 days: grouped kinds 1, the orders kind and shipping 1, known-order changes 0.5, the stated tax 0.5, the stock
+opening 0.5, breaks and report 0.5. Section 5.8 counted 2.5 for tasks 9a and 9b together; shipping, the stock opening
+and the stated tax were not in that count.
+
+### 27.6 Decided (the draft's questions, answered)
+
+1. **A group's rows stand together** in the file, as the exports list them; a group found again further on is a fault. Reading stays by page.
+2. **Shipping is a charge line on the sale,** not a document of its own: it is part of the order.
+3. **`mod_sales.fulfilment` is built now:** whether an order was shipped decides whether a cancel puts its goods back.
+4. **The opening's counter account** is the core's opening balance account (M7's opening journals), so an accountant sees one opening.
