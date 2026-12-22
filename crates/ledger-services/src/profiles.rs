@@ -91,8 +91,19 @@ impl Profile {
                 )),
             }
         }
-        let mut sections = Vec::new();
-        for (section, value) in &table {
+        let mut sections: Vec<Section> = Vec::new();
+        // a module's sections are filed under its name, as a pack's are: [[stock.locations]] is `stock.locations` (M8)
+        let filed: Vec<(String, &Value)> = table
+            .iter()
+            .flat_map(|(name, value)| match value {
+                Value::Table(module) if name != "profile" => module
+                    .iter()
+                    .map(|(inner, value)| (format!("{name}.{inner}"), value))
+                    .collect(),
+                _ => vec![(name.clone(), value)],
+            })
+            .collect();
+        for (section, value) in &filed {
             if section == "profile" || section == "requires" {
                 continue;
             }
@@ -111,6 +122,7 @@ impl Profile {
                 )),
             }
         }
+        locations_apart(&mut sections);
         if !faults.is_empty() {
             return Err(faults);
         }
@@ -143,6 +155,35 @@ impl Profile {
                 })
             })
             .collect()
+    }
+}
+
+/// The kinds of location a file of before has among its accounts: `account.add` never took them, so it could not be applied.
+const LOCATION_KINDS: [&str; 3] = ["shop", "stockroom", "in-transit"];
+
+/// A file exported before locations had a section of their own (M8): what its accounts say of a location is one.
+fn locations_apart(sections: &mut Vec<Section>) {
+    let mut found = Vec::new();
+    for section in sections
+        .iter_mut()
+        .filter(|section| section.name == "accounts")
+    {
+        section.entries.retain(|entry| {
+            let place = entry
+                .get("kind")
+                .and_then(Value::as_str)
+                .is_some_and(|kind| LOCATION_KINDS.contains(&kind));
+            if place {
+                found.push(entry.clone());
+            }
+            !place
+        });
+    }
+    if !found.is_empty() {
+        sections.push(Section {
+            name: "stock.locations".into(),
+            entries: found,
+        });
     }
 }
 
@@ -197,6 +238,58 @@ pub async fn apply(
             Ok(plan) => plan,
             Err(faults) => return refused(ErrorCode::Invalid, words(&faults)),
         };
+    // beside what the business has: the same is kept, what differs is refused, before anything is made (M8)
+    let beside = crate::packs::beside(gate, plan, true).await;
+    let plan = match beside.map_err(|stopped| *stopped) {
+        Ok(plan) => plan,
+        Err(crate::packs::Outcome::Refused(lines)) => {
+            let why = format!("nothing was made: {}", lines.join("; "));
+            return refused(ErrorCode::Refused, why);
+        }
+        Err(crate::packs::Outcome::Failed(why)) => return refused(ErrorCode::Error, why),
+        Err(_) => return refused(ErrorCode::Error, "the plan could not be looked at".into()),
+    };
+    // and each step that hangs on no other of the plan, tried: what would stop it part-way is said now
+    let keys: Vec<&str> = plan.steps.iter().map(|step| step.key.as_str()).collect();
+    let made_before = match gate.recorded_keys(&keys).await {
+        Ok(keys) => keys,
+        Err(error) => return Reply::error(&correlation, error),
+    };
+    let mut stops: Vec<ErrorBody> = Vec::new();
+    for step in plan
+        .steps
+        .iter()
+        .filter(|step| step.needs.is_empty() && !made_before.contains(&step.key))
+        // a value names an account of this same plan, which is no need of it: tried when it is set
+        .filter(|step| step.kind != "setting_value")
+    {
+        let tried = CommandRequest {
+            inputs: step.inputs.clone(),
+            reason: None,
+            source: None,
+            state_token: None,
+        };
+        let shown = gate
+            .run_as(principal, &step.command, &tried, None, true)
+            .await;
+        if let Some(error) = shown.error_body() {
+            let mut error = error.clone();
+            error.message = format!(
+                "{} {}: {}",
+                step.kind.replace('_', " "),
+                step.code,
+                error.message
+            );
+            stops.push(error);
+        }
+    }
+    if let Some(first) = stops.first() {
+        let said: Vec<&str> = stops.iter().map(|stop| stop.message.as_str()).collect();
+        let mut stopped = first.clone();
+        stopped.message = format!("nothing was made: {}", said.join("; "));
+        return Reply::error(&correlation, stopped);
+    }
+    let kept = plan.kept.clone();
     let total = plan.steps.len();
     if dry_run {
         let steps: Vec<serde_json::Value> = plan
@@ -206,7 +299,7 @@ pub async fn apply(
             .collect();
         return Reply::preview(
             &correlation,
-            json!({"name": profile.name, "digest": profile.digest, "steps": total, "plan": steps}),
+            json!({"name": profile.name, "digest": profile.digest, "steps": total, "plan": steps, "kept": kept}),
         );
     }
     let Some(key) = key.filter(|key| !key.is_empty()) else {
@@ -263,7 +356,7 @@ pub async fn apply(
     }
     let reply = Reply::result(
         &correlation,
-        json!({"name": profile.name, "digest": profile.digest, "steps": total, "made": made, "replayed": replayed}),
+        json!({"name": profile.name, "digest": profile.digest, "steps": total, "made": made, "replayed": replayed, "kept": kept}),
     )
     .with_key(key);
     if recorded.is_replayed() {

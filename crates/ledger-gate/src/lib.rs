@@ -66,6 +66,9 @@ const EVENT_FIELDS: [&str; 11] = [
 ];
 const CURSOR_PREFIX: &str = "tqc1.";
 
+/// The most characters an idempotency key may have, as the database has it (migration 0002).
+pub const LONGEST_KEY: usize = 200;
+
 /// The time limit of every statement in the gate's transactions when none is given (M4, task 7).
 pub const DEFAULT_STATEMENT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 
@@ -1264,6 +1267,52 @@ impl Gate {
         Ok((holdings, now))
     }
 
+    /// Which of these objects, each a kind and a code, the business has already (M8): the core's and the modules', each with
+    /// what must agree for it to be taken as it is, and what stays the business's own.
+    pub async fn there(&self, asked: &[(String, String)]) -> Result<Vec<Value>, ErrorBody> {
+        let list: Vec<Value> = asked
+            .iter()
+            .map(|(kind, code)| json!({"kind": kind, "code": code}))
+            .collect();
+        let mut tx = self.unsigned().await?;
+        let found: Value = sqlx::query_scalar("select control.there($1)")
+            .bind(Value::Array(list))
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?;
+        tx.rollback().await.map_err(database)?;
+        let mut all = found.as_array().cloned().unwrap_or_default();
+        let kinds: std::collections::BTreeSet<&String> =
+            asked.iter().map(|(kind, _)| kind).collect();
+        for kind in kinds {
+            let codes: Vec<String> = asked
+                .iter()
+                .filter(|(of, _)| of == kind)
+                .map(|(_, code)| code.clone())
+                .collect();
+            for module in self.modules().list() {
+                all.extend(module.there(self, kind, &codes).await?);
+            }
+        }
+        Ok(all)
+    }
+
+    /// Which of these keys a command was recorded under: a step sent again under its key is a replay (M8).
+    pub async fn recorded_keys(
+        &self,
+        keys: &[&str],
+    ) -> Result<std::collections::HashSet<String>, ErrorBody> {
+        let found: Vec<String> = sqlx::query_scalar(
+            "select idempotency_key from kernel.event where business_id = $1::uuid and idempotency_key = any ($2)",
+        )
+        .bind(&self.business)
+        .bind(keys)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(database)?;
+        Ok(found.into_iter().collect())
+    }
+
     /// Whether the principal may run a command at all: what a service asks before it reads what it was sent (M8). A refusal
     /// says nothing of the inputs, whatever is wrong with them.
     pub async fn may_begin(
@@ -1399,6 +1448,16 @@ impl Gate {
                 );
             }
         };
+        // said here: the database would refuse it as a fault, and a fault is tried again (M8)
+        let length = key.chars().count();
+        if length > LONGEST_KEY {
+            return invalid(
+                &correlation,
+                format!(
+                    "an Idempotency-Key has at most {LONGEST_KEY} characters, and this one has {length}"
+                ),
+            );
+        }
         // an old name or a retired field's is named as such, and a new record takes its fields' defaults (M5, task 4)
         let mut given = request.inputs.clone();
         handler.normalize(&mut given);
@@ -4066,6 +4125,28 @@ impl Gate {
         );
         if let Value::Object(sections) = row.get::<Value, _>(0) {
             profile.extend(sections);
+        }
+        // the modules' own sections, filed under the module's name, as a pack's are; what one has is no plain account (M8)
+        for module in self.modules().list() {
+            let mut filed = Map::new();
+            for (section, entries) in module.profiled(self).await? {
+                let has = |code: &Value| entries.iter().any(|entry| entry["code"] == *code);
+                if let Some(accounts) = profile.get_mut("accounts").and_then(Value::as_array_mut) {
+                    accounts.retain(|account| !has(&account["code"]));
+                }
+                if !entries.is_empty() {
+                    filed.insert(section.into(), Value::Array(entries));
+                }
+            }
+            if !filed.is_empty() {
+                profile.insert(module.name().into(), Value::Object(filed));
+            }
+        }
+        if profile
+            .get("accounts")
+            .is_some_and(|accounts| accounts == &json!([]))
+        {
+            profile.remove("accounts");
         }
         Ok(json!({"profile": profile}))
     }

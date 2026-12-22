@@ -6,8 +6,9 @@
 use crate::{Gate, database, offset_text};
 use ledger_api::{ErrorBody, ErrorCode};
 use ledger_control::files::Fault;
-use ledger_control::setup::{CURRENCIES, Given, QUESTIONS, answer_line, plan_of};
+use ledger_control::setup::{CURRENCIES, Found, Given, QUESTIONS, answer_line, plan_in};
 use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha512};
 use sqlx::Row;
 
 /// The business by its own clock: its name, its time zone, today and tomorrow there, and its offset now.
@@ -85,8 +86,53 @@ impl Gate {
     /// `setup.plan`: what whole answers come to for this business; or refused, naming each question at fault.
     pub(crate) async fn setup_plan(&self, inputs: &Map<String, Value>) -> Result<Value, ErrorBody> {
         let clock = self.business_clock().await?;
-        let plan = plan_of(text(inputs, "answers"), &clock.name, &clock.utc_offset)
+        let whole = text(inputs, "answers");
+        // the packs that are there: with the stock pack a place is a location, with the sales pack the sales are set up (M8)
+        let packs: Vec<String> = sqlx::query_scalar(
+            "select code from control.pack where business_id = $1::uuid and state = 'installed' order by code",
+        )
+        .bind(&self.business)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(database)?;
+        // the settings of those packs that have no default and that nobody has set, in the order they came (an
+        // event's id is in the order of time). Settings are seen only by a session that names the business
+        let mut look = self.unsigned().await?;
+        let unset: Vec<(String, String)> = sqlx::query_as(
+            "select d.code, d.label from control.pack_object o \
+               join control.setting_def d on d.business_id = o.business_id and d.code = o.object_code \
+              where o.business_id = $1::uuid and o.object_kind = 'setting' and o.retired_event_id is null \
+                and d.default_value is null \
+                and not exists (select 1 from control.setting_value v \
+                                 where v.business_id = d.business_id and v.code = d.code) \
+              order by o.event_id",
+        )
+        .bind(&self.business)
+        .fetch_all(&mut *look)
+        .await
+        .map_err(database)?;
+        look.rollback().await.map_err(database)?;
+        let has = |pack: &str| packs.iter().any(|code| code == pack);
+        let found = Found {
+            stock: has("stock"),
+            sales: has("sales"),
+            unset,
+        };
+        let plan = plan_in(whole, &clock.name, &clock.utc_offset, &found)
             .map_err(|faults| refused(&faults))?;
+        // the same answers come to more once a pack is there: the profile they make then is applied under a key of its own
+        let profile_key = if found == Found::default() {
+            format!("setup:{}:profile", &plan.digest[..32])
+        } else {
+            // of any number of packs, in the length a key may have
+            let of_packs = Sha512::digest(packs.join("+").as_bytes());
+            let short: String = of_packs
+                .iter()
+                .take(8)
+                .map(|byte| format!("{byte:02x}"))
+                .collect();
+            format!("setup:{}:profile:{short}", &plan.digest[..32])
+        };
         let openings: Vec<Value> = plan
             .openings
             .iter()
@@ -94,7 +140,7 @@ impl Gate {
             .collect();
         Ok(
             json!({"business": clock.name, "digest": plan.digest, "profile": plan.profile,
-                  "openings": openings, "next": plan.next}),
+                  "profile_key": profile_key, "openings": openings, "next": plan.next}),
         )
     }
 }

@@ -97,6 +97,7 @@ pub struct SectionDef {
     pub name: &'static str,
     /// The kind of object an entry makes.
     pub kind: &'static str,
+    /// The installer's command. Empty: a section of a profile only, which no pack may have.
     pub command: &'static str,
     /// The command whose inputs an entry is checked against, when it is not `command` itself.
     pub checked_as: &'static str,
@@ -232,6 +233,19 @@ pub const CORE_SECTIONS: &[SectionDef] = &[
                 core: &[],
             },
         ],
+        expressions: &[],
+        groupings: false,
+    },
+    // what the business set (M8): a profile's only, after the accounts a value may name. A pack brings a setting with
+    // its default; its value is the business's
+    SectionDef {
+        name: "setting_values",
+        kind: "setting_value",
+        command: "",
+        checked_as: "",
+        business: "setting.set",
+        identity: &[Part::Input("code")],
+        references: &[],
         expressions: &[],
         groupings: false,
     },

@@ -7,6 +7,7 @@ mod installer;
 mod manifest;
 mod plan;
 
+pub(crate) use installer::beside;
 pub use installer::{Outcome, install, installed, remove, upgrade};
 pub(crate) use manifest::digest;
 pub use manifest::{Fault, Header, Kind, Manifest, Requirement, Section, Version};

@@ -1188,7 +1188,12 @@ fn setup(url: &str, arguments: &[String]) -> Answered {
         url,
         "profile.apply",
         profile_inputs(&plan["profile"]),
-        Some(format!("setup:{short}:profile")),
+        // the service names the key: the same answers make more once a pack is there
+        Some(
+            plan["profile_key"]
+                .as_str()
+                .map_or_else(|| format!("setup:{short}:profile"), str::to_string),
+        ),
     )?;
     if exit != 0 {
         return Ok((applied, exit, name));

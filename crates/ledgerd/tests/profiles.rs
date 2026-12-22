@@ -190,10 +190,10 @@ async fn set_005_a_second_business_is_set_up_from_the_first_s_profile() {
     second_db.drop().await;
 }
 
-/// A dry run makes nothing; a profile whose pack is not installed is refused before any step; a step refused stops the
-/// apply, naming the step, and the steps before it are made.
+/// A dry run makes nothing; a profile whose pack is not installed is refused before any step; so is one with an object that
+/// the business has and that is another thing (M8: it stopped at that step, the ones before it made).
 #[tokio::test]
-async fn set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_part_way() {
+async fn set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_before_it_begins() {
     let first_db = support::fresh().await;
     let first = business(&first_db, "Bugis Shoes", true).await;
     set_up(&first);
@@ -227,21 +227,33 @@ async fn set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_part
     );
     assert_eq!(count(&bare_db, units).await, 1, "only the root");
 
-    // a role of the same code already there: the apply stops at its step, the units before it made
+    // a role of the same code that is for agents: nothing is made
     let taken_db = support::fresh().await;
     let taken = business(&taken_db, "Taken", true).await;
     tql_ok(
         &taken,
-        &["role", "add", "--code", "cashier", "--name", "Till staff"],
+        &[
+            "role",
+            "add",
+            "--code",
+            "cashier",
+            "--name",
+            "Till robot",
+            "--for-kind",
+            "agent",
+        ],
     );
     let (code, said) = tql(&taken, &["profile", "apply", file]);
     assert_ne!(code, 0, "{said}");
     let message = said["error"]["message"].as_str().unwrap_or_default();
-    assert!(message.contains("role cashier"), "{said}");
+    assert!(
+        message.contains("nothing was made: role [cashier]"),
+        "{said}"
+    );
     assert_eq!(
         count(&taken_db, units).await,
-        3,
-        "the root and the two units made before"
+        1,
+        "only the root: it was looked at before the first step"
     );
     for db in [first_db, dry_db, bare_db, taken_db] {
         db.drop().await;

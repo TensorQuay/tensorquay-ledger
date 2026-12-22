@@ -7,8 +7,8 @@ use sha2::{Digest, Sha256};
 
 /// The version, and the SHA-256 of the module's commands and reads (their JSON), as of that version.
 const PAIRED: (&str, &str) = (
-    "2",
-    "5a36301a2e9d66ec8413405d092a0edd2235d79e28072f040c5d3cb75d8f9f5b",
+    "3",
+    "ee182762b920a873fe0eb8f55c4a106103e9caa61105cb049758ab4ce3b1b605",
 );
 
 #[test]

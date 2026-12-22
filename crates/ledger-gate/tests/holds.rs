@@ -602,6 +602,7 @@ async fn the_service_role_may_call_exactly_the_kernel_doors() {
             "control.setting_on",
             "control.sign_ins",
             "control.task_in_reach",
+            "control.there",
             "control.upload_import",
             "foundation.decide_page_session",
             "foundation.enrolment_waiting",

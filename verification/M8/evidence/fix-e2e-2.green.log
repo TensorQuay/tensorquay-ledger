@@ -1,0 +1,545 @@
+# evidence: fix-e2e-2 (green)
+# command: bash -c set -e; scripts/capped cargo build -q -p tql -p ledgerd -p ledger-sim; scripts/capped cargo test -p ledgerd --test shop_from_nothing --test profiles --test setup --test packs --test packs_interrupted --test pack_online_seller --test customer_pack --test stock --test stock_service --test sales_service --test first_day --test modules --test migrate; scripts/capped cargo test -p ledger-services -p ledger-control; scripts/capped cargo test -p ledger-gate --test holds --test profile_export --test setup_reads --test pack_sections --test bypass; scripts/capped cargo test -p ledger-kernel --test schema
+# when: 2026-12-22T14:35:31Z
+# commit: 74abc9e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 4.39s
+     Running tests/customer_pack.rs (target/debug/build/ledgerd/cbd7666b33da95d6/out/customer_pack-cbd7666b33da95d6)
+
+running 2 tests
+test only_the_installer_can_preview_its_own_sections_before_pack_begin ... ok
+test the_customers_pack_can_be_previewed_installed_and_removed_before_use ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+
+     Running tests/first_day.rs (target/debug/build/ledgerd/bfd83a4085114f18/out/first_day-bfd83a4085114f18)
+
+running 3 tests
+test the_second_day_and_its_planted_oversell_agree_with_the_answer_key_too ... ok
+test w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key ... ok
+test the_whole_month_of_the_shop_agrees_with_the_answer_key ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.14s
+
+     Running tests/migrate.rs (target/debug/build/ledgerd/1a5ce86c9a277c46/out/migrate-1a5ce86c9a277c46)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.20s
+
+     Running tests/modules.rs (target/debug/build/ledgerd/dd63a68e0b5694a0/out/modules-dd63a68e0b5694a0)
+
+running 4 tests
+test a_job_kind_is_named_among_the_build_s ... ok
+test migrate_applies_the_modules_after_the_core ... ok
+test the_service_serves_only_a_database_its_modules_fit ... ok
+test a_domain_pack_installs_only_where_its_module_is_carried ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.35s
+
+     Running tests/pack_online_seller.rs (target/debug/build/ledgerd/3330a0f008508ecd/out/pack_online_seller-3330a0f008508ecd)
+
+running 8 tests
+test onl_001_the_pack_previews_installs_and_installs_again_changing_nothing ... ok
+test onl_003_a_journal_over_two_thousand_dollars_waits_for_the_owner ... ok
+test onl_006_a_part_time_helper_reads_customers_and_posts_nothing ... ok
+test onl_002_a_customer_s_sales_channel_is_one_of_the_list ... ok
+test onl_004_the_business_s_own_rule_cannot_loosen_the_trade_s ... ok
+test onl_008_removal_is_refused_while_the_pack_s_field_and_role_are_used ... ok
+test onl_005_takings_by_channel ... ok
+test onl_007_removal_retires_what_the_pack_made_and_keeps_the_role ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+
+     Running tests/packs.rs (target/debug/build/ledgerd/312a4cf0c8fba7b0/out/packs-312a4cf0c8fba7b0)
+
+running 22 tests
+test pck_006_a_missing_requirement_is_refused ... ok
+test pck_003_the_dry_run_writes_nothing ... ok
+test a_pack_s_sections_hold_back_its_removal_while_used ... ok
+test pck_008_the_service_cannot_install_a_pack ... ok
+test pck_014_the_file_installed_is_the_file_as_it_is ... ok
+test pck_019_an_upgrade_changes_a_rule_and_drops_one ... ok
+test pck_016_two_installs_of_one_file_at_once_make_each_object_once ... ok
+test pck_017_an_install_refused_part_way_stops_and_says_where ... ok
+test pck_022_an_upgrade_in_place_is_refused_before_anything_is_written ... ok
+test a_pack_s_variant_fields_check_variants_and_hold_back_its_removal ... ok
+test pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused ... ok
+test pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing ... ok
+test pck_018_the_business_s_own_rules_do_not_judge_the_installer ... ok
+test rpt_012_saved_reports_through_tql_and_a_pack ... ok
+test pck_009_an_upgrade_adds_and_never_rewrites ... ok
+test pck_020_what_has_no_retiring_command_is_kept_and_said_so ... ok
+test pck_011_removal_is_refused_while_used_or_required ... ok
+test rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql ... ok
+test pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade ... ok
+test pck_007_a_trade_pack_cannot_loosen_a_country_rule ... ok
+test a_pack_s_business_measures_install_upgrade_and_go_with_it ... ok
+test pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.64s
+
+     Running tests/packs_interrupted.rs (target/debug/build/ledgerd/d1d046ed47af562e/out/packs_interrupted-d1d046ed47af562e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/profiles.rs (target/debug/build/ledgerd/775f04ac78a61903/out/profiles-775f04ac78a61903)
+
+running 2 tests
+test set_005_a_second_business_is_set_up_from_the_first_s_profile ... ok
+test set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_before_it_begins ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.19s
+
+     Running tests/sales_service.rs (target/debug/build/ledgerd/2ed382bbc28067c7/out/sales_service-2ed382bbc28067c7)
+
+running 8 tests
+test tql_payout ... ok
+test tql_invoice_and_payment ... ok
+test tql_refund_and_exchange ... ok
+test tql_records_a_sale ... ok
+test the_world_s_first_day ... ok
+test the_world_s_first_nine_days ... ok
+test cus_009_purchase_history ... ok
+test fsh_007_the_world_with_and_without_the_pack ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.69s
+
+     Running tests/setup.rs (target/debug/build/ledgerd/0fc933b13b75ed8a/out/setup-0fc933b13b75ed8a)
+
+running 7 tests
+test set_018_only_the_configuration_group_sets_up ... ok
+test set_012_a_step_refused_stops_the_set_up ... ok
+test set_015_and_017_a_dry_run_and_no_terminal ... ok
+test set_012_and_014_a_business_set_up_from_its_answers_and_again ... ok
+test set_016_and_023_the_questions_from_standard_input ... ok
+test the_cashier_it_makes_sees_their_own_shop_only ... ok
+test set_013_ready_for_the_first_sale ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+
+     Running tests/shop_from_nothing.rs (target/debug/build/ledgerd/15fc759fdabd360b/out/shop_from_nothing-15fc759fdabd360b)
+
+running 12 tests
+test a_key_too_long_is_said ... ok
+test a_different_account_stops_it_before_the_first_step ... ok
+test a_kept_account_is_kept_by_an_upgrade_too ... ok
+test a_kept_account_is_nobody_s ... ok
+test a_file_of_before_is_read ... ok
+test the_next_steps_name_what_the_packs_still_ask ... ok
+test a_stockroom_says_so ... ok
+test packs_then_set_up_then_a_sale ... ok
+test the_set_up_applied_again_keeps_what_the_owner_changed ... ok
+test set_up_then_packs_then_a_sale ... ok
+test keys_have_a_length ... ok
+test the_first_shop_s_profile_makes_a_second ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.93s
+
+     Running tests/stock.rs (target/debug/build/ledgerd/2d867cb58ae44d0a/out/stock-2d867cb58ae44d0a)
+
+running 35 tests
+test adjust_found_never_received ... ok
+test a_transfer_needs_the_transit_location ... ok
+test receive_values_at_the_given_cost ... ok
+test adjust_beyond_on_hand ... ok
+test count_and_transfer_named_by_number_or_key ... ok
+test ledger_app_writes_no_mod_stock_table ... ok
+test back_orders_off_while_below_zero ... ok
+test receive_refusals ... ok
+test count_with_no_difference ... ok
+test location_add_kinds_and_back_orders ... ok
+test adjust_found_valued_at_the_average ... ok
+test receive_the_same_delivery_note_twice ... ok
+test move_between_locations ... ok
+test count_cancelled ... ok
+test adjust_damaged_valued_at_cost_to_losses ... ok
+test count_recorded_twice_takes_the_latest ... ok
+test staff_send_through_transit_within_their_scope ... ok
+test adjust_by_staff_is_held ... ok
+test receipt_reversed ... ok
+test count_one_open_per_location ... ok
+test count_posted_twice ... ok
+test reorder_consumer_repeats_nothing_after_a_crash ... ok
+test reorder_task_the_feed_and_the_night_at_once ... ok
+test stk_014_back_orders_switch ... ok
+test stock_low_read ... ok
+test stk_015_transfer_through_transit ... ok
+test stk_004_count_finds_one_missing ... ok
+test the_stock_pack_stays_while_the_business_holds_stock_work ... ok
+test stk_016_difference_ignores_what_moved_between ... ok
+test stk_019_receipt_covers_units_below_zero ... ok
+test transfer_arrival_beyond_what_is_left ... ok
+test stock_on_hand_as_of_a_day ... ok
+test transfer_lost_in_transit ... ok
+test stk_017_one_open_task ... ok
+test step_zero_holds_on_two_connections ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.97s
+
+     Running tests/stock_service.rs (target/debug/build/ledgerd/14b33e709702a3d7/out/stock_service-14b33e709702a3d7)
+
+running 2 tests
+test tql_builds_a_stock_command ... ok
+test the_world_s_stock_commands ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.85s
+
+   Compiling smallvec v1.16.6
+   Compiling rayon v1.12.0
+   Compiling icu_normalizer v2.4.0
+   Compiling parking_lot_core v0.9.12
+   Compiling kurbo v0.13.1
+   Compiling parking_lot v0.12.5
+   Compiling idna_adapter v1.2.2
+   Compiling futures-intrusive v0.5.0
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling write-fonts v0.48.1
+   Compiling rustybuzz v0.20.1
+   Compiling sqlx-core v0.9.1
+   Compiling lopdf v0.48.0
+   Compiling sqlx-postgres v0.9.1
+   Compiling subsetter v0.2.6
+   Compiling sqlx v0.9.1
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling krilla v0.8.1
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized] target(s) in 6.59s
+     Running unittests src/lib.rs (target/debug/build/ledger-control/3c1d2dd8c192de08/out/ledger_control-3c1d2dd8c192de08)
+
+running 43 tests
+test currencies::tests::exd_003_an_amount_is_written_with_its_currencys_places ... ok
+test currencies::tests::an_amount_in_minor_units ... ok
+test expressions::tests::a_core_command_s_facts_are_unchanged ... ok
+test imports::tests::exd_004_the_import_takes_the_export_s_guard_off ... ok
+test imports::tests::a_text_of_a_file_as_the_value_its_command_takes ... ok
+test currencies::tests::exd_003_the_set_ups_currencies_keep_their_places ... ok
+test expressions::tests::a_name_clash_keeps_the_core_s_fact ... ok
+test imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal ... ok
+test expressions::tests::a_missing_optional_input_is_zero_or_empty ... ok
+test imports::tests::exd_005_an_attribute_s_column_is_proposed_by_its_name ... ok
+test expressions::tests::today_is_a_fact_beside_date ... ok
+test imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field ... ok
+test expressions::tests::a_module_command_s_inputs_are_facts ... ok
+test imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update ... ok
+test imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column ... ok
+test imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place ... ok
+test imports::tests::imp_005_an_items_mapping_that_says_update_is_a_fault ... ok
+test imports::tests::imp_006_a_row_held_for_approval_is_held_after_done_and_before_a_duplicate ... ok
+test imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes ... ok
+test imports::tests::imp_002_a_mapping_is_proposed ... ok
+test imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add ... ok
+test signin::tests::a_code_is_typed_as_its_digits_only ... ok
+test signin::tests::a_new_secret_is_as_long_as_its_hash_and_never_the_same ... ok
+test rules::tests::every_rule_that_holds_is_named_and_an_unknown_effect_holds ... ok
+test signin::tests::a_secret_is_written_for_the_app_in_base32 ... ok
+test signin::tests::a_key_is_64_hexadecimal_digits ... ok
+test signin::tests::the_apps_link_names_the_business_the_person_and_how_codes_are_made ... ok
+test signin::tests::the_hashes_are_named_as_kept ... ok
+test signin::tests::six_digits_are_rfc_4226s_own_test_values ... ok
+test signin::tests::a_secret_sealed_opens_only_with_its_key_for_its_row ... ok
+test signin::tests::a_code_is_right_for_its_step_or_one_either_side_and_works_once ... ok
+test templates::tests::money_is_at_two_places ... ok
+test imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts ... ok
+test templates::tests::a_condition_is_true_or_false_over_a_document ... ok
+test tests::a_credential_is_made_and_read_back ... ok
+test tests::a_wide_read_of_items_widens_a_narrow_read_of_documents ... ok
+test tests::may_run_lists_nothing_for_nothing_granted_nor_a_grant_not_yet_live ... ok
+test tests::an_agent_may_run_only_what_it_and_its_person_both_may ... ok
+test tests::may_run_lists_what_a_plain_grant_allows_in_the_registry_s_order ... ok
+test tests::may_run_lists_a_permission_with_conditions_with_the_inputs_it_allows ... ok
+test tests::may_run_marks_what_may_only_be_proposed ... ok
+test signin::tests::a_token_is_256_bits_kept_as_its_sha512_digest ... ok
+test signin::tests::the_codes_are_rfc_6238s_own_test_values ... ok
+
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/measure_windows.rs (target/debug/build/ledger-control/ecf7f1f7a4fd719f/out/measure_windows-ecf7f1f7a4fd719f)
+
+running 8 tests
+test a_question_of_plain_measures_is_built_as_before ... ok
+test a_measure_says_its_filter_and_window_in_words ... ok
+test a_sign_and_a_filter_hold_together ... ok
+test each_measure_is_summed_over_its_own_filter_and_window ... ok
+test a_window_needs_its_days_and_is_not_grouped_by_time ... ok
+test a_filter_or_window_that_is_not_one_refuses_the_model ... ok
+test a_filter_the_model_does_not_hold_is_a_fault_not_a_wider_sum ... ok
+test trailing_counts_back_from_the_periods_last_day ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/reports.rs (target/debug/build/ledger-control/f52b5ac85ffd19aa/out/reports-f52b5ac85ffd19aa)
+
+running 18 tests
+test a_measure_over_a_field_needs_a_subject_that_gives_a_line_s_fields ... ok
+test a_business_measure_whose_base_measure_is_gone_is_a_fault_when_it_is_asked ... ok
+test a_name_that_is_not_a_plain_word_never_reaches_the_statement ... ok
+test a_field_that_is_not_one_or_is_personal_is_not_a_grouping ... ok
+test a_filter_reads_as_equals_in_or_between_and_says_why_when_it_does_not ... ok
+test a_question_is_one_statement_made_of_the_model_s_names ... ok
+test a_row_a_measure_cannot_be_worked_out_for_has_no_value_and_says_why ... ok
+test a_measure_is_its_aggregate_its_column_and_its_sign ... ok
+test rpt_002_a_record_s_field_is_a_grouping_read_as_of_the_period_s_last_day ... ok
+test rpt_008_a_business_measure_reads_base_measures_and_nothing_else ... ok
+test rpt_010_every_unknown_code_is_named_at_once ... ok
+test rpt_009_every_value_is_a_bind_and_never_text_of_the_statement ... ok
+test rpt_007_a_business_measure_is_worked_out_from_the_base_measures_it_reads ... ok
+test rpt_006_a_measure_over_a_line_s_field_needs_the_field_s_class ... ok
+test units_roll_up_to_a_depth_and_a_unit_s_filter_takes_all_under_it ... ok
+test a_period_is_a_year_a_month_a_day_or_two_of_them ... ok
+test rpt_015_a_business_measure_over_money_reads_in_its_currency ... ok
+test variant_field_binds_its_name ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/ledger-services/7c895b07794a6ede/out/ledger_services-7c895b07794a6ede)
+
+running 58 tests
+test exports::csv::tests::exd_004_a_field_with_a_comma_a_quote_or_a_line_break_is_quoted ... ok
+test exports::csv::tests::a_file_is_crlf_utf8_and_has_no_byte_order_mark ... ok
+test exports::csv::tests::exd_004_a_number_is_never_guarded ... ok
+test exports::csv::tests::exd_004_text_that_starts_as_a_formula_is_guarded ... ok
+test exports::csv::tests::exd_004_the_guard_comes_off_and_nothing_else ... ok
+test exports::csv::tests::exd_004_every_value_reads_back_as_it_was_written ... ok
+test exports::page::tests::as_of_is_on_the_business_s_clock ... ok
+test exports::page::tests::a_page_of_part_of_the_rows_is_refused ... ok
+test exports::page::tests::money_without_its_currency_is_refused_never_guessed ... ok
+test exports::pdf::tests::a_file_that_is_not_a_font_is_refused_naming_it ... ok
+test exports::tests::a_file_of_part_of_the_rows_is_refused ... ok
+test exports::pdf::tests::exd_012_a_character_no_font_has_is_refused_naming_its_script ... ok
+test exports::tests::exd_001_an_entry_that_does_not_balance_makes_no_file ... ok
+test exports::tests::a_grouping_that_starts_as_a_formula_is_guarded ... ok
+test exports::tests::exd_001_each_line_is_a_debit_or_a_credit ... ok
+test exports::tests::exd_003_each_currency_balances_with_its_own_places ... ok
+test exports::tests::exd_004_a_party_or_reason_that_starts_as_a_formula_is_guarded ... ok
+test exports::pdf::tests::widths_add_up_run_by_run ... ok
+test exports::pdf::tests::each_run_is_drawn_by_the_first_font_that_has_it ... ok
+test exports::tests::exd_005_an_accounts_file_holds_the_read_s_rows ... ok
+test exports::tests::exd_005_an_items_file_is_one_row_a_variant ... ok
+test exports::tests::exd_005_a_parties_file_has_the_import_s_columns ... ok
+test exports::tests::money_is_a_number_in_its_currency_s_decimals_never_guarded ... ok
+test exports::tests::exd_008_the_csv_holds_the_answer_s_rows_in_its_columns ... ok
+test exports::tests::money_without_its_currency_is_refused_in_a_file_too ... ok
+test exports::page::tests::groupings_stand_left_and_measures_flush_right ... ok
+test exports::tests::a_number_field_is_written_as_a_number ... ok
+test exports::voucher::tests::a_key_too_long_for_its_column_is_set_smaller_never_cut ... ok
+test exports::voucher::tests::amounts_in_the_currencys_decimals_thousands_apart ... ok
+test exports::voucher::tests::a_debit_under_debit_and_a_credit_under_credit ... ok
+test exports::tests::a_withheld_field_has_no_column ... ok
+test exports::pdf::tests::a_collections_face_is_the_one_preferred_else_its_first ... ok
+test exports::voucher::tests::a_text_too_long_for_its_column_is_cut ... ok
+test exports::pdf::tests::exd_012_the_reader_reads_latin_and_chinese_on_one_line ... ok
+test exports::pdf::tests::exd_006_the_same_lines_give_the_same_bytes ... ok
+test exports::voucher::tests::no_document_no_voucher ... ok
+test exports::pdf::tests::the_reader_keeps_columns_apart_and_pages_in_order ... ok
+test exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says ... ok
+test exports::printed::tests::a_templated_document_prints_its_title_and_columns ... ok
+test exports::tests::a_quantity_and_a_business_measure_are_numbers_as_answered ... ok
+test exports::tests::exd_001_each_entry_balances_not_only_its_document ... ok
+test exports::page::tests::money_is_shown_in_its_row_s_currency ... ok
+test exports::page::tests::a_quantity_and_a_business_measure_are_shown_as_answered ... ok
+test exports::page::tests::the_filters_the_fields_day_and_the_notes_are_on_the_page ... ok
+test exports::voucher::tests::every_reason_in_its_order ... ok
+test exports::page::tests::columns_wider_than_the_page_are_refused_and_a_wide_answer_set_smaller ... ok
+test exports::page::tests::the_same_answer_gives_the_same_bytes_and_a_later_one_other_bytes ... ok
+test exports::voucher::tests::a_posted_hold_shows_its_posted_lines_and_a_pending_one_its_hold ... ok
+test exports::page::tests::a_saved_report_is_named_by_its_name_else_its_code ... ok
+test exports::voucher::tests::exd_006_the_voucher_reads_back_as_the_document_says ... ok
+test exports::voucher::tests::exd_012_chinese_reads_back_and_without_its_font_is_refused ... ok
+test exports::voucher::tests::a_party_by_its_code_and_a_quantity_journal_without_money_totals ... ok
+test exports::voucher::tests::exd_006_the_totals_are_the_lines_sum_for_each_currency ... ok
+test exports::page::tests::a_period_open_at_either_end_says_so ... ok
+test exports::voucher::tests::exd_006_the_same_document_gives_the_same_bytes_and_another_other_bytes ... ok
+test exports::voucher::tests::a_long_reason_wraps_between_words ... ok
+test exports::page::tests::more_rows_than_a_page_holds_are_refused_and_a_full_page_is_drawn ... ok
+test exports::voucher::tests::a_long_journal_runs_onto_pages_each_with_the_head_and_its_page ... ok
+
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/pack_modules.rs (target/debug/build/ledger-services/fecbf5aad99d19c9/out/pack_modules-fecbf5aad99d19c9)
+
+running 5 tests
+test a_module_s_content_is_filed_under_its_name ... ok
+test only_a_module_s_domain_pack_names_it ... ok
+test a_module_s_fault_names_its_section_as_filed ... ok
+test a_domain_pack_of_a_module_not_carried_is_refused ... ok
+test mod_002_a_module_s_sections_load_only_where_it_is_installed ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/pack_plan.rs (target/debug/build/ledger-services/de933fbed1af5d92/out/pack_plan-de933fbed1af5d92)
+
+running 17 tests
+test a_pack_s_measure_carries_its_filter_and_window_as_data ... ok
+test a_pack_s_report_over_its_own_field_needs_the_field ... ok
+test a_pack_s_variant_field_is_a_field_of_the_dictionary ... ok
+test a_pack_s_business_measure_is_installed_after_the_measures_it_reads ... ok
+test pck_001_a_manifest_is_read_into_a_plan ... ok
+test a_pack_s_business_measure_is_checked_before_anything_is_written ... ok
+test a_pack_s_report_is_saved_and_retired_with_its_pack ... ok
+test a_pack_s_measure_is_installed_after_its_field_and_uninstalled_before_it ... ok
+test a_reference_resolves_to_its_pack_a_required_pack_or_the_core ... ok
+test an_upgrade_is_the_difference_and_adds_under_the_new_version_s_keys ... ok
+test an_upgrade_changes_a_pack_s_business_measure_in_place_and_adds_one ... ok
+test an_upgrade_drops_a_rule_a_permission_or_an_unused_field_and_nothing_else ... ok
+test every_reference_pack_plans_and_takes_the_layer_of_its_kind ... ok
+test an_upgrade_changes_a_rule_a_calculation_or_a_permission_and_nothing_else_in_place ... ok
+test an_upgrade_keeps_the_packs_that_require_it_satisfied ... ok
+test a_requirement_is_met_by_a_pack_installed_in_its_range ... ok
+test pck_002_a_faulty_manifest_is_named_not_half_read ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/pack_plan_sections.rs (target/debug/build/ledger-services/b899edf6104a860d/out/pack_plan_sections-b899edf6104a860d)
+
+running 4 tests
+test template_names_only_known_fields ... ok
+test a_pack_cannot_define_a_business_setting ... ok
+test a_pack_cannot_repeat_a_setup_answer ... ok
+test sections_in_plan_order ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/profile_plan.rs (target/debug/build/ledger-services/b08b31d980166d13/out/profile_plan-b08b31d980166d13)
+
+running 3 tests
+test set_001_a_profile_is_read_with_what_it_requires ... ok
+test set_002_a_profile_is_planned_for_the_business_s_own_layer ... ok
+test set_003_a_profile_whose_packs_are_not_there_or_whose_references_are_not_is_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/setup_answers.rs (target/debug/build/ledger-services/a6928e82cb76ee5a/out/setup_answers-a6928e82cb76ee5a)
+
+running 7 tests
+test set_007_the_questions_are_data ... ok
+test set_010_the_openings_are_postings_on_the_day_before ... ok
+test set_022_the_plan_of_whole_answers ... ok
+test set_008_answers_are_checked_by_their_question ... ok
+test set_011_the_same_answers_give_the_same_digest ... ok
+test set_009_the_answers_become_a_profile ... ok
+test set_022_a_line_answers_its_question ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ledger_control
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ledger_services
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 3.07s
+     Running tests/bypass.rs (target/debug/build/ledger-gate/3c940d113bda2549/out/bypass-3c940d113bda2549)
+
+running 2 tests
+test byp_005_sql_in_a_custom_field_and_a_name_is_stored_as_text ... ok
+test byp_005_sql_in_a_rule_s_condition_is_refused_by_the_grammar_or_kept_as_a_string ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+     Running tests/holds.rs (target/debug/build/ledger-gate/3e5f778df52b4e64/out/holds-3e5f778df52b4e64)
+
+running 13 tests
+test the_service_role_may_call_exactly_the_kernel_doors ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_019_a_hold_beyond_what_is_available_is_refused ... ok
+test a_whole_post_posts_every_line_as_held_and_money_is_held_alike ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test a_dry_run_of_a_hold_post_writes_nothing ... ok
+test ker_015_two_callers_and_the_last_item ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish ... ok
+test ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.93s
+
+     Running tests/pack_sections.rs (target/debug/build/ledger-gate/d6e3974acf6f0774/out/pack_sections-d6e3974acf6f0774)
+
+running 19 tests
+test account_add_values_stock ... ok
+test numbering_upgrade_keeps_the_counter ... ok
+test setting_removal_refused_while_set ... ok
+test tax_code_rate_on_a_date ... ok
+test setting_shape_checked ... ok
+test template_none_holds ... ok
+test setting_from_a_date_never_backwards ... ok
+test setting_list_and_its_epoch ... ok
+test numbering_removal_refused_while_used ... ok
+test a_setting_from_a_date_needs_its_date ... ok
+test document_render_by_template ... ok
+test numbering_section_installs_a_type ... ok
+test tax_code_removal_refused_while_used ... ok
+test a_pack_cannot_define_a_core_type ... ok
+test sgp_010_upgrade_adds_a_rate_row ... ok
+test link_kind_section_allows_the_link ... ok
+test setting_upgrade_keeps_the_business_value ... ok
+test a_manager_sets_a_setting_and_staff_cannot ... ok
+test template_first_whose_condition_holds ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/profile_export.rs (target/debug/build/ledger-gate/2388f3c5fcbfedd3/out/profile_export-2388f3c5fcbfedd3)
+
+running 1 test
+test set_004_the_export_holds_the_business_s_own_set_up_as_it_is_now ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/setup_reads.rs (target/debug/build/ledger-gate/ceaacb3b63a89c24/out/setup_reads-ceaacb3b63a89c24)
+
+running 1 test
+test set_022_the_set_up_s_three_reads ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+   Compiling sqlx-core v0.9.1
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized] target(s) in 2.55s
+     Running tests/schema.rs (target/debug/build/ledger-kernel/4904e5633022502d/out/schema-4904e5633022502d)
+
+running 9 tests
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test the_business_of_a_session_must_be_set ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... ok
+test each_test_has_a_database_of_its_own ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
+
+# ----
+# exit code: 0
