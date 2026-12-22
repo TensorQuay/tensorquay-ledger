@@ -384,6 +384,9 @@ impl Gate {
                 ));
             }
         };
+        let handler = self.catalogue().command(name);
+        let needs_reason = handler.is_some_and(|handler| handler.needs_reason());
+        let shown_too = handler.map_or(&[][..], |handler| handler.shown_too());
         let group = self.catalogue().group(name);
         let resource = if command {
             format!("command:{name}")
@@ -419,13 +422,18 @@ impl Gate {
             .collect();
         let mut sorted = errors;
         sorted.sort_by_key(|error| error["exit"].as_i64().unwrap_or(0));
-        Ok(json!({
+        let mut described = json!({
             "name": info.name, "summary": info.summary, "kind": if command { "command" } else { "read" },
             "inputs": info.inputs,
             "permission": {"resource": resource, "group": format!("group:{group}"), "all": "group:*"},
-            "rules": rules, "example": example(info), "errors": sorted,
+            "rules": rules, "example": example(info, shown_too, needs_reason), "errors": sorted,
             "registry_version": self.catalogue().version(), "owner": self.catalogue().owner(&info.name).unwrap_or("core"),
-        }))
+        });
+        // a reason is no input of a command: it is kept with the event. A read takes none
+        if command {
+            described["reason"] = json!(if needs_reason { "required" } else { "optional" });
+        }
+        Ok(described)
     }
 
     /// The service as it stands (M4, task 8: `status.get`): the schema and registry versions, the last event, the
@@ -1211,6 +1219,17 @@ impl Gate {
         Ok((holdings, now))
     }
 
+    /// Whether the principal may run a command at all: what a service asks before it reads what it was sent (M8). A refusal
+    /// says nothing of the inputs, whatever is wrong with them.
+    pub async fn may_begin(
+        &self,
+        principal: &Principal,
+        name: &str,
+        inputs: &Map<String, Value>,
+    ) -> Result<(), ErrorBody> {
+        self.authorize(principal, name, inputs).await.map(|_| ())
+    }
+
     /// May the principal run this command or read, on what it holds now.
     async fn authorize(
         &self,
@@ -1692,6 +1711,10 @@ impl Gate {
                 );
                 continue;
             }
+            // held by a rule: it waits with its request, and ends as that ends (M8)
+            if error.code == ErrorCode::NeedsApproval {
+                continue;
+            }
             let close = CommandRequest {
                 inputs: [
                     ("follow_up".to_string(), json!(id)),
@@ -1720,6 +1743,36 @@ impl Gate {
             }
         }
         Ok(ran)
+    }
+
+    /// What the proposer of a held command may do when it is approved: what they may do now; for a follow-up the job was
+    /// held at, whatever it is, as the rule that asked for it is its permission (M8).
+    async fn may_still(
+        &self,
+        proposer: &Principal,
+        number: &str,
+        command: &str,
+        inputs: &Map<String, Value>,
+    ) -> Result<Permit, ErrorBody> {
+        if proposer.kind == "job" {
+            let mut tx = self.session(proposer).await?;
+            let of_a_rule: Option<String> =
+                sqlx::query_scalar("select control.follow_up_of_request($1)")
+                    .bind(number)
+                    .fetch_one(&mut *tx)
+                    .await
+                    .map_err(database)?;
+            tx.rollback().await.map_err(database)?;
+            if of_a_rule.is_some() {
+                return Ok(Permit {
+                    reach: ledger_control::Reach::everywhere(),
+                    runs: ledger_control::Reach::everywhere(),
+                    may_run: true,
+                    limited: Vec::new(),
+                });
+            }
+        }
+        self.authorize(proposer, command, inputs).await
     }
 
     /// The permit of the job running a follow-up (M5, task 7): only the actor `job`, only with the source of a
@@ -2048,8 +2101,19 @@ impl Gate {
         }
         // the command, named in its transaction: what a function that belongs inside a command checks
         // (control.open_task, M8 task 2c), as only a command writes the event such a row names
-        sqlx::query("select set_config('ledger.command', $1, true)")
+        // and the follow-up this is, if the job runs one: what it asks for belongs to its chain (M8)
+        let follow_up = principal.kind == "job"
+            && request
+                .source
+                .as_ref()
+                .is_some_and(|source| source.kind == "follow-up");
+        // a held one that is approved belongs to its chain as well, whoever approves it
+        sqlx::query(
+            "select set_config('ledger.command', $1, true),                     set_config('ledger.follow_up', coalesce($2, control.follow_up_of_request($3), ''), true)",
+        )
             .bind(command)
+            .bind(follow_up.then_some(key))
+            .bind(approval.map(|approval| approval.request.as_str()))
             .execute(&mut *tx)
             .await
             .map_err(database)?;
@@ -2286,24 +2350,23 @@ impl Gate {
             .filter(|rule| rule["effect"] == json!("follow-up"))
         {
             let code = rule["code"].as_str().unwrap_or_default();
-            kernel_call(
+            let asked = kernel_call(
                 &mut tx,
                 "select control.add_follow_up($1)",
                 json!({"rule": code, "inputs": inputs}),
             )
             .await?;
+            // it is in this chain already: a rule runs once in a chain
+            if asked["skipped"] == true {
+                continue;
+            }
             warnings.push(json!({
                 "rule": code, "layer": rule["layer"],
                 "message": format!("a follow-up will run: {}", rules::words(rule)),
             }));
         }
         // the follow-up's own command, run by the job: done by this event (M5, task 7)
-        if principal.kind == "job"
-            && request
-                .source
-                .as_ref()
-                .is_some_and(|source| source.kind == "follow-up")
-        {
+        if follow_up {
             kernel_call(
                 &mut tx,
                 "select '{}'::jsonb from (select control.follow_up_done($1 #>> '{}')) done",
@@ -2457,6 +2520,13 @@ impl Gate {
                 }),
             )
             .await?;
+            if principal.kind == "job" {
+                sqlx::query("select control.follow_up_held($1)")
+                    .bind(key)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(database)?;
+            }
             tx.commit().await.map_err(database)?;
             Ok::<_, ErrorBody>((number, approvers))
         };
@@ -2689,7 +2759,10 @@ impl Gate {
             approver: principal.actor.clone(),
         };
         let digest = self.digest(&asked["inputs"]).await?;
-        let outcome = match self.authorize(&as_proposer, &command, &held_inputs).await {
+        let may = self
+            .may_still(&as_proposer, number, &command, &held_inputs)
+            .await;
+        let outcome = match may {
             Ok(proposer_permit) => {
                 self.execute(
                     held,
@@ -3461,21 +3534,26 @@ pub fn group_of(name: &str) -> &'static str {
     catalogue().group(name)
 }
 
-/// One example of a command or a read in `tql`'s words, made from its required inputs (M4, task 8).
-fn example(info: &CommandInfo) -> String {
-    fn value(spec: &InputSpec) -> Option<String> {
+/// One example of a command or a read in `tql`'s words, made from its required inputs (M4, task 8), those named in
+/// `shown_too`, without which it would be refused all the same, and its reason where it needs one (M8). `shown_too` names a
+/// record's field as `lines.sku`; a list of records it names itself needs at least two, and is shown twice.
+fn example(info: &CommandInfo, shown_too: &[&str], needs_reason: bool) -> String {
+    fn value(spec: &InputSpec, shown_too: &[&str]) -> Option<String> {
         Some(match spec.kind {
             InputKind::Flag => return None,
             InputKind::Choice => spec.choices.first().cloned().unwrap_or_default(),
             InputKind::Records => spec
                 .fields
                 .iter()
-                .filter(|field| field.required)
+                .filter(|field| {
+                    field.required
+                        || shown_too.contains(&format!("{}.{}", spec.name, field.name).as_str())
+                })
                 .map(|field| {
                     format!(
                         "{}={}",
                         field.name,
-                        value(field).unwrap_or_else(|| "true".into())
+                        value(field, &[]).unwrap_or_else(|| "true".into())
                     )
                 })
                 .collect::<Vec<_>>()
@@ -3485,16 +3563,21 @@ fn example(info: &CommandInfo) -> String {
     }
     let mut words = vec!["tql".to_string()];
     words.extend(info.name.split('.').map(str::to_string));
-    for spec in info.inputs.iter().filter(|spec| spec.required) {
+    let shown = |spec: &&InputSpec| spec.required || shown_too.contains(&spec.name.as_str());
+    for spec in info.inputs.iter().filter(shown) {
         let flag = spec.name.replace('_', "-");
         let flag = match spec.kind {
             InputKind::Records => flag.strip_suffix('s').map(str::to_string).unwrap_or(flag),
             _ => flag,
         };
-        words.push(format!("--{flag}"));
-        if let Some(value) = value(spec) {
-            words.push(value);
+        let twice = spec.kind == InputKind::Records && shown_too.contains(&spec.name.as_str());
+        for _ in 0..if twice { 2 } else { 1 } {
+            words.push(format!("--{flag}"));
+            words.extend(value(spec, shown_too));
         }
+    }
+    if needs_reason {
+        words.extend(["--reason".to_string(), "<text>".to_string()]);
     }
     words.join(" ")
 }

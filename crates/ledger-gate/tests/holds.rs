@@ -559,6 +559,8 @@ async fn the_service_role_may_call_exactly_the_kernel_doors() {
             "control.find_rate_row",
             "control.flag_value",
             "control.follow_up_done",
+            "control.follow_up_held",
+            "control.follow_up_of_request",
             "control.grant_role",
             "control.hold_command",
             "control.import_page",

@@ -297,6 +297,10 @@ time zone, within four hours of their hour:
 | `expire` | Every tick | Holds and proposals past their time |
 | `follow-up` | Every tick | What a rule asked to be done later |
 
+- **A follow-up rule acts once for each thing a person or an agent does.** A follow-up carries the rules that led to it, and
+  no rule is asked twice in one chain, so rules that call each other come to an end. `tql rule set` warns of a rule whose
+  own follow-up it matches. A follow-up that another rule holds waits as a request (`tql approval list`) and runs once it
+  is approved.
 - **Any job can be run by hand:** `ledgerd job run <reconcile|verify|expire|follow-up>`. A job already running
   elsewhere is not run twice.
 - **A service can be told which jobs are its own:** `LEDGER_JOBS=expire,follow-up` leaves the nightly checks to you.

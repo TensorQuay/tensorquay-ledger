@@ -1,0 +1,217 @@
+# evidence: fix-e2e-1 (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; scripts/capped cargo test --no-fail-fast -p ledger-gate --test follow_ups --test recheck; scripts/capped cargo test --no-fail-fast -p ledgerd --test follow_ups --test contract_by_tql
+# when: 2026-12-22T10:13:02Z
+# commit: 6909ac1 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 3.69s
+     Running tests/follow_ups.rs (target/debug/build/ledger-gate/43e28bd1f036196a/out/follow_ups-43e28bd1f036196a)
+
+running 10 tests
+test the_job_may_run_only_the_command_its_follow_up_names ... ok
+test a_refused_follow_up_begins_no_new_one ... FAILED
+test a_chain_runs_to_its_end_and_a_ring_ends ... FAILED
+test a_rule_that_matches_its_own_follow_up_runs_once ... FAILED
+test rul_014_a_follow_up_runs_once_as_its_own_command_naming_its_cause ... ok
+test a_held_follow_up_keeps_its_chain_when_it_is_approved ... FAILED
+test only_the_job_marks_a_follow_up_done ... ok
+test a_follow_up_of_before_ends_too ... FAILED
+test a_refused_follow_up_opens_a_task_and_is_not_run_again ... ok
+test a_follow_up_rule_needs_a_command_of_the_catalogue ... ok
+
+failures:
+
+---- a_refused_follow_up_begins_no_new_one stdout ----
+
+thread 'a_refused_follow_up_begins_no_new_one' (2726510) panicked at crates/ledger-gate/tests/follow_ups.rs:484:5:
+assertion `left == right` failed
+  left: 6
+ right: 4
+
+---- a_chain_runs_to_its_end_and_a_ring_ends stdout ----
+
+thread 'a_chain_runs_to_its_end_and_a_ring_ends' (2726506) panicked at crates/ledger-gate/tests/follow_ups.rs:448:5:
+assertion `left == right` failed
+  left: [1, 1, 1, 1, 1, 1, 1, 1]
+ right: [1, 1, 1, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_rule_that_matches_its_own_follow_up_runs_once stdout ----
+
+thread 'a_rule_that_matches_its_own_follow_up_runs_once' (2726512) panicked at crates/ledger-gate/tests/follow_ups.rs:377:5:
+it is said when the rule is set: Reply { kind: Result, correlation_id: "rule.set-18f38bc89f501e7b", idempotency_key: Some("r1"), replayed: false, state_token: None, result: Some(Object {"code": String("again"), "kind": String("rule"), "layer": String("business")}), warnings: [], error: None }
+
+---- a_held_follow_up_keeps_its_chain_when_it_is_approved stdout ----
+
+thread 'a_held_follow_up_keeps_its_chain_when_it_is_approved' (2726509) panicked at crates/ledger-gate/tests/follow_ups.rs:549:9:
+assertion `left == right` failed
+  left: "refused"
+ right: "held"
+
+---- a_follow_up_of_before_ends_too stdout ----
+
+thread 'a_follow_up_of_before_ends_too' (2726507) panicked at crates/ledger-gate/tests/follow_ups.rs:602:10:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42703", message: "column \"chain\" of relation \"follow_up\" does not exist", detail: None, hint: None, position: Some(Original(30)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("analyze.c"), line: Some(2595), routine: Some("transformUpdateTargetList") })
+
+
+failures:
+    a_chain_runs_to_its_end_and_a_ring_ends
+    a_follow_up_of_before_ends_too
+    a_held_follow_up_keeps_its_chain_when_it_is_approved
+    a_refused_follow_up_begins_no_new_one
+    a_rule_that_matches_its_own_follow_up_runs_once
+
+test result: FAILED. 5 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s
+
+error: test failed, to rerun pass `-p ledger-gate --test follow_ups`
+     Running tests/recheck.rs (target/debug/build/ledger-gate/22a09f2ae4686ac6/out/recheck-22a09f2ae4686ac6)
+
+running 16 tests
+test a_post_after_a_known_promotion_takes_the_period_in_parts ... ok
+test cal_005_keep_changes_nothing_in_the_past ... ok
+test cal_008_explain_gives_the_formula_the_inputs_and_their_values ... ok
+test cal_011_the_recheck_does_not_repeat_itself ... ok
+test task_close_closes_an_open_task_with_a_note ... ok
+test a_flag_is_listed_to_who_reaches_the_posting ... ok
+test cal_006_flag_opens_one_task_and_writes_nothing_else ... ok
+test cal_015_a_corrected_join_date_adds_a_day_linked_to_the_correction ... ok
+test cal_013_a_value_is_explained_by_the_version_that_made_it ... ok
+test two_rechecks_at_once_adjust_once ... ok
+test cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason ... ok
+test a_rule_does_not_feed_itself_through_a_recheck ... FAILED
+test a_row_taking_over_inside_the_period_adjusts_too ... ok
+test cal_012_two_inputs_changed_by_one_command_give_one_adjustment ... ok
+test cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause ... ok
+test cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing ... ok
+
+failures:
+
+---- a_rule_does_not_feed_itself_through_a_recheck stdout ----
+
+thread 'a_rule_does_not_feed_itself_through_a_recheck' (2727057) panicked at crates/ledger-gate/tests/recheck.rs:687:5:
+assertion `left == right` failed: a recheck, the rule's change, its recheck
+  left: [1, 1, 1, 1, 1, 1, 1, 1]
+ right: [1, 1, 1, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_rule_does_not_feed_itself_through_a_recheck
+
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+error: test failed, to rerun pass `-p ledger-gate --test recheck`
+error: 2 targets failed:
+    `-p ledger-gate --test follow_ups`
+    `-p ledger-gate --test recheck`
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 5.82s
+     Running tests/contract_by_tql.rs (target/debug/build/ledgerd/cb8e2429d3ab082b/out/contract_by_tql-cb8e2429d3ab082b)
+
+running 6 tests
+test a_command_that_needs_a_reason_says_so ... FAILED
+test what_is_sent_is_read_for_who_may_send_it ... FAILED
+test a_rate_row_is_found_by_its_keys ... FAILED
+test a_dry_run_is_refused_as_its_commit_is ... FAILED
+test every_read_takes_every_input_it_names ... FAILED
+test every_example_is_whole ... FAILED
+
+failures:
+
+---- a_command_that_needs_a_reason_says_so stdout ----
+
+thread 'a_command_that_needs_a_reason_says_so' (2729289) panicked at crates/ledgerd/tests/contract_by_tql.rs:230:5:
+assertion `left == right` failed: {"correlation_id":"party.redact-18f38bca44217094-2","ok":true,"result":{"errors":[{"code":"ok","exit":0},{"code":"error","exit":1},{"code":"refused","exit":2},{"code":"needs_approval","exit":3},{"code":"invalid","exit":4},{"code":"forbidden","exit":5},{"code":"conflict","exit":6}],"example":"tql party redact --code <code>","inputs":[{"kind":"code","name":"code","required":true,"summary":"The party's code"}],"kind":"command","name":"party.redact","owner":"core","permission":{"all":"group:*","group":"group:privacy","resource":"command:party.redact"},"registry_version":"m8.7+customers.3+sales.6+stock.2","rules":[],"summary":"Erase a person: blank the name, phone and email in every version. Give the reason"},"schema_version":1,"state_token":null,"type":"result","warnings":[]}
+  left: Null
+ right: "required"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- what_is_sent_is_read_for_who_may_send_it stdout ----
+
+thread 'what_is_sent_is_read_for_who_may_send_it' (2729294) panicked at crates/ledgerd/tests/contract_by_tql.rs:330:9:
+assertion `left == right` failed: --dry-run: {"ok":false,"type":"error","schema_version":1,"correlation_id":"profile.apply-18f38bca46cd2283","error":{"code":"invalid","message":"the file: it is not TOML: key with no value, expected `=`","facts":{},"retry":false}}
+
+  left: 4
+ right: 5
+
+---- a_rate_row_is_found_by_its_keys stdout ----
+
+thread 'a_rate_row_is_found_by_its_keys' (2729291) panicked at crates/ledgerd/tests/contract_by_tql.rs:164:5:
+assertion `left == right` failed: {"ok":false,"type":"error","schema_version":1,"correlation_id":"raterow.find-18f38bca46fadb04","error":{"code":"invalid","message":"keys: \"{\\\"level\\\":\\\"G2\\\"}\" is not named texts, such as {\"size\": \"38\"}","facts":{},"retry":false}}
+
+  left: 4
+ right: 0
+
+---- a_dry_run_is_refused_as_its_commit_is stdout ----
+
+thread 'a_dry_run_is_refused_as_its_commit_is' (2729290) panicked at crates/ledgerd/tests/contract_by_tql.rs:306:5:
+import.preview: (400, Object {"code": String("invalid"), "facts": Object {}, "message": String("batch: required"), "retry": Bool(false)}) but (400, Object {"code": String("invalid"), "facts": Object {}, "message": String("batch: required"), "retry": Bool(false)})
+import.apply: (400, Object {"code": String("invalid"), "facts": Object {}, "message": String("batch: required"), "retry": Bool(false)}) but (400, Object {"code": String("invalid"), "facts": Object {}, "message": String("import.apply has no dry run: the preview is the dry run (import.preview)"), "retry": Bool(false)})
+profile.apply: (400, Object {"code": String("invalid"), "facts": Object {}, "message": String("profile: there is no [profile]: a profile begins with its header (a pack's manifest begins with [pack])"), "retry": Bool(false)}) but (400, Object {"code": String("invalid"), "facts": Object {}, "message": String("profile: there is no [profile]: a profile begins with its header (a pack's manifest begins with [pack])"), "retry": Bool(false)})
+
+---- every_read_takes_every_input_it_names stdout ----
+
+thread 'every_read_takes_every_input_it_names' (2729293) panicked at crates/ledgerd/tests/contract_by_tql.rs:145:5:
+raterow find --table X-1 --on 2026-12-01 --keys a:b;c:d, and e: {"ok":false,"type":"error","schema_version":1,"correlation_id":"raterow.find-18f38bca8af8b4be","error":{"code":"invalid","message":"keys: \"{\\\"a\\\":\\\"b\\\",\\\"c\\\":\\\"d, and e\\\"}\" is not named texts, such as {\"size\": \"38\"}","facts":{},"retry":false}}
+
+
+---- every_example_is_whole stdout ----
+
+thread 'every_example_is_whole' (2729292) panicked at crates/ledgerd/tests/contract_by_tql.rs:217:5:
+5 examples:
+tql account add --code <code> --name <text> --kind money: account x1: a money account needs a currency
+tql journal post --kind quantity --line account=<code>: an entry needs at least two lines
+tql party redact --code <code>: party.redact needs a reason: who asked to erase the person, and why
+tql rule set --code <code> --applies-to <text> --effect refuse: a rule needs a condition, or a fact and the bound it is over
+tql import upload --row n=<integer>,cells=<texts>: kind: required in the first part of an upload
+
+
+failures:
+    a_command_that_needs_a_reason_says_so
+    a_dry_run_is_refused_as_its_commit_is
+    a_rate_row_is_found_by_its_keys
+    every_example_is_whole
+    every_read_takes_every_input_it_names
+    what_is_sent_is_read_for_who_may_send_it
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.93s
+
+error: test failed, to rerun pass `-p ledgerd --test contract_by_tql`
+     Running tests/follow_ups.rs (target/debug/build/ledgerd/2d465601688d8a62/out/follow_ups-2d465601688d8a62)
+
+running 2 tests
+test a_follow_up_does_not_set_itself_off_again ... FAILED
+test rul_014_a_follow_up_runs_once_after_the_service_comes_back ... ok
+
+failures:
+
+---- a_follow_up_does_not_set_itself_off_again stdout ----
+
+thread 'a_follow_up_does_not_set_itself_off_again' (2731663) panicked at crates/ledgerd/tests/follow_ups.rs:262:5:
+assertion `left == right` failed
+  left: 4
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_follow_up_does_not_set_itself_off_again
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.05s
+
+error: test failed, to rerun pass `-p ledgerd --test follow_ups`
+error: 2 targets failed:
+    `-p ledgerd --test contract_by_tql`
+    `-p ledgerd --test follow_ups`
+# ----
+# exit code: 101

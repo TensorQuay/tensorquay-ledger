@@ -209,3 +209,63 @@ async fn rul_014_a_follow_up_runs_once_after_the_service_comes_back() {
         "the follow-up ran once"
     );
 }
+
+/// As the first end-to-end run found it (M8): a rule set through `tql` whose follow-up it matches itself, and rounds of the
+/// job: one follow-up, and no more.
+#[tokio::test]
+async fn a_follow_up_does_not_set_itself_off_again() {
+    let db = support::fresh().await;
+    let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
+        .args([
+            "init",
+            "--business",
+            "Bugis Shoes",
+            "--time-zone",
+            "Asia/Singapore",
+        ])
+        .env_clear()
+        .envs(db.env(Role::Owner))
+        .output()
+        .unwrap();
+    assert!(init.status.success());
+    let owner = db.credential("owner").await;
+    let service = Service::start(&db);
+    for (n, line) in [
+        "item add --code LACE --name Lace --variant sku=LACE-3",
+        "rule set --code thank --applies-to command:externalid.map --effect follow-up --condition true \
+         --follow-command externalid.map --follow-inputs source:copy;external_id:F-1;type:variant;code:LACE-3",
+        "externalid map --source webshop --external-id V-78 --type variant --code LACE-3",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let key = format!("k{n}");
+        let mut words: Vec<&str> = line.split_whitespace().collect();
+        words.extend(["--key", &key]);
+        let (code, reply) = tql(&service, &owner, &words);
+        assert_eq!(code, 0, "{line}: {reply}");
+    }
+    for _ in 0..4 {
+        let round = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
+            .args(["job", "run", "follow-up"])
+            .env_clear()
+            .envs(db.env(Role::App))
+            .output()
+            .unwrap();
+        assert!(
+            round.status.success(),
+            "{}",
+            String::from_utf8_lossy(&round.stderr)
+        );
+    }
+    let ran = "select count(*) from kernel.event where idempotency_key like 'follow:%'";
+    assert_eq!(count(&db, ran).await, 1);
+    assert_eq!(
+        count(
+            &db,
+            "select count(*) from control.follow_up where status = 'waiting'"
+        )
+        .await,
+        0
+    );
+}

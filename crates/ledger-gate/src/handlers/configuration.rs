@@ -66,6 +66,25 @@ pub(super) fn dimvalue_update() -> Call {
 pub(super) fn rule_set() -> Call {
     Call::new(info_rule_set, GROUP, "select control.set_any_rule($1)")
         .checked_against(a_rule_that_checks)
+        .warning(a_rule_on_its_own_follow_up)
+        .showing(&["condition"])
+}
+
+/// A follow-up rule that its own follow-up matches (M8): it runs once in a chain, which may not be what was meant.
+fn a_rule_on_its_own_follow_up(inputs: &Value, catalogue: &super::Catalogue) -> Option<Value> {
+    let follows = inputs["follow_command"].as_str()?;
+    let applies = inputs["applies_to"].as_str()?;
+    let group = catalogue.group(follows);
+    ledger_control::rules::applies_to(applies, follows, group).then(|| {
+        json!({
+            "warning": "rule.matches-its-own-follow-up",
+            "message": format!(
+                "{} applies to {applies}, and so to its own follow-up {follows}: it is asked once in a chain, and not \
+                 again for the follow-up itself",
+                inputs["code"].as_str().unwrap_or("the rule")
+            ),
+        })
+    })
 }
 
 /// `rule.install`: a rule in a pack's layer (M7, task 2). The installer's own: `rule.set`'s inputs, with the layer of
@@ -77,6 +96,8 @@ pub(super) fn rule_install() -> Call {
         "select control.install_pack_rule($1)",
     )
     .checked_against(a_rule_that_checks)
+    .warning(a_rule_on_its_own_follow_up)
+    .showing(&["condition"])
 }
 
 fn info_rule_install() -> CommandInfo {

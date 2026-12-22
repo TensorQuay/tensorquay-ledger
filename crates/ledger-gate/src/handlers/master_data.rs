@@ -9,6 +9,8 @@ const GROUP: &str = "master-data";
 pub(super) fn account_add() -> Call {
     Call::new(info_account_add, GROUP, "select kernel.add_account($1)")
         .checked(values_stock_checked)
+        // the example's kind is money, which needs one
+        .showing(&["currency"])
 }
 
 /// Task 2b's flag, in words before the kernel's check (0059): only a money account values stock, against a cost
@@ -101,7 +103,7 @@ pub(super) fn party_update() -> Call {
 
 /// A party with the role `employee`: its phone and e-mail are read by every role that serves customers, as a customer's
 /// are, until the People module gives employees a sight of their own (M8).
-fn an_employee(inputs: &Value) -> Option<Value> {
+fn an_employee(inputs: &Value, _catalogue: &super::Catalogue) -> Option<Value> {
     inputs["roles"]
         .as_array()?
         .iter()

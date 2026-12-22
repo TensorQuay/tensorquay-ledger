@@ -1,0 +1,25 @@
+# evidence: fix-e2e-1-M5-T7-follow-ups (red)
+# command: bash -c ONLY="a refused follow-up waits to be run again" verification/M5/T7-follow-ups-mutations.sh; ONLY="the templates are not filled in" verification/M5/T7-follow-ups-mutations.sh; ONLY="any actor marks a follow-up done" verification/M5/T7-follow-ups-mutations.sh
+# when: 2026-12-22T11:05:57Z
+# commit: 6909ac1 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a refused follow-up waits to be run again: 2 test(s) fail
+           a_refused_follow_up_begins_no_new_one
+           a_refused_follow_up_opens_a_task_and_is_not_run_again
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+CAUGHT   the templates are not filled in: 5 test(s) fail
+           a_follow_up_of_before_ends_too
+           a_held_follow_up_keeps_its_chain_when_it_is_approved
+           a_rule_that_matches_its_own_follow_up_runs_once
+           rul_014_a_follow_up_runs_once_after_the_service_comes_back
+           rul_014_a_follow_up_runs_once_as_its_own_command_naming_its_cause
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+CAUGHT   any actor marks a follow-up done: 1 test(s) fail
+           only_the_job_marks_a_follow_up_done
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -24,6 +24,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<words>: run only the breaks whose description holds them
+  if [ -n "${ONLY-}" ] && [[ "$what" != *"$ONLY"* ]]; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
@@ -54,7 +56,7 @@ breaks "any page is allowed" $G \
   'if !(1..=1000).contains(&limit) {' 'if false {'
 S=crates/ledgerd/src/serve.rs
 breaks "the query of a read stays text" $S \
-  'Some(InputKind::Integer) => value' 'Some(InputKind::Integer) => Value::String(value), Some(InputKind::Codes) => value'
+  '        InputKind::Integer => text' '        InputKind::Integer if !text.is_empty() => Value::String(text), InputKind::Integer => text'
 
 if run_tests | grep -qE '^test .* \.\.\. FAILED$'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"

@@ -14,6 +14,11 @@ impl Handler for PostJournal {
         info_journal_post()
     }
 
+    /// The example's kind is quantity: at least two lines, each with what it moves.
+    fn shown_too(&self) -> &'static [&'static str] {
+        &["lines", "lines.sku", "lines.quantity"]
+    }
+
     fn group(&self) -> &'static str {
         GROUP
     }

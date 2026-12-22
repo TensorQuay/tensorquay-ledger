@@ -26,6 +26,8 @@ pub(super) fn import_upload(kinds: &[ImportKind]) -> Call {
         "select control.upload_import($1)",
     )
     .checked(check_upload)
+    // the first part's, which makes the batch
+    .showing(&["kind", "file_name", "file_digest", "headers", "total_rows"])
     .keeping(kept_of_upload)
 }
 

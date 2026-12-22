@@ -662,3 +662,33 @@ async fn a_flag_is_listed_to_who_reaches_the_posting() {
         );
     }
 }
+
+/// A rule cannot come back through a recheck: its follow-up changes the party, which makes a recheck due, which the rule
+/// matches again (M8). Each recheck still runs, as the values must be right.
+#[tokio::test]
+async fn a_rule_does_not_feed_itself_through_a_recheck() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    office(&g, "adjust").await;
+    ok(&g, "calculation.post", post("2027-01-01"), "p2027").await;
+    ok(
+        &g,
+        "rule.set",
+        json!({"code": "look", "applies_to": "command:calculation.recheck", "effect": "follow-up", "condition": "true",
+               "follow_command": "party.update", "follow_inputs": {"code": "P-MEI", "grade": "G3"}}),
+        "look",
+    )
+    .await;
+    promote(&g, "promo").await;
+    let mut ran = Vec::new();
+    for _ in 0..8 {
+        ran.push(g.follow_up_due().await.unwrap());
+    }
+    assert_eq!(
+        ran,
+        [1, 1, 1, 0, 0, 0, 0, 0],
+        "a recheck, the rule's change, its recheck"
+    );
+    // a G3 for the whole of 2027 now: 17 days
+    assert!(leave(&g).await.contains("17.0"), "{}", leave(&g).await);
+}

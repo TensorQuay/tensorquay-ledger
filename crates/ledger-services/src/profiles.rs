@@ -168,6 +168,13 @@ pub async fn apply(
     let refused = |code: ErrorCode, message: String| {
         Reply::error(&correlation, ErrorBody::new(code, message))
     };
+    // asked before the file is read, in a dry run too: what is wrong with it is for who may apply it (M8)
+    if let Err(error) = gate
+        .may_begin(principal, "profile.apply", &request.inputs)
+        .await
+    {
+        return Reply::error(&correlation, error);
+    }
     let text = request
         .inputs
         .get("profile")

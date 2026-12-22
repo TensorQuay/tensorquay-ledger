@@ -1,0 +1,52 @@
+# evidence: fix-e2e-1-mutations (red)
+# command: verification/M8/fix-e2e-1-mutations.sh
+# when: 2026-12-22T10:34:30Z
+# commit: 6909ac1 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a rule is asked again in its own chain: 7 test(s) fail
+           a_chain_runs_to_its_end_and_a_ring_ends
+           a_follow_up_does_not_set_itself_off_again
+           a_follow_up_of_before_ends_too
+           a_held_follow_up_keeps_its_chain_when_it_is_approved
+           a_refused_follow_up_begins_no_new_one
+           a_rule_does_not_feed_itself_through_a_recheck
+           a_rule_that_matches_its_own_follow_up_runs_once
+CAUGHT   the chain is not handed on: 1 test(s) fail
+           a_chain_runs_to_its_end_and_a_ring_ends
+CAUGHT   a recheck begins a new chain: 1 test(s) fail
+           a_rule_does_not_feed_itself_through_a_recheck
+CAUGHT   the closing of a refused follow-up begins a new chain: 1 test(s) fail
+           a_refused_follow_up_begins_no_new_one
+CAUGHT   a follow-up of before has no chain: 1 test(s) fail
+           a_follow_up_of_before_ends_too
+CAUGHT   the gate does not name the follow-up it runs: 5 test(s) fail
+           a_chain_runs_to_its_end_and_a_ring_ends
+           a_follow_up_does_not_set_itself_off_again
+           a_follow_up_of_before_ends_too
+           a_rule_does_not_feed_itself_through_a_recheck
+           a_rule_that_matches_its_own_follow_up_runs_once
+CAUGHT   an approved follow-up belongs to no chain: 1 test(s) fail
+           a_held_follow_up_keeps_its_chain_when_it_is_approved
+CAUGHT   a held follow-up is not marked as held: 1 test(s) fail
+           a_held_follow_up_keeps_its_chain_when_it_is_approved
+CAUGHT   a held follow-up stays held when its request ends: 1 test(s) fail
+           a_held_follow_up_keeps_its_chain_when_it_is_approved
+CAUGHT   nobody is warned of a rule on its own follow-up: 1 test(s) fail
+           a_rule_that_matches_its_own_follow_up_runs_once
+CAUGHT   named texts stay text in a query: 2 test(s) fail
+           a_rate_row_is_found_by_its_keys
+           every_read_takes_every_input_it_names
+CAUGHT   describe is silent about the reason: 2 test(s) fail
+           a_command_that_needs_a_reason_says_so
+           every_example_is_whole
+CAUGHT   the example leaves the reason out: 2 test(s) fail
+           a_command_that_needs_a_reason_says_so
+           every_example_is_whole
+CAUGHT   a profile is read before anyone is asked: 2 test(s) fail
+           a_dry_run_is_refused_as_its_commit_is
+           what_is_sent_is_read_for_who_may_send_it
+restored: the tests pass again on the code as it is
+breaks: 14 caught, 0 missed or not run
+# ----
+# exit code: 1

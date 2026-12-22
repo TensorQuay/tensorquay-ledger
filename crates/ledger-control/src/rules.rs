@@ -96,6 +96,13 @@ pub fn held(rule: &Value) -> ErrorBody {
         .with_fact("rules", json!([named(rule)]))
 }
 
+/// Whether what a rule applies to (`*`, `command:<name>`, `group:<name>`) takes in this command of this group.
+pub fn applies_to(applies: &str, command: &str, group: &str) -> bool {
+    applies == "*"
+        || applies.strip_prefix("command:") == Some(command)
+        || applies.strip_prefix("group:") == Some(group)
+}
+
 fn warning_of(rule: &Value) -> Value {
     json!({"rule": rule["code"], "layer": rule["layer"], "message": words(rule)})
 }
