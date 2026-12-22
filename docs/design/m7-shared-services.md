@@ -4094,7 +4094,7 @@ answers chat completions from a script.
   needs a fresh business, which the test support makes and removes. A normal test runs the same loop with a stand-in.
 - **The stand-in model answers from the conversation it is sent,** so each run starts its script again.
 
-Report: `verification/M7/T9e-runner.md`. Part 2, the runs on real models, waits for the hosted key and a GPU slot.
+Report: `verification/M7/T9e-runner.md`. Part 2, the runs on real models: `verification/M7/T9e-runs.md` (10 and 22 December 2026).
 
 ## Task 9f in detail: what the first scored runs taught
 
