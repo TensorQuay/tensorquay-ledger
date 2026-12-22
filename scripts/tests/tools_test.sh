@@ -266,6 +266,19 @@ if echo "$said" | grep -q "the server did not start" && [ "$(stat -c %a "$fresh/
    [ "$(stat -c %a "$fresh/clone/.dev/fresh-one.env" 2>/dev/null)" = 600 ]; then
   ok "restore: from a fresh clone it makes .dev, its owner's only, and goes on to the server"
 else no "restore: from a fresh clone it makes .dev, its owner's only, and goes on to the server ($said)"; fi
+# a backup is its owner's only from its first byte, whatever the caller's umask and whatever stood there before
+printf 'LEDGER_DB_OWNER_USER=o\nLEDGER_DB_OWNER_PASSWORD=p\n' > "$fresh/clone/.dev/db.env"
+printf '#!/bin/sh\necho dumped; stat -c %%a "$PARTIAL" >> "$SEEN"; exit "$ENDS"\n' > "$fresh/bin/docker"
+backup_as() { # how pg_dump ends
+  ( umask 022; cd "$fresh/clone" && PATH="$fresh/bin:$PATH" PARTIAL="$fresh/b.dump.partial" SEEN="$fresh/seen" ENDS="$1" scripts/backup "$fresh/b.dump" >/dev/null 2>&1 )
+}
+( umask 022; echo old > "$fresh/b.dump"; echo old > "$fresh/b.dump.sha256"; echo old > "$fresh/b.dump.partial" ); : > "$fresh/seen"
+if backup_as 0 && [ "$(cat "$fresh/seen")" = 600 ] && [ "$(stat -c %a "$fresh/b.dump" "$fresh/b.dump.sha256" | sort -u)" = 600 ] && grep -q dumped "$fresh/b.dump"; then
+  ok "backup: the file, its SHA-256 and the part being written are their owner's only"
+else no "backup: the file, its SHA-256 and the part being written are their owner's only ($(cat "$fresh/seen"), $(stat -c %a "$fresh/b.dump" "$fresh/b.dump.sha256" | tr '\n' ' '))"; fi
+: > "$fresh/seen"
+if ! backup_as 1 && [ "$(cat "$fresh/seen")" = 600 ] && [ ! -e "$fresh/b.dump.partial" ]; then ok "backup: stopped half-way it leaves no part behind, and nobody else could read it"
+else no "backup: stopped half-way it leaves no part behind, and nobody else could read it"; fi
 # every script that writes a file into .dev makes the folder
 lacking="$(grep -lE '(>|settings=).*"?\$(root|dir)/?(\.dev/)?' "$root"/scripts/* 2>/dev/null | while read -r one; do
   grep -qE '(> "\$root/\.dev/|settings="\$root/\.dev/\$name)' "$one" && ! grep -q 'mkdir -p "\$root/.dev"' "$one" && basename "$one"; done)"

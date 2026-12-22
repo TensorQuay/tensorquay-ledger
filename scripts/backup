@@ -9,6 +9,8 @@
 # give the same command for the PostgreSQL there. scripts/backup --name <install> <file> backs up an install made by
 # scripts/install, from its folder and its database's container (M7, task 7c).
 set -eu
+# a backup holds everything, customers' phone numbers too: its owner's only, from the first byte (M8, F17)
+umask 077
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 usage() { echo "usage: scripts/backup <file> | scripts/backup --name <install> <file>" >&2; exit 64; }
 setting() { grep -E "^$1=" "$settings" | head -1 | cut -d= -f2-; }
@@ -34,6 +36,7 @@ else
   password="${LEDGER_DB_OWNER_PASSWORD:-$(setting LEDGER_DB_OWNER_PASSWORD)}"
 fi
 partial="$file.partial"
+rm -f "$partial" "$file.sha256"   # made anew, so that neither keeps a looser mode of before
 if ! PGPASSWORD="$password" docker exec -e PGPASSWORD "$container" \
      pg_dump -h 127.0.0.1 -U "$owner" -d "$database" --format=custom > "$partial"; then
   rm -f "$partial"; echo "backup: pg_dump of $database failed" >&2; exit 1

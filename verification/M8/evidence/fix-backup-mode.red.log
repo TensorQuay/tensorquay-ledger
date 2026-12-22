@@ -1,0 +1,84 @@
+# evidence: fix-backup-mode (red)
+# command: scripts/tests/tools_test.sh
+# when: 2026-12-22T11:44:20Z
+# commit: fe9200f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   DEP-001 the workspace as it is has only edges the design allows
+ok   DEP-001 the crates of the design, wired as the design says, pass
+ok   DEP-001 the command line may not use the kernel
+ok   DEP-001 the simulator may use nothing of the workspace
+ok   DEP-001 a module may not use another module
+ok   DEP-001 nothing depends upward
+ok   DEP-001 a dependency of the tests counts too
+ok   DEP-001 the service may not use the simulator
+ok   DEP-001 the service may not use the command line
+ok   DEP-001 a crate the design does not know is refused
+ok   DEP-001 the shared services may not use the service itself
+ok   DEP-001 every edge that is not allowed is named, not only the first
+ok   BLD-017 the packages the build may use carry licences the project accepts
+ok   BLD-017 the accepted licences, and expressions of them, pass
+ok   BLD-017 OR passes when one side is accepted
+ok   BLD-017 a licence the project does not accept is named
+ok   BLD-017 AND fails when one side is not accepted
+ok   BLD-017 OR fails when neither side is accepted
+ok   BLD-017 the root certificates' data licence is taken for that package
+ok   BLD-017 that data licence is not taken for any other package
+ok   BLD-017 a package with only a licence file is named for a person to read
+ok   BLD-017 every package not accepted is named, not only the first
+ok   BLD-017 a graph that cannot be read fails, and says so
+ok   the tests' fonts are the ones make-test-fonts wrote (their digests)
+ok   two test fonts and a collection, each under 50 KB, with the OFL and their copyright notices beside them
+ok   each face of each test font is renamed (Ledger Test ...), as the OFL asks of a modified font
+ok   the test collection holds a Japanese face first, then a Simplified Chinese one, as Noto's does
+ok   free-port: a port from 20000, below the range of outgoing connections (32768), every time
+ok   free-port: a port that is listening is never given
+ok   free-port: an empty range is named
+ok   stop-test-services: an orphaned test service is stopped
+ok   stop-test-services: a service without the mark is left alone
+ok   stop-test-services: a test service whose test is still running is left alone
+ok   stop-test-services: it says how many it stopped
+ok   stop-test-services: an orphan whose binary was rebuilt since is stopped too
+ok   dev-db: status says so when nothing runs
+ok   dev-db: up starts the database
+ok   dev-db: the settings file is readable by its owner only
+ok   dev-db: the settings file names the host, the port and the three roles
+ok   dev-db: each password is long, and none is shown
+ok   dev-db: each role has its own password
+ok   dev-db: it listens on this machine only
+ok   dev-db: from this machine, every role is asked for its password
+ok   dev-db: the owner and the service role sign in with their passwords
+ok   dev-db: the service role has no special rights
+ok   dev-db: the database is PostgreSQL 18
+ok   dev-db: it takes enough connections for tests that run side by side
+ok   dev-db: its shared memory holds many test databases
+ok   dev-db: a wrong password is refused
+ok   dev-db: up a second time changes nothing
+ok   dev-db: status says it runs
+ok   dev-db: down stops it
+ok   dev-db: after down nothing runs
+ok   dev-db: down keeps the settings, so the next up uses the same passwords
+ok   dev-db: an unknown word is refused with the usage
+ok   dev-db: git ignores the settings file
+ok   restore: from a fresh clone it makes .dev, its owner's only, and goes on to the server
+FAIL backup: the file, its SHA-256 and the part being written are their owner's only (644, 644 644 )
+FAIL backup: stopped half-way it leaves no part behind, and nobody else could read it
+ok   every script that writes into .dev makes the folder
+ok   BLD-012 every break of every script finds its text once, in the repository as it is
+ok   BLD-012 the older form of a break, without a file, reads the script's src
+ok   BLD-012 files named by variables, a folder and a break over three lines are read
+ok   BLD-012 a break whose text is gone is named
+ok   BLD-012 a break whose text is on two lines is named
+ok   BLD-012 every stale break is named, not only the first
+ok   BLD-012 a break of two places is accepted when both are there once
+ok   BLD-012 a break whose second place is gone is named
+ok   BLD-012 the tests a break names after its texts are not read as a text
+ok   BLD-013 a break on a function a later migration replaces is named, with both files
+ok   BLD-013 a break on the definition in force is accepted
+ok   BLD-013 a break on a line outside any function is accepted
+ok   BLD-016 a break on a view a later migration replaces is named, with both files
+ok   BLD-016 a break on the view in force is accepted
+ok   BLD-016 a break after a view's end, and one on a view never replaced, are accepted
+tool tests: 73 passed, 2 failed
+# ----
+# exit code: 1
