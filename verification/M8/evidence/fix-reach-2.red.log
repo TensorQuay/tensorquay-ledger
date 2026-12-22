@@ -1,0 +1,114 @@
+# evidence: fix-reach-2 (red)
+# command: scripts/capped cargo test -p ledgerd --test reach --no-fail-fast
+# when: 2026-12-22T01:45:10Z
+# commit: 600a127 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 4.48s
+     Running tests/reach.rs (target/debug/build/ledgerd/e61ab20dd1efd44d/out/reach-e61ab20dd1efd44d)
+
+running 19 tests
+test a_role_scoped_own_does_not_reverse_another_actor_s_event ... FAILED
+test the_job_does_not_find_a_hold_to_post_it ... FAILED
+test a_role_scoped_own_does_not_refund_another_actor_s_sale ... ok
+test another_shop_s_hold_is_not_found_by_its_post_or_void ... FAILED
+test an_event_with_no_unit_answers_as_before ... ok
+test one_s_own_shop_s_documents_as_before ... ok
+test a_role_scoped_own_does_not_resolve_another_actor_s_hold ... FAILED
+test in_reach_says_no_of_a_document_without_a_unit ... FAILED
+test a_dispatch_is_in_reach_of_the_shop_that_sent_it ... FAILED
+test another_shop_s_event_is_not_found_by_its_reversal ... FAILED
+test another_shop_s_sale_is_not_found_by_a_refund ... ok
+test the_job_still_finds_every_hold_past_its_time ... ok
+test an_event_over_two_shops_is_reversed_by_who_sees_both ... FAILED
+test another_shop_s_sale_is_not_found_by_an_exchange ... ok
+test another_shop_s_refund_is_not_found_by_its_reversal ... ok
+test another_shop_s_document_is_not_found_by_document_move ... FAILED
+test a_transfer_is_arrived_where_it_goes_and_not_found_by_a_third_shop ... ok
+test another_shop_s_transfer_and_count_are_not_found ... ok
+test another_shop_s_invoice_quote_and_payment_are_not_found ... ok
+
+failures:
+
+---- a_role_scoped_own_does_not_reverse_another_actor_s_event stdout ----
+
+thread 'a_role_scoped_own_does_not_reverse_another_actor_s_event' (2466747) panicked at crates/ledgerd/tests/reach.rs:334:32:
+event.reverse so1: expected an error: Reply { kind: Result, correlation_id: "event.reverse-18f37014b290a22f", idempotency_key: Some("event.reverse-so1"), replayed: false, state_token: None, result: Some(Object {"document": String("S-000001"), "entry_id": String("01a29b6c-863c-774e-bdd1-09c5125365bb"), "reversed": String("so1")}), warnings: [], error: None }
+
+---- the_job_does_not_find_a_hold_to_post_it stdout ----
+
+thread 'the_job_does_not_find_a_hold_to_post_it' (2466761) panicked at crates/ledgerd/tests/reach.rs:826:33:
+called `Option::unwrap()` on a `None` value
+
+---- another_shop_s_hold_is_not_found_by_its_post_or_void stdout ----
+
+thread 'another_shop_s_hold_is_not_found_by_its_post_or_void' (2466753) panicked at crates/ledgerd/tests/reach.rs:363:5:
+assertion `left == right` failed: mia hold.void hb1: as for no-such-key
+  left: (Forbidden, 5, "[{\"id\":\"access.not-permitted\",\"layer\":\"access\"},\"mia may not hold.void there: it lands outside the units of its grants\",{}]")
+ right: (Invalid, 4, "[null,\"there is no hold hb1\",{}]")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_role_scoped_own_does_not_resolve_another_actor_s_hold stdout ----
+
+thread 'a_role_scoped_own_does_not_resolve_another_actor_s_hold' (2466746) panicked at crates/ledgerd/tests/reach.rs:334:32:
+hold.void ho: expected an error: Reply { kind: Result, correlation_id: "hold.void-18f37014b6e7c1a3", idempotency_key: Some("hold.void-ho"), replayed: false, state_token: None, result: Some(Object {"document": String("J-000001"), "entry_id": String("01a29b6c-867f-75f7-82f6-c9009f4114dd"), "hold": String("ho"), "resolved": String("voided")}), warnings: [], error: None }
+
+---- in_reach_says_no_of_a_document_without_a_unit stdout ----
+
+thread 'in_reach_says_no_of_a_document_without_a_unit' (2466759) panicked at crates/ledgerd/tests/reach.rs:1001:5:
+assertion `left == right` failed
+  left: None
+ right: Some(false)
+
+---- a_dispatch_is_in_reach_of_the_shop_that_sent_it stdout ----
+
+thread 'a_dispatch_is_in_reach_of_the_shop_that_sent_it' (2466744) panicked at crates/ledgerd/tests/reach.rs:363:5:
+assertion `left == right` failed: ben event.reverse sent: as for no-such-key
+  left: (Refused, 2, "[{\"id\":\"document.move-listed\",\"layer\":\"kernel\"},\"the workflow of stock_move lists no move from in_transit to reversed\",{\"from\":\"in_transit\",\"number\":\"SM-000001\",\"to\":\"reversed\"}]")
+ right: (Invalid, 4, "[null,\"there is no event sent\",{}]")
+
+---- another_shop_s_event_is_not_found_by_its_reversal stdout ----
+
+thread 'another_shop_s_event_is_not_found_by_its_reversal' (2466752) panicked at crates/ledgerd/tests/reach.rs:363:5:
+assertion `left == right` failed: mia event.reverse sb1: as for no-such-key
+  left: (Refused, 2, "[{\"id\":\"event.reverse-linked\",\"layer\":\"kernel\"},\"S-000001 is linked (refund_of, with R-000001): undo it with its own command, not event.reverse\",{\"document\":\"S-000001\",\"event\":\"sb1\",\"kind\":\"refund_of\",\"linked\":\"R-000001\"}]")
+ right: (Invalid, 4, "[null,\"there is no event sb1\",{}]")
+
+---- an_event_over_two_shops_is_reversed_by_who_sees_both stdout ----
+
+thread 'an_event_over_two_shops_is_reversed_by_who_sees_both' (2466749) panicked at crates/ledgerd/tests/reach.rs:334:32:
+event.reverse two: expected an error: Reply { kind: Result, correlation_id: "event.reverse-18f37014bd9d5b1c", idempotency_key: Some("event.reverse-two"), replayed: false, state_token: None, result: Some(Object {"document": String("SM-000001"), "entry_id": String("01a29b6c-86f4-71b3-bab2-4037a14b9155"), "reversed": String("two")}), warnings: [], error: None }
+
+---- another_shop_s_document_is_not_found_by_document_move stdout ----
+
+thread 'another_shop_s_document_is_not_found_by_document_move' (2466751) panicked at crates/ledgerd/tests/reach.rs:363:5:
+assertion `left == right` failed: mia document.move S-000001: as for S-999999
+  left: (Refused, 2, "[{\"id\":\"document.move-listed\",\"layer\":\"kernel\"},\"the workflow of sale lists no move from posted to reversed\",{\"from\":\"posted\",\"number\":\"S-000001\",\"to\":\"reversed\"}]")
+ right: (Invalid, 4, "[null,\"there is no document S-000001\",{}]")
+
+
+failures:
+    a_dispatch_is_in_reach_of_the_shop_that_sent_it
+    a_role_scoped_own_does_not_resolve_another_actor_s_hold
+    a_role_scoped_own_does_not_reverse_another_actor_s_event
+    an_event_over_two_shops_is_reversed_by_who_sees_both
+    another_shop_s_document_is_not_found_by_document_move
+    another_shop_s_event_is_not_found_by_its_reversal
+    another_shop_s_hold_is_not_found_by_its_post_or_void
+    in_reach_says_no_of_a_document_without_a_unit
+    the_job_does_not_find_a_hold_to_post_it
+
+test result: FAILED. 10 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.45s
+
+error: test failed, to rerun pass `-p ledgerd --test reach`
+error: 1 target failed:
+    `-p ledgerd --test reach`
+# ----
+# exit code: 101

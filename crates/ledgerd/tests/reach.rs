@@ -9,6 +9,9 @@
 //! (`payment.reverse`); a transfer or a count (`stock.move` arriving, `stock.adjust` lost in transit,
 //! `stockcount.record`, `stockcount.cancel`). A transfer is also in reach where it goes: its arrival is the receiving
 //! shop's.
+//!
+//! The journal's commands too: a document (`document.move`); a hold (`hold.post`, `hold.void`), by its unit, and the
+//! job finds them all; an event (`event.reverse`), in reach when every unit it touched is.
 #![cfg(all(
     feature = "mod-sales",
     feature = "mod-stock",
@@ -634,6 +637,368 @@ async fn a_transfer_is_arrived_where_it_goes_and_not_found_by_a_third_shop() {
     let past = number_of(&ok(&s.g, "owner", "stock.move", send("LOC-C"), "tc").await);
     as_if_none(&s, "ann", "stock.move", &past, &made_up(&past), arrive).await;
     as_if_none(&s, "ann", "stock.move", "tc", "no-such-key", arrive).await;
+}
+
+/// The journal's people: `mia` and `ben` manage SHOP-A and SHOP-B, `max` both; `sam`'s role, scoped `own`, may post,
+/// hold and reverse journals too.
+async fn managers(s: &Shop) {
+    for (who, units) in [
+        ("mia", vec!["SHOP-A"]),
+        ("ben", vec!["SHOP-B"]),
+        ("max", vec!["SHOP-A", "SHOP-B"]),
+    ] {
+        ok(
+            &s.g,
+            "owner",
+            "actor.add",
+            json!({"code": who, "kind": "person"}),
+            &format!("a-{who}"),
+        )
+        .await;
+        ok(
+            &s.g,
+            "owner",
+            "role.grant",
+            json!({"actor": who, "role": "manager", "units": units}),
+            &format!("g-{who}"),
+        )
+        .await;
+    }
+    ok(
+        &s.g,
+        "owner",
+        "permission.set",
+        json!({"role": "seller", "resource": "group:journal", "scope": "own"}),
+        "perm-seller-journal",
+    )
+    .await;
+}
+
+/// Ten dollars into the till at a shop's unit, posted, or held.
+fn takings(unit: &str, held: bool) -> Value {
+    let mut entry = json!({"kind": "money", "unit": unit, "lines": [
+        {"account": "CASH", "currency": "SGD", "amount_minor": 1000},
+        {"account": "SALES", "currency": "SGD", "amount_minor": -1000}]});
+    if held {
+        entry["pending"] = json!(true);
+    }
+    entry
+}
+
+async fn events(s: &Shop) -> i64 {
+    sqlx::query_scalar("select count(*) from kernel.event")
+        .fetch_one(&s.db.owner)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn another_shop_s_document_is_not_found_by_document_move() {
+    let s = shop().await;
+    managers(&s).await;
+    let to = |named: &str| json!({"number": named, "to": "reversed"});
+    let b1 = sale(&s, "owner", "B", "SHOE-38", "60.00", None, "sb1").await;
+    as_if_none(&s, "mia", "document.move", &b1, &made_up(&b1), to).await;
+    // their own shop's is found, and answered as before
+    let a1 = sale(&s, "owner", "A", "SHOE-38", "60.00", None, "sa1").await;
+    let reply = run(&s.g, "mia", "document.move", to(&a1), "ma1").await;
+    let e = reply.error_body().unwrap();
+    assert_eq!(e.rule.as_ref().unwrap().id, "document.move-listed", "{e:?}");
+    // and a role scoped `own` finds its own only
+    let own = sale(&s, "sam", "A", "SHOE-38", "60.00", None, "ss1").await;
+    as_if_none(&s, "sam", "document.move", &a1, &made_up(&a1), to).await;
+    let reply = run(&s.g, "sam", "document.move", to(&own), "ms1").await;
+    let e = reply.error_body().unwrap();
+    assert_eq!(e.rule.as_ref().unwrap().id, "document.move-listed", "{e:?}");
+}
+
+#[tokio::test]
+async fn another_shop_s_hold_is_not_found_by_its_post_or_void() {
+    let s = shop().await;
+    managers(&s).await;
+    for key in ["hb1", "hb2"] {
+        ok(&s.g, "owner", "journal.post", takings("SHOP-B", true), key).await;
+    }
+    ok(&s.g, "owner", "hold.void", json!({"hold": "hb2"}), "vb2").await;
+    ok(
+        &s.g,
+        "owner",
+        "journal.post",
+        takings("SHOP-B", false),
+        "jb",
+    )
+    .await;
+    let hold = |named: &str| json!({"hold": named});
+    let too_much = |named: &str| json!({"hold": named, "amount_minor": 999_999});
+    // waiting, voided already, and a posted entry that was never a hold: one answer
+    for named in ["hb1", "hb2", "jb"] {
+        as_if_none(&s, "mia", "hold.void", named, "no-such-key", hold).await;
+        as_if_none(&s, "mia", "hold.post", named, "no-such-key", too_much).await;
+    }
+    let waiting: i64 = sqlx::query_scalar(
+        "select count(*) from kernel.entry e where e.phase = 'pending' \
+            and not exists (select 1 from kernel.entry r where r.resolves_entry_id = e.id)",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(waiting, 1, "hb1 still holds");
+    // where it is, its manager posts it; and a manager's own shop's is as before
+    ok(&s.g, "ben", "hold.post", hold("hb1"), "pb1").await;
+    ok(
+        &s.g,
+        "owner",
+        "journal.post",
+        takings("SHOP-A", true),
+        "ha1",
+    )
+    .await;
+    ok(&s.g, "mia", "hold.void", hold("ha1"), "va1").await;
+}
+
+/// As the worst case of a sale: a role scoped `own` resolves its own holds only, though its writes reach every unit.
+#[tokio::test]
+async fn a_role_scoped_own_does_not_resolve_another_actor_s_hold() {
+    let s = shop().await;
+    managers(&s).await;
+    ok(&s.g, "owner", "journal.post", takings("SHOP-A", true), "ho").await;
+    ok(&s.g, "sam", "journal.post", takings("SHOP-A", true), "hs").await;
+    let hold = |named: &str| json!({"hold": named});
+    as_if_none(&s, "sam", "hold.void", "ho", "no-such-key", hold).await;
+    ok(&s.g, "sam", "hold.void", hold("hs"), "vs").await;
+}
+
+/// The job as the core alone makes it, reading nothing: the stock module gives it two reads, everywhere, which are taken
+/// away here.
+async fn a_job_that_reads_nothing(s: &Shop) {
+    let taken = sqlx::query(
+        "delete from control.permission where role_code = 'job' and resource like 'read:%'",
+    )
+    .execute(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(taken.rows_affected(), 2);
+}
+
+/// The job voids a hold past its time wherever it is, though the job reads nothing.
+#[tokio::test]
+async fn the_job_still_finds_every_hold_past_its_time() {
+    let s = shop().await;
+    a_job_that_reads_nothing(&s).await;
+    let mut held = takings("SHOP-B", true);
+    held["expires_at"] = json!("2020-01-01T00:00:00Z");
+    ok(&s.g, "owner", "journal.post", held, "old").await;
+    assert_eq!(s.g.expire_due().await.unwrap(), 1);
+    let by: String = sqlx::query_scalar(
+        "select v.idempotency_key from kernel.entry e join kernel.event v on v.id = e.event_id where e.phase = 'void'",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(by, "expire:old");
+}
+
+/// It finds a hold to void it, and for nothing else: even with leave to post one, it is answered as for none.
+#[tokio::test]
+async fn the_job_does_not_find_a_hold_to_post_it() {
+    let s = shop().await;
+    a_job_that_reads_nothing(&s).await;
+    ok(
+        &s.g,
+        "owner",
+        "journal.post",
+        takings("SHOP-B", true),
+        "hb1",
+    )
+    .await;
+    sqlx::query(
+        "insert into control.permission (business_id, role_code, resource, scope_kind) \
+         select id, 'job', 'command:hold.post', 'all' from foundation.business",
+    )
+    .execute(&s.db.owner)
+    .await
+    .unwrap();
+    let post = |named: &str| request(json!({"hold": named}));
+    let job = Principal::built_in("job");
+    let theirs =
+        s.g.run_as(&job, "hold.post", &post("hb1"), Some("jp1"), false)
+            .await;
+    let e = theirs.error_body().unwrap();
+    assert_eq!(e.message, "there is no hold hb1", "{e:?}");
+}
+
+#[tokio::test]
+async fn another_shop_s_event_is_not_found_by_its_reversal() {
+    let s = shop().await;
+    managers(&s).await;
+    let undo = |named: &str| json!({"event": named});
+    // a sale; a sale reversed already; a refund and its sale, which are linked; a hold; a count, which posted nothing
+    // but made a document, and its cancelling, which only moved it
+    let b1 = sale(&s, "owner", "B", "SHOE-38", "60.00", None, "sb1").await;
+    sale(&s, "owner", "B", "SHOE-38", "60.00", None, "sb2").await;
+    ok(&s.g, "owner", "event.reverse", undo("sb2"), "xb2").await;
+    ok(
+        &s.g,
+        "owner",
+        "refund.record",
+        json!({"of": b1, "lines": [{"sku": "SHOE-38", "quantity": "1"}], "restock": true,
+               "payments": [{"method": "cash", "amount": "60.00"}]}),
+        "rb1",
+    )
+    .await;
+    ok(
+        &s.g,
+        "owner",
+        "journal.post",
+        takings("SHOP-B", true),
+        "hb1",
+    )
+    .await;
+    ok(
+        &s.g,
+        "owner",
+        "stockcount.open",
+        json!({"location": "LOC-B"}),
+        "cb1",
+    )
+    .await;
+    ok(
+        &s.g,
+        "owner",
+        "stockcount.cancel",
+        json!({"count": "cb1"}),
+        "cc1",
+    )
+    .await;
+    let before = events(&s).await;
+    for named in ["sb1", "sb2", "xb2", "rb1", "hb1", "cb1", "cc1"] {
+        as_if_none(&s, "mia", "event.reverse", named, "no-such-key", undo).await;
+    }
+    assert_eq!(events(&s).await, before, "nothing written");
+    // their own shop's is reversed as before
+    sale(&s, "owner", "A", "SHOE-38", "60.00", None, "sa1").await;
+    ok(&s.g, "mia", "event.reverse", undo("sa1"), "xa1").await;
+}
+
+/// An event is in reach when every unit it touched is: a move from SHOP-A to SHOP-B is SHOP-A's document, but undoing
+/// it takes stock out of SHOP-B.
+#[tokio::test]
+async fn an_event_over_two_shops_is_reversed_by_who_sees_both() {
+    let s = shop().await;
+    managers(&s).await;
+    let undo = |named: &str| json!({"event": named});
+    ok(
+        &s.g,
+        "owner",
+        "stock.move",
+        json!({"from": "LOC-A", "to": "LOC-B", "lines": [{"sku": "SHOE-38", "quantity": "2"}]}),
+        "two",
+    )
+    .await;
+    as_if_none(&s, "mia", "event.reverse", "two", "no-such-key", undo).await;
+    as_if_none(&s, "ben", "event.reverse", "two", "no-such-key", undo).await;
+    ok(&s.g, "max", "event.reverse", undo("two"), "xtwo").await;
+}
+
+#[tokio::test]
+async fn a_role_scoped_own_does_not_reverse_another_actor_s_event() {
+    let s = shop().await;
+    managers(&s).await;
+    sale(&s, "owner", "A", "SHOE-38", "60.00", None, "so1").await;
+    sale(&s, "sam", "A", "SHOE-38", "60.00", None, "ss1").await;
+    let undo = |named: &str| json!({"event": named});
+    as_if_none(&s, "sam", "event.reverse", "so1", "no-such-key", undo).await;
+    ok(&s.g, "sam", "event.reverse", undo("ss1"), "xs1").await;
+}
+
+/// Goods on their way belong to the shop that sent them: the transit location's unit, the root's here, does not count.
+/// SHOP-A's manager finds their own dispatch and is answered as the owner is; another shop's manager does not find it.
+#[tokio::test]
+async fn a_dispatch_is_in_reach_of_the_shop_that_sent_it() {
+    let s = shop().await;
+    managers(&s).await;
+    ok(
+        &s.g,
+        "owner",
+        "stock.move",
+        json!({"from": "LOC-A", "to": "LOC-B", "by_transit": true,
+               "lines": [{"sku": "SHOE-38", "quantity": "2"}]}),
+        "sent",
+    )
+    .await;
+    let undo = |named: &str| json!({"event": named});
+    as_if_none(&s, "ben", "event.reverse", "sent", "no-such-key", undo).await;
+    let answer = |reply: Reply| format!("{:?} {:?}", reply.result_value(), reply.error_body());
+    let owner = answer(
+        s.g.run_as(
+            &who("owner"),
+            "event.reverse",
+            &request(undo("sent")),
+            None,
+            true,
+        )
+        .await,
+    );
+    let theirs = answer(
+        s.g.run_as(
+            &who("mia"),
+            "event.reverse",
+            &request(undo("sent")),
+            None,
+            true,
+        )
+        .await,
+    );
+    println!("the owner is answered: {owner}");
+    assert_eq!(theirs, owner);
+    assert!(!theirs.contains("there is no event"), "{theirs}");
+}
+
+/// An event that touched no unit (a party, an item, a setting) belongs to no shop: it answers as before.
+#[tokio::test]
+async fn an_event_with_no_unit_answers_as_before() {
+    let s = shop().await;
+    managers(&s).await;
+    for named in ["p-P-AMY", "i-bag", "set-tax.rounding", "l-B"] {
+        let reply = run(
+            &s.g,
+            "mia",
+            "event.reverse",
+            json!({"event": named}),
+            &format!("x-{named}"),
+        )
+        .await;
+        let e = reply.error_body().unwrap();
+        assert_eq!(e.code, ErrorCode::Invalid);
+        assert_eq!(
+            e.message,
+            format!(
+                "{named} cannot be reversed: it posted no entry (a hold is voided; records come with their own commands)"
+            )
+        );
+    }
+}
+
+/// In reach is yes or no, never unknown: a document without a unit is not in reach of a session that sees some units.
+/// No stored document lacks one (the column refuses it), so it is asked of the function itself.
+#[tokio::test]
+async fn in_reach_says_no_of_a_document_without_a_unit() {
+    let s = shop().await;
+    let mut tx = s.db.owner.begin().await.unwrap();
+    sqlx::query(
+        "select set_config('ledger.scope', '', true), set_config('ledger.own', 'yes', true), \
+                set_config('ledger.units', (select id::text from foundation.org_unit where code = 'SHOP-A'), true)",
+    )
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    let answer: Option<bool> = sqlx::query_scalar(
+        "select kernel.in_reach(jsonb_populate_record(null::kernel.document, '{\"number\": \"X-1\"}'))",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .unwrap();
+    assert_eq!(answer, Some(false));
 }
 
 #[tokio::test]

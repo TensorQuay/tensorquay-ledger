@@ -1,0 +1,41 @@
+# evidence: fix-reach-2 (green)
+# command: scripts/capped cargo test -p ledgerd --test reach --no-fail-fast
+# when: 2026-12-22T04:03:07Z
+# commit: 600a127 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 4.18s
+     Running tests/reach.rs (target/debug/build/ledgerd/e61ab20dd1efd44d/out/reach-e61ab20dd1efd44d)
+
+running 19 tests
+test in_reach_says_no_of_a_document_without_a_unit ... ok
+test an_event_over_two_shops_is_reversed_by_who_sees_both ... ok
+test a_role_scoped_own_does_not_refund_another_actor_s_sale ... ok
+test an_event_with_no_unit_answers_as_before ... ok
+test the_job_does_not_find_a_hold_to_post_it ... ok
+test another_shop_s_sale_is_not_found_by_an_exchange ... ok
+test a_dispatch_is_in_reach_of_the_shop_that_sent_it ... ok
+test another_shop_s_document_is_not_found_by_document_move ... ok
+test a_role_scoped_own_does_not_reverse_another_actor_s_event ... ok
+test another_shop_s_refund_is_not_found_by_its_reversal ... ok
+test a_role_scoped_own_does_not_resolve_another_actor_s_hold ... ok
+test the_job_still_finds_every_hold_past_its_time ... ok
+test another_shop_s_hold_is_not_found_by_its_post_or_void ... ok
+test another_shop_s_sale_is_not_found_by_a_refund ... ok
+test a_transfer_is_arrived_where_it_goes_and_not_found_by_a_third_shop ... ok
+test another_shop_s_transfer_and_count_are_not_found ... ok
+test another_shop_s_invoice_quote_and_payment_are_not_found ... ok
+test one_s_own_shop_s_documents_as_before ... ok
+test another_shop_s_event_is_not_found_by_its_reversal ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.97s
+
+# ----
+# exit code: 0

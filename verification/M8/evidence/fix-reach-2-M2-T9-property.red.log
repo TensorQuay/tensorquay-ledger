@@ -1,0 +1,24 @@
+# evidence: fix-reach-2-M2-T9-property (red)
+# command: verification/M2/T9-property-mutations.sh
+# when: 2026-12-22T05:11:19Z
+# commit: 600a127 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+only the breaks that match: resol|part post|twice
+NOT ASKED a posted entry may take what a hold reserved
+NOT ASKED a hold may reserve beyond what is available
+NOT ASKED an entry need not balance for each item
+CAUGHT   resolving a hold releases nothing: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   a part post posts the whole hold: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   a hold may be resolved twice: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+NOT ASKED a reversal repeats the lines
+CAUGHT   a journal may be reversed twice: 1 test(s) fail
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+restored: the tests pass again on the code as it is
+breaks caught: 4; missed: 0
+ran 4 of 8 breaks
+# ----
+# exit code: 1

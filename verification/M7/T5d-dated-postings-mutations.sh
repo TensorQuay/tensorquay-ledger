@@ -6,6 +6,8 @@
 #
 # Run from the root of the repository, with the development database up and nothing unstaged in the files it changes:
 #   verification/M7/T5d-dated-postings-mutations.sh
+# or only the breaks whose description matches a pattern (grep -E), the others said to be NOT ASKED:
+#   ONLY="whatever day it is given" verification/M7/T5d-dated-postings-mutations.sh
 # It exits 1 when every break was caught (the tests failed, as they must), and 2 when a break went unnoticed.
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
@@ -18,7 +20,9 @@ P=crates/ledger-sim/src/replay.rs
 L0059=migrations/0059_valuation.sql
 # M8 task 5b: reverse_event's reversal step is kernel.reverse_entries in 0065, and reverse_event is replaced there
 L0065=migrations/0065_invoices.sql
-files="$K $A $W $P migrations/0059_valuation.sql migrations/0065_invoices.sql"
+# after 8b-4: replaced again in 0071, the journal's commands in reach
+L0071=migrations/0071_reach_journal.sql
+files="$K $A $W $P migrations/0059_valuation.sql migrations/0065_invoices.sql migrations/0071_reach_journal.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -33,9 +37,13 @@ run_tests() {
   scripts/capped cargo test -p ledgerd --test reports --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
 }
 
-missed=0; caught=0
+missed=0; caught=0; asked=0; all=0
+if [ -n "${ONLY-}" ]; then echo "only the breaks that match: $ONLY"; else echo "every break is run: no ONLY is given"; fi
 breaks() { # description, file, the text as it is (one line), the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  all=$((all+1))
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then echo "NOT ASKED $what"; return; fi
+  asked=$((asked+1))
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -48,9 +56,9 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "a posted hold takes effect at the service's clock, whatever day it is given" $K \
+breaks "a posted hold takes effect at the service's clock, whatever day it is given" $L0071 \
   "                                                               'effective_at', resolution -> 'effective_at'), h.id);" "                                                               'effective_at', null::jsonb), h.id);"
-breaks "a reversal takes effect at the service's clock, whatever day it is given" $L0065 \
+breaks "a reversal takes effect at the service's clock, whatever day it is given" $L0071 \
   "  undone := kernel.reverse_entries(first_event, reversal -> 'effective_at');" "  undone := kernel.reverse_entries(first_event, null::jsonb);"
 breaks "the replay does not give the world's time to a posted hold" $P \
   "    if matches!(command.name.as_str(), \"hold.post\" | \"event.reverse\")" "    if false"
@@ -66,4 +74,6 @@ breaks "a movement is kept under no day" $A \
 if run_tests | grep -qE '^FAIL '; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
 echo "breaks: $caught caught, $missed missed or not run"
+echo "ran $asked of $all breaks"
+[ "$asked" -gt 0 ] || { echo "no break matches: nothing is proved"; exit 2; }
 [ "$missed" -eq 0 ] && exit 1 || exit 2

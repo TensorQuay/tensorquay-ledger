@@ -368,6 +368,14 @@ document that does not exist. So to refund, exchange or pay against a document o
 a write permission at a unit and no read permission there finds nothing. A transfer is also in reach at the unit it
 goes to, whose work its arrival is.
 
+The journal's commands do the same since migration 0071. `document.move` finds a document by the same test. `hold.post`
+and `hold.void` find a hold by its unit, or as its actor's own; the built-in job finds every hold to void it (it voids
+those past their time, and the core gives it no read), not to post it. `event.reverse` finds an event when the session
+sees **every** unit it touched: its entries', its documents', and the locations' its lines move, since a move from one
+shop to another is the sending shop's document and undoing it changes both. The transit location does not count: goods on
+their way belong to the shop that sent them. An event that touched no unit belongs to no shop and answers as before.
+`kernel.in_reach` says no unless it is yes: an unknown is not in reach.
+
 **What row-level security is for, and what it is not.** It makes a wrong query in the service return only what the
 actor may see (ACC-004). It does not defend against a service that is itself taken over: `ledger_app` sets its own
 session. That attack is answered by the kernel's invariants, the hash chain and the absence of write privileges

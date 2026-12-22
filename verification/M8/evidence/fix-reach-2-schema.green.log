@@ -1,0 +1,53 @@
+# evidence: fix-reach-2-schema (green)
+# command: scripts/capped cargo test -p ledger-kernel --test schema --test valuation --no-fail-fast
+# when: 2026-12-22T01:50:26Z
+# commit: 600a127 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling sqlx-core v0.9.1
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized] target(s) in 2.74s
+     Running tests/schema.rs (target/debug/build/ledger-kernel/4904e5633022502d/out/schema-4904e5633022502d)
+
+running 9 tests
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test the_business_of_a_session_must_be_set ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test each_test_has_a_database_of_its_own ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/valuation.rs (target/debug/build/ledger-kernel/9739c992e2dca0fc/out/valuation-9739c992e2dca0fc)
+
+running 19 tests
+test stk_011_crossing_the_boundary_needs_the_lock ... ok
+test stk_007_the_rebuild_finds_a_changed_valuation ... ok
+test the_service_cannot_lock_valuations ... ok
+test stk_008_only_a_flagged_account_is_valued_and_always_with_its_variant ... ok
+test stk_009_a_quantity_line_with_values_is_invalid ... ok
+test stk_012_a_move_between_locations_is_not_valued ... ok
+test post_entry_refuses_a_valued_line ... ok
+test a_restock_puts_back_the_sales_cost_and_is_not_a_receipt ... ok
+test stk_001_a_sale_costs_the_average ... ok
+test valued_units_must_agree_with_the_units_that_cross ... ok
+test a_loss_goes_to_the_account_the_line_names ... ok
+test a_cost_account_is_a_money_account_that_values_nothing ... ok
+test stk_013_a_held_sale_costs_the_average_when_posted ... ok
+test stk_005_the_last_unit_takes_the_remainder ... ok
+test stk_019_a_receipt_covers_units_sold_below_zero_first ... ok
+test stk_006_a_reversed_receipt_takes_its_value_back ... ok
+test stk_018_the_result_names_the_cost_and_old_events_verify ... ok
+test two_hundred_random_moves_cost_as_the_book ... ok
+test stk_010_opposite_orders_never_deadlock_and_cost_as_the_book ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.28s
+
+# ----
+# exit code: 0

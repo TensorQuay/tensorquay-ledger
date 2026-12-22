@@ -16,9 +16,11 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0070_reach.sql
+# after 8b-4: replaced again in 0071, the journal's commands in reach
+L0071=migrations/0071_reach_journal.sql
 S=crates/ledger-mod-stock/migrations/0003_reach.sql
 X=crates/ledger-mod-sales/migrations/0006_exchange_settings.sql
-files="$K $S $X"
+files="$K $S $X migrations/0071_reach_journal.sql"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -84,12 +86,12 @@ breaks 'out of reach worded differently from not found' $K \
 breaks 'the reach checked after the exchange'\''s window and items' $X \
   '  sale := kernel.refund_of_named(m ->> '\''of'\'');' \
   '  select * into sale from kernel.document x where x.business_id = foundation.current_business() and x.number = m ->> '\''of'\''; if not found then sale := kernel.refund_of_named(m ->> '\''of'\''); end if;'
-breaks 'the actor'\''s own documents not in reach' $K \
-  '  select foundation.sees_unit(d.org_unit_id) or foundation.sees_own_event(d.business_id, d.created_event_id)' \
-  '  select foundation.sees_unit(d.org_unit_id)'
-breaks 'the unit'\''s documents not in reach, only the actor'\''s own' $K \
-  '  select foundation.sees_unit(d.org_unit_id) or foundation.sees_own_event(d.business_id, d.created_event_id)' \
-  '  select foundation.sees_own_event(d.business_id, d.created_event_id)'
+breaks 'the actor'\''s own documents not in reach' $L0071 \
+  '  select coalesce(foundation.sees_unit(d.org_unit_id) or foundation.sees_own_event(d.business_id, d.created_event_id), false)' \
+  '  select coalesce(foundation.sees_unit(d.org_unit_id), false)'
+breaks 'the unit'\''s documents not in reach, only the actor'\''s own' $L0071 \
+  '  select coalesce(foundation.sees_unit(d.org_unit_id) or foundation.sees_own_event(d.business_id, d.created_event_id), false)' \
+  '  select coalesce(foundation.sees_own_event(d.business_id, d.created_event_id), false)'
 breaks 'a transfer not in reach where it goes' $S \
   '                    and foundation.sees_unit(a.org_unit_id))' \
   '                    and false)'
