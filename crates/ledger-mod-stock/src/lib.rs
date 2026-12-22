@@ -159,6 +159,31 @@ impl Handler for Command {
             Ok(units)
         })
     }
+
+    /// The same rule, given only the location the inputs name. A transfer or a count named is left to its lookup, and
+    /// a new location (`location.add`) holds nothing yet.
+    fn lands_first<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
+        Box::pin(async move {
+            let mut named = Map::new();
+            if inputs["of"].is_null() && inputs["count"].is_null() {
+                for name in ["location", "from"] {
+                    if let Some(location) = inputs[name].as_str() {
+                        named.insert(name.into(), json!(location));
+                    }
+                }
+            }
+            if named.is_empty() {
+                return Ok(Vec::new());
+            }
+            let units: Vec<String> = sqlx::query_scalar("select unnest(mod_stock.landing($1, $2))")
+                .bind((self.info)().name)
+                .bind(Value::Object(named))
+                .fetch_all(&mut **step.tx)
+                .await
+                .map_err(database)?;
+            Ok(units)
+        })
+    }
 }
 
 /// The inputs as the module's functions take them: a receipt line's unit cost in minor units. A cost that is not an

@@ -1,0 +1,27 @@
+# evidence: fix-reach-3-M2-T2-items (red)
+# command: verification/M2/T2-items-mutations.sh
+# when: 2026-12-22T09:33:04Z
+# commit: 5c5e851 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+only the breaks that match: holds stock may be closed|boundary holds blocks
+NOT ASKED a closed variant may still be named
+CAUGHT   a variant that holds stock may be closed: 2 test(s) fail
+           a_variant_that_still_holds_stock_cannot_be_closed
+           variant_close_names_only_a_location_in_sight
+CAUGHT   what the boundary holds blocks closing: 3 test(s) fail
+           a_variant_that_still_holds_stock_cannot_be_closed
+           ker_032_no_entry_may_name_a_closed_variant
+           variant_close_names_only_a_location_in_sight
+NOT ASKED a barcode used twice is not refused by a rule
+NOT ASKED an outside id may map to another record
+NOT ASKED the same mapping again is a conflict
+NOT ASKED a conflict comes back as a refusal
+NOT ASKED an item update loses the unit it does not give
+NOT ASKED a kernel conflict is not read as a conflict
+NOT ASKED attributes are not checked
+restored: the tests pass again on the code as it is
+breaks caught: 2; missed: 0
+ran 2 of 10 breaks
+# ----
+# exit code: 1

@@ -458,7 +458,7 @@ pub(super) fn task_list() -> Read {
     Read {
         info: info_task_list,
         group: MASTER_DATA_READ,
-        run: |gate, _, _| Box::pin(gate.tasks()),
+        run: |gate, principal, _| Box::pin(gate.tasks(principal)),
     }
 }
 

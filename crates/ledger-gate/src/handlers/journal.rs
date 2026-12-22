@@ -47,6 +47,16 @@ impl Handler for PostJournal {
             Ok(Done::of(result))
         })
     }
+
+    fn lands_first<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
+        let accounts = inputs["lines"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|line| line["account"].as_str())
+            .collect();
+        Box::pin(entry_lands(step, inputs["unit"].as_str(), accounts))
+    }
 }
 
 /// `hold.post` and `hold.void`: a hold resolved, one way or the other.

@@ -5,6 +5,8 @@
 #
 # Run from the root of the repository, with the development database up and nothing unstaged in the files it changes:
 #   . .dev/local.env && scripts/dev-db up && verification/M4/T1-handlers-mutations.sh
+# or only the breaks whose description matches a pattern (grep -E), the others said to be NOT ASKED:
+#   ONLY="..." verification/M4/T1-handlers-mutations.sh
 # It exits 1 when every break was caught (the tests failed, as they must), and 2 when a break went unnoticed.
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
@@ -21,8 +23,13 @@ run_tests() {
 
 
 missed=0; caught=0
+all=0; asked=0
+if [ -n "${ONLY-}" ]; then echo "only the breaks that match: $ONLY"; else echo "every break is run: no ONLY is given"; fi
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  all=$((all+1))
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then echo "NOT ASKED $what"; return; fi
+  asked=$((asked+1))
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
@@ -49,8 +56,9 @@ breaks "the event keeps every input, personal ones too" $H/mod.rs \
   '        self.keep = keep;' '        let _ = keep;'
 breaks "a command's own check of the request is skipped" $H/mod.rs \
   '        (self.check)(request)' '        { let _ = request; Ok(()) }'
+# M8, after fix-reach-2: asked before the command runs too, by the same lookup: the break is in it
 breaks "the tree's commands land only where the kernel wrote" $H/mod.rs \
-  '            match self.landing {' '            match Landing::Written {'
+  '    let codes: Vec<String> = ["unit", "under"]' '    let codes: Vec<String> = ["none", "none"]'
 breaks "a credential's secret is never shown" $H/access.rs \
   '            let shown_once = Some(("credential", ledger_control::credential(id, &random)));' '            let shown_once: Option<(&str, String)> = None; let _ = (id, &random);'
 breaks "asking who you are needs the audit group" $H/reads.rs \
@@ -59,5 +67,6 @@ breaks "asking who you are needs the audit group" $H/reads.rs \
 if run_tests | grep -qE '^test .* \.\.\. FAILED$'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
 echo "breaks caught: $caught; missed: $missed"
+echo "ran $asked of $all breaks"
 [ "$missed" -eq 0 ] || exit 2
 exit 1

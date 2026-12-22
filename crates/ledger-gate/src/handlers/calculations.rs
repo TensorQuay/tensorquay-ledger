@@ -133,6 +133,14 @@ impl Handler for PostCalculation {
             })))
         })
     }
+
+    fn lands_first<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
+        let accounts = ["from", "to"]
+            .iter()
+            .filter_map(|name| inputs[*name].as_str())
+            .collect();
+        Box::pin(entry_lands(step, None, accounts))
+    }
 }
 
 /// A calculation computed for a party as of a day: what the database read, and the value. An error of the formula

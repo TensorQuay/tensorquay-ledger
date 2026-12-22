@@ -17,7 +17,7 @@
 //! Task 8b-4 (section 25.2.2): `exchange.record` checks the window and the same item (migration 0006), dated settings
 //! read on the exchange's day before the kernel is called, so a refusal writes nothing and takes no number.
 
-use ledger_api::{CommandInfo, InputKind, InputSpec};
+use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
 use ledger_gate::module::{
     Boxed, Done, Handler, Module, ModuleMigrations, ReadSet, Step, database, kernel_call,
 };
@@ -165,15 +165,21 @@ impl Handler for Record {
 
     /// The location's unit, not the actor's.
     fn landing<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
-        Box::pin(async move {
-            let units: Vec<String> = sqlx::query_scalar("select unnest(mod_sales.landing($1))")
-                .bind(inputs)
-                .fetch_all(&mut **step.tx)
-                .await
-                .map_err(database)?;
-            Ok(units)
-        })
+        Box::pin(at_location(step, inputs))
     }
+
+    fn lands_first<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
+        Box::pin(at_location(step, inputs))
+    }
+}
+
+/// The unit of the location the inputs name, and nothing of a document they name.
+async fn at_location(step: Step<'_>, inputs: &Value) -> Result<Vec<String>, ErrorBody> {
+    sqlx::query_scalar("select unnest(mod_sales.landing($1))")
+        .bind(inputs)
+        .fetch_all(&mut **step.tx)
+        .await
+        .map_err(database)
 }
 
 /// The location's balances of the variants a command sells (a sale's reads, 21.2.1).
@@ -234,6 +240,12 @@ impl Handler for Call {
                 .map_err(database)?;
             Ok(units)
         })
+    }
+
+    /// The location only, never the sale, the invoice or the quote named (`mod_sales.lands` gives its unit too): asked
+    /// first, another shop's would be told from one that does not exist, which its lookup answers alike.
+    fn lands_first<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
+        Box::pin(at_location(step, inputs))
     }
 }
 

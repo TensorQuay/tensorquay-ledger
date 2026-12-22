@@ -12,6 +12,10 @@
 //!
 //! The journal's commands too: a document (`document.move`); a hold (`hold.post`, `hold.void`), by its unit, and the
 //! job finds them all; an event (`event.reverse`), in reach when every unit it touched is.
+//!
+//! A location is named by its code, and is not looked up out of reach either: where a command lands is asked before it
+//! runs, so a refusal never tells what another shop holds, or that it is being counted. A request (`approval.get`,
+//! `.approve`, `.reject`) is found by its people; a task (`task.list`, `task.close`) by who sees the location it names.
 #![cfg(all(
     feature = "mod-sales",
     feature = "mod-stock",
@@ -1044,4 +1048,822 @@ async fn one_s_own_shop_s_documents_as_before() {
         "pa1",
     )
     .await;
+}
+
+/// Everything an error says, but its correlation id: code, exit code, rule, message, facts.
+fn whole(reply: &Reply) -> String {
+    let e = reply
+        .error_body()
+        .unwrap_or_else(|| panic!("expected an error: {reply:?}"));
+    json!([
+        format!("{:?}", e.code),
+        reply.exit_code(),
+        e.rule,
+        e.message,
+        e.facts
+    ])
+    .to_string()
+}
+
+/// Refused for where it lands, and in the same words whatever it asks for: one unit of the ten there, or 99999; sent, or
+/// only previewed.
+async fn forbidden_whatever_is_there(
+    s: &Shop,
+    actor: &str,
+    command: &str,
+    inputs: impl Fn(i64) -> Value,
+) {
+    let mut answers = Vec::new();
+    for quantity in [1, 99_999] {
+        for dry_run in [false, true] {
+            let key = format!("{command}-{actor}-{quantity}-{}", inputs(quantity));
+            let key = format!("{:.150}", key.replace(['{', '}', '"', ' '], ""));
+            let reply =
+                s.g.run_as(
+                    &who(actor),
+                    command,
+                    &request(inputs(quantity)),
+                    (!dry_run).then_some(key.as_str()),
+                    dry_run,
+                )
+                .await;
+            answers.push(whole(&reply));
+        }
+    }
+    let said = answers[0].clone();
+    assert!(
+        said.contains("it lands outside the units of its grants"),
+        "{actor} {command}: {said}"
+    );
+    answers.dedup();
+    assert_eq!(
+        answers.len(),
+        1,
+        "{actor} {command}: the answer tells what is there: {answers:#?}"
+    );
+}
+
+/// Goods sold at a location, at 10.00 each, paid in cash.
+fn sold_at(location: &str, quantity: i64) -> Value {
+    json!({"location": location, "lines": [line("BAG-1", &quantity.to_string(), "10.00")],
+           "payments": [{"method": "cash", "amount": format!("{}.00", quantity * 10)}]})
+}
+
+fn moved(from: &str, to: &str, by_transit: bool, quantity: i64) -> Value {
+    json!({"from": from, "to": to, "by_transit": by_transit,
+           "lines": [{"sku": "BAG-1", "quantity": quantity.to_string()}]})
+}
+
+/// A command that names another shop's location is refused for where it lands, before anything of that location is
+/// looked at: the refusal never tells what it holds.
+#[tokio::test]
+async fn another_shop_s_quantity_is_not_told_by_a_refusal() {
+    let s = shop().await;
+    managers(&s).await;
+    let before = events(&s).await;
+    for actor in ["ann", "mia"] {
+        forbidden_whatever_is_there(&s, actor, "sale.record", |q| sold_at("LOC-B", q)).await;
+        forbidden_whatever_is_there(&s, actor, "invoice.issue", |q| {
+            json!({"party": "P-AMY", "location": "LOC-B",
+                   "lines": [line("BAG-1", &q.to_string(), "10.00")]})
+        })
+        .await;
+        for by_transit in [false, true] {
+            forbidden_whatever_is_there(&s, actor, "stock.move", |q| {
+                moved("LOC-B", "LOC-A", by_transit, q)
+            })
+            .await;
+        }
+        forbidden_whatever_is_there(&s, actor, "stock.adjust", |q| {
+            json!({"location": "LOC-B", "reason": "lost",
+                   "lines": [{"sku": "BAG-1", "quantity": q.to_string()}]})
+        })
+        .await;
+    }
+    // the kernel's own entry, by the manager's group of journals: from the other shop out, and from there to one's own
+    for to in ["BND-ADJUST", "LOC-A"] {
+        forbidden_whatever_is_there(&s, "mia", "journal.post", |q| {
+            json!({"kind": "quantity", "lines": [
+                {"account": "LOC-B", "sku": "BAG-1", "quantity": format!("-{q}")},
+                {"account": to, "sku": "BAG-1", "quantity": q.to_string()}]})
+        })
+        .await;
+    }
+    assert_eq!(events(&s).await, before, "nothing was written");
+}
+
+/// Whether the other shop's location is being counted is not told either.
+#[tokio::test]
+async fn another_shop_s_open_count_is_not_told() {
+    let s = shop().await;
+    let ask = json!({"location": "LOC-B"});
+    let none_open = whole(&run(&s.g, "ann", "stockcount.open", ask.clone(), "o1").await);
+    ok(&s.g, "owner", "stockcount.open", ask.clone(), "o-owner").await;
+    let one_open = whole(&run(&s.g, "ann", "stockcount.open", ask, "o2").await);
+    assert_eq!(one_open, none_open);
+    assert!(
+        none_open.contains("it lands outside the units of its grants"),
+        "{none_open}"
+    );
+}
+
+/// The early check looks at the location only. With one's own location, another shop's sale is still answered as one
+/// that does not exist, never as one that lands elsewhere: that would tell the two apart.
+#[tokio::test]
+async fn a_sale_out_of_reach_is_still_not_found_with_one_s_own_location() {
+    let s = shop().await;
+    let theirs = sale(&s, "owner", "B", "SHOE-38", "60.00", None, "sb1").await;
+    as_if_none(
+        &s,
+        "ann",
+        "refund.record",
+        &theirs,
+        &made_up(&theirs),
+        |named| {
+            json!({"of": named, "location": "LOC-A", "lines": [{"sku": "SHOE-38", "quantity": "1"}],
+                   "restock": true, "payments": [{"method": "cash", "amount": "60.00"}]})
+        },
+    )
+    .await;
+    as_if_none(
+        &s,
+        "ann",
+        "exchange.record",
+        &theirs,
+        &made_up(&theirs),
+        |named| {
+            json!({"of": named, "location": "LOC-A", "returns": [{"sku": "SHOE-38", "quantity": "1"}],
+                   "lines": [line("SHOE-39", "1", "65.00")],
+                   "payments": [{"method": "cash", "amount": "5.00"}]})
+        },
+    )
+    .await;
+}
+
+/// At one's own shop a refusal tells what it told before, and what does not exist is still said not to.
+#[tokio::test]
+async fn at_one_s_own_shop_a_refusal_tells_as_before() {
+    let s = shop().await;
+    managers(&s).await;
+    let too_many = run(&s.g, "ann", "sale.record", sold_at("LOC-A", 11), "s11").await;
+    let e = too_many.error_body().unwrap();
+    assert_eq!(e.rule.as_ref().unwrap().id, "account.no-negative", "{e:?}");
+    assert!(e.message.contains("LOC-A has 10"), "{e:?}");
+    let nowhere = run(&s.g, "ann", "sale.record", sold_at("LOC-X", 1), "sx").await;
+    let e = nowhere.error_body().unwrap();
+    assert_eq!(e.code, ErrorCode::Invalid, "{e:?}");
+    assert!(e.message.contains("LOC-X does not exist"), "{e:?}");
+    // held: where stock is valued, a posted entry over a boundary is the module's own only
+    let entry = |account: &str| {
+        json!({"kind": "quantity", "pending": true, "lines": [
+            {"account": account, "sku": "BAG-1", "quantity": "-1"},
+            {"account": "BND-ADJUST", "sku": "BAG-1", "quantity": "1"}]})
+    };
+    let nowhere = run(&s.g, "mia", "journal.post", entry("LOC-X"), "jx").await;
+    let e = nowhere.error_body().unwrap();
+    assert!(e.message.contains("LOC-X does not exist"), "{e:?}");
+    ok(&s.g, "mia", "journal.post", entry("LOC-A"), "ja").await;
+    // a move lands where it leaves: to the other shop it is theirs to send, and the other's to take in
+    ok(
+        &s.g,
+        "ann",
+        "stock.move",
+        moved("LOC-A", "LOC-B", false, 1),
+        "m1",
+    )
+    .await;
+    let sent = number_of(
+        &ok(
+            &s.g,
+            "ann",
+            "stock.move",
+            moved("LOC-A", "LOC-B", true, 1),
+            "m2",
+        )
+        .await,
+    );
+    ok(&s.g, "ben", "stock.move", json!({"of": sent}), "m2-in").await;
+}
+
+/// A held command, approved once its proposer may no longer go there: the request closes as refused for where it lands,
+/// and neither the reply nor the reason kept on it tells what is there.
+#[tokio::test]
+async fn a_held_command_is_checked_where_it_lands_when_it_is_approved() {
+    let s = shop().await;
+    let granted = ok(
+        &s.g,
+        "owner",
+        "role.grant",
+        json!({"actor": "ann", "role": "staff", "units": ["SHOP-B"]}),
+        "g-ann-b",
+    )
+    .await;
+    let mut held = Vec::new();
+    for quantity in ["1", "9"] {
+        let lost = json!({"location": "LOC-B", "reason": "lost", "lines": [{"sku": "BAG-1", "quantity": quantity}]});
+        let reply = run(
+            &s.g,
+            "ann",
+            "stock.adjust",
+            lost,
+            &format!("lost-{quantity}"),
+        )
+        .await;
+        let e = reply.error_body().unwrap();
+        assert_eq!(e.code, ErrorCode::NeedsApproval, "{e:?}");
+        held.push(e.facts["request"].as_str().unwrap().to_string());
+    }
+    ok(
+        &s.g,
+        "owner",
+        "role.revoke",
+        json!({"grant": granted["grant"]}),
+        "rv",
+    )
+    .await;
+    // five of the ten left: enough for one of the two, not for the other
+    ok(&s.g, "owner", "sale.record", sold_at("LOC-B", 5), "five").await;
+    let mut said = Vec::new();
+    for number in &held {
+        let reply = run(
+            &s.g,
+            "owner",
+            "approval.approve",
+            json!({"request": number}),
+            &format!("ok-{number}"),
+        )
+        .await;
+        let kept: (String, String) =
+            sqlx::query_as("select status, reason from control.pending_command where number = $1")
+                .bind(number)
+                .fetch_one(&s.db.owner)
+                .await
+                .unwrap();
+        assert_eq!(kept.0, "refused");
+        said.push((whole(&reply), kept.1));
+    }
+    assert_eq!(said[0], said[1]);
+    assert!(
+        said[0]
+            .1
+            .contains("it lands outside the units of its grants"),
+        "{said:?}"
+    );
+}
+
+/// An import's rows, looked at and applied: a row at another shop's location answers for where it lands, whatever its
+/// quantity. (An opening only puts things in; one's own row is refused for its valuation, as before.)
+#[tokio::test]
+async fn an_import_s_rows_answer_for_where_they_land() {
+    let s = shop().await;
+    managers(&s).await;
+    ok(
+        &s.g,
+        "owner",
+        "account.add",
+        json!({"code": "BND-OPENING", "name": "Before the ledger", "kind": "boundary"}),
+        "a-opening",
+    )
+    .await;
+    for step in ["upload", "map", "preview", "apply"] {
+        ok(
+            &s.g,
+            "owner",
+            "permission.set",
+            json!({"role": "manager", "resource": format!("command:import.{step}"), "scope": "unit"}),
+            &format!("perm-import-{step}"),
+        )
+        .await;
+    }
+    let step = async |command: &str, inputs: Value| {
+        let reply = ledger_services::run_as(
+            &s.g,
+            &who("mia"),
+            command,
+            &request(inputs),
+            Some(command),
+            false,
+        )
+        .await;
+        assert!(reply.is_ok(), "{command}: {reply:?}");
+        reply.result_value().unwrap().clone()
+    };
+    let at = "2026-12-01T00:00:00+08:00";
+    let uploaded = step(
+        "import.upload",
+        json!({"kind": "opening_balances", "file_name": "stock.csv", "file_digest": "a".repeat(128),
+               "headers": ["Account", "SKU", "Quantity", "Effective at"], "total_rows": 3,
+               "rows": [{"n": 1, "cells": ["LOC-B", "BAG-1", "1", at]},
+                        {"n": 2, "cells": ["LOC-B", "BAG-1", "99999", at]},
+                        {"n": 3, "cells": ["LOC-A", "BAG-1", "1", at]}]}),
+    )
+    .await;
+    let batch = uploaded["batch"].clone();
+    step("import.map", json!({"batch": batch, "proposed": true})).await;
+    let looked = step("import.preview", json!({"batch": batch})).await;
+    let applied = step("import.apply", json!({"batch": batch})).await;
+    assert_eq!(
+        looked["counts"],
+        json!({"forbidden": 2, "refused": 1}),
+        "{looked}"
+    );
+    assert_eq!(applied["counts"], json!({"failed": 3}), "{applied}");
+    let reasons = |of: &Value| -> Vec<String> {
+        of["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["row"] != json!(3))
+            .map(|row| row["reason"].to_string())
+            .collect()
+    };
+    for told in [reasons(&looked), reasons(&applied)] {
+        assert_eq!(told.len(), 2);
+        assert_eq!(told[0], told[1]);
+        assert!(
+            told[0].contains("it lands outside the units of its grants"),
+            "{told:?}"
+        );
+    }
+}
+
+/// The unit asked before an entry is written is the unit it is written in, for every shape of entry.
+#[tokio::test]
+async fn an_entry_lands_where_it_was_said_to() {
+    let s = shop().await;
+    let goods = |from: &str, to: &str, unit: Option<&str>| {
+        let mut entry = json!({"kind": "quantity", "lines": [
+            {"account": from, "sku": "BAG-1", "quantity": "-1"},
+            {"account": to, "sku": "BAG-1", "quantity": "1"}]});
+        if let Some(unit) = unit {
+            entry["unit"] = json!(unit);
+        }
+        // held: where stock is valued, a posted entry over a boundary is the module's own only
+        if to.starts_with("BND") {
+            entry["pending"] = json!(true);
+        }
+        entry
+    };
+    let mut entries = vec![
+        takings("SHOP-A", false),
+        goods("LOC-A", "BND-ADJUST", None),
+        goods("LOC-A", "loc-b", None),
+        goods("LOC-A", "LOC-TRANSIT", None),
+        goods("LOC-B", "BND-ADJUST", Some("ROOT")),
+        goods("LOC-B", "BND-ADJUST", Some("shop-b")),
+    ];
+    let mut money = takings("SHOP-A", false);
+    money.as_object_mut().unwrap().remove("unit");
+    entries.push(money);
+    for (n, entry) in entries.iter().enumerate() {
+        ok(
+            &s.g,
+            "owner",
+            "journal.post",
+            entry.clone(),
+            &format!("land-{n}"),
+        )
+        .await;
+    }
+    let mut tx = s.db.owner.begin().await.unwrap();
+    sqlx::query(
+        "select set_config('ledger.business_id', (select id::text from foundation.business), true)",
+    )
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    let both: Vec<(String, Option<String>)> = sqlx::query_as(
+        "select w.code, (select u.code from foundation.org_unit u where u.id = kernel.entry_lands(v.inputs ->> 'unit', \
+                    array(select l ->> 'account' from jsonb_array_elements(v.inputs -> 'lines') l))) \
+           from kernel.event v join kernel.entry e on e.event_id = v.id join foundation.org_unit w on w.id = e.org_unit_id \
+          where v.idempotency_key like 'land-%' order by v.seq",
+    )
+    .fetch_all(&mut *tx)
+    .await
+    .unwrap();
+    let written: Vec<&str> = both.iter().map(|(unit, _)| unit.as_str()).collect();
+    assert_eq!(
+        written,
+        ["SHOP-A", "SHOP-A", "ROOT", "ROOT", "ROOT", "SHOP-B", "ROOT"]
+    );
+    for (written, said) in &both {
+        assert_eq!(said.as_deref(), Some(written.as_str()), "{both:?}");
+    }
+    // what does not exist lands nowhere: the command says so itself
+    for (unit, account) in [(None, "LOC-X"), (Some("SHOP-X"), "LOC-A")] {
+        let said: Option<String> =
+            sqlx::query_scalar("select kernel.entry_lands($1, array[$2])::text")
+                .bind(unit)
+                .bind(account)
+                .fetch_one(&mut *tx)
+                .await
+                .unwrap();
+        assert_eq!(said, None, "{unit:?} {account}");
+    }
+}
+
+/// `bob` is staff at SHOP-B; three of his losses are held: the numbers of one pending, one rejected, one committed.
+async fn requests(s: &Shop) -> [String; 3] {
+    managers(s).await;
+    ok(
+        &s.g,
+        "owner",
+        "actor.add",
+        json!({"code": "bob", "kind": "person"}),
+        "a-bob",
+    )
+    .await;
+    ok(
+        &s.g,
+        "owner",
+        "role.grant",
+        json!({"actor": "bob", "role": "staff", "units": ["SHOP-B"]}),
+        "g-bob",
+    )
+    .await;
+    let mut numbers = Vec::new();
+    for n in 1..=3 {
+        let lost = json!({"location": "LOC-B", "reason": "lost", "lines": [{"sku": "BAG-1", "quantity": n.to_string()}]});
+        let reply = run(&s.g, "bob", "stock.adjust", lost, &format!("bob-{n}")).await;
+        numbers.push(
+            reply.error_body().unwrap().facts["request"]
+                .as_str()
+                .unwrap()
+                .to_string(),
+        );
+    }
+    let numbers: [String; 3] = numbers.try_into().unwrap();
+    ok(
+        &s.g,
+        "owner",
+        "approval.reject",
+        json!({"request": numbers[1]}),
+        "no-2",
+    )
+    .await;
+    ok(
+        &s.g,
+        "owner",
+        "approval.approve",
+        json!({"request": numbers[2]}),
+        "yes-3",
+    )
+    .await;
+    numbers
+}
+
+async fn get(s: &Shop, actor: &str, number: &str) -> Reply {
+    let inputs = json!({"request": number}).as_object().cloned().unwrap();
+    s.g.read_as(&who(actor), "approval.get", &inputs).await
+}
+
+/// A request of another shop is answered as a number that does not exist, whatever became of it: approved, rejected,
+/// or read.
+#[tokio::test]
+async fn another_shop_s_request_is_not_found() {
+    let s = shop().await;
+    let numbers = requests(&s).await;
+    let fake = "APR-999999";
+    let named = |number: &str| json!({"request": number});
+    let none = whole(&get(&s, "mia", fake).await);
+    assert!(none.contains("there is no request APR-999999"), "{none}");
+    for number in &numbers {
+        for command in ["approval.approve", "approval.reject"] {
+            as_if_none(
+                &s,
+                "mia",
+                command,
+                number,
+                &format!("{fake}{}", &number[9..]),
+                named,
+            )
+            .await;
+        }
+        let theirs = whole(&get(&s, "mia", number).await);
+        assert_eq!(theirs, none.replace(fake, number));
+    }
+    // previewed too
+    for number in [numbers[0].as_str(), fake] {
+        let reply =
+            s.g.run_as(
+                &who("mia"),
+                "approval.approve",
+                &request(named(number)),
+                None,
+                true,
+            )
+            .await;
+        assert_eq!(whole(&reply), none.replace(fake, number));
+    }
+    // whoever has no permission to read requests is told no more by one that exists
+    let without = whole(&get(&s, "ann", fake).await);
+    assert_eq!(whole(&get(&s, "ann", &numbers[0]).await), without);
+    // nor whoever may not decide at all: refused for the permission, before anyone looks for the request
+    for command in ["approval.approve", "approval.reject"] {
+        let mut said = Vec::new();
+        for number in [numbers[0].as_str(), numbers[2].as_str(), fake] {
+            let reply = run(
+                &s.g,
+                "ann",
+                command,
+                named(number),
+                &format!("ann-{command}-{number}"),
+            )
+            .await;
+            assert_eq!(
+                reply.error_body().unwrap().code,
+                ErrorCode::Forbidden,
+                "{reply:?}"
+            );
+            said.push(whole(&reply));
+        }
+        said.dedup();
+        assert_eq!(said.len(), 1, "{command}: {said:?}");
+    }
+}
+
+/// Found by who proposed it, and by whoever may read or decide it at every unit it lands in; one that lands in no unit
+/// is found by whoever may read requests.
+#[tokio::test]
+async fn a_request_is_found_by_its_people() {
+    let s = shop().await;
+    let [pending, _, committed] = requests(&s).await;
+    for actor in ["bob", "ben", "max", "owner"] {
+        for number in [&pending, &committed] {
+            let reply = get(&s, actor, number).await;
+            assert!(reply.is_ok(), "{actor} {number}: {reply:?}");
+            assert_eq!(reply.result_value().unwrap()["inputs"]["location"], "LOC-B");
+        }
+    }
+    // its proposer finds it, and is told what they were told before
+    let own = run(
+        &s.g,
+        "bob",
+        "approval.approve",
+        json!({"request": pending}),
+        "bob-ok",
+    )
+    .await;
+    assert_eq!(
+        own.error_body().unwrap().code,
+        ErrorCode::Forbidden,
+        "{own:?}"
+    );
+    // decided already: told so to its people
+    let again = run(
+        &s.g,
+        "ben",
+        "approval.approve",
+        json!({"request": committed}),
+        "ben-3",
+    )
+    .await;
+    assert_eq!(
+        again.error_body().unwrap().rule.as_ref().unwrap().id,
+        "approval.not-pending",
+        "{again:?}"
+    );
+    // over two shops: every unit counts. (No command here is held over two units, so the row is given them.)
+    sqlx::query(
+        "update control.pending_command set units = array(select id::text from foundation.org_unit where code in ('SHOP-A', 'SHOP-B')) \
+          where number = $1",
+    )
+    .bind(&pending)
+    .execute(&s.db.owner)
+    .await
+    .unwrap();
+    for (actor, finds) in [("mia", false), ("ben", false), ("max", true), ("bob", true)] {
+        assert_eq!(get(&s, actor, &pending).await.is_ok(), finds, "{actor}");
+    }
+    ok(
+        &s.g,
+        "max",
+        "approval.approve",
+        json!({"request": pending}),
+        "max-ok",
+    )
+    .await;
+    // a customer lands in no unit
+    ok(
+        &s.g,
+        "owner",
+        "rule.set",
+        json!({"code": "customer.check", "applies_to": "command:party.add", "effect": "approval", "condition": "true",
+               "roles": ["staff"]}),
+        "r-customer",
+    )
+    .await;
+    let reply = run(
+        &s.g,
+        "bob",
+        "party.add",
+        json!({"code": "P-NEW", "kind": "person", "name": "New", "roles": ["customer"]}),
+        "bob-new",
+    )
+    .await;
+    let number = reply.error_body().unwrap().facts["request"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert!(get(&s, "mia", &number).await.is_ok());
+}
+
+/// The locations named by the refusal to close a variant are the session's own; else it names none.
+#[tokio::test]
+async fn variant_close_names_only_a_location_in_sight() {
+    let s = shop().await;
+    managers(&s).await;
+    ok(
+        &s.g,
+        "owner",
+        "item.add",
+        json!({"code": "HAT", "name": "Hat", "kind": "good", "season": "core", "variants": [{"sku": "HAT-1"}]}),
+        "i-hat",
+    )
+    .await;
+    ok(
+        &s.g,
+        "owner",
+        "stock.receive",
+        json!({"location": "LOC-A", "supplier": "P-SUPPLY", "lines": [{"sku": "HAT-1", "quantity": "7", "unit_cost": "20.00"}]}),
+        "r-hat",
+    )
+    .await;
+    let close = async |actor: &str, sku: &str| {
+        let reply = run(
+            &s.g,
+            actor,
+            "variant.close",
+            json!({"sku": sku}),
+            &format!("c-{actor}-{sku}"),
+        )
+        .await;
+        let e = reply.error_body().unwrap().clone();
+        assert_eq!(reply.exit_code(), 2, "{e:?}");
+        assert_eq!(e.rule.as_ref().unwrap().id, "variant.close-empty");
+        (e.message.clone(), json!(e.facts).to_string())
+    };
+    // held at every shop: the first the session sees, not the first there is
+    let (told, facts) = close("ben", "SHOE-38").await;
+    assert!(told.starts_with("LOC-B still holds 10"), "{told}");
+    assert!(!facts.contains("LOC-A"), "{facts}");
+    // held at a shop out of sight only: neither which nor how many
+    let (told, facts) = close("ben", "HAT-1").await;
+    assert_eq!(told, "HAT-1 is still held at a location you do not see");
+    assert_eq!(facts, json!({"sku": "HAT-1"}).to_string());
+    // in sight, as before
+    for actor in ["mia", "owner"] {
+        let (told, _) = close(actor, "HAT-1").await;
+        assert!(told.starts_with("LOC-A still holds 7"), "{actor}: {told}");
+    }
+}
+
+/// The open tasks an actor lists, by the location or the kind they are about.
+async fn listed(s: &Shop, principal: &Principal) -> Vec<String> {
+    let reply =
+        s.g.read_as(principal, "task.list", &Default::default())
+            .await;
+    let mut about: Vec<String> = reply
+        .result_value()
+        .unwrap_or_else(|| panic!("{}: {reply:?}", principal.actor))["tasks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|task| {
+            let subject = &task["subject"];
+            let at = subject["location"]
+                .as_str()
+                .or(subject["account"].as_str())
+                .unwrap_or("-");
+            format!("{} {at}", task["kind"].as_str().unwrap())
+        })
+        .collect();
+    about.sort();
+    about
+}
+
+/// A task is listed to who sees the location it names and reaches the event that caused it: a reorder task's sentence
+/// says what the location holds. One that names neither belongs to the whole business.
+#[tokio::test]
+async fn a_task_of_another_shop_is_not_listed() {
+    let s = shop().await;
+    managers(&s).await;
+    for shop in ["A", "B"] {
+        ok(
+            &s.g,
+            "owner",
+            "reorder.set",
+            json!({"sku": "BAG-1", "location": format!("LOC-{shop}"), "min_qty": "12", "target_qty": "20"}),
+            &format!("ro-{shop}"),
+        )
+        .await;
+    }
+    s.g.run_job("stock.reorder-night", "test").await.unwrap();
+    // as the job opens them: a balance of LOC-B that does not reconcile, a follow-up of a sale of SHOP-B refused, and a
+    // break of the chain
+    let sold = sale(&s, "owner", "B", "SHOE-38", "60.00", None, "cause").await;
+    for (kind, subject) in [
+        (
+            "reconcile",
+            json!({"account": "LOC-B", "sku": "BAG-1", "figure": "quantity_posted"}),
+        ),
+        (
+            "follow-up",
+            json!({"command": "party.update", "inputs": {"code": "P-AMY"}}),
+        ),
+        ("chain", json!({"at": 1, "problem": "none"})),
+        // a document named: an imported order whose tax differs will name its sale so
+        (
+            "flag",
+            json!({"document": sold, "stated_minor": 9, "worked_out_minor": 12}),
+        ),
+    ] {
+        sqlx::query(
+            "insert into control.task (business_id, kind, subject, sentence, created_event_id) \
+             select v.business_id, $1, case when $1 = 'follow-up' then $2 || jsonb_build_object('cause_event', v.id) else $2 end, \
+                    'a test''s task', v.id from kernel.event v where v.idempotency_key = 'cause'",
+        )
+        .bind(kind)
+        .bind(subject)
+        .execute(&s.db.owner)
+        .await
+        .unwrap();
+    }
+    ok(
+        &s.g,
+        "owner",
+        "actor.add",
+        json!({"code": "ann-agent", "kind": "agent", "for": "ann"}),
+        "a-agent",
+    )
+    .await;
+    ok(
+        &s.g,
+        "owner",
+        "role.grant",
+        json!({"actor": "ann-agent", "role": "assistant-agent", "units": ["SHOP-A", "SHOP-B"]}),
+        "g-agent",
+    )
+    .await;
+    let a = ["chain -", "reorder LOC-A"];
+    let b = [
+        "chain -",
+        "flag -",
+        "follow-up -",
+        "reconcile LOC-B",
+        "reorder LOC-B",
+    ];
+    let all = [
+        "chain -",
+        "flag -",
+        "follow-up -",
+        "reconcile LOC-B",
+        "reorder LOC-A",
+        "reorder LOC-B",
+    ];
+    assert_eq!(listed(&s, &who("ann")).await, a);
+    assert_eq!(listed(&s, &who("mia")).await, a);
+    assert_eq!(listed(&s, &who("ben")).await, b);
+    assert_eq!(listed(&s, &who("max")).await, all);
+    assert_eq!(listed(&s, &who("owner")).await, all);
+    // an agent sees no more than its person does, though its own grant reaches both shops
+    let agent = Principal {
+        actor: "ann-agent".into(),
+        kind: "agent".into(),
+        on_behalf_of: Some("ann".into()),
+    };
+    assert_eq!(listed(&s, &agent).await, a);
+}
+
+/// `task.close`, where a business gives it at a unit: another shop's task is not there.
+#[tokio::test]
+async fn a_task_of_another_shop_is_not_found_by_its_closing() {
+    let s = shop().await;
+    managers(&s).await;
+    ok(
+        &s.g,
+        "owner",
+        "permission.set",
+        json!({"role": "manager", "resource": "command:task.close", "scope": "unit"}),
+        "perm-task",
+    )
+    .await;
+    ok(
+        &s.g,
+        "owner",
+        "reorder.set",
+        json!({"sku": "BAG-1", "location": "LOC-B", "min_qty": "12", "target_qty": "20"}),
+        "ro-b",
+    )
+    .await;
+    s.g.run_job("stock.reorder-night", "test").await.unwrap();
+    let task: String =
+        sqlx::query_scalar("select id::text from control.task where kind = 'reorder'")
+            .fetch_one(&s.db.owner)
+            .await
+            .unwrap();
+    let close = |named: &str| json!({"task": named, "note": "ordered"});
+    let fake = "00000000-0000-7000-8000-000000000000";
+    as_if_none(&s, "mia", "task.close", &task, fake, close).await;
+    ok(&s.g, "ben", "task.close", close(&task), "t-ben").await;
 }

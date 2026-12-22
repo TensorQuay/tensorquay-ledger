@@ -97,13 +97,20 @@ impl ReadHandler for GetRequest {
         Box::pin(gate.made_request(principal, number(inputs)))
     }
 
+    /// The request, if it is theirs to find: another's answers as a number that does not exist.
     fn run<'a>(
         &'a self,
         gate: &'a Gate,
-        _principal: &'a Principal,
+        principal: &'a Principal,
         inputs: &'a Map<String, Value>,
     ) -> Boxed<'a, Value> {
-        Box::pin(gate.request(number(inputs).to_string()))
+        Box::pin(async move {
+            let number = number(inputs);
+            if !gate.finds(principal, "approval.get", number).await? {
+                return Err(crate::no_request(number));
+            }
+            gate.request(number.to_string()).await
+        })
     }
 }
 

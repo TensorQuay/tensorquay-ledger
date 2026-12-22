@@ -1,0 +1,273 @@
+# evidence: fix-reach-3 (red)
+# command: bash -c rc=0; scripts/capped cargo test -p ledger-gate --test calculations --test approvals --no-fail-fast || rc=1; scripts/capped cargo test -p ledgerd --test reach --test approval_page --test calculations --no-fail-fast || rc=1; exit $rc
+# when: 2026-12-22T08:10:14Z
+# commit: 5c5e851 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 17.50s
+     Running tests/approvals.rs (target/debug/build/ledger-gate/ad88aec0270982d3/out/approvals-ad88aec0270982d3)
+
+running 18 tests
+test gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot ... ok
+test a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request ... ok
+test gat_030_a_dry_run_rejection_decides_nothing ... ok
+test gat_030_a_dry_run_of_an_approval_the_gate_would_refuse_closes_nothing ... ok
+test an_agent_cannot_decide_even_with_a_role_that_could ... ok
+test gat_017_the_owner_approves_and_it_commits_naming_both ... ok
+test acc_018_an_approver_within_their_own_limits ... ok
+test the_chain_covers_who_approved ... ok
+test a_decided_request_does_not_move_again_even_at_the_door ... ok
+test gat_018_approved_but_no_longer_valid ... ok
+test gat_018_a_refused_approval_sent_again_gives_its_first_refusal ... ok
+test gat_017_a_committed_approvals_key_answers_no_one_else ... ok
+test two_approvals_at_once_commit_once ... ok
+test gat_012_a_journal_over_the_limit_is_held_and_its_request_is_an_event ... ok
+test gat_030_a_dry_run_approval_decides_nothing ... ok
+test gat_017_a_committed_approval_sent_again_gives_its_first_answer ... ok
+test an_approver_must_reach_where_the_command_lands ... FAILED
+test gat_019_rejected_then_approved ... ok
+
+failures:
+
+---- an_approver_must_reach_where_the_command_lands stdout ----
+
+thread 'an_approver_must_reach_where_the_command_lands' (3601212) panicked at crates/ledger-gate/tests/approvals.rs:916:5:
+assertion `left == right` failed
+  left: Some("APR-000001 lands outside the units of wh")
+ right: Some("there is no request APR-000001")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_approver_must_reach_where_the_command_lands
+
+test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.30s
+
+error: test failed, to rerun pass `-p ledger-gate --test approvals`
+     Running tests/calculations.rs (target/debug/build/ledger-gate/f6e687a9f01c60d7/out/calculations-f6e687a9f01c60d7)
+
+running 10 tests
+test cal_010_a_formula_reads_only_what_it_declares ... ok
+test cal_013_a_new_version_takes_over_from_its_date_and_the_old_keeps_its_values ... ok
+test cal_001_a_lookup_by_date_finds_the_row_in_force ... ok
+test cal_003_the_entitlement_is_credited_with_where_it_came_from ... ok
+test the_value_is_rounded_half_to_even_at_its_scale ... ok
+test a_lookup_with_no_row_refuses_the_post ... ok
+test a_posting_from_another_unit_s_account_does_not_tell_what_it_holds ... FAILED
+test a_rate_row_gives_the_keys_and_values_its_table_names ... ok
+test an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now ... ok
+test cal_009_rows_of_the_same_keys_never_cover_the_same_day ... ok
+
+failures:
+
+---- a_posting_from_another_unit_s_account_does_not_tell_what_it_holds stdout ----
+
+thread 'a_posting_from_another_unit_s_account_does_not_tell_what_it_holds' (3603288) panicked at crates/ledger-gate/tests/calculations.rs:565:5:
+assertion `left == right` failed
+  left: "[\"Refused\",{\"id\":\"account.no-negative\",\"layer\":\"kernel\"},\"LEAVE-B has 0.0000 of LEAVE-DAY available; the entry takes 15.0000\",{\"account\":\"LEAVE-B\",\"asked\":\"15.0000\",\"available\":\"0.0000\",\"sku\":\"LEAVE-DAY\"}]"
+ right: "[\"Forbidden\",{\"id\":\"access.not-permitted\",\"layer\":\"access\"},\"mia may not calculation.post there: it lands outside the units of its grants\",{}]"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_posting_from_another_unit_s_account_does_not_tell_what_it_holds
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+
+error: test failed, to rerun pass `-p ledger-gate --test calculations`
+error: 2 targets failed:
+    `-p ledger-gate --test approvals`
+    `-p ledger-gate --test calculations`
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 26.90s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/47cd23e62972b4eb/out/approval_page-47cd23e62972b4eb)
+
+running 29 tests
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test a_second_reject_press_says_rejected_again ... ok
+test a_code_works_once ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test a_committed_approval_sent_again_with_its_key_gives_its_first_answer ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... ok
+test one_who_finds_the_request_and_is_not_named_is_told_so ... ok
+test a_browsers_own_forms_are_taken ... ok
+test a_dry_run_rejection_through_tql_leaves_the_request_pending ... ok
+test a_dry_run_approval_through_tql_leaves_the_request_pending ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... ok
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... ok
+test without_a_key_no_one_is_enrolled ... ok
+test the_database_keeps_its_own_guards ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... FAILED
+
+failures:
+
+---- the_proposer_and_the_agents_person_are_refused_and_others_see_nothing stdout ----
+
+thread 'the_proposer_and_the_agents_person_are_refused_and_others_see_nothing' (3612392) panicked at crates/ledgerd/tests/approval_page.rs:1619:5:
+assertion `left == right` failed: <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Request APR-000001 - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Request APR-000001</h1><p>You are not among the people who may decide APR-000001, so the page shows nothing of it. Ask the person who sent you the link.</p></body></html>
+  left: 200
+ right: 404
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_proposer_and_the_agents_person_are_refused_and_others_see_nothing
+
+test result: FAILED. 28 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.32s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+     Running tests/calculations.rs (target/debug/build/ledgerd/3a9063ad96ab03fb/out/calculations-3a9063ad96ab03fb)
+
+running 1 test
+test cal_003_the_entitlement_is_credited_through_tql_with_its_derivation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+
+     Running tests/reach.rs (target/debug/build/ledgerd/e61ab20dd1efd44d/out/reach-e61ab20dd1efd44d)
+
+running 31 tests
+test another_shop_s_request_is_not_found ... FAILED
+test another_shop_s_quantity_is_not_told_by_a_refusal ... FAILED
+test a_role_scoped_own_does_not_resolve_another_actor_s_hold ... ok
+test an_event_over_two_shops_is_reversed_by_who_sees_both ... ok
+test a_task_of_another_shop_is_not_found_by_its_closing ... FAILED
+test a_transfer_is_arrived_where_it_goes_and_not_found_by_a_third_shop ... ok
+test another_shop_s_event_is_not_found_by_its_reversal ... ok
+test a_role_scoped_own_does_not_reverse_another_actor_s_event ... ok
+test a_task_of_another_shop_is_not_listed ... FAILED
+test another_shop_s_sale_is_not_found_by_a_refund ... ok
+test a_request_is_found_by_its_people ... FAILED
+test a_held_command_is_checked_where_it_lands_when_it_is_approved ... FAILED
+test another_shop_s_document_is_not_found_by_document_move ... ok
+test another_shop_s_invoice_quote_and_payment_are_not_found ... ok
+test a_sale_out_of_reach_is_still_not_found_with_one_s_own_location ... ok
+test another_shop_s_refund_is_not_found_by_its_reversal ... ok
+test an_entry_lands_where_it_was_said_to ... FAILED
+test another_shop_s_open_count_is_not_told ... FAILED
+test a_dispatch_is_in_reach_of_the_shop_that_sent_it ... ok
+test a_role_scoped_own_does_not_refund_another_actor_s_sale ... ok
+test another_shop_s_hold_is_not_found_by_its_post_or_void ... ok
+test an_import_s_rows_answer_for_where_they_land ... FAILED
+test an_event_with_no_unit_answers_as_before ... ok
+test another_shop_s_sale_is_not_found_by_an_exchange ... ok
+test in_reach_says_no_of_a_document_without_a_unit ... ok
+test one_s_own_shop_s_documents_as_before ... ok
+test variant_close_names_only_a_location_in_sight ... FAILED
+test another_shop_s_transfer_and_count_are_not_found ... ok
+test at_one_s_own_shop_a_refusal_tells_as_before ... ok
+test the_job_still_finds_every_hold_past_its_time ... ok
+test the_job_does_not_find_a_hold_to_post_it ... ok
+
+failures:
+
+---- another_shop_s_request_is_not_found stdout ----
+
+thread 'another_shop_s_request_is_not_found' (3613610) panicked at crates/ledgerd/tests/reach.rs:367:5:
+assertion `left == right` failed: mia approval.approve APR-000001: as for APR-9999991
+  left: (Forbidden, 5, "[{\"id\":\"access.not-permitted\",\"layer\":\"access\"},\"APR-000001 lands outside the units of mia\",{}]")
+ right: (Invalid, 4, "[null,\"there is no request APR-000001\",{}]")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- another_shop_s_quantity_is_not_told_by_a_refusal stdout ----
+
+thread 'another_shop_s_quantity_is_not_told_by_a_refusal' (3613608) panicked at crates/ledgerd/tests/reach.rs:1099:5:
+assertion `left == right` failed: ann sale.record: the answer tells what is there: [
+    "[\"Forbidden\",5,{\"id\":\"access.not-permitted\",\"layer\":\"access\"},\"ann may not sale.record there: it lands outside the units of its grants\",{}]",
+    "[\"Refused\",2,{\"id\":\"account.no-negative\",\"layer\":\"kernel\"},\"LOC-B has 10.0000 of BAG-1 available; the entry takes 99999.0000\",{\"account\":\"LOC-B\",\"asked\":\"99999.0000\",\"available\":\"10.0000\",\"sku\":\"BAG-1\"}]",
+]
+  left: 2
+ right: 1
+
+---- a_task_of_another_shop_is_not_found_by_its_closing stdout ----
+
+thread 'a_task_of_another_shop_is_not_found_by_its_closing' (3613596) panicked at crates/ledgerd/tests/reach.rs:338:32:
+task.close 01a29ccd-0498-7ef5-a4b0-050168bd3142: expected an error: Reply { kind: Result, correlation_id: "task.close-18f38517539b05d3", idempotency_key: Some("task.close-01a29ccd-0498-7ef5-a4b0-050168bd3142"), replayed: false, state_token: None, result: Some(Object {"status": String("closed"), "task": String("01a29ccd-0498-7ef5-a4b0-050168bd3142")}), warnings: [], error: None }
+
+---- a_task_of_another_shop_is_not_listed stdout ----
+
+thread 'a_task_of_another_shop_is_not_listed' (3613597) panicked at crates/ledgerd/tests/reach.rs:1824:5:
+assertion `left == right` failed
+  left: ["chain -", "flag -", "follow-up -", "reconcile LOC-B", "reorder LOC-A", "reorder LOC-B"]
+ right: ["chain -", "reorder LOC-A"]
+
+---- a_request_is_found_by_its_people stdout ----
+
+thread 'a_request_is_found_by_its_people' (3613591) panicked at crates/ledgerd/tests/reach.rs:1636:9:
+assertion `left == right` failed: mia
+  left: true
+ right: false
+
+---- a_held_command_is_checked_where_it_lands_when_it_is_approved stdout ----
+
+thread 'a_held_command_is_checked_where_it_lands_when_it_is_approved' (3613590) panicked at crates/ledgerd/tests/reach.rs:1305:5:
+assertion `left == right` failed
+  left: ("[\"Forbidden\",5,{\"id\":\"access.not-permitted\",\"layer\":\"access\"},\"ann may not stock.adjust there: it lands outside the units of its grants\",{}]", "ann may not stock.adjust there: it lands outside the units of its grants")
+ right: ("[\"Refused\",2,{\"id\":\"stock.beyond-on-hand\",\"layer\":\"kernel\"},\"LOC-B holds 5.0000 of BAG-1: 9 cannot be written off\",{\"asked\":\"9\",\"location\":\"LOC-B\",\"on_hand\":\"5.0000\",\"sku\":\"BAG-1\"}]", "LOC-B holds 5.0000 of BAG-1: 9 cannot be written off")
+
+---- an_entry_lands_where_it_was_said_to stdout ----
+
+thread 'an_entry_lands_where_it_was_said_to' (3613599) panicked at crates/ledgerd/tests/reach.rs:1443:6:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42883", message: "function kernel.entry_lands(text, text[]) does not exist", detail: None, hint: Some("No function matches the given name and argument types. You might need to add explicit type casts."), position: Some(Original(71)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_func.c"), line: Some(629), routine: Some("ParseFuncOrColumn") })
+
+---- another_shop_s_open_count_is_not_told stdout ----
+
+thread 'another_shop_s_open_count_is_not_told' (3613607) panicked at crates/ledgerd/tests/reach.rs:1163:5:
+assertion `left == right` failed
+  left: "[\"Refused\",2,{\"id\":\"stockcount.open-already\",\"layer\":\"kernel\"},\"LOC-B is being counted already: SC-000001 is open\",{\"count\":\"SC-000001\",\"location\":\"LOC-B\"}]"
+ right: "[\"Forbidden\",5,{\"id\":\"access.not-permitted\",\"layer\":\"access\"},\"ann may not stockcount.open there: it lands outside the units of its grants\",{}]"
+
+---- an_import_s_rows_answer_for_where_they_land stdout ----
+
+thread 'an_import_s_rows_answer_for_where_they_land' (3613602) panicked at crates/ledgerd/tests/reach.rs:1365:5:
+assertion `left == right` failed: {"batch":"IMP-000001","counts":{"refused":3},"from":1,"kind":"opening_balances","mapping_digest":"0f5ed11d2f84ed0e0e35023f7e5f7aa3e8f2f920a09d2c11ff802d2f65fe0c7d5fe4d377d8362476471616ddc2892479c8be0ecdb4cf49f25aa1a41843f7e7ad","more":false,"note":null,"rows":[{"command":"journal.post","outcome":"refused","reason":"BAG-1 crosses into or out of stock without its valuation lock: the kernel's record functions take it first","row":1,"rule":"valuation.not-locked"},{"command":"journal.post","outcome":"refused","reason":"BAG-1 crosses into or out of stock without its valuation lock: the kernel's record functions take it first","row":2,"rule":"valuation.not-locked"},{"command":"journal.post","outcome":"refused","reason":"BAG-1 crosses into or out of stock without its valuation lock: the kernel's record functions take it first","row":3,"rule":"valuation.not-locked"}],"state":"previewed","through":3,"total_rows":3}
+  left: Object {"refused": Number(3)}
+ right: Object {"forbidden": Number(2), "refused": Number(1)}
+
+---- variant_close_names_only_a_location_in_sight stdout ----
+
+thread 'variant_close_names_only_a_location_in_sight' (3615413) panicked at crates/ledgerd/tests/reach.rs:1708:5:
+LOC-A still holds 10.0000 of SHOE-38
+
+
+failures:
+    a_held_command_is_checked_where_it_lands_when_it_is_approved
+    a_request_is_found_by_its_people
+    a_task_of_another_shop_is_not_found_by_its_closing
+    a_task_of_another_shop_is_not_listed
+    an_entry_lands_where_it_was_said_to
+    an_import_s_rows_answer_for_where_they_land
+    another_shop_s_open_count_is_not_told
+    another_shop_s_quantity_is_not_told_by_a_refusal
+    another_shop_s_request_is_not_found
+    variant_close_names_only_a_location_in_sight
+
+test result: FAILED. 21 passed; 10 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.80s
+
+error: test failed, to rerun pass `-p ledgerd --test reach`
+error: 2 targets failed:
+    `-p ledgerd --test approval_page`
+    `-p ledgerd --test reach`
+# ----
+# exit code: 1

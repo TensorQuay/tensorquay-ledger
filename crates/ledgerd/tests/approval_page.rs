@@ -1612,14 +1612,40 @@ async fn the_proposer_and_the_agents_person_are_refused_and_others_see_nothing()
         &["approval", "get", "--request", "APR-000001"],
     );
     assert_eq!(reply["result"]["status"], "pending", "{reply}");
-    // kim may not decide it, and sees nothing of it
+    // kim holds nothing: for them there is no such request, and the page of a made-up number is the same but for the
+    // number (M8; signed in as another, since a code works once)
+    let (_c, _f, theirs) = session(&service, "APR-000001", "kim", &next_code(&seeds["kim"]));
+    let (_c, _f, made_up) = session(&service, "APR-999999", "owner", &next_code(&seeds["owner"]));
+    assert_eq!(theirs.status, 404, "{}", theirs.text);
+    assert_eq!(theirs.status, made_up.status);
+    assert_eq!(
+        theirs.text,
+        made_up.text.replace("APR-999999", "APR-000001")
+    );
+}
+
+/// Someone who would find the request with a command, and whom it does not name, is told so, and nothing of it: kim,
+/// made a manager after the request was held.
+#[tokio::test]
+async fn one_who_finds_the_request_and_is_not_named_is_told_so() {
+    let (_db, service, owner, seeds, _folder) = shop_with_request().await;
+    let (code, _, text) = tql(
+        &service,
+        &owner,
+        &[
+            "role", "grant", "--actor", "kim", "--role", "manager", "--units", "ROOT", "--key",
+            "late",
+        ],
+    );
+    assert_eq!(code, 0, "{text}");
     let (_c, _f, seen) = session(&service, "APR-000001", "kim", &next_code(&seeds["kim"]));
+    assert_eq!(seen.status, 200, "{}", seen.text);
+    assert!(seen.text.contains("not among"), "{}", seen.text);
     assert!(
         !seen.text.contains("journal.post") && !seen.text.contains("SHOE"),
         "{}",
         seen.text
     );
-    assert!(seen.text.contains("not among"), "{}", seen.text);
 }
 
 #[tokio::test]
