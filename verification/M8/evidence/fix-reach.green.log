@@ -1,0 +1,23 @@
+# evidence: fix-reach (green)
+# command: scripts/capped cargo test -p ledgerd --test reach --no-fail-fast
+# when: 2026-12-21T23:31:06Z
+# commit: b4ffb20 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized] target(s) in 1.33s
+     Running tests/reach.rs (target/debug/build/ledgerd/e61ab20dd1efd44d/out/reach-e61ab20dd1efd44d)
+
+running 8 tests
+test another_shop_s_refund_is_not_found_by_its_reversal ... ok
+test another_shop_s_transfer_and_count_are_not_found ... ok
+test another_shop_s_invoice_quote_and_payment_are_not_found ... ok
+test one_s_own_shop_s_documents_as_before ... ok
+test another_shop_s_sale_is_not_found_by_a_refund ... ok
+test a_transfer_is_arrived_where_it_goes_and_not_found_by_a_third_shop ... ok
+test another_shop_s_sale_is_not_found_by_an_exchange ... ok
+test a_role_scoped_own_does_not_refund_another_actor_s_sale ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.32s
+
+# ----
+# exit code: 0

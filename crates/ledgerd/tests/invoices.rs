@@ -1230,7 +1230,8 @@ async fn an_invoice_moves_stock_like_a_sale() {
     assert_eq!(count_of(&s.db, "invoice").await, 0);
 }
 
-/// Staff invoice at their own shop only, and record payments of its invoices only.
+/// Staff invoice at their own shop only, and record payments of its invoices only: another shop's invoice is not there
+/// for them, and once a second role lets them read it, a payment or a void of it still lands outside their unit.
 #[tokio::test]
 async fn staff_in_their_shop_only() {
     let s = shop().await;
@@ -1248,7 +1249,7 @@ async fn staff_in_their_shop_only() {
     forbidden(&run(&s.g, "ana", "invoice.issue", orchard.clone(), "a1").await);
     ok(&s.g, "ana", "invoice.issue", sal_007(), "a2").await;
     ok(&s.g, "owner", "invoice.issue", orchard, "o1").await;
-    forbidden(
+    let words = invalid(
         &run(
             &s.g,
             "ana",
@@ -1258,6 +1259,7 @@ async fn staff_in_their_shop_only() {
         )
         .await,
     );
+    assert_eq!(words, "there is no invoice I-000002");
     ok(
         &s.g,
         "ana",
@@ -1274,16 +1276,28 @@ async fn staff_in_their_shop_only() {
     .await
     .unwrap();
     assert_eq!(landed, "SHOP-BUGIS", "the payment in the invoice's unit");
+    let void = json!({"invoice": "I-000002"});
+    let words = invalid(&run(&s.g, "ana", "invoice.void", void.clone(), "a5").await);
+    assert_eq!(words, "there is no invoice I-000002");
+    ok(
+        &s.g,
+        "owner",
+        "role.grant",
+        json!({"actor": "ana", "role": "accountant"}),
+        "g-ana-reads",
+    )
+    .await;
     forbidden(
         &run(
             &s.g,
             "ana",
-            "invoice.void",
-            json!({"invoice": "I-000002"}),
-            "a5",
+            "payment.record",
+            paying("I-000002", "bank", "1.00"),
+            "a6",
         )
         .await,
     );
+    forbidden(&run(&s.g, "ana", "invoice.void", void, "a7").await);
 }
 
 // ---------------------------------------------------------------- the discount limit

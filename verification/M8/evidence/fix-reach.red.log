@@ -1,0 +1,87 @@
+# evidence: fix-reach (red)
+# command: scripts/capped cargo test -p ledgerd --test reach --no-fail-fast
+# when: 2026-12-21T23:28:14Z
+# commit: b4ffb20 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.22s
+     Running tests/reach.rs (target/debug/build/ledgerd/e61ab20dd1efd44d/out/reach-e61ab20dd1efd44d)
+
+running 8 tests
+test another_shop_s_sale_is_not_found_by_an_exchange ... FAILED
+test another_shop_s_sale_is_not_found_by_a_refund ... FAILED
+test another_shop_s_transfer_and_count_are_not_found ... FAILED
+test another_shop_s_invoice_quote_and_payment_are_not_found ... FAILED
+test a_role_scoped_own_does_not_refund_another_actor_s_sale ... FAILED
+test a_transfer_is_arrived_where_it_goes_and_not_found_by_a_third_shop ... FAILED
+test one_s_own_shop_s_documents_as_before ... ok
+test another_shop_s_refund_is_not_found_by_its_reversal ... FAILED
+
+failures:
+
+---- another_shop_s_sale_is_not_found_by_an_exchange stdout ----
+
+thread 'another_shop_s_sale_is_not_found_by_an_exchange' (3305816) panicked at crates/ledgerd/tests/reach.rs:360:5:
+assertion `left == right` failed: ann exchange.record S-000001: as for S-999999
+  left: (Refused, 2, "[{\"id\":\"exchange.window\",\"layer\":\"kernel\"},\"S-000001 was sold on 2026-12-02, 20 days before this exchange: the window is 14 days. Record a refund instead, if the shop agrees.\",{\"days\":20,\"exchanged_on\":\"2026-12-22\",\"sale\":\"S-000001\",\"sold_on\":\"2026-12-02\",\"window\":14}]")
+ right: (Invalid, 4, "[null,\"there is no sale or invoice S-000001: name it by its number or by the key of the command that made it\",{}]")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- another_shop_s_sale_is_not_found_by_a_refund stdout ----
+
+thread 'another_shop_s_sale_is_not_found_by_a_refund' (3305815) panicked at crates/ledgerd/tests/reach.rs:360:5:
+assertion `left == right` failed: ann refund.record S-000001: as for S-999999
+  left: (Forbidden, 5, "[{\"id\":\"access.not-permitted\",\"layer\":\"access\"},\"ann may not refund.record there: it lands outside the units of its grants\",{}]")
+ right: (Invalid, 4, "[null,\"there is no sale or invoice S-000001: name it by its number or by the key of the command that made it\",{}]")
+
+---- another_shop_s_transfer_and_count_are_not_found stdout ----
+
+thread 'another_shop_s_transfer_and_count_are_not_found' (3305817) panicked at crates/ledgerd/tests/reach.rs:360:5:
+assertion `left == right` failed: ann stock.move SM-000001: as for SM-999999
+  left: (Forbidden, 5, "[{\"id\":\"access.not-permitted\",\"layer\":\"access\"},\"ann may not stock.move there: it lands outside the units of its grants\",{}]")
+ right: (Invalid, 4, "[null,\"there is no stock move SM-000001: name it by its number or by the key of the command that made it\",{}]")
+
+---- another_shop_s_invoice_quote_and_payment_are_not_found stdout ----
+
+thread 'another_shop_s_invoice_quote_and_payment_are_not_found' (3305813) panicked at crates/ledgerd/tests/reach.rs:360:5:
+assertion `left == right` failed: ann payment.record I-000002: as for I-999999
+  left: (Forbidden, 5, "[{\"id\":\"access.not-permitted\",\"layer\":\"access\"},\"ann may not payment.record there: it lands outside the units of its grants\",{}]")
+ right: (Invalid, 4, "[null,\"there is no invoice I-000002\",{}]")
+
+---- a_role_scoped_own_does_not_refund_another_actor_s_sale stdout ----
+
+thread 'a_role_scoped_own_does_not_refund_another_actor_s_sale' (3305811) panicked at crates/ledgerd/tests/reach.rs:331:32:
+refund.record S-000002: expected an error: Reply { kind: Result, correlation_id: "refund.record-18f3689b863d9a82", idempotency_key: Some("refund.record-S-000002"), replayed: false, state_token: None, result: Some(Object {"credited_minor": Number(0), "document": String("R-000001"), "left_minor": Number(0), "lines": Array [Object {"cost_minor": Number(2000), "discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(495), "total_minor": Number(6000)}], "of": String("S-000002"), "paid_back_minor": Number(6000), "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(6000)}], "status": String("posted"), "tax_minor": Number(495), "total_minor": Number(6000), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- a_transfer_is_arrived_where_it_goes_and_not_found_by_a_third_shop stdout ----
+
+thread 'a_transfer_is_arrived_where_it_goes_and_not_found_by_a_third_shop' (3305812) panicked at crates/ledgerd/tests/reach.rs:360:5:
+assertion `left == right` failed: ann stock.move SM-000003: as for SM-999999
+  left: (Forbidden, 5, "[{\"id\":\"access.not-permitted\",\"layer\":\"access\"},\"ann may not stock.move there: it lands outside the units of its grants\",{}]")
+ right: (Invalid, 4, "[null,\"there is no stock move SM-000003: name it by its number or by the key of the command that made it\",{}]")
+
+---- another_shop_s_refund_is_not_found_by_its_reversal stdout ----
+
+thread 'another_shop_s_refund_is_not_found_by_its_reversal' (3305814) panicked at crates/ledgerd/tests/reach.rs:360:5:
+assertion `left == right` failed: ann refund.reverse R-000001: as for R-999999
+  left: (Forbidden, 5, "[{\"id\":\"access.not-permitted\",\"layer\":\"access\"},\"ann may not refund.reverse there: it lands outside the units of its grants\",{}]")
+ right: (Invalid, 4, "[null,\"there is no refund R-000001\",{}]")
+
+
+failures:
+    a_role_scoped_own_does_not_refund_another_actor_s_sale
+    a_transfer_is_arrived_where_it_goes_and_not_found_by_a_third_shop
+    another_shop_s_invoice_quote_and_payment_are_not_found
+    another_shop_s_refund_is_not_found_by_its_reversal
+    another_shop_s_sale_is_not_found_by_a_refund
+    another_shop_s_sale_is_not_found_by_an_exchange
+    another_shop_s_transfer_and_count_are_not_found
+
+test result: FAILED. 1 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.00s
+
+error: test failed, to rerun pass `-p ledgerd --test reach`
+error: 1 target failed:
+    `-p ledgerd --test reach`
+# ----
+# exit code: 101

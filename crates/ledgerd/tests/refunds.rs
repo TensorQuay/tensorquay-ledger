@@ -714,7 +714,9 @@ async fn restock_to_the_sale_s_location() {
     assert_eq!(on_hand(&s.db, "LOC-BUGIS", "SHOE-43").await, 11);
 }
 
-/// The refund lands in the sale's unit: staff of Bugis can't refund an Orchard sale; the owner's R- is Orchard's.
+/// The refund lands in the sale's unit: staff of Bugis can't refund an Orchard sale, which is not there for them; nor
+/// can they once a second role lets them read it, for it lands outside their selling role's unit. The owner's R- is
+/// Orchard's.
 #[tokio::test]
 async fn a_refund_lands_in_the_sale_s_unit() {
     let s = shop().await;
@@ -733,7 +735,17 @@ async fn a_refund_lands_in_the_sale_s_unit() {
         true,
         vec![pay("cash", "60.00")],
     );
-    forbidden(&refund_as(&s, "ana", inputs.clone(), "f1").await);
+    let words = invalid(&refund_as(&s, "ana", inputs.clone(), "f1").await);
+    assert!(words.starts_with("there is no sale or invoice"), "{words}");
+    ok(
+        &s.g,
+        "owner",
+        "role.grant",
+        json!({"actor": "ana", "role": "accountant"}),
+        "g-ana-reads",
+    )
+    .await;
+    forbidden(&refund_as(&s, "ana", inputs.clone(), "f1b").await);
     assert_eq!(count_of(&s.db, "refund").await, 0);
     let result = refunded(&s, inputs, "f2").await;
     assert_eq!(unit_of(&s.db, &number_of(&result)).await, "SHOP-ORCHARD");
