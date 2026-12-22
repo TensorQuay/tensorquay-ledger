@@ -602,3 +602,80 @@ async fn every_change_to_roles_and_grants_raises_the_access_epoch() {
     seen.push(epoch().await);
     assert!(seen.windows(2).all(|pair| pair[0] < pair[1]), "{seen:?}");
 }
+
+/// A wide read of items beside a narrow permission on documents lets the role see every unit's documents (M8): the
+/// permission is set, and the reply says so, whichever of the two is set last; at the same scope it says nothing.
+#[tokio::test]
+async fn a_permission_that_widens_what_a_role_sees_is_set_with_a_warning() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    ok(
+        &g,
+        "role.add",
+        json!({"code": "till", "name": "Till", "for_kind": "person"}),
+        "w0",
+    )
+    .await;
+    let set = async |resource: &str, scope: &str, key: &str| {
+        let inputs = json!({"role": "till", "resource": resource, "scope": scope});
+        let reply = g
+            .run("permission.set", &request(inputs), Some(key), false)
+            .await;
+        assert!(reply.is_ok(), "{reply:?}");
+        reply.to_json()
+    };
+    let warned = "permission.widens-sight";
+    assert!(
+        !set("group:master-data-read", "all", "w1")
+            .await
+            .contains(warned)
+    );
+    let said = set("group:journal-read", "location", "w2").await;
+    assert!(said.contains(warned), "{said}");
+    assert!(
+        said.contains("group:master-data-read with the scope all"),
+        "{said}"
+    );
+    assert!(
+        !set("group:master-data-read", "location", "w3")
+            .await
+            .contains(warned)
+    );
+    assert!(
+        set("group:master-data-read", "all", "w4")
+            .await
+            .contains(warned)
+    );
+}
+
+/// An employee may be added, and the reply says what every role that serves customers can read of them (M8). A customer
+/// is added without a word.
+#[tokio::test]
+async fn an_employee_is_added_with_a_warning() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    let add = async |code: &str, roles: Value, dry_run: bool| {
+        let inputs = json!({"code": code, "kind": "person", "name": code, "roles": roles});
+        let key = (!dry_run).then_some(code);
+        let reply = g.run("party.add", &request(inputs), key, dry_run).await;
+        assert!(reply.is_ok(), "{reply:?}");
+        reply.to_json()
+    };
+    let warned = "party.employee-is-not-private";
+    assert!(
+        add("P-MEI", json!(["customer", "employee"]), true)
+            .await
+            .contains(warned),
+        "said before it is done"
+    );
+    assert!(
+        add("P-MEI", json!(["customer", "employee"]), false)
+            .await
+            .contains(warned)
+    );
+    assert!(
+        !add("P-AMY", json!(["customer"]), false)
+            .await
+            .contains(warned)
+    );
+}

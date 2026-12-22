@@ -249,7 +249,7 @@ fn set_009_the_answers_become_a_profile() {
     let expected: Vec<(String, String, String)> = [
         ("cashier", "group:journal", "location"),
         ("cashier", "group:journal-read", "location"),
-        ("cashier", "group:master-data-read", "all"),
+        ("cashier", "group:master-data-read", "location"),
     ]
     .iter()
     .map(|(role, resource, scope)| (role.to_string(), resource.to_string(), scope.to_string()))

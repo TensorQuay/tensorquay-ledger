@@ -356,6 +356,11 @@ the commit by `kernel.units_written()` (the units of the entries and status move
 checked against where the permission that let it run reaches; `own` limits what is read, not where one may write.
 The job worker's own search for due holds uses a session that sees every unit.
 
+**One sight for every kind of record** (found in M8): it is the widest of the read permissions, so `master-data-read` at
+`all` beside `journal-read` at a location shows every unit's documents. Master data has no row filter, so its scope gives
+nothing and can only widen the rest: both are given at the same scope. No role shipped breaks this (a test reads them all),
+and `permission.set` warns of one that does. **Later:** a sight per kind of record, so that the two can't meet.
+
 The kernel functions run as `ledger_owner`, the tables' owner, so they see every row: an invariant (the last pair on
 the shelf) must be judged on the whole truth, never on the part one actor may see.
 

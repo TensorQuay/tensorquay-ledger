@@ -576,8 +576,8 @@ trading, where stock is kept, where money is kept, the staff's roles, and the mo
   (`--save <file>` for another name). It never writes over a file that is there. Without a terminal, `tql setup` alone
   is refused at once: an agent never waits on a prompt.
 - **What it makes:** a unit and a stock account `LOC-<code>` for each place; a money account for each place money is
-  kept; `SALES`, `OPENING` and the boundary accounts; the role `cashier` (journal at its location, items read
-  everywhere; `manager` is already there); and the money in each place, posted from `OPENING` at the start of the day
+  kept; `SALES`, `OPENING` and the boundary accounts; the role `cashier` (journals and what it reads at its
+  location; every item, party and setting is read at any scope; `manager` is already there); and the money in each place, posted from `OPENING` at the start of the day
   before the first day. It is a company profile applied (see below), then the openings.
 - **Applied again,** the same answers make nothing twice. A step refused stops the set-up; fix the cause and run it
   again: it goes on from there.
@@ -630,6 +630,18 @@ scripts/restore ledger-2026-12-05.dump ledger-restored # into a NEW server; refu
 - **A program older than the database refuses to start** ("the database is at schema version N, newer than this
   program knows (M)"),
   so an upgrade cannot be undone by starting the old program. To go back, restore the backup taken before the upgrade.
+- **A business whose guided set-up was run before 22 December 2026:** its role `cashier` could read the documents, entries
+  and balances of every shop, not only its own (what it could write was held to its shop). The set-up now makes the role
+  right; a role already made is the business's own and is not changed by an upgrade. The owner runs, once:
+  `tql permission set --role cashier --resource group:master-data-read --scope location --key cashier-sight`.
+  **The same holds for a role of your own:** a session sees as far as the widest of its read permissions.
+  `group:master-data-read` at a location already reads every item, party and setting, so give it the scope you give
+  `group:journal-read`; `permission set` warns when the two differ.
+
+## Employees
+
+Don't keep employees' personal data in Ledger yet (a phone number, an address, leave, pay): every role that serves
+customers could read it. The `employee` role is there for a later version. `party add` warns when it is given.
 
 ## Limits
 

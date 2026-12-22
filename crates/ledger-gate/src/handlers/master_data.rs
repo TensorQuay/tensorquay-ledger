@@ -86,6 +86,7 @@ pub(super) fn party_add() -> Call {
         "select kernel.add_record('party', $1)",
     )
     .keeping(without_personal)
+    .warning(an_employee)
 }
 
 pub(super) fn party_update() -> Call {
@@ -96,6 +97,22 @@ pub(super) fn party_update() -> Call {
     )
     .keeping(without_personal)
     .reading(|inputs| the_record("party", inputs))
+}
+
+/// A party with the role `employee`: its phone and e-mail are read by every role that serves customers, as a customer's
+/// are, until the People module gives employees a sight of their own (M8).
+fn an_employee(inputs: &Value) -> Option<Value> {
+    inputs["roles"]
+        .as_array()?
+        .iter()
+        .any(|role| role == "employee")
+        .then(|| {
+            json!({
+                "warning": "party.employee-is-not-private",
+                "message": "don't keep employees' personal data here yet (a phone number, an address, leave, pay): \
+                            every role that serves customers can read it",
+            })
+        })
 }
 
 /// The record a new version is of, for the state token.
