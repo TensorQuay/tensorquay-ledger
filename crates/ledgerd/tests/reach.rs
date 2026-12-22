@@ -772,7 +772,7 @@ async fn a_role_scoped_own_does_not_resolve_another_actor_s_hold() {
     ok(&s.g, "sam", "hold.void", hold("hs"), "vs").await;
 }
 
-/// The job as the core alone makes it, reading nothing: the stock module gives it two reads, everywhere, which are taken
+/// The job as the core alone makes it, reading nothing: the stock module gives it three reads, everywhere, which are taken
 /// away here.
 async fn a_job_that_reads_nothing(s: &Shop) {
     let taken = sqlx::query(
@@ -781,7 +781,7 @@ async fn a_job_that_reads_nothing(s: &Shop) {
     .execute(&s.db.owner)
     .await
     .unwrap();
-    assert_eq!(taken.rows_affected(), 2);
+    assert_eq!(taken.rows_affected(), 3);
 }
 
 /// The job voids a hold past its time wherever it is, though the job reads nothing.

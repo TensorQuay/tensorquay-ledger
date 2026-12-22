@@ -13,11 +13,13 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 M=migrations/0055_documents.sql
 # M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
 L0059=migrations/0059_valuation.sql
+# kernel.write_entry is replaced in 0076 (M8, stock without a cost)
+L0076=migrations/0076_stock_open.sql
 # M8 task 5a: kernel.make_document is replaced by 0064 (it takes a party)
 L0064=migrations/0064_sales.sql
 # M8 task 5c: kernel.write_document_lines is replaced by 0066 (a line keeps its cost and the line it gives back)
 L0066=migrations/0066_refunds.sql
-files="$M migrations/0059_valuation.sql $L0064 $L0066"
+files="$M migrations/0059_valuation.sql $L0064 $L0066 $L0076"
 for f in $files; do
   # restore is `git checkout`: a file git does not know would keep its break (found in task 1a)
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
@@ -36,6 +38,8 @@ run_kernel() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken; run by $runner
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -49,7 +53,7 @@ breaks() { # description, file, the text as it is (one line), the text broken; r
 }
 
 runner=kernel
-breaks "write_entry takes a document of any event" $L0059 \
+breaks "write_entry takes a document of any event" $L0076 \
   '    if doc.created_event_id <> ev then' \
   '    if false then'
 breaks "post_entry does not strip document_id" $L0059 \

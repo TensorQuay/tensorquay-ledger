@@ -21,7 +21,7 @@ use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
 use ledger_gate::module::{
     Boxed, Done, Handler, Module, ModuleMigrations, ReadSet, Step, database, kernel_call,
 };
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// Its migrations, numbered from 0001 on their own, applied after the whole core.
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
@@ -159,7 +159,7 @@ impl Handler for Record {
         Box::pin(async move {
             let result =
                 kernel_call(step.tx, "select mod_sales.record($1)", inputs.clone()).await?;
-            Ok(Done::of(result))
+            sold(step, result).await
         })
     }
 
@@ -171,6 +171,33 @@ impl Handler for Record {
     fn lands_first<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
         Box::pin(at_location(step, inputs))
     }
+}
+
+/// A sale's answer, with a warning for each variant that never had a cost: it is recorded all the same, as no sale stops at
+/// the counter, and its cost of goods is 0 (M8).
+async fn sold(step: Step<'_>, result: Value) -> Result<Done, ErrorBody> {
+    let skus: Vec<&str> = result["lines"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|line| line["sku"].as_str())
+        .collect();
+    let without: Vec<String> = sqlx::query_scalar("select unnest(kernel.never_costed($1))")
+        .bind(&skus)
+        .fetch_all(&mut **step.tx)
+        .await
+        .map_err(database)?;
+    let warnings = without
+        .iter()
+        .map(|sku| {
+            json!({"warning": "stock.no-cost-yet", "sku": sku,
+                   "message": format!("{sku} has no cost yet, so this sale books none and the profit says too much: give it one \
+                                       with tql stock open")})
+        })
+        .collect();
+    let mut done = Done::of(result);
+    done.warnings = warnings;
+    Ok(done)
 }
 
 /// The unit of the location the inputs name, and nothing of a document they name.
@@ -226,6 +253,9 @@ impl Handler for Call {
     fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
         Box::pin(async move {
             let result = kernel_call(step.tx, self.sql, inputs.clone()).await?;
+            if self.sold_at_location {
+                return sold(step, result).await;
+            }
             Ok(Done::of(result))
         })
     }

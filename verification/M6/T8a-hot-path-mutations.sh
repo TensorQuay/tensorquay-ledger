@@ -19,7 +19,9 @@ J=crates/ledger-gate/src/jobs.rs
 D=migrations/0055_documents.sql
 # M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
 L0059=migrations/0059_valuation.sql
-files="$M $J $D migrations/0059_valuation.sql"
+# kernel.write_entry is replaced in 0076 (M8, stock without a cost)
+L0076=migrations/0076_stock_open.sql
+files="$M $J $D migrations/0059_valuation.sql $L0076"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -34,6 +36,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -46,11 +50,11 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "a journal answers with no balances" $L0059 \
+breaks "a journal answers with no balances" $L0076 \
   "    'balances', touched)" "    'balances', '[]'::jsonb)"
-breaks "a journal answers with every balance of its accounts" $L0059 \
+breaks "a journal answers with every balance of its accounts" $L0076 \
   "             and coalesce(k.variant_id, '00000000-0000-0000-0000-000000000000'::uuid) = coalesce(l.variant_id, '00000000-0000-0000-0000-000000000000'::uuid)" "             and true"
-breaks "a sale's balance is found by reading its account's balances" $L0059 \
+breaks "a sale's balance is found by reading its account's balances" $L0076 \
   "        and coalesce(k.variant_id, '00000000-0000-0000-0000-000000000000'::uuid) = coalesce(bal.variant_id, '00000000-0000-0000-0000-000000000000'::uuid)" "        and k.variant_id is not distinct from bal.variant_id"
 breaks "the balances have no index of their whole key" $M \
   'create index balance_lookup on kernel.balance (business_id, account_id,' 'create index balance_lookup on kernel.balance (business_id, currency,'

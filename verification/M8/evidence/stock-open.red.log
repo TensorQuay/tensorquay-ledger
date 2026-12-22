@@ -1,0 +1,160 @@
+# evidence: stock-open (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; scripts/capped cargo test --no-fail-fast -p ledgerd --test stock --test shop_from_nothing
+# when: 2026-12-22T20:51:29Z
+# commit: 5b04a65 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 7.68s
+     Running tests/shop_from_nothing.rs (target/debug/build/ledgerd/15fc759fdabd360b/out/shop_from_nothing-15fc759fdabd360b)
+
+running 18 tests
+test a_key_too_long_is_said ... ok
+test goods_without_a_cost_are_sold_and_take_none_beside_them ... FAILED
+test a_kept_account_is_kept_by_an_upgrade_too ... ok
+test a_different_account_stops_it_before_the_first_step ... ok
+test the_next_steps_name_what_the_packs_still_ask ... ok
+test a_kept_account_is_nobody_s ... ok
+test a_file_of_before_is_read ... ok
+test packs_then_set_up_then_a_sale ... ok
+test a_stockroom_says_so ... ok
+test a_wrong_opening_cost_is_put_right ... FAILED
+test the_set_up_applied_again_keeps_what_the_owner_changed ... ok
+test goods_counted_before_the_packs_get_their_cost ... FAILED
+test keys_have_a_length ... ok
+test what_moves_at_no_cost_can_be_taken_back ... FAILED
+test set_up_then_packs_then_a_sale ... ok
+test goods_without_a_cost_are_asked_for_and_then_given_one ... FAILED
+test a_cost_that_rounds_to_nothing_stops_no_sale ... FAILED
+test the_first_shop_s_profile_makes_a_second ... ok
+
+failures:
+
+---- goods_without_a_cost_are_sold_and_take_none_beside_them stdout ----
+
+thread 'goods_without_a_cost_are_sold_and_take_none_beside_them' (3738083) panicked at crates/ledgerd/tests/shop_from_nothing.rs:809:5:
+assertion `left == right` failed: stock receive --location LOC-BUGIS --supplier P-SUPPLY --line sku=SHOE-38,quantity=10,unit_cost=26.00 --key r1: {"correlation_id":"stock.receive-18f3ae9cb625dc2f","idempotency_key":"r1","ok":true,"result":{"document":"GR-000001","lines":[{"average_minor":1300,"quantity":"10.0000","sku":"SHOE-38","unit_cost_minor":2600,"value_minor":26000}],"valuations_locked":1},"schema_version":1,"state_token":null,"type":"result","warnings":[]}
+  left: (0, None)
+ right: (2, Some("stock.no-cost-yet"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_wrong_opening_cost_is_put_right stdout ----
+
+thread 'a_wrong_opening_cost_is_put_right' (3738080) panicked at crates/ledgerd/tests/shop_from_nothing.rs:140:5:
+assertion `left == right` failed: stock open --line location=LOC-BUGIS,sku=SHOE-38,quantity=10,unit_cost=62.00 --key o1: {"correlation_id":"tql-18f3ae9d3063239c-392a2a","error":{"code":"invalid","facts":{},"message":"there is no command or read \"stock open\" (registry m8.7+customers.3+sales.6+stock.3); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, subject install, subject retire, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, credential connect, doctype define, doctype retire, linkkind define, linkkind retire, taxcode define, taxcode retire, template define, template retire, setting define, setting retire, setting set, customer add, consent record, note add, contact plan, contact done, contact cancel, channel define, contactreason define, sale record, invoice issue, payment record, payment reverse, invoice void, quote create, quote accept, refund record, exchange record, refund reverse, payout record, location add, location set, stock receive, stock move, stock adjust, stockcount open, stockcount record, stockcount post, stockcount cancel, reorder set, reorder flag, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, entry list, export entries, account list, record list, export records, document render, setting get, setting list, report render, signin list, business describe, customer get, stock low","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- goods_counted_before_the_packs_get_their_cost stdout ----
+
+thread 'goods_counted_before_the_packs_get_their_cost' (3738081) panicked at crates/ledgerd/tests/shop_from_nothing.rs:645:5:
+assertion `left == right` failed: {"correlation_id":"tql-18f3ae9d4ebab50e-392af8","error":{"code":"invalid","facts":{},"message":"there is no command or read \"stock open\" (registry m8.7+customers.3+sales.6+stock.3); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set, rule retire, approval approve, approval reject, approval expire, field add, field rename, field retire, field restore, field update, followup close, reconcile report, audit checkpoint, ratetable define, raterow set, calculation define, calculation post, calculation recheck, task close, pack begin, pack finish, rule install, pack retire, pack release, rule uninstall, subject install, subject retire, measure define, measure retire, measure install, measure uninstall, report save, report retire, import upload, import map, import preview, import apply, import cancel, profile apply, signin enrol, signin revoke, credential connect, doctype define, doctype retire, linkkind define, linkkind retire, taxcode define, taxcode retire, template define, template retire, setting define, setting retire, setting set, customer add, consent record, note add, contact plan, contact done, contact cancel, channel define, contactreason define, sale record, invoice issue, payment record, payment reverse, invoice void, quote create, quote accept, refund record, exchange record, refund reverse, payout record, location add, location set, stock receive, stock move, stock adjust, stockcount open, stockcount record, stockcount post, stockcount cancel, reorder set, reorder flag, dimension list, actor me, unit list, event list, audit verify, document get, record get, balance list, state hash, rule list, approval get, status get, field list, rule check, task list, raterow find, calculation explain, pack list, report query, measure list, report run, report list, import list, import describe, profile export, setup questions, setup answer, setup plan, entry list, export entries, account list, record list, export records, document render, setting get, setting list, report render, signin list, business describe, customer get, stock low","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: (4, None)
+ right: (2, Some("stock.open-other-quantity"))
+
+---- what_moves_at_no_cost_can_be_taken_back stdout ----
+
+thread 'what_moves_at_no_cost_can_be_taken_back' (3738090) panicked at crates/ledgerd/tests/shop_from_nothing.rs:140:5:
+assertion `left == right` failed: sale record --location LOC-BUGIS --line sku=SHOE-38,quantity=1,unit_price=109.00,tax_code=SR --payment method=cash,amount=109.00 --key there-0: {"correlation_id":"sale.record-18f3ae9d3735004d","error":{"code":"error","facts":{},"message":"the record could not be read or written","retry":true},"ok":false,"schema_version":1,"type":"error"}
+  left: 1
+ right: 0
+
+---- goods_without_a_cost_are_asked_for_and_then_given_one stdout ----
+
+thread 'goods_without_a_cost_are_asked_for_and_then_given_one' (3738082) panicked at crates/ledgerd/tests/shop_from_nothing.rs:140:5:
+assertion `left == right` failed: sale record --location LOC-BUGIS --line sku=SHOE-38,quantity=1,unit_price=109.00,tax_code=SR --payment method=cash,amount=109.00 --key s0: {"correlation_id":"sale.record-18f3ae9d33fdfc17","error":{"code":"error","facts":{},"message":"the record could not be read or written","retry":true},"ok":false,"schema_version":1,"type":"error"}
+  left: 1
+ right: 0
+
+---- a_cost_that_rounds_to_nothing_stops_no_sale stdout ----
+
+thread 'a_cost_that_rounds_to_nothing_stops_no_sale' (3738073) panicked at crates/ledgerd/tests/shop_from_nothing.rs:1107:5:
+assertion `left == right` failed: {"correlation_id":"sale.record-18f3ae9d39b9842c","error":{"code":"error","facts":{},"message":"the record could not be read or written","retry":true},"ok":false,"schema_version":1,"type":"error"}
+  left: 1
+ right: 0
+
+
+failures:
+    a_cost_that_rounds_to_nothing_stops_no_sale
+    a_wrong_opening_cost_is_put_right
+    goods_counted_before_the_packs_get_their_cost
+    goods_without_a_cost_are_asked_for_and_then_given_one
+    goods_without_a_cost_are_sold_and_take_none_beside_them
+    what_moves_at_no_cost_can_be_taken_back
+
+test result: FAILED. 12 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.48s
+
+error: test failed, to rerun pass `-p ledgerd --test shop_from_nothing`
+     Running tests/stock.rs (target/debug/build/ledgerd/2d867cb58ae44d0a/out/stock-2d867cb58ae44d0a)
+
+running 37 tests
+test adjust_found_valued_at_the_average ... ok
+test adjust_found_never_received ... ok
+test receive_the_same_delivery_note_twice ... ok
+test adjust_beyond_on_hand ... ok
+test back_orders_off_while_below_zero ... ok
+test ledger_app_writes_no_mod_stock_table ... ok
+test count_with_no_difference ... ok
+test move_between_locations ... ok
+test adjust_by_staff_is_held ... ok
+test count_cancelled ... ok
+test reorder_task_the_feed_and_the_night_at_once ... ok
+test staff_send_through_transit_within_their_scope ... ok
+test reorder_consumer_repeats_nothing_after_a_crash ... ok
+test count_recorded_twice_takes_the_latest ... ok
+test count_one_open_per_location ... ok
+test count_and_transfer_named_by_number_or_key ... ok
+test receipt_reversed ... ok
+test count_posted_twice ... ok
+test adjust_damaged_valued_at_cost_to_losses ... ok
+test receive_values_at_the_given_cost ... ok
+test opening_stock_comes_in_once_with_its_cost ... FAILED
+test a_transfer_needs_the_transit_location ... ok
+test receive_refusals ... ok
+test location_add_kinds_and_back_orders ... ok
+test stk_016_difference_ignores_what_moved_between ... ok
+test what_opening_stock_refuses ... FAILED
+test transfer_arrival_beyond_what_is_left ... ok
+test stock_low_read ... ok
+test transfer_lost_in_transit ... ok
+test stk_019_receipt_covers_units_below_zero ... ok
+test the_stock_pack_stays_while_the_business_holds_stock_work ... ok
+test stk_014_back_orders_switch ... ok
+test stk_015_transfer_through_transit ... ok
+test stk_004_count_finds_one_missing ... ok
+test stock_on_hand_as_of_a_day ... ok
+test stk_017_one_open_task ... ok
+test step_zero_holds_on_two_connections ... ok
+
+failures:
+
+---- opening_stock_comes_in_once_with_its_cost stdout ----
+
+thread 'opening_stock_comes_in_once_with_its_cost' (3746711) panicked at crates/ledgerd/tests/stock.rs:73:5:
+stock.open open-1: Reply { kind: Error, correlation_id: "stock.open-18f3ae9eed709a6b", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command stock.open", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- what_opening_stock_refuses stdout ----
+
+thread 'what_opening_stock_refuses' (3748999) panicked at crates/ledgerd/tests/stock.rs:2032:5:
+ErrorBody { code: Invalid, rule: None, message: "there is no command stock.open", facts: {}, retry: false }
+
+
+failures:
+    opening_stock_comes_in_once_with_its_cost
+    what_opening_stock_refuses
+
+test result: FAILED. 35 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.54s
+
+error: test failed, to rerun pass `-p ledgerd --test stock`
+error: 2 targets failed:
+    `-p ledgerd --test shop_from_nothing`
+    `-p ledgerd --test stock`
+# ----
+# exit code: 101

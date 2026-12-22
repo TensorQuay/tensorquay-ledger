@@ -603,3 +603,519 @@ async fn the_set_up_applied_again_keeps_what_the_owner_changed() {
     .unwrap();
     assert_eq!(scope, "unit");
 }
+
+/// Goods counted onto the shelves before the shop had its packs stand there without a cost. Opening them gives the cost of
+/// what is there: nothing moves, the quantity must be the shelf's own, and every location that holds some is in the command.
+#[tokio::test]
+async fn goods_counted_before_the_packs_get_their_cost() {
+    let s = shop("Bugis Shoes").await;
+    ok(&s, "setup --answers answers.toml");
+    ok(
+        &s,
+        "account add --code LOC-BACK --name Back --kind quantity --unit BUGIS --key a1",
+    );
+    ok(
+        &s,
+        "item add --code SHOE --name Shoe --variant sku=SHOE-38 --key i1",
+    );
+    for (location, quantity) in [("LOC-BUGIS", 10), ("LOC-BACK", 4)] {
+        ok(
+            &s,
+            &format!(
+                "journal post --kind quantity --line account={location},sku=SHOE-38,quantity={quantity} \
+                 --line account=BND-OPENING,sku=SHOE-38,quantity=-{quantity} --key j-{location}"
+            ),
+        );
+    }
+    install(&s);
+    ok(&s, "setup --answers answers.toml");
+    let open = |lines: &str, key: &str| tql(&s, &format!("stock open {lines} --key {key}"));
+    let line = |location: &str, quantity: i64, cost: &str| {
+        format!("--line location={location},sku=SHOE-38,quantity={quantity},unit_cost={cost}")
+    };
+    let before = events(&s).await;
+    let (code, reply) = open(
+        &format!(
+            "{} {}",
+            line("LOC-BUGIS", 9, "26.00"),
+            line("LOC-BACK", 4, "26.00")
+        ),
+        "o1",
+    );
+    assert_eq!(
+        (code, reply["error"]["rule"]["id"].as_str()),
+        (2, Some("stock.open-other-quantity")),
+        "{reply}"
+    );
+    let message = reply["error"]["message"].as_str().unwrap();
+    assert!(
+        message.contains("holds 10 of SHOE-38") && message.contains("9 was given"),
+        "{message}"
+    );
+    let (code, reply) = open(&line("LOC-BUGIS", 10, "26.00"), "o2");
+    assert_eq!(
+        (code, reply["error"]["rule"]["id"].as_str()),
+        (2, Some("stock.open-elsewhere")),
+        "{reply}"
+    );
+    assert!(
+        reply["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("LOC-BACK"),
+        "{reply}"
+    );
+    assert_eq!(events(&s).await, before);
+    let (code, reply) = open(
+        &format!(
+            "{} {}",
+            line("LOC-BUGIS", 10, "26.00"),
+            line("LOC-BACK", 4, "26.00")
+        ),
+        "o3",
+    );
+    assert_eq!(code, 0, "{reply}");
+    assert_eq!(reply["result"]["lines"][0]["was_there"], true, "{reply}");
+    let held: Vec<(String, String)> = sqlx::query_as(
+        "select a.code, trim_scale(b.quantity_posted)::text from kernel.balance b join kernel.account a on a.id = b.account_id \
+          where a.kind = 'quantity' order by 1",
+    )
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(
+        held,
+        [
+            ("LOC-BACK".into(), "4".into()),
+            ("LOC-BUGIS".into(), "10".into())
+        ],
+        "nothing moved"
+    );
+    assert_eq!(money(&s)["INVENTORY"], 14 * 2600);
+    // and it is sold at that cost
+    ok(&s, "setting set --code tax.rounding --value line --key t1");
+    ok(
+        &s,
+        "sale record --location LOC-BUGIS --line sku=SHOE-38,quantity=1,unit_price=109.00,tax_code=SR \
+         --payment method=cash,amount=109.00 --key s1",
+    );
+    let books = money(&s);
+    assert_eq!(
+        (&books["COGS"], &books["INVENTORY"]),
+        (&json!(2600), &json!(13 * 2600)),
+        "{books}"
+    );
+    // once: the cost is there now
+    let (_, reply) = open(
+        &format!(
+            "{} {}",
+            line("LOC-BUGIS", 9, "26.00"),
+            line("LOC-BACK", 4, "26.00")
+        ),
+        "o4",
+    );
+    assert_eq!(
+        reply["error"]["rule"]["id"], "stock.open-after-movements",
+        "{reply}"
+    );
+}
+
+/// A wrong cost given to goods that were there is not taken back by event.reverse. What an owner does instead, before any of
+/// them is sold: write them off, receive them at the right cost, and one journal that clears the three accounts between.
+#[tokio::test]
+async fn a_wrong_opening_cost_is_put_right() {
+    let s = shop("Bugis Shoes").await;
+    ok(&s, "setup --answers answers.toml");
+    ok(
+        &s,
+        "item add --code SHOE --name Shoe --variant sku=SHOE-38 --key i1",
+    );
+    ok(
+        &s,
+        "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38,quantity=10 \
+         --line account=BND-OPENING,sku=SHOE-38,quantity=-10 --key j1",
+    );
+    install(&s);
+    ok(
+        &s,
+        "party add --code P-SUPPLY --kind organisation --name Supply --roles supplier --key p1",
+    );
+    // 62.00 for 26.00
+    ok(
+        &s,
+        "stock open --line location=LOC-BUGIS,sku=SHOE-38,quantity=10,unit_cost=62.00 --key o1",
+    );
+    let words = refused(
+        &s,
+        "event reverse --event o1 --reason wrong --key x1",
+        "stock.open-not-reversed",
+    );
+    assert!(
+        words.contains("--reason lost") && words.contains("operator notes"),
+        "{words}"
+    );
+    ok(
+        &s,
+        "stock adjust --location LOC-BUGIS --reason lost --line sku=SHOE-38,quantity=10 --key a1",
+    );
+    ok(
+        &s,
+        "stock receive --location LOC-BUGIS --supplier P-SUPPLY --line sku=SHOE-38,quantity=10,unit_cost=26.00 --key r1",
+    );
+    ok(
+        &s,
+        "journal post --kind money --line account=RECEIVED-NOT-BILLED,amount_minor=26000,currency=SGD,party=P-SUPPLY \
+         --line account=STOCK-LOSSES,amount_minor=-62000,currency=SGD --line account=OPENING,amount_minor=36000,currency=SGD \
+         --key j2",
+    );
+    assert_eq!(
+        money(&s),
+        json!({"CASH": 20000, "BANK": 100000, "INVENTORY": 26000, "OPENING": -120000 - 26000}),
+        "as if it had been opened at 26.00"
+    );
+}
+
+// ---------------------------------------------------------------- goods that stand without a cost
+
+/// Ten pairs counted onto the shelf before the packs, which stand there without a cost, in a shop that sells.
+async fn shop_that_counted_first() -> Shop {
+    let s = shop("Bugis Shoes").await;
+    ok(&s, "setup --answers answers.toml");
+    for (n, line) in [
+        "item add --code SHOE --name Shoe --variant sku=SHOE-38 --variant sku=SHOE-39",
+        "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38,quantity=10 \
+         --line account=BND-OPENING,sku=SHOE-38,quantity=-10",
+    ]
+    .iter()
+    .enumerate()
+    {
+        ok(&s, &format!("{line} --key n-{n}"));
+    }
+    install(&s);
+    ok(&s, "setup --answers answers.toml");
+    ok(&s, "setting set --code tax.rounding --value line --key n-t");
+    ok(
+        &s,
+        "party add --code P-SUPPLY --kind organisation --name Supply --roles supplier --key n-p",
+    );
+    s
+}
+
+const SOLD: &str = "sale record --location LOC-BUGIS --line sku=SHOE-38,quantity=1,unit_price=109.00,tax_code=SR \
+                    --payment method=cash,amount=109.00";
+
+fn refused(s: &Shop, line: &str, rule: &str) -> String {
+    let (code, reply) = tql(s, line);
+    assert_eq!(
+        (code, reply["error"]["rule"]["id"].as_str()),
+        (2, Some(rule)),
+        "{line}: {reply}"
+    );
+    reply["error"]["message"].as_str().unwrap().to_string()
+}
+
+async fn on_shelf(s: &Shop, sku: &str) -> String {
+    sqlx::query_scalar(
+        "select trim_scale(coalesce(sum(b.quantity_posted), 0))::text from kernel.balance b \
+           join kernel.account a on a.id = b.account_id join kernel.item_variant v on v.id = b.variant_id \
+          where a.kind = 'quantity' and v.sku = $1",
+    )
+    .bind(sku)
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap()
+}
+
+fn nightly(s: &Shop, kind: &str) -> Value {
+    let (code, reply, said) = {
+        let out = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
+            .args(["job", "run", kind])
+            .env_clear()
+            .envs(s.db.env(Role::App))
+            .output()
+            .unwrap();
+        (
+            out.status.code(),
+            serde_json::from_slice::<Value>(&out.stdout).unwrap_or(Value::Null),
+            String::from_utf8_lossy(&out.stderr).to_string(),
+        )
+    };
+    assert_eq!(code, Some(0), "{kind}: {reply} {said}");
+    reply["outcome"].clone()
+}
+
+/// Goods without a cost are sold: no sale stops at the counter, and the reply says that no cost is booked. A cost beside
+/// them is refused, as it would be spread over all of them for good. Red on main: the sale stops with an error of the
+/// database, and the receipt makes 13.00 of 26.00.
+#[tokio::test]
+async fn goods_without_a_cost_are_sold_and_take_none_beside_them() {
+    let s = shop_that_counted_first().await;
+    let receive = "stock receive --location LOC-BUGIS --supplier P-SUPPLY --line sku=SHOE-38,quantity=10,unit_cost=26.00";
+    let words = refused(&s, &format!("{receive} --key r1"), "stock.no-cost-yet");
+    assert!(
+        words.contains("at LOC-BUGIS")
+            && words.contains("tql stock open --line location=LOC-BUGIS,sku=SHOE-38"),
+        "{words}"
+    );
+    let (code, reply) = tql(&s, &format!("{SOLD} --key s1"));
+    assert_eq!(code, 0, "{reply}");
+    let warned = reply["warnings"].to_string();
+    assert!(
+        warned.contains("SHOE-38 has no cost yet") && warned.contains("tql stock open"),
+        "{reply}"
+    );
+    let books = money(&s);
+    assert!(
+        books["COGS"].is_null() && books["INVENTORY"].is_null(),
+        "{books}"
+    );
+    assert_eq!(
+        (&books["SALES"], on_shelf(&s, "SHOE-38").await),
+        (&json!(-10000), "9".into())
+    );
+    // what the service may ask the kernel: SKUs, of those it names, and nothing of where they are or how many
+    let mut asked = s.db.app.begin().await.unwrap();
+    sqlx::query(
+        "select set_config('ledger.business_id', (select id::text from foundation.business), true)",
+    )
+    .execute(&mut *asked)
+    .await
+    .unwrap();
+    let answer: Vec<String> =
+        sqlx::query_scalar("select kernel.never_costed(array['shoe-38', 'NO-SUCH'])")
+            .fetch_one(&mut *asked)
+            .await
+            .unwrap();
+    assert_eq!(answer, ["SHOE-38"]);
+    asked.rollback().await.unwrap();
+    // sold out, nothing stands without a cost: what comes in then has its own
+    ok(
+        &s,
+        "stock adjust --location LOC-BUGIS --reason lost --line sku=SHOE-38,quantity=9 --key l1",
+    );
+    ok(&s, &format!("{receive} --key r2"));
+    let (_, reply) = tql(&s, &format!("{SOLD} --key s2"));
+    assert!(
+        reply["warnings"].as_array().is_none_or(Vec::is_empty),
+        "{reply}"
+    );
+    assert_eq!(money(&s)["COGS"], 2600);
+}
+
+/// Every way such goods move, and the way back: after it the books and the shelf are as they were, and the nightly check
+/// finds no difference.
+#[tokio::test]
+async fn what_moves_at_no_cost_can_be_taken_back() {
+    let s = shop_that_counted_first().await;
+    ok(
+        &s,
+        "party add --code P-ANA --kind person --name Ana --roles customer --key p-ana",
+    );
+    ok(
+        &s,
+        "location add --code LOC-BACK --name Stockroom --kind stockroom --key loc-back",
+    );
+    ok(
+        &s,
+        "setting set --code sales.receivable_account --value RECEIVABLE --key owed",
+    );
+    let before = (money(&s), on_shelf(&s, "SHOE-38").await);
+    let line = "--line sku=SHOE-38,quantity=1";
+    for (n, (there, back)) in [
+        (SOLD.to_string(), "event reverse --event there-0 --reason wrong".to_string()),
+        (SOLD.to_string(), format!("refund record --of there-1 {line} --restock true --payment method=cash,amount=109.00")),
+        (
+            "invoice issue --location LOC-BUGIS --party P-ANA --line sku=SHOE-38,quantity=1,unit_price=109.00,tax_code=SR".into(),
+            "invoice void --invoice @ --reason wrong".into(),
+        ),
+        (
+            format!("stock move --from LOC-BUGIS --to LOC-BACK {line}"),
+            format!("stock move --from LOC-BACK --to LOC-BUGIS {line}"),
+        ),
+        (
+            format!("stock adjust --location LOC-BUGIS --reason lost {line}"),
+            format!("stock adjust --location LOC-BUGIS --reason found {line}"),
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let done = ok(&s, &format!("{there} --key there-{n}"));
+        let number = done["document"].as_str().unwrap_or_default();
+        ok(&s, &format!("{} --key back-{n}", back.replace('@', number)));
+        assert_eq!((money(&s), on_shelf(&s, "SHOE-38").await), before, "{there}: {back}");
+        assert_eq!(nightly(&s, "reconcile")["count"], 0, "{there}: {back}");
+    }
+    // an exchange: one comes back at nothing, another goes at nothing
+    ok(&s, &format!("{SOLD} --key s9"));
+    let between = money(&s);
+    ok(
+        &s,
+        "exchange record --of s9 --return sku=SHOE-38,quantity=1 --line sku=SHOE-38,quantity=1,unit_price=109.00,tax_code=SR \
+         --payment method=cash,amount=0.00 --key x9",
+    );
+    assert_eq!(
+        (money(&s), on_shelf(&s, "SHOE-38").await),
+        (between, "9".into())
+    );
+    // a count's surplus is posted: units at nothing beside units at nothing
+    let count = ok(&s, "stockcount open --location LOC-BUGIS --key c1")["count"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    ok(
+        &s,
+        &format!("stockcount record --count {count} --line sku=SHOE-38,counted=11 --key c2"),
+    );
+    ok(&s, &format!("stockcount post --count {count} --key c3"));
+    assert_eq!(on_shelf(&s, "SHOE-38").await, "11");
+    assert_eq!(nightly(&s, "reconcile")["count"], 0);
+    // the accountant's file and the document itself take a line of nothing (a sale has no template to draw it by yet)
+    ok(&s, "export entries --from 2026-01-01 --to 2099-01-01");
+    let number: String = sqlx::query_scalar(
+        "select number from kernel.document where doc_type = 'sale' order by number limit 1",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    ok(&s, &format!("document get --number {number}"));
+}
+
+/// The shop learns of it: a task for what was sold, one list at night, both closed by the opening, whose answer says what is
+/// missing. What was sold at nothing cannot come back at nothing among goods that have a cost.
+#[tokio::test]
+async fn goods_without_a_cost_are_asked_for_and_then_given_one() {
+    let s = shop_that_counted_first().await;
+    for n in 0..3 {
+        ok(&s, &format!("{SOLD} --key s{n}"));
+    }
+    let open = |s: &Shop| -> Vec<String> {
+        let mut all: Vec<String> = ok(s, "task list")["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|task| task["status"] == "open")
+            .map(|task| task["sentence"].as_str().unwrap().to_string())
+            .collect();
+        all.sort();
+        all
+    };
+    nightly(&s, "stock.no-cost");
+    nightly(&s, "stock.no-cost");
+    let one = open(&s);
+    assert_eq!(one.len(), 1, "one, however many were sold: {one:?}");
+    assert!(
+        one[0].starts_with("SHOE-38 was sold at no cost, 3 so far"),
+        "{one:?}"
+    );
+    nightly(&s, "stock.reorder-night");
+    nightly(&s, "stock.reorder-night");
+    let two = open(&s);
+    assert_eq!(two.len(), 2, "{two:?}");
+    assert!(
+        two[0].starts_with("On hand without a cost: SHOE-38."),
+        "{two:?}"
+    );
+    let seen = ok(&s, "stock uncosted");
+    assert_eq!(
+        (
+            &seen["rows"][0]["sku"],
+            &seen["rows"][0]["on_hand"],
+            &seen["rows"][0]["sold_at_no_cost"]
+        ),
+        (&json!("SHOE-38"), &json!("7.0000"), &json!("3.0000")),
+        "{seen}"
+    );
+    let (code, reply) = tql(
+        &s,
+        "stock open --line location=LOC-BUGIS,sku=SHOE-38,quantity=7,unit_cost=26.00 --key o1",
+    );
+    assert_eq!(code, 0, "{reply}");
+    assert_eq!(
+        reply["result"]["sold_at_no_cost"][0]["missing_minor"],
+        3 * 2600,
+        "{reply}"
+    );
+    assert!(
+        reply["warnings"]
+            .to_string()
+            .contains("3 of SHOE-38 were sold before at no cost: 78.00"),
+        "{reply}"
+    );
+    assert_eq!(open(&s), Vec::<String>::new());
+    let books = money(&s);
+    assert_eq!(
+        (&books["INVENTORY"], books["COGS"].is_null()),
+        (&json!(7 * 2600), true),
+        "not posted by itself: {books}"
+    );
+    // the journal of the operator notes: cost of goods as if they had had their cost, the opening balance whole
+    ok(
+        &s,
+        "journal post --kind money --line account=COGS,amount_minor=7800,currency=SGD \
+         --line account=OPENING,amount_minor=-7800,currency=SGD --key cost",
+    );
+    let books = money(&s);
+    assert_eq!(
+        (&books["COGS"], &books["INVENTORY"], &books["OPENING"]),
+        (&json!(7800), &json!(7 * 2600), &json!(-120_000 - 10 * 2600)),
+        "{books}"
+    );
+    let back =
+        "refund record --of s0 --line sku=SHOE-38,quantity=1 --payment method=cash,amount=109.00";
+    let words = refused(
+        &s,
+        &format!("{back} --restock true --key b1"),
+        "refund.restock-no-cost",
+    );
+    assert!(
+        words.contains("restock false") && words.contains("--reason found"),
+        "{words}"
+    );
+    ok(&s, &format!("{back} --restock false --key b2"));
+    ok(
+        &s,
+        "stock adjust --location LOC-BUGIS --reason found --line sku=SHOE-38,quantity=1 --key b3",
+    );
+    assert_eq!(money(&s)["INVENTORY"], 8 * 2600);
+    assert_eq!(nightly(&s, "reconcile")["count"], 0);
+}
+
+/// A cost that rounds to nothing stops no sale either: 0.4 of what costs a cent. Red on main, for goods that have a cost.
+#[tokio::test]
+async fn a_cost_that_rounds_to_nothing_stops_no_sale() {
+    let s = shop("Bugis Beads").await;
+    ok(&s, "setup --answers answers.toml");
+    install(&s);
+    ok(&s, "setup --answers answers.toml");
+    for (n, line) in [
+        "setting set --code tax.rounding --value line",
+        "item add --code BEAD --name Bead --variant sku=BEAD-G",
+        "party add --code P-SUPPLY --kind organisation --name Supply --roles supplier",
+        "stock receive --location LOC-BUGIS --supplier P-SUPPLY --line sku=BEAD-G,quantity=1000,unit_cost=0.01",
+    ]
+    .iter()
+    .enumerate()
+    {
+        ok(&s, &format!("{line} --key b-{n}"));
+    }
+    let (code, reply) = tql(
+        &s,
+        "sale record --location LOC-BUGIS --line sku=BEAD-G,quantity=0.4,unit_price=5.00,tax_code=SR \
+         --payment method=cash,amount=2.00 --key s1",
+    );
+    assert_eq!(code, 0, "{reply}");
+    assert!(
+        reply["warnings"].as_array().is_none_or(Vec::is_empty),
+        "it has a cost: {reply}"
+    );
+    ok(
+        &s,
+        "refund record --of s1 --line sku=BEAD-G,quantity=0.4 --restock true --payment method=cash,amount=2.00 --key r1",
+    );
+    assert_eq!(
+        (&money(&s)["INVENTORY"], on_shelf(&s, "BEAD-G").await),
+        (&json!(1000), "1000".into())
+    );
+    assert_eq!(nightly(&s, "reconcile")["count"], 0);
+}

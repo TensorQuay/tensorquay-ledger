@@ -1,0 +1,107 @@
+# evidence: stock-open-older-2 (red)
+# command: bash -c ONLY='^a party that does not exist is let through$|^a balance is updated for every party at once$|^the line forgets its party$|^a refusal does not say for whom$|^a new balance is opened for no party$' TESTS='-p ledger-gate' verification/M2/T3-owes-mutations.sh; ONLY='^a hold may reserve more than is available$|^a posted entry may take what a hold reserved$|^a hold reserves nothing$|^a hold posts at once$' TESTS='-p ledger-gate' verification/M2/T4-holds-mutations.sh; ONLY='^the post of a hold opens a document of its own$' TESTS='-p ledger-gate' verification/M2/T5-documents-mutations.sh; ONLY='^a merged code does not lead to the survivor$' TESTS='-p ledger-gate' verification/M2/T8-redact-merge-mutations.sh
+# when: 2026-12-22T21:28:26Z
+# commit: 5b04a65 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a party that does not exist is let through: 1 test(s) fail
+           a_party_that_does_not_exist_is_named
+CAUGHT   a balance is updated for every party at once: 3 test(s) fail
+           a_code_merged_twice_leads_to_the_last_survivor
+           ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor
+           ker_029_every_balance_is_the_sum_of_its_lines
+CAUGHT   the line forgets its party: 5 test(s) fail
+           a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups
+           a_party_with_a_hold_is_not_merged_until_it_is_resolved
+           ker_029_every_balance_is_the_sum_of_its_lines
+           rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day
+           rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied
+CAUGHT   a refusal does not say for whom: 1 test(s) fail
+           no_party_may_go_below_zero_where_the_account_may_not
+CAUGHT   a new balance is opened for no party: 28 test(s) fail
+           a_code_merged_twice_leads_to_the_last_survivor
+           a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups
+           a_join_date_corrected_before_a_scheduled_promotion_counts_in_every_part
+           a_journal_answers_with_the_balances_it_touched_only
+           an_effective_field_is_read_as_of_the_date_and_a_fact_as_known_now
+           a_party_is_merged_once_and_never_into_itself
+           a_party_with_a_hold_is_not_merged_until_it_is_resolved
+           a_row_taking_over_inside_the_period_adjusts_too
+           a_rule_does_not_feed_itself_through_a_recheck
+           cal_003_the_entitlement_is_credited_with_where_it_came_from
+           cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause
+           cal_005_keep_changes_nothing_in_the_past
+           cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing
+           cal_011_the_recheck_does_not_repeat_itself
+           cal_012_two_inputs_changed_by_one_command_give_one_adjustment
+           cal_013_a_new_version_takes_over_from_its_date_and_the_old_keeps_its_values
+           cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason
+           cal_015_a_corrected_join_date_adds_a_day_linked_to_the_correction
+           erasing_a_duplicate_erases_the_party_it_was_merged_into
+           ker_022_a_receivable_is_kept_for_the_party_who_owes_it
+           ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor
+           ker_029_every_balance_is_the_sum_of_its_lines
+           ker_030_days_of_leave_are_items_kept_for_each_employee
+           no_party_may_go_below_zero_where_the_account_may_not
+           rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day
+           rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied
+           the_value_is_rounded_half_to_even_at_its_scale
+           two_rechecks_at_once_adjust_once
+restored: the tests pass again on the code as it is
+breaks caught: 5; missed: 0
+CAUGHT   a hold may reserve more than is available: 1 test(s) fail
+           ker_019_a_hold_beyond_what_is_available_is_refused
+CAUGHT   a posted entry may take what a hold reserved: 2 test(s) fail
+           a_whole_post_posts_every_line_as_held_and_money_is_held_alike
+           ker_015_a_posted_entry_may_not_take_what_a_hold_reserved
+CAUGHT   a hold reserves nothing: 15 test(s) fail
+           a_dry_run_of_a_hold_post_writes_nothing
+           a_hold_is_a_pending_document_until_it_is_resolved
+           a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused
+           a_whole_post_posts_every_line_as_held_and_money_is_held_alike
+           exd_006_a_document_names_its_accounts_and_gives_its_reasons
+           ker_013_a_hold_reserves_what_it_takes_and_posts_nothing
+           ker_014_a_part_post_releases_the_rest_and_a_void_releases_all
+           ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then
+           ker_015_a_posted_entry_may_not_take_what_a_hold_reserved
+           ker_019_a_hold_beyond_what_is_available_is_refused
+           ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged
+           ker_021_a_hold_is_resolved_once
+           ker_033_a_posted_hold_says_when_it_takes_effect
+           org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+CAUGHT   a hold posts at once: 9 test(s) fail
+           a_hold_is_a_pending_document_until_it_is_resolved
+           a_whole_post_posts_every_line_as_held_and_money_is_held_alike
+           ker_013_a_hold_reserves_what_it_takes_and_posts_nothing
+           ker_014_a_part_post_releases_the_rest_and_a_void_releases_all
+           ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then
+           ker_015_a_posted_entry_may_not_take_what_a_hold_reserved
+           ker_019_a_hold_beyond_what_is_available_is_refused
+           ker_021_a_hold_is_resolved_once
+           ker_033_a_posted_hold_says_when_it_takes_effect
+restored: the tests pass again on the code as it is
+breaks caught: 4; missed: 0
+only the breaks that match: ^the post of a hold opens a document of its own$
+NOT ASKED the counter does not move
+NOT ASKED the counter is read without its lock
+NOT ASKED any move is allowed
+NOT ASKED a person may make the kernel's moves
+NOT ASKED the history keeps the old status
+CAUGHT   the post of a hold opens a document of its own: 3 test(s) fail
+           a_hold_is_a_pending_document_until_it_is_resolved
+           a_reversal_and_the_post_of_a_hold_carry_the_dims_of_their_lines
+           exd_006_a_document_names_its_accounts_and_gives_its_reasons
+NOT ASKED a posted hold's document stays pending
+NOT ASKED a voided hold's document stays pending
+NOT ASKED the reply of a journal names no document
+restored: the tests pass again on the code as it is
+breaks caught: 1; missed: 0
+ran 1 of 9 breaks
+CAUGHT   a merged code does not lead to the survivor: 2 test(s) fail
+           a_code_merged_twice_leads_to_the_last_survivor
+           ker_027_a_merge_keeps_history_and_both_codes_lead_to_the_survivor
+restored: the tests pass again on the code as it is
+breaks caught: 1; missed: 0
+# ----
+# exit code: 1

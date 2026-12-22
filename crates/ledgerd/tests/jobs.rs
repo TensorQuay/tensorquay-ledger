@@ -286,7 +286,7 @@ async fn without_the_setting_the_service_runs_every_kind_that_is_due() {
     #[allow(unused_mut)]
     let mut every = vec!["expire", "follow-up", "reconcile", "verify"];
     #[cfg(feature = "mod-stock")]
-    every.extend(["stock.low", "stock.reorder-night"]);
+    every.extend(["stock.low", "stock.no-cost", "stock.reorder-night"]);
     // the pass is over when its last kind is done (the modules' run after the verification)
     the_run_is_done(&db, every.last().unwrap()).await;
     assert_eq!(

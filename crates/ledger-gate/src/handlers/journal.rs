@@ -120,7 +120,11 @@ pub(super) fn document_move() -> Call {
 }
 
 pub(super) fn event_reverse() -> Call {
-    Call::new(info_event_reverse, GROUP, "select kernel.reverse_event($1)")
+    Call::new(
+        info_event_reverse,
+        GROUP,
+        "select kernel.reverse_event(kernel.may_be_reversed($1))",
+    )
 }
 
 fn info_journal_post() -> CommandInfo {
