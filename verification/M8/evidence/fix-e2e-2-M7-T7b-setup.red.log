@@ -1,0 +1,15 @@
+# evidence: fix-e2e-2-M7-T7b-setup (red)
+# command: bash -c ONLY='the plan is at UTC|key differs each run' verification/M7/T7b-setup-mutations.sh
+# when: 2026-12-22T14:41:48Z
+# commit: 74abc9e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the plan is at UTC, not the business's offset: 2 test(s) fail
+           set_015_and_017_a_dry_run_and_no_terminal
+           set_022_the_set_up_s_three_reads
+CAUGHT   the profile's key differs each run: 1 test(s) fail
+           set_012_and_014_a_business_set_up_from_its_answers_and_again
+restored: the tests pass again on the code as it is
+breaks: 2 caught, 0 missed or not run
+# ----
+# exit code: 1

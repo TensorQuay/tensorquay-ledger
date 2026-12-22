@@ -24,6 +24,8 @@ pub enum Outcome {
         already: usize,
         /// A module's sections not loaded, one line per module (M8, task 2c, MOD-002).
         skipped: Vec<String>,
+        /// What was there already and stays the business's own (M8).
+        kept: Vec<String>,
     },
     /// Upgraded (task 4b): from which version, how many objects this run made or set again, and how many it retired.
     Upgraded {
@@ -34,6 +36,8 @@ pub enum Outcome {
         retired: usize,
         /// A module's sections not loaded, one line per module (M8, task 2c, MOD-002).
         skipped: Vec<String>,
+        /// What was there already and stays the business's own (M8).
+        kept: Vec<String>,
     },
     /// Removed (task 4): how many objects were retired, and how many were kept as they are, no longer the pack's.
     Removed {
@@ -58,7 +62,17 @@ pub async fn installed(gate: &Gate) -> Result<Installed, String> {
         return Err(said(&reply));
     };
     let text = |value: &Value, name: &str| value[name].as_str().unwrap_or_default().to_string();
-    let mut all = Installed::default();
+    let accounts = gate.read("account.list", &Map::new()).await;
+    let mut all = Installed {
+        accounts: accounts
+            .result_value()
+            .and_then(|result| result["accounts"].as_array())
+            .into_iter()
+            .flatten()
+            .map(|account| text(account, "code"))
+            .collect(),
+        ..Installed::default()
+    };
     for pack in result["packs"].as_array().into_iter().flatten() {
         let code = text(pack, "code");
         for object in pack["objects"].as_array().into_iter().flatten() {
@@ -84,6 +98,22 @@ pub async fn installed(gate: &Gate) -> Result<Installed, String> {
         });
     }
     Ok(all)
+}
+
+/// A plan beside what the business has already (M8): what is the same is kept, what differs refuses the plan.
+pub async fn beside(gate: &Gate, plan: Plan, for_profile: bool) -> Result<Plan, Box<Outcome>> {
+    let failed = |error: ledger_api::ErrorBody| Box::new(Outcome::Failed(error.message));
+    let keys: Vec<&str> = plan.steps.iter().map(|step| step.key.as_str()).collect();
+    let made = gate.recorded_keys(&keys).await.map_err(failed)?;
+    let there = gate
+        .there(&plan.to_look_for(for_profile, &made))
+        .await
+        .map_err(failed)?;
+    plan.beside(&there, for_profile, &made).map_err(|faults| {
+        Box::new(Outcome::Refused(
+            faults.iter().map(ToString::to_string).collect(),
+        ))
+    })
 }
 
 /// What a reply that is not a success says.
@@ -177,6 +207,10 @@ pub async fn install(
             return Outcome::Refused(faults.iter().map(ToString::to_string).collect());
         }
     };
+    let plan = match beside(gate, plan, false).await {
+        Ok(plan) => plan,
+        Err(stopped) => return *stopped,
+    };
     let made_by_this_pack = |kind: &str, object: &str| {
         holds
             .objects
@@ -237,6 +271,7 @@ pub async fn install(
                 made: replayed.len() - already,
                 already,
                 skipped: plan.skipped.clone(),
+                kept: plan.kept.clone(),
             }
         }
     }
@@ -303,6 +338,10 @@ pub async fn upgrade(
             return Outcome::Refused(faults.iter().map(ToString::to_string).collect());
         }
     };
+    let plan = match beside(gate, plan, false).await {
+        Ok(plan) => plan,
+        Err(stopped) => return *stopped,
+    };
 
     // the preview: each step whose needs are met by what the pack has already made
     let tried = plan.steps.iter().filter(|step| {
@@ -360,6 +399,7 @@ pub async fn upgrade(
                 made: plan.steps.len() - retired,
                 retired,
                 skipped: plan.skipped.clone(),
+                kept: plan.kept.clone(),
             }
         }
     }

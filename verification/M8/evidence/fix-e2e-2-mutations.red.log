@@ -1,0 +1,53 @@
+# evidence: fix-e2e-2-mutations (red)
+# command: verification/M8/fix-e2e-2-mutations.sh
+# when: 2026-12-22T14:40:18Z
+# commit: 74abc9e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   what differs is kept too: 2 test(s) fail
+           a_different_account_stops_it_before_the_first_step
+           set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_before_it_begins
+CAUGHT   what is there is made again: 9 test(s) fail
+           a_kept_account_is_kept_by_an_upgrade_too
+           a_kept_account_is_nobody_s
+           a_stockroom_says_so
+           keys_have_a_length
+           packs_then_set_up_then_a_sale
+           set_up_then_packs_then_a_sale
+           the_first_shop_s_profile_makes_a_second
+           the_next_steps_name_what_the_packs_still_ask
+           the_set_up_applied_again_keeps_what_the_owner_changed
+CAUGHT   nobody is told of a flag that differs: 3 test(s) fail
+           packs_then_set_up_then_a_sale
+           set_up_then_packs_then_a_sale
+           the_set_up_applied_again_keeps_what_the_owner_changed
+CAUGHT   a profile writes over the permissions of the business: 1 test(s) fail
+           the_set_up_applied_again_keeps_what_the_owner_changed
+CAUGHT   a location of a file of before stays an account: 1 test(s) fail
+           a_file_of_before_is_read
+CAUGHT   the locations are among the accounts too: 1 test(s) fail
+           the_first_shop_s_profile_makes_a_second
+CAUGHT   the set-up does not see the sales pack: 4 test(s) fail
+           packs_then_set_up_then_a_sale
+           set_up_then_packs_then_a_sale
+           the_next_steps_name_what_the_packs_still_ask
+           the_set_up_applied_again_keeps_what_the_owner_changed
+CAUGHT   a key of any length: 1 test(s) fail
+           a_key_too_long_is_said
+CAUGHT   every pack in the key by its name: 1 test(s) fail
+           keys_have_a_length
+CAUGHT   the next steps ask for what the answers settle: 1 test(s) fail
+           the_next_steps_name_what_the_packs_still_ask
+CAUGHT   with the stock pack a place is a plain account: 2 test(s) fail
+           packs_then_set_up_then_a_sale
+           the_first_shop_s_profile_makes_a_second
+CAUGHT   opening stock by a journal, valued or not: 1 test(s) fail
+           packs_then_set_up_then_a_sale
+CAUGHT   a location becomes the in-transit one: 1 test(s) fail
+           a_stockroom_says_so
+CAUGHT   a setting with only its default is taken for set: 1 test(s) fail
+           the_set_up_applied_again_keeps_what_the_owner_changed
+restored: the tests pass again on the code as it is
+breaks: 14 caught, 0 missed or not run
+# ----
+# exit code: 1

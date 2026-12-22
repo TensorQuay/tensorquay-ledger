@@ -92,6 +92,7 @@ fn with_the_domain_pack() -> Installed {
                 inputs: None,
             })
             .collect(),
+        accounts: Vec::new(),
     }
 }
 

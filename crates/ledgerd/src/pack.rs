@@ -125,6 +125,9 @@ fn said(outcome: Outcome) -> ExitCode {
             if !plan.warnings.is_empty() {
                 said["warnings"] = json!(plan.warnings);
             }
+            if !plan.kept.is_empty() {
+                said["kept"] = json!(plan.kept);
+            }
             println!("{said}");
             ExitCode::SUCCESS
         }
@@ -134,10 +137,21 @@ fn said(outcome: Outcome) -> ExitCode {
             made,
             already,
             skipped,
+            kept,
         } => {
             let mut said = json!({"pack": pack, "version": version, "state": "installed", "made": made, "already": already});
             if !skipped.is_empty() {
                 said["skipped"] = json!(skipped);
+            }
+            if !kept.is_empty() {
+                said["kept"] = json!(kept);
+            }
+            // a business set up before: its answers come to more now
+            if matches!(pack.as_str(), "stock" | "sales") {
+                said["next"] = json!(
+                    "if this business was set up with tql setup, apply the same answers once more (tql setup --answers \
+                     <file>): it makes what this pack adds, and nothing twice"
+                );
             }
             println!("{said}");
             ExitCode::SUCCESS
@@ -149,10 +163,14 @@ fn said(outcome: Outcome) -> ExitCode {
             made,
             retired,
             skipped,
+            kept,
         } => {
             let mut said = json!({"pack": pack, "from": from, "version": version, "state": "installed", "made": made, "retired": retired});
             if !skipped.is_empty() {
                 said["skipped"] = json!(skipped);
+            }
+            if !kept.is_empty() {
+                said["kept"] = json!(kept);
             }
             println!("{said}");
             ExitCode::SUCCESS

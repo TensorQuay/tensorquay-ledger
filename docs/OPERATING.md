@@ -583,6 +583,13 @@ trading, where stock is kept, where money is kept, the staff's roles, and the mo
   kept; `SALES`, `OPENING` and the boundary accounts; the role `cashier` (journals and what it reads at its
   location; every item, party and setting is read at any scope; `manager` is already there); and the money in each place, posted from `OPENING` at the start of the day
   before the first day. It is a company profile applied (see below), then the openings.
+- **With a shop's packs, in either order:** the set-up and the packs share accounts such as `CASH` and `SALES`. What is there
+  is kept, and the answer says so, with what differs, such as whether it may go below zero. An account of the same code but
+  of another kind or currency stops the set-up or the pack before its first step: nothing is made then.
+  - Packs first, then `tql setup`: its places are locations of the stock pack at once, and it sets the settings the packs ask
+    for that your answers settle.
+  - Set-up first, then the packs, then the same answers once more: the second time it adds only what the packs brought.
+  - What the packs still ask, and only you can say, is under `next` in the answer, each with its command.
 - **Applied again,** the same answers make nothing twice. A step refused stops the set-up; fix the cause and run it
   again: it goes on from there.
 - **Then:** bring in the items and the stock counted before the first day (`--kind opening_balances`, with

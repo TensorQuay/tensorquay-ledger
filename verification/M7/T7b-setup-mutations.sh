@@ -36,6 +36,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -82,7 +84,7 @@ breaks "the first day's default is today" $R \
 breaks "tomorrow is the day after" $R \
   "                    (((pg_catalog.now() at time zone b.time_zone)::date) + 1)::text, \\" "                    (((pg_catalog.now() at time zone b.time_zone)::date) + 2)::text, \\"
 breaks "the plan is at UTC, not the business's offset" $R \
-  "        let plan = plan_of(text(inputs, \"answers\"), &clock.name, &clock.utc_offset)" "        let plan = plan_of(text(inputs, \"answers\"), &clock.name, \"+00:00\")"
+  "plan_in(whole, &clock.name, &clock.utc_offset, &found)" "plan_in(whole, &clock.name, \"+00:00\", &found)"
 breaks "a line is read as its question" $R \
   "        let question = text(inputs, \"question\");" "        let question = text(inputs, \"line\");"
 breaks "the answers so far are dropped" $R \
@@ -112,7 +114,7 @@ breaks "a dry run applies" $T \
 breaks "a dry run asks instead of answering" $T \
   "        if dry_run {" "        if false {"
 breaks "the profile's key differs each run" $T \
-  "        Some(format!(\"setup:{short}:profile\"))," "        Some(format!(\"setup:{short}:profile:{}\", std::process::id())),"
+  "                .map_or_else(|| format!(\"setup:{short}:profile\"), str::to_string)," "                .map(|key| format!(\"{key}:{}\", std::process::id())).unwrap_or_else(|| short.to_string()),"
 breaks "an opening is posted as a dry run" $T \
   "            command_with(&session, url, \"journal.post\", inputs, Some(key.clone()))?;" "            command_with(&session, url, \"journal.post\", inputs, None)?;"
 breaks "an opening is named by the account it comes from" $T \

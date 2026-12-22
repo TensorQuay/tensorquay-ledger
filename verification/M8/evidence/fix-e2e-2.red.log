@@ -1,0 +1,170 @@
+# evidence: fix-e2e-2 (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; scripts/capped cargo test --no-fail-fast -p ledgerd --test shop_from_nothing --test profiles
+# when: 2026-12-22T14:33:54Z
+# commit: 74abc9e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 3.73s
+     Running tests/profiles.rs (target/debug/build/ledgerd/775f04ac78a61903/out/profiles-775f04ac78a61903)
+
+running 2 tests
+test set_005_a_second_business_is_set_up_from_the_first_s_profile ... ok
+test set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_before_it_begins ... FAILED
+
+failures:
+
+---- set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_before_it_begins stdout ----
+
+thread 'set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_before_it_begins' (2899251) panicked at crates/ledgerd/tests/profiles.rs:249:5:
+{"correlation_id":"profile.apply-18f39a06fff1bcc7","error":{"code":"refused","facts":{"code":"cashier","kind":"role"},"message":"step 3 of 9, role cashier: the code cashier is already used by a role","retry":false,"rule":{"id":"record.code-unique","layer":"kernel"}},"ok":false,"schema_version":1,"type":"error"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_before_it_begins
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.42s
+
+error: test failed, to rerun pass `-p ledgerd --test profiles`
+     Running tests/shop_from_nothing.rs (target/debug/build/ledgerd/15fc759fdabd360b/out/shop_from_nothing-15fc759fdabd360b)
+
+running 12 tests
+test a_key_too_long_is_said ... FAILED
+test a_different_account_stops_it_before_the_first_step ... FAILED
+test set_up_then_packs_then_a_sale ... FAILED
+test a_stockroom_says_so ... FAILED
+test the_set_up_applied_again_keeps_what_the_owner_changed ... FAILED
+test a_kept_account_is_nobody_s ... FAILED
+test a_kept_account_is_kept_by_an_upgrade_too ... FAILED
+test keys_have_a_length ... FAILED
+test the_next_steps_name_what_the_packs_still_ask ... FAILED
+test packs_then_set_up_then_a_sale ... FAILED
+test a_file_of_before_is_read ... FAILED
+test the_first_shop_s_profile_makes_a_second ... FAILED
+
+failures:
+
+---- a_key_too_long_is_said stdout ----
+
+thread 'a_key_too_long_is_said' (2900600) panicked at crates/ledgerd/tests/shop_from_nothing.rs:518:5:
+{"correlation_id":"account.add-18f39a075608432b","error":{"code":"invalid","facts":{},"message":"the event is not well formed","retry":false},"ok":false,"schema_version":1,"type":"error"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_different_account_stops_it_before_the_first_step stdout ----
+
+thread 'a_different_account_stops_it_before_the_first_step' (2900596) panicked at crates/ledgerd/tests/shop_from_nothing.rs:313:9:
+ledgerd: account [CASH]: the code CASH is already used by an account
+ledgerd: account [SALES]: the code SALES is already used by an account
+
+
+---- set_up_then_packs_then_a_sale stdout ----
+
+thread 'set_up_then_packs_then_a_sale' (2900604) panicked at crates/ledgerd/tests/shop_from_nothing.rs:149:13:
+assertion `left == right` failed: ./crates/ledgerd/../../packs/reference/ref-stock-country-1.0.toml: ledgerd: account [BND-SUPPLIERS]: the code BND-SUPPLIERS is already used by an account
+
+  left: 4
+ right: 0
+
+---- a_stockroom_says_so stdout ----
+
+thread 'a_stockroom_says_so' (2900601) panicked at crates/ledgerd/tests/shop_from_nothing.rs:149:13:
+assertion `left == right` failed: ./crates/ledgerd/../../packs/reference/ref-stock-country-1.0.toml: ledgerd: account [BND-SUPPLIERS]: the code BND-SUPPLIERS is already used by an account
+
+  left: 4
+ right: 0
+
+---- the_set_up_applied_again_keeps_what_the_owner_changed stdout ----
+
+thread 'the_set_up_applied_again_keeps_what_the_owner_changed' (2900607) panicked at crates/ledgerd/tests/shop_from_nothing.rs:149:13:
+assertion `left == right` failed: ./crates/ledgerd/../../packs/reference/ref-stock-country-1.0.toml: ledgerd: account [BND-SUPPLIERS]: the code BND-SUPPLIERS is already used by an account
+
+  left: 4
+ right: 0
+
+---- a_kept_account_is_nobody_s stdout ----
+
+thread 'a_kept_account_is_nobody_s' (2900599) panicked at crates/ledgerd/tests/shop_from_nothing.rs:281:5:
+assertion `left == right` failed: ledgerd: account [CASH]: the code CASH is already used by an account
+ledgerd: account [BANK]: the code BANK is already used by an account
+ledgerd: account [SALES]: the code SALES is already used by an account
+ledgerd: account [BND-CUSTOMERS]: the code BND-CUSTOMERS is already used by an account
+
+  left: 4
+ right: 0
+
+---- a_kept_account_is_kept_by_an_upgrade_too stdout ----
+
+thread 'a_kept_account_is_kept_by_an_upgrade_too' (2900598) panicked at crates/ledgerd/tests/shop_from_nothing.rs:541:5:
+assertion `left == right` failed: ledgerd: account [CASH]: the code CASH is already used by an account
+ledgerd: account [BANK]: the code BANK is already used by an account
+ledgerd: account [SALES]: the code SALES is already used by an account
+ledgerd: account [BND-CUSTOMERS]: the code BND-CUSTOMERS is already used by an account
+
+  left: 4
+ right: 0
+
+---- keys_have_a_length stdout ----
+
+thread 'keys_have_a_length' (2900602) panicked at crates/ledgerd/tests/shop_from_nothing.rs:149:13:
+assertion `left == right` failed: ./crates/ledgerd/../../packs/reference/ref-stock-country-1.0.toml: ledgerd: account [BND-SUPPLIERS]: the code BND-SUPPLIERS is already used by an account
+
+  left: 4
+ right: 0
+
+---- the_next_steps_name_what_the_packs_still_ask stdout ----
+
+thread 'the_next_steps_name_what_the_packs_still_ask' (2900606) panicked at crates/ledgerd/tests/shop_from_nothing.rs:140:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"profile.apply-18f39a0796dc7265","error":{"code":"refused","facts":{"code":"BANK","kind":"account"},"message":"step 7 of 13, account BANK: the code BANK is already used by an account","retry":false,"rule":{"id":"record.code-unique","layer":"kernel"}},"ok":false,"schema_version":1,"type":"error"}
+  left: 2
+ right: 0
+
+---- packs_then_set_up_then_a_sale stdout ----
+
+thread 'packs_then_set_up_then_a_sale' (2900603) panicked at crates/ledgerd/tests/shop_from_nothing.rs:245:5:
+["Bring in the items: tql import upload items.csv --kind items; then tql import map --batch <batch> --proposed, tql import preview --batch <batch> and tql import apply --batch <batch>","Bring in the stock counted before the first day (2026-12-14): tql import upload stock.csv --kind opening_balances; then tql import map --batch <batch> --proposed --fixed \"effective_at:2026-12-13T00:00:00+08:00\", preview and apply","A manager: tql actor add --code <code> --kind person --display-name \"<name>\"; tql role grant --actor <code> --role manager --units ROOT; tql credential issue --actor <code>","A cashier at BUGIS: tql actor add --code <code> --kind person --display-name \"<name>\"; tql role grant --actor <code> --role cashier --units BUGIS; tql credential issue --actor <code>"]
+
+---- a_file_of_before_is_read stdout ----
+
+thread 'a_file_of_before_is_read' (2900597) panicked at crates/ledgerd/tests/shop_from_nothing.rs:140:5:
+assertion `left == right` failed: profile apply <tmp>/ledger-shop-2900595-http127.0.0.143853/before.toml: {"correlation_id":"profile.apply-18f39a07a1d95087","error":{"code":"invalid","facts":{},"message":"accounts [LOC-BACK]: kind: stockroom is not one of money, quantity, boundary","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- the_first_shop_s_profile_makes_a_second stdout ----
+
+thread 'the_first_shop_s_profile_makes_a_second' (2900605) panicked at crates/ledgerd/tests/shop_from_nothing.rs:140:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"profile.apply-18f39a079ec8316c","error":{"code":"refused","facts":{"code":"BANK","kind":"account"},"message":"step 7 of 13, account BANK: the code BANK is already used by an account","retry":false,"rule":{"id":"record.code-unique","layer":"kernel"}},"ok":false,"schema_version":1,"type":"error"}
+  left: 2
+ right: 0
+
+
+failures:
+    a_different_account_stops_it_before_the_first_step
+    a_file_of_before_is_read
+    a_kept_account_is_kept_by_an_upgrade_too
+    a_kept_account_is_nobody_s
+    a_key_too_long_is_said
+    a_stockroom_says_so
+    keys_have_a_length
+    packs_then_set_up_then_a_sale
+    set_up_then_packs_then_a_sale
+    the_first_shop_s_profile_makes_a_second
+    the_next_steps_name_what_the_packs_still_ask
+    the_set_up_applied_again_keeps_what_the_owner_changed
+
+test result: FAILED. 0 passed; 12 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.90s
+
+error: test failed, to rerun pass `-p ledgerd --test shop_from_nothing`
+error: 2 targets failed:
+    `-p ledgerd --test profiles`
+    `-p ledgerd --test shop_from_nothing`
+# ----
+# exit code: 101

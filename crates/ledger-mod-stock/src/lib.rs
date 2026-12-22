@@ -13,6 +13,7 @@ use ledger_gate::module::{
     Boxed, Done, FeedJob, Handler, Job, Module, ModuleMigrations, ReadHandler, ReadSet, Step,
     database, kernel_call,
 };
+use ledger_gate::packs::{CORE_UNITS, Part, Reference, SectionDef};
 use ledger_gate::{Gate, Principal};
 use serde_json::{Map, Value, json};
 
@@ -22,7 +23,7 @@ pub mod low;
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "2";
+pub const VERSION: &str = "3";
 
 /// The groups a permission names: the day's stock work (staff, at their own location), what staff may only propose
 /// (the stock pack's rule `stock-needs-approval` holds it), the set-up of locations and reorder points, and the job's.
@@ -33,6 +34,18 @@ pub const GROUP_JOB: &str = "stock-job";
 
 /// The stock module.
 pub struct Stock;
+
+/// The business's locations: these, or all that have said what they are.
+async fn locations(gate: &Gate, codes: Option<&[String]>) -> Result<Vec<Value>, ErrorBody> {
+    let mut tx = gate.session(&Principal::built_in("job")).await?;
+    let found: Value = sqlx::query_scalar("select mod_stock.locations($1)")
+        .bind(codes)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(database)?;
+    tx.rollback().await.map_err(database)?;
+    Ok(found.as_array().cloned().unwrap_or_default())
+}
 
 impl Module for Stock {
     fn name(&self) -> &'static str {
@@ -71,6 +84,57 @@ impl Module for Stock {
 
     fn jobs(&self) -> Vec<Box<dyn Job>> {
         vec![Box::new(FeedJob(low::Consumer)), Box::new(low::Nightly)]
+    }
+
+    /// A profile's locations: made by `location.add`, so that a shop's stockroom is one in the next business too.
+    fn sections(&self) -> Vec<SectionDef> {
+        vec![SectionDef {
+            name: "locations",
+            kind: "location",
+            command: "",
+            checked_as: "",
+            business: "location.add",
+            identity: &[Part::Input("code")],
+            references: &[Reference {
+                input: "unit",
+                kind: "unit",
+                core: CORE_UNITS,
+            }],
+            expressions: &[],
+            groupings: false,
+        }]
+    }
+
+    fn there<'a>(
+        &'a self,
+        gate: &'a Gate,
+        kind: &'a str,
+        codes: &'a [String],
+    ) -> Boxed<'a, Vec<Value>> {
+        Box::pin(async move {
+            if kind != "location" {
+                return Ok(Vec::new());
+            }
+            Ok(locations(gate, Some(codes))
+                .await?
+                .into_iter()
+                .map(|place| {
+                    json!({"kind": "location", "code": place["code"], "must": {"kind": place["kind"]},
+                           "own": {"name": place["name"], "unit": place["unit"],
+                                   "back_orders": place["back_orders"] == true}})
+                })
+                .collect())
+        })
+    }
+
+    fn profiled<'a>(&'a self, gate: &'a Gate) -> Boxed<'a, Vec<(&'static str, Vec<Value>)>> {
+        Box::pin(async move {
+            let mut places = locations(gate, None).await?;
+            for place in &mut places {
+                place.as_object_mut().map(|place| place.remove("said"));
+            }
+            Ok(vec![("locations", places)])
+        })
     }
 
     fn held<'a>(&'a self, gate: &'a Gate) -> Boxed<'a, Vec<String>> {
@@ -321,15 +385,22 @@ fn info_location_add() -> CommandInfo {
 fn info_location_set() -> CommandInfo {
     CommandInfo {
         name: "location.set".into(),
-        summary: "Switch a location's back-orders on or off".into(),
+        summary: "Switch a location's back-orders on or off, or say what kind of location it is".into(),
         inputs: vec![
             code("location", true, "The location"),
             InputSpec::new(
                 "back_orders",
                 InputKind::Flag,
-                true,
+                false,
                 "On or off; off is refused while it is below zero",
             ),
+            InputSpec::new(
+                "kind",
+                InputKind::Choice,
+                false,
+                "What it is: a location made before the stock pack is a shop until it says otherwise",
+            )
+            .choices(&["shop", "stockroom"]),
         ],
     }
 }

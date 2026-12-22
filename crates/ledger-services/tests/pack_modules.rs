@@ -78,6 +78,7 @@ fn stock_installed() -> Installed {
             requires: Vec::new(),
         }],
         objects: Vec::new(),
+        accounts: Vec::new(),
     }
 }
 

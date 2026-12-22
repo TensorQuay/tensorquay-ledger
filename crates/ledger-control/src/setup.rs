@@ -561,6 +561,39 @@ fn day_before(day: &str) -> String {
 
 /// The profile the answers make, as TOML, under the business's name.
 pub fn profile_of(answers: &Answers, name: &str) -> String {
+    profile_in(answers, name, &Found::default())
+}
+
+/// What the set-up finds in the business (M8): the packs that change what the answers come to.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Found {
+    /// The stock pack: a place is a location.
+    pub stock: bool,
+    /// The sales pack: the accounts of a sale and the ways to pay are settings.
+    pub sales: bool,
+    /// The settings of its packs that have no default and that nobody has set: each code with its label.
+    pub unset: Vec<(String, String)>,
+}
+
+/// The settings of the sales pack that the answers settle: each with the account it names, if the set-up makes it.
+const SALES_SETTINGS: &[(&str, &str)] = &[
+    ("sales.sales_account", "SALES"),
+    ("sales.customers_boundary", "BND-CUSTOMERS"),
+    ("sales.method.cash", "CASH"),
+    ("sales.method.bank", "BANK"),
+];
+
+/// Whether the answers settle this setting of the sales pack: the account it takes is one the set-up makes.
+fn settles(answers: &Answers, code: &str) -> bool {
+    SALES_SETTINGS.iter().any(|(setting, account)| {
+        *setting == code
+            && (answers.money.iter().any(|money| money == account)
+                || ALWAYS.iter().any(|(always, ..)| always == account))
+    })
+}
+
+/// The profile the answers make in a business as it is found.
+pub fn profile_in(answers: &Answers, name: &str, found: &Found) -> String {
     fn entry(pairs: &[(&str, Value)]) -> Value {
         Value::Table(
             pairs
@@ -584,18 +617,23 @@ pub fn profile_of(answers: &Answers, name: &str) -> String {
             ])
         })
         .collect();
-    let mut accounts: Vec<Value> = answers
+    let places: Vec<Value> = answers
         .locations
         .iter()
         .map(|place| {
             entry(&[
                 ("code", text(&format!("LOC-{}", place.code))),
                 ("name", text(&place.name)),
-                ("kind", text("quantity")),
+                ("kind", text(if found.stock { "shop" } else { "quantity" })),
                 ("unit", text(&place.code)),
             ])
         })
         .collect();
+    let (locations, mut accounts) = if found.stock {
+        (places, Vec::new())
+    } else {
+        (Vec::new(), places)
+    };
     for code in &answers.money {
         accounts.push(entry(&[
             ("code", text(code)),
@@ -648,6 +686,24 @@ pub fn profile_of(answers: &Answers, name: &str) -> String {
     let mut table = Table::new();
     table.insert("profile".into(), Value::Table(head));
     table.insert("units".into(), Value::Array(units));
+    if found.sales {
+        let made = |code: &str| {
+            accounts
+                .iter()
+                .any(|account| account.get("code").and_then(Value::as_str) == Some(code))
+        };
+        let settings: Vec<Value> = SALES_SETTINGS
+            .iter()
+            .filter(|(_, account)| made(account))
+            .map(|(code, account)| entry(&[("code", text(code)), ("value", text(account))]))
+            .collect();
+        table.insert("setting_values".into(), Value::Array(settings));
+    }
+    if !locations.is_empty() {
+        let mut stock = Table::new();
+        stock.insert("locations".into(), Value::Array(locations));
+        table.insert("stock".into(), Value::Table(stock));
+    }
     table.insert("accounts".into(), Value::Array(accounts));
     table.insert("roles".into(), Value::Array(roles));
     table.insert("permissions".into(), Value::Array(permissions));
@@ -841,17 +897,27 @@ pub struct SetupPlan {
 
 /// The plan of whole answers, for the business of this name at this offset; or every fault, each named by its question.
 pub fn plan_of(file: &str, name: &str, offset: &str) -> Result<SetupPlan, Vec<Fault>> {
+    plan_in(file, name, offset, &Found::default())
+}
+
+/// The same, in a business as it is found (M8).
+pub fn plan_in(
+    file: &str,
+    name: &str,
+    offset: &str,
+    found: &Found,
+) -> Result<SetupPlan, Vec<Fault>> {
     let answers = Answers::parse(file)?;
     Ok(SetupPlan {
         digest: answers.digest.clone(),
-        profile: profile_of(&answers, name),
+        profile: profile_in(&answers, name, found),
         openings: openings_of(&answers, offset),
-        next: next_steps(&answers, offset),
+        next: next_steps(&answers, offset, found),
     })
 }
 
 /// What comes after the set-up, in `tql`'s words: the items, the stock counted before the first day, and the people.
-fn next_steps(answers: &Answers, offset: &str) -> Vec<String> {
+fn next_steps(answers: &Answers, offset: &str, found: &Found) -> Vec<String> {
     let at = opening_time(answers, offset);
     let place = answers
         .locations
@@ -861,13 +927,35 @@ fn next_steps(answers: &Answers, offset: &str) -> Vec<String> {
         "Bring in the items: tql import upload items.csv --kind items; then tql import map --batch <batch> --proposed, \
          tql import preview --batch <batch> and tql import apply --batch <batch>"
             .to_string(),
-        format!(
+        // once stock is valued it comes in with its cost, never by a journal of quantities
+        if found.stock {
+            format!(
+                "Bring in the stock on the shelves on the first day ({}), with its cost: tql stock open",
+                answers.first_day
+            )
+        } else {
+            format!(
             "Bring in the stock counted before the first day ({}): tql import upload stock.csv --kind \
              opening_balances; then tql import map --batch <batch> --proposed --fixed \"effective_at:{at}\", preview \
              and apply",
             answers.first_day
-        ),
+        )
+        },
     ];
+    // what the packs ask and these answers do not settle, whatever packs there are
+    let settled = |code: &str| found.sales && settles(answers, code);
+    for (code, label) in found.unset.iter().filter(|(code, _)| !settled(code)) {
+        next.push(format!(
+            "{label}: tql setting set --code {code} --value <value>"
+        ));
+    }
+    if !(found.stock && found.sales) {
+        next.push(
+            "If packs for stock or sales are installed later, apply the same answers once more: tql setup --answers \
+             <file> makes what is missing, and nothing twice"
+                .to_string(),
+        );
+    }
     for role in &answers.roles {
         let (who, units) = if role == "cashier" {
             (format!("A cashier at {place}"), place)

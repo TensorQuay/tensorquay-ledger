@@ -475,7 +475,7 @@ async fn set_012_a_step_refused_stops_the_set_up() {
             "--name",
             "Till",
             "--for-kind",
-            "person",
+            "agent",
         ],
     );
     let here = folder("012-refused");
@@ -489,6 +489,11 @@ async fn set_012_a_step_refused_stops_the_set_up() {
     assert_ne!(code, 0, "{said}");
     let message = said["error"]["message"].as_str().unwrap_or_default();
     assert!(message.contains("cashier"), "the step named: {said}");
+    let units = tql_ok(&service, &["unit", "list"]).to_string();
+    assert!(
+        !units.contains("BUGIS"),
+        "looked at before the first step (M8): {units}"
+    );
     assert_eq!(balance(&service, "CASH", None), 0.0, "no opening posted");
     std::fs::remove_dir_all(&here).ok();
     db.drop().await;

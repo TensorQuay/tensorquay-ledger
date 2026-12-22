@@ -765,6 +765,16 @@ c91288411de8d35350e8395c79ff609473f1088370b8f0bc9be8d6b31a1f4d8e  evidence/fix-e
 e3a8e61118e8ec4af569771cc3fb18526751e23d7a04d3bcec96a7c55265b52f  evidence/fix-e2e-1.green.png
 1f0e5e71f89439f0802b1a36717e2350c84c3ed8bf42d6975eb75b636a0a140f  evidence/fix-e2e-1.red.log
 91b4d8d28f9b22452d0a34bd95a95c925c37d05619896861b11a002ebe6da2ec  evidence/fix-e2e-1.red.png
+e15166c727eb85f0323e5910b6e913706e4f72c2c7e954fdb15d783aa569fd76  evidence/fix-e2e-2-M7-T7b-setup.red.log
+ec236fd5def8cbf7bf490a54301d3f25092a1566a97c7061a1dcf267f8f6f8b4  evidence/fix-e2e-2-M7-T7b-setup.red.png
+b66cba173b00a6f50af320ba7f57f2d3c8653ff21cb4f982ea7e2ab6d1b281d0  evidence/fix-e2e-2-mutations.red.log
+4ba57821446304f27ba1618c7423238f1161146e73183441c1b715cc32f5371e  evidence/fix-e2e-2-mutations.red.png
+9b52c682a8a339438315386f55048bb91ce42f85f1ec8e42fb9e44b9145b786f  evidence/fix-e2e-2-workspace.green.log
+2cea3fb33a0de9e5c4fddd18e9560c94c231313bb66af579dcc09972ad3e4ad1  evidence/fix-e2e-2-workspace.green.png
+c3f46df714543f58fc226399ec11f2fa23755e0113f7d5b16eb27c36839ce933  evidence/fix-e2e-2.green.log
+f9ae2edd9a4c09adcbc120dca676d3d47f9a831867a8d46d27669ae333909dd1  evidence/fix-e2e-2.green.png
+87b38d12180804ef1808ed5028c04b8ef13c97b9e5f0fda15d2c8b13555e1b4d  evidence/fix-e2e-2.red.log
+b45dd4357ed42d5798f4df0df27c0cb5e9198a2350424bb8abeea1d1e92752ac  evidence/fix-e2e-2.red.png
 9be9dfbdf977f6ff9a567ee66c84021dbc05079b65850a02b657b80307a7f1bb  evidence/fix-held-by-two-M4-T4-rules.red.log
 d91fd553a716db09f190d8839f33defba14016fe50c2f963c4d4ff15fa6abf4e  evidence/fix-held-by-two-M4-T4-rules.red.png
 9860314bfd2dbdb5546835abaab4870d1fca8379c5b8af7aabd708cca707da53  evidence/fix-held-by-two-M4-T5-T6.red.log

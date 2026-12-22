@@ -84,6 +84,23 @@ pub trait Module: Send + Sync {
         Vec::new()
     }
 
+    /// Which of these objects of one of its own kinds the business has already (M8): each `{kind, code, must, own}`, as
+    /// `control.there` gives the core's. None by default.
+    fn there<'a>(
+        &'a self,
+        _gate: &'a Gate,
+        _kind: &'a str,
+        _codes: &'a [String],
+    ) -> Boxed<'a, Vec<Value>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
+    /// Its own sections of the business's profile, each with its entries (M8). An account that is in one of them by its
+    /// code is not among the profile's accounts. None by default.
+    fn profiled<'a>(&'a self, _gate: &'a Gate) -> Boxed<'a, Vec<(&'static str, Vec<Value>)>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
     /// Words for what the business holds in the module's tables ("3 open counts"): its domain pack is not removed
     /// while there are any. None by default.
     fn held<'a>(&'a self, _gate: &'a Gate) -> Boxed<'a, Vec<String>> {

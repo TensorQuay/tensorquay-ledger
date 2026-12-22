@@ -41,6 +41,8 @@ pub struct InstalledObject {
 pub struct Installed {
     pub packs: Vec<InstalledPack>,
     pub objects: Vec<InstalledObject>,
+    /// The accounts the business has, whoever made them: one a pack kept is no pack's, and may be named all the same (M8).
+    pub accounts: Vec<String>,
 }
 
 /// One step of a plan: an object, and the command that makes it.
@@ -68,6 +70,8 @@ pub struct Plan {
     pub skipped: Vec<String>,
     /// What the gate warned of when the steps were looked at, one line each (M8).
     pub warnings: Vec<String>,
+    /// What is there already and is taken as it is, one line each (M8). It stays the business's: no pack owns it.
+    pub kept: Vec<String>,
 }
 
 /// How an object of a kind is retired when its pack is removed (task 4): the command the gate already has, with its
@@ -289,6 +293,7 @@ impl Plan {
             steps,
             skipped,
             warnings: Vec::new(),
+            kept: Vec::new(),
         })
     }
 
@@ -320,6 +325,7 @@ impl Plan {
             steps,
             skipped,
             warnings: Vec::new(),
+            kept: Vec::new(),
         })
     }
 }
@@ -335,6 +341,18 @@ fn steps_of(
     known: &Sections,
 ) -> Result<(Vec<Step>, Vec<String>), Vec<Fault>> {
     let mut faults = Vec::new();
+    // a section without an installer's command is a profile's only
+    let known = &Sections {
+        list: known
+            .list
+            .iter()
+            .filter(|section| {
+                matches!(mode, For::Profile { .. }) || !section.def.command.is_empty()
+            })
+            .cloned()
+            .collect(),
+        modules: known.modules.clone(),
+    };
 
     // what it requires: installed, and in the range
     for requirement in requires {
@@ -506,6 +524,8 @@ fn steps_of(
                                     && object.code == target
                                     && required.contains(&object.pack.as_str())
                             })
+                            && !(reference.kind == "account"
+                                && installed.accounts.contains(&target))
                         {
                             faults.push(Fault::new(name, &label, format!(
                                     "{}: there is no {} {target} in this {}, in a pack it requires, or in the core",
@@ -546,6 +566,29 @@ fn steps_of(
                         }
                         For::Profile { prefix } => format!("{prefix}:{}:{code}", def.kind),
                     };
+                    // a code made of values (a rate row's) has any length, and a key has not. A profile's key may carry a
+                    // digest instead; a pack's names the object it made
+                    let long = key.chars().count() > ledger_gate::LONGEST_KEY;
+                    if long && matches!(mode, For::Pack(_)) {
+                        faults.push(Fault::new(
+                            name,
+                            &label,
+                            format!(
+                                "its key has {} characters, and a key at most {}: shorten what names it",
+                                key.chars().count(),
+                                ledger_gate::LONGEST_KEY
+                            ),
+                        ));
+                        continue;
+                    }
+                    let key = match mode {
+                        For::Profile { prefix } if long => format!(
+                            "{prefix}:{}:sha512:{}",
+                            def.kind,
+                            &super::digest(code.as_bytes())[..32]
+                        ),
+                        _ => key,
+                    };
                     steps.push(Step {
                         key,
                         kind: def.kind.to_string(),
@@ -572,6 +615,159 @@ fn steps_of(
         Ok((steps, skipped))
     } else {
         Err(faults)
+    }
+}
+
+/// The kinds a plan looks for before its first step. A permission or a setting is looked for by a profile only: the
+/// business's own stays, where a pack sets its own in its place.
+fn looked_for(step: &Step, for_profile: bool) -> bool {
+    match step.kind.as_str() {
+        "account" | "unit" | "role" | "location" => true,
+        "permission" | "setting_value" => for_profile,
+        _ => false,
+    }
+}
+
+/// What a step would make, as `there` names what must agree.
+fn wanted(step: &Step, name: &str) -> Value {
+    let given = step.inputs.get(name).cloned().unwrap_or(Value::Null);
+    match name {
+        // a currency and a code have no case; what is left out is the command's own default
+        "under" if given.is_null() => Value::String("ROOT".into()),
+        "for_kind" if given.is_null() => Value::String("any".into()),
+        "currency" | "cost_account" | "under" => given
+            .as_str()
+            .map_or(Value::Null, |text| Value::String(text.to_uppercase())),
+        "values_stock" | "propose" | "allow_negative" | "back_orders" => {
+            Value::Bool(given == Value::Bool(true))
+        }
+        _ => given,
+    }
+}
+
+fn shown(value: &Value) -> String {
+    match value {
+        Value::Null => "nothing".into(),
+        Value::String(text) => text.clone(),
+        other => other.to_string(),
+    }
+}
+
+impl Plan {
+    /// What a look at the business must ask: the kind and code of each step that may be there already and was not made
+    /// under its own key before.
+    pub fn to_look_for(
+        &self,
+        for_profile: bool,
+        made: &std::collections::HashSet<String>,
+    ) -> Vec<(String, String)> {
+        self.steps
+            .iter()
+            .filter(|step| !step.key.contains(":remove:") && !made.contains(&step.key))
+            .filter(|step| looked_for(step, for_profile))
+            .map(|step| (step.kind.clone(), step.code.clone()))
+            .collect()
+    }
+
+    /// The plan, with what is there taken out of its steps: the same is kept, and said; what differs where it must agree is
+    /// a fault, every one of them at once, before anything is made (M8).
+    pub fn beside(
+        mut self,
+        there: &[Value],
+        for_profile: bool,
+        made: &std::collections::HashSet<String>,
+    ) -> Result<Self, Vec<Fault>> {
+        let asked = self.to_look_for(for_profile, made);
+        let (mut faults, mut gone) = (Vec::new(), Vec::new());
+        let mut steps = Vec::new();
+        for step in self.steps {
+            let found = asked
+                .contains(&(step.kind.clone(), step.code.clone()))
+                .then(|| {
+                    there.iter().find(|found| {
+                        found["kind"] == step.kind.as_str()
+                            && found["code"]
+                                .as_str()
+                                .is_some_and(|code| code.eq_ignore_ascii_case(&step.code))
+                    })
+                });
+            let Some(Some(found)) = found else {
+                steps.push(step);
+                continue;
+            };
+            let differs: Vec<String> = found["must"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .filter_map(|(name, has)| {
+                    let wants = wanted(&step, name);
+                    (wants != *has).then(|| {
+                        format!(
+                            "its {} is {}, not {}",
+                            words(name),
+                            shown(has),
+                            shown(&wants)
+                        )
+                    })
+                })
+                .collect();
+            if !differs.is_empty() {
+                faults.push(Fault::new(
+                    &step.kind,
+                    &step.code,
+                    format!("it is there already, and {}", differs.join(", and ")),
+                ));
+                continue;
+            }
+            // what stays the business's own, where the step says otherwise
+            let own: Vec<String> = found["own"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .filter(|(name, _)| name.as_str() != "name")
+                .filter_map(|(name, has)| {
+                    let wants = wanted(&step, name);
+                    let left_out = step.inputs.get(name.as_str()).is_none() && !wants.is_boolean();
+                    (wants != *has && !left_out).then(|| match (name.as_str(), has) {
+                        ("allow_negative" | "back_orders", Value::Bool(may)) => {
+                            let (its, the) = if *may {
+                                ("may", "may not")
+                            } else {
+                                ("may not", "may")
+                            };
+                            format!("it {its} go below zero, where this one {the}")
+                        }
+                        _ => format!(
+                            "its {} stays {}, not {}",
+                            words(name),
+                            shown(has),
+                            shown(&wants)
+                        ),
+                    })
+                })
+                .collect();
+            self.kept.push(format!(
+                "{} {}: there already, kept{}",
+                words(&step.kind),
+                step.code,
+                if own.is_empty() {
+                    String::new()
+                } else {
+                    format!("; {}", own.join("; "))
+                }
+            ));
+            gone.push((step.kind.clone(), step.code.clone()));
+        }
+        // an account that is a location is looked for as one: what needs a kept object needs nothing more
+        for step in &mut steps {
+            step.needs.retain(|need| !gone.contains(need));
+        }
+        self.steps = steps;
+        if faults.is_empty() {
+            Ok(self)
+        } else {
+            Err(faults)
+        }
     }
 }
 
@@ -651,6 +847,7 @@ impl Plan {
                 steps,
                 skipped: Vec::new(),
                 warnings: Vec::new(),
+                kept: Vec::new(),
             })
         } else {
             Err(faults)
@@ -832,6 +1029,7 @@ impl Plan {
                 steps,
                 skipped: fresh_skipped,
                 warnings: Vec::new(),
+                kept: Vec::new(),
             })
         } else {
             Err(faults)
