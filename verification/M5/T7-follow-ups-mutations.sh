@@ -13,7 +13,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 G=crates/ledger-gate/src/lib.rs
 R=crates/ledger-control/src/rules.rs
 M=migrations/0027_follow_ups.sql
-files="$G $R $M"
+# M8: control.add_follow_up and close_follow_up are replaced in 0073
+L0073=migrations/0073_follow_up_chain.sql
+files="$G $R $M $L0073"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -29,6 +31,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<words>: run only the breaks whose description holds them
+  if [ -n "${ONLY-}" ] && [[ "$what" != *"$ONLY"* ]]; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -49,12 +53,12 @@ breaks "the follow-up's event does not name its cause" $G \
   'reference: follow["cause"].as_str().unwrap_or_default().to_string(),' 'reference: String::new(),'
 breaks "a refused follow-up opens no task" $G \
   '"followup.close",' '"followup.none",'
-breaks "a refused follow-up waits to be run again" $M \
+breaks "a refused follow-up waits to be run again" $L0073 \
   "update control.follow_up x set status = 'refused', refused_event_id = ev, reason = d ->> 'why'" "update control.follow_up x set status = 'waiting', refused_event_id = ev, reason = d ->> 'why'"
-breaks "the templates are not filled in" $M \
+breaks "the templates are not filled in" $L0073 \
   "if d -> 'inputs' ? pg_catalog.btrim(written #>> '{}', '{}') then" "if false then"
 breaks "any actor marks a follow-up done" $G \
-  'if principal.kind == "job"' 'if principal.kind != "no one"'
+  '        let follow_up = principal.kind == "job"' '        let follow_up = principal.kind != "no one"'
 breaks "the job's permit covers any command" $G \
   "and f.command = \$3 and f.status = 'waiting')\"," "and \$3 = \$3 and f.status = 'waiting')\","
 

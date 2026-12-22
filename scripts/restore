@@ -26,6 +26,8 @@ database="${LEDGER_DB_NAME:-ledger}"
 made() { head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32; }
 port="$(scripts/free-port)"
 settings="$root/.dev/$name.env"
+# a fresh clone has no .dev, and that is the machine one restores on
+( umask 077; mkdir -p "$root/.dev" )
 ( umask 077
   { echo "# Made by scripts/restore for the server $name. Never commit this file."
     echo "LEDGER_DB_HOST=127.0.0.1"

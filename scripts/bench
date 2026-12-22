@@ -70,6 +70,7 @@ create database ledger owner ledger_owner;
 SQL
 [ "$profile" = 1 ] && docker exec -i "$name" psql -U postgres -d ledger -q -c "create extension pg_stat_statements" >/dev/null
 umask 077
+mkdir -p "$root/.dev"
 printf 'export LEDGER_DB_HOST=127.0.0.1 LEDGER_DB_PORT=%s LEDGER_DB_NAME=ledger LEDGER_DB_OWNER_USER=ledger_owner LEDGER_DB_OWNER_PASSWORD=%s LEDGER_DB_APP_USER=ledger_app LEDGER_DB_APP_PASSWORD=%s LEDGER_BENCH_ADMIN_PASSWORD=%s\n' \
   "$port" "$owner" "$app" "$admin" > "$root/.dev/$name.env"
 export LEDGER_DB_HOST=127.0.0.1 LEDGER_DB_PORT="$port" LEDGER_DB_NAME=ledger \

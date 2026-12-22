@@ -591,11 +591,12 @@ impl Gate {
                 )));
             }
         };
+        // asked before the inputs are looked at, as for every command
+        self.authorize(principal, step, inputs).await?;
         if let Some(handler) = self.catalogue().command(step) {
             crate::validate(&handler.info().inputs, inputs, "").map_err(invalid)?;
         }
         let (after, limit) = page_of(inputs).map_err(invalid)?;
-        self.authorize(principal, step, inputs).await?;
         let code = inputs
             .get("batch")
             .and_then(Value::as_str)

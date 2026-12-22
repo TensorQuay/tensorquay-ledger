@@ -192,12 +192,12 @@ pub async fn install(
                 .iter()
                 .all(|(kind, needed)| made_by_this_pack(kind, needed))
     });
-    let refusals = previewed(gate, tried, &reference).await;
+    let (refusals, warnings) = previewed(gate, tried, &reference).await;
     if !refusals.is_empty() {
         return Outcome::Refused(refusals);
     }
     if dry_run {
-        return Outcome::Planned(plan);
+        return Outcome::Planned(Plan { warnings, ..plan });
     }
 
     // the install: begin, each step, finish. Each is a command with its key: sent again, it makes nothing twice.
@@ -313,12 +313,12 @@ pub async fn upgrade(
                 .any(|held| held.pack == code && &held.kind == kind && &held.code == needed)
         })
     });
-    let refusals = previewed(gate, tried, &reference).await;
+    let (refusals, warnings) = previewed(gate, tried, &reference).await;
     if !refusals.is_empty() {
         return Outcome::Refused(refusals);
     }
     if dry_run {
-        return Outcome::Planned(plan);
+        return Outcome::Planned(Plan { warnings, ..plan });
     }
 
     let requires: Vec<Value> = header
@@ -422,7 +422,7 @@ pub async fn remove(gate: &Gate, code: &str, after_step: Option<fn(usize)>) -> O
         .steps
         .iter()
         .filter(|step| step.command != "pack.release");
-    let refusals = previewed(gate, retiring, &reference).await;
+    let (refusals, _) = previewed(gate, retiring, &reference).await;
     if !refusals.is_empty() {
         return Outcome::Refused(refusals);
     }
@@ -486,16 +486,22 @@ async fn previewed(
     gate: &Gate,
     steps: impl Iterator<Item = &Step>,
     reference: &str,
-) -> Vec<String> {
+) -> (Vec<String>, Vec<String>) {
     let installer = Principal::built_in("installer");
-    let mut refusals = Vec::new();
+    let (mut refusals, mut warnings) = (Vec::new(), Vec::new());
     for step in steps {
         let reply = send(gate, &installer, step, reference, true).await;
         if !reply.is_ok() {
             refusals.push(format!("{} [{}]: {}", step.kind, step.code, said(&reply)));
         }
+        // a command's own warnings; those of the business's rules are not the pack's
+        let own = reply
+            .warnings()
+            .iter()
+            .filter(|warning| warning["warning"].is_string());
+        warnings.extend(own.filter_map(|warning| warning["message"].as_str().map(str::to_string)));
     }
-    refusals
+    (refusals, warnings)
 }
 
 /// A round carried out: its beginning, each step under its key, its end. For each step, whether it was a replay (it

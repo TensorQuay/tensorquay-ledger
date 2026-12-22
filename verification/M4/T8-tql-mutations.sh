@@ -26,6 +26,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<words>: run only the breaks whose description holds them
+  if [ -n "${ONLY-}" ] && [[ "$what" != *"$ONLY"* ]]; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
@@ -48,7 +50,7 @@ breaks "describe lists every rule, not those that apply" $G \
 breaks "describe gives a read a command's error codes" $G \
   '                                ErrorCode::Error | ErrorCode::Invalid | ErrorCode::Forbidden' '                                ErrorCode::Error | ErrorCode::Invalid | ErrorCode::Forbidden | ErrorCode::Refused'
 breaks "the example leaves out the required inputs" $G \
-  '    for spec in info.inputs.iter().filter(|spec| spec.required) {' '    for spec in info.inputs.iter().filter(|spec| !spec.required) {'
+  '    let shown = |spec: &&InputSpec| spec.required || shown_too.contains(&spec.name.as_str());' '    let shown = |spec: &&InputSpec| !spec.required;'
 breaks "status forgets the last verification" $R \
   '                gate.note_verified(&outcome, row.get(1));' '                let _ = &outcome;'
 breaks "the cursor repeats the last event" $G \
@@ -62,7 +64,7 @@ breaks "the cursor is not read" $G \
 breaks "the service has no describe" $S \
   '        .route("/v1/commands/{name}", post(command).get(describe))' '        .route("/v1/commands/{name}", post(command))'
 breaks "the query keeps codes as text" $S \
-  '                Some(InputKind::Codes) => Value::Array(' '                Some(InputKind::Date) => Value::Array('
+  '        InputKind::Codes => Value::Array(' '        InputKind::Codes if !text.is_empty() => Value::String(text), InputKind::Codes => Value::Array('
 breaks "a pipe gets a table" $T \
   '    let output = output.unwrap_or(if std::io::stdout().is_terminal() {' '    let output = output.unwrap_or(if !std::io::stdout().is_terminal() {'
 breaks "--output table is ignored" $T \

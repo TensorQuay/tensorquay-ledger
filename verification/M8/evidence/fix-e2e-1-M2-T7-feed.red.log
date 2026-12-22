@@ -1,0 +1,27 @@
+# evidence: fix-e2e-1-M2-T7-feed (red)
+# command: bash -c ONLY="the query of a read stays text" verification/M2/T7-feed-mutations.sh
+# when: 2026-12-22T11:20:09Z
+# commit: 6909ac1 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the query of a read stays text: 16 test(s) fail
+           a_file_over_mcp_is_kept_for_the_person_and_its_bytes_never_reach_the_model
+           a_model_plays_a_task_over_mcp_and_holds_every_check
+           a_model_plays_a_task_through_tql_and_holds_every_check
+           an_enrolment_counts_once_a_code_confirms_it
+           an_enrolment_link_works_once_for_24_hours
+           a_person_makes_a_key_for_their_own_agent_shown_once
+           a_play_made_through_mcp_scores_as_one_made_through_tql
+           a_read_takes_whole_numbers_from_the_query
+           describe_status_commands_and_pages_through_the_real_service
+           every_read_takes_every_input_it_names
+           every_task_scores_as_its_plays_say
+           m6_exit_the_nightly_jobs_through_tql
+           the_agents_credential_is_never_in_the_kept_run
+           the_feed_names_the_person_an_agent_acted_for
+           the_models_key_goes_as_bearer_and_nowhere_else
+           the_scored_runs_count_a_stand_in_model
+restored: the tests pass again on the code as it is
+breaks caught: 1; missed: 0
+# ----
+# exit code: 1

@@ -122,6 +122,9 @@ fn said(outcome: Outcome) -> ExitCode {
             if !plan.skipped.is_empty() {
                 said["skipped"] = json!(plan.skipped);
             }
+            if !plan.warnings.is_empty() {
+                said["warnings"] = json!(plan.warnings);
+            }
             println!("{said}");
             ExitCode::SUCCESS
         }

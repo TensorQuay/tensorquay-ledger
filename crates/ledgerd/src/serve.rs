@@ -610,6 +610,59 @@ async fn command(
     answer(ledger_services::run_as(&service.gate, &principal, &name, &request, key, dry_run).await)
 }
 
+/// The text of a query read as the kind the registry gives its input. Every kind is named here, so that a new one is
+/// decided on (M8: named texts were left as text, and `raterow.find` could not be asked).
+fn from_query(kind: InputKind, text: String) -> Value {
+    // a list or an object as JSON, which is how tql sends one: it says where each text ends
+    let written = |text: &str| {
+        serde_json::from_str::<Value>(text)
+            .ok()
+            .filter(|value| value.is_array() || value.is_object())
+    };
+    match kind {
+        InputKind::Integer => text
+            .parse::<i64>()
+            .map(Value::from)
+            .unwrap_or(Value::String(text)),
+        InputKind::Flag => match text.as_str() {
+            "true" => Value::Bool(true),
+            "false" => Value::Bool(false),
+            _ => Value::String(text),
+        },
+        // codes, separated by commas: a list (M4, task 8: event.list's fields)
+        InputKind::Codes => Value::Array(
+            text.split(',')
+                .map(|code| Value::String(code.trim().to_string()))
+                .collect(),
+        ),
+        InputKind::Texts => written(&text).unwrap_or_else(|| {
+            Value::Array(
+                text.split('|')
+                    .map(|one| Value::String(one.to_string()))
+                    .collect(),
+            )
+        }),
+        // named texts, as tql's flag has them too: level:G2;years:3
+        InputKind::Pairs => written(&text).unwrap_or_else(|| {
+            text.split(';')
+                .filter(|pair| !pair.trim().is_empty())
+                .map(|pair| {
+                    pair.split_once(':')
+                        .map(|(name, value)| (name.trim().to_string(), json!(value.trim())))
+                })
+                .collect::<Option<Map<String, Value>>>()
+                .map_or(Value::String(text.clone()), Value::Object)
+        }),
+        InputKind::Records => written(&text).unwrap_or(Value::String(text)),
+        InputKind::Text
+        | InputKind::Code
+        | InputKind::Decimal
+        | InputKind::Time
+        | InputKind::Date
+        | InputKind::Choice => Value::String(text),
+    }
+}
+
 async fn read(
     State(service): State<Shared>,
     Path(name): Path<String>,
@@ -637,23 +690,8 @@ async fn read(
         .into_iter()
         .map(|(field, value)| {
             let typed = match kinds.get(&field) {
-                Some(InputKind::Integer) => value
-                    .parse::<i64>()
-                    .map(Value::from)
-                    .unwrap_or(Value::String(value)),
-                Some(InputKind::Flag) => match value.as_str() {
-                    "true" => Value::Bool(true),
-                    "false" => Value::Bool(false),
-                    _ => Value::String(value),
-                },
-                // codes, separated by commas: a list (M4, task 8: event.list's fields)
-                Some(InputKind::Codes) => Value::Array(
-                    value
-                        .split(',')
-                        .map(|code| Value::String(code.trim().to_string()))
-                        .collect(),
-                ),
-                _ => Value::String(value),
+                Some(kind) => from_query(*kind, value),
+                None => Value::String(value),
             };
             (field, typed)
         })

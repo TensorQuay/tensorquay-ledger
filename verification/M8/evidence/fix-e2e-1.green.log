@@ -1,0 +1,325 @@
+# evidence: fix-e2e-1 (green)
+# command: bash -c set -e; scripts/capped cargo build -q -p tql -p ledgerd; scripts/capped cargo test -p ledger-gate --test follow_ups --test recheck --test jobs --test expression_rules --test import_apply --test import_mapping; scripts/capped cargo test -p ledger-kernel --test schema; scripts/capped cargo test -p ledgerd --test follow_ups --test contract_by_tql --test packs --test profiles --test serve --test tql_service --test mcp --test migrate --test modules; scripts/tests/tools_test.sh
+# when: 2026-12-22T10:14:11Z
+# commit: 6909ac1 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 3.25s
+     Running tests/expression_rules.rs (target/debug/build/ledger-gate/2b3d6e60262e42e5/out/expression_rules-2b3d6e60262e42e5)
+
+running 15 tests
+test rule_check_words_a_condition_without_saving_it ... ok
+test rul_005_a_rule_at_a_unit_and_below ... ok
+test a_rule_for_a_group_or_every_command_reads_only_what_each_gives ... ok
+test a_condition_that_does_not_check_is_refused_when_saved_with_its_place ... ok
+test rul_008_a_rule_not_yet_in_force ... ok
+test rul_013_an_agent_that_may_only_propose_has_its_rule_held ... ok
+test rul_003_the_strictest_effect_wins ... ok
+test rul_012_a_change_to_a_bank_field_needs_approval ... ok
+test rul_009_every_refusing_rule_is_named_the_stricter_layer_first ... ok
+test rul_001_around_a_limit ... ok
+test rul_006_a_refusal_explains_itself ... ok
+test rul_002_a_rule_changes_on_a_date ... ok
+test rul_011_a_rule_that_cannot_be_evaluated_never_allows ... ok
+test rul_007_a_rule_ended_on_a_date ... ok
+test rul_004_a_lower_layer_cannot_loosen_a_higher ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests/follow_ups.rs (target/debug/build/ledger-gate/43e28bd1f036196a/out/follow_ups-43e28bd1f036196a)
+
+running 10 tests
+test a_follow_up_rule_needs_a_command_of_the_catalogue ... ok
+test rul_014_a_follow_up_runs_once_as_its_own_command_naming_its_cause ... ok
+test a_follow_up_of_before_ends_too ... ok
+test a_rule_that_matches_its_own_follow_up_runs_once ... ok
+test the_job_may_run_only_the_command_its_follow_up_names ... ok
+test only_the_job_marks_a_follow_up_done ... ok
+test a_refused_follow_up_opens_a_task_and_is_not_run_again ... ok
+test a_chain_runs_to_its_end_and_a_ring_ends ... ok
+test a_refused_follow_up_begins_no_new_one ... ok
+test a_held_follow_up_keeps_its_chain_when_it_is_approved ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+     Running tests/import_apply.rs (target/debug/build/ledger-gate/de90a53f1e6bc8c3/out/import_apply-de90a53f1e6bc8c3)
+
+running 3 tests
+test apply_is_refused_where_the_batch_does_not_take_it ... ok
+test a_row_held_for_approval_is_held_then_done_once_approved ... ok
+test imp_006_the_command_records_each_row_as_the_database_finds_it ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/import_mapping.rs (target/debug/build/ledger-gate/63367c29a0683f82/out/import_mapping-63367c29a0683f82)
+
+running 3 tests
+test imp_004_a_new_field_is_taken_as_there_in_a_preview_only ... ok
+test imp_002_a_mapping_is_proposed ... ok
+test imp_003_a_mapping_is_checked_against_the_dictionary ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/jobs.rs (target/debug/build/ledger-gate/a6baa44ff7e863fc/out/jobs-a6baa44ff7e863fc)
+
+running 5 tests
+test the_kinds_are_named ... ok
+test a_second_worker_finds_the_kind_busy_and_writes_nothing ... ok
+test job_002_held_commands_and_holds_past_their_time_expire_as_events_of_the_job ... ok
+test job_006_every_write_of_a_job_names_the_job ... ok
+test job_004_a_run_left_running_by_a_dead_worker_is_abandoned_and_its_work_done_once ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.65s
+
+     Running tests/recheck.rs (target/debug/build/ledger-gate/22a09f2ae4686ac6/out/recheck-22a09f2ae4686ac6)
+
+running 16 tests
+test cal_013_a_value_is_explained_by_the_version_that_made_it ... ok
+test cal_004_a_promotion_inside_the_period_adjusts_by_the_difference_naming_its_cause ... ok
+test cal_015_a_corrected_join_date_adds_a_day_linked_to_the_correction ... ok
+test cal_008_explain_gives_the_formula_the_inputs_and_their_values ... ok
+test cal_011_the_recheck_does_not_repeat_itself ... ok
+test cal_012_two_inputs_changed_by_one_command_give_one_adjustment ... ok
+test task_close_closes_an_open_task_with_a_note ... ok
+test cal_006_flag_opens_one_task_and_writes_nothing_else ... ok
+test cal_007_a_recheck_dry_run_shows_the_difference_and_writes_nothing ... ok
+test cal_014_explain_on_a_balance_gives_the_chain_each_with_its_reason ... ok
+test a_post_after_a_known_promotion_takes_the_period_in_parts ... ok
+test a_row_taking_over_inside_the_period_adjusts_too ... ok
+test a_rule_does_not_feed_itself_through_a_recheck ... ok
+test cal_005_keep_changes_nothing_in_the_past ... ok
+test two_rechecks_at_once_adjust_once ... ok
+test a_flag_is_listed_to_who_reaches_the_posting ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+   Compiling sqlx-core v0.9.1
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized] target(s) in 2.92s
+     Running tests/schema.rs (target/debug/build/ledger-kernel/4904e5633022502d/out/schema-4904e5633022502d)
+
+running 9 tests
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test the_business_of_a_session_must_be_set ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test each_test_has_a_database_of_its_own ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 4.53s
+     Running tests/contract_by_tql.rs (target/debug/build/ledgerd/cb8e2429d3ab082b/out/contract_by_tql-cb8e2429d3ab082b)
+
+running 6 tests
+test a_command_that_needs_a_reason_says_so ... ok
+test a_rate_row_is_found_by_its_keys ... ok
+test what_is_sent_is_read_for_who_may_send_it ... ok
+test a_dry_run_is_refused_as_its_commit_is ... ok
+test every_read_takes_every_input_it_names ... ok
+test every_example_is_whole ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.03s
+
+     Running tests/follow_ups.rs (target/debug/build/ledgerd/2d465601688d8a62/out/follow_ups-2d465601688d8a62)
+
+running 2 tests
+test a_follow_up_does_not_set_itself_off_again ... ok
+test rul_014_a_follow_up_runs_once_after_the_service_comes_back ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.08s
+
+     Running tests/mcp.rs (target/debug/build/ledgerd/12cc65fa204b79a6/out/mcp-12cc65fa204b79a6)
+
+running 8 tests
+test initialize_names_the_version_asked_for_and_the_newest_otherwise ... ok
+test a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once ... ok
+test a_read_through_mcp_is_the_reads_own_answer ... ok
+test through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person ... ok
+test a_notification_is_accepted_with_no_body ... ok
+test a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors ... ok
+test every_command_and_read_is_a_tool_made_from_the_business_as_it_stands ... ok
+test what_mcp_refuses_before_any_tool ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+
+     Running tests/migrate.rs (target/debug/build/ledgerd/1a5ce86c9a277c46/out/migrate-1a5ce86c9a277c46)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.18s
+
+     Running tests/modules.rs (target/debug/build/ledgerd/dd63a68e0b5694a0/out/modules-dd63a68e0b5694a0)
+
+running 4 tests
+test a_job_kind_is_named_among_the_build_s ... ok
+test migrate_applies_the_modules_after_the_core ... ok
+test the_service_serves_only_a_database_its_modules_fit ... ok
+test a_domain_pack_installs_only_where_its_module_is_carried ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+
+     Running tests/packs.rs (target/debug/build/ledgerd/312a4cf0c8fba7b0/out/packs-312a4cf0c8fba7b0)
+
+running 22 tests
+test pck_006_a_missing_requirement_is_refused ... ok
+test pck_014_the_file_installed_is_the_file_as_it_is ... ok
+test pck_003_the_dry_run_writes_nothing ... ok
+test pck_008_the_service_cannot_install_a_pack ... ok
+test pck_019_an_upgrade_changes_a_rule_and_drops_one ... ok
+test pck_016_two_installs_of_one_file_at_once_make_each_object_once ... ok
+test pck_017_an_install_refused_part_way_stops_and_says_where ... ok
+test a_pack_s_sections_hold_back_its_removal_while_used ... ok
+test pck_022_an_upgrade_in_place_is_refused_before_anything_is_written ... ok
+test pck_018_the_business_s_own_rules_do_not_judge_the_installer ... ok
+test a_pack_s_variant_fields_check_variants_and_hold_back_its_removal ... ok
+test pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused ... ok
+test rpt_012_saved_reports_through_tql_and_a_pack ... ok
+test pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing ... ok
+test pck_011_removal_is_refused_while_used_or_required ... ok
+test pck_020_what_has_no_retiring_command_is_kept_and_said_so ... ok
+test pck_009_an_upgrade_adds_and_never_rewrites ... ok
+test rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql ... ok
+test pck_007_a_trade_pack_cannot_loosen_a_country_rule ... ok
+test a_pack_s_business_measures_install_upgrade_and_go_with_it ... ok
+test pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade ... ok
+test pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.86s
+
+     Running tests/profiles.rs (target/debug/build/ledgerd/775f04ac78a61903/out/profiles-775f04ac78a61903)
+
+running 2 tests
+test set_005_a_second_business_is_set_up_from_the_first_s_profile ... ok
+test set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_part_way ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.24s
+
+     Running tests/serve.rs (target/debug/build/ledgerd/f65d28a646476060/out/serve-f65d28a646476060)
+
+running 19 tests
+test serve_without_its_settings_says_which_is_missing ... ok
+test a_wrong_value_of_the_stop_setting_is_refused_at_start ... ok
+test a_service_whose_test_ends_early_is_stopped ... ok
+test the_container_form_is_refused_on_a_machine ... ok
+test an_address_beyond_this_machine_is_refused_at_start ... ok
+test health_says_the_service_and_its_database_are_there ... ok
+test the_registry_is_served ... ok
+test a_command_its_preview_and_a_read_over_http ... ok
+test a_normal_build_never_reads_the_fault_point ... ok
+test acc_009_without_a_credential_nothing_but_health_answers ... ok
+test a_read_takes_whole_numbers_from_the_query ... ok
+test gat_026_every_reply_is_the_envelope ... ok
+test a_request_from_another_address_of_this_machine_cannot_connect ... ok
+test each_outcome_has_its_http_status ... ok
+test the_statement_time_limit_is_read_at_start ... ok
+test a_service_told_to_stop_with_its_input_stops_when_its_input_closes ... ok
+test ker_011_many_callers_at_once_get_numbers_without_gaps ... ok
+test gat_024_through_the_service_its_limit_holds ... ok
+test without_the_setting_a_closed_input_changes_nothing ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.23s
+
+     Running tests/tql_service.rs (target/debug/build/ledgerd/2d2472993319ccdd/out/tql_service-2d2472993319ccdd)
+
+running 2 tests
+test describe_status_commands_and_pages_through_the_real_service ... ok
+test cli_010_every_command_and_read_of_the_registry_is_reached_through_tql ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.38s
+
+ok   DEP-001 the workspace as it is has only edges the design allows
+ok   DEP-001 the crates of the design, wired as the design says, pass
+ok   DEP-001 the command line may not use the kernel
+ok   DEP-001 the simulator may use nothing of the workspace
+ok   DEP-001 a module may not use another module
+ok   DEP-001 nothing depends upward
+ok   DEP-001 a dependency of the tests counts too
+ok   DEP-001 the service may not use the simulator
+ok   DEP-001 the service may not use the command line
+ok   DEP-001 a crate the design does not know is refused
+ok   DEP-001 the shared services may not use the service itself
+ok   DEP-001 every edge that is not allowed is named, not only the first
+ok   BLD-017 the packages the build may use carry licences the project accepts
+ok   BLD-017 the accepted licences, and expressions of them, pass
+ok   BLD-017 OR passes when one side is accepted
+ok   BLD-017 a licence the project does not accept is named
+ok   BLD-017 AND fails when one side is not accepted
+ok   BLD-017 OR fails when neither side is accepted
+ok   BLD-017 the root certificates' data licence is taken for that package
+ok   BLD-017 that data licence is not taken for any other package
+ok   BLD-017 a package with only a licence file is named for a person to read
+ok   BLD-017 every package not accepted is named, not only the first
+ok   BLD-017 a graph that cannot be read fails, and says so
+ok   the tests' fonts are the ones make-test-fonts wrote (their digests)
+ok   two test fonts and a collection, each under 50 KB, with the OFL and their copyright notices beside them
+ok   each face of each test font is renamed (Ledger Test ...), as the OFL asks of a modified font
+ok   the test collection holds a Japanese face first, then a Simplified Chinese one, as Noto's does
+ok   free-port: a port from 20000, below the range of outgoing connections (32768), every time
+ok   free-port: a port that is listening is never given
+ok   free-port: an empty range is named
+ok   stop-test-services: an orphaned test service is stopped
+ok   stop-test-services: a service without the mark is left alone
+ok   stop-test-services: a test service whose test is still running is left alone
+ok   stop-test-services: it says how many it stopped
+ok   stop-test-services: an orphan whose binary was rebuilt since is stopped too
+ok   dev-db: status says so when nothing runs
+ok   dev-db: up starts the database
+ok   dev-db: the settings file is readable by its owner only
+ok   dev-db: the settings file names the host, the port and the three roles
+ok   dev-db: each password is long, and none is shown
+ok   dev-db: each role has its own password
+ok   dev-db: it listens on this machine only
+ok   dev-db: from this machine, every role is asked for its password
+ok   dev-db: the owner and the service role sign in with their passwords
+ok   dev-db: the service role has no special rights
+ok   dev-db: the database is PostgreSQL 18
+ok   dev-db: it takes enough connections for tests that run side by side
+ok   dev-db: its shared memory holds many test databases
+ok   dev-db: a wrong password is refused
+ok   dev-db: up a second time changes nothing
+ok   dev-db: status says it runs
+ok   dev-db: down stops it
+ok   dev-db: after down nothing runs
+ok   dev-db: down keeps the settings, so the next up uses the same passwords
+ok   dev-db: an unknown word is refused with the usage
+ok   dev-db: git ignores the settings file
+ok   restore: from a fresh clone it makes .dev, its owner's only, and goes on to the server
+ok   every script that writes into .dev makes the folder
+ok   BLD-012 every break of every script finds its text once, in the repository as it is
+ok   BLD-012 the older form of a break, without a file, reads the script's src
+ok   BLD-012 files named by variables, a folder and a break over three lines are read
+ok   BLD-012 a break whose text is gone is named
+ok   BLD-012 a break whose text is on two lines is named
+ok   BLD-012 every stale break is named, not only the first
+ok   BLD-012 a break of two places is accepted when both are there once
+ok   BLD-012 a break whose second place is gone is named
+ok   BLD-012 the tests a break names after its texts are not read as a text
+ok   BLD-013 a break on a function a later migration replaces is named, with both files
+ok   BLD-013 a break on the definition in force is accepted
+ok   BLD-013 a break on a line outside any function is accepted
+ok   BLD-016 a break on a view a later migration replaces is named, with both files
+ok   BLD-016 a break on the view in force is accepted
+ok   BLD-016 a break after a view's end, and one on a view never replaced, are accepted
+tool tests: 73 passed, 0 failed
+# ----
+# exit code: 0

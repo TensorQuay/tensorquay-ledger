@@ -253,6 +253,24 @@ else
 fi
 if git -C "$root" check-ignore -q .dev/db.env; then ok "dev-db: git ignores the settings file"; else no "dev-db: git ignores the settings file"; fi
 
+# ---------------------------------------------------------------- a fresh clone: no script needs a .dev that nothing made
+
+# a clone with nothing beside what git has; its Docker answers, and starts nothing
+fresh="$tmp/fresh"; mkdir -p "$fresh/bin" "$fresh/clone"
+( cd "$root" && git ls-files -z scripts | xargs -0 tar cf - ) | tar xf - -C "$fresh/clone"
+git -C "$fresh/clone" init -q
+printf '#!/bin/sh\n[ "$1" != run ]\n' > "$fresh/bin/docker"; chmod +x "$fresh/bin/docker"
+echo "a backup" > "$fresh/shop.dump"; ( cd "$fresh" && sha256sum shop.dump > shop.dump.sha256 )
+said="$( cd "$fresh/clone" && PATH="$fresh/bin:$PATH" scripts/restore "$fresh/shop.dump" fresh-one 2>&1 )"
+if echo "$said" | grep -q "the server did not start" && [ "$(stat -c %a "$fresh/clone/.dev" 2>/dev/null)" = 700 ] &&
+   [ "$(stat -c %a "$fresh/clone/.dev/fresh-one.env" 2>/dev/null)" = 600 ]; then
+  ok "restore: from a fresh clone it makes .dev, its owner's only, and goes on to the server"
+else no "restore: from a fresh clone it makes .dev, its owner's only, and goes on to the server ($said)"; fi
+# every script that writes a file into .dev makes the folder
+lacking="$(grep -lE '(>|settings=).*"?\$(root|dir)/?(\.dev/)?' "$root"/scripts/* 2>/dev/null | while read -r one; do
+  grep -qE '(> "\$root/\.dev/|settings="\$root/\.dev/\$name)' "$one" && ! grep -q 'mkdir -p "\$root/.dev"' "$one" && basename "$one"; done)"
+if [ -z "$lacking" ]; then ok "every script that writes into .dev makes the folder"; else no "every script that writes into .dev makes the folder ($lacking)"; fi
+
 # ---------------------------------------------------------------- BLD-012: every break still has its text
 
 anchors="$root/scripts/check-break-anchors"

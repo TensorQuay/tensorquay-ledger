@@ -12,6 +12,7 @@ pub(super) fn party_redact() -> Call {
         "select kernel.redact_party($1::jsonb ->> 'code')",
     )
     .checked(reason_given)
+    .with_a_reason()
 }
 
 /// Erasing a person needs a reason: who asked, and why.

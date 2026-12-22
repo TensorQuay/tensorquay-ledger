@@ -209,6 +209,13 @@ pub async fn apply(
     dry_run: bool,
 ) -> Reply {
     let correlation = correlation_id("import.apply");
+    // asked before anything is said of the request, that it has no dry run too (M8)
+    if let Err(error) = gate
+        .may_begin(principal, "import.apply", &request.inputs)
+        .await
+    {
+        return Reply::error(&correlation, error);
+    }
     let Some(key) = key.filter(|key| !key.is_empty()).filter(|_| !dry_run) else {
         let why = if dry_run {
             "import.apply has no dry run: the preview is the dry run (import.preview)"

@@ -76,6 +76,16 @@ pub trait Handler: Send + Sync {
     /// The group a permission may name instead of the command.
     fn group(&self) -> &'static str;
 
+    /// Whether it is refused without a reason: `describe` says so (M8).
+    fn needs_reason(&self) -> bool {
+        false
+    }
+
+    /// Its inputs that are not required one by one, yet without which it is refused: its example shows them too (M8).
+    fn shown_too(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     /// A module command may add a core record, including its business-defined fields.
     fn dictionary_target(&self) -> Option<crate::dictionary::Target> {
         None
@@ -521,7 +531,9 @@ pub(crate) struct Call {
     landing: Landing,
     reading: fn(&Value) -> ReadSet,
     /// What the reply warns of, from the inputs (M8).
-    warning: fn(&Value) -> Option<Value>,
+    warning: fn(&Value, &Catalogue) -> Option<Value>,
+    needs_reason: bool,
+    shown_too: &'static [&'static str],
 }
 
 impl Call {
@@ -539,13 +551,27 @@ impl Call {
             check_against: None,
             landing: Landing::Written,
             reading: |_| ReadSet::default(),
-            warning: |_| None,
+            warning: |_, _| None,
+            needs_reason: false,
+            shown_too: &[],
         }
     }
 
     /// What the reply warns of, from the inputs: the command is done all the same.
-    pub(crate) fn warning(mut self, warning: fn(&Value) -> Option<Value>) -> Self {
+    pub(crate) fn warning(mut self, warning: fn(&Value, &Catalogue) -> Option<Value>) -> Self {
         self.warning = warning;
+        self
+    }
+
+    /// It is refused without a reason.
+    pub(crate) fn with_a_reason(mut self) -> Self {
+        self.needs_reason = true;
+        self
+    }
+
+    /// Its example shows these inputs too.
+    pub(crate) fn showing(mut self, inputs: &'static [&'static str]) -> Self {
+        self.shown_too = inputs;
         self
     }
 
@@ -593,6 +619,14 @@ impl Handler for Call {
         self.check_with(request, catalogue())
     }
 
+    fn needs_reason(&self) -> bool {
+        self.needs_reason
+    }
+
+    fn shown_too(&self) -> &'static [&'static str] {
+        self.shown_too
+    }
+
     fn check_with(&self, request: &CommandRequest, catalogue: &Catalogue) -> Result<(), String> {
         (self.check)(request)?;
         match self.check_against {
@@ -610,7 +644,8 @@ impl Handler for Call {
             let mut done = kernel_call(step.tx, self.sql, inputs.clone())
                 .await
                 .map(Done::of)?;
-            done.warnings.extend((self.warning)(inputs));
+            done.warnings
+                .extend((self.warning)(inputs, step.modules.catalogue()));
             Ok(done)
         })
     }

@@ -66,6 +66,8 @@ pub struct Plan {
     /// A module's sections not loaded, one line per module (M8, task 2c, MOD-002): "skipped: stock is not installed
     /// here (2 location kinds)".
     pub skipped: Vec<String>,
+    /// What the gate warned of when the steps were looked at, one line each (M8).
+    pub warnings: Vec<String>,
 }
 
 /// How an object of a kind is retired when its pack is removed (task 4): the command the gate already has, with its
@@ -286,6 +288,7 @@ impl Plan {
             digest: manifest.digest.clone(),
             steps,
             skipped,
+            warnings: Vec::new(),
         })
     }
 
@@ -316,6 +319,7 @@ impl Plan {
             digest: profile.digest.clone(),
             steps,
             skipped,
+            warnings: Vec::new(),
         })
     }
 }
@@ -646,6 +650,7 @@ impl Plan {
                 digest: pack.digest.clone(),
                 steps,
                 skipped: Vec::new(),
+                warnings: Vec::new(),
             })
         } else {
             Err(faults)
@@ -826,6 +831,7 @@ impl Plan {
                 digest: manifest.digest.clone(),
                 steps,
                 skipped: fresh_skipped,
+                warnings: Vec::new(),
             })
         } else {
             Err(faults)

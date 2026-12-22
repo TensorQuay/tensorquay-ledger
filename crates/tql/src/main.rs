@@ -417,6 +417,20 @@ fn run_in(
         )));
     }
 
+    // a query carries text: what has parts, and may hold any sign, goes as JSON (M8); codes go separated by commas
+    let mut call = call;
+    let asks = !is_command;
+    if asks {
+        for spec in &info.inputs {
+            let parts = matches!(
+                spec.kind,
+                InputKind::Pairs | InputKind::Texts | InputKind::Records
+            );
+            if let Some(value) = call.inputs.get_mut(&spec.name).filter(|_| parts) {
+                *value = Value::String(value.to_string());
+            }
+        }
+    }
     send(session, url, &name, is_command, call)
 }
 
@@ -1781,11 +1795,12 @@ fn describe_table(described: &Value) -> String {
     ));
     let inputs: Vec<InputSpec> =
         serde_json::from_value(described["inputs"].clone()).unwrap_or_default();
-    if inputs.is_empty() {
+    let needs_reason = described["reason"] == "required";
+    if inputs.is_empty() && !needs_reason {
         shown.push_str("inputs: none\n");
     } else {
         shown.push_str("inputs:\n");
-        let rows: Vec<Vec<String>> = inputs
+        let mut rows: Vec<Vec<String>> = inputs
             .iter()
             .map(|spec| {
                 let kind = serde_json::to_value(spec.kind)
@@ -1806,6 +1821,10 @@ fn describe_table(described: &Value) -> String {
                 ]
             })
             .collect();
+        if needs_reason {
+            let row = ["  --reason", "text", "required", "Why: kept with the event"];
+            rows.push(row.map(String::from).to_vec());
+        }
         let columns = ["  flag", "kind", "", "what"].map(String::from);
         shown.push_str(&grid(&columns, &rows));
         if inputs.iter().any(|input| input.name == "reason") {
