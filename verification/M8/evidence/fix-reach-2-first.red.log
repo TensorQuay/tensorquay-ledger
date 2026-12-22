@@ -1,0 +1,20 @@
+# evidence: fix-reach-2-first (red)
+# command: env ONLY=documents not in reach verification/M8/fix-reach-mutations.sh
+# when: 2026-12-22T01:55:39Z
+# commit: 600a127 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the actor's own documents not in reach: 2 test(s) fail
+           another_shop_s_document_is_not_found_by_document_move
+           a_role_scoped_own_does_not_refund_another_actor_s_sale
+CAUGHT   the unit's documents not in reach, only the actor's own: 6 test(s) fail
+           another_shop_s_document_is_not_found_by_document_move
+           another_shop_s_event_is_not_found_by_its_reversal
+           another_shop_s_invoice_quote_and_payment_are_not_found
+           another_shop_s_refund_is_not_found_by_its_reversal
+           another_shop_s_sale_is_not_found_by_a_refund
+           one_s_own_shop_s_documents_as_before
+restored: the tests pass again on the code as it is
+breaks: 2 caught, 0 missed or not run
+# ----
+# exit code: 1

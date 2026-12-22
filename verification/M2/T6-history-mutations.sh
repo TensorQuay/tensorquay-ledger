@@ -5,11 +5,13 @@
 #
 # Run from the root of the repository, with the development database up and nothing unstaged in the files it changes:
 #   . .dev/local.env && scripts/dev-db up && verification/M2/T6-history-mutations.sh
+# or only the breaks whose description matches a pattern (grep -E), the others said to be NOT ASKED:
+#   ONLY="reversed|second reversal|first event" verification/M2/T6-history-mutations.sh
 # It exits 1 when every break was caught (the tests failed, as they must), and 2 when a break went unnoticed.
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0009_history.sql migrations/0023_hash_alg.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0065_invoices.sql"
+files="migrations/0009_history.sql migrations/0023_hash_alg.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0065_invoices.sql migrations/0071_reach_journal.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -21,9 +23,13 @@ run_tests() {
   scripts/capped cargo test -p ledger-gate -p ledgerd --no-fail-fast 2>&1
 }
 
-missed=0; caught=0
+missed=0; caught=0; asked=0; all=0
+if [ -n "${ONLY-}" ]; then echo "only the breaks that match: $ONLY"; else echo "every break is run: no ONLY is given"; fi
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  all=$((all+1))
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then echo "NOT ASKED $what"; return; fi
+  asked=$((asked+1))
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
@@ -46,6 +52,8 @@ L0044=migrations/0044_dated_postings.sql
 L0059=migrations/0059_valuation.sql
 # M8 task 5b: reverse_event's reversal step is kernel.reverse_entries in 0065, and reverse_event is replaced there
 L0065=migrations/0065_invoices.sql
+# after 8b-4: replaced again in 0071, the journal's commands in reach
+L0071=migrations/0071_reach_journal.sql
 breaks "the owner may change or remove events" $M \
   'create trigger event_unchangeable before update or delete or truncate on kernel.event' 'create trigger event_unchangeable before truncate on kernel.event'
 breaks "entry lines may be changed or removed" $M \
@@ -64,7 +72,7 @@ breaks "a reversal repeats the lines instead of negating them" $L0065 \
 L0055=migrations/0055_documents.sql
 breaks "the service role may write a reversing entry" $L0059 \
   "return kernel.write_entry(entry - 'reverses_entry_id' - 'document_id', null);" "return kernel.write_entry(entry - 'document_id', null);"
-breaks "the reversed document stays posted" $L0065 \
+breaks "the reversed document stays posted" $L0071 \
   "    doc_number := kernel.move_document(doc::uuid, 'reversed', true);" '    doc_number := null;'
 breaks "the reversal does not point to the first event" $L0065 \
   "perform pg_catalog.set_config('ledger.reverses_event_id', first_event::text, true);" 'perform 1;'
@@ -74,5 +82,7 @@ breaks "a hold may be reversed" $L0065 \
 if run_tests | grep -qE '^test .* \.\.\. FAILED$'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
 echo "breaks caught: $caught; missed: $missed"
+echo "ran $asked of $all breaks"
+[ "$asked" -gt 0 ] || { echo "no break matches: nothing is proved"; exit 2; }
 [ "$missed" -eq 0 ] || exit 2
 exit 1

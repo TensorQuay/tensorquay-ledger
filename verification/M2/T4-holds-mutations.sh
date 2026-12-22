@@ -11,7 +11,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0007_holds.sql crates/ledger-gate/src/lib.rs crates/ledger-sim/src/answer.rs crates/ledger-gate/src/handlers/journal.rs migrations/0008_documents.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql"
+files="migrations/0007_holds.sql crates/ledger-gate/src/lib.rs crates/ledger-sim/src/answer.rs crates/ledger-gate/src/handlers/journal.rs migrations/0008_documents.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0071_reach_journal.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -46,6 +46,8 @@ L0012=migrations/0012_dimensions.sql
 L0035=migrations/0035_hot_path.sql
 # the definitions of kernel.resolve_hold and kernel.reverse_event in force: M7's task 5d replaced them, with a day for the entry
 L0044=migrations/0044_dated_postings.sql
+# after 8b-4: replaced again in 0071, the journal's commands in reach
+L0071=migrations/0071_reach_journal.sql
 # M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
 L0055=migrations/0055_documents.sql
 # M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
@@ -58,17 +60,17 @@ breaks "a hold reserves nothing" $L0059 \
   'quantity_pending_out = k.quantity_pending_out + case when is_pending then bal.out_q else 0 end,' 'quantity_pending_out = k.quantity_pending_out,'
 breaks "a hold posts at once" $L0059 \
   'quantity_posted = k.quantity_posted + case when is_pending then 0 else bal.dq end,' 'quantity_posted = k.quantity_posted + bal.dq,'
-breaks "resolving a hold releases nothing" $L0044 \
+breaks "resolving a hold releases nothing" $L0071 \
   'set quantity_pending_out = k.quantity_pending_out - r.out_q,' 'set quantity_pending_out = k.quantity_pending_out,'
-breaks "more than the hold may be posted" $L0044 \
+breaks "more than the hold may be posted" $L0071 \
   'if coalesce(part_q, part_m) <= 0 or part_q > held_q or part_m > held_m then' 'if false then'
-breaks "a part of uneven lines may be posted" $L0044 \
+breaks "a part of uneven lines may be posted" $L0071 \
   'if uneven then' 'if false then'
-breaks "a posted entry is taken for a hold" $L0044 \
+breaks "a posted entry is taken for a hold" $L0071 \
   "if h.phase <> 'pending' then" 'if false then'
-breaks "a hold may be resolved twice" $L0044 \
+breaks "a hold may be resolved twice" $L0071 \
   'where r.business_id = b and r.resolves_entry_id = h.id;' 'where false;'
-breaks "a part post posts the whole hold" $L0044 \
+breaks "a part post posts the whole hold" $L0071 \
   'else (pg_catalog.sign(l.quantity) * coalesce(part_q, pg_catalog.abs(l.quantity)))::text end,' 'else l.quantity::text end,'
 breaks "the service role may write an entry that resolves a hold" $M \
   'grant execute on function kernel.resolve_hold(jsonb) to ledger_app;' 'grant execute on function kernel.resolve_hold(jsonb) to ledger_app; grant execute on function kernel.write_entry(jsonb, uuid) to ledger_app;'

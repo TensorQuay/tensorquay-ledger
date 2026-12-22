@@ -1,0 +1,28 @@
+# evidence: fix-reach-2-M2-T5-documents (red)
+# command: verification/M2/T5-documents-mutations.sh
+# when: 2026-12-22T04:36:38Z
+# commit: 600a127 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+only the breaks that match: hold
+NOT ASKED the counter does not move
+NOT ASKED the counter is read without its lock
+NOT ASKED any move is allowed
+NOT ASKED a person may make the kernel's moves
+NOT ASKED the history keeps the old status
+CAUGHT   the post of a hold opens a document of its own: 4 test(s) fail
+           a_hold_is_a_pending_document_until_it_is_resolved
+           another_shop_s_hold_is_not_found_by_its_post_or_void
+           a_reversal_and_the_post_of_a_hold_carry_the_dims_of_their_lines
+           exd_006_a_document_names_its_accounts_and_gives_its_reasons
+CAUGHT   a posted hold's document stays pending: 2 test(s) fail
+           a_hold_is_a_pending_document_until_it_is_resolved
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   a voided hold's document stays pending: 1 test(s) fail
+           a_hold_is_a_pending_document_until_it_is_resolved
+NOT ASKED the reply of a journal names no document
+restored: the tests pass again on the code as it is
+breaks caught: 3; missed: 0
+ran 3 of 9 breaks
+# ----
+# exit code: 1
