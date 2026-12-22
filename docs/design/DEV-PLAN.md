@@ -193,7 +193,7 @@ calendar time from the pace actually achieved.
 | 2 | P1-02 Stock | P1-01 | |
 | 3 | P1-03 Sales and invoices | P1-02 | |
 | 4 | P1-04 Customers | P1-01 | |
-| 5 | P1-05 Singapore pack | P1-03 | Reviewed by an accountant before the exit |
+| 5 | P1-05 Singapore pack | P1-03 | Each rule quotes the tax authority's page; no compliance claimed until a qualified accountant has reviewed it (decision 0021) |
 | 6 | P1-06 Fashion retail pack | P1-02, P1-04 | |
 | 7 | P1-15 The Agent as the face (decision 0019) | P1-11, P1-12 | New, 17 December 2026: the compact MCP, the generated reference, `scripts/agent-plugin` and the static `tql`, the owner bound at install, "Connect my agent", a requester reads their own request, the joint test with the Agent (task T14 of `m8-shop-track.md`) |
 | 8 | P1-14 Our own books, the pilot in shadow mode, the exit | all | The pilot is a simulated online shop (the founder, 12 December 2026); a real shop follows version 1 |
@@ -252,7 +252,7 @@ when a user asks.
 | End of M1 | One command by hand through `tql`: preview, commit, the event, a refusal | Whether to make the repository public now or at M6 |
 | End of M6 | The foundation: two simulated businesses that reconcile; rules, roles and calculations set by commands | Shop first or People first after M7 |
 | During M7 | Reports as pages; the agent recording and being refused | The agent's credential and the approval path, agreed with the TensorQuay Agent team |
-| Start of M8 | | The pilot: simulated (decided 12 December 2026); an accountant to review the Singapore pack |
+| Start of M8 | | The pilot: simulated (decided 12 December 2026); no outside review holds M8 (decision 0021) |
 | End of M8 | ERP and CRM basics: our own books in Ledger; a simulated pilot in shadow mode | When to look for a real pilot shop |
 | End of M9 | Version 1: free, agent-native ERP, CRM and HR basics, for one business in one database | Whether to make the repository public now, if it is not yet |
 | End of M10 | A shop running live with its month end accepted | Whether, and when, to run a hosted service |
