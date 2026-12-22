@@ -141,7 +141,10 @@ pub const STARTING_ROLES: &[StartingRole] = &[
         permissions: &[
             ("group:journal", "location"),
             ("group:journal-read", "location"),
-            ("group:master-data-read", "all"),
+            // at the location too: a session sees as far as the widest of its read permissions (`sight_on`), and with
+            // scope all here a cashier saw every shop's documents. Items, parties and settings have no unit: read all
+            // the same
+            ("group:master-data-read", "location"),
         ],
     },
 ];

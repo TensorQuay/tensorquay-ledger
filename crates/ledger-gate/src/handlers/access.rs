@@ -38,6 +38,7 @@ impl Handler for IssueCredential {
             Ok(Done {
                 result: issued,
                 shown_once,
+                warnings: Vec::new(),
             })
         })
     }
@@ -155,6 +156,7 @@ impl Handler for ConnectAgent {
             Ok(Done {
                 result: issued,
                 shown_once: Some(("credential", key)),
+                warnings: Vec::new(),
             })
         })
     }
@@ -205,6 +207,7 @@ impl Handler for EnrolSignIn {
                     "link",
                     format!("{}/approve/enrol/{token}", step.public.unwrap_or_default()),
                 )),
+                warnings: Vec::new(),
             })
         })
     }
@@ -296,12 +299,51 @@ pub(super) fn role_add() -> Call {
     Call::new(info_role_add, GROUP, "select control.add_role($1)")
 }
 
-pub(super) fn permission_set() -> Call {
-    Call::new(
-        info_permission_set,
-        GROUP,
-        "select control.set_permission($1)",
-    )
+/// `permission.set`: the permission set or taken away; the reply warns when the role then sees more documents than its
+/// permissions on documents say (M8).
+pub(super) struct SetPermission;
+
+impl Handler for SetPermission {
+    fn info(&self) -> CommandInfo {
+        info_permission_set()
+    }
+
+    fn group(&self) -> &'static str {
+        GROUP
+    }
+
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async move {
+            let result =
+                kernel_call(step.tx, "select control.set_permission($1)", inputs.clone()).await?;
+            let held: Vec<ledger_control::Scoped> = sqlx::query_as(
+                "select resource, scope_kind from control.permission \
+                  where business_id = $1::uuid and role_code = $2 order by resource",
+            )
+            .bind(step.business)
+            .bind(inputs["role"].as_str())
+            .fetch_all(&mut **step.tx)
+            .await
+            .map_err(database)?;
+            let mut done = Done::of(result);
+            let group_of = |command: &str| step.modules.catalogue().group(command);
+            if let Some((wide, narrow)) = ledger_control::widened_sight(&held, &group_of) {
+                done.warnings.push(json!({
+                    "warning": "permission.widens-sight",
+                    "message": format!(
+                        "{} with the scope {} lets {} see documents past {} at {}: a role sees as far as the widest of \
+                         its read permissions. Items, parties and settings are all read at any scope",
+                        wide.0,
+                        wide.1,
+                        inputs["role"].as_str().unwrap_or_default(),
+                        narrow.0,
+                        narrow.1,
+                    ),
+                }));
+            }
+            Ok(done)
+        })
+    }
 }
 
 pub(super) fn role_grant() -> Call {

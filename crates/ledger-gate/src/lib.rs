@@ -2129,7 +2129,7 @@ impl Gate {
                 inputs,
             )
             .await?;
-        let (result, shown_once) = (done.result, done.shown_once);
+        let (result, shown_once, said) = (done.result, done.shown_once, done.warnings);
         // the values of the business's fields, beside the version or the lines the command made (M5, task 4)
         if let Some((target, fields)) = &fields {
             dictionary::write(&mut tx, *target, inputs, &result, fields).await?;
@@ -2245,6 +2245,8 @@ impl Gate {
         };
         // the follow-ups the rules ask for, written with the command and run once by the job after it (M5, task 7)
         let mut warnings = warnings;
+        // and what the command itself warns of
+        warnings.extend(said);
         for rule in judged
             .as_array()
             .into_iter()

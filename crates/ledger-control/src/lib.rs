@@ -571,20 +571,68 @@ pub async fn sight(
     Ok(sight_on(&holdings, now, principal))
 }
 
+/// The permissions that let one read the record: every read, or a read of the record's groups.
+fn reads_the_record(resource: &str) -> bool {
+    matches!(
+        resource,
+        "group:*" | "group:journal-read" | "group:master-data-read" | "group:audit"
+    ) || resource.starts_with("read:")
+}
+
+/// A permission of a role, by its resource and its scope.
+pub type Scoped = (String, String);
+
+/// The read permission of a role that lets it see more documents than the role says: a session sees as far as the
+/// widest of its read permissions, whichever it is, so a wide read of items or parties beside a narrow permission on
+/// documents widens the narrow one (M8: the guided set-up's cashier saw every shop). Given a role's permissions: the
+/// wide one and the narrowest on documents, or nothing. A permission on documents is one of a group that is not of the
+/// business's own records and settings; a module's groups are documents'. A single command counts by the group it is in,
+/// which `group_of` gives; one it does not know counts as on documents.
+pub fn widened_sight(
+    permissions: &[Scoped],
+    group_of: &dyn Fn(&str) -> &'static str,
+) -> Option<(Scoped, Scoped)> {
+    let width = |scope: &str| match scope {
+        "all" => 2,
+        "own" => 0,
+        _ => 1,
+    };
+    let on_documents = |resource: &str| {
+        let group = resource
+            .strip_prefix("group:")
+            .or_else(|| resource.strip_prefix("command:").map(group_of));
+        group.is_some_and(|group| {
+            !matches!(
+                group,
+                "self"
+                    | "access"
+                    | "configuration"
+                    | "settings"
+                    | "privacy"
+                    | "master-data"
+                    | "master-data-read"
+                    | "approval"
+            )
+        })
+    };
+    let narrow = permissions
+        .iter()
+        .filter(|(resource, _)| on_documents(resource))
+        .min_by_key(|(_, scope)| width(scope))?;
+    let wide = permissions
+        .iter()
+        .filter(|(resource, _)| reads_the_record(resource))
+        .max_by_key(|(_, scope)| width(scope))?;
+    (width(&wide.1) > width(&narrow.1)).then(|| (wide.clone(), narrow.clone()))
+}
+
 /// `sight`, on what the principal holds, at this moment of the database's clock.
 pub fn sight_on(holdings: &Holdings, now: i64, principal: &Principal) -> Sight {
-    // the permissions that let one read the record: every read, or a read of the record's groups
-    let reads = |resource: &str| {
-        matches!(
-            resource,
-            "group:*" | "group:journal-read" | "group:master-data-read" | "group:audit"
-        ) || resource.starts_with("read:")
-    };
     let of = |actor: &str| {
         let (mut reach, mut own) = (Reach::default(), false);
         for granted in holdings
             .live(now)
-            .filter(|g| g.actor == actor && reads(&g.resource))
+            .filter(|g| g.actor == actor && reads_the_record(&g.resource))
         {
             match granted.scope_kind.as_str() {
                 "all" => reach = Reach::everywhere(),
@@ -915,6 +963,54 @@ mod tests {
         // a person with nothing: the agent may do nothing
         let holdings = holding(vec![granted("mei-agent", "group:*", None, false)]);
         assert_eq!(may_run(&holdings, 0, &agent, &names()), vec![]);
+    }
+
+    #[test]
+    fn a_wide_read_of_items_widens_a_narrow_read_of_documents() {
+        let role = |permissions: &[(&str, &str)]| -> Vec<Scoped> {
+            permissions
+                .iter()
+                .map(|(resource, scope)| (resource.to_string(), scope.to_string()))
+                .collect()
+        };
+        let group_of = |command: &str| match command {
+            "refund.record" => "sales",
+            "party.add" => "master-data",
+            _ => "unlisted",
+        };
+        let found = |permissions: &[(&str, &str)]| widened_sight(&role(permissions), &group_of);
+        let cashier = |items: &str| {
+            found(&[
+                ("group:journal", "location"),
+                ("group:journal-read", "location"),
+                ("group:master-data-read", items),
+            ])
+        };
+        let (wide, narrow) = cashier("all").unwrap();
+        assert_eq!(wide.0, "group:master-data-read");
+        assert_eq!(narrow.1, "location");
+        assert_eq!(cashier("location"), None);
+        assert_eq!(cashier("unit"), None, "a unit and a location are as wide");
+        // one's own documents, beside every document of a unit
+        assert!(found(&[("group:sales", "own"), ("group:master-data-read", "unit")]).is_some());
+        // a single command on documents, and one nobody knows; a party has no unit
+        for command in ["command:refund.record", "command:no.such"] {
+            let (_, narrow) =
+                found(&[(command, "location"), ("group:master-data-read", "all")]).unwrap();
+            assert_eq!(narrow.0, command);
+        }
+        // nothing on documents: nothing is widened
+        for fine in [
+            &[("group:master-data-read", "all"), ("group:self", "all")][..],
+            &[("read:record.list", "all")],
+            &[
+                ("command:party.add", "unit"),
+                ("group:master-data-read", "all"),
+            ],
+            &[("group:journal-read", "all"), ("group:audit", "all")],
+        ] {
+            assert_eq!(found(fine), None, "{fine:?}");
+        }
     }
 
     #[test]

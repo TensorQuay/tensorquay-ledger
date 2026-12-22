@@ -54,6 +54,8 @@ pub struct Step<'a> {
 pub struct Done {
     pub result: Value,
     pub shown_once: Option<(&'static str, String)>,
+    /// What the reply warns of, beside the rules' own warnings (M8).
+    pub warnings: Vec<Value>,
 }
 
 impl Done {
@@ -61,6 +63,7 @@ impl Done {
         Self {
             result,
             shown_once: None,
+            warnings: Vec::new(),
         }
     }
 }
@@ -257,7 +260,7 @@ impl Catalogue {
             Box::new(access::IssueCredential),
             Box::new(access::credential_revoke()),
             Box::new(access::role_add()),
-            Box::new(access::permission_set()),
+            Box::new(access::SetPermission),
             Box::new(access::role_grant()),
             Box::new(access::role_revoke()),
             // M4
@@ -471,6 +474,8 @@ pub(crate) struct Call {
     check_against: Option<CheckAgainst>,
     landing: Landing,
     reading: fn(&Value) -> ReadSet,
+    /// What the reply warns of, from the inputs (M8).
+    warning: fn(&Value) -> Option<Value>,
 }
 
 impl Call {
@@ -488,7 +493,14 @@ impl Call {
             check_against: None,
             landing: Landing::Written,
             reading: |_| ReadSet::default(),
+            warning: |_| None,
         }
+    }
+
+    /// What the reply warns of, from the inputs: the command is done all the same.
+    pub(crate) fn warning(mut self, warning: fn(&Value) -> Option<Value>) -> Self {
+        self.warning = warning;
+        self
     }
 
     /// What the event keeps of the inputs.
@@ -549,9 +561,11 @@ impl Handler for Call {
 
     fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
         Box::pin(async move {
-            kernel_call(step.tx, self.sql, inputs.clone())
+            let mut done = kernel_call(step.tx, self.sql, inputs.clone())
                 .await
-                .map(Done::of)
+                .map(Done::of)?;
+            done.warnings.extend((self.warning)(inputs));
+            Ok(done)
         })
     }
 

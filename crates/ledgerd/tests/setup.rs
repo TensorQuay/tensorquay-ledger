@@ -493,3 +493,137 @@ async fn set_012_a_step_refused_stops_the_set_up() {
     std::fs::remove_dir_all(&here).ok();
     db.drop().await;
 }
+
+/// The cashier the set-up makes sees the documents of their own shop, and no other's (M8): the role is made by the
+/// guided set-up itself, for two shops, and granted at one. Every item is theirs to read all the same.
+#[tokio::test]
+async fn the_cashier_it_makes_sees_their_own_shop_only() {
+    let db = support::fresh().await;
+    business(&db).await;
+    let service = service(&db).await;
+    let here = folder("cashier");
+    let answers = std::fs::read_to_string(fixture("setup.toml"))
+        .unwrap()
+        .replace(
+            "[opening_cash]",
+            "[[locations]]\ncode = \"ORCHARD\"\nname = \"Orchard Road\"\n\n[opening_cash]",
+        );
+    std::fs::write(here.join("two.toml"), answers).unwrap();
+    let (code, said, _) = tql_in(
+        &service,
+        &service.credential,
+        &here,
+        &["setup", "--answers", "two.toml"],
+        None,
+    );
+    assert_eq!(code, 0, "{said}");
+    tql_ok(
+        &service,
+        &[
+            "item",
+            "add",
+            "--code",
+            "SHOE",
+            "--name",
+            "Shoe",
+            "--variant",
+            "sku=SHOE-38",
+            "--key",
+            "i1",
+        ],
+    );
+    for (person, shop) in [("tia", "BUGIS"), ("omar", "ORCHARD")] {
+        tql_ok(
+            &service,
+            &[
+                "actor", "add", "--code", person, "--kind", "person", "--key", person,
+            ],
+        );
+        tql_ok(
+            &service,
+            &[
+                "role",
+                "grant",
+                "--actor",
+                person,
+                "--role",
+                "cashier",
+                "--units",
+                shop,
+                "--key",
+                &format!("g-{person}"),
+            ],
+        );
+    }
+    let mut numbers = Vec::new();
+    for shop in ["BUGIS", "ORCHARD"] {
+        let posted = tql_ok(
+            &service,
+            &[
+                "journal",
+                "post",
+                "--kind",
+                "money",
+                "--unit",
+                shop,
+                "--line",
+                "account=CASH,amount_minor=1000,currency=SGD",
+                "--line",
+                "account=SALES,amount_minor=-1000,currency=SGD",
+                "--key",
+                &format!("till-{shop}"),
+            ],
+        );
+        numbers.push(posted["document"].as_str().unwrap().to_string());
+    }
+    let tia = db.credential("tia").await;
+    let get = |number: &str| {
+        tql_in(
+            &service,
+            &tia,
+            &here,
+            &["document", "get", "--number", number],
+            None,
+        )
+    };
+    let (code, own, _) = get(&numbers[0]);
+    assert_eq!(code, 0, "{own}");
+    assert_eq!(own["result"]["found"], true, "{own}");
+    // another shop's is as one that does not exist
+    let (code, theirs, _) = get(&numbers[1]);
+    let (none_code, none, _) = get("J-999999");
+    assert_eq!(code, none_code, "{theirs}");
+    assert_eq!(
+        theirs["result"].to_string(),
+        none["result"].to_string().replace("J-999999", &numbers[1])
+    );
+    // and in lists: not one entry of the other shop
+    let (code, entries, _) = tql_in(
+        &service,
+        &tia,
+        &here,
+        &[
+            "entry",
+            "list",
+            "--from",
+            "2026-01-01",
+            "--to",
+            "2099-12-31",
+        ],
+        None,
+    );
+    assert_eq!(code, 0, "{entries}");
+    assert!(entries.to_string().contains(&numbers[0]), "{entries}");
+    assert!(!entries.to_string().contains(&numbers[1]), "{entries}");
+    let (code, items, _) = tql_in(
+        &service,
+        &tia,
+        &here,
+        &["record", "list", "--type", "item"],
+        None,
+    );
+    assert_eq!(code, 0, "{items}");
+    assert!(items.to_string().contains("SHOE"), "{items}");
+    std::fs::remove_dir_all(&here).ok();
+    db.drop().await;
+}

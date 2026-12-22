@@ -1,0 +1,27 @@
+# evidence: fix-cashier-mutations (red)
+# command: verification/M8/fix-cashier-mutations.sh
+# when: 2026-12-22T07:31:01Z
+# commit: c23c603 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the set-up's cashier reads items with the scope all: 2 test(s) fail
+           no_role_we_ship_sees_past_its_permissions_on_documents
+           the_cashier_it_makes_sees_their_own_shop_only
+CAUGHT   a wide read is never found: 2 test(s) fail
+           a_permission_that_widens_what_a_role_sees_is_set_with_a_warning
+           tests::a_wide_read_of_items_widens_a_narrow_read_of_documents
+CAUGHT   a role's own documents taken for a unit's: 1 test(s) fail
+           tests::a_wide_read_of_items_widens_a_narrow_read_of_documents
+CAUGHT   a single command not counted: 1 test(s) fail
+           tests::a_wide_read_of_items_widens_a_narrow_read_of_documents
+CAUGHT   permission.set does not warn: 1 test(s) fail
+           a_permission_that_widens_what_a_role_sees_is_set_with_a_warning
+CAUGHT   an employee is added without a word: 1 test(s) fail
+           an_employee_is_added_with_a_warning
+CAUGHT   a command's own warnings left out of the reply: 2 test(s) fail
+           an_employee_is_added_with_a_warning
+           a_permission_that_widens_what_a_role_sees_is_set_with_a_warning
+restored: the tests pass again on the code as it is
+breaks: 7 caught, 0 missed or not run
+# ----
+# exit code: 1
