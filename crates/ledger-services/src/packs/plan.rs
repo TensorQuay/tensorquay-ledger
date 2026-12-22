@@ -84,6 +84,7 @@ fn retiring(kind: &str, code: &str) -> Option<(&'static str, Value)> {
         "measure" => ("measure.uninstall", serde_json::json!({"code": code})),
         "subject" => ("subject.retire", serde_json::json!({"code": code})),
         "report" => ("report.retire", serde_json::json!({"code": code})),
+        "calculation" => ("calculation.retire", serde_json::json!({"code": code})),
         "field" => {
             let (record_type, name) = two('.')?;
             (
@@ -305,7 +306,7 @@ impl Plan {
         registry: &Registry,
         known: &Sections,
     ) -> Result<Self, Vec<Fault>> {
-        let (steps, skipped) = steps_of(
+        let (mut steps, skipped) = steps_of(
             &For::Profile {
                 prefix: format!(
                     "profile:{}",
@@ -318,6 +319,8 @@ impl Plan {
             registry,
             known,
         )?;
+        // a value may name what any other section makes, a module's too: last
+        steps.sort_by_key(|step| step.kind == "setting_value");
         Ok(Self {
             pack: "profile".into(),
             version: String::new(),

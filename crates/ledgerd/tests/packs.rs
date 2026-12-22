@@ -902,7 +902,7 @@ async fn pck_020_what_has_no_retiring_command_is_kept_and_said_so() {
     let done = removed_ok(&db, "ref-domain");
     assert_eq!(
         done,
-        json!({"pack": "ref-domain", "version": "1.0", "state": "removed", "retired": 4, "kept": 7})
+        json!({"pack": "ref-domain", "version": "1.0", "state": "removed", "retired": 5, "kept": 6})
     );
     // in the reverse of the order they were made
     let written: Vec<String> = events(&db)
@@ -916,7 +916,7 @@ async fn pck_020_what_has_no_retiring_command_is_kept_and_said_so() {
         vec![
             "pack.retire",
             "rule.uninstall",
-            "pack.release",
+            "calculation.retire",
             "pack.release",
             "pack.release",
             "pack.release",
@@ -929,7 +929,7 @@ async fn pck_020_what_has_no_retiring_command_is_kept_and_said_so() {
             "pack.finish"
         ]
     );
-    // retired: the rule, the fields, the permission
+    // retired: the rule, the calculation, the fields, the permission
     let fields: Vec<String> = tql(&service, &["describe", "party", "add"]).1["result"]["inputs"]
         .as_array()
         .unwrap()
@@ -950,7 +950,7 @@ async fn pck_020_what_has_no_retiring_command_is_kept_and_said_so() {
         .await,
         0
     );
-    // kept as they are: the accounts, the role, the rate table and its rows, the calculation
+    // kept as they are: the accounts, the role, the rate table and its rows
     assert_eq!(
         count(
             &db,
@@ -1964,4 +1964,74 @@ async fn a_pack_s_sections_hold_back_its_removal_while_used() {
         "{said}"
     );
     db.drop().await;
+}
+
+/// What a pack made goes with it, its calculation too; and what the business made keeps the pack while it names one of its
+/// fields. A calculation that names a field that is gone could compute nothing, and stopped a profile in the next business.
+#[tokio::test]
+async fn a_removal_leaves_nothing_that_names_what_is_gone() {
+    let db = support::fresh().await;
+    business(&db).await;
+    let service = service(&db).await;
+    installed_ok(&db, "ref-domain-1.0.toml");
+    let line = |text: &str| tql(&service, &text.split_whitespace().collect::<Vec<_>>());
+    let (code, reply) = line(
+        "calculation define --code bonus --formula record.grade==\"G3\"?2:1 --record-type party --fields grade \
+         --period year --output-scale 0 --on-input-change keep --valid-from 2026-01-01 --key own-calc",
+    );
+    assert_eq!(code, 0, "{reply}");
+    let (exit, said) = ledgerd_pack(&db, &["remove", "ref-domain"]);
+    assert_eq!(exit, 4, "{said}");
+    assert!(
+        said.contains("party.grade") && said.contains("the business's calculation bonus names it"),
+        "{said}"
+    );
+    // the business has no command that takes its own calculation back: as if it had never made it
+    sqlx::query("delete from control.calculation where code = 'bonus'")
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    removed_ok(&db, "ref-domain");
+    assert_eq!(
+        count(&db, "select count(*) from control.calculation").await,
+        0
+    );
+    let exported = tql_ok(&service, &["profile", "export"]);
+    assert!(
+        exported["result"]["profile"]["calculations"].is_null(),
+        "{exported}"
+    );
+}
+
+/// A removal of before left such a calculation: a profile leaves it out, names it, and goes to another business whole.
+#[tokio::test]
+async fn a_profile_leaves_out_what_names_a_retired_field() {
+    let db = support::fresh().await;
+    business(&db).await;
+    let service_of = service(&db).await;
+    let line = |text: &str| {
+        let (code, reply) = tql(&service_of, &text.split_whitespace().collect::<Vec<_>>());
+        assert_eq!(code, 0, "{text}: {reply}");
+        reply["result"].clone()
+    };
+    line("field add --record-type party --name level --data-type text --key f1");
+    line(
+        "calculation define --code bonus --formula record.level==\"G3\"?2:1 --record-type party --fields level \
+         --period year --output-scale 0 --on-input-change keep --valid-from 2026-01-01 --key c1",
+    );
+    line("field retire --record-type party --name level --key f2");
+    let folder = std::env::temp_dir().join(format!("ledger-left-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join("profile.toml").display().to_string();
+    let exported = line(&format!("profile export --file {file}"));
+    assert_eq!(
+        exported["left_out"][0],
+        json!({"kind": "calculation", "code": "bonus", "why": "it names party.level, which is retired"}),
+        "{exported}"
+    );
+    let other_db = support::fresh().await;
+    business(&other_db).await;
+    let other = service(&other_db).await;
+    tql_ok(&other, &["profile", "apply", &file]);
+    std::fs::remove_dir_all(&folder).ok();
 }

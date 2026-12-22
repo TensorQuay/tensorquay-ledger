@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 /// The commands only the installer may run: the gate refuses them to anyone else, rule `installer.only`, and the
 /// database refuses their functions to the service's role.
-pub const INSTALLER_ONLY: [&str; 20] = [
+pub const INSTALLER_ONLY: [&str; 21] = [
     "pack.begin",
     "pack.finish",
     "rule.install",
@@ -30,6 +30,8 @@ pub const INSTALLER_ONLY: [&str; 20] = [
     // a module's report subject (M8, task 6b), and its retiring command
     "subject.install",
     "subject.retire",
+    // a calculation goes with its pack
+    "calculation.retire",
 ];
 
 /// What a pack's step made, or what it took from the pack, from the step's key, where `reference`

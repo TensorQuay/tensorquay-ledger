@@ -609,8 +609,17 @@ calculations and rules) can be saved as a profile and applied to another busines
   installed are listed under `[[requires]]`.
 - **Apply it to another business:** install the packs it requires there first (`ledgerd pack install`), then
   `tql profile apply bugis.toml`. Each entry is your own command, under your permissions, each its own history entry.
+- **Look at the file before you give it to somebody else.** It names your accounts, locations and units by their codes and
+  names: an account named after a person carries that name along. It holds no text you typed into a setting, such as your
+  tax registration number; it names those it left out, and applying it asks for the new business's own.
 - **Check first:** `tql profile apply bugis.toml --dry-run` checks the profile and lists its steps; it makes nothing.
 - **Applied again,** a profile makes nothing twice: every step is a replay.
+- **It looks before the first step,** at what the business has and at each step that needs no other of the file: if one of them
+  can't be made, nothing is. A step that needs another can still stop it part-way: the answer names the step, and what was made
+  before it stays.
+- **What names a field that is no longer there is left out of the file,** a calculation of a pack you removed for example, and
+  the export names it. A pack is not removed while a calculation, a rule, a measure or a report of your own names one of its
+  fields.
 - **A step refused stops the apply,** naming the step (for example a role of the same code already there). The steps
   before it are made; fix the cause and apply the same profile again: it goes on from there.
 

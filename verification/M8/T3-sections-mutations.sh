@@ -20,11 +20,13 @@ M=migrations/0061_installer_sections.sql
 # control.pack_object_use, as task 6b (0068) replaced 0061's and task 8b-3 (0069) replaces it again: the two breaks of
 # what uses an object are anchored there
 M68=migrations/0069_variant_groupings.sql
+# control.pack_object_use is replaced in 0077 (M8, what a removed pack leaves behind)
+L0077=migrations/0077_settings_in_profile.sql
 T=crates/ledger-control/src/templates.rs
 P=crates/ledger-services/src/packs/plan.rs
 GP=crates/ledger-gate/src/packs.rs
 PR=crates/ledger-services/src/exports/printed.rs
-files="$M $M68 $T $P $GP $PR"
+files="$M $M68 $T $P $GP $PR $L0077"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -49,6 +51,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken
   local what="$1" src="$2" from="$3" to="$4" out failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -119,10 +123,10 @@ breaks "the prefix business. let through" $GP \
 breaks "a set-up answer repeated under a module's name" $GP \
   "        .find(|(_, spellings)| spellings.contains(&last))" "        .find(|(_, spellings)| spellings.contains(&code))"
 # removal at the plan, and the page
-breaks "a document type with documents counts as unused at removal" $M68 \
+breaks "a document type with documents counts as unused at removal" $L0077 \
   "    return case when n > 0 then pg_catalog.format('it has %s document%s', n, case when n = 1 then '' else 's' end) end;" \
   "    return null;"
-breaks "a tax code on a line counts as unused at removal" $M68 \
+breaks "a tax code on a line counts as unused at removal" $L0077 \
   "    return case when n > 0 then pg_catalog.format('it is on %s line%s', n, case when n = 1 then '' else 's' end) end;" \
   "    return null;"
 breaks "the page leaves out all but the title" $PR \

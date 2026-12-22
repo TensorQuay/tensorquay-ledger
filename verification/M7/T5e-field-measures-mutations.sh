@@ -15,13 +15,15 @@ N=migrations/0056_measure_filter_window.sql
 # M8, task 8b-1: 0057 replaced control.pack_object_use, task 8b-2's 0058 again, task 3's 0061 again, and task 6b's
 # 0068 again, and task 8b-3's 0069 again; its two breaks are anchored there now
 Q=migrations/0069_variant_groupings.sql
+# control.pack_object_use is replaced in 0077 (M8, what a removed pack leaves behind)
+L0077=migrations/0077_settings_in_profile.sql
 # the journal's view as it is now: M8's task 8b-3 replaced 0045's, with the line's variant and its item's code
 K69=migrations/0069_variant_groupings.sql
 B=crates/ledger-control/src/reports.rs
 R=crates/ledger-gate/src/reports.rs
 G=crates/ledger-gate/src/packs.rs
 P=crates/ledger-services/src/packs/plan.rs
-files="$K $N $Q $K69 $B $R $G $P"
+files="$K $N $Q $K69 $B $R $G $P $L0077"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -40,6 +42,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -66,9 +70,9 @@ breaks "a measure installed again leaves its earlier version live" $N \
   "   where m.business_id = b and m.code = code and m.origin = 'pack' and m.retired_event_id is null;" "   where m.business_id = b and m.code = code and m.origin = 'pack' and m.retired_event_id is null and false;"
 breaks "the installer uninstalls a measure of the core" $K \
   "  if not found or held.origin <> 'pack' then" "  if not found then"
-breaks "a line's field that holds values counts as unused" $Q \
+breaks "a line's field that holds values counts as unused" $L0077 \
   "      select pg_catalog.count(*) into n from kernel.line_custom c where c.business_id = b and c.custom ? f.slot;" "      select pg_catalog.count(*) into n from kernel.line_custom c where c.business_id = b and c.custom ? f.slot and false;"
-breaks "a measure the business's own measure reads counts as unused" $Q \
+breaks "a measure the business's own measure reads counts as unused" $L0077 \
   "       and m.expression ~ ('\\m' || code || '\\M');" "       and false;"
 breaks "a measure over a field needs no class" $B \
   "                        needs.push((what, field.class.clone()));" "                        drop(what);"

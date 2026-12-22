@@ -97,7 +97,7 @@ pub(super) fn setting_define() -> Call {
     Call::new(
         info_setting_define,
         GROUP,
-        "select control.define_setting($1)",
+        "select control.define_setting_of_profile($1)",
     )
 }
 
@@ -315,6 +315,7 @@ fn info_setting_define() -> CommandInfo {
             text("shape", true, "text, flag, date, amount, location, choice:<a|b> or account:<kind>"),
             text("default", false, "Its value until the business sets one"),
             InputSpec::new("from_a_date", InputKind::Flag, false, "A change takes effect from a date, never backwards"),
+            InputSpec::new("in_profile", InputKind::Flag, false, "Whether its value goes into a profile; not given: a text and one that changes from a date do not"),
         ],
     }
 }

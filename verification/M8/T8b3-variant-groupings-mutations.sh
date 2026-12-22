@@ -18,9 +18,11 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0069_variant_groupings.sql
+# control.pack_object_use is replaced in 0077 (M8, what a removed pack leaves behind)
+L0077=migrations/0077_settings_in_profile.sql
 B=crates/ledger-control/src/reports.rs
 G=crates/ledger-gate/src/reports.rs
-files="$K $B $G"
+files="$K $B $G $L0077"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -112,10 +114,10 @@ breaks 'subject.install keeps no variant column' $K \
 breaks 'subject.install does not check the variant column against its view' $K \
   "r ->> 'item_column', r ->> 'variant_column']) x" \
   "r ->> 'item_column']) x"
-breaks '"records" again in the words' $K \
+breaks '"records" again in the words' $L0077 \
   "case when n = 1 then 'item' else 'items' end" \
   "case when n = 1 then 'record' else 'records' end"
-breaks 'two parties said as one' $K \
+breaks 'two parties said as one' $L0077 \
   "case when n = 1 then 'party' else 'parties' end" \
   "case when n = 1 then 'party' else 'party' end"
 

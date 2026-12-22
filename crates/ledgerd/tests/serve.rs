@@ -303,6 +303,7 @@ async fn the_registry_is_served() {
         "ratetable.define",
         "raterow.set",
         "calculation.define",
+        "calculation.retire",
         "calculation.post",
         "calculation.recheck",
         "task.close",

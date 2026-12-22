@@ -48,7 +48,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.7";
+pub const REGISTRY_VERSION: &str = "m8.8";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -1265,6 +1265,18 @@ impl Gate {
             Arc::new(ledger_control::Holdings::load(&self.pool, &self.business, principal).await?);
         self.cache().hold(principal, epoch, holdings.clone());
         Ok((holdings, now))
+    }
+
+    /// What each of these settings is called, by its code (M8).
+    pub async fn setting_labels(&self, codes: &[String]) -> Result<Value, ErrorBody> {
+        let mut tx = self.unsigned().await?;
+        let labels: Value = sqlx::query_scalar("select control.setting_labels($1)")
+            .bind(codes)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?;
+        tx.rollback().await.map_err(database)?;
+        Ok(labels)
     }
 
     /// Which of these objects, each a kind and a code, the business has already (M8): the core's and the modules', each with
@@ -4110,7 +4122,8 @@ impl Gate {
         let mut reading = self.session(principal).await?;
         let row = sqlx::query(
             "select control.profile_of(), b.name, \
-                    to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') \
+                    to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), \
+                    control.profile_settings(), control.cannot_be_made() \
                from foundation.business b where b.id = $1::uuid",
         )
         .bind(&self.business)
@@ -4125,6 +4138,24 @@ impl Gate {
         );
         if let Value::Object(sections) = row.get::<Value, _>(0) {
             profile.extend(sections);
+        }
+        // what names a field that is retired can be made nowhere else: left out, and said below
+        let stays: Vec<Value> = row
+            .get::<Value, _>(4)
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        for one in &stays {
+            let section = format!("{}s", one["kind"].as_str().unwrap_or_default());
+            if let Some(entries) = profile.get_mut(&section).and_then(Value::as_array_mut) {
+                entries.retain(|entry| entry["code"] != one["code"]);
+            }
+            if profile
+                .get(&section)
+                .is_some_and(|entries| entries == &json!([]))
+            {
+                profile.remove(&section);
+            }
         }
         // the modules' own sections, filed under the module's name, as a pack's are; what one has is no plain account (M8)
         for module in self.modules().list() {
@@ -4148,6 +4179,25 @@ impl Gate {
         {
             profile.remove("accounts");
         }
-        Ok(json!({"profile": profile}))
+        // the settings, and by name those that are each business's own (M8)
+        let settings: Value = row.get(3);
+        if settings["values"]
+            .as_array()
+            .is_some_and(|values| !values.is_empty())
+        {
+            profile.insert("setting_values".into(), settings["values"].clone());
+        }
+        let left_out: Vec<&Value> = settings["left_out"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|left| &left["code"])
+            .collect();
+        if !left_out.is_empty() {
+            profile["profile"]["left_out"] = json!(left_out);
+        }
+        let mut said = stays;
+        said.extend(settings["left_out"].as_array().cloned().unwrap_or_default());
+        Ok(json!({"profile": profile, "left_out": said}))
     }
 }

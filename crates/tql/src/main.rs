@@ -957,10 +957,10 @@ fn profile_export(url: &str, arguments: &[String]) -> Result<(String, u8, String
         &["profile".to_string(), "export".to_string()],
     )?;
     let reply = Reply::from_json(&text).map_err(|problem| failed(problem, false))?;
-    let Some(profile) = reply
+    let Some((profile, left_out)) = reply
         .result_value()
         .filter(|_| exit == 0)
-        .map(|result| result["profile"].clone())
+        .map(|result| (result["profile"].clone(), result["left_out"].clone()))
     else {
         return Ok((text, exit, name));
     };
@@ -982,7 +982,10 @@ fn profile_export(url: &str, arguments: &[String]) -> Result<(String, u8, String
                 .map(|list| (section.clone(), Value::from(list.len())))
         })
         .collect();
-    let done = serde_json::json!({"file": path, "sections": sections});
+    let mut done = serde_json::json!({"file": path, "sections": sections});
+    if left_out.as_array().is_some_and(|codes| !codes.is_empty()) {
+        done["left_out"] = left_out;
+    }
     Ok((
         Reply::result(reply.correlation_id(), done).to_json(),
         0,

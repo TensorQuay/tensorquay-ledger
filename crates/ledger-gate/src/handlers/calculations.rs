@@ -439,6 +439,25 @@ fn info_raterow_find() -> CommandInfo {
     }
 }
 
+/// `calculation.retire`: the installer's, when a pack is removed (M8).
+pub(super) fn calculation_retire() -> Call {
+    Call::new(
+        info_calculation_retire,
+        GROUP,
+        "select control.retire_calculation($1)",
+    )
+}
+
+fn info_calculation_retire() -> CommandInfo {
+    CommandInfo {
+        name: "calculation.retire".into(),
+        summary:
+            "The installer's: a pack's calculation goes with the pack, refused once it gave a value"
+                .into(),
+        inputs: vec![code("code", true, "The calculation")],
+    }
+}
+
 fn info_calculation_define() -> CommandInfo {
     CommandInfo {
         name: "calculation.define".into(),

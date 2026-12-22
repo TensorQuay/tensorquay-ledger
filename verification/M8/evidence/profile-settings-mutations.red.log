@@ -1,0 +1,31 @@
+# evidence: profile-settings-mutations (red)
+# command: verification/M8/profile-settings-mutations.sh
+# when: 2026-12-22T22:28:32Z
+# commit: 5e06372 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a text goes along: 2 test(s) fail
+           a_second_shop_made_from_a_profile_sells
+           only_settings_that_say_nothing_of_a_business_go_along
+CAUGHT   what changes from a date goes along: 1 test(s) fail
+           a_second_shop_made_from_a_profile_sells
+CAUGHT   the word of the pack is not heard: 1 test(s) fail
+           only_settings_that_say_nothing_of_a_business_go_along
+CAUGHT   the values are set before what they name is made: 1 test(s) fail
+           a_second_shop_made_from_a_profile_sells
+CAUGHT   what was left out is not said when it is applied: 1 test(s) fail
+           a_second_shop_made_from_a_profile_sells
+CAUGHT   what was given is asked for again: 1 test(s) fail
+           a_second_shop_made_from_a_profile_sells
+CAUGHT   a pack's calculation stays when it goes: 2 test(s) fail
+           a_removal_leaves_nothing_that_names_what_is_gone
+           pck_020_what_has_no_retiring_command_is_kept_and_said_so
+CAUGHT   a calculation of the business does not hold the pack's field: 2 test(s) fail
+           a_profile_leaves_out_what_names_a_retired_field
+           a_removal_leaves_nothing_that_names_what_is_gone
+CAUGHT   a profile carries what names a retired field: 1 test(s) fail
+           a_profile_leaves_out_what_names_a_retired_field
+restored: the tests pass again on the code as it is
+breaks: 9 caught, 0 missed or not run
+# ----
+# exit code: 1
