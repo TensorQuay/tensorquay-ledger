@@ -20,7 +20,7 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0067_payouts.sql
 M=crates/ledger-mod-sales/migrations/0005_payouts.sql
-PACK=packs/domain/sales-1.0.toml
+PACK=packs/domain/sales-1.1.toml
 files="$K $M $PACK"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi

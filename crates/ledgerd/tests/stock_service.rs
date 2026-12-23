@@ -56,7 +56,7 @@ async fn business() -> (TestDb, Service) {
     assert!(init.status.success(), "{}", said(&init));
     for path in [
         "reference/ref-stock-country-1.0.toml",
-        "domain/stock-1.0.toml",
+        "domain/stock-1.1.toml",
     ] {
         let out = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
             .args(["pack", "install", &pack(path)])

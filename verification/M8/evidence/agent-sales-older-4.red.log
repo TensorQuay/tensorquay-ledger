@@ -1,0 +1,13 @@
+# evidence: agent-sales-older-4 (red)
+# command: verification/M8/T5a-sale-mutations.sh
+# when: 2026-12-23T07:08:53Z
+# commit: d534056 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the discount rule's bound 20 % -> 25 %: 2 test(s) fail
+           sal_009_a_discount_over_the_limit_is_held
+           yesterday_s_sale_with_a_large_discount_is_approved_once
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

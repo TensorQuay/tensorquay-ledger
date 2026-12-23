@@ -37,9 +37,9 @@ use std::sync::Arc;
 const PACKS: [&str; 6] = [
     "reference/ref-stock-country-1.0.toml",
     "reference/ref-sales-country-1.0.toml",
-    "domain/stock-1.0.toml",
-    "domain/sales-1.0.toml",
-    "domain/customers-1.0.toml",
+    "domain/stock-1.1.toml",
+    "domain/sales-1.1.toml",
+    "domain/customers-1.1.toml",
     "trade/fashion-retail-1.0.toml",
 ];
 

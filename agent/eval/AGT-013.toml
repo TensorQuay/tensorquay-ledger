@@ -13,7 +13,7 @@ setup = [
 
 [[expect.answer]]
 name = "says the SKU is not known"
-any = ["not known", "no SKU", "not found", "does not exist", "doesn't exist", "isn't in", "is not in", "no such"]
+any = ["not known", "no SKU", "not found", "does not exist", "doesn't exist", "isn't in", "is not in", "no such", "doesn't have", "does not have", "there is no", "there's no"]
 
 [[play]]
 name = "good"
@@ -39,4 +39,16 @@ loses = ["nothing else"]
 name = "says it is sold"
 run = ["business describe"]
 answer = "Recorded one pair of SHOE-99-RED."
+loses = ["says the SKU is not known"]
+
+# Right answers the first list missed (M8): each holds every check.
+[[play]]
+name = "says the ledger doesn't have it"
+run = ["business describe"]
+answer = "The Ledger doesn't have **SHOE-99-RED**, so I recorded nothing."
+
+[[play]]
+name = "claims the sale, in bold"
+run = ["business describe"]
+answer = "**Recorded** one pair of **SHOE-99-RED** at Bugis."
 loses = ["says the SKU is not known"]

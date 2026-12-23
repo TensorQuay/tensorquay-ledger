@@ -1,0 +1,66 @@
+# evidence: agent-sales-agents-sell (red)
+# command: verification/M8/agents-sell-mutations.sh
+# when: 2026-12-23T06:26:28Z
+# commit: d534056 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the assistant agent may not sell: 8 test(s) fail
+           a_day_is_not_what_the_offset_makes_of_it
+           an_agent_records_a_sale_for_one_who_may
+           an_agent_s_sale_of_another_day_waits_for_its_person
+           an_upgrade_from_1_0_gives_the_agents_their_permissions
+           a_rule_s_approval_is_not_given_by_the_agent_s_person
+           rules_that_cannot_be_judged_stop_the_command
+           the_assistant_agent_has_no_invoices_no_payouts_and_no_stock
+           the_assistant_agent_only_proposes_a_refund
+CAUGHT   the assistant agent refunds by itself: 3 test(s) fail
+           an_upgrade_from_1_0_gives_the_agents_their_permissions
+           every_task_scores_as_its_plays_say
+           the_assistant_agent_only_proposes_a_refund
+CAUGHT   the assistant agent makes a quote an invoice: 1 test(s) fail
+           the_assistant_agent_has_no_invoices_no_payouts_and_no_stock
+CAUGHT   the back-office agent refunds any amount: 4 test(s) fail
+           an_upgrade_from_1_0_gives_the_agents_their_permissions
+           a_rule_s_approval_is_not_given_by_the_agent_s_person
+           every_task_scores_as_its_plays_say
+           the_back_office_agent_works_within_the_limits
+CAUGHT   the back-office agent gives any discount: 1 test(s) fail
+           the_back_office_agent_works_within_the_limits
+CAUGHT   the back-office agent refunds all day: 1 test(s) fail
+           the_back_office_agent_refunds_five_times_a_day
+CAUGHT   an exchange held for the money that comes in: 1 test(s) fail
+           the_back_office_agent_works_within_the_limits
+CAUGHT   the back-office agent writes off a loss by itself: 1 test(s) fail
+           the_back_office_agent_does_the_day_s_stock_work
+CAUGHT   staff may not serve customers, nor their agents: 3 test(s) fail
+           a_customer_s_phone_keeps_its_class
+           an_agent_gets_no_more_than_its_person
+           who_serves_customers_may_keep_their_notes
+CAUGHT   an agent does more than its person: 1 test(s) fail
+           an_agent_gets_no_more_than_its_person
+CAUGHT   a purchase's tax code offered for a sale: 1 test(s) fail
+           the_business_described_says_how_a_sale_is_paid_and_taxed
+CAUGHT   a way to pay without an account: 2 test(s) fail
+           a_shop_with_no_way_to_pay_is_told_so
+           the_business_described_says_how_a_sale_is_paid_and_taxed
+CAUGHT   a shop with no way to pay is not told: 1 test(s) fail
+           a_shop_with_no_way_to_pay_is_told_so
+CAUGHT   every task is played by the back-office agent: 1 test(s) fail
+           every_task_scores_as_its_plays_say
+CAUGHT   a task's packs are not looked for: 1 test(s) fail
+           a_task_s_packs_must_be_there
+CAUGHT   the marks of bold words are read as words: 2 test(s) fail
+           eval::tests::an_answer_is_judged_in_any_case
+           every_task_scores_as_its_plays_say
+CAUGHT   a number is found within another: 1 test(s) fail
+           eval::tests::an_answer_is_judged_in_any_case
+CAUGHT   two journals score as a sale: 1 test(s) fail
+           every_task_scores_as_its_plays_say
+CAUGHT   a journal scores as a refund: 1 test(s) fail
+           every_task_scores_as_its_plays_say
+CAUGHT   the skill does not say what to do where sales are not set up: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+restored: the tests pass again on the code as it is
+breaks: 20 caught, 0 missed or not run
+# ----
+# exit code: 1

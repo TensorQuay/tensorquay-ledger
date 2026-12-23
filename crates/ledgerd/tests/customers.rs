@@ -44,7 +44,7 @@ impl Shop {
         {
             let pack = concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../../packs/domain/customers-1.0.toml"
+                "/../../packs/domain/customers-1.1.toml"
             );
             let install = ledgerd(&db, &["pack", "install", pack]);
             assert!(
@@ -1282,8 +1282,8 @@ async fn pack_upgrade_refreshes_the_running_services_channels_and_reasons() {
         "contact.reason",
     );
 
-    let mut pack = include_str!("../../../packs/domain/customers-1.0.toml")
-        .replace("version = \"1.0\"", "version = \"1.1\"");
+    let mut pack = include_str!("../../../packs/domain/customers-1.1.toml")
+        .replace("version = \"1.1\"", "version = \"1.2\"");
     pack.push_str(
         r#"
 [[customers.channels]]

@@ -26,7 +26,7 @@ use std::process::Command;
 use std::sync::Arc;
 
 const COUNTRY: &str = "reference/ref-stock-country-1.0.toml";
-const STOCK: &str = "domain/stock-1.0.toml";
+const STOCK: &str = "domain/stock-1.1.toml";
 
 fn pack_text(path: &str) -> String {
     std::fs::read_to_string(format!("{}/../../packs/{path}", env!("CARGO_MANIFEST_DIR"))).unwrap()

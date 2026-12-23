@@ -26,7 +26,7 @@ K70=migrations/0070_reach.sql
 M=crates/ledger-mod-sales/migrations/0004_refunds.sql
 # mod_sales.lands is replaced in the module's 0005 (task 5d)
 M5=crates/ledger-mod-sales/migrations/0005_payouts.sql
-PACK=packs/domain/sales-1.0.toml
+PACK=packs/domain/sales-1.1.toml
 X=crates/ledger-control/src/expressions.rs
 SIM=crates/ledger-sim/src/replay.rs
 W=crates/ledger-sim/src/world/shop_small.rs

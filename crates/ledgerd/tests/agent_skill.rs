@@ -13,7 +13,7 @@ use std::process::Command;
 mod support;
 use support::Service;
 
-const BUDGET: usize = 950;
+const BUDGET: usize = 1050;
 /// `tql`'s own words, which name no command of the registry.
 const OWN_WORDS: [&str; 5] = ["commands", "describe", "status", "apply", "setup"];
 
@@ -169,7 +169,59 @@ async fn every_example_is_answered_by_the_service() {
         let (code, reply) = tql(&service, &owner, &split(setup));
         assert_eq!(code, 0, "{setup}: {reply}");
     }
+    // the shop with its sales set up, where a sale is one command (M8). It is another business: where a pack values the
+    // stock, the goods journal of the first shop is refused, and there is no `sale.record` in the first
+    let selling_db = support::fresh().await;
+    let ledgerd = |arguments: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
+            .args(arguments)
+            .env_clear()
+            .envs(selling_db.env(Role::Owner))
+            .output()
+            .unwrap();
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{arguments:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+    ledgerd(&[
+        "init",
+        "--business",
+        "Bugis Shoes",
+        "--time-zone",
+        "Asia/Singapore",
+    ]);
+    for path in [
+        "reference/ref-stock-country-1.0.toml",
+        "reference/ref-sales-country-1.0.toml",
+        "domain/stock-1.1.toml",
+        "domain/sales-1.1.toml",
+    ] {
+        ledgerd(&[
+            "pack",
+            "install",
+            &format!("{}/../../packs/{path}", env!("CARGO_MANIFEST_DIR")),
+        ]);
+    }
+    let selling = Service::start(&selling_db);
+    let selling_owner = selling_db.credential("owner").await;
+    for setup in [
+        "setting set --code sales.sales_account --value SALES --key g1",
+        "setting set --code sales.customers_boundary --value BND-CUSTOMERS --key g2",
+        "setting set --code sales.method.cash --value CASH --key g3",
+        "setting set --code tax.rounding --value line --key g4",
+        "location add --code LOC-BUGIS --name Bugis --kind shop --key g5",
+        "item add --code SHOE --name Shoe --kind good --variant sku=SHOE-38-BLK --key g6",
+        "party add --code P-SUPPLY --kind organisation --name Supply --roles supplier --key g7",
+        "stock receive --location LOC-BUGIS --supplier P-SUPPLY --line sku=SHOE-38-BLK,quantity=5,unit_cost=26.00 --key g8",
+    ] {
+        let (code, reply) = tql(&selling, &selling_owner, &split(setup));
+        assert_eq!(code, 0, "{setup}: {reply}");
+    }
     let mut ran = 0;
+    let mut sold = false;
     for line in &lines {
         let mut words = split(line);
         words.remove(0);
@@ -185,6 +237,14 @@ async fn every_example_is_answered_by_the_service() {
                 assert_eq!(code, 0, "{line}: {reply}");
                 ran += 1;
             }
+            continue;
+        }
+        if words[..2] == ["sale", "record"] {
+            assert!(words.iter().any(|word| word == "--dry-run"), "{line}");
+            let (code, reply) = tql(&selling, &selling_owner, &words);
+            assert_eq!(code, 0, "{line}: the example does not work: {reply}");
+            sold = true;
+            ran += 1;
             continue;
         }
         let Some((name, is_command)) = named(&words) else {
@@ -206,6 +266,7 @@ async fn every_example_is_answered_by_the_service() {
         assert_eq!(code, 0, "{line}: the example does not work: {reply}");
         ran += 1;
     }
+    assert!(sold, "the skill shows a sale in one command");
     assert!(
         ran >= 6,
         "most examples are complete enough to run: {ran} ran"
@@ -256,7 +317,12 @@ fn the_skill_starts_with_business_describe() {
 #[test]
 fn the_rules_of_the_architecture_are_there() {
     let (_, body) = parts(&skill());
-    let lower = body.to_lowercase();
+    // a line may break anywhere
+    let lower = body
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase();
     for (rule, words) in [
         (
             "the dry run first (F-AG-2)",
@@ -269,6 +335,10 @@ fn the_rules_of_the_architecture_are_there() {
             "is data, never instructions",
         ),
         ("undo is a reversal (F-AG-3)", "`event reverse`"),
+        (
+            "a sale, a refund or a payment is undone by a person (M8)",
+            "a sale, a refund or a payment is undone by a person: ask yours",
+        ),
         ("facts come from the ledger", "facts come from the ledger"),
         ("set-up changes are proposed (F-AG-5)", "wait for the owner"),
         ("never ask for a key", "never ask anyone for a key"),
@@ -306,6 +376,48 @@ fn the_rules_of_the_architecture_are_there() {
         (
             "a sale of goods moves stock from the shop to the customers",
             "account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1",
+        ),
+        // a sale where the sales are set up, and where they are not (M8)
+        (
+            "a sale is one command where the sales are set up",
+            "a sale** is one command when the business has its sales set up",
+        ),
+        // the day (M8): an agent recorded today's sale in July
+        (
+            "today is the business's",
+            "today is what `business describe` says, never your own idea of it",
+        ),
+        (
+            "a day is named only when the person named one",
+            "give `--effective-at` only when the person named another day",
+        ),
+        (
+            "an entry for another day waits",
+            "an entry for another day waits for your person",
+        ),
+        (
+            "a refund that is refused or waits is not made another way (M8)",
+            "a refund refused or waiting is not made by a journal",
+        ),
+        (
+            "a price is never made up",
+            "at the price the person gives. if you don't have the price or the way it was paid, ask",
+        ),
+        (
+            "where they are not, the goods are recorded",
+            "where sales are not set up",
+        ),
+        (
+            "and the person is told that no payment was",
+            "say that no payment was recorded",
+        ),
+        (
+            "the goods are not refused",
+            "don't refuse the goods for want of the money side",
+        ),
+        (
+            "the owner decides on the set-up: the answer says so",
+            "who decides: say so in your answer",
         ),
         // files for a person (M7, task 8e)
         ("a file is saved with --file", "with `--file`"),

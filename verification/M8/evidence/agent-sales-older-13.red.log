@@ -1,0 +1,12 @@
+# evidence: agent-sales-older-13 (red)
+# command: verification/M8/T5c-refunds-mutations.sh
+# when: 2026-12-23T07:22:33Z
+# commit: d534056 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   today's sale held as back-dated: 1 test(s) fail
+           sim_011_a_back_dated_sale
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

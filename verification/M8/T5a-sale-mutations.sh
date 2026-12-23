@@ -29,7 +29,7 @@ V=migrations/0059_valuation.sql
 # kernel.write_entry is replaced in 0076 (M8, stock without a cost)
 L0076=migrations/0076_stock_open.sql
 M=crates/ledger-mod-sales/migrations/0002_sales.sql
-PACK=packs/domain/sales-1.0.toml
+PACK=packs/domain/sales-1.1.toml
 X=crates/ledger-control/src/expressions.rs
 SIM=crates/ledger-sim/src/replay.rs
 W=crates/ledger-sim/src/world/shop_small.rs

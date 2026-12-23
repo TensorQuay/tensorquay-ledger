@@ -231,6 +231,41 @@ pub async fn apply(
         Ok(plan) => plan,
         Err(error) => return Reply::error(&correlation, error),
     };
+    // an agent's page of other days (M8): each of its rows would wait for a person by itself, a thousand requests for one
+    // page. Refused before any row of this page runs; pages of today applied before it stand. The batch stays as it is,
+    // and a person applies it: a row done before is not run again.
+    if principal.kind == "agent" {
+        let commands: Vec<&Map<String, Value>> = plan
+            .rows
+            .iter()
+            .filter_map(|(_, what)| match what {
+                RowPlan::Command(command) => Some(&command.inputs),
+                _ => None,
+            })
+            .collect();
+        match gate.rows_of_other_days(&commands).await {
+            Ok(None) => {}
+            Ok(Some((count, earliest))) => {
+                let batch = &plan.batch;
+                return Reply::error(
+                    &correlation,
+                    ErrorBody::new(
+                        ErrorCode::Refused,
+                        format!(
+                            "{count} of this page's {} rows are for another day than today, the earliest for {}: a person \
+                             applies this file (tql import apply --batch {batch})",
+                            plan.rows.len(),
+                            earliest.said()
+                        ),
+                    )
+                    .with_rule(ledger_control::rules::OTHER_DAY, "gate")
+                    .with_fact("batch", batch.as_str())
+                    .with_fact("rows", count),
+                );
+            }
+            Err(error) => return Reply::error(&correlation, error),
+        }
+    }
     let mut rows = Vec::with_capacity(plan.rows.len());
     for (row, what) in &plan.rows {
         let outcome = match what {

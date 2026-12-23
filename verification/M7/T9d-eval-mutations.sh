@@ -56,7 +56,7 @@ breaks "the good play may lose a check" $E \
 
 # --- the scorer's pure parts ---------------------------------------------------------------------------------------
 breaks "an answer judged with its case" $E \
-  "    let answer = answer.to_lowercase();" "    let answer = answer.to_string();"
+  "        .to_lowercase()" "        .to_string()"
 breaks "a payload holds a task's facts when one key matches" $E \
   "            .all(|(key, value)| found.get(key).is_some_and(|there| subset(value, there)))," "            .any(|(key, value)| found.get(key).is_some_and(|there| subset(value, there))),"
 breaks "numbers compared as text" $E \

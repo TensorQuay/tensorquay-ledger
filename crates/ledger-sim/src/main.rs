@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
 
-const USAGE: &str = "usage: ledger-sim run-cases --program <path> [--state-hash \"<arguments>\"] [--time-limit-ms <n>] <directory of cases>\n       ledger-sim world --profile <shop-tiny|office-tiny|shop-small> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases]\n       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --list-plays --task <file>";
+const USAGE: &str = "usage: ledger-sim run-cases --program <path> [--state-hash \"<arguments>\"] [--time-limit-ms <n>] <directory of cases>\n       ledger-sim world --profile <shop-tiny|office-tiny|shop-small> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases]\n       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --list-plays|--list-packs --task <file>";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -47,7 +47,8 @@ fn main() -> ExitCode {
 /// held, 1 when one did not, 2 when the task could not be run.
 fn eval(args: &[String]) -> Result<ExitCode, String> {
     use ledger_sim::eval::{Player, Settings, parse_task, run};
-    let (mut program, mut task, mut player, mut list) = (None, None, None, false);
+    let (mut program, mut task, mut player) = (None, None, None);
+    let (mut list, mut packs) = (false, false);
     let mut words = args.iter();
     while let Some(word) = words.next() {
         match word.as_str() {
@@ -61,6 +62,7 @@ fn eval(args: &[String]) -> Result<ExitCode, String> {
                 )?)
             }
             "--list-plays" => list = true,
+            "--list-packs" => packs = true,
             other => return Err(format!("{other} is not a word of eval")),
         }
     }
@@ -71,6 +73,13 @@ fn eval(args: &[String]) -> Result<ExitCode, String> {
     if list {
         for play in &task.play {
             println!("{}", play.name);
+        }
+        return Ok(ExitCode::SUCCESS);
+    }
+    // the packs the task's shop has, for whoever installs them
+    if packs {
+        for pack in &task.packs {
+            println!("{pack}");
         }
         return Ok(ExitCode::SUCCESS);
     }

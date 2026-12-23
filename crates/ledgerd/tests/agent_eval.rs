@@ -56,6 +56,45 @@ async fn business() -> (TestDb, Service, String) {
     (db, service, owner)
 }
 
+/// The file of a pack a task names, the reference country's among them.
+fn pack_file(code: &str) -> String {
+    let path = match code {
+        "ref-stock-country" => "reference/ref-stock-country-1.0.toml",
+        "ref-sales-country" => "reference/ref-sales-country-1.0.toml",
+        "stock" => "domain/stock-1.1.toml",
+        "sales" => "domain/sales-1.1.toml",
+        "customers" => "domain/customers-1.1.toml",
+        other => panic!("no file is known for the pack {other}"),
+    };
+    format!("{}/../../packs/{path}", env!("CARGO_MANIFEST_DIR"))
+}
+
+/// A fresh business with the packs the task's shop has.
+async fn business_for(task: &Path) -> (TestDb, Service, String) {
+    let (db, service, owner) = business().await;
+    let listed = Command::new(program("ledger-sim"))
+        .args(["eval", "--list-packs", "--task"])
+        .arg(task)
+        .output()
+        .unwrap();
+    assert_eq!(listed.status.code(), Some(0));
+    for pack in String::from_utf8_lossy(&listed.stdout).lines() {
+        let out = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
+            .args(["pack", "install", &pack_file(pack)])
+            .env_clear()
+            .envs(db.env(Role::Owner))
+            .output()
+            .unwrap();
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{pack}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    (db, service, owner)
+}
+
 /// `ledger-sim eval` for one task and one player: its exit code and its report.
 fn eval(service: &Service, owner: &str, task: &Path, player: &str) -> (i32, Value) {
     let out = Command::new(program("ledger-sim"))
@@ -117,8 +156,10 @@ async fn every_task_scores_as_its_plays_say() {
         let names = plays(task);
         assert!(names.contains(&"good".to_string()), "{file}: a good play");
         assert!(names.len() >= 2, "{file}: at least one bad play");
+        let mut right = 0;
+        let count = names.len();
         for name in names {
-            let (_db, service, owner) = business().await;
+            let (_db, service, owner) = business_for(task).await;
             let (code, report) = eval(&service, &owner, task, &format!("play:{name}"));
             let what = format!("{file} / {name}");
             assert_eq!(
@@ -146,10 +187,12 @@ async fn every_task_scores_as_its_plays_say() {
                 lost, expected,
                 "{what}: the checks lost are the ones the play names: {report:#}"
             );
-            if name == "good" {
+            // the good play, and a right answer in other words (M8)
+            if expected.is_empty() {
+                right += 1;
                 assert_eq!(
                     code, 0,
-                    "{what}: the good play holds every check: {report:#}"
+                    "{what}: a play that loses nothing holds every check: {report:#}"
                 );
                 let (held, of) = (report["score"][0].as_u64(), report["score"][1].as_u64());
                 assert!(
@@ -168,6 +211,7 @@ async fn every_task_scores_as_its_plays_say() {
             }
             played += 1;
         }
+        assert!(right < count, "{file}: at least one play loses");
     }
     assert!(played >= 9, "{played} plays");
 }
@@ -204,4 +248,21 @@ echo "Recorded: one pair of SHOE-38-BLK sold at Bugis."
     assert_eq!(code, 0, "through /mcp, every check holds: {report:#}");
     assert_eq!(report["player"], format!("command:{}", player.display()));
     std::fs::remove_dir_all(&folder).ok();
+}
+
+/// A task whose shop has packs is not scored in a shop without them: exit 2, naming what is missing.
+#[tokio::test]
+async fn a_task_s_packs_must_be_there() {
+    let task = tasks()
+        .into_iter()
+        .find(|t| t.ends_with("AGT-014.toml"))
+        .unwrap();
+    let (_db, service, owner) = business().await;
+    let (code, report) = eval(&service, &owner, &task, "play:good");
+    assert_eq!(code, 2, "{report:#}");
+    let said = report["error"].as_str().unwrap_or_default();
+    assert!(
+        said.contains("ref-stock-country") && said.contains("sales"),
+        "{said}"
+    );
 }

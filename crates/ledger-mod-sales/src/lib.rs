@@ -131,7 +131,7 @@ impl Module for Sales {
     }
 
     fn domain_pack(&self) -> &'static str {
-        include_str!("../../../packs/domain/sales-1.0.toml")
+        include_str!("../../../packs/domain/sales-1.1.toml")
     }
 }
 

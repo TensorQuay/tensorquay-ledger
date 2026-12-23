@@ -27,7 +27,7 @@ L0077=migrations/0077_settings_in_profile.sql
 G=crates/ledger-gate/src/packs.rs
 P=crates/ledger-services/src/packs/plan.rs
 R=crates/ledger-mod-customers/src/reads.rs
-PACK=packs/domain/customers-1.0.toml
+PACK=packs/domain/customers-1.1.toml
 W=crates/ledger-sim/src/world/shop_small.rs
 # these functions are replaced in 0079 (M8, the value of a setting taken back)
 L0079=migrations/0079_setting_unset.sql

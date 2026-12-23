@@ -1,0 +1,12 @@
+# evidence: agent-sales-older-8 (red)
+# command: verification/M8/T5b-invoices-mutations.sh
+# when: 2026-12-23T07:14:52Z
+# commit: d534056 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the discount rule only warns on an invoice: 1 test(s) fail
+           the_discount_limit_on_an_invoice_and_a_quote
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

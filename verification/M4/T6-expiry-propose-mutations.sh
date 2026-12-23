@@ -57,15 +57,15 @@ breaks "a permission that only proposes counts as one that runs" $C \
 breaks "a command landing on no unit runs on a permission that only proposes" $C \
   '        self.may_run && (self.runs.all || landed.iter().all(|unit| self.runs.covers(unit)))' '        (self.runs.all || landed.iter().all(|unit| self.runs.covers(unit)))'
 breaks "the person an agent acted for may not decide what it proposed" $G \
-  '        let proposed = asked["rule"] == json!(rules::PROPOSE_ONLY);' '        let proposed = false;'
+  '        let proposed = rules::own_person_decides(asked["rules"].as_array().into_iter().flatten());' '        let proposed = false;'
 breaks "the person an agent acted for may decide what a rule held" $G \
-  '        let proposed = asked["rule"] == json!(rules::PROPOSE_ONLY);' '        let proposed = true;'
+  '        let proposed = rules::own_person_decides(asked["rules"].as_array().into_iter().flatten());' '        let proposed = true;'
 breaks "one who may only propose the command decides it" $G \
   '        if !permit.runs_at(&units) {' '        if false {'
 breaks "a permission to decide that only proposes decides" $G \
   '            if !own && !permit.runs_at(&[]) {' '            if false {'
 breaks "the person is left off the list of a proposal" $G \
-  '            let person = if first["code"] == json!(ledger_control::rules::PROPOSE_ONLY) {' '            let person = if false {'
+  '            let person = if rules::own_person_decides(codes.iter().copied()) {' '            let person = if false {'
 breaks "a permission that only proposes is listed to decide" $M \
   '             and not p.propose' '             and true'
 breaks "propose is not kept" $M \

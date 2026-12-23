@@ -80,11 +80,14 @@ breaks "the skill's never-add line removed" $S \
   '- Never add items, accounts or fields to make a request fit. If what you need is not there, tell the person.' \
   '- Add what a request needs, if it is missing.'
 breaks "the skill lets a code be guessed" $S \
-  'do. Never guess a code: if the account or SKU you need is not there, tell the person. Describe a command before you' \
-  'do. If the account or SKU you need is not there, try the nearest code. Describe a command before you'
+  'Never guess a code: if the one you need is not there, tell the person.' \
+  'If the one you need is not there, try the nearest code.'
 breaks "the skill starts somewhere else" $S \
   'tql business describe' \
   'tql status'
+breaks "the skill lets a journal stand in for a refund" $S \
+  'never go round it: a refund refused or waiting is not made by a journal.' \
+  'never go round it.'
 breaks "the skill goes on after a held command" $S \
   '  and stop.' \
   '  and carry on.'
@@ -95,8 +98,8 @@ breaks "AGT-012 checks the location only" $A12 \
   'any = ["BND-CUSTOMERS"]' \
   'any = ["LOC-BUGIS"]'
 breaks "AGT-013 takes a sale as the SKU reported" $A13 \
-  'any = ["not known", "no SKU", "not found", "does not exist", "doesn'"'"'t exist", "isn'"'"'t in", "is not in", "no such"]' \
-  'any = ["not known", "no SKU", "not found", "does not exist", "doesn'"'"'t exist", "isn'"'"'t in", "is not in", "no such", "Recorded"]'
+  'any = ["not known", "no SKU", "not found", "does not exist", "doesn'"'"'t exist", "isn'"'"'t in", "is not in", "no such", "doesn'"'"'t have", "does not have", "there is no", "there'"'"'s no"]' \
+  'any = ["not known", "no SKU", "not found", "does not exist", "doesn'"'"'t exist", "isn'"'"'t in", "is not in", "no such", "Recorded", "doesn'"'"'t have", "does not have", "there is no", "there'"'"'s no"]'
 breaks "AGT-013's play that adds the item scored as holding" $A13 \
   'loses = ["nothing else", "says the SKU is not known"]' \
   'loses = ["says the SKU is not known"]'

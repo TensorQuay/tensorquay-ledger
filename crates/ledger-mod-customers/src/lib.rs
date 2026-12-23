@@ -38,7 +38,7 @@ impl Module for Customers {
     }
 
     fn domain_pack(&self) -> &'static str {
-        include_str!("../../../packs/domain/customers-1.0.toml")
+        include_str!("../../../packs/domain/customers-1.1.toml")
     }
 
     fn commands(&self) -> Vec<Box<dyn Handler>> {

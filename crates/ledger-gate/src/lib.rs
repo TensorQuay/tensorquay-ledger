@@ -87,6 +87,58 @@ struct Approval {
     approver: String,
 }
 
+/// What the rules' functions give is a list. Anything else is a fault, never "no rule": nothing is done (M8).
+fn a_list(given: &Value) -> Result<&Vec<Value>, ErrorBody> {
+    given.as_array().ok_or_else(|| {
+        ErrorBody::new(
+            ErrorCode::Error,
+            "the rules could not be judged: nothing was changed",
+        )
+    })
+}
+
+/// The day a command's inputs name, by the business's own clock (M8): nothing is asked of the database when they name none.
+async fn the_day_of(
+    tx: &mut Transaction<'static, Postgres>,
+    business: &str,
+    inputs: &Value,
+) -> Result<Option<rules::Dated>, ErrorBody> {
+    let named = rules::DAYS
+        .iter()
+        .find_map(|input| inputs[*input].as_str().map(|at| (*input, at)));
+    let Some((input, at)) = named else {
+        return Ok(None);
+    };
+    // a day is itself; a moment is of the day the business's clock shows at it
+    let found: Option<(String, String, i32)> = sqlx::query_as(
+        "with named as materialized ( \
+           select $2::text as at \
+            where pg_input_is_valid($2::text, case when length($2::text) = 10 then 'date' else 'timestamptz' end)) \
+         select d.day::text, to_char(d.day, 'FMDD FMMonth YYYY'), (now() at time zone b.time_zone)::date - d.day \
+           from named n cross join foundation.business b \
+          cross join lateral (select case when length(n.at) = 10 then n.at::date \
+                                          else (n.at::timestamptz at time zone b.time_zone)::date end as day) d \
+          where b.id = $1::uuid",
+    )
+    .bind(business)
+    .bind(at)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(database)?;
+    let Some((day, words, ago)) = found else {
+        return Err(ErrorBody::new(
+            ErrorCode::Invalid,
+            format!("{input}: there is no such day or time: {at}"),
+        ));
+    };
+    Ok(Some(rules::Dated {
+        input,
+        day,
+        words,
+        ago: ago.into(),
+    }))
+}
+
 /// A request that is no longer pending.
 /// Whether a request may still be decided: pending, and not past its time (M4, task 6: past its time it expires, even
 /// before the job's round closes it).
@@ -540,8 +592,10 @@ impl Gate {
         landed: &[String],
         fields: Option<&dictionary::Dictionary>,
         except: &[String],
+        day: Option<&str>,
         judged: Value,
     ) -> Result<Value, ErrorBody> {
+        let mut all = a_list(&judged)?.clone();
         let context = kernel_call(
             tx,
             "select control.command_context($1)",
@@ -576,6 +630,7 @@ impl Gate {
             group: self.catalogue().group(command),
             inputs,
             today: &today,
+            day,
             unit: units.last().map(String::as_str).unwrap_or_default(),
             actor_kind: &principal.kind,
             roles: &roles,
@@ -590,10 +645,9 @@ impl Gate {
             }),
         )
         .await?;
-        if listed.as_array().is_none_or(Vec::is_empty) {
+        if a_list(&listed)?.is_empty() {
             return Ok(judged);
         }
-        let mut all = judged.as_array().cloned().unwrap_or_default();
         all.extend(
             ledger_control::expressions::judge(&listed, &plan, &self.catalogue().rule_commands())
                 .into_iter()
@@ -618,6 +672,49 @@ impl Gate {
             }
         }
         Ok(registry)
+    }
+
+    /// Of a page of an import, the rows that name another day than today: how many, and the earliest (M8). A row whose day
+    /// does not exist never comes here: the plan has made it a fault, as the door would.
+    pub async fn rows_of_other_days(
+        &self,
+        rows: &[&Map<String, Value>],
+    ) -> Result<Option<(usize, rules::Dated)>, ErrorBody> {
+        let named: Vec<&str> = rows
+            .iter()
+            .filter_map(|row| {
+                rules::DAYS
+                    .iter()
+                    .find_map(|input| row.get(*input)?.as_str())
+            })
+            .collect();
+        let mut tx = self.unsigned().await?;
+        let (count, day, words, ago): (i64, Option<String>, Option<String>, Option<i32>) = sqlx::query_as(
+            "with days as materialized ( \
+               select case when length(n.at) = 10 then n.at::date \
+                           else (n.at::timestamptz at time zone b.time_zone)::date end as day, \
+                      (now() at time zone b.time_zone)::date as today \
+                 from unnest($2::text[]) n(at) cross join foundation.business b where b.id = $1::uuid) \
+             select count(*), min(day)::text, to_char(min(day), 'FMDD FMMonth YYYY'), max(today) - min(day) \
+               from days where day <> today",
+        )
+        .bind(&self.business)
+        .bind(&named)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(database)?;
+        tx.rollback().await.map_err(database)?;
+        Ok(day.zip(words).zip(ago).map(|((day, words), ago)| {
+            (
+                count as usize,
+                rules::Dated {
+                    input: "effective_at",
+                    day,
+                    words,
+                    ago: ago.into(),
+                },
+            )
+        }))
     }
 
     /// The business's fields: kept while the dictionary epoch stays the same, read again when it moves (M5, task 4).
@@ -1065,11 +1162,20 @@ impl Gate {
                     let words = live
                         .iter()
                         .find(|rule| rule["code"] == *code)
-                        .map(|rule| rule["words"].clone());
+                        .map(|rule| rule["words"].clone())
+                        .or_else(|| Some(json!(rules::own_words(code.as_str()?)?)));
                     json!({"code": code, "words": words})
                 })
                 .collect();
         }
+        // the day it would be recorded for, in words, when it isn't today
+        let mut look = self.unsigned().await?;
+        if let Some(dated) = the_day_of(&mut look, &self.business, &shown["inputs"]).await?
+            && dated.ago != 0
+        {
+            shown["dated"] = json!(dated.said());
+        }
+        look.rollback().await.map_err(database)?;
         Ok(PageView::Request(shown))
     }
 
@@ -2423,6 +2529,8 @@ impl Gate {
             ledger_control::keep_money(&permit.limited, &moved)?;
             judged_lines.extend(moved.as_array().cloned().unwrap_or_default());
         }
+        // the day it names, if it names one: the business's day, by its own clock
+        let dated = the_day_of(&mut tx, &self.business, inputs).await?;
         // the rules: every live rule that applies, judged by the database; the strictest effect wins (M4, task 4).
         // A refusal or a hold leaves with the transaction undone.
         let judged = kernel_call(
@@ -2446,6 +2554,10 @@ impl Gate {
                 &landed,
                 fields.as_ref().map(|(_, fields)| fields.as_ref()),
                 approval.map_or(&[][..], |a| &a.rules),
+                dated
+                    .as_ref()
+                    .filter(|dated| dated.input == "effective_at")
+                    .map(|dated| dated.day.as_str()),
                 judged,
             )
             .await?;
@@ -2464,6 +2576,16 @@ impl Gate {
         } else {
             judged
         };
+        // an agent's command for another day waits for its person (M8), on every install and beside whatever rule holds
+        // it. Judged when it is asked: what was asked for today and approved tomorrow was no mistake of the day.
+        let mut holding = a_list(&judged)?.clone();
+        if principal.kind == "agent"
+            && approval.is_none()
+            && let Some(dated) = dated.as_ref().filter(|dated| dated.ago != 0)
+        {
+            holding.push(rules::other_day(command, &principal.actor, dated));
+        }
+        let judged = Value::Array(holding);
         let warnings = match rules::verdict(&judged) {
             Verdict::Allow => Vec::new(),
             Verdict::Warn(warnings) => warnings,
@@ -2495,6 +2617,8 @@ impl Gate {
         let mut warnings = warnings;
         // and what the command itself warns of
         warnings.extend(said);
+        // and the day, when it isn't today: to whoever asks, in a preview too
+        warnings.extend(dated.as_ref().and_then(rules::Dated::warning));
         for rule in judged
             .as_array()
             .into_iter()
@@ -2653,7 +2777,7 @@ impl Gate {
         inputs: &Value,
         landed: &[String],
         moved: &Value,
-        rules: &[Value],
+        holding: &[Value],
         key: &str,
         correlation: &str,
         digest: Option<&str>,
@@ -2661,11 +2785,11 @@ impl Gate {
     ) -> ErrorBody {
         let kept = async {
             let mut tx = self.writer(principal).await?;
-            // the person an agent acted for may decide what it only proposed: that is the point of proposing
-            let first = &rules[0];
-            let codes: Vec<&Value> = rules.iter().map(|rule| &rule["code"]).collect();
-            let waits: Vec<&Value> = rules.iter().map(|rule| &rule["expires_after"]).collect();
-            let person = if first["code"] == json!(ledger_control::rules::PROPOSE_ONLY) {
+            // the person an agent acted for may decide what it only proposed, or dated on another day
+            let first = &holding[0];
+            let codes: Vec<&Value> = holding.iter().map(|rule| &rule["code"]).collect();
+            let waits: Vec<&Value> = holding.iter().map(|rule| &rule["expires_after"]).collect();
+            let person = if rules::own_person_decides(codes.iter().copied()) {
                 None
             } else {
                 principal.on_behalf_of.as_deref()
@@ -2721,7 +2845,7 @@ impl Gate {
             Ok((number, approvers)) => {
                 let request = json!(number);
                 self.linked(
-                    ledger_control::rules::held(rules)
+                    rules::held(holding)
                         .with_fact("request", number)
                         .with_fact("approvers", approvers),
                     &request,
@@ -2829,8 +2953,9 @@ impl Gate {
             asked["proposer"].as_str().unwrap_or_default(),
             asked["person"].as_str(),
         );
-        // the person an agent acted for decides what it only proposed (M4, task 6), never what a rule held
-        let proposed = asked["rule"] == json!(rules::PROPOSE_ONLY);
+        // the person an agent acted for decides what it only proposed (M4, task 6) or dated on another day (M8), never
+        // what a rule held
+        let proposed = rules::own_person_decides(asked["rules"].as_array().into_iter().flatten());
         if principal.actor == proposer || (!proposed && person == Some(principal.actor.as_str())) {
             return Err(forbidden(format!(
                 "{} proposed {number}: another person decides",
@@ -3958,6 +4083,11 @@ pub(crate) fn validate(
         if !fits {
             return Err(format!("{field}: {} is not {}", value, describe(spec)));
         }
+        if matches!(spec.kind, InputKind::Time | InputKind::Date)
+            && let Some(text) = value.as_str().filter(|text| !exists(text))
+        {
+            return Err(format!("{field}: there is no such day or time: {text}"));
+        }
     }
     Ok(())
 }
@@ -3997,26 +4127,77 @@ fn is_decimal(text: &str) -> bool {
         && (!digits.contains('.') || !places.is_empty())
 }
 
-fn is_date(text: &str) -> bool {
-    // year, month and day; the database decides whether such a day exists
-    let bytes = text.as_bytes();
-    bytes.len() == 10
-        && bytes[4] == b'-'
-        && bytes[7] == b'-'
-        && text
-            .chars()
-            .enumerate()
-            .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+/// The whole number a text of digits gives; nothing for anything else, a sign too.
+fn digits(text: &str) -> Option<u32> {
+    (!text.is_empty() && text.chars().all(|c| c.is_ascii_digit()))
+        .then(|| text.parse().ok())
+        .flatten()
 }
 
+/// How a day is written: `2026-12-01`.
+fn is_date(text: &str) -> bool {
+    let parts: Vec<&str> = text.split('-').collect();
+    matches!(parts[..], [year, month, day] if (year.len(), month.len(), day.len()) == (4, 2, 2))
+        && parts.iter().all(|part| digits(part).is_some())
+}
+
+/// How a moment is written: `2026-12-01T10:00:00+08:00`, with parts of a second or none, and `Z`, `+08` or `+0800` too.
 fn is_time(text: &str) -> bool {
-    // the date and the clock, then an offset or Z: the database reads it exactly
-    let bytes = text.as_bytes();
-    bytes.len() >= 20
-        && bytes[4] == b'-'
-        && bytes[7] == b'-'
-        && bytes[10] == b'T'
-        && (text.ends_with('Z') || text[19..].contains('+') || text[19..].contains('-'))
+    moment_of(text).is_some()
+}
+
+/// A moment's day, clock and offset, as written.
+fn moment_of(text: &str) -> Option<(&str, [u32; 3], [u32; 2])> {
+    let (day, rest) = text.split_once('T')?;
+    let at = rest.find(['Z', '+', '-'])?;
+    let (clock, offset) = rest.split_at(at);
+    let (clock, parts) = clock.split_once('.').unwrap_or((clock, "0"));
+    let clock: Vec<u32> = clock
+        .split(':')
+        .map(|part| digits(part).filter(|_| part.len() == 2))
+        .collect::<Option<_>>()?;
+    let offset = match offset.strip_prefix(['+', '-']) {
+        None => [0, 0],
+        Some(ahead) => {
+            let ahead = ahead.replacen(':', "", 1);
+            match ahead.len() {
+                2 => [digits(&ahead)?, 0],
+                4 => [digits(ahead.get(..2)?)?, digits(ahead.get(2..)?)?],
+                _ => return None,
+            }
+        }
+    };
+    let whole = is_date(day)
+        && digits_only(parts)
+        && (at + 1 == rest.len() || !rest[at..].starts_with('Z'));
+    whole.then_some((day, clock.try_into().ok()?, offset))
+}
+
+fn digits_only(text: &str) -> bool {
+    !text.is_empty() && text.chars().all(|c| c.is_ascii_digit())
+}
+
+/// Whether the calendar and the clock have what is written so: there is no 31 November, and no 25 o'clock (M8). Asked at the
+/// door: the database refuses such a day as a fault of its own, and a fault is tried again.
+fn exists(text: &str) -> bool {
+    let day_exists = |day: &str| {
+        let part = |range: std::ops::Range<usize>| day.get(range).and_then(digits).unwrap_or(0);
+        let (year, month, day) = (part(0..4), part(5..7), part(8..10));
+        let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+        let last = match month {
+            4 | 6 | 9 | 11 => 30,
+            2 if leap => 29,
+            2 => 28,
+            _ => 31,
+        };
+        year > 0 && (1..=12).contains(&month) && (1..=last).contains(&day)
+    };
+    match moment_of(text) {
+        Some((day, [hour, minute, second], [ahead, minutes])) => {
+            day_exists(day) && hour < 24 && minute < 60 && second < 60 && ahead < 16 && minutes < 60
+        }
+        None => day_exists(text),
+    }
 }
 
 /// One call of a kernel or control function with one JSON argument, in the command's transaction: its JSON answer, or
@@ -4252,5 +4433,46 @@ impl Gate {
         let mut said = stays;
         said.extend(settings["left_out"].as_array().cloned().unwrap_or_default());
         Ok(json!({"profile": profile, "left_out": said}))
+    }
+}
+
+#[cfg(test)]
+mod dates {
+    use super::{exists, is_date, is_time};
+
+    #[test]
+    fn a_moment_is_written_whole_and_exists() {
+        for good in [
+            "2026-12-01T10:00:00+08:00",
+            "2026-12-01T10:00:00.123456Z",
+            "2028-02-29T23:59:59-0330",
+            "2026-12-01T00:00:00+14",
+        ] {
+            assert!(is_time(good) && exists(good), "{good}");
+        }
+        for none in [
+            "2026-11-31T10:00:00+08:00",
+            "2026-02-29T10:00:00Z",
+            "2026-13-01T10:00:00Z",
+            "2026-12-01T25:00:00Z",
+            "2026-12-01T10:60:00Z",
+            "2026-12-01T10:00:00+19:00",
+        ] {
+            assert!(is_time(none) && !exists(none), "{none}");
+        }
+        for not in [
+            "2026-12-01T10:00:00",
+            "2026-12-01 10:00:00+08:00",
+            "2026-12-01T10:00:00Zoo",
+            "2026-12-01T10:00:00+08:00 or so",
+            "2026-12-01T10:00:0\u{e9}+08:00",
+            "yesterday",
+            "",
+        ] {
+            assert!(!is_time(not), "{not}");
+        }
+        assert!(is_date("2026-12-01") && exists("2026-12-01"));
+        assert!(is_date("2026-11-31") && !exists("2026-11-31"));
+        assert!(!is_date("2026-12-1") && !is_date("+026-12-01"));
     }
 }

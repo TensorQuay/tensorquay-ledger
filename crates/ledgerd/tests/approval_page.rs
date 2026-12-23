@@ -2675,3 +2675,41 @@ async fn the_page_names_every_rule_that_holds_it() {
         again.text
     );
 }
+
+/// The page says in words that a request is for another day, and the agent's own person decides it there (M8).
+#[tokio::test]
+async fn the_page_says_the_day_and_the_agents_person_decides() {
+    let (db, service, _owner, seeds, _folder) = shop_with_request().await;
+    let agent = db.credential("mei-agent").await;
+    let (code, reply, text) = tql(
+        &service,
+        &agent,
+        &[
+            "journal",
+            "post",
+            "--kind",
+            "quantity",
+            "--key",
+            "july",
+            "--effective-at",
+            "2026-07-09T10:00:00+08:00",
+            "--line",
+            "account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=1",
+            "--line",
+            "account=BND-SUPPLIERS,sku=SHOE-38-BLK,quantity=-1",
+        ],
+    );
+    assert_eq!(code, 3, "{text}");
+    let request = reply["error"]["facts"]["request"].as_str().unwrap();
+    let (cookie, form, page) = session(&service, request, "mei", &next_code(&seeds["mei"]));
+    assert!(
+        page.text.contains("To be recorded for 9 July 2026, "),
+        "{}",
+        page.text
+    );
+    let done = decide(&service, request, &cookie, &form, "approve");
+    assert_eq!(done.status, 200, "{}", done.text);
+    let recorded = "select count(*) from kernel.event where command = 'journal.post' and approved_by is not null \
+                      and inputs ->> 'effective_at' like '2026-07-09%'";
+    assert_eq!(count(&db, recorded).await, 1);
+}

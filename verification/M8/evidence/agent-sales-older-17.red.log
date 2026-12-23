@@ -1,0 +1,24 @@
+# evidence: agent-sales-older-17 (red)
+# command: verification/M8/T6b-purchases-mutations.sh
+# when: 2026-12-23T07:27:40Z
+# commit: d534056 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   no grouping by party: 13 test(s) fail
+           a_discounted_sale_refunded_in_two_steps_nets_to_zero
+           a_merge_chain
+           a_merged_duplicate_s_documents
+           an_exchange_counts_one_refund_and_one_exchange_row
+           an_invoice_counts
+           a_refund_counts_returned
+           a_sale_s_lines
+           a_sale_without_a_party
+           a_subject_read_by_a_saved_report_stays
+           cus_009_purchase_history
+           reversed_documents_left_out
+           scope_is_the_unit_s
+           the_subject_is_listed
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -76,7 +76,7 @@ impl Module for Stock {
     }
 
     fn domain_pack(&self) -> &'static str {
-        include_str!("../../../packs/domain/stock-1.0.toml")
+        include_str!("../../../packs/domain/stock-1.1.toml")
     }
 
     fn task_kinds(&self) -> Vec<&'static str> {
