@@ -673,6 +673,30 @@ scripts/restore ledger-2026-12-05.dump ledger-restored # into a NEW server; refu
 - **The install's folder goes with the backup:** its `secrets/page` is the approval page's key, which the database's
   backup does not hold.
 
+### Your computer is lost: what you need, and the one command
+
+You need the newest backup (`bugis-2026-12-05.dump`), its `.sha256` beside it, and the approval page's key
+(`secrets/page` of the old install's folder). Keep all three off the machine. On the new one, with Docker and this
+repository:
+
+```
+scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
+```
+
+- **It checks before it changes anything:** the file against its SHA-256, the chain of every event, and every balance
+  against its entries. If one doesn't hold, it stops, and what was there is as it was.
+- **A backup of an older version** is brought up to this one. One of a newer version is refused: install that version.
+- **The owner gets a new credential,** in the install's folder, and the old ones stop working. The other people's and
+  agents' keys work as before; the last lines say whose, and the one command that ends them all.
+- **Was the computer stolen?** Add `--stolen`, and leave `--page-key` out: no key but the owner's new one works, and
+  everybody enrols again for the approval page, before the shop serves anyone. On a shop that runs, the same with
+  `scripts/ledgerd --name bugis credential reset-owner --stolen`.
+- **Without the page's key** everything else comes back, and people enrol again for the approval page.
+- **What was done after the backup is not in it.** Look at the last event (`tql event list`) and enter what is missing.
+- **It goes into a new install only,** never over a shop somebody has worked in.
+- **The proof** is `scripts/tests/install_from_backup_test.sh`: a day's work, a backup, the machine lost, and the shop
+  back with every event, and a new sale after the last one.
+
 ## Upgrading
 
 - **An install:** back up (`scripts/backup --name <name>`), then run the same `scripts/install` again: it makes the

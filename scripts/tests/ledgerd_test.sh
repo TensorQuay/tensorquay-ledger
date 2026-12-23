@@ -129,7 +129,11 @@ refused 4 "a pack file that is not there" --name "$name" pack install "$work/no-
 # with 4 (found by the break run)
 check "OPC-005 a pack file that is not there: the script's words, no Docker run, nothing made in its place" \
   bash -c "grep -q 'there is no pack file' $work/err && [ \"\$(grep -c '^run ' $work/docker.log)\" = $runs ] && [ ! -e $work/no-such-pack.toml ]"
+runs="$(grep -c '^run ' "$work/docker.log")"
 refused 64 "the caller's own --credential-file" --name "$name" credential reset-owner --credential-file "$work/x"
+# by the script itself, before Docker: else ledgerd refuses the second file, also with 64 (found by the break run)
+check "OPC-005 the caller's own --credential-file: the script's words, no Docker run" \
+  bash -c "grep -q 'give it no file' $work/err && [ \"\$(grep -c '^run ' $work/docker.log)\" = $runs ]"
 refused 64 "no command" --name "$name"
 check "OPC-005 no container of the script left behind" bash -c "[ \"\$(docker ps -a --filter network=$network -q | wc -l)\" = $before ]"
 

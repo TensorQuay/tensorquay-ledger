@@ -27,9 +27,9 @@ use crate::serve::Shared;
 const STYLE: &str = "body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;\
 line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;\
 background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;\
-margin:.8rem 0 .3rem}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;\
+margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;\
 padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;\
-width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;\
+width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;\
 text-align:left;vertical-align:top}";
 
 fn policy() -> &'static str {
@@ -367,8 +367,20 @@ fn sign_in_form(request: &str, note: Option<&str>) -> String {
     )
 }
 
-/// A value of a request, in words: text as it is, a list of records as a small table, anything else as written.
-fn shown(value: &Value) -> String {
+/// A value of a request as it was sent, with what the gate says of it in words: an amount and a time in words first and as
+/// sent below, in small; a code as sent, with its name below.
+fn shown(value: &Value, said: &Value) -> String {
+    let small = |text: String| format!("<br><span class=\"note\">{text}</span>");
+    if let Some(words) = said["$said"].as_str() {
+        return format!(
+            "<b>{}</b>{}",
+            escaped(words),
+            small(shown(value, &Value::Null))
+        );
+    }
+    if let Some(name) = said["$name"].as_str() {
+        return format!("{}{}", shown(value, &Value::Null), small(escaped(name)));
+    }
     match value {
         Value::String(text) => escaped(text),
         Value::Array(items) if items.iter().all(Value::is_object) && !items.is_empty() => {
@@ -386,10 +398,19 @@ fn shown(value: &Value) -> String {
                 .collect();
             let rows: String = items
                 .iter()
-                .map(|item| {
+                .enumerate()
+                .map(|(n, item)| {
                     let cells: String = columns
                         .iter()
-                        .map(|c| format!("<td>{}</td>", item.get(c).map_or(String::new(), shown)))
+                        .map(|c| {
+                            format!(
+                                "<td>{}</td>",
+                                item.get(c).map_or(String::new(), |value| shown(
+                                    value,
+                                    &said[n][c.as_str()]
+                                ))
+                            )
+                        })
                         .collect();
                     format!("<tr>{cells}</tr>")
                 })
@@ -403,6 +424,12 @@ fn shown(value: &Value) -> String {
 
 fn request_page(request: &Value, token: &str) -> String {
     let text = |name: &str| request[name].as_str().unwrap_or_default().to_string();
+    // a moment by the shop's own clock
+    let said_or = |name: &str| {
+        request[format!("{name}_said").as_str()]
+            .as_str()
+            .map_or_else(|| text(name), str::to_string)
+    };
     let number = text("request");
     let mut body = format!(
         "<p>{summary} (<code>{command}</code>)</p>",
@@ -419,7 +446,7 @@ fn request_page(request: &Value, token: &str) -> String {
                 "<tr><th>{name}<br><span class=\"note\">{words}</span></th><td>{value}</td></tr>",
                 name = escaped(name),
                 words = escaped(words),
-                value = shown(value),
+                value = shown(value, &request["said"][name.as_str()]),
             )
         })
         .collect();
@@ -452,7 +479,7 @@ fn request_page(request: &Value, token: &str) -> String {
         } else {
             format!(", for {}", escaped(&for_whom))
         },
-        until = escaped(&text("expires_at")),
+        until = escaped(&said_or("expires_at")),
     ));
     if text("status") == "pending" {
         body.push_str(&format!(
@@ -473,7 +500,7 @@ fn request_page(request: &Value, token: &str) -> String {
                 None => escaped(&text("status")),
             },
             by = escaped(&text("decided_by")),
-            at = escaped(&text("decided_at")),
+            at = escaped(&said_or("decided_at")),
         ));
     }
     body

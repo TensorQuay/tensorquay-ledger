@@ -19,7 +19,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const USAGE: &str = "usage: ledgerd init --business <name> --time-zone <zone, such as Asia/Singapore> \
      [--credential-file <path>]";
-const RESET_USAGE: &str = "usage: ledgerd credential reset-owner --credential-file <path>";
+const RESET_USAGE: &str =
+    "usage: ledgerd credential reset-owner --credential-file <path> [--stolen]";
 
 pub async fn run(arguments: &[&str]) -> ExitCode {
     let (business, zone, credential_file) = match read(arguments) {
@@ -80,8 +81,11 @@ pub async fn run(arguments: &[&str]) -> ExitCode {
 
 /// `ledgerd credential reset-owner --credential-file <path>`: a new credential for the owner.
 pub async fn reset_owner(arguments: &[&str]) -> ExitCode {
-    let path = match arguments {
-        ["--credential-file", path] if !path.trim().is_empty() => path.to_string(),
+    let (path, stolen) = match arguments {
+        ["--credential-file", path] if !path.trim().is_empty() => (path.to_string(), false),
+        ["--credential-file", path, "--stolen"] if !path.trim().is_empty() => {
+            (path.to_string(), true)
+        }
         _ => {
             eprintln!("ledgerd: {RESET_USAGE}");
             return ExitCode::from(64);
@@ -119,7 +123,7 @@ pub async fn reset_owner(arguments: &[&str]) -> ExitCode {
     // the new one first, so the owner is never without a credential; then every other the owner holds stops working:
     // the lost one is among them (M7, task 11a: the reset used to leave it working)
     let revoked = match &outcome {
-        Ok(kept) => revoke_the_owners_others(&pool, kept, &key).await,
+        Ok(kept) => revoke_others(&pool, kept, &key, stolen).await,
         Err(_) => Ok(0),
     };
     pool.close().await;
@@ -133,9 +137,13 @@ pub async fn reset_owner(arguments: &[&str]) -> ExitCode {
         Ok(_) => {
             println!("a new credential for the owner is in {path}, readable by its owner only");
             println!(
-                "the owner's other credentials stop working: {} revoked",
+                "{} other credentials stop working: {} revoked",
+                if stolen { "everybody's" } else { "the owner's" },
                 revoked.unwrap_or(0)
             );
+            if stolen {
+                println!("every enrolment for the approval page is ended: people enrol again");
+            }
             ExitCode::SUCCESS
         }
         Err((code, problem)) => {
@@ -203,26 +211,29 @@ async fn issue_owner_credential(
     Ok(id)
 }
 
-/// Every credential the owner holds that still works, but `kept`, revoked through the gate, one event each; how many.
-async fn revoke_the_owners_others(
+/// Every credential of the owner that still works, but `kept`, revoked through the gate, one event each; how many. After a
+/// theft everybody's, and every enrolment for the approval page ends, with the sign-ins open on it (M8).
+async fn revoke_others(
     pool: &sqlx::PgPool,
     kept: &str,
     key: &str,
+    everybody: bool,
 ) -> Result<usize, (u8, String)> {
     let others: Vec<String> = sqlx::query_scalar(
         "select c.id::text from foundation.credential c join foundation.actor a \
             on a.business_id = c.business_id and a.id = c.actor_id \
-          where a.code = 'owner' and c.revoked_at is null \
+          where (a.code = 'owner' or $2) and c.revoked_at is null \
             and (c.expires_at is null or c.expires_at > clock_timestamp()) \
             and replace(c.id::text, '-', '') <> replace($1, '-', '') order by c.created_at",
     )
     .bind(kept)
+    .bind(everybody)
     .fetch_all(pool)
     .await
     .map_err(|problem| {
         (
             1,
-            format!("the owner's other credentials could not be read ({problem})"),
+            format!("the other credentials could not be read ({problem})"),
         )
     })?;
     let gate = Gate::open(pool.clone())
@@ -236,7 +247,12 @@ async fn revoke_the_owners_others(
                 .cloned()
                 .unwrap_or_default(),
             reason: Some(
-                "the owner's credential, reset: the earlier ones stop working".to_string(),
+                if everybody {
+                    "keys may be in other hands: every one stops working"
+                } else {
+                    "the owner's credential, reset: the earlier ones stop working"
+                }
+                .to_string(),
             ),
             source: None,
             state_token: None,
@@ -255,6 +271,9 @@ async fn revoke_the_owners_others(
                 format!("the credential {id} was not revoked: {}", reply.to_json()),
             ));
         }
+    }
+    if everybody {
+        end_every_enrolment(pool, &gate, key).await?;
     }
     Ok(others.len())
 }
@@ -329,5 +348,59 @@ async fn create(pool: &sqlx::PgPool, business: &str, zone: &str) -> Result<(), (
         .await
         .map_err(failed)?;
     tx.commit().await.map_err(failed)?;
+    Ok(())
+}
+
+/// Who is enrolled or has a link waiting, each ended through the gate; and the sign-ins open on the page, which would live
+/// for their ten minutes yet.
+async fn end_every_enrolment(
+    pool: &sqlx::PgPool,
+    gate: &Gate,
+    key: &str,
+) -> Result<(), (u8, String)> {
+    let unread =
+        |problem: sqlx::Error| (1, format!("the enrolments could not be ended ({problem})"));
+    let people: Vec<String> = sqlx::query_scalar(
+        "select a.code from foundation.actor a \
+          where exists (select 1 from foundation.sign_in_code s where s.business_id = a.business_id and s.actor_id = a.id) \
+             or exists (select 1 from foundation.sign_in_link l where l.business_id = a.business_id and l.actor_id = a.id \
+                          and l.confirmed_event_id is null and l.expires_at > clock_timestamp()) \
+          order by a.code",
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(unread)?;
+    for person in &people {
+        let request = CommandRequest {
+            inputs: json!({"actor": person})
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+            reason: Some("keys may be in other hands: everybody enrols again".to_string()),
+            source: None,
+            state_token: None,
+        };
+        let reply = gate
+            .run(
+                "signin.revoke",
+                &request,
+                Some(&format!("{key}:enrolment:{person}")),
+                false,
+            )
+            .await;
+        if !reply.is_ok() {
+            return Err((
+                1,
+                format!(
+                    "the enrolment of {person} was not ended: {}",
+                    reply.to_json()
+                ),
+            ));
+        }
+    }
+    sqlx::query("update foundation.page_session set expires_at = clock_timestamp() where expires_at > clock_timestamp()")
+        .execute(pool)
+        .await
+        .map_err(unread)?;
     Ok(())
 }

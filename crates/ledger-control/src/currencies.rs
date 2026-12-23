@@ -112,9 +112,52 @@ pub fn written(minor: i64, currency: &str) -> String {
     )
 }
 
+/// An amount as a person reads it: `S$1,234.00`, `-USD 5.00`, `JPY 1,500`. Nothing for a currency whose minor digits are not
+/// known here: a person decides by this figure, so it is never a guess.
+pub fn read_aloud(minor: i64, currency: &str) -> Option<String> {
+    let currency = currency.to_uppercase();
+    let known = digits_of(&currency).is_some()
+        || MINOR_UNIT_NOT_TWO.iter().any(|(code, _)| *code == currency);
+    if !known {
+        return None;
+    }
+    let text = written(minor, &currency);
+    let (whole, places) = text.split_once('.').unwrap_or((text.as_str(), ""));
+    let mut grouped = String::new();
+    for (n, digit) in whole.chars().enumerate() {
+        if n > 0 && (whole.len() - n) % 3 == 0 {
+            grouped.push(',');
+        }
+        grouped.push(digit);
+    }
+    let sign = if minor < 0 { "-" } else { "" };
+    let unit = if currency == "SGD" {
+        "S$".to_string()
+    } else {
+        format!("{currency} ")
+    };
+    let point = if places.is_empty() { "" } else { "." };
+    Some(format!("{sign}{unit}{grouped}{point}{places}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_amount_read_aloud() {
+        let said = |minor, currency| read_aloud(minor, currency);
+        assert_eq!(said(123400, "SGD").as_deref(), Some("S$1,234.00"));
+        assert_eq!(said(-5, "sgd").as_deref(), Some("-S$0.05"));
+        assert_eq!(
+            said(123_456_789, "USD").as_deref(),
+            Some("USD 1,234,567.89")
+        );
+        assert_eq!(said(1500, "JPY").as_deref(), Some("JPY 1,500"));
+        assert_eq!(said(1250, "BHD").as_deref(), Some("BHD 1.250"));
+        assert_eq!(said(0, "SGD").as_deref(), Some("S$0.00"));
+        assert_eq!(said(100, "XYZ"), None, "never a guess");
+    }
 
     #[test]
     fn an_amount_in_minor_units() {

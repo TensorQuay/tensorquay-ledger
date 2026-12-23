@@ -1,0 +1,30 @@
+# evidence: fix-e2e-3-mutations (red)
+# command: verification/M8/fix-e2e-3-mutations.sh
+# when: 2026-12-22T23:46:57Z
+# commit: 416abca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   after a theft only the owner's keys end: 1 test(s) fail
+           init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it
+CAUGHT   a link waiting still enrols after a theft: 1 test(s) fail
+           init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it
+CAUGHT   a currency nobody knows is guessed at: 2 test(s) fail
+           a_request_says_money_and_time_as_a_person_does
+           currencies::tests::an_amount_read_aloud
+CAUGHT   no commas in a large amount: 2 test(s) fail
+           a_request_says_money_and_time_as_a_person_does
+           currencies::tests::an_amount_read_aloud
+CAUGHT   a time in Greenwich: 1 test(s) fail
+           a_request_says_money_and_time_as_a_person_does
+CAUGHT   the page shows cents only: 1 test(s) fail
+           a_request_says_money_and_time_as_a_person_does
+CAUGHT   the names of accounts are not said: 1 test(s) fail
+           a_request_says_money_and_time_as_a_person_does
+CAUGHT   tql's table shows cents only: 1 test(s) fail
+           a_request_says_money_and_time_as_a_person_does
+CAUGHT   a rule's bound has two places in every currency: 1 test(s) fail
+           rules::tests::a_bound_has_its_currency_s_places
+restored: the tests pass again on the code as it is
+breaks: 9 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -23,7 +23,7 @@ restore() { git checkout -q -- $files; }
 trap restore EXIT
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
 run_rust() {
-  if ! scripts/capped cargo build -q --tests -p ledgerd >/dev/null 2>&1; then echo "FAIL the build"; return; fi
+  if ! scripts/capped cargo build -q --tests -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledgerd --test init --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
 }
 run_operator() {
@@ -33,11 +33,15 @@ run_operator() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken; run by $runner
   local what="$1" src="$2" from="$3" to="$4" failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
-  failed="$(run_$runner | grep -E '^FAIL ' | sed -E 's/^FAIL +//' | sort -u)"
+  failed="$(run_$runner | grep -E '^(FAIL |NOBUILD)' | sed -E 's/^FAIL +//' | sort -u)"
   restore
+  # a break that does not build proves nothing
+  if [ "$failed" = NOBUILD ]; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
   if [ -n "$failed" ]; then
     caught=$((caught+1)); echo "CAUGHT   $what: $(printf '%s\n' "$failed" | wc -l) test(s) fail"; printf '%s\n' "$failed" | sed 's/^/           /'
   else
@@ -48,7 +52,7 @@ breaks() { # description, file, the text as it is (one line), the text broken; r
 # --- a lost owner's credential (the crate's test) -------------------------------------------------------------------
 runner=rust
 breaks "the lost credential keeps working" $I \
-  "        Ok(kept) => revoke_the_owners_others(&pool, kept, &key).await," "        Ok(_) => Ok(0),"
+  "        Ok(kept) => revoke_others(&pool, kept, &key, stolen).await," "        Ok(kept) if kept.is_empty() => revoke_others(&pool, kept, &key, stolen).await, Ok(_) => Ok(0),"
 breaks "the new credential is revoked with the others" $I \
   "            and replace(c.id::text, '-', '') <> replace(\$1, '-', '') order by c.created_at\"," \
   "            and \$1 is not null order by c.created_at\","
@@ -71,14 +75,14 @@ breaks "serve is let through" $L \
 breaks "the new credential is printed" $L \
   '    chmod 600 "$fresh/owner.credential"' '    cat "$fresh/owner.credential"; chmod 600 "$fresh/owner.credential"'
 breaks "the caller's own credential file is taken" $L \
-  '  [ ${#args[@]} -eq 2 ] || {' '  true || {'
+  '  { [ ${#args[@]} -eq 2 ] || {' '  { true || {'
 breaks "a pack file that is not there is sent" $L \
   '    [ -f "$file" ] || { echo' '    true || { echo'
 breaks "a name that is not an install's name is taken" $L \
   'case "$name" in *[!a-z0-9-]* | "" | -*)' 'case "$name" in "" | -*)'
 
 restored_ok=yes
-runner=rust; run_rust | grep -qE '^FAIL ' && restored_ok=no
+runner=rust; run_rust | grep -qE '^(FAIL |NOBUILD)' && restored_ok=no
 runner=operator; run_operator | grep -qE '^FAIL ' && restored_ok=no
 if [ "$restored_ok" = no ]; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"

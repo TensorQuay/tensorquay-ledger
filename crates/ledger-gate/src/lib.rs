@@ -27,6 +27,7 @@ pub mod module;
 pub mod packs;
 mod principals;
 mod reports;
+pub mod said;
 mod setup;
 mod token;
 pub use exports::DEFAULT_EXPORT_MAX_ROWS;
@@ -1038,7 +1039,7 @@ impl Gate {
         if !named {
             return Ok(PageView::NotAmong);
         }
-        let mut shown = asked;
+        let mut shown = self.request_said(&person, asked).await?;
         let command = shown["command"].as_str().unwrap_or_default().to_string();
         if let Some(info) = self
             .catalogue()

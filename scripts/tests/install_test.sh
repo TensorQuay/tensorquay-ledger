@@ -81,7 +81,8 @@ last_migration="$(ls migrations | sort | tail -1 | cut -c1-4 | sed 's/^0*//')"
 registry="$(grep -oE 'REGISTRY_VERSION: &str = "[^"]+"' crates/ledger-gate/src/lib.rs | cut -d'"' -f2)"
 [ "$(status_field schema_version 2>/dev/null)" = "$last_migration" ] && ok "tql status: the schema is at migration $last_migration" \
   || no "tql status: the schema is at migration $last_migration"
-[ "$(status_field registry_version 2>/dev/null)" = "$registry" ] && ok "tql status: the registry is $registry" \
+# the core's version, and after it each module's
+[[ "$(status_field registry_version 2>/dev/null)" =~ ^"$registry"([^0-9]|$) ]] && ok "tql status: the registry is $registry" \
   || no "tql status: the registry is $registry"
 [ "$(tql_here profile export 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin)['result']['profile']['profile']['name'])" 2>/dev/null)" = "$business" ] &&
   ok "the business is the one named" \

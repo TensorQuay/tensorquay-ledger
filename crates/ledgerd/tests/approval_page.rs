@@ -1973,6 +1973,117 @@ async fn a_browsers_own_forms_are_taken() {
     }
 }
 
+/// A person decides on S$1,234.00 at 17:38 by the shop's clock, not on 123400 at 09:38: on the page and in `tql`'s table, with
+/// what was sent beside it. A currency whose places nobody here knows is not guessed at.
+#[tokio::test]
+async fn a_request_says_money_and_time_as_a_person_does() {
+    let (db, service, owner, seeds, _folder) = shop_with_request().await;
+    let agent = db.credential("mei-agent").await;
+    for line in [
+        "account add --code CASH --name Till-at-Bugis --kind money --currency SGD --key c1",
+        "account add --code BANK --name Bank --kind money --currency SGD --allow-negative true --key c2",
+        "account add --code ODD --name Odd --kind money --currency XTS --key c3",
+        "account add --code ODD-2 --name Odd-two --kind money --currency XTS --allow-negative true --key c4",
+        "rule set --code every --applies-to group:journal --effect approval --fact amount_minor --currency SGD --over 100 \
+         --roles manager --key c5",
+        "rule set --code odd --applies-to group:journal --effect approval --fact amount_minor --currency XTS --over 1 \
+         --roles manager --key c6",
+    ] {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let (code, _, text) = tql(&service, &owner, &words);
+        assert_eq!(code, 0, "{line}: {text}");
+    }
+    let ask = |currency: &str, to: &str, from: &str, key: &str| {
+        let line = format!(
+            "journal post --kind money --line account={to},amount_minor=123400,currency={currency} \
+             --line account={from},amount_minor=-123400,currency={currency} --effective-at 2026-12-20T09:38:23.849885+00:00 --key {key}"
+        );
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let (code, reply, text) = tql(&service, &agent, &words);
+        assert_eq!(code, 3, "{text}");
+        reply["error"]["facts"]["request"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    let known = ask("SGD", "CASH", "BANK", "m1");
+    let odd = ask("XTS", "ODD", "ODD-2", "m2");
+    let (_, _, page) = session(&service, &known, "owner", &next_code(&seeds["owner"]));
+    for said in [
+        "<b>S$1,234.00</b>",
+        "<b>-S$1,234.00</b>",
+        "20 December 2026, 17:38",
+        "Till-at-Bugis",
+    ] {
+        assert!(page.text.contains(said), "{said}: {}", page.text);
+    }
+    assert!(
+        page.text.contains(">123400<") && page.text.contains("09:38:23.849885"),
+        "as sent, beside it: {}",
+        page.text
+    );
+    let waits = page
+        .text
+        .split("It waits until ")
+        .nth(1)
+        .unwrap_or_default();
+    assert!(
+        !waits.starts_with("20") || waits[..6].contains(' '),
+        "in words: {waits}"
+    );
+    // tql's table, and the words are in the answer for whoever draws one
+    let (_, reply, _) = tql(&service, &owner, &["approval", "get", "--request", &known]);
+    assert_eq!(
+        reply["result"]["said"]["lines"][0]["amount_minor"]["$said"], "S$1,234.00",
+        "{reply}"
+    );
+    assert_eq!(
+        reply["result"]["inputs"]["lines"][0]["amount_minor"], 123400,
+        "what was sent is as it was"
+    );
+    let table = Command::new(program("tql"))
+        .args(["approval", "get", "--request", &known, "--output", "table"])
+        .env_clear()
+        .env("LEDGER_URL", &service.url)
+        .env("LEDGER_CREDENTIAL", &owner)
+        .output()
+        .unwrap();
+    let table = String::from_utf8_lossy(&table.stdout).to_string();
+    assert!(
+        table.contains("S$1,234.00 (123400)") && table.contains("CASH (Till-at-Bugis)"),
+        "{table}"
+    );
+    let (_, reply, _) = tql(&service, &owner, &["approval", "get", "--request", &odd]);
+    assert!(
+        reply["result"]["said"]["lines"][0]
+            .get("amount_minor")
+            .is_none(),
+        "not guessed: {reply}"
+    );
+}
+
+/// Every decimal input of a command is money or an amount of goods: a new one is decided on before it reaches the page.
+#[test]
+fn every_decimal_input_is_money_or_goods() {
+    fn walk(command: &str, inputs: &[ledger_api::InputSpec], unknown: &mut Vec<String>) {
+        for input in inputs {
+            let name = input.name.as_str();
+            if input.kind == ledger_api::InputKind::Decimal
+                && ledger_gate::said::MONEY.contains(&name)
+                    == ledger_gate::said::AMOUNTS_OF_GOODS.contains(&name)
+            {
+                unknown.push(format!("{command} {name}"));
+            }
+            walk(command, &input.fields, unknown);
+        }
+    }
+    let mut unknown = Vec::new();
+    for command in &support::registry().commands {
+        walk(&command.name, &command.inputs, &mut unknown);
+    }
+    assert_eq!(unknown, Vec::<String>::new());
+}
+
 #[tokio::test]
 async fn a_secret_moved_to_another_persons_row_signs_no_one_in() {
     // the seal is bound to its person: a row copied in the database opens for no one else

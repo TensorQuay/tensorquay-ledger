@@ -5,6 +5,7 @@
 #   scripts/ledgerd --name bugis pack install ref-domain-1.0.toml
 #   scripts/ledgerd --name bugis job run reconcile
 #   scripts/ledgerd --name bugis credential reset-owner        # writes the install's owner.credential, never prints it
+#   scripts/ledgerd --name bugis credential reset-owner --stolen   # and nobody's older key or enrolment works any more
 #
 # It finds the install as scripts/backup --name does, and runs the image the install's service runs, once, locked as
 # scripts/install runs `migrate`: no capabilities, no new privileges, a read-only file system, never pulled, removed
@@ -13,7 +14,7 @@
 # instead. Its exit code and its output are ledgerd's.
 set -u
 usage() {
-  echo "usage: scripts/ledgerd --name <install> <pack ...|job run <kind>|credential reset-owner>" >&2
+  echo "usage: scripts/ledgerd --name <install> <pack ...|job run <kind>|credential reset-owner [--stolen]>" >&2
   exit 64
 }
 [ "${1:-}" = "--name" ] && [ $# -ge 3 ] || usage
@@ -62,11 +63,12 @@ fi
 
 # a lost owner's credential: written into a fresh folder of the install's, then put in owner.credential
 if [ "${args[0]}" = credential ] && [ "${args[1]:-}" = reset-owner ]; then
-  [ ${#args[@]} -eq 2 ] || { echo "ledgerd: reset-owner writes the install's owner.credential: give it no file" >&2; exit 64; }
+  { [ ${#args[@]} -eq 2 ] || { [ ${#args[@]} -eq 3 ] && [ "${args[2]}" = --stolen ]; }; } ||
+    { echo "ledgerd: reset-owner writes the install's owner.credential: give it no file, only --stolen" >&2; exit 64; }
   fresh="$(mktemp -d "$folder/.reset-owner.XXXXXX")"
   trap 'rm -rf "$fresh"' EXIT
   chmod 700 "$fresh"
-  "${run[@]}" -v "$fresh:/run/out" "$image" credential reset-owner --credential-file /run/out/owner.credential
+  "${run[@]}" -v "$fresh:/run/out" "$image" credential reset-owner --credential-file /run/out/owner.credential "${args[@]:2}"
   code=$?
   if [ "$code" -eq 0 ] && [ -s "$fresh/owner.credential" ]; then
     chmod 600 "$fresh/owner.credential"

@@ -314,5 +314,60 @@ async fn init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_
         1,
         "revoked through the gate, as an event; the refused reset revoked nothing"
     );
+    // after a theft everybody's: another person's key, an enrolment waiting and a sign-in open on the page too (M8)
+    sqlx::raw_sql(
+        "insert into foundation.actor (business_id, code, kind, display_name) \
+         select id, 'mei', 'person', 'Mei' from foundation.business",
+    )
+    .execute(&db.owner)
+    .await
+    .unwrap();
+    db.credential("mei").await;
+    assert_eq!(
+        count(
+            &db,
+            "select count(*) from foundation.credential where revoked_at is null"
+        )
+        .await,
+        2,
+        "the owner's and another person's"
+    );
+    sqlx::raw_sql(
+        "insert into foundation.sign_in_link (business_id, actor_id, token_digest, expires_at, created_event_id) \
+         select a.business_id, a.id, decode(repeat('ab', 64), 'hex'), clock_timestamp() + interval '1 day', \
+                (select id from kernel.event order by seq limit 1) from foundation.actor a where a.code = 'owner'",
+    )
+    .execute(&db.owner)
+    .await
+    .unwrap();
+    let third = folder.join("owner-3.credential");
+    let _ = std::fs::remove_file(&third);
+    let stolen = ledgerd(
+        &[
+            "credential",
+            "reset-owner",
+            "--credential-file",
+            third.to_str().unwrap(),
+            "--stolen",
+        ],
+        &owner,
+    );
+    assert_eq!(stolen.status.code(), Some(0), "{}", text(&stolen.stderr));
+    let last = std::fs::read_to_string(&third).unwrap().trim().to_string();
+    assert!(holds(&db, &last).await, "the owner's new one works");
+    assert!(!holds(&db, &new_token).await, "no other does");
+    assert_eq!(
+        count(
+            &db,
+            "select count(*) from foundation.credential where revoked_at is null"
+        )
+        .await,
+        1
+    );
+    assert_eq!(
+        count(&db, "select count(*) from foundation.sign_in_link where confirmed_event_id is null and expires_at > clock_timestamp()").await,
+        0,
+        "a link waiting enrols no one"
+    );
     std::fs::remove_dir_all(&folder).ok();
 }

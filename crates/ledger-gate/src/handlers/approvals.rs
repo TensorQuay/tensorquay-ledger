@@ -109,7 +109,8 @@ impl ReadHandler for GetRequest {
             if !gate.finds(principal, "approval.get", number).await? {
                 return Err(crate::no_request(number));
             }
-            gate.request(number.to_string()).await
+            let request = gate.request(number.to_string()).await?;
+            gate.request_said(principal, request).await
         })
     }
 }
