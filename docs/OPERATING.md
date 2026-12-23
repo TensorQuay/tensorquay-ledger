@@ -318,15 +318,16 @@ time zone, within four hours of their hour:
 | Job | When | What |
 |---|---|---|
 | `reconcile` | 02:00 | Every balance against its entry lines. A difference is reported and raised as a task |
+| `clear-imports` | 02:15 | Imported files nobody has touched for 30 days: each is cancelled, or closed when some of it is applied, and its rows are deleted |
 | `verify` | 02:30 | The whole audit chain, event by event, in parts of 20,000. The outcome is recorded as a checkpoint; a broken chain is raised as a task naming the event |
 | `expire` | Every tick | Holds and proposals past their time |
 | `follow-up` | Every tick | What a rule asked to be done later |
 
 - **A follow-up rule acts once for each thing a person or an agent does.** A follow-up carries the rules that led to it, and
   no rule is asked twice in one chain, so rules that call each other come to an end. `tql rule set` warns of a rule whose
-  own follow-up it matches. A follow-up that another rule holds waits as a request (`tql approval list`) and runs once it
+  own follow-up it matches. A follow-up that another rule holds waits as a request (see the known issues: nothing lists it yet) and runs once it
   is approved.
-- **Any job can be run by hand:** `ledgerd job run <reconcile|verify|expire|follow-up>`. A job already running
+- **Any job can be run by hand:** `ledgerd job run <reconcile|clear-imports|verify|expire|follow-up>`. A job already running
   elsewhere is not run twice.
 - **A service can be told which jobs are its own:** `LEDGER_JOBS=expire,follow-up` leaves the nightly checks to you.
   - Run them from a timer then, with `ledgerd job run reconcile` and `ledgerd job run verify`, at an hour that suits you
@@ -484,6 +485,11 @@ A file is brought in by steps: upload, map, preview, apply (M7, tasks 6a to 6d).
 - **Cancel before apply:** `tql import cancel --batch IMP-000001`, for a batch none of whose rows is applied yet. Every
   step after refuses it. A batch applied or partly applied cannot be cancelled: its rows are events; reverse each as
   any event.
+- **A file's rows live only as long as they are needed.** A row that is applied is deleted at once, the others when the
+  whole file is applied, or the batch is cancelled or closed. The batch, its counts and what became of each row stay.
+- **Close what will not be finished:** `tql import close --batch IMP-000001` ends a batch that is `partly_applied`. The answer
+  says how many rows were left undone, and why: they failed, or they wait for an approval, whose request goes on by itself.
+  A file nobody has touched for 30 days is ended by the nightly job.
 - **An import cannot do what its person could not:** each row is run as you. A person who may bring a file in but not
   add items sees every row of an items file fail, `forbidden`.
 - **A file Ledger wrote comes back as it was** (M7, task 8b): an export writes a text a spreadsheet would run (it starts
@@ -680,6 +686,33 @@ tql stock open --line location=LOC-BUGIS,sku=SHOE-38,quantity=10,unit_cost=26.00
   3. one money journal: the supplier's debt cleared, the loss taken back, the difference to the opening balance.
 
   Once some are sold, their cost of goods is wrong too: ask your accountant.
+
+## A customer asks to be forgotten
+
+```
+tql party redact --code P-0001 --reason "their request of 23 December" --dry-run
+tql party redact --code P-0001 --reason "their request of 23 December"
+```
+
+- **Nothing of it comes back, so run it dry first:** the answer is the same, and nothing is done. Read `requests_closed`,
+  the requests that wait and will be refused, and `reasons`, the reasons that will be emptied; `reasons_blanked` gives the
+  events, to look at with `tql event list`.
+- **What goes:** the name, phone, e-mail, personal fields, notes and proofs of consent of the party and of every party merged
+  into it; and the same values wherever else they stand: in the rows of imported files, in requests, in follow-ups, in
+  refusals, in tasks, and the whole reason of an event that names them. A request that still waits and names them is closed.
+  The answer counts it all. The books stay as they are.
+- **What stays, and the answer says so:** what the audit chain covers can't be changed, such as an event's key or a party's
+  code. So use numbers for codes (`P-0001`), and write no names, phone numbers or e-mails in a reason or a key: the answer
+  warns you when one looks like that. Which events they are is in the warnings of that one answer: note them.
+- **How they are found:** by a phone or an e-mail that nobody else has, and by a personal field like a member's number (text with
+  an `@` or five digits in it, not a day or an amount) that nobody else has. Everything else, such as a name, a note, a city, a
+  birthday, or the phone of a couple, counts only where one of those or the party's code stands beside it.
+- **What is not found:** a name alone in a sentence. Two people may be called Tan.
+- **Erased before this version (core migration 0080):** their name and phone are gone from the party, so nothing can look for
+  them now. Look yourself at the requests and tasks of that time that name the party's code, and at files still open.
+- **An erased party stays erased.** Who comes back is a new party, with a new code.
+- **Older backups still hold them.** After you bring one back, erase again who was erased since. List them before you replace
+  the record, or from a newer backup: `tql event list --command party.redact`.
 
 ## Backup and restore
 

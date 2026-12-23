@@ -102,8 +102,8 @@ breaks 'named texts stay text in a query' $V \
   '        InputKind::Pairs => written(&text).unwrap_or_else(|| {' \
   '        InputKind::Pairs => written("").unwrap_or_else(|| {'
 breaks 'describe is silent about the reason' $Y \
-  '    .with_a_reason()' \
-  '    .showing(&[])'
+  '        true' \
+  '        false'
 breaks 'the example leaves the reason out' $G \
   '    if needs_reason {' \
   '    if false {'

@@ -19,17 +19,17 @@ one person: you can do no more than that person can, and every change you make n
 tql business describe
 ```
 
-It gives today's date, the accounts (the empty ones too), the items' SKUs, the ways to pay and tax codes, the rules that hold
+It gives today's date, the accounts, the items' SKUs, the ways to pay and tax codes, the rules that hold
 a command, and what you may do. Never guess a code: if the one you need is not there, tell the person. Describe a
 command before its first use in a task (`tql describe journal post`).
 
 ## Look before you answer
 
-Facts come from the Ledger, every time: read them again, whatever was said earlier.
+Facts come from the Ledger every time, whatever was said earlier.
 
 ```
 tql balance list --account LOC-BUGIS
-tql record get --type party --code P-ALICE
+tql record get --type party --code P-0001
 tql measure list
 tql report list
 tql report query --measures amount_in,amount_out --group-by account --period 2026-12
@@ -41,7 +41,8 @@ tql report query --measures amount_in,amount_out --group-by account --period 202
 2. Compare the answer with what you were asked: the amounts, items, parties, dates and accounts.
 3. If they agree, send it without `--dry-run`, with the same `--key`. If not, or you are not sure, ask the person.
 
-Sent again with the same key, a change is not made twice: after a failure, send it again.
+After a failure, send it again with the same key: nothing is made twice.
+Never put a name or phone number in a key or reason.
 
 **The day.** Today is what `business describe` says, never your own idea of it. Give `--effective-at` only when the
 person named another day; without it, an entry is for now. An entry for another day waits for your person.
@@ -63,7 +64,7 @@ tql journal post --kind money --line account=CASH,amount_minor=1500,currency=SGD
 
 ## What an answer means
 
-`tql` prints one envelope and leaves with an exit code:
+`tql` prints one envelope and an exit code:
 
 - 0: done.
 - 1 (`error`): a failure. Send again only when `error.retry` is true.
@@ -81,7 +82,7 @@ tql journal post --kind money --line account=CASH,amount_minor=1500,currency=SGD
 tql approval get --request <request number>
 ```
 
-To tell your person how a request they made ended (approved, refused, or still waiting), read it with approval get:
+To tell your person how a request they made ended, read it with approval get:
 the person who made a request, and their agent, may read that request. Never send a held command again with a new key:
 that makes a second request.
 
@@ -96,14 +97,15 @@ Nothing is edited or deleted. A sale, a refund or a payment is undone by a perso
 reverse with `event reverse`, every line negated:
 
 ```
-tql event reverse --event <event id> --reason "<why>" --key <a new key>
+tql event reverse --event <its key> --reason "<why>" --key <a new key>
 ```
+
+`party redact` is final: dry run first, read out `requests_closed` and `reasons`.
 
 ## Files for a person
 
 The accountant's entries (`export entries`), records, a voucher, a report page: ask for one
-with `--file`. `tql` saves it once its digest is the answer's, and never over a file that is there. Tell the person its name, its rows and its digest; never paste a file's bytes into an answer. Over MCP a file comes
-as base64 with its digest: hand it over as a file. A file holds what you may read, and what a class keeps out is
+with `--file`. `tql` saves it once its digest is the answer's, and never over a file that is there. Tell the person its name, its rows and its digest; never paste a file's bytes into an answer. Over MCP a file comes as base64: hand it over as a file. A file holds what you may read, and what a class keeps out is
 named in `withheld`: say so.
 
 ## Changes to the set-up
@@ -113,7 +115,7 @@ who decides: say so in your answer.
 
 ## A new business
 
-The owner may ask you to set up a new business. Ask the set-up's questions one at a time, checking each answer:
+The owner may ask you to set up a new business. Ask its questions one at a time, checking each answer:
 
 ```
 tql setup questions

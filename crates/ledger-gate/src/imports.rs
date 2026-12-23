@@ -206,7 +206,7 @@ impl Gate {
         let row = sqlx::query(
             "select b.kind, b.file_name, b.state, b.total_rows, b.headers, b.mapping, b.mapping_digest, \
                     (select count(*) from control.import_row r \
-                      where r.business_id = b.business_id and r.batch_code = b.code), \
+                      where r.business_id = b.business_id and r.batch_code = b.code and r.cells is not null), \
                     foundation.holds_class('personal') \
                from control.import_batch b where b.business_id = $1::uuid and b.code = $2",
         )
@@ -260,6 +260,12 @@ impl Gate {
             ));
             vec![Value::Null; headers.len()]
         };
+        let state: String = row.get(2);
+        if ["applied", "cancelled", "closed"].contains(&state.as_str()) {
+            note = Some(format!(
+                "the batch is {state}: the file's rows are deleted; its counts, and each row's outcome, stay"
+            ));
+        }
         if personal && may_see {
             // a read that returns personal values is logged: who, which batch, when
             log_personal(&mut reading, code).await?;
@@ -287,7 +293,7 @@ impl Gate {
             })
             .collect();
         Ok(json!({
-            "batch": code, "kind": kind, "file_name": row.get::<String, _>(1), "state": row.get::<String, _>(2),
+            "batch": code, "kind": kind, "file_name": row.get::<String, _>(1), "state": state,
             "total_rows": row.get::<i32, _>(3), "rows_held": row.get::<i64, _>(7), "columns": columns,
             "targets": listed, "missing": missing(&proposal, &fields),
             "mapping": row.get::<Option<Value>, _>(5), "mapping_digest": row.get::<Option<String>, _>(6),
@@ -402,7 +408,14 @@ struct Page<'a> {
 }
 
 /// A row of a page as planned: its number, what it is, and the event that makes it done, if it is.
-type Planned = (i64, RowPlan, Option<String>);
+struct Planned {
+    row: i64,
+    what: RowPlan,
+    event: Option<String>,
+    /// The row's key and its item's code, as the business writes them: they stay when its cells go (M8).
+    key: Value,
+    item: Value,
+}
 
 /// The plan of a page, in the transaction given: what the batch and the record say about each row
 /// (`control.import_page`), and what each row is (`Planner::row`). One function for the preview's plan and for the
@@ -450,7 +463,7 @@ async fn plan_rows(
            from jsonb_array_elements(control.import_page($1)) with ordinality r(data, n) \
            left join kernel.party p on foundation.session_business_is(p.business_id) \
             and upper(p.code) = upper(btrim(coalesce($1 ->> 'key_fixed', \
-                r.data -> 'cells' ->> (($1 ->> 'key_column')::int - 1))))"
+                r.data ->> 'key')))"
     } else {
         "select control.import_page($1)"
     };
@@ -485,11 +498,15 @@ async fn plan_rows(
             };
             let number = one["row"].as_i64().unwrap_or_default();
             let event = one["event"].as_str().map(str::to_string);
-            (
-                number,
-                planner.row(&texts(&one["cells"]), &situation),
+            // a row whose cells are gone (M8) is done, or repeats another: its key says which, before its cells are asked
+            let what = planner.row(&texts(&one["cells"]), &situation);
+            Planned {
+                row: number,
+                what,
                 event,
-            )
+                key: one["key"].clone(),
+                item: one["item"].clone(),
+            }
         })
         .collect())
 }
@@ -554,14 +571,15 @@ pub(crate) async fn outcomes_in(
     .await?;
     Ok(planned
         .into_iter()
-        .map(|(row, what, event)| {
-            let outcome = match what {
+        .map(|planned| {
+            let outcome = match planned.what {
                 RowPlan::Done => "applied",
                 RowPlan::Held(_) => "held",
                 RowPlan::DuplicateOfRow(_) | RowPlan::DuplicateOfRecord(_) => "skipped",
                 RowPlan::Fault(_) | RowPlan::Command(_) => "failed",
             };
-            json!({"row": row, "outcome": outcome, "event": event})
+            json!({"row": planned.row, "outcome": outcome, "event": planned.event,
+                   "key": planned.key, "item": planned.item})
         })
         .collect())
 }
@@ -703,7 +721,7 @@ impl Gate {
         )
         .await?
         .into_iter()
-        .map(|(row, what, _)| (row, what))
+        .map(|planned| (planned.row, planned.what))
         .collect();
         let mut warnings = BTreeSet::new();
         if let Some(columns) = self.modules().import_columns(known) {

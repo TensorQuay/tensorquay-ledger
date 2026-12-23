@@ -1646,6 +1646,69 @@ async fn a_pack_goes_once_its_settings_are_taken_back() {
     assert_eq!(code, 0, "{said}");
 }
 
+/// The examples of docs/ARCHITECTURE.md are commands that run, on a shop with the packs. They are read from the document.
+#[tokio::test]
+async fn the_examples_of_the_architecture_run() {
+    let s = shop("Bugis Shoes").await;
+    ok(&s, "setup --answers answers.toml");
+    install(&s);
+    ok(&s, "setup --answers answers.toml");
+    first_sale(&s);
+    let (code, _, said) = ledgerd(
+        &s.db,
+        &["pack", "install", &pack("trade", "fashion-retail")],
+    );
+    assert_eq!(code, 0, "{said}");
+    let post = "journal post --kind money --line account=CASH,amount_minor=100,currency=SGD \
+                --line account=SALES,amount_minor=-100,currency=SGD --key wrong";
+    ok(&s, post);
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/ARCHITECTURE.md"),
+    )
+    .unwrap();
+    let block = text
+        .split("```")
+        .find(|block| block.contains("tql sale record"))
+        .expect("the examples");
+    let lines: Vec<&str> = block
+        .lines()
+        .filter(|line| line.starts_with("tql "))
+        .collect();
+    assert_eq!(lines.len(), 6, "{lines:?}");
+    for line in lines {
+        let line = line
+            .split(" # ")
+            .next()
+            .unwrap()
+            .replace("<its key>", "wrong");
+        // what stands in quotes is one argument, as a shell takes it
+        let arguments: Vec<String> = line
+            .split('"')
+            .enumerate()
+            .flat_map(|(n, part)| match n % 2 {
+                0 => part.split_whitespace().map(String::from).collect(),
+                _ => vec![part.to_string()],
+            })
+            .skip(1)
+            .collect();
+        let program = PathBuf::from(env!("CARGO_BIN_EXE_ledgerd")).with_file_name("tql");
+        let out = Command::new(program)
+            .args(&arguments)
+            .current_dir(&s.folder)
+            .env_clear()
+            .env("LEDGER_URL", &s.service.url)
+            .env("LEDGER_CREDENTIAL", &s.service.credential)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{line}: {}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}
+
 /// A back-office agent keeps the books, so a journal of its can pay money out past the limits on refunds. That is said in the
 /// notes, with the one rule that asks a person first. The rule is read from the notes here: if it is wrong there, this fails.
 #[tokio::test]

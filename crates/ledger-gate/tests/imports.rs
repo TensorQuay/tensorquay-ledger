@@ -200,7 +200,7 @@ async fn imp_001_a_file_is_kept_as_its_rows_and_never_as_the_file() {
         ]
     );
 
-    // the event keeps which rows the part carried, and no cell and no header
+    // the event keeps which rows the part carried, and no cell, no header and no file name (M8): it is for ever
     let event: (Value, Value) = sqlx::query_as(
         "select e.inputs, e.result from kernel.event e where e.command = 'import.upload' and e.idempotency_key = 'up-1'",
     )
@@ -209,7 +209,7 @@ async fn imp_001_a_file_is_kept_as_its_rows_and_never_as_the_file() {
     .unwrap();
     assert_eq!(
         event.0,
-        json!({"kind": "parties", "file_name": "parties-clean.csv", "file_digest": digest('b'), "columns": 4,
+        json!({"kind": "parties", "file_digest": digest('b'), "columns": 4,
                "total_rows": 3, "rows": {"count": 3, "first": 1, "last": 3}})
     );
     assert_eq!(event.1["batch"], "IMP-000001");

@@ -11,7 +11,9 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0010_redact_merge.sql migrations/0062_redact_merged.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/privacy.rs migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0076_stock_open.sql"
+# these functions are replaced in 0080 (M8, erased means erased)
+L0080=migrations/0080_erased_means_erased.sql
+files="migrations/0010_redact_merge.sql migrations/0062_redact_merged.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/privacy.rs migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0076_stock_open.sql $L0080"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -55,7 +57,7 @@ L0059=migrations/0059_valuation.sql
 L0076=migrations/0076_stock_open.sql
 # M8 fix (20 December 2026): kernel.redact_party is replaced by 0062, which erases the parties merged with it
 L0062=migrations/0062_redact_merged.sql
-breaks "only the current version is blanked" $L0062 \
+breaks "only the current version is blanked" $L0080 \
   '   where v.business_id = b and v.party_id = any (ids);' '   where v.business_id = b and v.party_id = any (ids) and v.superseded_by_event_id is null;'
 breaks "anyone may blank a version" $M \
   "  if pg_catalog.current_setting('ledger.redacting', true) = 'yes'" '  if true'
@@ -76,7 +78,7 @@ breaks "a party with holds may be merged" $M \
 G=crates/ledger-gate/src/lib.rs
 P=crates/ledger-gate/src/handlers/privacy.rs
 breaks "a person may be erased without a reason" $P \
-  '    .checked(reason_given)' '    .checked(|_| Ok(()))'
+  '        reason_given(request)' '        let _ = reason_given(request); Ok(())'
 
 if run_tests | grep -qE '^(test .* \.\.\. FAILED$|NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"

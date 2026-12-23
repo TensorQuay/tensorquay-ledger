@@ -1117,7 +1117,8 @@ async fn redact(s: &Shop, party: &str) {
             &who("owner"),
             "party.redact",
             &req,
-            Some(&format!("redact-{party}")),
+            // not the party's code: here it is their name too, and an erasure's own key must not name them (M8)
+            Some("an-erasure"),
             false,
         )
         .await;

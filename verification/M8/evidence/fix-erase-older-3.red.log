@@ -1,0 +1,15 @@
+# evidence: fix-erase-older-3 (red)
+# command: verification/M4/T6-expiry-propose-mutations.sh
+# when: 2026-12-23T16:19:37Z
+# commit: 1155fdf with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a request past its time moves at the door: 1 test(s) fail
+           a_request_past_its_time_does_not_move_even_at_the_door
+CAUGHT   M4 T5: a decided request moves again: 2 test(s) fail
+           a_decided_request_does_not_move_again_even_at_the_door
+           requests_of_before_keep_their_rule
+restored: the tests pass again on the code as it is
+breaks caught: 2; missed: 0
+# ----
+# exit code: 1

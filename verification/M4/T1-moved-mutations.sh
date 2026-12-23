@@ -53,7 +53,7 @@ breaks "M2 T4: the reply does not name the hold" $H/journal.rs \
 breaks "M2 T5: the reply of a journal names no document" $H/journal.rs \
   '"document": posted["document"],' ''
 breaks "M2 T8: a person may be erased without a reason" $H/privacy.rs \
-  '    .checked(reason_given)' '    .checked(|_| Ok(()))'
+  '        reason_given(request)' '        let _ = reason_given(request); Ok(())'
 breaks "M3 T4: changing access is master data" $H/access.rs \
   'const GROUP: &str = "access";' 'const GROUP: &str = "master-data";'
 breaks "M3 T8: the audit trail is anyone's" $H/reads.rs \

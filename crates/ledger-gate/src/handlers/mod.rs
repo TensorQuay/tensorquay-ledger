@@ -21,7 +21,7 @@ mod dictionary;
 mod imports;
 mod journal;
 mod master_data;
-mod privacy;
+pub(crate) mod privacy;
 mod reads;
 mod reports;
 mod sections;
@@ -41,6 +41,8 @@ pub struct Step<'a> {
     /// The gate's modules, with the catalogue and the kinds of import they make with the core (M8, task 2c).
     pub modules: &'a crate::module::Modules,
     pub key: &'a str,
+    /// The reason given with the command (M8).
+    pub reason: Option<&'a str>,
     /// The command is a preview: whatever it writes is undone (M7, task 6b).
     pub preview: bool,
     /// The key that seals the approval page's secrets, when the service has one (M7, task 10b).
@@ -320,7 +322,7 @@ impl Catalogue {
             Box::new(journal::hold_void()),
             Box::new(journal::document_move()),
             Box::new(journal::event_reverse()),
-            Box::new(privacy::party_redact()),
+            Box::new(privacy::RedactParty),
             Box::new(master_data::party_merge()),
             Box::new(configuration::unit_add()),
             Box::new(configuration::unit_update()),
@@ -381,6 +383,7 @@ impl Catalogue {
             Box::new(imports::import_preview()),
             Box::new(imports::ApplyImport),
             Box::new(imports::import_cancel()),
+            Box::new(imports::CloseImport),
             Box::new(imports::profile_apply()),
             // the approval page's sign-in (M7, task 10b)
             Box::new(access::EnrolSignIn),
@@ -568,7 +571,6 @@ pub(crate) struct Call {
     warning: fn(&Value, &Catalogue) -> Option<Value>,
     /// What the answer says beside the function's own, from the inputs: a name and a value (M8).
     saying: fn(&Value, &Catalogue) -> Option<(&'static str, Value)>,
-    needs_reason: bool,
     shown_too: &'static [&'static str],
     moves: Moves,
 }
@@ -590,7 +592,6 @@ impl Call {
             reading: |_| ReadSet::default(),
             warning: |_, _| None,
             saying: |_, _| None,
-            needs_reason: false,
             shown_too: &[],
             moves: Moves::Nothing,
         }
@@ -614,12 +615,6 @@ impl Call {
     /// What it moves in money.
     pub(crate) fn moving(mut self, moves: Moves) -> Self {
         self.moves = moves;
-        self
-    }
-
-    /// It is refused without a reason.
-    pub(crate) fn with_a_reason(mut self) -> Self {
-        self.needs_reason = true;
         self
     }
 
@@ -675,10 +670,6 @@ impl Handler for Call {
 
     fn moves(&self) -> Moves {
         self.moves
-    }
-
-    fn needs_reason(&self) -> bool {
-        self.needs_reason
     }
 
     fn shown_too(&self) -> &'static [&'static str] {

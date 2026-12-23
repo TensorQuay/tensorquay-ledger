@@ -1,0 +1,32 @@
+# evidence: fix-erase-own-day (red)
+# command: bash -c scripts/capped cargo test -p ledgerd --test agents_sell around_midnight
+# when: 2026-12-23T15:02:50Z
+# commit: 1155fdf with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.69s
+     Running tests/agents_sell.rs (target/debug/build/ledgerd/fc81347640ef3dbe/out/agents_sell-fc81347640ef3dbe)
+
+running 1 test
+test around_midnight_is_two_days_at_every_hour ... FAILED
+
+failures:
+
+---- around_midnight_is_two_days_at_every_hour stdout ----
+
+thread 'around_midnight_is_two_days_at_every_hour' (3880479) panicked at crates/ledgerd/tests/agents_sell.rs:1222:9:
+assertion `left != right` failed: one day in both zones at 11 UTC
+  left: 0
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    around_midnight_is_two_days_at_every_hour
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledgerd --test agents_sell`
+# ----
+# exit code: 101

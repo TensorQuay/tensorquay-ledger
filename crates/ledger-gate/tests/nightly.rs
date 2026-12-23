@@ -453,7 +453,13 @@ async fn one_pass_runs_each_kind_that_is_due_once() {
     let pass = g.run_due_jobs(&CORE_JOB_KINDS, "test").await;
     assert_eq!(
         kinds_done(&pass),
-        ["expire", "follow-up", "reconcile", "verify"]
+        [
+            "expire",
+            "follow-up",
+            "reconcile",
+            "clear-imports",
+            "verify"
+        ]
     );
     assert_eq!(count(&night, CHECKPOINTS).await, 1);
 
@@ -506,7 +512,13 @@ async fn a_kind_whose_hour_cannot_be_read_is_not_run_and_says_so() {
         .collect();
     assert_eq!(
         said.iter().map(|(kind, _)| *kind).collect::<Vec<_>>(),
-        ["expire", "follow-up", "reconcile", "verify"],
+        [
+            "expire",
+            "follow-up",
+            "reconcile",
+            "clear-imports",
+            "verify"
+        ],
         "each kind has its line: {said:?}"
     );
     assert!(

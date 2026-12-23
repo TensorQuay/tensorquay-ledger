@@ -49,7 +49,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.9";
+pub const REGISTRY_VERSION: &str = "m8.10";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -2422,6 +2422,7 @@ impl Gate {
                         business: &self.business,
                         modules: &self.modules,
                         key,
+                        reason: request.reason.as_deref(),
                         preview: dry_run,
                         page: self.page.as_ref(),
                         public: self.public.as_deref(),
@@ -2472,6 +2473,7 @@ impl Gate {
                     business: &self.business,
                     modules: &self.modules,
                     key,
+                    reason: request.reason.as_deref(),
                     preview: dry_run,
                     page: self.page.as_ref(),
                     public: self.public.as_deref(),
@@ -2509,6 +2511,7 @@ impl Gate {
                     business: &self.business,
                     modules: &self.modules,
                     key,
+                    reason: request.reason.as_deref(),
                     preview: dry_run,
                     page: self.page.as_ref(),
                     public: self.public.as_deref(),
@@ -2619,6 +2622,14 @@ impl Gate {
         warnings.extend(said);
         // and the day, when it isn't today: to whoever asks, in a preview too
         warnings.extend(dated.as_ref().and_then(rules::Dated::warning));
+        // a reason or a key that names somebody stays for ever (M8): who writes one is told
+        if ["person", "agent"].contains(&principal.kind.as_str()) {
+            warnings.extend(handlers::privacy::contact_warnings(
+                request.reason.as_deref(),
+                inputs,
+                key,
+            ));
+        }
         for rule in judged
             .as_array()
             .into_iter()

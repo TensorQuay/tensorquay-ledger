@@ -1,0 +1,260 @@
+# evidence: fix-erase (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; scripts/capped cargo test --no-fail-fast -p ledgerd --test erased; scripts/capped cargo test -p ledgerd --test shop_from_nothing -- the_examples_of_the_architecture
+# when: 2026-12-23T10:21:43Z
+# commit: 1155fdf with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 4.54s
+     Running tests/erased.rs (target/debug/build/ledgerd/3c5e7983bdb4e4cc/out/erased-3c5e7983bdb4e4cc)
+
+running 18 tests
+test how_long_an_erasure_takes ... ignored, a measurement of about a minute
+test the_files_of_before_lose_their_rows_too ... FAILED
+test a_day_or_an_amount_names_nobody ... FAILED
+test the_search_finds_a_word_wherever_it_stands ... ok
+test a_file_partly_applied_is_answered_without_its_rows ... FAILED
+test the_events_are_named_to_who_holds_personal ... FAILED
+test an_erasure_opens_nothing_else ... FAILED
+test what_must_stay_is_said ... FAILED
+test a_name_is_found_with_any_blanks_between_its_words ... FAILED
+test a_file_nobody_finished_goes_after_thirty_days ... FAILED
+test another_person_of_the_same_name_keeps_everything ... FAILED
+test a_member_s_number_is_found_everywhere ... FAILED
+test a_shared_phone_still_belongs_to_the_other ... FAILED
+test a_personal_field_names_nobody_by_itself ... FAILED
+test a_dry_run_shows_what_an_erasure_will_do ... FAILED
+test a_refusal_keeps_what_it_quotes ... ok
+test an_erased_party_stays_erased ... FAILED
+test nothing_of_an_erased_person_is_left ... FAILED
+
+failures:
+
+---- the_files_of_before_lose_their_rows_too stdout ----
+
+thread 'the_files_of_before_lose_their_rows_too' (3364301) panicked at crates/ledgerd/tests/erased.rs:1047:5:
+assertion `left == right` failed
+  left: [("IMP-000001", 1), ("IMP-000001", 2), ("IMP-000002", 1), ("IMP-000002", 2), ("IMP-000003", 1), ("IMP-000003", 2), ("IMP-000004", 1), ("IMP-000004", 2)]
+ right: [("IMP-000003", 2), ("IMP-000004", 1), ("IMP-000004", 2)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_day_or_an_amount_names_nobody stdout ----
+
+thread 'a_day_or_an_amount_names_nobody' (3364285) panicked at crates/ledgerd/tests/erased.rs:1734:14:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42883", message: "function control.may_name_alone(text) does not exist", detail: None, hint: Some("No function matches the given name and argument types. You might need to add explicit type casts."), position: Some(Original(8)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_func.c"), line: Some(629), routine: Some("ParseFuncOrColumn") })
+
+---- a_file_partly_applied_is_answered_without_its_rows stdout ----
+
+thread 'a_file_partly_applied_is_answered_without_its_rows' (3364288) panicked at crates/ledgerd/tests/erased.rs:834:5:
+assertion `left == right` failed: the row that is done is gone, the others stay
+  left: 0
+ right: 1
+
+---- the_events_are_named_to_who_holds_personal stdout ----
+
+thread 'the_events_are_named_to_who_holds_personal' (3364299) panicked at crates/ledgerd/tests/erased.rs:1264:5:
+[]
+
+---- an_erasure_opens_nothing_else stdout ----
+
+thread 'an_erasure_opens_nothing_else' (3364296) panicked at crates/ledgerd/tests/erased.rs:1205:9:
+assertion `left == right` failed: erasing true: update kernel.event set reason = null where idempotency_key = 'n1': Err(Database(PgDatabaseError { severity: Error, code: "LG002", message: "UPDATE of event is refused: history is not changed, it is added to", detail: Some("{\"rule\": \"history.unchangeable\", \"facts\": {\"table\": \"event\", \"operation\": \"UPDATE\"}}"), hint: None, position: None, where: Some("PL/pgSQL function kernel.refuse(text,jsonb,text) line 3 at RAISE\nSQL statement \"SELECT kernel.refuse('history.unchangeable', pg_catalog.jsonb_build_object('table', tg_table_name, 'operation', tg_op),\n    pg_catalog.format('%s of %s is refused: history is not changed, it is added to', tg_op, tg_table_name))\"\nPL/pgSQL function kernel.refuse_change() line 3 at PERFORM"), schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("pl_exec.c"), line: Some(3925), routine: Some("exec_stmt_raise") }))
+  left: false
+ right: true
+
+---- what_must_stay_is_said stdout ----
+
+thread 'what_must_stay_is_said' (3364303) panicked at crates/ledgerd/tests/erased.rs:726:5:
+Reply { kind: Result, correlation_id: "sale.record-18f3dad83533b731", idempotency_key: Some("s1"), replayed: false, state_token: None, result: Some(Object {"document": String("S-000001"), "lines": Array [Object {"cost_minor": Number(2600), "discount_minor": Number(0), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(487), "tax_rate": Number(9), "total_minor": Number(5900)}], "party": String("P-ZOE"), "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(5900)}], "status": String("posted"), "tax_minor": Number(487), "total_minor": Number(5900), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- a_name_is_found_with_any_blanks_between_its_words stdout ----
+
+thread 'a_name_is_found_with_any_blanks_between_its_words' (3364290) panicked at crates/ledgerd/tests/erased.rs:1696:5:
+assertion `left == right` failed
+  left: ["Eve  Koh", "Eve\nKoh", "Eve\u{a0}Koh", "eve\r\n koh", "Someone"]
+ right: ["[redacted]", "[redacted]", "[redacted]", "[redacted]"]
+
+---- a_file_nobody_finished_goes_after_thirty_days stdout ----
+
+thread 'a_file_nobody_finished_goes_after_thirty_days' (3364287) panicked at crates/ledgerd/tests/erased.rs:965:49:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42703", message: "column \"last_step_at\" of relation \"import_batch\" does not exist", detail: None, hint: None, position: Some(Original(33)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("analyze.c"), line: Some(2595), routine: Some("transformUpdateTargetList") })
+
+---- another_person_of_the_same_name_keeps_everything stdout ----
+
+thread 'another_person_of_the_same_name_keeps_everything' (3364297) panicked at crates/ledgerd/tests/erased.rs:660:9:
+8111 2233: ["P-0005","S1811122330","alien","8111 2233","",""]
+
+---- a_member_s_number_is_found_everywhere stdout ----
+
+thread 'a_member_s_number_is_found_everywhere' (3364289) panicked at crates/ledgerd/tests/erased.rs:1452:5:
+assertion `left == right` failed: Eve's own number and address
+  left: [Some("points of M-1002345 paid"), Some("asked eve@home"), Some("member M-7000001 came by"), Some("stock count of 1/12/2026"), Some("count of 1 December 2026 done"), Some("float of S$12,500.00"), Some("till has 12500.00 in it"), Some("M-10023456 is another")]
+ right: [None, None, Some("member M-7000001 came by"), Some("stock count of 1/12/2026"), Some("count of 1 December 2026 done"), Some("float of S$12,500.00"), Some("till has 12500.00 in it"), Some("M-10023456 is another")]
+
+---- a_shared_phone_still_belongs_to_the_other stdout ----
+
+thread 'a_shared_phone_still_belongs_to_the_other' (3364294) panicked at crates/ledgerd/tests/erased.rs:1554:5:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "party.redact-18f3dad83d22a37e", idempotency_key: Some("e0"), replayed: false, state_token: None, result: Some(Object {"code": String("P-0001"), "id": String("01a2a26b-b8ec-7df5-bb54-4d056a60997a"), "kind": String("party"), "merged": Array [String("P-0003")], "redacted": Bool(true), "versions": Number(2)}), warnings: [], error: None }
+  left: None
+ right: Some("party.erasure-names-them")
+
+---- a_personal_field_names_nobody_by_itself stdout ----
+
+thread 'a_personal_field_names_nobody_by_itself' (3364291) panicked at crates/ledgerd/tests/erased.rs:1404:9:
+assertion `left == right` failed: after P-0001
+  left: String("")
+ right: "Singapore"
+
+---- a_dry_run_shows_what_an_erasure_will_do stdout ----
+
+thread 'a_dry_run_shows_what_an_erasure_will_do' (3364286) panicked at crates/ledgerd/tests/erased.rs:1643:5:
+assertion `left == right` failed: Reply { kind: Preview, correlation_id: "party.redact-18f3dad8493137a7", idempotency_key: None, replayed: false, state_token: Some("tqs1.7b2261223a22736861353132222c2263223a2270617274792e726564616374222c2264223a223637336466626137323634356633656236316333663838323065316135356330222c2276223a7b7d7d"), result: Some(Object {"code": String("P-0001"), "id": String("01a2a26b-b8f5-7e74-bcf6-87f53a804aa5"), "kind": String("party"), "merged": Array [], "redacted": Bool(true), "versions": Number(1)}), warnings: [], error: None }
+  left: None
+ right: Some("party.erasure-names-them")
+
+---- an_erased_party_stays_erased stdout ----
+
+thread 'an_erased_party_stays_erased' (3364295) panicked at crates/ledgerd/tests/erased.rs:574:5:
+taken: [
+    "{\"code\":\"P-0001\",\"name\":\"Zoe Koh Mei Ling\"}: Reply { kind: Result, correlation_id: \"party.update-18f3dad835f7f995\", idempotency_key: Some(\"u0\"), replayed: false, state_token: None, result: Some(Object {\"code\": String(\"P-0001\"), \"id\": String(\"01a2a26b-b8d9-7aa2-b6c9-f331fcfeee69\"), \"kind\": String(\"party\"), \"version\": Number(2)}), warnings: [], error: None }",
+    "{\"code\":\"P-0001\",\"phone\":\"+65 8111 2233\"}: Reply { kind: Result, correlation_id: \"party.update-18f3dad8366e0321\", idempotency_key: Some(\"u1\"), replayed: false, state_token: None, result: Some(Object {\"code\": String(\"P-0001\"), \"id\": String(\"01a2a26b-b8d9-7aa2-b6c9-f331fcfeee69\"), \"kind\": String(\"party\"), \"version\": Number(3)}), warnings: [], error: None }",
+    "{\"code\":\"P-0001\",\"email\":\"zoe.koh@example.com\"}: Reply { kind: Result, correlation_id: \"party.update-18f3dad836cb8f00\", idempotency_key: Some(\"u2\"), replayed: false, state_token: None, result: Some(Object {\"code\": String(\"P-0001\"), \"id\": String(\"01a2a26b-b8d9-7aa2-b6c9-f331fcfeee69\"), \"kind\": String(\"party\"), \"version\": Number(4)}), warnings: [], error: None }",
+    "{\"code\":\"P-0001\",\"instagram\":\"zoekicks\"}: Reply { kind: Result, correlation_id: \"party.update-18f3dad8372cbba4\", idempotency_key: Some(\"u3\"), replayed: false, state_token: None, result: Some(Object {\"code\": String(\"P-0001\"), \"id\": String(\"01a2a26b-b8d9-7aa2-b6c9-f331fcfeee69\"), \"kind\": String(\"party\"), \"version\": Number(5)}), warnings: [], error: None }",
+]
+there again: {
+    "kernel.party_version.email": [
+        "zoe.koh@example.com",
+    ],
+    "kernel.party_version.name": [
+        "Zoe Koh Mei Ling",
+    ],
+    "kernel.party_version.phone": [
+        "81112233",
+    ],
+    "kernel.record_custom_personal.custom": [
+        "zoekicks",
+    ],
+}
+
+---- nothing_of_an_erased_person_is_left stdout ----
+
+thread 'nothing_of_an_erased_person_is_left' (3364298) panicked at crates/ledgerd/tests/erased.rs:432:5:
+still there: {
+    "control.follow_up.inputs": [
+        "81112233",
+        "zoe.koh@example.com",
+    ],
+    "control.import_batch.file_name": [
+        "Zoe Koh Mei Ling",
+    ],
+    "control.import_row.cells": [
+        "Zoe Koh Mei Ling",
+        "81112233",
+        "zoe.koh@example.com",
+        "zoekicks",
+    ],
+    "control.pending_command.inputs": [
+        "Zoe Koh Mei Ling",
+        "81112233",
+        "mornings only",
+        "paper slip 77",
+    ],
+    "control.pending_command.reason": [
+        "zoe.koh@example.com",
+    ],
+    "control.refused_key.refusal": [
+        "Zoe Koh Mei Ling",
+        "81112233",
+        "mornings only",
+        "paper slip 77",
+    ],
+    "control.task.subject": [
+        "81112233",
+    ],
+    "kernel.event.inputs": [
+        "Zoe Koh Mei Ling",
+    ],
+    "kernel.event.reason": [
+        "Zoe Koh Mei Ling",
+        "81112233",
+    ],
+}
+in the chain: [
+    (
+        145,
+        "import.upload",
+        Object {
+            "columns": Number(6),
+            "file_digest": String("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+            "file_name": String("Zoe Koh Mei Ling.csv"),
+            "kind": String("parties"),
+            "rows": Object {
+                "count": Number(2),
+                "first": Number(1),
+                "last": Number(2),
+            },
+            "total_rows": Number(2),
+        },
+        Object {
+            "batch": String("IMP-000001"),
+            "rows_held": Number(2),
+            "state": String("uploaded"),
+            "total_rows": Number(2),
+        },
+    ),
+]
+
+
+failures:
+    a_day_or_an_amount_names_nobody
+    a_dry_run_shows_what_an_erasure_will_do
+    a_file_nobody_finished_goes_after_thirty_days
+    a_file_partly_applied_is_answered_without_its_rows
+    a_member_s_number_is_found_everywhere
+    a_name_is_found_with_any_blanks_between_its_words
+    a_personal_field_names_nobody_by_itself
+    a_shared_phone_still_belongs_to_the_other
+    an_erased_party_stays_erased
+    an_erasure_opens_nothing_else
+    another_person_of_the_same_name_keeps_everything
+    nothing_of_an_erased_person_is_left
+    the_events_are_named_to_who_holds_personal
+    the_files_of_before_lose_their_rows_too
+    what_must_stay_is_said
+
+test result: FAILED. 2 passed; 15 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.05s
+
+error: test failed, to rerun pass `-p ledgerd --test erased`
+error: 1 target failed:
+    `-p ledgerd --test erased`
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.58s
+     Running tests/shop_from_nothing.rs (target/debug/build/ledgerd/15fc759fdabd360b/out/shop_from_nothing-15fc759fdabd360b)
+
+running 1 test
+test the_examples_of_the_architecture_run ... FAILED
+
+failures:
+
+---- the_examples_of_the_architecture_run stdout ----
+
+thread 'the_examples_of_the_architecture_run' (3366311) panicked at crates/ledgerd/tests/shop_from_nothing.rs:1703:9:
+tql sale record --customer C-0012 --line SHOE-38-BLK:2 --pay paynow --dry-run: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18f3dad9439aea0a-3361dc","error":{"code":"invalid","message":"--customer is not an input of sale.record; its inputs are --location, --line, --order-discount, --payment, --party, --source, --outside-ref, --effective-at","facts":{},"retry":false}}
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_examples_of_the_architecture_run
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 3.01s
+
+error: test failed, to rerun pass `-p ledgerd --test shop_from_nothing`
+# ----
+# exit code: 101

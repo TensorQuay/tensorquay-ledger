@@ -62,12 +62,12 @@ Agent-native means the CLI comes first: a capability exists when `tql` can do it
 the CLI cannot do.
 
 ```
-tql sale record --customer C-0012 --line SHOE-38-BLK:2 --pay paynow --dry-run
-tql stock receive --location shop --line SHOE-38-BLK:12 --reason "PO-0031"
-tql report run units_sold --by size --since 30d --shop bugis
-tql describe sale.record        # inputs, example, rules that apply: for agents and people
-tql event reverse EV-000482 --reason "wrong size"
-tql rule set --when "sale.discount_pct > 20" --effect require-approval:owner --dry-run
+tql sale record --location LOC-BUGIS --line sku=SHOE-38,quantity=2,unit_price=59.00,tax_code=SR --payment method=cash,amount=118.00 --dry-run
+tql stock receive --location LOC-BUGIS --supplier P-SUPPLY --line sku=SHOE-38,quantity=12,unit_cost=26.00 --reason "PO-0031"
+tql report query --measures units_sold --group-by variant.size --period 2026-12
+tql describe sale record        # inputs, example, rules that apply: for agents and people
+tql event reverse --event <its key> --reason "wrong account"
+tql rule set --code big-discount --applies-to command:sale.record --effect approval --condition "order_discount > 20" --dry-run
 ```
 
 | Property | Design |

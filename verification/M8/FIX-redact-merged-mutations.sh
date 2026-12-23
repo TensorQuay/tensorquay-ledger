@@ -10,7 +10,9 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0062_redact_merged.sql"
+# these functions are replaced in 0080 (M8, erased means erased)
+L0080=migrations/0080_erased_means_erased.sql
+files="migrations/0062_redact_merged.sql $L0080"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -43,15 +45,15 @@ breaks() { # description, file, the text as it is, the text broken
 F=migrations/0062_redact_merged.sql
 breaks "a party merged in its turn leaves its duplicates behind" $F \
   '   where p.business_id = new.business_id and p.merged_into_id = new.id;' '   where false;'
-breaks "a redaction erases only the party named" $F \
+breaks "a redaction erases only the party named" $L0080 \
   '     where p.business_id = b and (p.id = root or p.merged_into_id = root)' '     where p.business_id = b and p.id = pid'
-breaks "a duplicate's code erases only the duplicate" $F \
+breaks "a duplicate's code erases only the duplicate" $L0080 \
   '  select p.id, p.code, coalesce(p.merged_into_id, p.id) into pid, pcode, root from kernel.party p' '  select p.id, p.code, p.id into pid, pcode, root from kernel.party p'
-breaks "the merged parties keep their names" $F \
+breaks "the merged parties keep their names" $L0080 \
   '   where v.business_id = b and v.party_id = any (ids);' '   where v.business_id = b and v.party_id = pid;'
-breaks "the merged parties are not marked redacted" $F \
+breaks "the merged parties are not marked redacted" $L0080 \
   '   where p.business_id = b and p.id = any (ids);' '   where p.business_id = b and p.id = pid;'
-breaks "the answer leaves the others out" $F \
+breaks "the answer leaves the others out" $L0080 \
   "   where p.business_id = b and p.id = any (ids) and p.id <> pid;" "   where false;"
 
 if run_tests | grep -qE '^(test .* \.\.\. FAILED$|NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
