@@ -1,0 +1,15 @@
+# evidence: setting-unset-older-1 (red)
+# command: verification/M7/T4-remove-mutations.sh
+# when: 2026-12-23T04:44:04Z
+# commit: 0c5e2ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an account with entry lines counts as unused: 1 test(s) fail
+           pck_011_removal_is_refused_while_used_or_required
+CAUGHT   a field that holds values counts as unused: 2 test(s) fail
+           pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused
+           pck_011_removal_is_refused_while_used_or_required
+restored: the tests pass again on the code as it is
+breaks: 2 caught, 0 missed or not run
+# ----
+# exit code: 1

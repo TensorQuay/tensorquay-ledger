@@ -1,0 +1,11 @@
+# evidence: setting-unset-older-5 (red)
+# command: verification/M8/T8b1-pack-business-measures-mutations.sh
+# when: 2026-12-23T04:53:27Z
+# commit: 0c5e2ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a pack's own business measures hold back its removal: 1 test(s) fail
+           a_pack_s_business_measures_install_upgrade_and_go_with_it
+caught 1, missed 0
+# ----
+# exit code: 1

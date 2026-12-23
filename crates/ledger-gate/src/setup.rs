@@ -103,8 +103,7 @@ impl Gate {
                join control.setting_def d on d.business_id = o.business_id and d.code = o.object_code \
               where o.business_id = $1::uuid and o.object_kind = 'setting' and o.retired_event_id is null \
                 and d.default_value is null \
-                and not exists (select 1 from control.setting_value v \
-                                 where v.business_id = d.business_id and v.code = d.code) \
+                and not control.setting_in_force(d.business_id, d.code) \
               order by o.event_id",
         )
         .bind(&self.business)

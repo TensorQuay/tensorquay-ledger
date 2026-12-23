@@ -1,0 +1,33 @@
+# evidence: setting-unset-older-3 (red)
+# command: verification/M8/T3-sections-mutations.sh
+# when: 2026-12-23T04:52:20Z
+# commit: 0c5e2ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a setting's account shape not checked: 1 test(s) fail
+           setting_shape_checked
+CAUGHT   a setting's choice not checked: 1 test(s) fail
+           setting_shape_checked
+CAUGHT   a setting set backwards: 1 test(s) fail
+           setting_from_a_date_never_backwards
+CAUGHT   a setting from a date taken without its date: 1 test(s) fail
+           a_setting_from_a_date_needs_its_date
+CAUGHT   the default read over the business's own value: 3 test(s) fail
+           a_value_is_taken_back_from_a_day_on
+           setting_from_a_date_never_backwards
+           setting_upgrade_keeps_the_business_value
+CAUGHT   a setting retired while the business has set it: 2 test(s) fail
+           a_setting_goes_once_its_value_is_taken_back
+           setting_removal_refused_while_set
+CAUGHT   setting.set leaves the settings epoch where it was: 1 test(s) fail
+           setting_list_and_its_epoch
+CAUGHT   an install leaves the settings epoch where it was: 1 test(s) fail
+           setting_list_and_its_epoch
+CAUGHT   a document type with documents counts as unused at removal: 1 test(s) fail
+           a_pack_s_sections_hold_back_its_removal_while_used
+CAUGHT   a tax code on a line counts as unused at removal: 1 test(s) fail
+           a_pack_s_sections_hold_back_its_removal_while_used
+restored: the tests pass again on the code as it is
+breaks: 10 caught, 0 missed or not run
+# ----
+# exit code: 1

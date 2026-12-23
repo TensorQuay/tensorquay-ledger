@@ -1,0 +1,13 @@
+# evidence: setting-unset-older-7 (red)
+# command: verification/M8/T8b3-variant-groupings-mutations.sh
+# when: 2026-12-23T04:57:49Z
+# commit: 0c5e2ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   "records" again in the words: 2 test(s) fail
+           fsh_006_the_pack_removed_while_items_hold_a_season
+           the_words_count_the_record_type
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

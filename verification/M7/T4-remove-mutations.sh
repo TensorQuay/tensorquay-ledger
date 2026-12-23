@@ -23,7 +23,9 @@ U=migrations/0040_pack_upgrade.sql
 F=migrations/0069_variant_groupings.sql
 # control.pack_object_use is replaced in 0077 (M8, what a removed pack leaves behind)
 L0077=migrations/0077_settings_in_profile.sql
-files="$R $G $P $I $U $F $L0077"
+# these functions are replaced in 0079 (M8, the value of a setting taken back)
+L0079=migrations/0079_setting_unset.sql
+files="$R $G $P $I $U $F $L0077 $L0079"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -69,9 +71,9 @@ breaks "an object the pack never made leaves it" $R \
   "    perform kernel.invalid(pg_catalog.format('pack %s made no %s %s that is still its own'," "    perform pg_catalog.format('pack %s made no %s %s that is still its own',"
 breaks "the installer's door retires a business rule" $R \
   "  if held = 'business' then" "  if false then"
-breaks "an account with entry lines counts as unused" $L0077 \
+breaks "an account with entry lines counts as unused" $L0079 \
   "    return case when n > 0 then pg_catalog.format('it has %s entry line%s', n, case when n = 1 then '' else 's' end) end;" "    return case when false then pg_catalog.format('it has %s entry line%s', n, case when n = 1 then '' else 's' end) end;"
-breaks "a field that holds values counts as unused" $L0077 \
+breaks "a field that holds values counts as unused" $L0079 \
   "    return case when n > 0 then pg_catalog.format('it holds values in %s %s', n," "    return case when false then pg_catalog.format('it holds values in %s %s', n,"
 breaks "the service's role is given the removal" $R \
   "revoke all on function control.retire_pack(jsonb) from public;" "grant execute on function control.retire_pack(jsonb) to ledger_app;"

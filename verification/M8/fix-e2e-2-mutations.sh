@@ -20,7 +20,9 @@ F=crates/ledger-services/src/profiles.rs
 S=crates/ledger-control/src/setup.rs
 G=crates/ledger-gate/src/lib.rs
 U=crates/ledger-gate/src/setup.rs
-files="$K $N $L $F $S $G $U"
+# these functions are replaced in 0079 (M8, the value of a setting taken back)
+L0079=migrations/0079_setting_unset.sql
+files="$K $N $L $F $S $G $U $L0079"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -107,8 +109,8 @@ breaks 'opening stock by a journal, valued or not' $S \
 breaks 'a location becomes the in-transit one' $N \
   '    if '\''in-transit'\'' in (m ->> '\''kind'\'', kind) then' \
   '    if false then'
-breaks 'a setting with only its default is taken for set' $K \
-  '                     order by x.seq desc limit 1) v on true' \
+breaks 'a setting with only its default is taken for set' $L0079 \
+  '                     order by x.seq desc limit 1) v on v.value is not null' \
   '                     order by x.seq desc limit 1) v on false'
 
 if run_tests | grep -qE '^(FAIL |NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi

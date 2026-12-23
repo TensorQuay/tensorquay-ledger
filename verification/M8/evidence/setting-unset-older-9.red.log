@@ -1,0 +1,13 @@
+# evidence: setting-unset-older-9 (red)
+# command: verification/M8/fix-e2e-2-mutations.sh
+# when: 2026-12-23T05:00:00Z
+# commit: 0c5e2ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a setting with only its default is taken for set: 2 test(s) fail
+           a_second_shop_made_from_a_profile_sells
+           the_set_up_applied_again_keeps_what_the_owner_changed
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

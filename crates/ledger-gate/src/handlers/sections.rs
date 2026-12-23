@@ -113,6 +113,15 @@ pub(super) fn setting_set() -> Call {
     Call::new(info_setting_set, SETTINGS, "select control.set_setting($1)")
 }
 
+/// `setting.unset` (M8): the business's value taken back, from a day on.
+pub(super) fn setting_unset() -> Call {
+    Call::new(
+        info_setting_unset,
+        SETTINGS,
+        "select control.unset_setting($1)",
+    )
+}
+
 /// `setting.get`: a setting's value on a day (today in the business's time zone when not given), or its default.
 pub(super) fn setting_get() -> Read {
     Read::new(
@@ -163,7 +172,7 @@ pub(super) fn setting_list() -> Read {
                 "select jsonb_build_object('settings', coalesce((select jsonb_agg(control.setting_on(s.code, \
                    (select (now() at time zone b.time_zone)::date from foundation.business b where b.id = s.business_id)) \
                    order by s.code) from control.setting_def s \
-                   where s.business_id = current_setting('ledger.business_id')::uuid), '[]'), \
+                   where s.business_id = current_setting('ledger.business_id')::uuid and s.retired_on is null), '[]'), \
                    'epoch', coalesce((select e.value from control.setting_epoch e \
                    where e.business_id = current_setting('ledger.business_id')::uuid), 0))",
             )
@@ -338,6 +347,17 @@ fn info_setting_set() -> CommandInfo {
             code("code", true, "The setting's code"),
             text("value", true, "Its value"),
             InputSpec::new("valid_from", InputKind::Date, false, "The first day it holds; required when the setting changes from a date"),
+        ],
+    }
+}
+
+fn info_setting_unset() -> CommandInfo {
+    CommandInfo {
+        name: "setting.unset".into(),
+        summary: "Take a setting's value back, from today or a later day on: its default holds again, and a pack that brought it can go".into(),
+        inputs: vec![
+            code("code", true, "The setting's code"),
+            InputSpec::new("valid_from", InputKind::Date, false, "The first day without it, never before today; required when the setting changes from a date"),
         ],
     }
 }

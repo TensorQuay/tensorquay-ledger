@@ -1,0 +1,15 @@
+# evidence: setting-unset-older-2 (red)
+# command: verification/M7/T5e-field-measures-mutations.sh
+# when: 2026-12-23T04:46:23Z
+# commit: 0c5e2ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a line's field that holds values counts as unused: 1 test(s) fail
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+CAUGHT   a measure the business's own measure reads counts as unused: 2 test(s) fail
+           a_pack_s_business_measures_install_upgrade_and_go_with_it
+           rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql
+restored: the tests pass again on the code as it is
+breaks: 2 caught, 0 missed or not run
+# ----
+# exit code: 1

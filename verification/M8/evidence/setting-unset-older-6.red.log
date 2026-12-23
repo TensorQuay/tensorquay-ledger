@@ -1,0 +1,11 @@
+# evidence: setting-unset-older-6 (red)
+# command: verification/M8/T8b2-variant-fields-mutations.sh
+# when: 2026-12-23T04:53:54Z
+# commit: 0c5e2ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a variant field held by variants counts as unused at removal: 1 test(s) fail
+           a_pack_s_variant_fields_check_variants_and_hold_back_its_removal
+caught 1, missed 0
+# ----
+# exit code: 1

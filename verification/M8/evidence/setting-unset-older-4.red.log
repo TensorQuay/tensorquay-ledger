@@ -1,0 +1,12 @@
+# evidence: setting-unset-older-4 (red)
+# command: verification/M8/T6b-purchases-mutations.sh
+# when: 2026-12-23T04:56:47Z
+# commit: 0c5e2ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   retired though a saved report reads it: 1 test(s) fail
+           a_subject_read_by_a_saved_report_stays
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

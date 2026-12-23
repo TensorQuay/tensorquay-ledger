@@ -399,6 +399,7 @@ impl Catalogue {
             Box::new(sections::setting_define()),
             Box::new(sections::setting_retire()),
             Box::new(sections::setting_set()),
+            Box::new(sections::setting_unset()),
         ];
         let reads: Vec<Box<dyn ReadHandler>> = vec![
             Box::new(reads::dimension_list()),

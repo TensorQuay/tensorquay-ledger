@@ -23,7 +23,9 @@ B=crates/ledger-control/src/reports.rs
 R=crates/ledger-gate/src/reports.rs
 G=crates/ledger-gate/src/packs.rs
 P=crates/ledger-services/src/packs/plan.rs
-files="$K $N $Q $K69 $B $R $G $P $L0077"
+# these functions are replaced in 0079 (M8, the value of a setting taken back)
+L0079=migrations/0079_setting_unset.sql
+files="$K $N $Q $K69 $B $R $G $P $L0077 $L0079"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -73,9 +75,9 @@ breaks "a measure installed again leaves its earlier version live" $N \
   "   where m.business_id = b and m.code = code and m.origin = 'pack' and m.retired_event_id is null;" "   where m.business_id = b and m.code = code and m.origin = 'pack' and m.retired_event_id is null and false;"
 breaks "the installer uninstalls a measure of the core" $K \
   "  if not found or held.origin <> 'pack' then" "  if not found then"
-breaks "a line's field that holds values counts as unused" $L0077 \
+breaks "a line's field that holds values counts as unused" $L0079 \
   "      select pg_catalog.count(*) into n from kernel.line_custom c where c.business_id = b and c.custom ? f.slot;" "      select pg_catalog.count(*) into n from kernel.line_custom c where c.business_id = b and c.custom ? f.slot and false;"
-breaks "a measure the business's own measure reads counts as unused" $L0077 \
+breaks "a measure the business's own measure reads counts as unused" $L0079 \
   "       and m.expression ~ ('\\m' || code || '\\M');" "       and false;"
 breaks "a measure over a field needs no class" $B \
   "                        needs.push((what, field.class.clone()));" "                        drop(what);"

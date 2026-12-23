@@ -1604,3 +1604,44 @@ fn every_command_with_money_in_it_says_what_it_moves() {
     }
     assert_eq!(unsaid, Vec::<String>::new());
 }
+
+/// A pack whose setting a profile had set can go: the value is taken back, as the refusal says. And a profile of then has no such
+/// value, and names none.
+#[tokio::test]
+async fn a_pack_goes_once_its_settings_are_taken_back() {
+    let s = shop("Bugis Shoes").await;
+    let customers = pack("domain", "customers");
+    let (code, _, said) = ledgerd(&s.db, &["pack", "install", &customers]);
+    assert_eq!(code, 0, "{said}");
+    let file = s.folder.join("one.toml").display().to_string();
+    ok(
+        &s,
+        "setting set --code customers.registry_valid_days --value 21 --key s1",
+    );
+    let exported = ok(&s, &format!("profile export --file {file}"));
+    assert!(
+        std::fs::read_to_string(&file)
+            .unwrap()
+            .contains("customers.registry_valid_days"),
+        "{exported}"
+    );
+    let (code, _, said) = ledgerd(&s.db, &["pack", "remove", "customers"]);
+    assert_eq!(code, 4, "{said}");
+    assert!(
+        said.contains("tql setting unset --code customers.registry_valid_days"),
+        "{said}"
+    );
+    ok(
+        &s,
+        "setting unset --code customers.registry_valid_days --key u1",
+    );
+    let exported = ok(&s, "profile export");
+    assert!(
+        !exported
+            .to_string()
+            .contains("customers.registry_valid_days"),
+        "{exported}"
+    );
+    let (code, _, said) = ledgerd(&s.db, &["pack", "remove", "customers"]);
+    assert_eq!(code, 0, "{said}");
+}
