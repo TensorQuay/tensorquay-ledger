@@ -24,7 +24,7 @@ trap restore EXIT
 run_tests() {
   if ! scripts/capped cargo build -q --tests -p ledger-services >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledger-services --test pack_plan --no-fail-fast -- a_pack_s_report 2>&1 \
-    | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
+    | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }
 
 missed=0; caught=0
@@ -35,7 +35,8 @@ breaks() { # description, file, the text as it is (one line), the text broken
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
   out="$(run_tests)"
   restore
-  if [ "$out" = NOBUILD ]; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
+  # a break that does not build proves nothing
+  if grep -qE '^(NOBUILD|error: could not compile)' <<<"$out"; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
   failed="$(printf '%s\n' "$out" | grep -E '^FAIL ' | sed -E 's/^FAIL +//' | sort -u)"
   if [ -n "$failed" ]; then
     caught=$((caught+1)); echo "CAUGHT   $what: $(printf '%s\n' "$failed" | wc -l) test(s) fail"; printf '%s\n' "$failed" | sed 's/^/           /'

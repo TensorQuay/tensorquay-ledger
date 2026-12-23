@@ -34,6 +34,8 @@ breaks() {
   fi
   out="$(scripts/capped cargo test -p ledgerd --test customers -- --exact "$@" 2>&1)" || true
   restore
+  # a break that does not build proves nothing
+  if grep -qE '^(NOBUILD|error: could not compile)' <<<"$out"; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
   # A build error, a migration failure or a failure to open the shop proves nothing.
   if ! grep -q '^test result: FAILED' <<<"$out" ||
      grep -Eq 'panicked at .*testing.rs:|panicked at .*customers.rs:([1-5]?[0-9]|6[0-9]):' <<<"$out"; then

@@ -25,24 +25,27 @@ trap restore EXIT
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1); the service's tests run the
 # programs as built, so they are built first
 run_tests() {
-  if ! scripts/capped cargo build -q -p ledgerd -p tql >/dev/null 2>&1; then echo "FAIL the build"; return; fi
-  if ! scripts/capped cargo build -q --tests -p ledger-control -p ledger-services -p ledger-gate -p ledgerd >/dev/null 2>&1; then echo "FAIL the build"; return; fi
-  scripts/capped cargo test -p ledger-control --lib --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
-  scripts/capped cargo test -p ledger-services --test setup_answers --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
-  scripts/capped cargo test -p ledger-gate --test setup_reads --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
-  scripts/capped cargo test -p ledgerd --test setup --test agent_skill --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
+  if ! scripts/capped cargo build -q -p ledgerd -p tql >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo build -q --tests -p ledger-control -p ledger-services -p ledger-gate -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  scripts/capped cargo test -p ledger-control --lib --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
+  scripts/capped cargo test -p ledger-services --test setup_answers --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
+  scripts/capped cargo test -p ledger-gate --test setup_reads --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
+  scripts/capped cargo test -p ledgerd --test setup --test agent_skill --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }
 
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken
-  local what="$1" src="$2" from="$3" to="$4" failed
+  local what="$1" src="$2" from="$3" to="$4" out failed
   # ONLY=<pattern>: run only the breaks whose description matches it
   if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
-  failed="$(run_tests | grep -E '^FAIL ' | sed -E 's/^FAIL //' | sort -u)"
+  out="$(run_tests)"
   restore
+  # a break that does not build proves nothing
+  if grep -qE '^(NOBUILD|error: could not compile)' <<<"$out"; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
+  failed="$(printf '%s\n' "$out" | grep -E '^FAIL ' | sed -E 's/^FAIL //' | sort -u)"
   if [ -n "$failed" ]; then
     caught=$((caught+1)); echo "CAUGHT   $what: $(printf '%s\n' "$failed" | wc -l) test(s) fail"; printf '%s\n' "$failed" | sed 's/^/           /'
   else
@@ -130,7 +133,7 @@ breaks "the answers kept are the answer alone" $T \
 breaks "a refused answer stops the set-up" $T \
   "            if exit != ErrorCode::Invalid.exit_code() {" "            if exit != 99 {"
 
-if run_tests | grep -qE '^FAIL '; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
+if run_tests | grep -qE '^(FAIL |NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
 echo "breaks: $caught caught, $missed missed or not run"
 [ "$missed" -eq 0 ] && exit 1 || exit 2

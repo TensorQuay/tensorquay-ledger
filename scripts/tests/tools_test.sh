@@ -3,6 +3,7 @@
 #   BLD-012  every break of every break script still finds its text (scripts/check-break-anchors)
 #   BLD-013  a break on a migration changes a definition in force, not one a later migration replaced
 #   BLD-016  the same for a view that a later migration replaces
+#   BLD-020  a break whose broken code does not build is never counted as caught, in any break script
 #   DEP-001  the crate graph has only the edges the design allows (scripts/check-crate-graph)
 #   BLD-017  every package the build may use carries a licence the project accepts (scripts/check-licences)
 #   the development database (scripts/dev-db): a PostgreSQL of the developer's own, on this machine only,
@@ -415,6 +416,44 @@ expect_refused "BLD-016 a break on a view a later migration replaces is named, w
   "v keeps only what is above zero.*reporting\.v in .*0001_first\.sql is replaced by .*0002_second\.sql" "$anchors" "$viewfix/replaced-mutations.sh"
 expect_accepted "BLD-016 a break on the view in force is accepted" "$anchors" "$viewfix/inforce-mutations.sh"
 expect_accepted "BLD-016 a break after a view's end, and one on a view never replaced, are accepted" "$anchors" "$viewfix/other-mutations.sh"
+
+# ---------------------------------------------------------------- BLD-020: a failed build is no caught break
+# broken code that does not build proves nothing: one break of M7 had counted as caught for it (M8)
+unbuilt="$tmp/unbuilt"; mkdir -p "$unbuilt"
+cat > "$unbuilt/whole-mutations.sh" <<'EOF'
+run_tests() {
+  if ! scripts/capped cargo build -q -p tql >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  scripts/capped cargo test -p tql --no-fail-fast 2>&1
+}
+run_install() {
+  if ! scripts/capped cargo build --release --quiet -p ledgerd -p tql >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  scripts/tests/install_test.sh 2>&1 | grep -E '^FAIL '
+}
+breaks() { # description, file, the text as it is, the text broken
+  local what="$1" src="$2" from="$3" to="$4" out failed
+  out="$(run_tests)"
+  if grep -qE '^(NOBUILD|error: could not compile)' <<<"$out"; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
+  failed="$(printf '%s\n' "$out" | grep -E '^test .* FAILED$')"
+}
+if run_tests | grep -qE '^(test .* FAILED$|NOBUILD|error: could not compile)'; then echo "NOT RESTORED"; exit 3; fi
+EOF
+without() { grep -vF -- "$2" "$unbuilt/whole-mutations.sh" > "$unbuilt/$1-mutations.sh"; }
+instead() { FROM="$2" TO="$3" perl -0pe 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$unbuilt/whole-mutations.sh" > "$unbuilt/$1-mutations.sh"; }
+without no-rule 'NOT RUN  $what (the broken code does not build)'
+instead not-counted 'missed=$((missed+1)); return; fi' 'return; fi'
+instead as-a-test 'then echo "NOBUILD"; return; fi' 'then echo "FAIL the build"; return; fi'
+instead unlooked 'if ! scripts/capped cargo build -q -p tql >/dev/null 2>&1; then echo "NOBUILD"; return; fi' 'scripts/capped cargo build -q -p tql >/dev/null 2>&1'
+without install 'cargo build --release'
+instead last-look "'^(test .* FAILED\$|NOBUILD|error: could not compile)'" "'^test .* FAILED\$'"
+expect_accepted "BLD-020 a break script with the whole rule is accepted" "$anchors" "$unbuilt/whole-mutations.sh"
+expect_refused "BLD-020 a break script without the rule is named" "no-rule-mutations.sh: a break that does not build is not counted as not run" "$anchors" "$unbuilt/no-rule-mutations.sh"
+expect_refused "BLD-020 one that says it and does not count it is named" "not-counted-mutations.sh: a break that does not build is not counted" "$anchors" "$unbuilt/not-counted-mutations.sh"
+expect_refused "BLD-020 one that writes a failed build as a failed test is named" "as-a-test-mutations.sh: a failed build is written as a failed test" "$anchors" "$unbuilt/as-a-test-mutations.sh"
+expect_refused "BLD-020 a build nobody looks at is named" "unlooked-mutations.sh: nobody looks whether this builds: .*-p tql" "$anchors" "$unbuilt/unlooked-mutations.sh"
+expect_refused "BLD-020 an install whose release nobody looks at is named" "install-mutations.sh: run_install shows a break by an install" "$anchors" "$unbuilt/install-mutations.sh"
+expect_refused "BLD-020 a last look that takes code that does not build for restored is named" "last-look-mutations.sh: code that does not build would pass as restored" "$anchors" "$unbuilt/last-look-mutations.sh"
+printf 'breaks() {\n  local what="$1" src="$2" from="$3" to="$4" failed\n  failed="$(scripts/tests/tools_test.sh)"\n}\n' > "$unbuilt/builds-nothing-mutations.sh"
+expect_accepted "BLD-020 a break script that builds nothing needs no such rule" "$anchors" "$unbuilt/builds-nothing-mutations.sh"
 
 echo "tool tests: $pass passed, $fail failed"
 [ $fail -eq 0 ]

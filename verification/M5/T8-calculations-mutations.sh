@@ -25,19 +25,22 @@ restore() { git checkout -q -- $files; }
 trap restore EXIT
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
 run_tests() {
-  if ! scripts/capped cargo build -q --tests -p ledger-gate -p ledgerd -p tql >/dev/null 2>&1; then echo "FAIL the build"; return; fi
-  scripts/capped cargo test -p ledger-gate --test calculations --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
-  scripts/capped cargo test -p ledgerd --test calculations --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
+  if ! scripts/capped cargo build -q --tests -p ledger-gate -p ledgerd -p tql >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  scripts/capped cargo test -p ledger-gate --test calculations --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
+  scripts/capped cargo test -p ledgerd --test calculations --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }
 
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken
-  local what="$1" src="$2" from="$3" to="$4" failed
+  local what="$1" src="$2" from="$3" to="$4" out failed
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
-  failed="$(run_tests | grep -E '^FAIL ' | sed -E 's/^FAIL //' | sort -u)"
+  out="$(run_tests)"
   restore
+  # a break that does not build proves nothing
+  if grep -qE '^(NOBUILD|error: could not compile)' <<<"$out"; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
+  failed="$(printf '%s\n' "$out" | grep -E '^FAIL ' | sed -E 's/^FAIL //' | sort -u)"
   if [ -n "$failed" ]; then
     caught=$((caught+1)); echo "CAUGHT   $what: $(printf '%s\n' "$failed" | wc -l) test(s) fail"; printf '%s\n' "$failed" | sed 's/^/           /'
   else
@@ -68,7 +71,7 @@ breaks "the derivation keeps none of the values it read" $H \
 breaks "the evaluator does not say which rows it read" $E \
   'if !self.read.contains(&found) {' 'if false && !self.read.contains(&found) {'
 
-if run_tests | grep -qE '^FAIL '; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
+if run_tests | grep -qE '^(FAIL |NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
 echo "breaks: $caught caught, $missed missed or not run"
 [ "$missed" -eq 0 ] && exit 1 || exit 2

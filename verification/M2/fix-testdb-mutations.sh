@@ -22,11 +22,14 @@ run_tests() {
 
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
-  local what="$1" src="$2" from="$3" to="$4" failed
+  local what="$1" src="$2" from="$3" to="$4" out failed
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
-  failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
+  out="$(run_tests)"
   restore
+  # a break that does not build proves nothing
+  if grep -qE '^(NOBUILD|error: could not compile)' <<<"$out"; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
+  failed="$(printf '%s\n' "$out" | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
   if [ -n "$failed" ]; then
     caught=$((caught+1)); echo "CAUGHT   $what: $(printf '%s\n' "$failed" | wc -l) test(s) fail"; printf '%s\n' "$failed" | sed 's/^/           /'
   else
@@ -42,7 +45,7 @@ breaks "the pattern takes the template for a test database" $F \
 breaks "a name without a time is taken as made at time 0" $F \
   'let Some(made) = name.split('"'"'_'"'"').nth(2).and_then(|n| n.parse::<u64>().ok()) else {' 'let Some(made) = name.split('"'"'_'"'"').nth(2).map(|n| n.parse::<u64>().unwrap_or(0)) else {'
 
-if run_tests | grep -qE '^test .* \.\.\. FAILED$'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
+if run_tests | grep -qE '^(test .* \.\.\. FAILED$|NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
 echo "breaks caught: $caught; missed: $missed"
 [ "$missed" -eq 0 ] || exit 2

@@ -1,0 +1,37 @@
+# evidence: nobuild-mutations (red)
+# command: verification/M8/nobuild-mutations.sh
+# when: 2026-12-23T03:57:02Z
+# commit: f22d19b with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   no script is asked: 7 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-020 a break script without the rule is named
+           BLD-020 a build nobody looks at is named
+           BLD-020 a last look that takes code that does not build for restored is named
+           BLD-020 an install whose release nobody looks at is named
+           BLD-020 one that says it and does not count it is named
+           BLD-020 one that writes a failed build as a failed test is named
+CAUGHT   a script without the rule passes: 3 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-020 a break script without the rule is named
+           BLD-020 one that says it and does not count it is named
+CAUGHT   saying it is enough, counting it is not asked: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-020 one that says it and does not count it is named
+CAUGHT   a failed build may be a failed test: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-020 one that writes a failed build as a failed test is named
+CAUGHT   a build nobody looks at passes: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-020 a build nobody looks at is named
+CAUGHT   an install whose release nobody looks at passes: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-020 an install whose release nobody looks at is named
+CAUGHT   a blind last look passes: 2 test(s) fail
+           BLD-012 every break of every script finds its text once, in the repository as it is
+           BLD-020 a last look that takes code that does not build for restored is named
+restored: the tests pass again on the tool as it is
+breaks: 7 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -17,7 +17,7 @@ done
 restore() { git checkout -q -- $files; }
 trap restore EXIT
 run_tests() { # every failure as a line "FAIL <what>"
-  if ! scripts/capped cargo build -q --tests -p ledgerd >/dev/null 2>&1; then echo "FAIL the build"; return; fi
+  if ! scripts/capped cargo build -q --tests -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   # Not `cargo test -q`: in quiet mode the test runner prints no "test <name> ... FAILED" line, so a failing serve
   # test would not be counted (found by the first run of 4 December).
   scripts/capped cargo test -p ledgerd --test serve --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL serve: \1/p'
@@ -30,11 +30,14 @@ run_tests() { # every failure as a line "FAIL <what>"
 
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
-  local what="$1" src="$2" from="$3" to="$4" failed
+  local what="$1" src="$2" from="$3" to="$4" out failed
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
-  failed="$(run_tests | grep -E '^FAIL ' | sed -E 's/^FAIL ([^(]*).*/\1/' | sort -u)"
+  out="$(run_tests)"
   restore
+  # a break that does not build proves nothing
+  if grep -qE '^(NOBUILD|error: could not compile)' <<<"$out"; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
+  failed="$(printf '%s\n' "$out" | grep -E '^FAIL ' | sed -E 's/^FAIL ([^(]*).*/\1/' | sort -u)"
   if [ -n "$failed" ]; then
     caught=$((caught+1)); echo "CAUGHT   $what: $(printf '%s\n' "$failed" | wc -l) test(s) fail"; printf '%s\n' "$failed" | sed 's/^/           /'
   else
