@@ -19,7 +19,9 @@ A=migrations/0050_import_apply.sql
 S=crates/ledger-services/src/imports.rs
 V=crates/ledger-services/src/lib.rs
 Q=crates/tql/src/main.rs
-files="$N $G $H $K $A $S $V $Q"
+# these functions are replaced in 0080 (M8, erased means erased)
+L0080=migrations/0080_erased_means_erased.sql
+files="$N $G $H $K $A $S $V $Q $L0080"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -162,29 +164,29 @@ breaks "the preview's event keeps which rows were asked" $H \
   "        json!({\"batch\": inputs[\"batch\"], \"mapping_digest\": result[\"mapping_digest\"]," "        json!({\"batch\": inputs[\"batch\"], \"after\": inputs[\"after\"], \"mapping_digest\": result[\"mapping_digest\"],"
 
 # the database: the page, and the mark
-breaks "a key is compared with its case" $A \
-  "           pg_catalog.upper(nullif(pg_catalog.btrim(coalesce(case when key_column is null then key_fixed" "           (nullif(pg_catalog.btrim(coalesce(case when key_column is null then key_fixed"
-breaks "a row is a duplicate of itself" $A \
+breaks "a key is compared with its case" $L0080 \
+  "                else pg_catalog.upper(nullif(pg_catalog.btrim(coalesce(case when key_column is null then key_fixed" "                else (nullif(pg_catalog.btrim(coalesce(case when key_column is null then key_fixed"
+breaks "a row is a duplicate of itself" $L0080 \
   "           'first_row', case when h.k is not null and h.first_of_key < h.row_no then h.first_of_key end," "           'first_row', case when h.k is not null and h.first_of_key <= h.row_no then h.first_of_key end,"
-breaks "a party the business holds is not found" $A \
+breaks "a party the business holds is not found" $L0080 \
   "                  then (select p.code from kernel.party p where p.business_id = b and pg_catalog.upper(p.code) = f.k)" "                  then (select p.code from kernel.party p where p.business_id = b and pg_catalog.upper(p.code) = f.k and false)"
-breaks "a SKU the business holds is not found" $A \
+breaks "a SKU the business holds is not found" $L0080 \
   "                         where v.business_id = b and pg_catalog.upper(v.sku) = f.k)" "                         where v.business_id = b and pg_catalog.upper(v.sku) = f.k and false)"
-breaks "an items file's records are looked up on the page only" $A \
+breaks "an items file's records are looked up on the page only" $L0080 \
   "           case when f.k is null or not (batch.kind = 'items' or (f.row_no > after and f.row_no <= after + lim))" "           case when f.k is null or not (false or (f.row_no > after and f.row_no <= after + lim))"
-breaks "a duplicate row may add an item" $A \
+breaks "a duplicate row may add an item" $L0080 \
   "     where batch.kind = 'items' and h.i is not null and h.k is not null and h.first_of_key = h.row_no" "     where batch.kind = 'items' and h.i is not null and h.k is not null"
-breaks "a row whose SKU is held may add an item" $A \
+breaks "a row whose SKU is held may add an item" $L0080 \
   "       and h.record is null" "       and true"
-breaks "the row that adds an item is its own variant" $A \
+breaks "the row that adds an item is its own variant" $L0080 \
   "           'item_row', case when a.item_row < h.row_no then a.item_row end," "           'item_row', case when a.item_row <= h.row_no then a.item_row end,"
-breaks "the cells of the row that adds the item are the next row's" $A \
+breaks "the cells of the row that adds the item are the next row's" $L0080 \
   "                                     where y.business_id = b and y.batch_code = code and y.row_no = a.item_row) end)" "                                     where y.business_id = b and y.batch_code = code and y.row_no = a.item_row + 1) end)"
-breaks "an item the business holds is not found" $A \
+breaks "an item the business holds is not found" $L0080 \
   "                                    where it.business_id = b and pg_catalog.upper(it.code) = h.i) end," "                                    where it.business_id = b and pg_catalog.upper(it.code) = h.i and false) end,"
-breaks "a row is done by the next row's key" $A \
+breaks "a row is done by the next row's key" $L0080 \
   "                        where ev.business_id = b and ev.idempotency_key = keys ->> (h.row_no - after - 1)) k on true" "                        where ev.business_id = b and ev.idempotency_key = keys ->> (h.row_no - after)) k on true"
-breaks "a page holds every row after its first" $A \
+breaks "a page holds every row after its first" $L0080 \
   "   where h.row_no > after and h.row_no <= after + lim;" "   where h.row_no > after;"
 breaks "an applied or cancelled batch is marked" $K \
   "  if batch.state not in ('mapped', 'previewed') then" "  if batch.state not in ('mapped', 'previewed', 'applied', 'cancelled') then"

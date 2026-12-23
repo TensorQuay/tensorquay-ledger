@@ -156,3 +156,68 @@ impl Drop for Service {
         self.child.kill().ok();
     }
 }
+
+/// Where words still stand (M8): every column of every table and materialized view of every schema of ours, taken from the
+/// catalogue, so that a table that comes later is searched by itself. A word of eight digits or more is a phone number,
+/// found however it is written. The answer names each place once, as `schema.table.column`, with the words found there.
+///
+/// Every type is searched but those that cannot hold a word; a type nobody thought of is searched too.
+pub async fn left_of(
+    db: &TestDb,
+    words: &[&str],
+) -> std::collections::BTreeMap<String, Vec<String>> {
+    let columns: Vec<(String, String)> = sqlx::query_as(
+        "select format('%I.%I', n.nspname, c.relname), a.attname::text \
+           from pg_attribute a \
+           join pg_class c on c.oid = a.attrelid \
+           join pg_namespace n on n.oid = c.relnamespace \
+          where c.relkind in ('r', 'p', 'm') and a.attnum > 0 and not a.attisdropped \
+            and n.nspname !~ '^pg_' and n.nspname <> 'information_schema' \
+            and a.atttypid not in ('uuid'::regtype, 'bytea'::regtype, 'boolean'::regtype, 'smallint'::regtype, \
+                                   'integer'::regtype, 'bigint'::regtype, 'numeric'::regtype, 'date'::regtype, \
+                                   'time'::regtype, 'interval'::regtype, 'timestamptz'::regtype, 'timestamp'::regtype) \
+          order by 1, 2",
+    )
+    .fetch_all(&db.owner)
+    .await
+    .unwrap();
+    assert!(
+        columns.len() > 100,
+        "the catalogue was not read: {columns:?}"
+    );
+    let mut left = std::collections::BTreeMap::new();
+    for (table, column) in &columns {
+        for word in words {
+            let phone = word.len() >= 8 && word.chars().all(|c| c.is_ascii_digit());
+            let pattern = if phone {
+                word.chars()
+                    .map(String::from)
+                    .collect::<Vec<_>>()
+                    .join("[ .()-]*")
+            } else {
+                word.chars()
+                    .map(|c| {
+                        if c.is_alphanumeric() || c == ' ' {
+                            c.to_string()
+                        } else {
+                            format!("\\{c}")
+                        }
+                    })
+                    .collect()
+            };
+            let found: bool = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+                "select exists (select from {table} t where t.\"{column}\"::text ~* $1)"
+            )))
+            .bind(&pattern)
+            .fetch_one(&db.owner)
+            .await
+            .unwrap();
+            if found {
+                left.entry(format!("{table}.{column}"))
+                    .or_insert_with(Vec::new)
+                    .push(word.to_string());
+            }
+        }
+    }
+    left
+}

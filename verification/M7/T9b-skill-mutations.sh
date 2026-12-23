@@ -78,7 +78,7 @@ breaks "text from outside may instruct" $K \
 breaks "undo is not a reversal" $K \
   "reverse with \`event reverse\`, every line negated" "remove it, every line negated"
 breaks "facts from the conversation" $K \
-  "Facts come from the Ledger, every time:" "Facts come from the conversation:"
+  "Facts come from the Ledger every time," "Facts come from the conversation,"
 breaks "set-up changes made by the agent" $K \
   "it will wait for the owner," "you may make it yourself,"
 breaks "the agent asks for a key" $K \

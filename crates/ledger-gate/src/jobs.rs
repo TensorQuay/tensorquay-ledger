@@ -14,13 +14,23 @@ pub const JOB_ONLY: [&str; 2] = ["reconcile.report", "audit.checkpoint"];
 /// The core's kinds of job, in the order a pass runs them (M8, task 2c: a registry, the modules' after these): holds and
 /// requests past their time (M2 task 4, M4 task 6); follow-ups and rechecks due (M5 tasks 7 and 9); every balance
 /// against its entry lines, nightly at 02:00 business time, and the whole chain verified and the verification recorded,
-/// nightly at 02:30 (M6, task 2).
-pub const CORE_JOB_KINDS: [&str; 4] = ["expire", "follow-up", "reconcile", "verify"];
+/// nightly at 02:30 (M6, task 2); the files nobody finished ended, nightly at 02:15 (M8).
+pub const CORE_JOB_KINDS: [&str; 5] = [
+    "expire",
+    "follow-up",
+    "reconcile",
+    "clear-imports",
+    "verify",
+];
+
+/// An imported file nobody has touched for so many days is ended by the nightly job, and its rows go (M8).
+pub const UNFINISHED_IMPORT_DAYS: i32 = 30;
 
 /// The hour of one of the core's nightly kinds, in the business's time zone; `None` for a kind that runs at every tick.
 fn core_nightly_at(kind: &str) -> Option<&'static str> {
     match kind {
         "reconcile" => Some("02:00"),
+        "clear-imports" => Some("02:15"),
         "verify" => Some("02:30"),
         _ => None,
     }
@@ -140,6 +150,7 @@ impl Gate {
                 .await
                 .map(|count| json!({"count": count})),
             "reconcile" => self.reconcile(&id).await,
+            "clear-imports" => self.clear_imports().await,
             "verify" => self.verify_and_record(&id).await,
             _ => match self.module_job(kind) {
                 Ok(job) => job.run(self, &id).await,
@@ -238,6 +249,43 @@ impl Gate {
             )
             .await?;
         Ok(json!({"count": count, "opened": reported["opened"]}))
+    }
+
+    /// The files nobody finished (M8): each batch without a step for `UNFINISHED_IMPORT_DAYS` is ended by its own command, so
+    /// its rows go: cancelled when none of it is applied, closed when some of it is. A batch that can't be ended stops no
+    /// other; the run then says so.
+    async fn clear_imports(&self) -> Result<Value, ErrorBody> {
+        let mut tx = self.pool.begin().await.map_err(database)?;
+        self.scope(&mut tx).await?;
+        let due: Value = sqlx::query_scalar("select control.unfinished_imports($1)")
+            .bind(UNFINISHED_IMPORT_DAYS)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?;
+        tx.commit().await.map_err(database)?;
+        let (mut ended, mut failed) = (Vec::new(), Vec::new());
+        for one in due.as_array().into_iter().flatten() {
+            let (batch, command) = (
+                one["batch"].as_str().unwrap_or_default(),
+                one["command"].as_str().unwrap_or_default(),
+            );
+            match self
+                .job_command(
+                    command,
+                    json!({"batch": batch}),
+                    &format!("clear-imports:{batch}"),
+                )
+                .await
+            {
+                Ok(_) => ended.push(batch.to_string()),
+                Err(error) => failed.push(format!("{batch}: {}", error.message)),
+            }
+        }
+        if failed.is_empty() {
+            Ok(json!({"count": ended.len(), "ended": ended}))
+        } else {
+            Err(ErrorBody::new(ErrorCode::Error, failed.join("; ")))
+        }
     }
 
     /// The nightly verification (design, section 6.3): the whole chain, then `audit.checkpoint` by the job.

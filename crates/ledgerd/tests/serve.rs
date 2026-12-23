@@ -326,6 +326,7 @@ async fn the_registry_is_served() {
         "import.preview",
         "import.apply",
         "import.cancel",
+        "import.close",
         "profile.apply",
         "signin.enrol",
         "signin.revoke",

@@ -235,9 +235,15 @@ async fn a_wrong_value_of_the_jobs_setting_is_refused_at_start() {
         assert_eq!(out.status.code(), Some(78), "{value:?}: {words}");
         assert!(
             words.contains("LEDGER_JOBS")
-                && ["expire", "follow-up", "reconcile", "verify"]
-                    .iter()
-                    .all(|kind| words.contains(kind)),
+                && [
+                    "expire",
+                    "follow-up",
+                    "reconcile",
+                    "clear-imports",
+                    "verify"
+                ]
+                .iter()
+                .all(|kind| words.contains(kind)),
             "{value:?}: the setting and the kinds are named: {words}"
         );
         assert!(out.stdout.is_empty(), "{value:?}: it did not listen");
@@ -284,7 +290,13 @@ async fn without_the_setting_the_service_runs_every_kind_that_is_due() {
     );
     // the core's kinds, then the modules' (M8, task 4: stock's feed consumer and its nightly check)
     #[allow(unused_mut)]
-    let mut every = vec!["expire", "follow-up", "reconcile", "verify"];
+    let mut every = vec![
+        "expire",
+        "follow-up",
+        "reconcile",
+        "clear-imports",
+        "verify",
+    ];
     #[cfg(feature = "mod-stock")]
     every.extend(["stock.low", "stock.no-cost", "stock.reorder-night"]);
     // the pass is over when its last kind is done (the modules' run after the verification)

@@ -1207,6 +1207,28 @@ async fn an_agent_s_file_of_another_day_is_refused_once() {
     );
 }
 
+/// Hours ahead of Greenwich where it is between 23:00 and midnight, and where midnight has just been, at this hour of UTC.
+fn around_midnight(hour: i32) -> [i32; 2] {
+    // one hour further east than the late one, never a zone of its own: that could be a day behind
+    let late = (23 - hour + 11).rem_euclid(24) - 11;
+    [late, late + 1]
+}
+
+/// The two are two days at every hour, so the test below holds whenever it is run.
+#[test]
+fn around_midnight_is_two_days_at_every_hour() {
+    for hour in 0..24 {
+        let [late, early] = around_midnight(hour);
+        assert_eq!((hour + late).rem_euclid(24), 23, "at {hour} UTC");
+        assert_eq!((hour + early).rem_euclid(24), 0, "at {hour} UTC");
+        assert_ne!(
+            (hour + late).div_euclid(24),
+            (hour + early).div_euclid(24),
+            "one day in both zones at {hour} UTC"
+        );
+    }
+}
+
 /// `business describe` says which day it is where the business is: checked in a zone where it is about to be midnight and
 /// in one where it has just been, whatever the hour of the test.
 #[tokio::test]
@@ -1217,9 +1239,8 @@ async fn the_business_described_says_its_own_day() {
         .await
         .unwrap();
     let mut days = Vec::new();
-    for wanted in [23, 0] {
-        // hours ahead of Greenwich, from 11 behind to 12 ahead (the names of these zones have the sign turned)
-        let ahead = (wanted - hour + 11).rem_euclid(24) - 11;
+    for ahead in around_midnight(hour) {
+        // the names of these zones have the sign turned
         let zone = format!("Etc/GMT{:+}", -ahead);
         sqlx::query("update foundation.business set time_zone = $1")
             .bind(&zone)

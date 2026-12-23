@@ -9,7 +9,9 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="crates/ledger-gate/src/lib.rs crates/ledger-control/src/lib.rs migrations/0021_expiry_propose.sql migrations/0074_every_rule_that_held.sql"
+# these functions are replaced in 0080 (M8, erased means erased)
+L0080=migrations/0080_erased_means_erased.sql
+files="crates/ledger-gate/src/lib.rs crates/ledger-control/src/lib.rs migrations/0021_expiry_propose.sql migrations/0074_every_rule_that_held.sql $L0080"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -70,7 +72,7 @@ breaks "a permission that only proposes is listed to decide" $M \
   '             and not p.propose' '             and true'
 breaks "propose is not kept" $M \
   "              coalesce((p ->> 'propose')::boolean, false), ev)" '              false, ev)'
-breaks "a request past its time moves at the door" $L0074 \
+breaks "a request past its time moves at the door" $L0080 \
   "  if new.status <> 'expired' and old.expires_at <= pg_catalog.clock_timestamp() then" '  if false then'
 breaks "a request is expired before its time" $M \
   '  if asked.expires_at > pg_catalog.clock_timestamp() then' '  if false then'
@@ -87,7 +89,7 @@ breaks "M3 T4: an agent may do more than its person" $C \
   '        (Some(own), Some(person)) => reach_of(person, running).map(|theirs| own.intersect(&theirs)),' '        (Some(own), Some(_)) => Some(own),'
 breaks "M4 T5: the proposer may decide its own request" $G \
   '        if principal.actor == proposer || (!proposed && person == Some(principal.actor.as_str())) {' '        if false {'
-breaks "M4 T5: a decided request moves again" $L0074 \
+breaks "M4 T5: a decided request moves again" $L0080 \
   "  if old.status <> 'pending' then" '  if false then'
 breaks "M4 T5: nobody is listed to decide" $M \
   "who.kind = 'person' and who.status = 'active'" "who.kind = 'nobody' and who.status = 'active'"

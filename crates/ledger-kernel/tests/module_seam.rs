@@ -212,7 +212,13 @@ async fn the_core_s_kinds_are_shipped_to_every_business() {
     );
     assert_eq!(
         kinds(&db, "job_kind", &b).await,
-        ["expire", "follow-up", "reconcile", "verify"]
+        [
+            "clear-imports",
+            "expire",
+            "follow-up",
+            "reconcile",
+            "verify"
+        ]
     );
     assert_eq!(
         kinds(&db, "import_kind", &b).await,

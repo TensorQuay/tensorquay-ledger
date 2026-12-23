@@ -1,0 +1,15 @@
+# evidence: fix-erase-older-1 (red)
+# command: verification/M2/T8-redact-merge-mutations.sh
+# when: 2026-12-23T15:36:32Z
+# commit: 1155fdf with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   only the current version is blanked: 2 test(s) fail
+           ker_018_erasing_a_person_blanks_every_version_and_the_chain_still_verifies
+           nothing_of_an_erased_person_is_left
+CAUGHT   a person may be erased without a reason: 1 test(s) fail
+           erasing_a_person_needs_a_reason
+restored: the tests pass again on the code as it is
+breaks caught: 2; missed: 0
+# ----
+# exit code: 1

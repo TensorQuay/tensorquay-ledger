@@ -387,6 +387,11 @@ Written 6 December 2026, from `phase-1-first-shop.md` (sections 4.1, 5, 9.3 and 
 | Preview | `import.preview` | For each row, the command it becomes, run as a dry run. The outcomes per row: would be done, refused (why), invalid (which column), duplicate (of which row or record) | Previewed |
 | Apply | `import.apply` | Each row committed as its own command, key `import:<file digest>:<mapping digest>:<row>`; a failing row does not stop the others | Applied, or PartlyApplied |
 | Cancel | `import.cancel` | Before apply | Cancelled |
+| Close | `import.close` (M8) | A batch partly applied is ended as it is; the answer says what is left undone | Closed |
+
+**The rows (changed in M8):** a row's cells are deleted when its command is done, the others when the batch is applied
+whole, cancelled or closed. What stays is the batch, its counts, and each row's key, outcome and event. A batch nobody
+has touched for 30 days is ended by the nightly job `clear-imports`. The upload's event no longer keeps the file's name.
 
 - **A proposed mapping:** `describe import` returns the headers, a few sample rows, and a proposal that matches each
   header to a field by name, its dictionary label or a known synonym. The person or the agent accepts or changes it.

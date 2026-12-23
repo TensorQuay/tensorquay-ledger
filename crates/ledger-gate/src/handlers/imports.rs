@@ -107,6 +107,56 @@ fn info_import_cancel() -> CommandInfo {
     }
 }
 
+/// `import.close` (M8): a batch partly applied is ended as it is, and its rows go. Every row is looked at once more in this
+/// transaction, so the answer says what is left undone now: rows that failed, and rows that wait for approval, whose
+/// requests go on by themselves.
+pub(super) struct CloseImport;
+
+impl Handler for CloseImport {
+    fn info(&self) -> CommandInfo {
+        CommandInfo {
+            name: "import.close".into(),
+            summary: "End a file some of whose rows are applied: the rest is left undone, and its rows are deleted"
+                .into(),
+            inputs: vec![text("batch", true, "The batch")],
+        }
+    }
+
+    fn group(&self) -> &'static str {
+        GROUP
+    }
+
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async move {
+            let code = inputs["batch"].as_str().unwrap_or_default();
+            let mut rows = Vec::new();
+            loop {
+                let after = rows.len() as i64;
+                let page = crate::imports::outcomes_in(
+                    step.tx,
+                    step.modules.import_kinds(),
+                    step.business,
+                    code,
+                    after,
+                    1000,
+                )
+                .await?;
+                if page.is_empty() {
+                    break;
+                }
+                rows.extend(page);
+            }
+            kernel_call(
+                step.tx,
+                "select control.close_import($1)",
+                json!({"batch": code, "rows": rows}),
+            )
+            .await
+            .map(Done::of)
+        })
+    }
+}
+
 /// `import.apply` (task 6d): the record of a page applied. The rows themselves are run by `ledger-services`, each its
 /// own command as the caller; this command does not take the service's word for what came of them. In its own
 /// transaction it plans the page again and records each row as the database finds it: applied (with the event that
@@ -462,7 +512,8 @@ fn not_text(cells: &[Value]) -> Option<String> {
 /// No header and no cell.
 fn kept_of_upload(inputs: &Value, _result: &Value) -> Value {
     let mut kept = Map::new();
-    for name in ["batch", "kind", "file_name", "file_digest", "total_rows"] {
+    // not the file's name (M8): it may be a person's, and an event is for ever. The batch keeps it
+    for name in ["batch", "kind", "file_digest", "total_rows"] {
         if let Some(value) = inputs.get(name).filter(|value| !value.is_null()) {
             kept.insert(name.into(), value.clone());
         }

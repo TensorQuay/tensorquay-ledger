@@ -95,7 +95,7 @@ nothing themselves: their handlers return plans, and the kernel writer applies t
 | Sales | `price.set`, `quote.create`, `quote.accept`, `sale.record`, `invoice.issue`, `payment.record`, `refund.record`, `exchange.record` |
 | Customers | `customer.add`, `customer.note`, `consent.record`, `followup.add`, `followup.done` |
 | Setup | `location.add`, `taxreg.set`, `profile.export`, `profile.apply` |
-| Import and export | `import.upload`, `import.map`, `import.preview`, `import.apply`, `import.cancel`, `export.run`, `document.render` |
+| Import and export | `import.upload`, `import.map`, `import.preview`, `import.apply`, `import.cancel`, `import.close`, `export.run`, `document.render` |
 | Reports | `report.query`, `report.save`, `report.page`, `measure.define` |
 | People in chat | `identity.link`, `identity.unlink`, `approvalhandle.issue`, `approvalhandle.redeem` |
 

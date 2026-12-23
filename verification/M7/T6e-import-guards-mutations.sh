@@ -14,7 +14,9 @@ G=crates/ledger-gate/src/imports.rs
 H=crates/ledger-gate/src/handlers/imports.rs
 C=migrations/0051_import_guards.sql
 S=crates/ledger-services/src/imports.rs
-files="$G $H $C $S"
+# these functions are replaced in 0080 (M8, erased means erased)
+L0080=migrations/0080_erased_means_erased.sql
+files="$G $H $C $S $L0080"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -55,15 +57,15 @@ breaks "import.cancel does something else" $H \
   "        \"select control.cancel_import(\$1)\"," "        \"select control.preview_import(\$1)\","
 
 # the database
-breaks "a batch applied or partly applied is cancelled" $C \
+breaks "a batch applied or partly applied is cancelled" $L0080 \
   "  if batch.state not in ('uploading', 'uploaded', 'mapped', 'previewed') then" "  if batch.state not in ('uploading', 'uploaded', 'mapped', 'previewed', 'applied', 'partly_applied') then"
-breaks "a batch cancelled is not said to be cancelled already" $C \
+breaks "a batch cancelled is not said to be cancelled already" $L0080 \
   "      case when batch.state = 'cancelled' then 'it is cancelled already'" "      case when false then 'it is cancelled already'"
-breaks "a batch cancelled keeps its state" $C \
+breaks "a batch cancelled keeps its state" $L0080 \
   "  update control.import_batch i set state = 'cancelled' where i.business_id = b and i.code = code" "  update control.import_batch i set state = batch.state where i.business_id = b and i.code = code"
-breaks "the answer does not say what the batch was" $C \
+breaks "the answer does not say what the batch was" $L0080 \
   "  was := batch.state;" "  was := 'uploaded';"
-breaks "a batch applied is not recorded again" $C \
+breaks "a batch applied is not recorded again" $L0080 \
   "  if batch.state not in ('previewed', 'partly_applied', 'applied') then" "  if batch.state not in ('previewed', 'partly_applied') then"
 
 # the service's step

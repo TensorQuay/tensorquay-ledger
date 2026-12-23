@@ -20,7 +20,9 @@ B=migrations/0051_import_guards.sql
 S=crates/ledger-services/src/imports.rs
 V=crates/ledger-services/src/lib.rs
 Q=crates/tql/src/main.rs
-files="$N $G $H $A $B $S $V $Q"
+# these functions are replaced in 0080 (M8, erased means erased)
+L0080=migrations/0080_erased_means_erased.sql
+files="$N $G $H $A $B $S $V $Q $L0080"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -83,41 +85,41 @@ breaks "the event of a page keeps its cells' count, not its rows" $H \
   "        json!({\"batch\": inputs[\"batch\"], \"from\": result[\"from\"], \"through\": result[\"through\"]," "        json!({\"batch\": inputs[\"batch\"], \"from\": result[\"from\"], \"through\": result[\"through\"], \"inputs\": inputs,"
 
 # the database: the page found again, the record, and the mapping of a batch partly applied
-breaks "a row's own event does not make it done" $A \
+breaks "a row's own event does not make it done" $L0080 \
   "           'done', coalesce(h.event_id, case when k.command <> 'approval.request' then k.id end," "           'done', coalesce(null::uuid, case when k.command <> 'approval.request' then k.id end,"
-breaks "a request for approval makes a row done" $A \
+breaks "a request for approval makes a row done" $L0080 \
   "           'done', coalesce(h.event_id, case when k.command <> 'approval.request' then k.id end," "           'done', coalesce(h.event_id, k.id,"
-breaks "an approved request does not make its row done" $A \
+breaks "an approved request does not make its row done" $L0080 \
   "                            case when p.status = 'committed' then p.decided_event_id end) is not null," "                            case when false then p.decided_event_id end) is not null,"
-breaks "a row done by its own event is recorded without it" $A \
+breaks "a row done by its own event is recorded without it" $L0080 \
   "           'event', coalesce(h.event_id, case when k.command <> 'approval.request' then k.id end," "           'event', coalesce(null::uuid, case when k.command <> 'approval.request' then k.id end,"
-breaks "a pending request is not said" $A \
+breaks "a pending request is not said" $L0080 \
   "           'held', case when p.status = 'pending' then p.number end," "           'held', null,"
-breaks "a request is not found by its event" $A \
+breaks "a request is not found by its event" $L0080 \
   "                        where q.business_id = b and q.request_event_id = k.id and k.command = 'approval.request') p on true" "                        where q.business_id = b and q.request_event_id = k.id and false) p on true"
 breaks "a batch partly applied takes no new mapping" $A \
   "  if batch.state not in ('uploaded', 'mapped', 'previewed', 'partly_applied') then" "  if batch.state not in ('uploaded', 'mapped', 'previewed') then"
-breaks "a batch mapped is recorded as applied" $B \
+breaks "a batch mapped is recorded as applied" $L0080 \
   "  if batch.state not in ('previewed', 'partly_applied', 'applied') then" "  if batch.state not in ('mapped', 'previewed', 'partly_applied', 'applied') then"
-breaks "a batch mapped is not told to be previewed first (database)" $B \
+breaks "a batch mapped is not told to be previewed first (database)" $L0080 \
   "           when batch.state = 'mapped' then 'it is not previewed: preview it first'" "           when false then 'it is not previewed: preview it first'"
-breaks "a page after the last row is recorded" $B \
+breaks "a page after the last row is recorded" $L0080 \
   "  if after >= batch.total_rows then" "  if false then"
-breaks "a changed mapping is recorded all the same" $B \
+breaks "a changed mapping is recorded all the same" $L0080 \
   "  if seen is not null and seen is distinct from batch.mapping_digest then" "  if false then"
-breaks "every row is recorded as failed" $B \
+breaks "every row is recorded as failed" $L0080 \
   "       set outcome = outcome," "       set outcome = 'failed',"
-breaks "an applied row keeps no event" $B \
+breaks "an applied row keeps no event" $L0080 \
   "           event_id = case when outcome = 'applied' then (one ->> 'event')::uuid end" "           event_id = null"
-breaks "the page's counts are not counted" $B \
+breaks "the page's counts are not counted" $L0080 \
   "    page := pg_catalog.jsonb_set(page, array[outcome], pg_catalog.to_jsonb((page ->> outcome)::integer + 1));" "    page := page;"
-breaks "no page is the last" $B \
+breaks "no page is the last" $L0080 \
   "  last := after + lim >= batch.total_rows;" "  last := false;"
-breaks "a batch with a skipped row is partly applied" $B \
+breaks "a batch with a skipped row is partly applied" $L0080 \
   "                                            and x.outcome is distinct from 'skipped')" "                                           )"
-breaks "the batch's counts are the last page's" $B \
+breaks "the batch's counts are the last page's" $L0080 \
   "           applied_counts = whole," "           applied_counts = page,"
-breaks "the batch does not keep the event of its apply" $B \
+breaks "the batch does not keep the event of its apply" $L0080 \
   "           applied_event_id = ev" "           applied_event_id = null"
 
 # the service's step: the rows run, the answer, the record

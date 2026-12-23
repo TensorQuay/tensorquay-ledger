@@ -7,5 +7,5 @@ install, 22 December 2026. An issue leaves this list in the pull request that fi
 |---|---|
 | **A backup is not encrypted.** It holds everything, customers' phone numbers too. | Keep it on an encrypted disk, or encrypt it yourself |
 | **The invoice's PDF** has no seller's name, no description of the goods and no due date, and a sale has no receipt for the customer. | |
-| **An erased customer's name, phone and email stay in the files they were imported with, and in requests that were held for approval.** Who holds the class `personal` can still read them there. | Don't promise a customer that everything is deleted yet; the fix is next |
+| **Nothing lists what waits for approval.** A person learns of a request only from who asked for it, and after seven days it expires. | Ask your agent for the number or the link (`tql approval get --request <number>`); the list is planned |
 | **A change made directly in the database isn't always found.** Money or a day changed in the entries and the balances alike is noticed by neither the audit chain nor the nightly check, nor is a change to an event's reason, source or time. | Keep the database's password to yourself, and compare a backup when in doubt; the fix is planned |
