@@ -26,7 +26,9 @@ T=crates/ledger-control/src/templates.rs
 P=crates/ledger-services/src/packs/plan.rs
 GP=crates/ledger-gate/src/packs.rs
 PR=crates/ledger-services/src/exports/printed.rs
-files="$M $M68 $T $P $GP $PR $L0077"
+# these functions are replaced in 0079 (M8, the value of a setting taken back)
+L0079=migrations/0079_setting_unset.sql
+files="$M $M68 $T $P $GP $PR $L0077 $L0079"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -99,23 +101,23 @@ breaks "a template's unknown name let through at the plan" $P \
 breaks "amounts drawn in minor units" $T \
   "    format!(\"{sign}{}.{:02}\", whole / 100, whole % 100)" "    format!(\"{sign}{whole}\")"
 # settings
-breaks "a setting's account shape not checked" $M \
+breaks "a setting's account shape not checked" $L0079 \
   "    if kind is distinct from pg_catalog.split_part(s.shape, ':', 2) then" "    if false then"
-breaks "a setting's choice not checked" $M \
+breaks "a setting's choice not checked" $L0079 \
   "    if not value = any (pg_catalog.string_to_array(pg_catalog.substr(s.shape, 8), '|')) then" "    if false then"
-breaks "a setting set backwards" $M \
+breaks "a setting set backwards" $L0079 \
   "    if from_day < today then" "    if false then"
-breaks "a setting from a date taken without its date" $M \
+breaks "a setting from a date taken without its date" $L0079 \
   "    if from_day is null then" "    if false then"
-breaks "the default read over the business's own value" $M \
+breaks "the default read over the business's own value" $L0079 \
   "           'value', coalesce(v.value, s.default_value), 'valid_from', v.valid_from, 'default', v.value is null)" \
   "           'value', coalesce(s.default_value, v.value), 'valid_from', v.valid_from, 'default', v.value is null)"
-breaks "a setting retired while the business has set it" $M \
-  "  select pg_catalog.count(*) into n from control.setting_value v where v.code = code and v.business_id = b;" \
-  "  n := 0;"
-breaks "setting.set leaves the settings epoch where it was" $M \
+breaks "a setting retired while the business has set it" $L0079 \
+  "  if control.setting_in_force(b, code) then" \
+  "  if false then"
+breaks "setting.set leaves the settings epoch where it was" $L0079 \
   "  perform control.raise_settings_epoch(); -- a value set" "  -- a value set"
-breaks "an install leaves the settings epoch where it was" $M \
+breaks "an install leaves the settings epoch where it was" $L0079 \
   "  perform control.raise_settings_epoch(); -- a setting defined" "  -- a setting defined"
 breaks "the group settings given to staff, not the managers" $M \
   "  values (new.id, 'manager', 'group:settings', 'all', null);" "  values (new.id, 'staff', 'group:settings', 'all', null);"
@@ -124,10 +126,10 @@ breaks "the prefix business. let through" $GP \
 breaks "a set-up answer repeated under a module's name" $GP \
   "        .find(|(_, spellings)| spellings.contains(&last))" "        .find(|(_, spellings)| spellings.contains(&code))"
 # removal at the plan, and the page
-breaks "a document type with documents counts as unused at removal" $L0077 \
+breaks "a document type with documents counts as unused at removal" $L0079 \
   "    return case when n > 0 then pg_catalog.format('it has %s document%s', n, case when n = 1 then '' else 's' end) end;" \
   "    return null;"
-breaks "a tax code on a line counts as unused at removal" $L0077 \
+breaks "a tax code on a line counts as unused at removal" $L0079 \
   "    return case when n > 0 then pg_catalog.format('it is on %s line%s', n, case when n = 1 then '' else 's' end) end;" \
   "    return null;"
 breaks "the page leaves out all but the title" $PR \

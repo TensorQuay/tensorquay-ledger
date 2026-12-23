@@ -833,6 +833,274 @@ async fn setting_removal_refused_while_set() {
     assert!(words(&refused).contains("gst_rounding"), "{refused:?}");
 }
 
+/// A day so many days from today, by the business's clock.
+async fn day(db: &TestDb, from_today: i32) -> String {
+    sqlx::query_scalar("select ((now() at time zone 'Asia/Singapore')::date + $1)::text")
+        .bind(from_today)
+        .fetch_one(&db.owner)
+        .await
+        .unwrap()
+}
+
+async fn holds(g: &Gate, code: &str, on: &str) -> Value {
+    let got = read(g, "setting.get", json!({"code": code, "on": on})).await;
+    assert!(got.is_ok(), "{got:?}");
+    got.result_value().unwrap().clone()
+}
+
+/// A value taken back: the default holds from that day, never backwards; what held before and what is set for later stay.
+#[tokio::test]
+async fn a_value_is_taken_back_from_a_day_on() {
+    let db = TestDb::fresh().await;
+    let (g, installer, _b) = shop(&db).await;
+    settings(&installer).await;
+    ok(
+        &g,
+        "account.add",
+        json!({"code": "STOCK", "name": "Stock", "kind": "money", "currency": "SGD"}),
+        "a1",
+    )
+    .await;
+    let none = ran(
+        &g,
+        "setting.unset",
+        json!({"code": "stock.inventory_account"}),
+        "u0",
+    )
+    .await;
+    assert_eq!(refusal(&none), "setting.not-set");
+    ok(
+        &g,
+        "setting.set",
+        json!({"code": "stock.inventory_account", "value": "STOCK", "valid_from": "2020-01-01"}),
+        "s1",
+    )
+    .await;
+    let epoch = listed(&g).await["epoch"].as_i64().unwrap();
+    let back = ok(
+        &g,
+        "setting.unset",
+        json!({"code": "stock.inventory_account"}),
+        "u1",
+    )
+    .await;
+    assert_eq!(
+        (&back["value"], &back["default"]),
+        (&json!("INVENTORY"), &json!(true)),
+        "{back}"
+    );
+    assert!(
+        listed(&g).await["epoch"].as_i64().unwrap() > epoch,
+        "who keeps settings reads them again"
+    );
+    let (yesterday, today) = (day(&db, -1).await, day(&db, 0).await);
+    assert_eq!(
+        holds(&g, "stock.inventory_account", &today).await["value"],
+        "INVENTORY"
+    );
+    assert_eq!(
+        holds(&g, "stock.inventory_account", &yesterday).await["value"],
+        "STOCK",
+        "what held is still there to read"
+    );
+    assert_eq!(
+        refusal(
+            &ran(
+                &g,
+                "setting.unset",
+                json!({"code": "stock.inventory_account"}),
+                "u2"
+            )
+            .await
+        ),
+        "setting.not-set"
+    );
+    // one that changes from a date: its day is required, and never before today
+    ok(
+        &g,
+        "setting.set",
+        json!({"code": "gst_rounding", "value": "invoice", "valid_from": today}),
+        "s2",
+    )
+    .await;
+    ok(
+        &g,
+        "setting.set",
+        json!({"code": "gst_rounding", "value": "invoice", "valid_from": day(&db, 60).await}),
+        "s3",
+    )
+    .await;
+    assert!(
+        words(&ran(&g, "setting.unset", json!({"code": "gst_rounding"}), "u3").await)
+            .contains("valid_from is required")
+    );
+    let before = ran(
+        &g,
+        "setting.unset",
+        json!({"code": "gst_rounding", "valid_from": yesterday}),
+        "u4",
+    )
+    .await;
+    assert_eq!(refusal(&before), "setting.backdated");
+    let back = ok(
+        &g,
+        "setting.unset",
+        json!({"code": "gst_rounding", "valid_from": day(&db, 30).await}),
+        "u5",
+    )
+    .await;
+    assert_eq!(back["set_again_from"], json!(day(&db, 60).await), "{back}");
+    for (on, value) in [(29, "invoice"), (30, "line"), (59, "line"), (60, "invoice")] {
+        assert_eq!(
+            holds(&g, "gst_rounding", &day(&db, on).await).await["value"],
+            value,
+            "in {on} days"
+        );
+    }
+}
+
+/// One without a default has nothing to go back to: the answer says what comes of it. One with a default says nothing of it.
+#[tokio::test]
+async fn a_value_taken_back_without_a_default_says_so() {
+    let db = TestDb::fresh().await;
+    let (g, installer, _b) = shop(&db).await;
+    settings(&installer).await;
+    step_ok(
+        &installer,
+        PACK,
+        "setting.define",
+        json!({"code": "sales.sales_account", "label": "Sales go to", "shape": "account:money"}),
+        "setting:sales.sales_account",
+    )
+    .await;
+    for (code, account) in [
+        ("sales.sales_account", "SALES"),
+        ("stock.inventory_account", "STOCK"),
+    ] {
+        ok(
+            &g,
+            "account.add",
+            json!({"code": account, "name": account, "kind": "money", "currency": "SGD"}),
+            account,
+        )
+        .await;
+        ok(
+            &g,
+            "setting.set",
+            json!({"code": code, "value": account}),
+            &format!("set:{code}"),
+        )
+        .await;
+    }
+    let none = ok(
+        &g,
+        "setting.unset",
+        json!({"code": "sales.sales_account"}),
+        "u1",
+    )
+    .await;
+    assert_eq!(
+        none["note"], "it has no default: what needs it is refused until it has a value",
+        "{none}"
+    );
+    assert!(none.get("value").is_none(), "{none}");
+    let some = ok(
+        &g,
+        "setting.unset",
+        json!({"code": "stock.inventory_account"}),
+        "u2",
+    )
+    .await;
+    assert!(some.get("note").is_none(), "{some}");
+}
+
+/// A setting goes with its pack once no value holds or will; its history is kept, and another pack may bring it.
+#[tokio::test]
+async fn a_setting_goes_once_its_value_is_taken_back() {
+    let db = TestDb::fresh().await;
+    let (g, installer, b) = shop(&db).await;
+    settings(&installer).await;
+    // an object leaves a pack while the pack goes, or as here in an upgrade that has it no longer
+    upgrade(&installer).await;
+    let later = day(&db, 30).await;
+    ok(
+        &g,
+        "setting.set",
+        json!({"code": "gst_rounding", "value": "invoice", "valid_from": later}),
+        "s1",
+    )
+    .await;
+    // the installer tries each step first, as a dry run: a refusal is kept with its key
+    let retire = async |dry_run: bool| {
+        installer
+            .run_as(
+                &Principal::built_in("installer"),
+                "setting.retire",
+                &request(json!({"code": "gst_rounding"}), Some(PACK_1_1)),
+                Some(&format!("pack:{PACK_1_1}:remove:setting:gst_rounding")),
+                dry_run,
+            )
+            .await
+    };
+    assert_eq!(
+        refusal(&retire(true).await),
+        "setting.in-use",
+        "one that is to come holds it too"
+    );
+    ok(
+        &g,
+        "setting.unset",
+        json!({"code": "gst_rounding", "valid_from": later}),
+        "u1",
+    )
+    .await;
+    let gone = retire(false).await;
+    assert!(gone.is_ok(), "{gone:?}");
+    let left: Vec<String> = listed(&g).await["settings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["code"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(left, ["stock.inventory_account"]);
+    assert!(
+        words(
+            &ran(
+                &g,
+                "setting.set",
+                json!({"code": "gst_rounding", "value": "line", "valid_from": later}),
+                "s2"
+            )
+            .await
+        )
+        .contains("there is no setting")
+    );
+    let kept: i64 = sqlx::query_scalar(
+        "select count(*) from control.setting_value where code = 'gst_rounding'",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    assert_eq!(kept, 2, "its history stays");
+    let labels: Value = {
+        let mut tx = db.owner.begin().await.unwrap();
+        sqlx::query("select set_config('ledger.business_id', $1, true)")
+            .bind(&b)
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        sqlx::query_scalar("select control.setting_labels(array['gst_rounding'])")
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap()
+    };
+    assert_eq!(labels, json!({}), "and it has no label");
+    // another pack brings one of that code, with another shape: no value holds it to the old one
+    begin(&installer, "ref-other@1.0").await;
+    step_ok(&installer, "ref-other@1.0", "setting.define", json!({"code": "gst_rounding", "label": "GST rounding", "shape": "flag", "default": "true"}), "again:gst_rounding").await;
+    assert_eq!(holds(&g, "gst_rounding", &later).await["value"], "true");
+}
+
 // ---------------------------------------------------------------- the accounts section
 
 /// 20.2.6: `account.add` sets task 2b's flag: a money account that values stock, with its cost account. On a quantity

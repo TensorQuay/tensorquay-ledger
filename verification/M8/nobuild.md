@@ -68,7 +68,8 @@ run once more before version 1.
 ## Not done
 
 - **31 scripts never check at the end that the tests pass again.** If a test failed on sound code, every break there would count as
-  caught. Running every series once more will show it. They are, each `verification/<name>-mutations.sh`:
+  caught, so running a series once more doesn't show it by itself: each script's tests must first pass on the sound code. The run of
+  all older series before version 1 does that first. They are, each `verification/<name>-mutations.sh`:
   `M5/T1-test-services`, `M7/T5g-money`, `M7/T8a-entries`, `M7/T8b-records`,
   `M7/T8c-voucher`, `M7/T8d-report-page`, `M7/T8e-files`, `M7/T9f-describe`,
   `M7/T9f-skill`, `M7/fix-page-origin`, `M8/H1-own-requests`, `M8/H2-second-press`,

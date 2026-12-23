@@ -29,7 +29,9 @@ P=crates/ledger-services/src/packs/plan.rs
 R=crates/ledger-mod-customers/src/reads.rs
 PACK=packs/domain/customers-1.0.toml
 W=crates/ledger-sim/src/world/shop_small.rs
-files="$V $K $K69 $G $P $R $PACK $W $L0077"
+# these functions are replaced in 0079 (M8, the value of a setting taken back)
+L0079=migrations/0079_setting_unset.sql
+files="$V $K $K69 $G $P $R $PACK $W $L0077 $L0079"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -125,7 +127,7 @@ breaks 'an upgrade adds to the groupings it had (not set anew)' $K69 \
 breaks 'the subject kept when retired' $K \
   '  delete from control.report_subject x where x.business_id = b and x.code = code;' \
   '  perform 1;'
-breaks 'retired though a saved report reads it' $L0077 \
+breaks 'retired though a saved report reads it' $L0079 \
   '                     where p.subject_code = code)) x;' \
   '                     where false)) x;'
 breaks 'subject.install not the installer'\''s alone' $G \

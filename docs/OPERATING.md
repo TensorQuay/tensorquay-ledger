@@ -341,6 +341,11 @@ On an install, each goes through `scripts/ledgerd --name bugis`, with the pack f
   and retires a rule or a permission the new version no longer has. It refuses to change a field, an account, a role
   or a table in place, or to drop a field that holds values. `--dry-run` shows its plan.
 - **Removal is refused while anything uses what the pack made,** or while another pack requires it; it says what.
+- **A setting you, or a profile, gave a value holds its pack too.** Take the value back:
+  `tql setting unset --code customers.registry_valid_days`. From today the pack's default holds again. A setting that changes
+  from a date takes `--valid-from`, today or later. What held before stays in the history, and a value set for a later day
+  still comes: the answer names that day. Where the pack gives no default, the answer says so: what
+  needs the setting is refused until it has a value.
 - **A line's field that holds values, and a pack's measure that the business's own measure reads, stop a removal,**
   as a field that holds values in records does.
 - **What removal keeps:** accounts, roles, rate tables, their rows and calculations stay as they are, no longer the

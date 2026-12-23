@@ -22,7 +22,9 @@ Q=migrations/0057_pack_business_measures.sql
 U=migrations/0069_variant_groupings.sql
 # control.pack_object_use is replaced in 0077 (M8, what a removed pack leaves behind)
 L0077=migrations/0077_settings_in_profile.sql
-files="$C $X $P $Q $U $GP $L0077"
+# these functions are replaced in 0079 (M8, the value of a setting taken back)
+L0079=migrations/0079_setting_unset.sql
+files="$C $X $P $Q $U $GP $L0077 $L0079"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -72,7 +74,7 @@ breaks "the installer takes the business's measure's code" $Q \
   "  if found and held.origin <> 'pack' and by_installer then" "  if false then"
 breaks "the business retires a pack's measure" $Q \
   "  if held.origin = 'pack' then" "  if false then"
-breaks "a pack's own business measures hold back its removal" $L0077 \
+breaks "a pack's own business measures hold back its removal" $L0079 \
   "     where m.business_id = b and m.kind = 'business' and m.origin = 'business' and m.retired_event_id is null" \
   "     where m.business_id = b and m.kind = 'business' and m.retired_event_id is null"
 breaks "the plan does not read what a business measure's expression names" $P \

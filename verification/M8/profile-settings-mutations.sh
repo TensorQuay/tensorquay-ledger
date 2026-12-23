@@ -16,7 +16,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 K=migrations/0077_settings_in_profile.sql
 F=crates/ledger-services/src/profiles.rs
 L=crates/ledger-services/src/packs/plan.rs
-files="$K $F $L"
+# these functions are replaced in 0079 (M8, the value of a setting taken back)
+L0079=migrations/0079_setting_unset.sql
+files="$K $F $L $L0079"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -62,13 +64,13 @@ breaks() {
   fi
 }
 
-breaks 'a text goes along' $K \
+breaks 'a text goes along' $L0079 \
   '                when g.shape ~ '\''^(account:(money|quantity|boundary)|location|choice:.+|flag|amount|date)$'\'' then null' \
   '                when true then null'
-breaks 'what changes from a date goes along' $K \
+breaks 'what changes from a date goes along' $L0079 \
   '                when g.from_a_date then '\''it changes from a date: this business gives its own, with the first day'\''' \
   '                when false then '\'''\'''
-breaks 'the word of the pack is not heard' $K \
+breaks 'the word of the pack is not heard' $L0079 \
   '           case when g.in_profile is false then '\''its pack says that it is each business'\'''\''s own'\''' \
   '           case when false then '\'''\'''
 breaks 'the values are set before what they name is made' $L \

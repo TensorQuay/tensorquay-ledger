@@ -1,0 +1,42 @@
+# evidence: setting-unset-mutations (red)
+# command: verification/M8/setting-unset-mutations.sh
+# when: 2026-12-23T04:42:25Z
+# commit: 0c5e2ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a value is taken back from the past: 1 test(s) fail
+           a_value_is_taken_back_from_a_day_on
+CAUGHT   nothing to take back is taken back: 1 test(s) fail
+           a_value_is_taken_back_from_a_day_on
+CAUGHT   a setting from a date takes no day: 1 test(s) fail
+           a_value_is_taken_back_from_a_day_on
+CAUGHT   who keeps settings is not told: 1 test(s) fail
+           a_value_is_taken_back_from_a_day_on
+CAUGHT   a later value is not named: 1 test(s) fail
+           a_value_is_taken_back_from_a_day_on
+CAUGHT   a value to come does not hold the setting: 2 test(s) fail
+           a_setting_goes_once_its_value_is_taken_back
+           setting_removal_refused_while_set
+CAUGHT   a value taken back holds the setting: 1 test(s) fail
+           a_pack_goes_once_its_settings_are_taken_back
+CAUGHT   the first of a day's values counts: 2 test(s) fail
+           a_pack_goes_once_its_settings_are_taken_back
+           a_setting_goes_once_its_value_is_taken_back
+CAUGHT   a setting without its pack takes a value: 1 test(s) fail
+           a_setting_goes_once_its_value_is_taken_back
+CAUGHT   a setting that another pack brings stays retired: 1 test(s) fail
+           a_setting_goes_once_its_value_is_taken_back
+CAUGHT   a setting without its pack is listed: 1 test(s) fail
+           a_setting_goes_once_its_value_is_taken_back
+CAUGHT   the refusal does not say how to take it back: 1 test(s) fail
+           a_pack_goes_once_its_settings_are_taken_back
+CAUGHT   a profile names a value taken back: 1 test(s) fail
+           a_pack_goes_once_its_settings_are_taken_back
+CAUGHT   a setting without its pack has a label: 1 test(s) fail
+           a_setting_goes_once_its_value_is_taken_back
+CAUGHT   one without a default is not told: 1 test(s) fail
+           a_value_taken_back_without_a_default_says_so
+restored: the tests pass again on the code as it is
+breaks: 15 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -1,0 +1,12 @@
+# evidence: setting-unset-older-11 (red)
+# command: verification/M8/profile-settings-mutations.sh
+# when: 2026-12-23T05:02:01Z
+# commit: 0c5e2ca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   what changes from a date goes along: 1 test(s) fail
+           a_second_shop_made_from_a_profile_sells
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

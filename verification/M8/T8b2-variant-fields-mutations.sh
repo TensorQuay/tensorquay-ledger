@@ -20,7 +20,9 @@ V61=migrations/0069_variant_groupings.sql
 # control.pack_object_use is replaced in 0077 (M8, what a removed pack leaves behind)
 L0077=migrations/0077_settings_in_profile.sql
 D=crates/ledger-gate/src/handlers/dictionary.rs
-files="$V $V61 $D $L0077"
+# these functions are replaced in 0079 (M8, the value of a setting taken back)
+L0079=migrations/0079_setting_unset.sql
+files="$V $V61 $D $L0077 $L0079"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -93,7 +95,7 @@ breaks "a party field's name is refused as a variant's attribute too" $V \
 breaks "a variant written in its table is checked on update only" $V \
   "create trigger item_variant_attributes_checked before insert or update of attributes on kernel.item_variant" \
   "create trigger item_variant_attributes_checked before update of attributes on kernel.item_variant"
-breaks "a variant field held by variants counts as unused at removal" $L0077 \
+breaks "a variant field held by variants counts as unused at removal" $L0079 \
   "      select pg_catalog.count(*) into n from kernel.item_variant v where v.business_id = b and v.attributes ? f.name;" \
   "      select pg_catalog.count(*) into n from kernel.item_variant v where v.business_id = b and v.attributes ? 'none';"
 breaks "the gate's record_type has no variant" $D \
