@@ -8,6 +8,7 @@
 #   BLD-017  every package the build may use carries a licence the project accepts (scripts/check-licences)
 #   the development database (scripts/dev-db): a PostgreSQL of the developer's own, on this machine only,
 #   with passwords that are made here and never shown.
+#   BLD-021  the README's first steps run as they are printed, in a clone nobody has worked in
 # The database tests start and stop a container of their own, under another name and port than the developer's.
 set -u
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -234,6 +235,7 @@ else
   }
   if [ "$(ask OWNER 'select current_user')" = ledger_owner ] && [ "$(ask APP 'select current_user')" = ledger_app ]; then ok "dev-db: the owner and the service role sign in with their passwords"; else no "dev-db: the owner and the service role sign in with their passwords"; fi
   if [ "$(ask APP "select rolsuper::text || rolcreatedb::text || rolcreaterole::text from pg_roles where rolname = 'ledger_app'")" = falsefalsefalse ]; then ok "dev-db: the service role has no special rights"; else no "dev-db: the service role has no special rights"; fi
+  if [ "$(ask ADMIN "select pg_get_userbyid(datdba) from pg_database where datname = 'ledger'")" = ledger_owner ]; then ok "dev-db: the ledger's own database is there, and its owner's"; else no "dev-db: the ledger's own database is there, and its owner's"; fi
   if [ "$(ask ADMIN 'show server_version_num' | cut -c1-2)" = 18 ]; then ok "dev-db: the database is PostgreSQL 18"; else no "dev-db: the database is PostgreSQL 18"; fi
   if [ "$(ask ADMIN 'show max_connections')" -ge 400 ] 2>/dev/null; then ok "dev-db: it takes enough connections for tests that run side by side"; else no "dev-db: it takes enough connections for tests that run side by side ($(ask ADMIN 'show max_connections'))"; fi
   # PostgreSQL keeps statistics of every database in shared memory; a run of deliberate breaks makes hundreds of test
@@ -251,6 +253,26 @@ else
   expect_refused "dev-db: after down nothing runs" "not running" "$db" status
   if [ -s "$envfile" ] && [ "$(sha256sum < "$envfile")" = "$before" ]; then ok "dev-db: down keeps the settings, so the next up uses the same passwords"; else no "dev-db: down keeps the settings, so the next up uses the same passwords"; fi
   expect_refused "dev-db: an unknown word is refused with the usage" "usage: scripts/dev-db" "$db" sideways
+
+  # BLD-021 (M8): a stranger copies the README's lines. They ran on no machine but ours: the settings were never read,
+  # and nothing made the database. The lines are taken from the README as printed; the port is a free one, and `cargo`
+  # does nothing here, since the check has built the programs already.
+  first="$tmp/first"; mkdir -p "$first/bin"; ln -s "$root/scripts" "$first/scripts"; ln -s "$root/target" "$first/target"
+  printf '#!/bin/sh\nexit 0\n' > "$first/bin/cargo"; chmod +x "$first/bin/cargo"
+  at="$("$fp")"
+  { echo "shopt -s expand_aliases"
+    awk '/^## Trying it/ { on = 1 } on && /^```/ { if (block) exit; block = 1; next } on && block' "$root/README.md" | sed "s/7460/$at/g"
+    echo 'kill %1'; } > "$first/steps"
+  wrong='"ok":false\|^ledgerd: [^s]\|not found\|No such file'
+  # a stranger's environment has nothing of Ledger's: only the test's own name and port of the database, and the number of
+  # parallel jobs that somebody with a small machine gives the build. Under its old name that number stopped the service.
+  steps="$(cd "$first" && for v in $(compgen -e | grep '^LEDGER_' | grep -v '^LEDGER_DEV_DB_'); do unset "$v"; done
+    LEDGER_BUILD_JOBS=2 PATH="$first/bin:$PATH" timeout 120 bash steps 2>&1)"
+  "$db" down >/dev/null 2>&1
+  if [ "$(wc -l < "$first/steps")" -gt 8 ] && ! echo "$steps" | grep -q "$wrong" \
+     && echo "$steps" | tail -5 | grep '"account":"CASH"' | grep -q '"amount_minor":4000[^0-9]'; then
+    ok "BLD-021 the README's first steps run as they are printed"
+  else no "BLD-021 the README's first steps run as they are printed ($(echo "$steps" | grep "$wrong" | head -1 | cut -c1-200))"; fi
 fi
 if git -C "$root" check-ignore -q .dev/db.env; then ok "dev-db: git ignores the settings file"; else no "dev-db: git ignores the settings file"; fi
 

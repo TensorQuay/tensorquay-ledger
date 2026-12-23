@@ -1,0 +1,24 @@
+# evidence: first-steps-breaks (red)
+# command: verification/M8/first-steps-mutations.sh
+# when: 2026-12-23T09:44:10Z
+# commit: 8ea0247 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   nothing makes the ledger's own database
+           FAIL dev-db: the ledger's own database is there, and its owner's
+           FAIL BLD-021 the README's first steps run as they are printed (ledgerd: ledger_owner@127.0.0.1:29472/ledger could not sign in: database "ledger" does not exist)
+CAUGHT   the database belongs to the administrator
+           FAIL dev-db: the ledger's own database is there, and its owner's
+           FAIL BLD-021 the README's first steps run as they are printed (ledgerd: the migrations were not applied to ledger_owner@127.0.0.1:26864/ledger: permission denied for schema public)
+CAUGHT   the steps never read the settings
+           FAIL BLD-021 the README's first steps run as they are printed (ledgerd: the setting LEDGER_DB_HOST is missing. Migrations are applied as the owner of the schema.)
+CAUGHT   the steps don't wait until the service answers
+           FAIL BLD-021 the README's first steps run as they are printed ({"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18f3d892d7eb5c8a-1cd5aa","error":{"code":"error","message":"the service at http://127.0.0.1:25655 does not answer: io: Connection re)
+CAUGHT   a step names an option that does not exist
+           FAIL BLD-021 the README's first steps run as they are printed ({"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18f3d8a22a65fd95-1d9f17","error":{"code":"invalid","message":"--lines is not an input of journal.post; its inputs are --pending, --e)
+CAUGHT   the build's number of jobs has the service's setting again
+           FAIL BLD-006 the capped wrapper limits parallel jobs
+restored: the checks pass again on the files as they are
+breaks: 6 caught, 0 missed or not run
+# ----
+# exit code: 1

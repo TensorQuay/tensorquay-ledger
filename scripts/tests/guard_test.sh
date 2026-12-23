@@ -189,7 +189,7 @@ expect_refused "BLD-018 and still refuses one its author did not sign off" "secr
   bash -c "cd '$t' && scripts/scan-secrets --publish-check"
 
 # BLD-006: the capped wrapper sets the limits
-out="$(LEDGER_JOBS=3 LEDGER_MEM_MAX=2G "$root/scripts/capped" sh -c 'echo "jobs=$CARGO_BUILD_JOBS"; cat "/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.max"' 2>/dev/null)"
+out="$(LEDGER_BUILD_JOBS=3 LEDGER_JOBS=verify LEDGER_MEM_MAX=2G "$root/scripts/capped" sh -c 'echo "jobs=$CARGO_BUILD_JOBS"; cat "/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.max"' 2>/dev/null)"
 if echo "$out" | grep -q "jobs=3"; then ok "BLD-006 the capped wrapper limits parallel jobs"; else no "BLD-006 the capped wrapper limits parallel jobs"; fi
 if echo "$out" | grep -q "^2147483648$"; then ok "BLD-006 the capped wrapper limits memory"; else no "BLD-006 the capped wrapper limits memory"; fi
 

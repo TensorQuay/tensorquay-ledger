@@ -57,7 +57,8 @@ case "${1:-}" in
       sleep 0.5
     done
     if [ $ready -ne 1 ]; then echo "dev-db: the database did not come up within a minute" >&2; exit 1; fi
-    # The two roles of Ledger. The statements go in on standard input, so no password is on a command line.
+    # The two roles of Ledger, and the database that `ledgerd` uses when no other is named. The statements go in on
+    # standard input, so no password is on a command line.
     if ! docker exec -i "$name" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q >/dev/null <<SQL
 do \$\$ begin
   if not exists (select from pg_roles where rolname = 'ledger_owner') then create role ledger_owner login; end if;
@@ -65,8 +66,9 @@ do \$\$ begin
 end \$\$;
 alter role ledger_owner password '$(setting LEDGER_DB_OWNER_PASSWORD)';
 alter role ledger_app password '$(setting LEDGER_DB_APP_PASSWORD)';
+create database ledger owner ledger_owner;
 SQL
-    then echo "dev-db: the roles could not be made" >&2; exit 1; fi
+    then echo "dev-db: the roles and the database could not be made" >&2; exit 1; fi
     case "$settings" in "$root"/*) shown="${settings#"$root"/}" ;; *) shown="$settings" ;; esac
     echo "dev-db: running ($where); its settings are in $shown" ;;
   down)
