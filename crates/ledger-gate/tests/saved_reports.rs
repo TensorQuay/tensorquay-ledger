@@ -72,7 +72,7 @@ fn shoes(from: &str, to: &str, n: i64, at: &str) -> Value {
 }
 
 /// The shop: RETAIL over SHOP-BUGIS and SHOP-ORCHARD, and WHOLESALE; the dimension channel; four sales and two
-/// receipts. January 2027 in the business's own days: Bugis 60.00 (shop), Orchard 40.00 (online), Wholesale 100.00
+/// receipts. January 2083 in the business's own days: Bugis 60.00 (shop), Orchard 40.00 (online), Wholesale 100.00
 /// (no channel). Half past midnight on 1 February, Singapore time: Bugis 25.00 (shop), which is still 31 January in
 /// UTC. People: `mgr` Manager at RETAIL, `bugis` Manager at SHOP-BUGIS, `acct` Accountant, `staff` Staff at SHOP-BUGIS.
 async fn shop(g: &Gate) {
@@ -129,14 +129,14 @@ async fn shop(g: &Gate) {
     ok(
         g,
         "journal.post",
-        shoes("BND-SUPPLIERS", "LOC-BUGIS", 5, "2027-01-04T09:00:00+08:00"),
+        shoes("BND-SUPPLIERS", "LOC-BUGIS", 5, "2083-01-04T09:00:00+08:00"),
         "r1",
     )
     .await;
     ok(
         g,
         "journal.post",
-        shoes("BND-SUPPLIERS", "LOC-WH", 8, "2027-01-04T09:30:00+08:00"),
+        shoes("BND-SUPPLIERS", "LOC-WH", 8, "2083-01-04T09:30:00+08:00"),
         "r2",
     )
     .await;
@@ -147,7 +147,7 @@ async fn shop(g: &Gate) {
             "SHOP-BUGIS",
             6000,
             Some("shop"),
-            "2027-01-05T10:00:00+08:00",
+            "2083-01-05T10:00:00+08:00",
         ),
         "s1",
     )
@@ -159,7 +159,7 @@ async fn shop(g: &Gate) {
             "SHOP-ORCHARD",
             4000,
             Some("online"),
-            "2027-01-20T10:00:00+08:00",
+            "2083-01-20T10:00:00+08:00",
         ),
         "s2",
     )
@@ -167,7 +167,7 @@ async fn shop(g: &Gate) {
     ok(
         g,
         "journal.post",
-        sale("WHOLESALE", 10000, None, "2027-01-25T10:00:00+08:00"),
+        sale("WHOLESALE", 10000, None, "2083-01-25T10:00:00+08:00"),
         "s3",
     )
     .await;
@@ -178,7 +178,7 @@ async fn shop(g: &Gate) {
             "SHOP-BUGIS",
             2500,
             Some("shop"),
-            "2027-02-01T00:30:00+08:00",
+            "2083-02-01T00:30:00+08:00",
         ),
         "s4",
     )
@@ -247,7 +247,7 @@ async fn rpt_012_a_saved_report_runs_as_saved() {
     business(&db).await;
     let g = Gate::open(db.app.clone()).await.unwrap();
     shop(&g).await;
-    let question = json!({"measures": ["amount_in", "line_count"], "group_by": ["unit", "month"], "where": "account = CASH", "period": "2027-01"});
+    let question = json!({"measures": ["amount_in", "line_count"], "group_by": ["unit", "month"], "where": "account = CASH", "period": "2083-01"});
     let mut saving = question.clone();
     saving["code"] = json!("cash-by-unit");
     saving["name"] = json!("Cash in, by unit and month");
@@ -275,11 +275,11 @@ async fn rpt_012_a_saved_report_runs_as_saved() {
     assert_eq!(as_bugis["rows"].as_array().unwrap().len(), 1, "{as_bugis}");
     // a period given at the run takes the place of the saved one; everything else is as saved
     let mut february = question.clone();
-    february["period"] = json!("2027-02");
+    february["period"] = json!("2083-02");
     let run = ran(
         &g,
         "owner",
-        json!({"code": "cash-by-unit", "period": "2027-02"}),
+        json!({"code": "cash-by-unit", "period": "2083-02"}),
     )
     .await;
     assert_eq!(
@@ -288,7 +288,7 @@ async fn rpt_012_a_saved_report_runs_as_saved() {
     );
     assert_eq!(
         run["period"],
-        json!({"from": "2027-02-01", "to": "2027-02-28"})
+        json!({"from": "2083-02-01", "to": "2083-02-28"})
     );
     for (inputs, word) in [
         (
@@ -578,7 +578,7 @@ async fn exd_008_report_render_answers_as_report_run_or_report_query_do() {
     business(&db).await;
     let g = Gate::open(db.app.clone()).await.unwrap();
     shop(&g).await;
-    let question = json!({"measures": ["amount_in", "line_count"], "group_by": ["unit", "month"], "where": "account = CASH", "period": "2027-01"});
+    let question = json!({"measures": ["amount_in", "line_count"], "group_by": ["unit", "month"], "where": "account = CASH", "period": "2083-01"});
     let mut saving = question.clone();
     saving["code"] = json!("cash-by-unit");
     saving["name"] = json!("Cash in, by unit and month");
@@ -599,13 +599,13 @@ async fn exd_008_report_render_answers_as_report_run_or_report_query_do() {
     let february = rendered(
         &g,
         "owner",
-        json!({"code": "cash-by-unit", "period": "2027-02", "format": "csv"}),
+        json!({"code": "cash-by-unit", "period": "2083-02", "format": "csv"}),
     )
     .await;
     let run = ran(
         &g,
         "owner",
-        json!({"code": "cash-by-unit", "period": "2027-02"}),
+        json!({"code": "cash-by-unit", "period": "2083-02"}),
     )
     .await;
     assert_eq!(rows_and_shape(&february), rows_and_shape(&run));

@@ -253,6 +253,10 @@ pub fn layout(
             lines.push(line(m, y, size, part));
         }
     }
+    if let Some(words) = answer["window_words"].as_str() {
+        y -= leading;
+        lines.push(line(m, y, size, format!("Counted over: {words}")));
+    }
     if let Some(day) = answer["fields_as_of"].as_str() {
         y -= leading;
         lines.push(line(m, y, size, format!("Fields as of: {day}")));
@@ -546,10 +550,12 @@ mod tests {
         asked["filters"] = json!([{"grouping": "account", "operator": "=", "values": ["CASH"]},
                                   {"grouping": "channel", "operator": "in", "values": ["WEB", "SHOP"]}]);
         asked["fields_as_of"] = json!("2026-12-31");
+        asked["window_words"] = json!("4 weeks to 24 December 2026");
         asked["notes"] = json!([{"measure": "avg_line", "rows": 2, "why": "division by zero"}]);
         let text = text_of(&page(&both(), &status(), &asked).unwrap());
         for row in [
             "Filters: account = CASH; channel in WEB, SHOP",
+            "Counted over: 4 weeks to 24 December 2026",
             "Fields as of: 2026-12-31",
             "Note: avg_line was not worked out for 2 rows: division by zero",
         ] {

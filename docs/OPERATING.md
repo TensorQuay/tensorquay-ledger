@@ -399,9 +399,12 @@ tql describe report query                                                       
   `--effective-at`; without it the entry is of the moment it is recorded. A report reads an entry's day on the
   business's own calendar.
 - **A field of the business's dictionary on a party or an item is a grouping too:** `--group-by party.grade`,
-  `--where "item.brand = Acme"`. The record's fields are read as they stand on the last day of the period (today when
-  it has no end); the answer says the day in `fields_as_of`. A field of a class the asker does not hold is refused
+  `--where "item.brand = Acme"`. The record's fields are read as they stand on the last day of the period, or today
+  while the period is running; the answer says the day in `fields_as_of`. A field of a class the asker does not hold is refused
   (exit 5), never emptied.
+- **A measure that counts back, such as the sales of the last 4 weeks** (and `weeks_of_cover` over it), counts from the
+  period's last day, or from today while the period is running. `window_to` and `window_words` say where it ended:
+  `4 weeks to 24 December 2026`. A period wholly to come keeps its own last day.
 - **A pack may bring measures** (`[[measures]]` in its file): a base measure over a column, or over a number field of
   the line, such as a cost. A measure needs the class of the field it reads: asked without it, the question is refused
   (exit 5), never answered with the hidden part left out. `tql measure list` shows each measure's origin.

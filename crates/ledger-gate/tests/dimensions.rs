@@ -109,7 +109,7 @@ async fn shop(g: &Gate) {
         g,
         "dimvalue.add",
         json!({"dimension": "project", "code": "POPUP-DEC", "name": "December pop-up",
-               "valid_from": "2026-12-01", "valid_to": "2026-12-31"}),
+               "valid_from": "2082-12-01", "valid_to": "2082-12-31"}),
         "d5",
     )
     .await;
@@ -126,7 +126,7 @@ fn sale(dims: Value, at: &str) -> Value {
     ]})
 }
 
-const DEC_1: &str = "2026-12-01T10:00:00+08:00";
+const DEC_1: &str = "2082-12-01T10:00:00+08:00";
 
 async fn lines_of(g: &Gate, number: &str) -> Vec<Value> {
     let got = read(g, "document.get", json!({"number": number})).await;
@@ -149,8 +149,8 @@ async fn dimensions_and_their_values_are_defined_by_commands_and_listed() {
         "online",
         "project",
         "POPUP-DEC",
-        "2026-12-01",
-        "2026-12-31",
+        "2082-12-01",
+        "2082-12-31",
     ] {
         assert!(text.contains(word), "{word} in {listed}");
     }
@@ -207,7 +207,7 @@ async fn dimensions_and_their_values_are_defined_by_commands_and_listed() {
             &g,
             "dimvalue.add",
             json!({"dimension": "project", "code": "BACKWARDS", "name": "B",
-            "valid_from": "2026-12-31", "valid_to": "2026-12-01"}),
+            "valid_from": "2082-12-31", "valid_to": "2082-12-01"}),
             "u5",
         )
         .await,
@@ -287,7 +287,7 @@ async fn org_008_a_value_has_dates() {
         &run(
             &g,
             "journal.post",
-            sale(popup.clone(), "2026-11-30T23:30:00+08:00"),
+            sale(popup.clone(), "2082-11-30T23:30:00+08:00"),
             "30-nov",
         )
         .await,
@@ -296,14 +296,14 @@ async fn org_008_a_value_has_dates() {
     ok(
         &g,
         "journal.post",
-        sale(popup.clone(), "2026-12-01T00:30:00+08:00"),
+        sale(popup.clone(), "2082-12-01T00:30:00+08:00"),
         "1-dec",
     )
     .await;
     ok(
         &g,
         "journal.post",
-        sale(popup.clone(), "2026-12-31T23:30:00+08:00"),
+        sale(popup.clone(), "2082-12-31T23:30:00+08:00"),
         "31-dec",
     )
     .await;
@@ -311,7 +311,7 @@ async fn org_008_a_value_has_dates() {
         &run(
             &g,
             "journal.post",
-            sale(popup, "2027-01-01T00:30:00+08:00"),
+            sale(popup, "2083-01-01T00:30:00+08:00"),
             "1-jan",
         )
         .await,
@@ -321,7 +321,7 @@ async fn org_008_a_value_has_dates() {
     ok(
         &g,
         "journal.post",
-        sale(json!({"project": "POPUP-DEC"}), "2026-11-30T17:00:00Z"),
+        sale(json!({"project": "POPUP-DEC"}), "2082-11-30T17:00:00Z"),
         "tz",
     )
     .await;

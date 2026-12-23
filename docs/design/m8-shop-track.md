@@ -888,7 +888,8 @@ the same problem.
    added to the question's own filters with AND, never replacing them. So a person limited to one shop (M3) still sees
    only that shop.
 2. **A window:** `period` (the default, as today), `before_period` (from the beginning to the period's start: the
-   opening), or `trailing:<n>d` (the n days ending at the period's end).
+   opening), or `trailing:<n>d` (the n days ending at the period's end; since 24 December 2026, today while the period is
+   running).
 
 **The fashion pack's measures, as data** (account codes from the country pack; names illustrative):
 

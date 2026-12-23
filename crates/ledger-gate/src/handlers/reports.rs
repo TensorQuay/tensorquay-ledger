@@ -138,7 +138,7 @@ fn info_measure_install() -> CommandInfo {
             text(
                 "window",
                 false,
-                "Its own days: period (unless given), before_period (the days before the period's first), or trailing:<n>d (the n days to the period's last)",
+                "Its own days: period (unless given), before_period (the days before the period's first), or trailing:<n>d (the n days to the period's last, or to today while it is running)",
             ),
         ],
     }
@@ -234,7 +234,9 @@ impl Handler for SaveReport {
             question.remove("name");
             let asked = ledger_control::reports::Question::parse(&question).map_err(invalid)?;
             let (model, _) = crate::reports::model(step.tx, step.business).await?;
-            ledger_control::reports::build(&model, &asked, step.business).map_err(invalid)?;
+            let today = crate::reports::today_of(step.tx, step.business).await?;
+            ledger_control::reports::build(&model, &asked, step.business, &today)
+                .map_err(invalid)?;
             kernel_call(
                 step.tx,
                 "select control.save_report($1)",

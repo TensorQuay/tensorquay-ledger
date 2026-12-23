@@ -5,7 +5,8 @@
 //!   measure.install {code, subject, aggregate, column?, sign?, value_kind, filter?, window?}   the installer's own:
 //!                   `filter` is a filter on one of the subject's own groupings (a column's or a unit's), added to the
 //!                   question's filters, never in their place; `window` is `period` (unless given), `before_period`
-//!                   (the days before the period's first) or `trailing:<n>d` (the n days to the period's last)
+//!                   (the days before the period's first) or `trailing:<n>d` (the n days to the period's last, or
+//!                   to today while it is running)
 //!   measure.define  {code, expression, places?, empty_note?}   `empty_note`: the words beside an empty value, when
 //!                   the measure divides by zero
 //!   report.query    each measure summed over its own filter and window, in one statement
@@ -90,32 +91,32 @@ fn movements() -> Vec<Vec<Line>> {
     let (a, b) = ("SHOP-A", "SHOP-B");
     let (sup, cus) = ("BND-SUPPLIERS", "BND-CUSTOMERS");
     vec![
-        // before the period (December 2026)
-        moved("2026-12-01", a, sup, "LOC-A", "SHOE-38", 10),
-        moved("2026-12-02", a, sup, "LOC-A", "SHOE-39", 6),
-        moved("2026-12-03", b, sup, "LOC-B", "SHOE-38", 4),
-        moved("2026-12-20", a, "LOC-A", cus, "SHOE-38", 2),
-        // the period (January 2027): a receipt on its first day
-        moved("2027-01-01", a, sup, "LOC-A", "SHOE-39", 5),
-        moved("2027-01-03", a, "LOC-A", cus, "SHOE-38", 3),
+        // before the period (December 2082)
+        moved("2082-12-01", a, sup, "LOC-A", "SHOE-38", 10),
+        moved("2082-12-02", a, sup, "LOC-A", "SHOE-39", 6),
+        moved("2082-12-03", b, sup, "LOC-B", "SHOE-38", 4),
+        moved("2082-12-20", a, "LOC-A", cus, "SHOE-38", 2),
+        // the period (January 2083): a receipt on its first day
+        moved("2083-01-01", a, sup, "LOC-A", "SHOE-39", 5),
+        moved("2083-01-03", a, "LOC-A", cus, "SHOE-38", 3),
         // the first of the 28 days to 31 January
-        moved("2027-01-04", a, "LOC-A", cus, "SHOE-39", 1),
+        moved("2083-01-04", a, "LOC-A", cus, "SHOE-39", 1),
         // a return to the supplier
-        moved("2027-01-05", a, "LOC-A", sup, "SHOE-39", 1),
+        moved("2083-01-05", a, "LOC-A", sup, "SHOE-39", 1),
         // a customer's return
-        moved("2027-01-10", a, cus, "LOC-A", "SHOE-38", 1),
+        moved("2083-01-10", a, cus, "LOC-A", "SHOE-38", 1),
         // an exchange: a 38 back, a 39 out
         vec![
-            ("2027-01-15", a, cus, "SHOE-38", -1),
-            ("2027-01-15", a, "LOC-A", "SHOE-38", 1),
-            ("2027-01-15", a, "LOC-A", "SHOE-39", -1),
-            ("2027-01-15", a, cus, "SHOE-39", 1),
+            ("2083-01-15", a, cus, "SHOE-38", -1),
+            ("2083-01-15", a, "LOC-A", "SHOE-38", 1),
+            ("2083-01-15", a, "LOC-A", "SHOE-39", -1),
+            ("2083-01-15", a, cus, "SHOE-39", 1),
         ],
-        moved("2027-01-20", b, "LOC-B", cus, "SHOE-38", 2),
+        moved("2083-01-20", b, "LOC-B", cus, "SHOE-38", 2),
         // the period's last day
-        moved("2027-01-31", a, "LOC-A", cus, "SHOE-39", 1),
+        moved("2083-01-31", a, "LOC-A", cus, "SHOE-39", 1),
         // after the period
-        moved("2027-02-02", a, "LOC-A", cus, "SHOE-38", 1),
+        moved("2083-02-02", a, "LOC-A", cus, "SHOE-38", 1),
     ]
 }
 
@@ -142,7 +143,8 @@ fn quantity_account(account: &str) -> bool {
 ///                                                                                            below zero there)
 ///   on_hand_start   the sum of quantity, where account_kind = quantity, before the period
 ///   on_hand_change  the sum of quantity, where account_kind = quantity                      (period)
-///   sold_4w         the sum of quantity, where account = BND-CUSTOMERS, the 28 days to the period's end
+///   sold_4w         the sum of quantity, where account = BND-CUSTOMERS, the 28 days to the period's last day, or to
+///                   today while it is running
 ///   units_sold_b    the sum of quantity above zero, where unit = SHOP-B                      (period)
 /// and the business's: on_hand_end, sell_through (its empty note "No stock in the period") and weeks_of_cover.
 async fn shop(db: &TestDb) -> (Gate, Gate) {
@@ -306,15 +308,15 @@ async fn rpt_016_sell_through_for_a_season_equals_the_key() {
     let (g, _installer) = shop(&db).await;
     let asked = json!({"measures": ["units_sold", "supplied", "on_hand_start", "on_hand_change", "on_hand_end",
                                     "sell_through", "sold_4w", "weeks_of_cover"],
-                       "where": "item.season = AW26", "period": "2027-01"});
+                       "where": "item.season = AW26", "period": "2083-01"});
     let got = answer(&g, "owner", asked).await;
     let row = one(&got);
-    let in_period = |day: &str| ("2027-01-01".."2027-02-01").contains(&day);
+    let in_period = |day: &str| ("2083-01-01".."2083-02-01").contains(&day);
     let sold = key(|l| l.2 == "BND-CUSTOMERS" && in_period(l.0));
     let supplied = key(|l| l.2 == "BND-SUPPLIERS" && in_period(l.0));
-    let start = key(|l| quantity_account(l.2) && l.0 < "2027-01-01");
+    let start = key(|l| quantity_account(l.2) && l.0 < "2083-01-01");
     let change = key(|l| quantity_account(l.2) && in_period(l.0));
-    let sold_4w = key(|l| l.2 == "BND-CUSTOMERS" && ("2027-01-04".."2027-02-01").contains(&l.0));
+    let sold_4w = key(|l| l.2 == "BND-CUSTOMERS" && ("2083-01-04".."2083-02-01").contains(&l.0));
     assert_eq!(
         (
             &row["units_sold"],
@@ -375,7 +377,7 @@ async fn rpt_016_sell_through_for_a_season_equals_the_key() {
         "{words:?}"
     );
     assert!(
-        words.contains(&"the sum of quantity, where account = BND-CUSTOMERS, over the 28 days to the period's end"),
+        words.contains(&"the sum of quantity, where account = BND-CUSTOMERS, over the 28 days to the period's last day, or to today while it is running"),
         "{words:?}"
     );
 }
@@ -388,7 +390,7 @@ async fn rpt_017_no_stock_and_nothing_received_is_not_an_error() {
     let got = answer(
         &g,
         "owner",
-        json!({"measures": ["sell_through", "units_sold"], "where": "item.season = core", "period": "2027-01"}),
+        json!({"measures": ["sell_through", "units_sold"], "where": "item.season = core", "period": "2083-01"}),
     )
     .await;
     let row = one(&got);
@@ -405,10 +407,10 @@ async fn rpt_017_no_stock_and_nothing_received_is_not_an_error() {
 async fn rpt_018_a_fixed_filter_never_widens_the_scope() {
     let db = TestDb::fresh().await;
     let (g, _installer) = shop(&db).await;
-    let in_period = |day: &str| ("2027-01-01".."2027-02-01").contains(&day);
+    let in_period = |day: &str| ("2083-01-01".."2083-02-01").contains(&day);
     let sold_at =
         |unit: &'static str| key(move |l| l.1 == unit && l.2 == "BND-CUSTOMERS" && in_period(l.0));
-    let question = json!({"measures": ["units_sold", "units_sold_b"], "period": "2027-01"});
+    let question = json!({"measures": ["units_sold", "units_sold_b"], "period": "2083-01"});
     // the owner sees both shops; SHOP-B's own measure gives what came in at SHOP-B (the customers' 2)
     let all = answer(&g, "owner", question.clone()).await;
     let b_lines = key(|l| l.1 == "SHOP-B" && l.4 > 0 && in_period(l.0));
@@ -436,14 +438,14 @@ async fn rpt_018_a_fixed_filter_never_widens_the_scope() {
 async fn rpt_019_before_period_with_nothing_before_is_zero() {
     let db = TestDb::fresh().await;
     let (g, _installer) = shop(&db).await;
-    // December 2026 begins on the first movement's day: nothing before it
+    // December 2082 begins on the first movement's day: nothing before it
     let got = answer(
         &g,
         "owner",
-        json!({"measures": ["on_hand_start", "on_hand_change"], "period": "2026-12"}),
+        json!({"measures": ["on_hand_start", "on_hand_change"], "period": "2082-12"}),
     )
     .await;
-    let in_december = |day: &str| ("2026-12-01".."2027-01-01").contains(&day);
+    let in_december = |day: &str| ("2082-12-01".."2083-01-01").contains(&day);
     assert_eq!(
         (&one(&got)["on_hand_start"], &one(&got)["on_hand_change"]),
         (
@@ -456,7 +458,7 @@ async fn rpt_019_before_period_with_nothing_before_is_zero() {
     let got = answer(
         &g,
         "owner",
-        json!({"measures": ["on_hand_start"], "period": "2026-12-02..2026-12-31"}),
+        json!({"measures": ["on_hand_start"], "period": "2082-12-02..2082-12-31"}),
     )
     .await;
     assert_eq!(
@@ -474,7 +476,7 @@ async fn rpt_020_an_exchange_of_sizes_nets_to_zero_for_the_item() {
     let by_size = answer(
         &g,
         "owner",
-        json!({"measures": ["units_sold"], "group_by": ["item"], "period": "2027-01-15"}),
+        json!({"measures": ["units_sold"], "group_by": ["item"], "period": "2083-01-15"}),
     )
     .await;
     assert_eq!(
@@ -486,7 +488,7 @@ async fn rpt_020_an_exchange_of_sizes_nets_to_zero_for_the_item() {
     let item = answer(
         &g,
         "owner",
-        json!({"measures": ["units_sold"], "where": "item.season = AW26", "period": "2027-01-15"}),
+        json!({"measures": ["units_sold"], "where": "item.season = AW26", "period": "2083-01-15"}),
     )
     .await;
     assert_eq!(one(&item)["units_sold"], json!("0.0000"), "{item}");
@@ -494,10 +496,10 @@ async fn rpt_020_an_exchange_of_sizes_nets_to_zero_for_the_item() {
     let month = answer(
         &g,
         "owner",
-        json!({"measures": ["units_sold"], "group_by": ["item"], "period": "2027-01"}),
+        json!({"measures": ["units_sold"], "group_by": ["item"], "period": "2083-01"}),
     )
     .await;
-    let in_period = |day: &str| ("2027-01-01".."2027-02-01").contains(&day);
+    let in_period = |day: &str| ("2083-01-01".."2083-02-01").contains(&day);
     assert_eq!(
         month["rows"],
         json!([
@@ -516,7 +518,7 @@ async fn trailing_28_days_ends_on_the_periods_last_day() {
     let got = answer(
         &g,
         "owner",
-        json!({"measures": ["sold_4w"], "period": "2027-01"}),
+        json!({"measures": ["sold_4w"], "period": "2083-01"}),
     )
     .await;
     assert_eq!(
@@ -528,7 +530,7 @@ async fn trailing_28_days_ends_on_the_periods_last_day() {
     let got = answer(
         &g,
         "owner",
-        json!({"measures": ["sold_4w"], "period": "2027-01-01..2027-01-30"}),
+        json!({"measures": ["sold_4w"], "period": "2083-01-01..2083-01-30"}),
     )
     .await;
     assert_eq!(
@@ -538,21 +540,87 @@ async fn trailing_28_days_ends_on_the_periods_last_day() {
     );
 }
 
+/// In a period that is running, a window that counts back ends on the business's today, not on the period's last day,
+/// which is still to come. Every day here is counted from today, so it holds whenever it is run.
+#[tokio::test]
+async fn a_window_ends_today_while_the_period_is_running() {
+    let db = TestDb::fresh().await;
+    let (g, _installer) = shop(&db).await;
+    let (days, words): (Vec<String>, String) = sqlx::query_as(
+        "select array(select to_char(d.day + n, 'YYYY-MM-DD') from unnest(array[-28, -27, 0, 1, 20, 27, 28, 60]) n), \
+                to_char(d.day, 'FMDD FMMonth YYYY') \
+           from (select (now() at time zone 'Asia/Singapore')::date as day) d",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    let [too_early, first, today, tomorrow, soon, in_27, in_28, late] = &days[..] else {
+        panic!("{days:?}")
+    };
+    // sold: 100 on the day before the window, 10 on its first day, 1 today; 1000 are dated ahead
+    for (day, n) in [(too_early, 100), (first, 10), (today, 1), (soon, 1000)] {
+        ok(
+            &g,
+            "journal.post",
+            json!({"kind": "quantity", "unit": "SHOP-A", "effective_at": format!("{day}T00:00:00+08:00"), "lines": [
+                {"account": "BND-SUPPLIERS", "sku": "SCARF-1", "quantity": format!("-{n}")},
+                {"account": "BND-CUSTOMERS", "sku": "SCARF-1", "quantity": n.to_string()}]}),
+            &format!("scarf-{n}"),
+        )
+        .await;
+    }
+    let ask = async |period: Option<String>| {
+        let mut inputs = json!({"measures": ["sold_4w"], "where": "item = SCARF-1"});
+        if let Some(period) = period {
+            inputs["period"] = json!(period);
+        }
+        answer(&g, "owner", inputs).await
+    };
+    for (period, sold, to) in [
+        // running: from the window's first day on, whatever is still to come
+        (Some(format!("{first}..{late}")), "11.0000", today),
+        (Some(format!("{today}..{late}")), "11.0000", today),
+        // it ends today
+        (Some(format!("{first}..{today}")), "11.0000", today),
+        // no last day, no first day, neither
+        (Some(format!("{first}..")), "11.0000", today),
+        (Some(format!("..{late}")), "11.0000", today),
+        (None, "11.0000", today),
+        // over: it ends on its own last day
+        (Some(format!("{too_early}..{first}")), "110.0000", first),
+        // wholly to come: its own last day too, with what is dated ahead
+        (Some(format!("{tomorrow}..{in_27}")), "1001.0000", in_27),
+        (Some(format!("{tomorrow}..{in_28}")), "1000.0000", in_28),
+    ] {
+        let got = ask(period.clone()).await;
+        assert_eq!(one(&got)["sold_4w"], json!(sold), "{period:?}: {got}");
+        assert_eq!(got["window_to"], json!(to), "{period:?}: {got}");
+    }
+    let got = ask(None).await;
+    assert_eq!(got["window_words"], json!(format!("4 weeks to {words}")));
+    let plain = answer(&g, "owner", json!({"measures": ["units_sold"]})).await;
+    assert_eq!(
+        (&plain["window_to"], &plain["window_words"]),
+        (&Value::Null, &Value::Null),
+        "no window that counts back: nothing said of one"
+    );
+}
+
 #[tokio::test]
 async fn a_window_needs_its_days_and_gives_one_figure() {
     let db = TestDb::fresh().await;
     let (g, _installer) = shop(&db).await;
     for (inputs, words) in [
         (
-            json!({"measures": ["on_hand_start"], "group_by": ["month"], "period": "2027"}),
+            json!({"measures": ["on_hand_start"], "group_by": ["month"], "period": "2083"}),
             ["on_hand_start", "month"],
         ),
         (
-            json!({"measures": ["sold_4w"], "group_by": ["day"], "period": "2027-01"}),
+            json!({"measures": ["sold_4w"], "group_by": ["day"], "period": "2083-01"}),
             ["sold_4w", "day"],
         ),
         (
-            json!({"measures": ["on_hand_start"], "period": "..2027-01-31"}),
+            json!({"measures": ["on_hand_start"], "period": "..2083-01-31"}),
             ["on_hand_start", "first day"],
         ),
         (
@@ -560,12 +628,8 @@ async fn a_window_needs_its_days_and_gives_one_figure() {
             ["on_hand_start", "first day"],
         ),
         (
-            json!({"measures": ["sold_4w"], "period": "2027-01.."}),
-            ["sold_4w", "last day"],
-        ),
-        (
             json!({"measures": ["weeks_of_cover"]}),
-            ["sold_4w", "last day"],
+            ["on_hand_start", "first day"],
         ),
     ] {
         let refused = asked(&g, "owner", inputs.clone()).await;
@@ -580,7 +644,7 @@ async fn a_window_needs_its_days_and_gives_one_figure() {
     let by_month = answer(
         &g,
         "owner",
-        json!({"measures": ["units_sold"], "group_by": ["month"], "period": "2027"}),
+        json!({"measures": ["units_sold"], "group_by": ["month"], "period": "2083"}),
     )
     .await;
     assert_eq!(by_month["rows"].as_array().unwrap().len(), 2, "{by_month}");
@@ -600,8 +664,8 @@ async fn measure_install_checks_its_filter_and_window() {
     for (n, (filter, window, words)) in [
         ("item.season = AW26", "period", "item.season"),
         ("channel = shop", "period", "channel"),
-        ("day = 2027-01-01", "period", "day"),
-        ("month = 2027-01", "period", "month"),
+        ("day = 2083-01-01", "period", "day"),
+        ("month = 2083-01", "period", "month"),
         ("shelf = A1", "period", "shelf"),
         ("account", "period", "account"),
         // these two the database's shape check lets through, and the model would then not read: the gate reads them
@@ -637,7 +701,7 @@ async fn measure_install_checks_its_filter_and_window() {
     for words in [
         "the sum of quantity above zero, where unit = SHOP-B",
         "the sum of quantity, where account_kind = quantity, before the period",
-        "the sum of quantity, where account = BND-CUSTOMERS, over the 28 days to the period's end",
+        "the sum of quantity, where account = BND-CUSTOMERS, over the 28 days to the period's last day, or to today while it is running",
     ] {
         assert!(listed.contains(words), "{words}: {listed}");
     }
@@ -650,7 +714,7 @@ async fn timing_of_a_before_period_question() {
     let db = TestDb::fresh().await;
     let (g, _installer) = shop(&db).await;
     let question = json!({"measures": ["on_hand_start", "on_hand_change", "sell_through"],
-                          "where": "item.season = AW26", "period": "2027-01"});
+                          "where": "item.season = AW26", "period": "2083-01"});
     answer(&g, "owner", question.clone()).await;
     let began = Instant::now();
     answer(&g, "owner", question).await;
@@ -668,7 +732,7 @@ async fn the_database_checks_a_filter_and_window_whatever_calls() {
     let (_g, _installer) = shop(&db).await;
     for (filter, window, words) in [
         ("item.season = AW26", "period", "item.season"),
-        ("day = 2027-01-01", "period", "day = 2027-01-01"),
+        ("day = 2083-01-01", "period", "day = 2083-01-01"),
         ("account", "period", "account"),
         ("account = A", "last_week", "last_week"),
         ("account = A", "trailing:0d", "trailing:0d"),

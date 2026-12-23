@@ -123,7 +123,7 @@ fn set_001_a_profile_is_read_with_what_it_requires() {
     assert_eq!(profile.digest.len(), 128);
     // the same set-up exported at another time is the same profile; another set-up is another
     let later =
-        Profile::parse(&PROFILE.replace("2026-12-07T10:00:00Z", "2027-01-01T00:00:00Z")).unwrap();
+        Profile::parse(&PROFILE.replace("2026-12-07T10:00:00Z", "2083-01-01T00:00:00Z")).unwrap();
     assert_eq!(later.digest, profile.digest);
     let other = Profile::parse(&PROFILE.replace("Bugis shop", "Bugis outlet")).unwrap();
     assert_ne!(other.digest, profile.digest);

@@ -58,8 +58,8 @@ breaks "the sign dropped when the measure has its own conditions (gross, not net
   '        conditions.extend(own.iter().cloned());' \
   '        if !own.is_empty() { conditions.clear(); } conditions.extend(own.iter().cloned());'
 breaks "a trailing window one day too long" $C \
-  '                if let Some(first) = to.as_deref().and_then(|to| days_before(to, days - 1)) {' \
-  '                if let Some(first) = to.as_deref().and_then(|to| days_before(to, days)) {'
+  '                if let Some(first) = days_before(&last_day, days - 1) {' \
+  '                if let Some(first) = days_before(&last_day, days) {'
 breaks "the measure's filter ignored" $C \
   '        if let Some(OwnFilter { filter, .. }) = &measure.filter' \
   '        if let Some(OwnFilter { filter, .. }) = &None::<OwnFilter>'

@@ -30,6 +30,7 @@ echo "== crate graph"; scripts/check-crate-graph
 echo "== licences";  scripts/check-licences
 echo "== guardrails"; scripts/tests/guard_test.sh
 echo "== tools";      scripts/tests/tools_test.sh
+echo "== test dates"; scripts/check-test-dates
 echo "== break anchors"; scripts/check-break-anchors
 echo "== secrets";    scripts/scan-secrets --tree
 echo "== evidence";   scripts/audit-evidence

@@ -587,6 +587,7 @@ fn an_upgrade_is_the_difference_and_adds_under_the_new_version_s_keys() {
             ),
             (
                 "raterow.set".to_string(),
+                // later than today: the row's date as the pack's version 1.1 has it
                 "pack:ref-domain@1.1:rate_row:leave_days/grade=G2/2027-01-01".to_string()
             ),
             (
@@ -640,7 +641,7 @@ fn an_upgrade_changes_a_rule_a_calculation_or_a_permission_and_nothing_else_in_p
     // a calculation: defined again, from a later day
     let later = next.replacen(
         "valid_from = \"2026-01-01\"\n\n[[rules]]",
-        "valid_from = \"2027-01-01\"\n\n[[rules]]",
+        "valid_from = \"2083-01-01\"\n\n[[rules]]",
         1,
     );
     let plan = upgrade(&later, &holds).unwrap_or_else(|faults| panic!("{faults:#?}"));

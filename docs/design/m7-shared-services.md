@@ -1178,7 +1178,8 @@ reports to task 5f.
 A party's grade changes. A report that groups by it must say whose grade, when.
 
 - **A record's fields are read as they stand on the last day of the period;** on the business's today when the period
-  has no end. The answer says the day: `fields_as_of`.
+  has no end. The answer says the day: `fields_as_of`. (Since 24 December 2026: today while the period is running, as
+  a grade that begins on the 28th is not the grade of the 10th.)
 - **An effective field** (a grade) is the one of the version in force by the end of that day. **A fact** (the day of
   joining) is the latest known, as for a calculation (M5, section 6.6).
 - **A record that did not exist yet on that day** has no value.
@@ -4803,7 +4804,7 @@ Written before task 8d's tests (12 December 2026), from main as task 8c left it 
   grouping a text cell, guarded as task 8a guards text. Refused when `more` is true ("only part of the rows came back:
   narrow the question, or ask for a larger limit, at most 10000"), and past `LEDGER_EXPORT_MAX_ROWS` as every file is.
 - **The page:** the business's name; the report's name (a saved report's `name`, else its code; a question: its
-  subject); the period; the filters as asked; `fields_as_of` when the answer has one; "As of" the answer's `as_of` on
+  subject); the period; the filters as asked; `window_words` and `fields_as_of` when the answer has them; "As of" the answer's `as_of` on
   the business's clock (`status.get` gives `time_zone` and `utc_offset`: "As of 2026-12-12 20:05 (+08:00)"); the
   table, groupings left and measures flush right; a line for each of the answer's `notes` (a measure not worked for
   some rows, and why); a footer. A later answer has another `as_of`, so another page; the same answer gives the same

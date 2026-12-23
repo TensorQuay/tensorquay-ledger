@@ -541,7 +541,7 @@ async fn dic_007_each_type_refuses_a_value_that_is_not_of_it() {
     }
     for (bad, word) in [
         (json!({"warranty_months": "12 months"}), "warranty_months"),
-        (json!({"launch_date": "2027-02-30"}), "launch_date"),
+        (json!({"launch_date": "2083-02-30"}), "launch_date"),
         (json!({"weight_kg": "1.255"}), "weight_kg"),
         (json!({"list_price": "ten"}), "list_price"),
         (json!({"list_price": "10.001"}), "list_price"),
@@ -564,7 +564,7 @@ async fn dic_007_each_type_refuses_a_value_that_is_not_of_it() {
         "item.add",
         shoe(
             "SHOE",
-            json!({"warranty_months": 12, "launch_date": "2027-03-01", "weight_kg": "1.25",
+            json!({"warranty_months": 12, "launch_date": "2083-03-01", "weight_kg": "1.25",
                             "list_price": "89.90", "seasonal": true}),
         ),
         "good",
@@ -573,7 +573,7 @@ async fn dic_007_each_type_refuses_a_value_that_is_not_of_it() {
     let fields = record(&g, "item", "SHOE").await["fields"].clone();
     assert_eq!(
         fields,
-        json!({"warranty_months": 12, "launch_date": "2027-03-01", "weight_kg": "1.25",
+        json!({"warranty_months": 12, "launch_date": "2083-03-01", "weight_kg": "1.25",
                "list_price": "89.90", "seasonal": true})
     );
 }
@@ -806,7 +806,7 @@ async fn the_kernel_refuses_a_slot_or_value_the_dictionary_does_not_allow() {
         (r#"{"f2": 12}"#, "retired"),
         (r#"{"f1": "XX99"}"#, "XX99"),
         (r#"{"f1": 12}"#, "f1"),
-        (r#"{"f3": "2027-02-30"}"#, "launch_date"),
+        (r#"{"f3": "2083-02-30"}"#, "launch_date"),
         (r#"{"f3": 20270301}"#, "launch_date"),
     ] {
         let error = as_service(

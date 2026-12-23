@@ -104,7 +104,7 @@ async fn shop(service: &Gate, installer: &Gate) {
         ok(
             service,
             "journal.post",
-            json!({"kind": "money", "effective_at": "2027-01-05T10:00:00+08:00", "lines": [
+            json!({"kind": "money", "effective_at": "2083-01-05T10:00:00+08:00", "lines": [
                 {"account": "CASH", "amount_minor": amount, "currency": "SGD"},
                 {"account": "SALES", "amount_minor": -amount, "currency": "SGD", "unit_cost": cost, "cost_centre": centre}
             ]}),

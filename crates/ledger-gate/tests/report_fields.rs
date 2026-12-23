@@ -68,9 +68,9 @@ fn sold(sku: &str, n: i64, at: &str) -> Value {
 }
 
 /// The office: the fields grade (takes effect on a day), joined (a fact), rating (class cost) and an identity number
-/// (personal) on parties; brand on items. P-MEI is G2 and becomes G3 from 1 July 2027; P-RAJ is G3. What each owes:
-/// P-MEI 7.00 (1 May 2026, before the party was added), 100.00 (10 March 2027), 30.00 (5 August 2027); P-RAJ 50.00
-/// (11 March 2027). Sold: two of the Acme shoe, one of the Zed boot. A clerk reads the journal and holds no class.
+/// (personal) on parties; brand on items. P-MEI is G2 and becomes G3 from 1 July 2083; P-RAJ is G3. What each owes:
+/// P-MEI 7.00 (1 May 2026, before the party was added), 100.00 (10 March 2083), 30.00 (5 August 2083); P-RAJ 50.00
+/// (11 March 2083). Sold: two of the Acme shoe, one of the Zed boot. A clerk reads the journal and holds no class.
 async fn office(g: &Gate) {
     for (n, field) in [
         json!({"record_type": "party", "name": "grade", "data_type": "choice", "allowed_values": ["G1", "G2", "G3"]}),
@@ -102,7 +102,7 @@ async fn office(g: &Gate) {
     )
     .await;
     ok(g, "party.add", json!({"code": "P-MEI", "kind": "person", "name": "Mei Lin", "roles": ["customer"],
-                              "grade": "G2", "joined": "2025-03-15", "rating": "A", "nric_last4": "123A"}), "p1").await;
+                              "grade": "G2", "joined": "2081-03-15", "rating": "A", "nric_last4": "123A"}), "p1").await;
     ok(
         g,
         "party.add",
@@ -114,7 +114,7 @@ async fn office(g: &Gate) {
     ok(
         g,
         "party.update",
-        json!({"code": "P-MEI", "grade": "G3", "effective_at": "2027-07-01T00:00:00+08:00"}),
+        json!({"code": "P-MEI", "grade": "G3", "effective_at": "2083-07-01T00:00:00+08:00"}),
         "promote",
     )
     .await;
@@ -142,35 +142,35 @@ async fn office(g: &Gate) {
     ok(
         g,
         "journal.post",
-        owed("P-MEI", 10000, "2027-03-10T10:00:00+08:00"),
+        owed("P-MEI", 10000, "2083-03-10T10:00:00+08:00"),
         "o1",
     )
     .await;
     ok(
         g,
         "journal.post",
-        owed("P-RAJ", 5000, "2027-03-11T10:00:00+08:00"),
+        owed("P-RAJ", 5000, "2083-03-11T10:00:00+08:00"),
         "o2",
     )
     .await;
     ok(
         g,
         "journal.post",
-        owed("P-MEI", 3000, "2027-08-05T10:00:00+08:00"),
+        owed("P-MEI", 3000, "2083-08-05T10:00:00+08:00"),
         "o3",
     )
     .await;
     ok(
         g,
         "journal.post",
-        sold("SHOE-38", 2, "2027-03-10T11:00:00+08:00"),
+        sold("SHOE-38", 2, "2083-03-10T11:00:00+08:00"),
         "s1",
     )
     .await;
     ok(
         g,
         "journal.post",
-        sold("BOOT-40", 1, "2027-03-12T11:00:00+08:00"),
+        sold("BOOT-40", 1, "2083-03-12T11:00:00+08:00"),
         "s2",
     )
     .await;
@@ -215,6 +215,62 @@ async fn answer(g: &Gate, who: &str, inputs: Value) -> Value {
     reply.result_value().unwrap().clone()
 }
 
+/// A field is read as of the last day there is: while the period is running that is today, not a day still to come. A grade
+/// that begins in ten days groups nothing of now. Every day here is counted from today.
+#[tokio::test]
+async fn a_field_is_read_as_of_today_while_the_period_is_running() {
+    let db = TestDb::fresh().await;
+    business(&db).await;
+    let g = Gate::open(db.app.clone()).await.unwrap();
+    office(&g).await;
+    let days: Vec<String> = sqlx::query_scalar(
+        "select to_char((now() at time zone 'Asia/Singapore')::date + n, 'YYYY-MM-DD') from unnest(array[0, 1, 10, 40]) n",
+    )
+    .fetch_all(&db.owner)
+    .await
+    .unwrap();
+    let [today, tomorrow, begins, late] = &days[..] else {
+        panic!("{days:?}")
+    };
+    ok(
+        &g,
+        "party.update",
+        json!({"code": "P-RAJ", "grade": "G2", "effective_at": format!("{begins}T00:00:00+08:00")}),
+        "raj",
+    )
+    .await;
+    for (day, key) in [(today, "now"), (tomorrow, "ahead")] {
+        ok(
+            &g,
+            "journal.post",
+            owed("P-RAJ", 900, &format!("{day}T00:00:00+08:00")),
+            key,
+        )
+        .await;
+    }
+    for (period, grade, amount, as_of) in [
+        (format!("{today}..{late}"), "G3", 1800, today),
+        (format!("{today}.."), "G3", 0, today),
+        (format!("{today}..{today}"), "G3", 900, today),
+        // wholly to come: as it will stand on its last day
+        (format!("{tomorrow}..{late}"), "G2", 900, late),
+    ] {
+        let got = answer(
+            &g,
+            "owner",
+            json!({"measures": ["amount_in"], "group_by": ["party.grade"], "period": period,
+                   "where": "account = RECEIVABLE; party = P-RAJ"}),
+        )
+        .await;
+        assert_eq!(got["fields_as_of"], json!(as_of), "{period}: {got}");
+        assert_eq!(got["rows"][0]["party.grade"], grade, "{period}: {got}");
+        // the period without an end also holds what the office owes in 2083
+        if amount > 0 {
+            assert_eq!(got["rows"][0]["amount_in"], amount, "{period}: {got}");
+        }
+    }
+}
+
 #[tokio::test]
 async fn rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day() {
     let db = TestDb::fresh().await;
@@ -228,8 +284,8 @@ async fn rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day() 
         }
         inputs
     };
-    // up to June 2027: P-MEI is G2 by 30 June
-    let june = answer(&g, "owner", owed_by_grade(Some("2027-01..2027-06"))).await;
+    // up to June 2083: P-MEI is G2 by 30 June
+    let june = answer(&g, "owner", owed_by_grade(Some("2083-01..2083-06"))).await;
     assert_eq!(
         june["columns"],
         json!(["party.grade", "currency", "amount_in"])
@@ -239,24 +295,24 @@ async fn rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day() 
         json!([{"party.grade": "G2", "currency": "SGD", "amount_in": 10000},
                {"party.grade": "G3", "currency": "SGD", "amount_in": 5000}])
     );
-    assert_eq!(june["fields_as_of"], "2027-06-30");
-    // the whole of 2027: by 31 December she is G3, and all she owes counts under G3
-    let year = answer(&g, "owner", owed_by_grade(Some("2027"))).await;
+    assert_eq!(june["fields_as_of"], "2083-06-30");
+    // the whole of 2083: by 31 December she is G3, and all she owes counts under G3
+    let year = answer(&g, "owner", owed_by_grade(Some("2083"))).await;
     assert_eq!(
         year["rows"],
         json!([{"party.grade": "G3", "currency": "SGD", "amount_in": 18000}])
     );
-    assert_eq!(year["fields_as_of"], "2027-12-31");
+    assert_eq!(year["fields_as_of"], "2083-12-31");
     // the promotion takes effect on 1 July: on 30 June she is G2, on 1 July G3
-    let last_of_june = answer(&g, "owner", owed_by_grade(Some("..2027-06-30"))).await;
+    let last_of_june = answer(&g, "owner", owed_by_grade(Some("2083-01..2083-06-30"))).await;
     assert_eq!(
         last_of_june["rows"][0],
-        json!({"party.grade": "G2", "currency": "SGD", "amount_in": 10700})
+        json!({"party.grade": "G2", "currency": "SGD", "amount_in": 10000})
     );
-    let first_of_july = answer(&g, "owner", owed_by_grade(Some("..2027-07-01"))).await;
+    let first_of_july = answer(&g, "owner", owed_by_grade(Some("2083-01..2083-07-01"))).await;
     assert_eq!(
         first_of_july["rows"],
-        json!([{"party.grade": "G3", "currency": "SGD", "amount_in": 15700}])
+        json!([{"party.grade": "G3", "currency": "SGD", "amount_in": 15000}])
     );
     // no end: the business's today, when she is still G2; the answer says which day that is
     let today: String =
@@ -278,7 +334,7 @@ async fn rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day() 
         json!([{"party.grade": null, "currency": "SGD", "amount_in": 700}])
     );
     // a line with no party is in the row with no value; a question without a field says nothing of fields
-    let lines = answer(&g, "owner", json!({"measures": ["line_count"], "group_by": ["party.grade"], "where": "account_kind = money", "period": "2027"})).await;
+    let lines = answer(&g, "owner", json!({"measures": ["line_count"], "group_by": ["party.grade"], "where": "account_kind = money", "period": "2083"})).await;
     assert_eq!(
         lines["rows"],
         json!([{"party.grade": "G3", "line_count": 3}, {"party.grade": null, "line_count": 3}])
@@ -297,15 +353,15 @@ async fn a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_g
     business(&db).await;
     let g = Gate::open(db.app.clone()).await.unwrap();
     office(&g).await;
-    // the day of joining is corrected, in a version that takes effect in September 2027: a fact is the latest known,
+    // the day of joining is corrected, in a version that takes effect in September 2083: a fact is the latest known,
     // so it is the corrected day as of June too
-    ok(&g, "party.update", json!({"code": "P-MEI", "joined": "2024-03-15", "effective_at": "2027-09-01T00:00:00+08:00"}), "fix").await;
+    ok(&g, "party.update", json!({"code": "P-MEI", "joined": "2080-03-15", "effective_at": "2083-09-01T00:00:00+08:00"}), "fix").await;
     let joined = answer(&g, "owner", json!({"measures": ["amount_in"], "group_by": ["party.joined", "party.grade"],
-                                           "where": "account = RECEIVABLE", "period": "2027-01..2027-06"})).await;
+                                           "where": "account = RECEIVABLE", "period": "2083-01..2083-06"})).await;
     assert_eq!(
         joined["rows"],
         json!([{"party.joined": "2020-06-01", "party.grade": "G3", "currency": "SGD", "amount_in": 5000},
-               {"party.joined": "2024-03-15", "party.grade": "G2", "currency": "SGD", "amount_in": 10000}])
+               {"party.joined": "2080-03-15", "party.grade": "G2", "currency": "SGD", "amount_in": 10000}])
     );
     // a day before the party was added: it did not exist yet, and has no fact either
     let before = answer(&g, "owner", json!({"measures": ["amount_in"], "group_by": ["party.joined"],
@@ -316,13 +372,13 @@ async fn a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_g
     );
     // a filter on a field, with or without grouping by it
     let g3 = answer(&g, "owner", json!({"measures": ["amount_in"], "group_by": ["party"],
-                                       "where": "account = RECEIVABLE; party.grade = G3", "period": "..2027-06-30"})).await;
+                                       "where": "account = RECEIVABLE; party.grade = G3", "period": "2083-01..2083-06-30"})).await;
     assert_eq!(
         g3["rows"],
         json!([{"party": "P-RAJ", "currency": "SGD", "amount_in": 5000}])
     );
-    assert_eq!(g3["fields_as_of"], "2027-06-30");
-    let either = answer(&g, "owner", json!({"measures": ["amount_in"], "where": "account = RECEIVABLE; party.grade in G2, G3", "period": "2027"})).await;
+    assert_eq!(g3["fields_as_of"], "2083-06-30");
+    let either = answer(&g, "owner", json!({"measures": ["amount_in"], "where": "account = RECEIVABLE; party.grade in G2, G3", "period": "2083"})).await;
     assert_eq!(
         either["rows"],
         json!([{"currency": "SGD", "amount_in": 18000}])
@@ -339,7 +395,7 @@ async fn a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_g
         json!([{"item.brand": "Acme", "quantity_out": "2.0000"}, {"item.brand": "Zed", "quantity_out": "1.0000"}])
     );
     // a party's field and an item's in one question: a money line has no item, a quantity line no party
-    let both = answer(&g, "owner", json!({"measures": ["line_count"], "group_by": ["party.grade", "item.brand"], "period": "2027"})).await;
+    let both = answer(&g, "owner", json!({"measures": ["line_count"], "group_by": ["party.grade", "item.brand"], "period": "2083"})).await;
     assert_eq!(
         both["rows"],
         json!([
@@ -359,7 +415,7 @@ async fn rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_empti
     let g = Gate::open(db.app.clone()).await.unwrap();
     office(&g).await;
     // the owner holds every class
-    let rated = answer(&g, "owner", json!({"measures": ["amount_in"], "group_by": ["party.rating"], "where": "account = RECEIVABLE", "period": "2027"})).await;
+    let rated = answer(&g, "owner", json!({"measures": ["amount_in"], "group_by": ["party.rating"], "where": "account = RECEIVABLE", "period": "2083"})).await;
     assert_eq!(
         rated["rows"],
         json!([{"party.rating": "A", "currency": "SGD", "amount_in": 13000}, {"party.rating": "B", "currency": "SGD", "amount_in": 5000}])
@@ -393,7 +449,7 @@ async fn rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_empti
     assert_eq!(
         seen,
         vec![
-            json!({"grade": "G2", "joined": "2025-03-15"}),
+            json!({"grade": "G2", "joined": "2081-03-15"}),
             json!({"grade": "G3", "joined": "2020-06-01"})
         ]
     );
@@ -408,7 +464,7 @@ async fn rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_empti
     // the owner sees the cost field; a personal value is never among them, for anyone
     assert_eq!(
         seen[0],
-        json!({"grade": "G2", "joined": "2025-03-15", "rating": "A"})
+        json!({"grade": "G2", "joined": "2081-03-15", "rating": "A"})
     );
     drop(owner);
 

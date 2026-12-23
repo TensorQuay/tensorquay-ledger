@@ -265,6 +265,7 @@ async fn cal_004_015_011_014_the_job_rechecks_and_explain_shows_the_chain() {
         "--for",
         "P-MEI",
         "--as-of",
+        // later than today: the practice office's own year
         "2027-01-01",
         "--to",
         "LEAVE-ANNUAL",
@@ -301,6 +302,7 @@ async fn cal_004_015_011_014_the_job_rechecks_and_explain_shows_the_chain() {
         "--grade",
         "G3",
         "--effective-at",
+        // later than today: the practice office's own year
         "2027-07-01T00:00:00+08:00",
         "--key",
         "promo",

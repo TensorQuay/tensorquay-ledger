@@ -66,7 +66,7 @@ breaks "a retired report is run" $R \
 breaks "the list shows retired reports" $R \
   "               from control.saved_report s where s.business_id = \$1::uuid and s.retired_event_id is null\"," "               from control.saved_report s where s.business_id = \$1::uuid \","
 breaks "a question that does not build is saved" $H \
-  "            ledger_control::reports::build(&model, &asked, step.business).map_err(invalid)?;" "            let _ = (&model, &asked);"
+  "ledger_control::reports::build(&model, &asked, step.business, &today)" "Ok::<_, Vec<String>>((&model, &asked, &today))"
 breaks "the report's own code is kept in its question" $H \
   "            question.remove(\"code\");" "            question.get(\"code\");"
 breaks "a pack's report is kept when the pack is removed" $P \

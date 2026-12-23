@@ -9,6 +9,7 @@
 #   the development database (scripts/dev-db): a PostgreSQL of the developer's own, on this machine only,
 #   with passwords that are made here and never shown.
 #   BLD-021  the README's first steps run as they are printed, in a clone nobody has worked in
+#   BLD-022  no test names a day still to come without saying why (scripts/check-test-dates)
 # The database tests start and stop a container of their own, under another name and port than the developer's.
 set -u
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -476,6 +477,9 @@ expect_refused "BLD-020 an install whose release nobody looks at is named" "inst
 expect_refused "BLD-020 a last look that takes code that does not build for restored is named" "last-look-mutations.sh: code that does not build would pass as restored" "$anchors" "$unbuilt/last-look-mutations.sh"
 printf 'breaks() {\n  local what="$1" src="$2" from="$3" to="$4" failed\n  failed="$(scripts/tests/tools_test.sh)"\n}\n' > "$unbuilt/builds-nothing-mutations.sh"
 expect_accepted "BLD-020 a break script that builds nothing needs no such rule" "$anchors" "$unbuilt/builds-nothing-mutations.sh"
+
+# ---------------------------------------------------------------- BLD-022: a day still to come in a test
+expect_accepted "BLD-022 the check for days still to come passes its own cases" "$root/scripts/tests/test_dates_test.sh"
 
 echo "tool tests: $pass passed, $fail failed"
 [ $fail -eq 0 ]

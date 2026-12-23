@@ -301,7 +301,7 @@ fn set_010_the_openings_are_postings_on_the_day_before() {
     // the first of a month: the day before is the last of the one before; a currency without minor digits
     let first = Answers::parse(
         &ANSWERS
-            .replace("2026-12-14", "2027-03-01")
+            .replace("2026-12-14", "2083-03-01")
             .replace("\"SGD\"", "\"VND\"")
             .replace("\"200.00\"", "\"5000000\""),
     )
@@ -309,7 +309,7 @@ fn set_010_the_openings_are_postings_on_the_day_before() {
     let opening = &openings_of(&first, "+07:00")[0];
     assert_eq!(
         opening.inputs["effective_at"],
-        json!("2027-02-28T00:00:00+07:00")
+        json!("2083-02-28T00:00:00+07:00")
     );
     assert_eq!(opening.inputs["lines"][1]["amount_minor"], json!(5000000));
     // none for an amount of 0
