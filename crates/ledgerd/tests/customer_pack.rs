@@ -13,7 +13,7 @@ mod support;
 
 const PACK: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../packs/domain/customers-1.0.toml"
+    "/../../packs/domain/customers-1.1.toml"
 );
 
 fn ledgerd(db: &TestDb, args: &[&str], expected: i32) -> String {

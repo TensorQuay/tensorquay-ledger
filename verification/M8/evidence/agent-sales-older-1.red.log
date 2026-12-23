@@ -1,0 +1,22 @@
+# evidence: agent-sales-older-1 (red)
+# command: verification/M4/T6-expiry-propose-mutations.sh
+# when: 2026-12-23T07:05:21Z
+# commit: d534056 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the person an agent acted for may not decide what it proposed: 4 test(s) fail
+           an_agent_s_sale_of_another_day_waits_for_its_person
+           the_assistant_agent_only_proposes_a_refund
+           the_page_says_the_day_and_the_agents_person_decides
+           the_person_an_agent_proposed_for_may_decide_it
+CAUGHT   the person an agent acted for may decide what a rule held: 4 test(s) fail
+           a_rule_s_approval_is_not_given_by_the_agent_s_person
+           one_s_own_request_is_withdrawn
+           the_person_an_agent_acted_for_may_not_decide_what_a_rule_held
+           the_proposer_and_the_agents_person_are_refused_and_others_see_nothing
+CAUGHT   the person is left off the list of a proposal: 1 test(s) fail
+           the_person_an_agent_proposed_for_may_decide_it
+restored: the tests pass again on the code as it is
+breaks caught: 3; missed: 0
+# ----
+# exit code: 1

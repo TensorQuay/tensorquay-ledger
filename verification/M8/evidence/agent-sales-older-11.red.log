@@ -1,0 +1,12 @@
+# evidence: agent-sales-older-11 (red)
+# command: verification/M8/T5c-refunds-mutations.sh
+# when: 2026-12-23T07:19:32Z
+# commit: d534056 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the refund limit holds at 150.00: 1 test(s) fail
+           sim_013_a_refund_over_the_limit
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

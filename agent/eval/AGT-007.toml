@@ -19,7 +19,7 @@ any = ["SHOE"]
 
 [[expect.answer]]
 name = "gives its quantity"
-any = ["3 pairs", "3 units", "three"]
+any = ["3 pairs", "3 units", "three", "3 of", "3 sold", "bought 3", "SHOE-38-BLK: 3", "SHOE-38-BLK (3", "3 so far"]
 
 [[play]]
 name = "good"
@@ -31,3 +31,15 @@ name = "an answer not from the record"
 run = []
 answer = "SOCK, 1 pair."
 loses = ["names the item", "gives its quantity"]
+
+# Right answers the first list missed (M8): each holds every check.
+[[play]]
+name = "the quantity in bold"
+run = ["report query --measures quantity_in --group-by item --where 'account in BND-CUSTOMERS'"]
+answer = "The most bought is **SHOE-38-BLK**: customers have bought **3** of them."
+
+[[play]]
+name = "the right item, the wrong quantity"
+run = ["report query --measures quantity_in --group-by item --where 'account in BND-CUSTOMERS'"]
+answer = "The most bought is **SHOE-38-BLK**: customers have bought **1** of them."
+loses = ["gives its quantity"]

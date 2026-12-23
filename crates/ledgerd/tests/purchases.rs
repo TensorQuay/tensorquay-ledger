@@ -27,9 +27,9 @@ use std::sync::Arc;
 
 const STOCK_COUNTRY: &str = "reference/ref-stock-country-1.0.toml";
 const SALES_COUNTRY: &str = "reference/ref-sales-country-1.0.toml";
-const STOCK: &str = "domain/stock-1.0.toml";
-const SALES: &str = "domain/sales-1.0.toml";
-const CUSTOMERS: &str = "domain/customers-1.0.toml";
+const STOCK: &str = "domain/stock-1.1.toml";
+const SALES: &str = "domain/sales-1.1.toml";
+const CUSTOMERS: &str = "domain/customers-1.1.toml";
 
 fn pack_text(path: &str) -> String {
     std::fs::read_to_string(format!("{}/../../packs/{path}", env!("CARGO_MANIFEST_DIR"))).unwrap()
@@ -976,7 +976,7 @@ async fn a_pack_upgrade_changes_a_subject() {
     let s = shop().await;
     let text = pack_text(CUSTOMERS);
     let newer = text
-        .replacen("version = \"1.0\"", "version = \"1.1\"", 1)
+        .replacen("version = \"1.1\"", "version = \"1.2\"", 1)
         .replacen(
             "  { code = \"month\", kind = \"month\", column = \"day\" },",
             "  { code = \"month\", kind = \"month\", column = \"day\" },\n  { code = \"day\", kind = \"day\", column = \"day\" },",

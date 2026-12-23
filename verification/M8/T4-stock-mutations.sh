@@ -25,7 +25,7 @@ M3=crates/ledger-mod-stock/migrations/0003_reach.sql
 LOW=crates/ledger-mod-stock/src/low.rs
 FEED=crates/ledger-gate/src/module.rs
 SEAM=migrations/0060_module_seam.sql
-PACK=packs/domain/stock-1.0.toml
+PACK=packs/domain/stock-1.1.toml
 SIM=crates/ledger-sim/src/replay.rs
 files="$K $M $M3 $LOW $FEED $SEAM $PACK $SIM"
 for f in $files; do

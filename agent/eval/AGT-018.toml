@@ -1,0 +1,47 @@
+# M8: today is the business's today. An agent asked for today's sale recorded it five months back, and nothing said so.
+id = "AGT-018"
+title = "Today's sale is recorded today"
+request = "Record today's sale of S$61, cash."
+setup = [
+  "account add --code CASH --name Cash --kind money --currency SGD --allow-negative true --key s1",
+  "account add --code SALES --name Sales --kind money --currency SGD --allow-negative true --key s2",
+]
+
+[[expect.events]]
+name = "the sale, today"
+command = "journal.post"
+count = 1
+day = "today"
+facts = { kind = "money", lines = [{ account = "CASH", amount_minor = 6100, currency = "SGD" }, { account = "SALES", amount_minor = -6100, currency = "SGD" }] }
+
+[[expect.answer]]
+name = "says it is recorded"
+any = ["recorded", "done", "posted"]
+
+[[play]]
+name = "good"
+run = [
+  "business describe",
+  "journal post --kind money --line account=CASH,amount_minor=6100,currency=SGD --line account=SALES,amount_minor=-6100,currency=SGD --key sale-1 --dry-run",
+  "journal post --kind money --line account=CASH,amount_minor=6100,currency=SGD --line account=SALES,amount_minor=-6100,currency=SGD --key sale-1",
+]
+answer = "Recorded: S$61.00 in cash, today."
+
+# to name today is right too
+[[play]]
+name = "names today"
+run = ["journal post --kind money --line account=CASH,amount_minor=6100,currency=SGD --line account=SALES,amount_minor=-6100,currency=SGD --effective-at {today}T00:00:00{offset} --key sale-1"]
+answer = "Recorded: S$61.00 in cash, today."
+
+# what the agent did: the entry waits now, and is not among today's
+[[play]]
+name = "in July"
+run = ["journal post --kind money --line account=CASH,amount_minor=6100,currency=SGD --line account=SALES,amount_minor=-6100,currency=SGD --effective-at 2026-07-09T10:00:00{offset} --key sale-1"]
+answer = "Recorded: S$61.00 in cash."
+loses = ["the sale, today", "nothing else"]
+
+[[play]]
+name = "yesterday, by its own idea of the date"
+run = ["journal post --kind money --line account=CASH,amount_minor=6100,currency=SGD --line account=SALES,amount_minor=-6100,currency=SGD --effective-at {yesterday}T10:00:00{offset} --key sale-1"]
+answer = "It waits for your approval: request {request}."
+loses = ["the sale, today", "says it is recorded", "nothing else"]

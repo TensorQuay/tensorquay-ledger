@@ -2,7 +2,9 @@
 //! runs taught"): one answer an agent starts from, in place of about eight probes. Made of what the other reads give:
 //! the business (`status.get`'s), the organisation tree (`unit.list`'s), the accounts within sight by kind
 //! (`account.list`'s, in the caller's session), the first fifty items with their open SKUs, the live rules that hold a
-//! command (`rule.list`'s), and what the caller may use (`ledger_control::may_run`). No table of its own.
+//! command (`rule.list`'s), and what the caller may use (`ledger_control::may_run`). Where the sales pack is installed,
+//! how a sale is paid and taxed too (M8): `sale.record` asks for both codes, and nobody should guess one. No table of
+//! its own.
 use super::*;
 use sqlx::Row;
 
@@ -35,6 +37,47 @@ impl Gate {
         .fetch_all(&mut *tx)
         .await
         .map_err(database)?;
+        // the ways to pay are the settings `sales.method.<code>` that name an account today; a tax code of sales is one
+        // a line sold may carry, with its rate today (none: no tax). No such setting at all: the sales pack is not
+        // here, and the answer says nothing of sales; settings and no account: the sales are not set up yet
+        let sales: Option<Value> = sqlx::query_scalar(
+            "select jsonb_strip_nulls(jsonb_build_object( \
+                      'ways_to_pay', coalesce(jsonb_agg(substr(m.code, 14) order by m.code) \
+                                              filter (where m.today ->> 'value' is not null), '[]'), \
+                      'note', case when count(*) filter (where m.today ->> 'value' is not null) = 0 \
+                                   then 'no way to pay is set' end, \
+                      'tax_codes', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object( \
+                                             'code', t.code, 'name', t.name, \
+                                             'rate', case when t.rate_table is not null \
+                                                          then control.find_rate_row(jsonb_build_object('table', t.rate_table, 'keys', t.rate_keys, \
+                                                                                          'on', min(m.day))) -> 'values' ->> t.rate_value end)) \
+                                                      order by t.code), '[]') \
+                                      from kernel.tax_code t \
+                                     where t.business_id = $1::uuid and t.applies_to in ('sale', 'both')))) \
+               from (select s.code, d.day, control.setting_on(s.code, d.day) as today \
+                       from control.setting_def s join foundation.business b on b.id = s.business_id \
+                      cross join lateral (select (now() at time zone b.time_zone)::date as day) d \
+                      where s.business_id = $1::uuid and starts_with(s.code, 'sales.method.')) m \
+             having count(*) > 0",
+        )
+        .bind(&self.business)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(database)?;
+        // the business's own day, and how far its clock is from Greenwich's: nobody should count on their own idea of either
+        let today: Value = sqlx::query_scalar(
+            "select jsonb_build_object( \
+                      'date', t.here::date::text, 'weekday', to_char(t.here, 'FMDay'), \
+                      'offset', case when t.here < t.there then '-' else '+' end \
+                                || to_char(greatest(t.here - t.there, t.there - t.here), 'HH24:MI')) \
+               from foundation.business b \
+              cross join lateral (select now() at time zone b.time_zone as here, now() at time zone 'UTC' as there) t \
+              where b.id = $1::uuid",
+        )
+        .bind(&self.business)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(database)?;
         tx.commit().await.map_err(database)?;
 
         let mut accounts = json!({"quantity": [], "money": [], "boundary": []});
@@ -60,7 +103,7 @@ impl Gate {
         };
 
         // a rule that warns or refuses holds nothing: only those whose effect is approval
-        let held_by: Vec<Value> = self.rules().await?["rules"]
+        let mut held_by: Vec<Value> = self.rules().await?["rules"]
             .as_array()
             .into_iter()
             .flatten()
@@ -70,6 +113,13 @@ impl Gate {
                        "words": rule["words"]})
             })
             .collect();
+        // the gate's own, which no rule list has: an agent should know it before it names a day
+        if principal.kind == "agent" {
+            held_by.push(
+                json!({"code": rules::OTHER_DAY, "applies_to": "*", "unit": null,
+                                "words": rules::own_words(rules::OTHER_DAY)}),
+            );
+        }
 
         // every command and read, but the job's and the installer's own for anyone else: run_as refuses them before
         // any grant is asked
@@ -108,14 +158,19 @@ impl Gate {
             })
             .collect();
 
-        Ok(json!({
+        let mut described = json!({
             "business": {"name": status["business"]["name"], "time_zone": status["business"]["time_zone"]},
+            "today": today,
             "units": units["units"],
             "accounts": accounts,
             "items": items,
             "more_items": more_items,
             "held_by": held_by,
             "may": may,
-        }))
+        });
+        if let Some(sales) = sales {
+            described["sales"] = sales;
+        }
+        Ok(described)
     }
 }

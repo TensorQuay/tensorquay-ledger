@@ -1645,3 +1645,51 @@ async fn a_pack_goes_once_its_settings_are_taken_back() {
     let (code, _, said) = ledgerd(&s.db, &["pack", "remove", "customers"]);
     assert_eq!(code, 0, "{said}");
 }
+
+/// A back-office agent keeps the books, so a journal of its can pay money out past the limits on refunds. That is said in the
+/// notes, with the one rule that asks a person first. The rule is read from the notes here: if it is wrong there, this fails.
+#[tokio::test]
+async fn an_agent_s_journal_pays_out_until_the_rule_of_the_notes_is_set() {
+    let (s, _) = shop_with_a_limit().await;
+    let notes = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/OPERATING.md"),
+    )
+    .unwrap();
+    let lines: Vec<&str> = notes
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("tql "))
+        .filter(|line| line.contains("--code agent-cash-out"))
+        .collect();
+    assert_eq!(lines.len(), 1, "the notes give the rule once");
+    for (n, line) in [
+        "sale record --location LOC-BUGIS --line sku=SHOE-38,quantity=1,unit_price=2000.00,tax_code=SR --payment method=cash,amount=2000.00",
+        "actor add --code office --kind agent --for owner",
+        "role grant --actor office --role back-office-agent --units ROOT",
+    ]
+    .iter()
+    .enumerate()
+    {
+        ok(&s, &format!("{line} --key out-{n}"));
+    }
+    let agent = s.db.credential("office").await;
+    let pays = |minor: i64, key: &str| {
+        format!(
+            "journal post --kind money --line account=CASH,amount_minor=-{minor},currency=SGD \
+             --line account=SALES,amount_minor={minor},currency=SGD --key {key}"
+        )
+    };
+    let (code, reply) = tql_as(&s, &agent, &pays(50000, "j1"));
+    assert_eq!(code, 0, "what is, without the rule: {reply}");
+    ok(&s, lines[0]);
+    let (code, reply) = tql_as(&s, &agent, &pays(50000, "j2"));
+    assert_eq!(
+        (code, reply["error"]["rule"]["id"].as_str()),
+        (3, Some("agent-cash-out")),
+        "{reply}"
+    );
+    let (code, reply) = tql_as(&s, &agent, &pays(15001, "j3"));
+    assert_eq!(code, 3, "one cent over: {reply}");
+    let (code, reply) = tql_as(&s, &agent, &pays(15000, "j4"));
+    assert_eq!(code, 0, "at the bound: {reply}");
+    ok(&s, &pays(50000, "j5")); // the owner's own is not the agent's
+}

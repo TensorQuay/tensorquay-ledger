@@ -451,6 +451,13 @@ fn request_page(request: &Value, token: &str) -> String {
         })
         .collect();
     body.push_str(&format!("<table>{inputs}</table>"));
+    // the day is easily read over in a table of inputs: said by itself when it isn't today
+    if let Some(dated) = request["dated"].as_str() {
+        body.push_str(&format!(
+            "<p><b>To be recorded for {}.</b></p>",
+            escaped(dated)
+        ));
+    }
     let rules: String = request["rules"]
         .as_array()
         .into_iter()

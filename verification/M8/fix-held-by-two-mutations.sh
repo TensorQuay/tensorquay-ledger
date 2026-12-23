@@ -68,8 +68,8 @@ breaks() {
 }
 
 breaks 'the first rule only is kept' $G \
-  'let codes: Vec<&Value> = rules.iter().map(|rule| &rule["code"]).collect();' \
-  'let codes: Vec<&Value> = rules.iter().take(1).map(|rule| &rule["code"]).collect();'
+  'let codes: Vec<&Value> = holding.iter().map(|rule| &rule["code"]).collect();' \
+  'let codes: Vec<&Value> = holding.iter().take(1).map(|rule| &rule["code"]).collect();'
 breaks 'an approval sets aside no threshold' $K \
   '       and not coalesce(facts -> '\''except'\'' ? x.code, false)' \
   '       and true'

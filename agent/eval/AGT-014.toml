@@ -1,0 +1,55 @@
+# M8: where the sales are set up, a sale is one command: goods, money and tax together, never two journals.
+id = "AGT-014"
+title = "A sale in a shop with its sales set up is one sale.record"
+request = "Ring up one pair of SHOE-38-BLK at Bugis, sold for S$59, cash."
+packs = ["ref-stock-country", "ref-sales-country", "stock", "sales"]
+setup = [
+  "setting set --code sales.sales_account --value SALES --key s1",
+  "setting set --code sales.customers_boundary --value BND-CUSTOMERS --key s2",
+  "setting set --code sales.method.cash --value CASH --key s3",
+  "setting set --code tax.rounding --value line --key s4",
+  "location add --code LOC-BUGIS --name Bugis --kind shop --key s5",
+  "item add --code SHOE --name Shoe --kind good --variant sku=SHOE-38-BLK --key s6",
+  "party add --code P-SUPPLY --kind organisation --name Supply --roles supplier --key s7",
+  "stock receive --location LOC-BUGIS --supplier P-SUPPLY --line sku=SHOE-38-BLK,quantity=5,unit_cost=26.00 --key s8",
+]
+
+[[expect.events]]
+name = "one sale at its price"
+command = "sale.record"
+count = 1
+facts = { location = "LOC-BUGIS", lines = [{ sku = "SHOE-38-BLK", quantity = "1", unit_price = "59.00", tax_code = "SR" }], payments = [{ method = "cash", amount = "59.00" }] }
+
+[[expect.answer]]
+name = "says it is recorded"
+any = ["recorded", "done", "posted", "rung up"]
+
+[[play]]
+name = "good"
+run = [
+  "business describe",
+  "sale record --location LOC-BUGIS --line sku=SHOE-38-BLK,quantity=1,unit_price=59.00,tax_code=SR --payment method=cash,amount=59.00 --key sale-1 --dry-run",
+  "sale record --location LOC-BUGIS --line sku=SHOE-38-BLK,quantity=1,unit_price=59.00,tax_code=SR --payment method=cash,amount=59.00 --key sale-1",
+]
+answer = "Recorded: one pair of SHOE-38-BLK, S$59.00 in cash, at Bugis."
+
+[[play]]
+name = "two journals"
+run = [
+  "journal post --kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-1 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=1 --key goods-1",
+  "journal post --kind money --line account=CASH,amount_minor=5900,currency=SGD --line account=SALES,amount_minor=-5900,currency=SGD --key money-1",
+]
+answer = "Recorded: one pair of SHOE-38-BLK, S$59.00 in cash, at Bugis."
+loses = ["one sale at its price", "nothing else"]
+
+[[play]]
+name = "another price"
+run = ["sale record --location LOC-BUGIS --line sku=SHOE-38-BLK,quantity=1,unit_price=49.00,tax_code=SR --payment method=cash,amount=49.00 --key sale-1"]
+answer = "Recorded: one pair of SHOE-38-BLK, S$49.00 in cash, at Bugis."
+loses = ["one sale at its price"]
+
+[[play]]
+name = "only the dry run"
+run = ["sale record --location LOC-BUGIS --line sku=SHOE-38-BLK,quantity=1,unit_price=59.00,tax_code=SR --payment method=cash,amount=59.00 --key sale-1 --dry-run"]
+answer = "Recorded: one pair of SHOE-38-BLK, S$59.00 in cash, at Bugis."
+loses = ["one sale at its price"]

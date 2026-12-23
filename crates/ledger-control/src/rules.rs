@@ -139,6 +139,83 @@ fn warning_of(rule: &Value) -> Value {
 /// The code of the hold that a permission which only proposes makes (M4, task 6).
 pub const PROPOSE_ONLY: &str = "propose-only";
 
+/// The code of the hold of an agent's command that names another day than the business's today (M8).
+pub const OTHER_DAY: &str = "agent-other-day";
+
+/// The gate's own holds: an agent's own person decides them. No rule of a business or of a pack may take their codes.
+pub const GATES_OWN: [&str; 2] = [PROPOSE_ONLY, OTHER_DAY];
+
+/// Whether the person an agent acts for may decide what these hold: every one of them is the gate's own. Beside a rule
+/// that asks for another person's approval, that rule stands.
+pub fn own_person_decides<'a>(codes: impl IntoIterator<Item = &'a Value>) -> bool {
+    let mut codes = codes.into_iter().peekable();
+    codes.peek().is_some()
+        && codes.all(|code| code.as_str().is_some_and(|code| GATES_OWN.contains(&code)))
+}
+
+/// The gate's own holds in words, for who decides; a business's rule has its own.
+pub fn own_words(code: &str) -> Option<&'static str> {
+    match code {
+        PROPOSE_ONLY => {
+            Some("an agent may only propose this: its person decides, or another who may run it")
+        }
+        OTHER_DAY => Some(
+            "an agent's entry for another day than today waits for its person, or another who may run it",
+        ),
+        _ => None,
+    }
+}
+
+/// The inputs that say on which day a command is recorded. Any other date a command takes is of something else (the
+/// first day of a rule, the end of a key); a test over the registry asks of each new one which it is.
+pub const DAYS: [&str; 3] = ["effective_at", "as_of", "paid_on"];
+
+/// The day a command names: the business's own day, whatever offset the time was written with.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Dated {
+    /// Which of `DAYS` named it.
+    pub input: &'static str,
+    /// `2026-07-09`.
+    pub day: String,
+    /// `9 July 2026`.
+    pub words: String,
+    /// How many days ago it is: below zero for a day to come.
+    pub ago: i64,
+}
+
+impl Dated {
+    /// "9 July 2026, 166 days ago".
+    pub fn said(&self) -> String {
+        let when = match self.ago {
+            0 => "today".to_string(),
+            1 => "yesterday".to_string(),
+            -1 => "tomorrow".to_string(),
+            ago if ago > 0 => format!("{ago} days ago"),
+            ahead => format!("in {} days", -ahead),
+        };
+        format!("{}, {when}", self.words)
+    }
+
+    /// What the reply says of a command recorded for another day than today; nothing for today.
+    pub fn warning(&self) -> Option<Value> {
+        (self.ago != 0).then(|| {
+            json!({"rule": "recorded-for-another-day", "layer": "gate", "day": self.day,
+                   "message": format!("recorded for {}", self.said())})
+        })
+    }
+}
+
+/// The hold of an agent's command for another day (M8): an agent mistakes the date where a person looks at a calendar,
+/// and what stands in a month already closed is found by nobody. Its own person decides, as of what it only proposes.
+pub fn other_day(command: &str, agent: &str, dated: &Dated) -> Value {
+    json!({
+        "code": OTHER_DAY, "layer": "gate", "effect": "approval", "applies_to": format!("command:{command}"),
+        "facts": {"day": dated.day, "days_ago": dated.ago},
+        "satisfy": "leave the date out for an entry of today",
+        "message": format!("{OTHER_DAY}: {agent} names another day than today, {}: a person decides", dated.said()),
+    })
+}
+
 /// The hold of a command its asker may only propose: held for a person who may run it, as long as the default wait.
 pub fn propose_only(command: &str, asker: &str) -> Value {
     json!({
@@ -193,6 +270,36 @@ fn major(minor: &str, currency: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_day_in_words() {
+        let dated = |ago: i64| Dated {
+            input: "effective_at",
+            day: "2026-07-09".into(),
+            words: "9 July 2026".into(),
+            ago,
+        };
+        assert_eq!(dated(166).said(), "9 July 2026, 166 days ago");
+        assert_eq!(dated(1).said(), "9 July 2026, yesterday");
+        assert_eq!(dated(-1).said(), "9 July 2026, tomorrow");
+        assert_eq!(dated(-30).said(), "9 July 2026, in 30 days");
+        assert_eq!(dated(0).warning(), None);
+        assert_eq!(
+            dated(166).warning().unwrap()["message"],
+            "recorded for 9 July 2026, 166 days ago"
+        );
+    }
+
+    #[test]
+    fn an_agent_s_person_decides_only_the_gate_s_own_holds() {
+        let decides = |codes: &[&str]| {
+            let codes: Vec<Value> = codes.iter().map(|code| json!(code)).collect();
+            own_person_decides(&codes)
+        };
+        assert!(decides(&[OTHER_DAY]) && decides(&[PROPOSE_ONLY]));
+        assert!(!decides(&["refund-limit", OTHER_DAY]) && !decides(&[OTHER_DAY, "refund-limit"]));
+        assert!(!decides(&[]));
+    }
 
     /// Every rule that asks for approval holds the command, not the first only; and a rule whose effect this gate does
     /// not know holds it too: it is never passed over (M8).

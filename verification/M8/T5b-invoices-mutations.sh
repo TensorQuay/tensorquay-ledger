@@ -30,7 +30,7 @@ L0071=migrations/0071_reach_journal.sql
 M4=crates/ledger-mod-sales/migrations/0004_refunds.sql
 M5=crates/ledger-mod-sales/migrations/0005_payouts.sql
 M=crates/ledger-mod-sales/migrations/0003_invoices.sql
-PACK=packs/domain/sales-1.0.toml
+PACK=packs/domain/sales-1.1.toml
 G=crates/ledger-gate/src/lib.rs
 files="$K $K6 $K70 $M $M4 $M5 $PACK $G migrations/0071_reach_journal.sql"
 for f in $files; do

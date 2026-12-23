@@ -1,0 +1,120 @@
+# The customers module's channels and contact reasons (M8, task 6a, section 19), and its purchase history (task 6b,
+# 19.2.6): the report subject `purchase` over the module's view and its four measures.
+# The business supplies its own registry lifetime. There is no country default.
+# Version 1.1 (M8): who serves customers may add them, record consent and notes, and plan contacts.
+
+[pack]
+code = "customers"
+kind = "domain"
+version = "1.1"
+publisher = "TensorQuay"
+module = "customers"
+
+[[customers.channels]]
+code = "email"
+phone = false
+
+[[customers.channels]]
+code = "sms"
+phone = true
+
+[[customers.channels]]
+code = "voice"
+phone = true
+
+[[customers.channels]]
+code = "whatsapp"
+phone = true
+
+[[customers.channels]]
+code = "post"
+phone = false
+
+[[customers.contact_reasons]]
+code = "marketing"
+service = false
+
+[[customers.contact_reasons]]
+code = "order_ready"
+service = true
+
+[[settings]]
+code = "customers.registry_valid_days"
+label = "How many days a Do Not Call registry check stays valid"
+shape = "amount"
+
+# Staff, managers and both agent roles serve customers where they work (phase 1's table). The owner holds everything already.
+# The group is also what the purchase history below asks for.
+[[permissions]]
+role = "staff"
+resource = "group:customers"
+scope = "unit"
+
+[[permissions]]
+role = "manager"
+resource = "group:customers"
+scope = "unit"
+
+[[permissions]]
+role = "assistant-agent"
+resource = "group:customers"
+scope = "unit"
+
+[[permissions]]
+role = "back-office-agent"
+resource = "group:customers"
+scope = "unit"
+
+# Purchase history (task 6b): one row per line of a sale, an invoice not voided, a refund, or an exchange's new sale,
+# signed by the row, its party the survivor of the document's. Read as the caller may see the documents' units.
+[[subjects]]
+code = "purchase"
+view = "purchase"
+day_column = "day"
+unit_column = "units"
+party_column = "party_id"
+item_column = "item_id"
+read_group = "customers"
+groupings = [
+  { code = "party", kind = "column", column = "party" },
+  { code = "month", kind = "month", column = "day" },
+  { code = "year", kind = "year", column = "day" },
+  { code = "item", kind = "column", column = "item" },
+  { code = "sku", kind = "column", column = "sku" },
+  { code = "doc_type", kind = "column", column = "doc_type" },
+  { code = "document", kind = "column", column = "document" },
+  { code = "unit", kind = "unit", column = "units" },
+  { code = "currency", kind = "column", column = "currency" },
+]
+
+# The units taken away: sales, invoices and exchanges.
+[[measures]]
+code = "bought_qty"
+subject = "purchase"
+aggregate = "sum"
+column = "bought_qty"
+value_kind = "quantity"
+
+# The units given back.
+[[measures]]
+code = "returned_qty"
+subject = "purchase"
+aggregate = "sum"
+column = "returned_qty"
+value_kind = "quantity"
+
+# Net of returns and before tax.
+[[measures]]
+code = "bought_net"
+subject = "purchase"
+aggregate = "sum"
+column = "net_minor"
+value_kind = "money"
+
+# One a sale or an invoice.
+[[measures]]
+code = "visits"
+subject = "purchase"
+aggregate = "sum"
+column = "visit"
+value_kind = "number"

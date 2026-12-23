@@ -152,8 +152,8 @@ credential. It never has more access than its person, its changes name both, and
    ```
    tql actor add --code mei-agent --kind agent --for mei --key a1
    ```
-2. **Give it a role meant for agents,** where its person works: `assistant-agent` (look things up, add customers) or
-   `back-office-agent` (records and the journal):
+2. **Give it a role meant for agents,** where its person works: `assistant-agent` (serves at the counter) or
+   `back-office-agent` (keeps the records too). "What your agent may do", below, says more:
    ```
    tql role grant --actor mei-agent --role back-office-agent --units ROOT --key a2
    ```
@@ -181,6 +181,31 @@ What holds then:
   `tql` (`tql approval approve`).
 - **A key that reaches the ledger without the gateway** is only the stand-in the agent's run holds, and the ledger
   refuses it.
+
+### What your agent may do
+
+With the shop's packs (version 1.1), and never more than its person may:
+
+| | `assistant-agent` | `back-office-agent` |
+|---|---|---|
+| Sales and quotes | Yes; a quote it accepts becomes a sale | Yes; a large discount waits for approval |
+| Refunds and exchanges | Asks: each waits for approval | Up to S$150.00 paid back, five refunds and five exchanges a day; over that amount it waits for approval |
+| Invoices and payments received | | Yes; what undoes one stays with people |
+| Goods received and moved | | Yes; a loss or a count's result waits for approval |
+| Customers, consent and contacts | Yes | Yes |
+| Journals | | Yes, of any amount |
+| An entry for another day than today | Waits for its person | Waits for its person |
+
+What waits for its person waits for a manager or the owner where that person may approve nothing, as staff may not.
+
+- **The limits on refunds guard against mistakes, not against everything.** An agent that keeps the books enters bills and expenses as
+  journals, and a journal can also pay money out, past those limits.
+- **To be asked first,** set this rule. A journal of your back-office agent over S$150.00 then waits for approval:
+  ```
+  tql rule set --code agent-cash-out --applies-to command:journal.post --effect approval --fact amount_minor --currency SGD --over 15000 --roles back-office-agent --key a4
+  ```
+  Choose the amount yourself: `--over 15000` is S$150.00. Bills and expenses over it wait too. It looks at each journal
+  alone: several smaller ones pass.
 
 ## Approve from a phone or a computer
 

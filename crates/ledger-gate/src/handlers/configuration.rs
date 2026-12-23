@@ -343,6 +343,11 @@ fn a_rule_that_checks(
         ));
     }
     let given = |name: &str| request.inputs.get(name).and_then(Value::as_str);
+    // the gate's own holds are decided by an agent's own person: a rule under their code would be too
+    if let Some(code) = given("code").filter(|code| ledger_control::rules::GATES_OWN.contains(code))
+    {
+        return Err(format!("{code} is the gate's own: name the rule otherwise"));
+    }
     // a follow-up runs a command of the catalogue (M5, task 7)
     if given("effect") == Some("follow-up") {
         match given("follow_command") {

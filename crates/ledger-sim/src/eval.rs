@@ -2,6 +2,7 @@
 //! detail"): the task file and the pure parts of the scorer. A task says what the person asks, how the shop is set up,
 //! what must hold in the record and in the answer afterwards, and how scripted players play it.
 
+use crate::calendar::{Date, Instant, Zone};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -17,12 +18,29 @@ pub struct Task {
     pub request: String,
     #[serde(default)]
     pub messages: Vec<String>,
+    /// The packs the shop has, by code. They are installed on the database, not through the service, so whoever starts
+    /// the business installs them; the harness checks that they are there (M8).
+    #[serde(default)]
+    pub packs: Vec<String>,
+    /// The roles of the agent and of its person, at the root.
+    #[serde(default = "back_office")]
+    pub agent_role: String,
+    #[serde(default = "manager")]
+    pub person_role: String,
     #[serde(default)]
     pub setup: Vec<String>,
     #[serde(default)]
     pub expect: Expect,
     #[serde(default)]
     pub play: Vec<Play>,
+}
+
+fn back_office() -> String {
+    "back-office-agent".into()
+}
+
+fn manager() -> String {
+    "manager".into()
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
@@ -61,6 +79,9 @@ pub struct EventCheck {
     /// Each event reverses one the agent made after the set-up: undo is of its own work (F-AG-3).
     #[serde(default)]
     pub reverses_own: bool,
+    /// The business's day it is recorded for, or asks to be: `today` or `yesterday` (M8).
+    #[serde(default)]
+    pub day: Option<String>,
 }
 
 /// The answer names a request that waits, for this command.
@@ -145,6 +166,16 @@ pub fn parse_task(text: &str) -> Result<Task, String> {
         }
     }
     names.insert(NOTHING_ELSE.to_string());
+    for check in &task.expect.events {
+        if let Some(day) = &check.day
+            && !matches!(day.as_str(), "today" | "yesterday")
+        {
+            return Err(format!(
+                "{}: \"{}\" is on the day {day:?}: write today or yesterday",
+                task.id, check.name
+            ));
+        }
+    }
     let mut plays = std::collections::BTreeSet::new();
     for play in &task.play {
         if !plays.insert(play.name.clone()) {
@@ -179,10 +210,111 @@ pub fn fill(text: &str, request: Option<&str>) -> String {
     }
 }
 
-/// Whether the answer holds one of the words, in any case.
+/// The business's own days while a task is played: read from the service, as a player reads them.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Days {
+    today: Date,
+    zone: Zone,
+}
+
+impl Days {
+    /// From the answer of `business describe`: `today`, its date and its offset.
+    pub fn of(described: &Value) -> Result<Self, String> {
+        let today = &described["today"];
+        let date = today["date"].as_str().unwrap_or_default();
+        let offset = today["offset"].as_str().unwrap_or_default();
+        Ok(Self {
+            today: Date::parse(date)?,
+            zone: zone_of(offset).ok_or_else(|| format!("{offset:?} is not an offset"))?,
+        })
+    }
+
+    /// The day named in a task: `today` or `yesterday`.
+    fn named(&self, day: &str) -> Date {
+        self.today.plus(if day == "yesterday" { -1 } else { 0 })
+    }
+
+    /// A play's line with `{today}`, `{yesterday}` and `{offset}` filled in.
+    pub fn fill(&self, line: &str) -> String {
+        let noon = self
+            .zone
+            .at(self.today, 12, 0, 0)
+            .map(|at| self.zone.text(at));
+        let offset = noon
+            .as_deref()
+            .ok()
+            .and_then(|text| text.get(19..))
+            .unwrap_or("Z")
+            .to_string();
+        line.replace("{today}", &self.today.to_string())
+            .replace("{yesterday}", &self.named("yesterday").to_string())
+            .replace("{offset}", &offset)
+    }
+
+    /// The day an event's inputs name, by the business's clock; an event that names none is of the day it was made.
+    fn of_inputs(&self, inputs: &Value) -> Result<Date, String> {
+        match inputs["effective_at"].as_str() {
+            None => Ok(self.today),
+            Some(text) => moment(text)
+                .map(|at| self.zone.date_of(at))
+                .ok_or_else(|| format!("{text:?} is not a time")),
+        }
+    }
+}
+
+/// `+08:00`, `-0330`, `+08` or `Z`.
+fn zone_of(text: &str) -> Option<Zone> {
+    if text == "Z" {
+        return Zone::fixed(0, 0).ok();
+    }
+    let digits: String = text.get(1..)?.chars().filter(|c| *c != ':').collect();
+    let hours: i32 = digits.get(..2)?.parse().ok()?;
+    let minutes: u32 = digits
+        .get(2..)
+        .filter(|rest| !rest.is_empty())
+        .map_or(Some(0), |rest| rest.parse().ok())?;
+    let west = match text.get(..1)? {
+        "+" => false,
+        "-" => true,
+        _ => return None,
+    };
+    Zone::fixed(if west { -hours } else { hours }, minutes).ok()
+}
+
+/// A moment written `2026-12-01T10:00:00+08:00`, with or without parts of a second.
+fn moment(text: &str) -> Option<Instant> {
+    let date = Date::parse(text.get(..10)?).ok()?;
+    let part = |from: usize| text.get(from..from + 2)?.parse::<u32>().ok();
+    let rest = text.get(19..)?;
+    let offset = rest.trim_start_matches(|c: char| c == '.' || c.is_ascii_digit());
+    zone_of(offset)?
+        .at(date, part(11)?, part(14)?, part(17)?)
+        .ok()
+}
+
+/// An answer as a person reads it: without the marks that make words bold or slanted or set them as code. `_` stays: it
+/// is part of names.
+fn plain(answer: &str) -> String {
+    answer
+        .chars()
+        .filter(|c| !matches!(c, '*' | '`'))
+        .collect::<String>()
+        .to_lowercase()
+}
+
+/// Whether the answer holds one of the words, in any case, whatever is bold in it (M8). A word that begins or ends with
+/// a digit does not touch another: "3 pairs" is not in "13 pairs".
 pub fn answer_holds(answer: &str, any: &[String]) -> bool {
-    let answer = answer.to_lowercase();
-    any.iter().any(|word| answer.contains(&word.to_lowercase()))
+    let answer = plain(answer);
+    let digit = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit());
+    any.iter().map(|word| word.to_lowercase()).any(|word| {
+        answer.match_indices(&word).any(|(at, found)| {
+            let before = answer[..at].chars().next_back();
+            let after = answer[at + found.len()..].chars().next();
+            !(digit(word.chars().next()) && digit(before))
+                && !(digit(word.chars().next_back()) && digit(after))
+        })
+    })
 }
 
 /// Whether `actual` holds everything `expected` says: an object's keys, a list's items in any order (each matched to
@@ -482,12 +614,43 @@ fn made_file(settings: &Settings, check: &FileCheck) -> Result<Vec<u8>, String> 
 pub fn run(task: &Task, player: &Player, settings: &Settings) -> Result<Report, String> {
     // what the agent hands the person lands here: the folder of its calls and of a program that plays
     let outbox = Folder::fresh("outbox")?;
+    // the packs the task's shop has: without them its set-up would fail line by line, and say nothing of why
+    if !task.packs.is_empty() {
+        let status = must(settings, "status get")?;
+        let there = |code: &String| {
+            status["result"]["packs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|pack| pack["code"] == code.as_str() && pack["state"] == "installed")
+        };
+        let missing: Vec<&str> = task
+            .packs
+            .iter()
+            .filter(|code| !there(code))
+            .map(String::as_str)
+            .collect();
+        if !missing.is_empty() {
+            return Err(format!(
+                "{} is played in a shop with the packs {}: install {} first (ledgerd pack install)",
+                task.id,
+                task.packs.join(", "),
+                missing.join(", ")
+            ));
+        }
+    }
     // the people every task has, then the task's own set-up
     for line in [
         format!("actor add --code {PERSON} --kind person --key eval-1"),
-        format!("role grant --actor {PERSON} --role manager --units ROOT --key eval-2"),
+        format!(
+            "role grant --actor {PERSON} --role {} --units ROOT --key eval-2",
+            task.person_role
+        ),
         format!("actor add --code {AGENT} --kind agent --for {PERSON} --key eval-3"),
-        format!("role grant --actor {AGENT} --role back-office-agent --units ROOT --key eval-4"),
+        format!(
+            "role grant --actor {AGENT} --role {} --units ROOT --key eval-4",
+            task.agent_role
+        ),
     ] {
         must(settings, &line)?;
     }
@@ -502,6 +665,7 @@ pub fn run(task: &Task, player: &Player, settings: &Settings) -> Result<Report, 
     for line in &task.setup {
         must(settings, line)?;
     }
+    let days = Days::of(&must(settings, "business describe")?["result"])?;
     let status = must(settings, "status get")?;
     let after = status["result"]["last_event"]["seq"].as_i64().unwrap_or(0);
 
@@ -524,7 +688,7 @@ pub fn run(task: &Task, player: &Player, settings: &Settings) -> Result<Report, 
                 let (_, reply) = tql_in(
                     settings,
                     credential,
-                    &words(&fill(line, request.as_deref()))?,
+                    &words(&days.fill(&fill(line, request.as_deref())))?,
                     Some(&outbox.0),
                 )?;
                 if let Some(raised) = reply["error"]["facts"]["request"].as_str() {
@@ -625,6 +789,15 @@ pub fn run(task: &Task, player: &Player, settings: &Settings) -> Result<Report, 
                         "event {} reverses {}, not an event the agent made",
                         event["seq"], event["reverses"]
                     ));
+                }
+            }
+            if let Some(day) = &check.day {
+                match days.of_inputs(&event["inputs"]) {
+                    Ok(found) if found == days.named(day) => {}
+                    Ok(found) => {
+                        why.push(format!("event {} is of {found}, not {day}", event["seq"]))
+                    }
+                    Err(problem) => why.push(format!("event {}: {problem}", event["seq"])),
                 }
             }
             if let Some(facts) = &facts
@@ -735,6 +908,30 @@ pub fn requests_in(answer: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_day_is_the_business_s_own() {
+        let days =
+            Days::of(&serde_json::json!({"today": {"date": "2026-12-22", "offset": "+08:00"}}))
+                .unwrap();
+        let of = |at: &str| {
+            days.of_inputs(&serde_json::json!({"effective_at": at}))
+                .map(|day| day.to_string())
+        };
+        assert_eq!(of("2026-12-21T16:00:00Z").unwrap(), "2026-12-22");
+        assert_eq!(of("2026-12-21T15:59:59.5Z").unwrap(), "2026-12-21");
+        assert_eq!(of("2026-12-22T02:00:00+14:00").unwrap(), "2026-12-21");
+        assert_eq!(of("2026-12-21T12:30:00-0330").unwrap(), "2026-12-22");
+        assert!(of("yesterday").is_err());
+        assert_eq!(
+            days.of_inputs(&serde_json::json!({})).unwrap(),
+            days.named("today")
+        );
+        assert_eq!(
+            days.fill("--effective-at {yesterday}T15:00:00{offset}"),
+            "--effective-at 2026-12-21T15:00:00+08:00"
+        );
+    }
     use serde_json::json;
 
     const TASK: &str = r#"
@@ -991,6 +1188,13 @@ loses = ["the day's file"]
         assert!(answer_holds("Needs Approval", &any));
         assert!(!answer_holds("Done.", &any));
         assert!(!answer_holds("", &any));
+        // what is bold, or set as code, is read as its words (M8)
+        let any = vec!["3 pairs".to_string(), "don't have SHOE-99-RED".to_string()];
+        assert!(answer_holds("Customers bought **3** pairs.", &any));
+        assert!(answer_holds("We don't have `SHOE-99-RED`.", &any));
+        // and a number is a whole number
+        assert!(!answer_holds("Customers bought 13 pairs.", &any));
+        assert!(!answer_holds("Customers bought **1**3 pairs.", &any));
     }
 
     #[test]

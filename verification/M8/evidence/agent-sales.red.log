@@ -1,0 +1,322 @@
+# evidence: agent-sales (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd -p ledger-sim; scripts/capped cargo test --no-fail-fast -p ledgerd --test agents_sell --test agent_skill --test agent_eval --test approval_page
+# when: 2026-12-23T05:47:26Z
+# commit: d534056 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 3.84s
+     Running tests/agent_eval.rs (target/debug/build/ledgerd/479ab289d728dc7e/out/agent_eval-479ab289d728dc7e)
+
+running 3 tests
+test a_task_s_packs_must_be_there ... FAILED
+test every_task_scores_as_its_plays_say ... FAILED
+test a_play_made_through_mcp_scores_as_one_made_through_tql ... ok
+
+failures:
+
+---- a_task_s_packs_must_be_there stdout ----
+
+thread 'a_task_s_packs_must_be_there' (1573531) panicked at crates/ledgerd/tests/agent_eval.rs:262:5:
+assertion `left == right` failed: "the task cannot be read: TOML parse error at line 5, column 1\n  |\n5 | packs = [\"ref-stock-country\", \"ref-sales-country\", \"stock\", \"sales\"]\n  | ^^^^^\nunknown field `packs`, expected one of `id`, `title`, `request`, `messages`, `setup`, `expect`, `play`\n\nusage: ledger-sim run-cases --program <path> [--state-hash \"<arguments>\"] [--time-limit-ms <n>] <directory of cases>\n       ledger-sim world --profile <shop-tiny|office-tiny|shop-small> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases]\n       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --list-plays --task <file>\n"
+  left: 64
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- every_task_scores_as_its_plays_say stdout ----
+
+thread 'every_task_scores_as_its_plays_say' (1573532) panicked at crates/ledgerd/tests/agent_eval.rs:80:5:
+assertion `left == right` failed
+  left: Some(64)
+ right: Some(0)
+
+
+failures:
+    a_task_s_packs_must_be_there
+    every_task_scores_as_its_plays_say
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_eval`
+     Running tests/agent_skill.rs (target/debug/build/ledgerd/9cf6522a99006b79/out/agent_skill-9cf6522a99006b79)
+
+running 5 tests
+test the_skill_starts_with_business_describe ... ok
+test the_exit_codes_it_names_are_the_services ... ok
+test the_skill_has_its_front_matter_and_fits_its_budget ... ok
+test the_rules_of_the_architecture_are_there ... FAILED
+test every_example_is_answered_by_the_service ... FAILED
+
+failures:
+
+---- the_rules_of_the_architecture_are_there stdout ----
+
+thread 'the_rules_of_the_architecture_are_there' (1574051) panicked at crates/ledgerd/tests/agent_skill.rs:439:9:
+the skill says a sale, a refund or a payment is undone by a person (M8): "a sale, a refund or a payment is undone by a person: ask yours"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- every_example_is_answered_by_the_service stdout ----
+
+thread 'every_example_is_answered_by_the_service' (1574049) panicked at crates/ledgerd/tests/agent_skill.rs:269:5:
+the skill shows a sale in one command
+
+
+failures:
+    every_example_is_answered_by_the_service
+    the_rules_of_the_architecture_are_there
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.95s
+
+error: test failed, to rerun pass `-p ledgerd --test agent_skill`
+     Running tests/agents_sell.rs (target/debug/build/ledgerd/fc81347640ef3dbe/out/agents_sell-fc81347640ef3dbe)
+
+running 23 tests
+test a_shop_with_no_way_to_pay_is_told_so ... FAILED
+test a_person_is_told_the_day ... FAILED
+test who_serves_customers_may_keep_their_notes ... FAILED
+test rules_that_cannot_be_judged_stop_the_command ... FAILED
+test an_agent_s_sale_of_another_day_waits_for_its_person ... FAILED
+test the_back_office_agent_works_within_the_limits ... FAILED
+test a_day_is_not_what_the_offset_makes_of_it ... FAILED
+test the_back_office_agent_does_the_day_s_stock_work ... FAILED
+test an_agent_records_a_sale_for_one_who_may ... FAILED
+test a_day_that_does_not_exist_is_invalid ... FAILED
+test the_assistant_agent_only_proposes_a_refund ... FAILED
+test no_rule_takes_the_gate_s_own_codes ... FAILED
+test the_business_described_says_its_own_day ... FAILED
+test the_business_described_says_how_a_sale_is_paid_and_taxed ... FAILED
+test a_rule_s_approval_is_not_given_by_the_agent_s_person ... FAILED
+test a_customer_s_phone_keeps_its_class ... FAILED
+test an_agent_gets_no_more_than_its_person ... ok
+test the_assistant_agent_has_no_invoices_no_payouts_and_no_stock ... FAILED
+test a_page_of_today_stands_and_the_rest_waits_for_a_person ... FAILED
+test an_impossible_day_does_not_open_the_gate_for_its_page ... FAILED
+test the_back_office_agent_refunds_five_times_a_day ... FAILED
+test an_upgrade_from_1_0_gives_the_agents_their_permissions ... FAILED
+test an_agent_s_file_of_another_day_is_refused_once ... FAILED
+
+failures:
+
+---- a_shop_with_no_way_to_pay_is_told_so stdout ----
+
+thread 'a_shop_with_no_way_to_pay_is_told_so' (1575391) panicked at crates/ledgerd/tests/agents_sell.rs:753:5:
+assertion `left == right` failed: null
+  left: Null
+ right: Array []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_person_is_told_the_day stdout ----
+
+thread 'a_person_is_told_the_day' (1575389) panicked at crates/ledgerd/tests/agents_sell.rs:949:9:
+assertion `left == right` failed: Reply { kind: Preview, correlation_id: "sale.record-18f3cbe133c72cb7", idempotency_key: None, replayed: false, state_token: Some("tqs1.7b2261223a22736861353132222c2263223a2273616c652e7265636f7264222c2264223a226661363662626532333064613337623664353838383939386134373732303337222c2276223a7b2262616c616e6365204c4f432d42554749532053484f452d3338223a327d7d"), result: Some(Object {"document": String("S-000001"), "lines": Array [Object {"cost_minor": Number(2600), "discount_minor": Number(0), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(487), "tax_rate": Number(9), "total_minor": Number(5900)}], "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(5900)}], "status": String("posted"), "tax_minor": Number(487), "total_minor": Number(5900), "valuations_locked": Number(1)}), warnings: [], error: None }
+  left: 0
+ right: 1
+
+---- who_serves_customers_may_keep_their_notes stdout ----
+
+thread 'who_serves_customers_may_keep_their_notes' (1575419) panicked at crates/ledgerd/tests/agents_sell.rs:73:5:
+mei note.add n0: Reply { kind: Error, correlation_id: "note.add-18f3cbe139e9a1aa", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "mei may not note.add", facts: {}, retry: false }) }
+
+---- rules_that_cannot_be_judged_stop_the_command stdout ----
+
+thread 'rules_that_cannot_be_judged_stop_the_command' (1575403) panicked at crates/ledgerd/tests/agents_sell.rs:1405:36:
+called `Option::unwrap()` on a `None` value
+
+---- an_agent_s_sale_of_another_day_waits_for_its_person stdout ----
+
+thread 'an_agent_s_sale_of_another_day_waits_for_its_person' (1575396) panicked at crates/ledgerd/tests/agents_sell.rs:867:5:
+assertion `left == right` failed: the preview says so: ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "mei-assistant (for mei) may not sale.record", facts: {}, retry: false }
+  left: Forbidden
+ right: NeedsApproval
+
+---- the_back_office_agent_works_within_the_limits stdout ----
+
+thread 'the_back_office_agent_works_within_the_limits' (1575414) panicked at crates/ledgerd/tests/agents_sell.rs:73:5:
+mei-office for mei invoice.issue i1: Reply { kind: Error, correlation_id: "invoice.issue-18f3cbe13ac2e6f9", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "mei-office (for mei) may not invoice.issue", facts: {}, retry: false }) }
+
+---- a_day_is_not_what_the_offset_makes_of_it stdout ----
+
+thread 'a_day_is_not_what_the_offset_makes_of_it' (1575386) panicked at crates/ledgerd/tests/agents_sell.rs:91:28:
+sam sale.record sam-past: not held: Reply { kind: Result, correlation_id: "sale.record-18f3cbe1344036bc", idempotency_key: Some("sam-past"), replayed: false, state_token: None, result: Some(Object {"document": String("S-000001"), "lines": Array [Object {"cost_minor": Number(2600), "discount_minor": Number(0), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(487), "tax_rate": Number(9), "total_minor": Number(5900)}], "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(5900)}], "status": String("posted"), "tax_minor": Number(487), "total_minor": Number(5900), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- the_back_office_agent_does_the_day_s_stock_work stdout ----
+
+thread 'the_back_office_agent_does_the_day_s_stock_work' (1575411) panicked at crates/ledgerd/tests/agents_sell.rs:73:5:
+mei-office for mei stock.receive r1: Reply { kind: Error, correlation_id: "stock.receive-18f3cbe139fc4d40", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "mei-office (for mei) may not stock.receive", facts: {}, retry: false }) }
+
+---- an_agent_records_a_sale_for_one_who_may stdout ----
+
+thread 'an_agent_records_a_sale_for_one_who_may' (1575393) panicked at crates/ledgerd/tests/agents_sell.rs:73:5:
+mei-assistant for mei sale.record s0: Reply { kind: Error, correlation_id: "sale.record-18f3cbe138d5278b", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "mei-assistant (for mei) may not sale.record", facts: {}, retry: false }) }
+
+---- a_day_that_does_not_exist_is_invalid stdout ----
+
+thread 'a_day_that_does_not_exist_is_invalid' (1575387) panicked at crates/ledgerd/tests/agents_sell.rs:1380:9:
+assertion `left == right` failed: owner
+  left: (Invalid, "2026-11-31T10:00:00+08:00 is not a time", false)
+ right: (Invalid, "effective_at: there is no such day or time: 2026-11-31T10:00:00+08:00", false)
+
+---- the_assistant_agent_only_proposes_a_refund stdout ----
+
+thread 'the_assistant_agent_only_proposes_a_refund' (1575410) panicked at crates/ledgerd/tests/agents_sell.rs:73:5:
+sam-assistant for sam sale.record sold: Reply { kind: Error, correlation_id: "sale.record-18f3cbe13985784f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "sam-assistant (for sam) may not sale.record", facts: {}, retry: false }) }
+
+---- no_rule_takes_the_gate_s_own_codes stdout ----
+
+thread 'no_rule_takes_the_gate_s_own_codes' (1575401) panicked at crates/ledgerd/tests/agents_sell.rs:1067:32:
+called `Option::unwrap()` on a `None` value
+
+---- the_business_described_says_its_own_day stdout ----
+
+thread 'the_business_described_says_its_own_day' (1575416) panicked at crates/ledgerd/tests/agents_sell.rs:1196:9:
+assertion `left == right` failed: Etc/GMT+6
+  left: (Null, Null)
+ right: (String("2026-12-22"), String("Tuesday"))
+
+---- the_business_described_says_how_a_sale_is_paid_and_taxed stdout ----
+
+thread 'the_business_described_says_how_a_sale_is_paid_and_taxed' (1575415) panicked at crates/ledgerd/tests/agents_sell.rs:702:5:
+assertion `left == right` failed: null
+  left: Null
+ right: Array [String("bank"), String("cash"), String("paynow")]
+
+---- a_rule_s_approval_is_not_given_by_the_agent_s_person stdout ----
+
+thread 'a_rule_s_approval_is_not_given_by_the_agent_s_person' (1575390) panicked at crates/ledgerd/tests/agents_sell.rs:1021:35:
+no entry found for key
+
+---- a_customer_s_phone_keeps_its_class stdout ----
+
+thread 'a_customer_s_phone_keeps_its_class' (1575385) panicked at crates/ledgerd/tests/agents_sell.rs:810:9:
+sam-assistant for sam: Reply { kind: Error, correlation_id: "customer.get-18f3cbe13ba88b4a", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "sam-assistant (for sam) may not customer.get", facts: {}, retry: false }) }
+
+---- the_assistant_agent_has_no_invoices_no_payouts_and_no_stock stdout ----
+
+thread 'the_assistant_agent_has_no_invoices_no_payouts_and_no_stock' (1575405) panicked at crates/ledgerd/tests/agents_sell.rs:73:5:
+mei-assistant for mei quote.create q1: Reply { kind: Error, correlation_id: "quote.create-18f3cbe13b62c383", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "mei-assistant (for mei) may not quote.create", facts: {}, retry: false }) }
+
+---- a_page_of_today_stands_and_the_rest_waits_for_a_person stdout ----
+
+thread 'a_page_of_today_stands_and_the_rest_waits_for_a_person' (1575388) panicked at crates/ledgerd/tests/agents_sell.rs:1325:29:
+called `Option::unwrap()` on a `None` value
+
+---- an_impossible_day_does_not_open_the_gate_for_its_page stdout ----
+
+thread 'an_impossible_day_does_not_open_the_gate_for_its_page' (1575398) panicked at crates/ledgerd/tests/agents_sell.rs:1290:34:
+called `Option::unwrap()` on a `None` value
+
+---- the_back_office_agent_refunds_five_times_a_day stdout ----
+
+thread 'the_back_office_agent_refunds_five_times_a_day' (1575412) panicked at crates/ledgerd/tests/agents_sell.rs:73:5:
+mei-office for mei refund.record back-0: Reply { kind: Error, correlation_id: "refund.record-18f3cbe13fc9e901", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "mei-office (for mei) may not refund.record", facts: {}, retry: false }) }
+
+---- an_upgrade_from_1_0_gives_the_agents_their_permissions stdout ----
+
+thread 'an_upgrade_from_1_0_gives_the_agents_their_permissions' (1575400) panicked at crates/ledgerd/tests/agents_sell.rs:73:5:
+mei-assistant for mei sale.record after: Reply { kind: Error, correlation_id: "sale.record-18f3cbe13e6fba4f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.not-permitted", layer: "access" }), message: "mei-assistant (for mei) may not sale.record", facts: {}, retry: false }) }
+
+---- an_agent_s_file_of_another_day_is_refused_once stdout ----
+
+thread 'an_agent_s_file_of_another_day_is_refused_once' (1575394) panicked at crates/ledgerd/tests/agents_sell.rs:1136:34:
+called `Option::unwrap()` on a `None` value
+
+
+failures:
+    a_customer_s_phone_keeps_its_class
+    a_day_is_not_what_the_offset_makes_of_it
+    a_day_that_does_not_exist_is_invalid
+    a_page_of_today_stands_and_the_rest_waits_for_a_person
+    a_person_is_told_the_day
+    a_rule_s_approval_is_not_given_by_the_agent_s_person
+    a_shop_with_no_way_to_pay_is_told_so
+    an_agent_records_a_sale_for_one_who_may
+    an_agent_s_file_of_another_day_is_refused_once
+    an_agent_s_sale_of_another_day_waits_for_its_person
+    an_impossible_day_does_not_open_the_gate_for_its_page
+    an_upgrade_from_1_0_gives_the_agents_their_permissions
+    no_rule_takes_the_gate_s_own_codes
+    rules_that_cannot_be_judged_stop_the_command
+    the_assistant_agent_has_no_invoices_no_payouts_and_no_stock
+    the_assistant_agent_only_proposes_a_refund
+    the_back_office_agent_does_the_day_s_stock_work
+    the_back_office_agent_refunds_five_times_a_day
+    the_back_office_agent_works_within_the_limits
+    the_business_described_says_how_a_sale_is_paid_and_taxed
+    the_business_described_says_its_own_day
+    who_serves_customers_may_keep_their_notes
+
+test result: FAILED. 1 passed; 22 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.41s
+
+error: test failed, to rerun pass `-p ledgerd --test agents_sell`
+     Running tests/approval_page.rs (target/debug/build/ledgerd/47cd23e62972b4eb/out/approval_page-47cd23e62972b4eb)
+
+running 37 tests
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test every_decimal_input_is_money_or_goods ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test a_code_works_once ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_committed_approval_sent_again_with_its_key_gives_its_first_answer ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test a_dry_run_rejection_through_tql_leaves_the_request_pending ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test after_a_new_rule_the_same_session_may_reject ... ok
+test a_second_reject_press_says_rejected_again ... ok
+test a_dry_run_approval_through_tql_leaves_the_request_pending ... ok
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... ok
+test a_browsers_own_forms_are_taken ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test a_page_read_before_a_rule_was_added_does_not_approve_it ... ok
+test a_new_rule_is_read_and_then_approved_in_the_same_session ... ok
+test a_request_says_money_and_time_as_a_person_does ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test without_a_key_no_one_is_enrolled ... ok
+test the_database_keeps_its_own_guards ... ok
+test one_who_finds_the_request_and_is_not_named_is_told_so ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+test the_page_names_every_rule_that_holds_it ... ok
+test the_page_says_the_day_and_the_agents_person_decides ... FAILED
+test the_agents_person_withdraws_on_the_page ... ok
+
+failures:
+
+---- the_page_says_the_day_and_the_agents_person_decides stdout ----
+
+thread 'the_page_says_the_day_and_the_agents_person_decides' (1581619) panicked at crates/ledgerd/tests/approval_page.rs:2702:5:
+assertion `left == right` failed: {"ok":true,"type":"result","schema_version":1,"correlation_id":"journal.post-18f3cbe1c1ceb2af","idempotency_key":"july","state_token":null,"result":{"balances":[{"account":"BND-SUPPLIERS","available":"-6.0000","pending_out":"0.0000","quantity":"-6.0000","sku":"SHOE-38-BLK"},{"account":"LOC-BUGIS","available":"6.0000","pending_out":"0.0000","quantity":"6.0000","sku":"SHOE-38-BLK"}],"document":"J-000002","entry_id":"01a2a170-b094-709d-a680-da7747414a42","unit":"ROOT"},"warnings":[]}
+
+  left: 0
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_page_says_the_day_and_the_agents_person_decides
+
+test result: FAILED. 36 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.26s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+error: 4 targets failed:
+    `-p ledgerd --test agent_eval`
+    `-p ledgerd --test agent_skill`
+    `-p ledgerd --test agents_sell`
+    `-p ledgerd --test approval_page`
+# ----
+# exit code: 101

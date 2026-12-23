@@ -90,8 +90,8 @@ async fn business_with(more: &[&str]) -> (TestDb, Service) {
     for path in [
         "reference/ref-stock-country-1.0.toml",
         "reference/ref-sales-country-1.0.toml",
-        "domain/stock-1.0.toml",
-        "domain/sales-1.0.toml",
+        "domain/stock-1.1.toml",
+        "domain/sales-1.1.toml",
     ]
     .iter()
     .chain(more)
@@ -728,7 +728,7 @@ async fn tql_payout() {
 /// duplicate merged after it bought counted under its survivor and listed nowhere itself.
 #[tokio::test]
 async fn cus_009_purchase_history() {
-    let (db, service) = business_with(&["domain/customers-1.0.toml"]).await;
+    let (db, service) = business_with(&["domain/customers-1.1.toml"]).await;
     apply_world(&db, &service, "9").await;
     let out = Command::new(program("ledger-sim"))
         .args([
@@ -999,10 +999,10 @@ async fn entry_lines(
 /// and every entry line equal, in event order.
 #[tokio::test]
 async fn fsh_007_the_world_with_and_without_the_pack() {
-    let (plain_db, plain) = business_with(&["domain/customers-1.0.toml"]).await;
+    let (plain_db, plain) = business_with(&["domain/customers-1.1.toml"]).await;
     let counted = apply_world(&plain_db, &plain, "9").await;
     let (fashion_db, fashion) =
-        business_with(&["domain/customers-1.0.toml", "trade/fashion-retail-1.0.toml"]).await;
+        business_with(&["domain/customers-1.1.toml", "trade/fashion-retail-1.0.toml"]).await;
     assert_eq!(apply_world(&fashion_db, &fashion, "9").await, counted);
     assert_eq!(counted.3, 1, "the world's exchange");
     let (without, with) = (entry_lines(&plain_db).await, entry_lines(&fashion_db).await);

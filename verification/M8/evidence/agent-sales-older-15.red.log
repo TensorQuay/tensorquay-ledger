@@ -1,0 +1,48 @@
+# evidence: agent-sales-older-15 (red)
+# command: verification/M8/T5d-payouts-mutations.sh
+# when: 2026-12-23T07:24:55Z
+# commit: d534056 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a payout has no move to reversed: 37 test(s) fail
+           a_blocked_fee_code
+           a_fault_after_the_kernel_s_part
+           a_fee_code_set_from_today
+           a_negative_fee
+           an_order_not_found
+           another_currency
+           a_payout_named_by_its_source
+           a_payout_of_nothing
+           a_payout_reversed
+           a_payout_that_takes_money_back
+           a_payout_twice
+           a_payout_with_no_transactions
+           a_payout_without_a_fee
+           a_row_whose_net_differs
+           a_row_without_its_net
+           a_source_too_long
+           cus_009_purchase_history
+           fee_codes_that_are_not
+           fsh_007_the_world_with_and_without_the_pack
+           more_than_two_places
+           no_fee_code_on_paid_on
+           orders_without_a_source
+           paid_on_in_the_future
+           sal_012_a_net_that_differs
+           settings_unset
+           staff_may_not_record_a_payout
+           the_accounts_on_the_day_recorded
+           the_clearing_account_below_zero
+           the_fee_s_gst_at_the_rate_of_paid_on
+           the_payout_s_entries
+           the_world_s_first_day
+           the_world_s_first_nine_days
+           tql_invoice_and_payment
+           tql_payout
+           tql_records_a_sale
+           tql_refund_and_exchange
+           two_payouts_at_once
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

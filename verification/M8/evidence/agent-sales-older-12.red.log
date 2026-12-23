@@ -1,0 +1,15 @@
+# evidence: agent-sales-older-12 (red)
+# command: verification/M8/T5c-refunds-mutations.sh
+# when: 2026-12-23T07:20:50Z
+# commit: d534056 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a back-dated sale only warns: 4 test(s) fail
+           cus_009_purchase_history
+           fsh_007_the_world_with_and_without_the_pack
+           sim_011_a_back_dated_sale
+           the_world_s_first_nine_days
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

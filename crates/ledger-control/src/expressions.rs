@@ -293,6 +293,8 @@ pub struct Plan<'a> {
     pub inputs: &'a Value,
     /// The business's today, `YYYY-MM-DD`: the command's date when it gives no `effective_at`.
     pub today: &'a str,
+    /// The business's day of its `effective_at`, where it gives one: what offset it was written with changes nothing.
+    pub day: Option<&'a str>,
     /// The code of the unit it landed in, or nothing.
     pub unit: &'a str,
     pub actor_kind: &'a str,
@@ -302,14 +304,9 @@ pub struct Plan<'a> {
 }
 
 impl Plan<'_> {
-    /// The command's own day: the date of `effective_at` as written, or the business's today.
+    /// The command's own day: the business's day of `effective_at`, or its today.
     pub fn date(&self) -> String {
-        self.inputs["effective_at"]
-            .as_str()
-            .and_then(|at| at.get(..10))
-            .filter(|day| Date::parse(day).is_ok())
-            .unwrap_or(self.today)
-            .to_string()
+        self.day.unwrap_or(self.today).to_string()
     }
 }
 
@@ -570,6 +567,8 @@ mod tests {
             group: "sales",
             inputs: &inputs,
             today: "2026-12-20",
+            // as the gate gives it: this shop's clock is eight hours ahead, and so are the times written here
+            day: inputs["effective_at"].as_str().and_then(|at| at.get(..10)),
             unit: "SHOP-BUGIS",
             actor_kind: "person",
             roles: &roles,
