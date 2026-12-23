@@ -1,0 +1,117 @@
+# evidence: limits-shop (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; scripts/capped cargo test --no-fail-fast -p ledgerd --test shop_from_nothing; scripts/capped cargo test --no-fail-fast -p ledger-gate --test limits
+# when: 2026-12-23T00:29:09Z
+# commit: 483e4e9 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 4.15s
+     Running tests/shop_from_nothing.rs (target/debug/build/ledgerd/15fc759fdabd360b/out/shop_from_nothing-15fc759fdabd360b)
+
+running 24 tests
+test a_key_too_long_is_said ... ok
+test only_settings_that_say_nothing_of_a_business_go_along ... ok
+test a_kept_account_is_kept_by_an_upgrade_too ... ok
+test a_different_account_stops_it_before_the_first_step ... ok
+test a_file_of_before_is_read ... ok
+test a_stockroom_says_so ... ok
+test set_up_then_packs_then_a_sale ... ok
+test a_cost_that_rounds_to_nothing_stops_no_sale ... ok
+test a_limit_on_an_amount_holds_for_every_command_of_a_shop ... FAILED
+test a_kept_account_is_nobody_s ... ok
+test the_next_steps_name_what_the_packs_still_ask ... ok
+test the_set_up_applied_again_keeps_what_the_owner_changed ... ok
+test packs_then_set_up_then_a_sale ... ok
+test a_rule_s_bound_on_an_amount_holds_for_a_sale ... FAILED
+test a_wrong_opening_cost_is_put_right ... ok
+test goods_without_a_cost_are_sold_and_take_none_beside_them ... ok
+test a_limit_on_an_amount_is_refused_where_nothing_moves ... FAILED
+test an_approver_s_limit_holds_for_a_held_sale ... FAILED
+test goods_counted_before_the_packs_get_their_cost ... ok
+test goods_without_a_cost_are_asked_for_and_then_given_one ... ok
+test keys_have_a_length ... ok
+test what_moves_at_no_cost_can_be_taken_back ... ok
+test the_first_shop_s_profile_makes_a_second ... ok
+test a_second_shop_made_from_a_profile_sells ... ok
+
+failures:
+
+---- a_limit_on_an_amount_holds_for_every_command_of_a_shop stdout ----
+
+thread 'a_limit_on_an_amount_holds_for_every_command_of_a_shop' (3476374) panicked at crates/ledgerd/tests/shop_from_nothing.rs:1415:9:
+assertion `left == right` failed: {"kind":"permission","propose":false,"resource":"command:sale.record","role":"till"}
+  left: Null
+ right: Array [String("sale.record")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_rule_s_bound_on_an_amount_holds_for_a_sale stdout ----
+
+thread 'a_rule_s_bound_on_an_amount_holds_for_a_sale' (3476376) panicked at crates/ledgerd/tests/shop_from_nothing.rs:1448:5:
+{"code":"cap","kind":"rule"}
+
+---- a_limit_on_an_amount_is_refused_where_nothing_moves stdout ----
+
+thread 'a_limit_on_an_amount_is_refused_where_nothing_moves' (3476375) panicked at crates/ledgerd/tests/shop_from_nothing.rs:1554:9:
+assertion `left == right` failed: command:party.add: {"correlation_id":"permission.set-18f3ba81e5d5462f","idempotency_key":"n0","ok":true,"result":{"kind":"permission","propose":false,"resource":"command:party.add","role":"till"},"schema_version":1,"state_token":null,"type":"result","warnings":[]}
+  left: 0
+ right: 4
+
+---- an_approver_s_limit_holds_for_a_held_sale stdout ----
+
+thread 'an_approver_s_limit_holds_for_a_held_sale' (3476380) panicked at crates/ledgerd/tests/shop_from_nothing.rs:1514:5:
+assertion `left == right` failed: {"correlation_id":"approval.approve-18f3ba81ec372dec","idempotency_key":"y1","ok":true,"result":{"document":"S-000001","lines":[{"cost_minor":2600,"discount_minor":0,"order_discount_minor":0,"quantity":"1.0000","sku":"SHOE-38","tax_code":"SR","tax_minor":826,"tax_rate":9,"total_minor":10001}],"payments":[{"account":"CASH","amount_minor":10001}],"status":"posted","tax_minor":826,"total_minor":10001,"valuations_locked":1},"schema_version":1,"state_token":null,"type":"result","warnings":[]}
+  left: 0
+ right: 5
+
+
+failures:
+    a_limit_on_an_amount_holds_for_every_command_of_a_shop
+    a_limit_on_an_amount_is_refused_where_nothing_moves
+    a_rule_s_bound_on_an_amount_holds_for_a_sale
+    an_approver_s_limit_holds_for_a_held_sale
+
+test result: FAILED. 20 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.14s
+
+error: test failed, to rerun pass `-p ledgerd --test shop_from_nothing`
+error: 1 target failed:
+    `-p ledgerd --test shop_from_nothing`
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 2.62s
+     Running tests/limits.rs (target/debug/build/ledger-gate/400bbfe2b1bcbf8f/out/limits-400bbfe2b1bcbf8f)
+
+running 6 tests
+test an_input_narrowed_by_command_is_a_word_or_words ... ok
+test a_quantity_limit_and_what_a_limit_may_name ... ok
+test a_limit_in_one_currency_does_not_pass_another ... FAILED
+test two_at_once_cannot_both_be_the_last_one_allowed ... ok
+test an_agents_commands_count_against_its_persons_limit ... ok
+test acc_002_limits_per_command_and_per_day_reversed_ones_included ... ok
+
+failures:
+
+---- a_limit_in_one_currency_does_not_pass_another stdout ----
+
+thread 'a_limit_in_one_currency_does_not_pass_another' (3486650) panicked at crates/ledger-gate/tests/limits.rs:60:28:
+over the limit: Reply { kind: Result, correlation_id: "journal.post-18f3ba835084e1bd", idempotency_key: Some("usd"), replayed: false, state_token: None, result: Some(Object {"balances": Array [Object {"account": String("USD-1"), "amount_minor": Number(100), "available_minor": Number(100), "currency": String("USD"), "pending_out_minor": Number(0)}, Object {"account": String("USD-2"), "amount_minor": Number(-100), "available_minor": Number(-100), "currency": String("USD"), "pending_out_minor": Number(0)}], "document": String("J-000001"), "entry_id": String("01a2a04d-49fc-7f9a-aae3-10f585fc7908"), "unit": String("RETAIL")}), warnings: [], error: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_limit_in_one_currency_does_not_pass_another
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+error: test failed, to rerun pass `-p ledger-gate --test limits`
+error: 1 target failed:
+    `-p ledger-gate --test limits`
+# ----
+# exit code: 101

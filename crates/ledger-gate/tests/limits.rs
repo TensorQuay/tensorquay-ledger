@@ -347,3 +347,36 @@ async fn an_input_narrowed_by_command_is_a_word_or_words() {
         .await;
     assert_eq!(supplier.exit_code(), 5, "{supplier:?}");
 }
+
+/// A limit in one currency is no leave in another: red on main, where any amount of dollars passes a limit in Singapore
+/// dollars.
+#[tokio::test]
+async fn a_limit_in_one_currency_does_not_pass_another() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    for code in ["USD-1", "USD-2"] {
+        ok(
+            &g,
+            "account.add",
+            json!({"code": code, "name": code, "kind": "money", "currency": "USD", "allow_negative": true}),
+            code,
+        )
+        .await;
+    }
+    let dollars = json!({"kind": "money", "unit": "RETAIL", "lines": [
+        {"account": "USD-1", "amount_minor": 100, "currency": "USD"},
+        {"account": "USD-2", "amount_minor": -100, "currency": "USD"}
+    ]});
+    let reply = post(&g, &person("mgr"), dollars.clone(), "usd").await;
+    over(&reply, "access.limit-amount");
+    assert!(
+        reply
+            .error_body()
+            .unwrap()
+            .message
+            .contains("nothing in USD"),
+        "{reply:?}"
+    );
+    ok(&g, "journal.post", dollars, "usd-owner").await;
+}

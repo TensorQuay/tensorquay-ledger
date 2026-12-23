@@ -2414,6 +2414,15 @@ impl Gate {
             tx.rollback().await.map_err(database)?;
             return Err(outside(principal, command));
         }
+        // what it moved, against the permission's limit on an amount: a journal's lines were asked above, any other command's
+        // figure is known now that it has run, with its tax and discounts (M8)
+        let moved = self.money_moved(&mut tx, handler, &result).await?;
+        // a rule's bound on an amount is judged on the lines: a journal's own, and for any other command what it moved
+        let mut judged_lines = inputs["lines"].as_array().cloned().unwrap_or_default();
+        if handler.moves() != handlers::Moves::Lines {
+            ledger_control::keep_money(&permit.limited, &moved)?;
+            judged_lines.extend(moved.as_array().cloned().unwrap_or_default());
+        }
         // the rules: every live rule that applies, judged by the database; the strictest effect wins (M4, task 4).
         // A refusal or a hold leaves with the transaction undone.
         let judged = kernel_call(
@@ -2422,7 +2431,7 @@ impl Gate {
             json!({
                 "command": command, "group": self.catalogue().group(command), "actor": principal.actor,
                 "person": principal.on_behalf_of, "units": landed,
-                "lines": inputs.get("lines").cloned().unwrap_or(json!([])),
+                "lines": judged_lines,
                 "except": approval.map(|a| a.rules.clone()),
             }),
         )
@@ -2471,6 +2480,7 @@ impl Gate {
                         handler,
                         inputs,
                         &landed,
+                        &moved,
                         &rules,
                         key,
                         correlation,
@@ -2546,6 +2556,7 @@ impl Gate {
                         handler,
                         inputs,
                         &landed,
+                        &moved,
                         &rule,
                         key,
                         correlation,
@@ -2610,6 +2621,28 @@ impl Gate {
         })
     }
 
+    /// What a command that has run in this transaction moved in money: `[{currency, amount_minor}]` (M8).
+    async fn money_moved(
+        &self,
+        tx: &mut Transaction<'static, Postgres>,
+        handler: &dyn Handler,
+        result: &Value,
+    ) -> Result<Value, ErrorBody> {
+        let (how, field) = match handler.moves() {
+            handlers::Moves::Nothing => return Ok(json!([])),
+            handlers::Moves::Lines | handlers::Moves::Written => ("written", ""),
+            handlers::Moves::Document => ("document", ""),
+            handlers::Moves::Answer(field) => ("answer", field),
+        };
+        sqlx::query_scalar("select kernel.money_moved($1, $2, $3)")
+            .bind(how)
+            .bind(field)
+            .bind(result)
+            .fetch_one(&mut **tx)
+            .await
+            .map_err(database)
+    }
+
     /// Keep a held command as a request, by the event `approval.request`, in a transaction of its own: the command's
     /// own work was undone. The reply names the request and who may decide it (M4, task 5).
     #[allow(clippy::too_many_arguments)]
@@ -2619,6 +2652,7 @@ impl Gate {
         handler: &dyn Handler,
         inputs: &Value,
         landed: &[String],
+        moved: &Value,
         rules: &[Value],
         key: &str,
         correlation: &str,
@@ -2653,6 +2687,13 @@ impl Gate {
             )
             .await?;
             let number = kept["request"].clone();
+            // what it would move: who decides on it may have a limit of their own (M8)
+            sqlx::query("select control.request_moves($1, $2)")
+                .bind(number.as_str())
+                .bind(moved)
+                .execute(&mut *tx)
+                .await
+                .map_err(database)?;
             kernel_call(
                 &mut tx,
                 "select kernel.append_event($1)",
@@ -2842,7 +2883,18 @@ impl Gate {
             &|command| self.catalogue().group(command),
         )
         .await;
+        let moves: Value =
+            sqlx::query_scalar::<_, Option<Value>>("select control.moves_of_request($1)")
+                .bind(number)
+                .fetch_one(&mut *limits)
+                .await
+                .map_err(database)?
+                .unwrap_or(Value::Null);
         limits.rollback().await.map_err(database)?;
+        let within = within.and_then(|()| match held.moves() {
+            handlers::Moves::Nothing | handlers::Moves::Lines => Ok(()),
+            _ => ledger_control::keep_money(&permit.limited, &moves),
+        });
         within.map_err(|error| {
             forbidden(format!(
                 "{} may not decide {number}: {}",

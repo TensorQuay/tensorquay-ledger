@@ -19,7 +19,7 @@
 
 use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
 use ledger_gate::module::{
-    Boxed, Done, Handler, Module, ModuleMigrations, ReadSet, Step, database, kernel_call,
+    Boxed, Done, Handler, Module, ModuleMigrations, Moves, ReadSet, Step, database, kernel_call,
 };
 use serde_json::{Value, json};
 
@@ -53,60 +53,70 @@ impl Module for Sales {
             Box::new(Call {
                 info: info_invoice_issue,
                 sql: "select mod_sales.issue($1)",
+                moves: Moves::Document,
                 sold_at_location: true,
                 group: GROUP,
             }),
             Box::new(Call {
                 info: info_payment_record,
                 sql: "select mod_sales.pay($1)",
+                moves: Moves::Document,
                 sold_at_location: false,
                 group: GROUP,
             }),
             Box::new(Call {
                 info: info_payment_reverse,
                 sql: "select mod_sales.unpay($1)",
+                moves: Moves::Written,
                 sold_at_location: false,
                 group: GROUP,
             }),
             Box::new(Call {
                 info: info_invoice_void,
                 sql: "select mod_sales.void($1)",
+                moves: Moves::Written,
                 sold_at_location: false,
                 group: GROUP,
             }),
             Box::new(Call {
                 info: info_quote_create,
                 sql: "select mod_sales.quote($1)",
+                moves: Moves::Document,
                 sold_at_location: false,
                 group: GROUP,
             }),
             Box::new(Call {
                 info: info_quote_accept,
                 sql: "select mod_sales.accept($1)",
+                moves: Moves::Document,
                 sold_at_location: true,
                 group: GROUP,
             }),
             Box::new(Call {
                 info: info_refund_record,
                 sql: "select mod_sales.refund($1)",
+                moves: Moves::Document,
                 sold_at_location: false,
                 group: GROUP,
             }),
             Box::new(Call {
                 info: info_exchange_record,
                 sql: "select mod_sales.exchange($1)",
+                moves: Moves::Document,
                 sold_at_location: true,
                 group: GROUP,
             }),
             Box::new(Call {
                 info: info_refund_reverse,
                 sql: "select mod_sales.unrefund($1)",
+                moves: Moves::Written,
                 sold_at_location: false,
                 group: GROUP,
             }),
             Box::new(Call {
                 info: info_payout_record,
                 sql: "select mod_sales.payout($1)",
+                moves: Moves::Answer("gross_minor"),
                 sold_at_location: false,
                 group: PAYOUTS,
             }),
@@ -135,6 +145,11 @@ impl Handler for Record {
 
     fn group(&self) -> &'static str {
         GROUP
+    }
+
+    /// The sale's total, with its tax.
+    fn moves(&self) -> Moves {
+        Moves::Document
     }
 
     /// The location's balances of the variants sold. The customers' boundary is a setting, read in the transaction,
@@ -227,6 +242,7 @@ fn sold_reads(inputs: &Value) -> ReadSet {
 pub struct Call {
     info: fn() -> CommandInfo,
     sql: &'static str,
+    moves: Moves,
     sold_at_location: bool,
     group: &'static str,
 }
@@ -238,6 +254,10 @@ impl Handler for Call {
 
     fn group(&self) -> &'static str {
         self.group
+    }
+
+    fn moves(&self) -> Moves {
+        self.moves
     }
 
     /// An invoice's reads are a sale's (the location's balances of what it sells); a quote's acceptance names its

@@ -10,8 +10,8 @@
 
 use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
 use ledger_gate::module::{
-    Boxed, Done, FeedJob, Handler, Job, Module, ModuleMigrations, ReadHandler, ReadSet, Step,
-    database, kernel_call,
+    Boxed, Done, FeedJob, Handler, Job, Module, ModuleMigrations, Moves, ReadHandler, ReadSet,
+    Step, database, kernel_call,
 };
 use ledger_gate::packs::{CORE_UNITS, Part, Reference, SectionDef};
 use ledger_gate::{Gate, Principal};
@@ -182,6 +182,15 @@ impl Handler for Command {
 
     fn group(&self) -> &'static str {
         self.group
+    }
+
+    /// What comes in at its cost, and what goes to stock losses or comes back from them; a move between locations is worth
+    /// nothing in money.
+    fn moves(&self) -> Moves {
+        match (self.info)().name.as_str() {
+            "stock.receive" | "stock.open" | "stock.adjust" | "stockcount.post" => Moves::Written,
+            _ => Moves::Nothing,
+        }
     }
 
     fn job_only(&self) -> bool {

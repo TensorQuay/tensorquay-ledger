@@ -344,6 +344,33 @@ pub(super) fn role_add() -> Call {
     Call::new(info_role_add, GROUP, "select control.add_role($1)")
 }
 
+/// The commands a limit on an amount will be kept on, where one is given (M8). On a command that moves no money it would do
+/// nothing, and whoever set it would believe they are protected: refused.
+fn limit_holds_for(
+    inputs: &Value,
+    catalogue: &super::Catalogue,
+) -> Result<Option<Vec<String>>, ErrorBody> {
+    let resource = inputs["resource"].as_str().unwrap_or_default();
+    if inputs["limits"]["amount_minor"].is_null() || inputs["remove"] == json!(true) {
+        return Ok(None);
+    }
+    let moving = catalogue.moving(|name, group| ledger_control::names(resource, name, group));
+    // a name nobody knows is for `set_permission` to refuse, in its own words
+    let known = resource
+        .strip_prefix("command:")
+        .is_none_or(|name| catalogue.command(name).is_some());
+    if moving.is_empty() && known {
+        return Err(ErrorBody::new(
+            ledger_api::ErrorCode::Invalid,
+            format!(
+                "{} moves no money: a limit on an amount does nothing there. A limit on how many times a day does: per_day",
+                resource.split_once(':').map_or(resource, |(_, name)| name)
+            ),
+        ));
+    }
+    Ok(Some(moving))
+}
+
 /// `permission.set`: the permission set or taken away; the reply warns when the role then sees more documents than its
 /// permissions on documents say (M8).
 pub(super) struct SetPermission;
@@ -359,8 +386,12 @@ impl Handler for SetPermission {
 
     fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
         Box::pin(async move {
-            let result =
+            let holds_for = limit_holds_for(inputs, step.modules.catalogue())?;
+            let mut result =
                 kernel_call(step.tx, "select control.set_permission($1)", inputs.clone()).await?;
+            if let Some(holds_for) = holds_for {
+                result["amount_limit_on"] = json!(holds_for);
+            }
             let held: Vec<ledger_control::Scoped> = sqlx::query_as(
                 "select resource, scope_kind from control.permission \
                   where business_id = $1::uuid and role_code = $2 order by resource",

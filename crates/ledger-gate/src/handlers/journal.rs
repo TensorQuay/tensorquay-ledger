@@ -14,6 +14,10 @@ impl Handler for PostJournal {
         info_journal_post()
     }
 
+    fn moves(&self) -> Moves {
+        Moves::Lines
+    }
+
     /// The example's kind is quantity: at least two lines, each with what it moves.
     fn shown_too(&self) -> &'static [&'static str] {
         &["lines", "lines.sku", "lines.quantity"]
@@ -93,6 +97,15 @@ impl Handler for ResolveHold {
         GROUP
     }
 
+    /// A hold posted moves what it held; one voided moves nothing.
+    fn moves(&self) -> Moves {
+        if self.action == "post" {
+            Moves::Written
+        } else {
+            Moves::Nothing
+        }
+    }
+
     fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
         Box::pin(async move {
             let mut resolution = inputs.clone();
@@ -125,6 +138,7 @@ pub(super) fn event_reverse() -> Call {
         GROUP,
         "select kernel.reverse_event(kernel.may_be_reversed($1))",
     )
+    .moving(Moves::Written)
 }
 
 fn info_journal_post() -> CommandInfo {

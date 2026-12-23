@@ -41,7 +41,7 @@ pub fn modules() -> Vec<ledger_kernel::ModuleMigrations> {
 /// module commands, and the service lists them wherever it runs).
 // each push is under its own feature, so the list can't be one vec![]
 #[allow(clippy::vec_init_then_push)]
-pub fn registry() -> ledger_api::Registry {
+pub fn all_modules() -> ledger_gate::module::Modules {
     #[allow(unused_mut)]
     let mut list: Vec<Box<dyn ledger_gate::module::Module>> = Vec::new();
     #[cfg(feature = "mod-customers")]
@@ -50,10 +50,12 @@ pub fn registry() -> ledger_api::Registry {
     list.push(Box::new(ledger_mod_sales::Sales));
     #[cfg(feature = "mod-stock")]
     list.push(Box::new(ledger_mod_stock::Stock));
-    ledger_gate::module::Modules::new(list)
-        .expect("the modules fit together")
-        .catalogue()
-        .registry()
+    ledger_gate::module::Modules::new(list).expect("the modules fit together")
+}
+
+/// The contract of this build: the core's commands and reads, then its modules'.
+pub fn registry() -> ledger_api::Registry {
+    all_modules().catalogue().registry()
 }
 
 /// The registry version this build serves: the core's, then each module's, by name (M8, task 2c).

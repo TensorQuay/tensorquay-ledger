@@ -705,6 +705,9 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
 - **A program older than the database refuses to start** ("the database is at schema version N, newer than this
   program knows (M)"),
   so an upgrade cannot be undone by starting the old program. To go back, restore the backup taken before the upgrade.
+- **Limits and rules on an amount set before begin to hold.** Until M8 they did nothing on sales, invoices, refunds and
+  payouts, though they were accepted. See them before you upgrade: `tql rule list` for the rules with the fact
+  `amount_minor`, and `tql profile export --file now.toml`, where a permission with a limit has a line `limits`.
 - **A business whose guided set-up was run before 22 December 2026:** its role `cashier` could read the documents, entries
   and balances of every shop, not only its own (what it could write was held to its shop). The set-up now makes the role
   right; a role already made is the business's own and is not changed by an upgrade. The owner runs, once:
@@ -712,6 +715,14 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
   **The same holds for a role of your own:** a session sees as far as the widest of its read permissions.
   `group:master-data-read` at a location already reads every item, party and setting, so give it the scope you give
   `group:journal-read`; `permission set` warns when the two differ.
+- **A role can have a limit on an amount:** the most one command of it may move, and how many a day.
+  `tql permission set --role till --resource command:sale.record --limits 'amount_minor:10000;currency:SGD;per_day:50'`.
+  - A sale, an invoice, a quote, a payment and a refund count with their total, tax in it and discounts off; an exchange with
+    the goods given back, whatever is paid on top: 100.00 stops a swap of shoes at 120.00 for others at 120.00; a payout with its gross; goods received or lost with their cost; a journal with its lines.
+  - A command in another currency is over the limit, whatever its amount.
+  - A rule's bound on an amount (`--fact amount_minor`) counts the same way.
+  - On a command that moves no money such a limit is refused. On a group the answer says for which commands it holds.
+  - Who approves a held command keeps to their own limit too.
 
 ## Employees
 

@@ -68,6 +68,21 @@ impl Done {
     }
 }
 
+/// What a command moves in money: what a permission's limit on an amount is kept on (M8). A command that says `Nothing`
+/// takes no such limit: `permission.set` refuses it, as it would do nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Moves {
+    Nothing,
+    /// The positive money lines it is given: a journal's.
+    Lines,
+    /// The total of the document it makes, tax in it, discounts off.
+    Document,
+    /// This amount of its answer, in the currency of the document it makes.
+    Answer(&'static str),
+    /// The money its entries put anywhere, one side of each entry.
+    Written,
+}
+
 /// A command's handler. It writes through the kernel's functions in the transaction it is given, and nowhere else.
 pub trait Handler: Send + Sync {
     /// The definition the contract shows: name, summary, inputs.
@@ -75,6 +90,11 @@ pub trait Handler: Send + Sync {
 
     /// The group a permission may name instead of the command.
     fn group(&self) -> &'static str;
+
+    /// What it moves in money, for the limits of a permission (M8).
+    fn moves(&self) -> Moves {
+        Moves::Nothing
+    }
 
     /// Whether it is refused without a reason: `describe` says so (M8).
     fn needs_reason(&self) -> bool {
@@ -448,6 +468,18 @@ impl Catalogue {
             .map(|(_, handler)| handler.as_ref())
     }
 
+    /// The commands that move money among those `named` says, by name and group: a permission's resource, or what a rule
+    /// applies to.
+    pub fn moving(&self, named: impl Fn(&str, &str) -> bool) -> Vec<String> {
+        self.commands
+            .iter()
+            .filter(|(name, handler)| {
+                handler.moves() != Moves::Nothing && named(name, handler.group())
+            })
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
     /// The handler of a read.
     pub fn read(&self, name: &str) -> Option<&dyn ReadHandler> {
         self.reads
@@ -533,8 +565,11 @@ pub(crate) struct Call {
     reading: fn(&Value) -> ReadSet,
     /// What the reply warns of, from the inputs (M8).
     warning: fn(&Value, &Catalogue) -> Option<Value>,
+    /// What the answer says beside the function's own, from the inputs: a name and a value (M8).
+    saying: fn(&Value, &Catalogue) -> Option<(&'static str, Value)>,
     needs_reason: bool,
     shown_too: &'static [&'static str],
+    moves: Moves,
 }
 
 impl Call {
@@ -553,14 +588,31 @@ impl Call {
             landing: Landing::Written,
             reading: |_| ReadSet::default(),
             warning: |_, _| None,
+            saying: |_, _| None,
             needs_reason: false,
             shown_too: &[],
+            moves: Moves::Nothing,
         }
     }
 
     /// What the reply warns of, from the inputs: the command is done all the same.
     pub(crate) fn warning(mut self, warning: fn(&Value, &Catalogue) -> Option<Value>) -> Self {
         self.warning = warning;
+        self
+    }
+
+    /// What the answer says beside the function's own.
+    pub(crate) fn saying(
+        mut self,
+        saying: fn(&Value, &Catalogue) -> Option<(&'static str, Value)>,
+    ) -> Self {
+        self.saying = saying;
+        self
+    }
+
+    /// What it moves in money.
+    pub(crate) fn moving(mut self, moves: Moves) -> Self {
+        self.moves = moves;
         self
     }
 
@@ -620,6 +672,10 @@ impl Handler for Call {
         self.check_with(request, catalogue())
     }
 
+    fn moves(&self) -> Moves {
+        self.moves
+    }
+
     fn needs_reason(&self) -> bool {
         self.needs_reason
     }
@@ -647,6 +703,9 @@ impl Handler for Call {
                 .map(Done::of)?;
             done.warnings
                 .extend((self.warning)(inputs, step.modules.catalogue()));
+            if let Some((name, value)) = (self.saying)(inputs, step.modules.catalogue()) {
+                done.result[name] = value;
+            }
             Ok(done)
         })
     }
