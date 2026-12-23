@@ -44,3 +44,5 @@ fi
 mv "$partial" "$file"
 ( cd "$(dirname "$file")" && sha256sum "$(basename "$file")" > "$(basename "$file").sha256" )
 echo "backup: $database to $file ($(stat -c %s "$file") bytes), its SHA-256 in $file.sha256"
+[ -z "${folder:-}" ] ||
+  echo "backup: the approval page's key is not in it: keep a copy of $folder/secrets/page too, off this machine and in another place than the backup"

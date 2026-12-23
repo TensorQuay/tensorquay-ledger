@@ -1,0 +1,101 @@
+# evidence: fix-e2e-3 (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; scripts/capped cargo test --no-fail-fast -p ledgerd --test approval_page --test init
+# when: 2026-12-22T23:37:13Z
+# commit: 416abca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 3.88s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/47cd23e62972b4eb/out/approval_page-47cd23e62972b4eb)
+
+running 35 tests
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test a_code_works_once ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test a_committed_approval_sent_again_with_its_key_gives_its_first_answer ... ok
+test after_a_new_rule_the_same_session_may_reject ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... ok
+test a_browsers_own_forms_are_taken ... ok
+test a_dry_run_rejection_through_tql_leaves_the_request_pending ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test a_request_says_money_and_time_as_a_person_does ... FAILED
+test a_second_reject_press_says_rejected_again ... ok
+test a_page_read_before_a_rule_was_added_does_not_approve_it ... ok
+test a_new_rule_is_read_and_then_approved_in_the_same_session ... ok
+test a_dry_run_approval_through_tql_leaves_the_request_pending ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test without_a_key_no_one_is_enrolled ... ok
+test the_database_keeps_its_own_guards ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test one_who_finds_the_request_and_is_not_named_is_told_so ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+test the_page_names_every_rule_that_holds_it ... ok
+test the_agents_person_withdraws_on_the_page ... ok
+
+failures:
+
+---- a_request_says_money_and_time_as_a_person_does stdout ----
+
+thread 'a_request_says_money_and_time_as_a_person_does' (1347423) panicked at crates/ledgerd/tests/approval_page.rs:2018:9:
+<b>S$1,234.00</b>: <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Request APR-000002 - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Request APR-000002</h1><p>Post an entry that balances for each item and in each currency (<code>journal.post</code>)</p><table><tr><th>effective_at<br><span class="note">When it takes effect</span></th><td>2026-12-20T09:38:23.849885+00:00</td></tr><tr><th>kind<br><span class="note">What the entry moves</span></th><td>money</td></tr><tr><th>lines<br><span class="note">The lines, at least two</span></th><td><table><tr><th>account</th><th>amount_minor</th><th>currency</th></tr><tr><td>CASH</td><td>123400</td><td>SGD</td></tr><tr><td>BANK</td><td>-123400</td><td>SGD</td></tr></table></td></tr></table><p>Held by the rule <code>every</code>: every: a journal command over SGD 1.00 by a manager needs approval</p><p>Proposed by mei-agent, for mei. It waits until 2026-12-29T23:37:12.138835+00:00.</p><form method="post" action="/approve/APR-000002/decision"><input type="hidden" name="form" value="2e78539cc16edfccb21f9ebec12a96f28f5bb89d999194c3b21ea11ab882e47e"><input type="hidden" name="rules" value="1"><label for="reason">A reason, for a rejection</label><input id="reason" name="reason" maxlength="500"><br><button type="submit" name="decision" value="approve">Approve</button> <button type="submit" name="decision" value="reject">Reject</button></form></body></html>
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_request_says_money_and_time_as_a_person_does
+
+test result: FAILED. 34 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.34s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+     Running tests/init.rs (target/debug/build/ledgerd/c5825d2509bfbd3c/out/init-c5825d2509bfbd3c)
+
+running 6 tests
+test init_signs_in_as_the_owner_of_the_schema ... ok
+test init_creates_the_business_and_its_owner_once ... ok
+test init_names_what_is_missing ... ok
+test serve_on_a_database_without_a_business_says_to_run_init ... ok
+test init_refuses_a_time_zone_the_database_does_not_know_and_writes_nothing ... ok
+test init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it ... FAILED
+
+failures:
+
+---- init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it stdout ----
+
+thread 'init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it' (1352587) panicked at crates/ledgerd/tests/init.rs:355:5:
+assertion `left == right` failed: ledgerd: usage: ledgerd credential reset-owner --credential-file <path>
+
+  left: Some(64)
+ right: Some(0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    init_writes_the_owners_first_credential_to_a_file_of_its_own_and_never_prints_it
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+error: test failed, to rerun pass `-p ledgerd --test init`
+error: 2 targets failed:
+    `-p ledgerd --test approval_page`
+    `-p ledgerd --test init`
+# ----
+# exit code: 101

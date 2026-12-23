@@ -20,7 +20,7 @@ use ledger_kernel::{Role, Settings, connect, migrate, migrations};
 use std::process::ExitCode;
 
 const USAGE: &str = "usage: ledgerd migrate | ledgerd init --business <name> --time-zone <zone> [--credential-file <path>] \
-     | ledgerd credential reset-owner --credential-file <path> | ledgerd serve | ledgerd job run <kind> \
+     | ledgerd credential reset-owner --credential-file <path> [--stolen] | ledgerd serve | ledgerd job run <kind> \
      | ledgerd pack install <file> [--dry-run] | ledgerd pack upgrade <file> [--dry-run] \
      | ledgerd pack remove <code> | ledgerd pack list";
 

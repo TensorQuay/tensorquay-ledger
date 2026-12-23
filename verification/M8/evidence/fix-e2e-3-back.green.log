@@ -1,0 +1,40 @@
+# evidence: fix-e2e-3-back (green)
+# command: scripts/tests/install_from_backup_test.sh
+# when: 2026-12-22T23:43:31Z
+# commit: 416abca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   a shop is installed
+ok   an agent works with a key of its own
+ok   the owner enrols for the approval page, and signs in
+ok   a day's work: 12 signin.confirm
+ok   it is backed up
+ok   for its owner only, and it says to keep the page's key too
+ok   a shop with work in it is not written over, and still serves
+ok   everything on it is gone
+ok   a damaged backup is refused before anything is made
+ok   a file that is no backup is refused, and nothing serves
+ok   a record changed by hand is not taken over, and nothing serves
+ok   a backup of a newer version is refused in words, and nothing serves
+ok   the shop comes back in one command
+ok   it says whose record it is
+ok   every event is there and the chain holds
+ok   the till has what it had
+ok   the owner's old key is dead
+ok   the agent's key works, and the last lines say so and how to end it
+ok   the owner has a new credential
+ok   the page's key is the old one
+ok   the owner signs in on the approval page with the app as before
+ok   work goes on after the last event: 16 journal.post
+ok   and what was done before the loss is known: its key is a replay
+ok   without the page's key the rest comes back, and the owner has a link to enrol
+ok   it says who enrols again, and the old app signs no one in
+ok   the owner enrols again, and signs in
+ok   the one command ends every key and enrolment on a running shop, but the owner's new key
+ok   a stolen page key is not taken
+ok   it comes back from a theft
+ok   no key from before works, the owner's new one does, and the last line says so
+ok   the old app signs no one in, and the owner enrols again
+back from a backup: 31 passed, 0 failed
+# ----
+# exit code: 0

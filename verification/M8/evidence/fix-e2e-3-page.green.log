@@ -1,0 +1,17 @@
+# evidence: fix-e2e-3-page (green)
+# command: verification/M8/fix-e2e-3-page.sh verification/M8/evidence/fix-e2e-3-page.png
+# when: 2026-12-22T23:44:30Z
+# commit: 416abca with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   the page asks who it is
+ok   the owner signs in with the app's code and sees the request
+ok   the amount is said as money: 1,234.00
+ok   the account is said by its name
+ok   the times are the shop's own clock's
+ok   the page is no wider than the screen: 360 of 360
+ok   both buttons are on it
+ok   the owner approves on it
+ok   and the books have it
+# ----
+# exit code: 0

@@ -4,7 +4,15 @@
 #
 #   scripts/install --business NAME --time-zone ZONE [--name NAME] [--port PORT] [--bin FOLDER]
 #                   [--https HOST [--https-address ADDRESS] [--https-port PORT]]
+#   scripts/install --from-backup FILE [--page-key FILE | --stolen] [--name NAME] [--port PORT] [...]
 #   scripts/install --remove NAME [--delete-the-record]
+#
+# --from-backup brings a shop back from its backup (scripts/backup): the file is checked against its SHA-256, restored
+# beside what is there, brought up to this version, and its chain and balances verified; only then does it take the
+# record's place. It goes into an install that has no record yet, or a new one nobody has worked in. --page-key is the
+# old install's secrets/page; without it people enrol again for the approval page. The owner gets a new credential; the
+# other people's and agents' keys work as before, unless --stolen says that the old machine is in other hands: then no key
+# but the owner's new one works, and everybody enrols again. The last lines say whose keys work.
 #
 # Each step already done is left as it is: run again, it changes nothing and ends with the same check. The install's
 # folder is $LEDGER_HOME/NAME (by default ~/.ledger/NAME), readable by its owner only. No password and no credential is
@@ -24,11 +32,13 @@ stop() { local code="$1"; shift; echo "install: $*" >&2; exit "$code"; }
 usage() {
   echo "usage: scripts/install --business NAME --time-zone ZONE [--name NAME] [--port PORT] [--bin FOLDER]" >&2
   echo "                        [--https HOST [--https-address ADDRESS] [--https-port PORT]] [--fonts FOLDER]" >&2
+  echo "       scripts/install --from-backup FILE [--page-key FILE | --stolen] [--name NAME] [--port PORT] [--https ...]" >&2
   echo "       scripts/install --remove NAME [--delete-the-record]" >&2
   exit 64
 }
 
 business=""; zone=""; name="main"; port=7460; bin="$HOME/.local/bin"; remove=""; delete=no
+backup=""; page_key=""; page_is_new=no; stolen=no
 https=""; https_address="127.0.0.1"; https_port=7443; fonts_from=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -39,6 +49,9 @@ while [ $# -gt 0 ]; do
     --bin) bin="${2:-}"; shift 2 || usage ;;
     --remove) remove="${2:-}"; shift 2 || usage ;;
     --delete-the-record) delete=yes; shift ;;
+    --from-backup) backup="${2:-}"; [ -n "$backup" ] || usage; shift 2 || usage ;;
+    --page-key) page_key="${2:-}"; [ -n "$page_key" ] || usage; shift 2 || usage ;;
+    --stolen) stolen=yes; shift ;;
     --https) https="${2:-}"; shift 2 || usage ;;
     --https-address) https_address="${2:-}"; shift 2 || usage ;;
     --https-port) https_port="${2:-}"; shift 2 || usage ;;
@@ -54,7 +67,7 @@ docker info >/dev/null 2>&1 || stop 1 "Docker does not answer. Is it running, an
 
 # --- remove -------------------------------------------------------------------------------------------------------
 if [ -n "$remove" ]; then
-  [ -z "$business$zone" ] || usage
+  [ -z "$business$zone$backup$page_key" ] && [ $stolen = no ] || usage
   docker rm -f "$service" "$db" "$service-init" "$tls" >/dev/null 2>&1
   docker network rm "$network" >/dev/null 2>&1
   if [ "$delete" = yes ]; then
@@ -68,7 +81,22 @@ if [ -n "$remove" ]; then
   exit 0
 fi
 [ "$delete" = no ] || usage
-[ -n "$business" ] && [ -n "$zone" ] || usage
+if [ -n "$backup" ]; then
+  # the business and its time zone are in the backup
+  [ -z "$business$zone" ] || stop 64 "--from-backup brings the business and its time zone: leave --business and --time-zone out"
+  [ -f "$backup" ] || stop 1 "there is no file $backup"
+  [ -f "$backup.sha256" ] || stop 1 "there is no $backup.sha256 to check the backup against: it is made beside the backup"
+  ( cd "$(dirname "$backup")" && sha256sum --quiet -c "$(basename "$backup").sha256" ) >/dev/null 2>&1 ||
+    stop 1 "$backup does not match its SHA-256: it is damaged, or not the file that was backed up. Nothing was changed"
+  [ -z "$page_key" ] || [ $stolen = no ] ||
+    stop 64 "the old page key was on the stolen machine: leave --page-key out, a new one is made and everybody enrols again"
+  if [ -n "$page_key" ]; then
+    grep -qE '^[0-9a-f]{64}$' "$page_key" 2>/dev/null || stop 1 "$page_key is not an approval page's key (64 hexadecimal digits, the old install's secrets/page)"
+  fi
+else
+  [ -z "$page_key" ] && [ $stolen = no ] || usage
+  [ -n "$business" ] && [ -n "$zone" ] || usage
+fi
 echo "$port" | grep -qE '^[0-9]+$' && [ "$port" -ge 1 ] && [ "$port" -le 65535 ] || stop 64 "the port $port is not a port"
 if [ -n "$https" ]; then
   echo "$https" | grep -qE '^[A-Za-z0-9]([A-Za-z0-9.-]{0,252})$' || stop 64 "--https $https is not a host name or an address"
@@ -205,6 +233,61 @@ alter role ledger_app password '$(secret app)';
 select 'create database ledger owner ledger_owner' where not exists (select from pg_database where datname = 'ledger') \gexec
 SQL
 
+# 5b. the shop's record from its backup: restored beside, checked there, and only then in its place
+in_db() { docker exec -i "$db" psql -U postgres -d "$1" -v ON_ERROR_STOP=1 -qtA; }
+if [ -n "$backup" ]; then
+  beside=ledger_from_backup
+  # worked in: any event but those an install itself makes
+  worked="$(echo "select case when to_regclass('kernel.event') is null then 0 else 1 end" | in_db ledger)" || stop 1 "cannot read the record there is"
+  [ "$worked" = 0 ] || worked="$(echo "select count(*) from kernel.event where idempotency_key !~ '^(init:|install-)'" | in_db ledger)" || stop 1 "cannot read the record there is"
+  [ "$worked" = 0 ] || stop 1 "$name has a record of its own ($worked events): a backup goes into a new install only. Choose another --name, \
+or remove this one first (scripts/install --remove $name --delete-the-record). Nothing was changed"
+  undo() { echo "drop database if exists $beside with (force)" | in_db postgres >/dev/null 2>&1; stop 1 "$*. The backup was not taken over, and what was there is as it was"; }
+  echo "drop database if exists $beside with (force)" | in_db postgres >/dev/null || stop 1 "cannot make room for the backup"
+  echo "create database $beside owner ledger_owner" | in_db postgres >/dev/null || stop 1 "cannot make room for the backup"
+  say "restoring $backup"
+  docker exec -i "$db" pg_restore -U postgres -d "$beside" --no-owner --role=ledger_owner --exit-on-error < "$backup" >/dev/null 2>&1 || undo "the backup could not be restored"
+  held="$(echo "select count(*) || ' ' || coalesce(max(name), '') from foundation.business" | in_db "$beside" 2>/dev/null)"
+  [ "${held%% *}" = 1 ] || undo "$backup holds no business of Ledger"
+  there=(--network "$network" --env-file "$folder/ledger.env" -e "LEDGER_DB_NAME=$beside")
+  with_owner=(-e LEDGER_DB_OWNER_PASSWORD_FILE=/run/secrets/owner -v "$folder/secrets/owner:/run/secrets/owner:ro")
+  with_app=(-e LEDGER_DB_APP_PASSWORD_FILE=/run/secrets/app -v "$folder/secrets/app:/run/secrets/app:ro")
+  # an older one is brought up to this version; a newer one is refused, in ledgerd's words
+  migrated="$(docker run --rm "${locked[@]}" --read-only "${there[@]}" "${with_owner[@]}" "$image" migrate 2>&1)" || undo "$(echo "$migrated" | tail -1)"
+  for kind in verify reconcile; do
+    checked="$(docker run --rm "${locked[@]}" --read-only "${there[@]}" "${with_app[@]}" "$image" job run "$kind" 2>/dev/null | tail -1)"
+    # the job ends well when it has looked: whether what it saw is clean is in its answer
+    clean="$(echo "$checked" | python3 -c "import json,sys
+o = json.load(sys.stdin).get('outcome') or {}
+print('yes' if (o.get('ok') is True if sys.argv[1] == 'verify' else o.get('count') == 0) else 'no')" "$kind" 2>/dev/null)"
+    [ "$clean" = yes ] || undo "$kind is not clean: ${checked:-no answer}"
+    say "$kind: clean"
+  done
+  # the owner's credential of the old machine may be anywhere: a new one, and the old ones stop; after a theft
+  # everybody's, before anything serves
+  theft=(); [ $stolen = no ] || theft=(--stolen)
+  docker rm -f "$service-init" >/dev/null 2>&1
+  docker run --name "$service-init" "${locked[@]}" "${there[@]}" "${with_owner[@]}" "$image" \
+    credential reset-owner --credential-file /tmp/owner.credential "${theft[@]}" >/dev/null 2>&1 ||
+    { docker rm -f "$service-init" >/dev/null 2>&1; undo "the owner's credential could not be made anew"; }
+  ( umask 077; docker cp -q "$service-init:/tmp/owner.credential" "$folder/owner.credential.new" ) ||
+    { docker rm -f "$service-init" >/dev/null 2>&1; undo "the owner's credential could not be copied out"; }
+  docker rm -f "$service-init" >/dev/null 2>&1
+  # the page's key: the old one, so that people sign in as before; else the new one this install made
+  if [ -n "$page_key" ]; then ( umask 077; cat "$page_key" > "$folder/secrets/page" ); else page_is_new=yes; fi
+  if [ $stolen = yes ]; then ( umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$folder/secrets/page" ); fi
+  chmod 600 "$folder/secrets/page"
+  # in its place: everything above held
+  docker rm -f "$service" >/dev/null 2>&1; published=""
+  in_db postgres >/dev/null <<SQL || stop 1 "the restored record could not be put in its place: it is in the database $beside, whole"
+drop database if exists ledger with (force);
+alter database $beside rename to ledger;
+SQL
+  mv "$folder/owner.credential.new" "$folder/owner.credential"
+  rm -f "$folder/owner-enrol.url"
+  say "brought ${held#* } back from $backup; the owner's new credential is in $folder/owner.credential, and the old ones work no more"
+fi
+
 # 6. the schema
 as_owner=(--network "$network" --env-file "$folder/ledger.env" -e LEDGER_DB_OWNER_PASSWORD_FILE=/run/secrets/owner
           -v "$folder/secrets/owner:/run/secrets/owner:ro")
@@ -314,6 +397,17 @@ for _ in $(seq 1 120); do
 done
 [ $up = yes ] || stop 1 "the service does not answer at 127.0.0.1:$port; see: docker logs $service"
 status="$( set -a; . "$folder/tql.env"; set +a; "$bin/tql" status --json 2>&1 )" || stop 1 "tql status failed: $status"
+if [ "$page_is_new" = yes ]; then
+  # what was enrolled was sealed with the lost key, which nothing here can open
+  settled() { ( set -a; . "$folder/tql.env"; set +a; "$bin/tql" "$@" 2>/dev/null ); }
+  enrolled="$(settled signin list | python3 -c "import json,sys; print(' '.join(sorted({r['actor'] for r in json.load(sys.stdin)['result']['rows']})))")" ||
+    stop 1 "the shop is back, but who was enrolled for the approval page cannot be read: end each enrolment by hand (tql signin list, tql signin revoke --actor <name>)"
+  for who in $enrolled; do
+    settled signin revoke --actor "$who" --key "install-new-page-key-$who-$(date +%s)" >/dev/null ||
+      stop 1 "the shop is back, but $who's enrolment for the approval page could not be ended: tql signin revoke --actor $who"
+  done
+  say "the approval page has a new key${enrolled:+; to enrol again: $enrolled (tql signin enrol --actor <name>)}"
+fi
 schema="$(echo "$status" | python3 -c "import json,sys; print(json.load(sys.stdin)['result']['schema_version'])" 2>/dev/null)"
 say "Ledger $name answers at http://127.0.0.1:$port (schema $schema), on this machine only"
 if [ -n "$https" ]; then
@@ -341,4 +435,23 @@ fi
 say "  its settings, passwords and the owner's credential: $folder"
 say "  tql: $bin/tql, with: set -a; . $folder/tql.env; set +a"
 say "  stop: docker stop $service $db    start: docker start $db $service"
-say "  back up: scripts/backup --name $name <file>    remove: scripts/install --remove $name"
+say "  back up: scripts/backup --name $name <file>, and keep $folder/secrets/page with it, off this machine"
+say "  bring it back on another: scripts/install --from-backup <file> --page-key <the page key>    remove: scripts/install --remove $name"
+if [ -n "$backup" ]; then
+  # the last word: who can still get in with a key from before
+  keys="$(in_db ledger 2>/dev/null <<'SQL'
+select sum(n) || ' ' || string_agg(who, ', ' order by who) from (
+  select a.code || case when count(*) > 1 then ' (' || count(*) || ')' else '' end as who, count(*) as n
+    from foundation.credential c join foundation.actor a on a.business_id = c.business_id and a.id = c.actor_id
+   where c.revoked_at is null and (c.expires_at is null or c.expires_at > clock_timestamp()) and a.code <> 'owner'
+     and a.status = 'active'
+   group by a.code) k having count(*) > 0
+SQL
+)" || stop 1 "the shop is back, but whose keys work cannot be read: tql credential list"
+  if [ -n "$keys" ]; then
+    say "keys from before that still work: ${keys%% *}, of ${keys#* }"
+    say "  is one of them in other hands? This ends them all: scripts/ledgerd --name $name credential reset-owner --stolen"
+  else
+    say "no key from before works: the owner's new one is the only one. Give each person and agent a new one: tql credential issue"
+  fi
+fi

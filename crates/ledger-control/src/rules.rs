@@ -161,7 +161,7 @@ pub fn words(rule: &Value) -> String {
     };
     let over = rule["over"].as_str().unwrap_or("0");
     let bound = match (rule["fact"].as_str(), rule["currency"].as_str()) {
-        (Some("amount_minor"), Some(currency)) => format!("{currency} {}", major(over)),
+        (Some("amount_minor"), Some(currency)) => format!("{currency} {}", major(over, currency)),
         _ => format!("a quantity of {over}"),
     };
     let roles: Vec<&str> = rule["roles"]
@@ -182,14 +182,12 @@ pub fn words(rule: &Value) -> String {
     )
 }
 
-/// Whole minor units as the major amount, two places: "50000" is "500.00". Text only: no arithmetic.
-fn major(minor: &str) -> String {
-    if minor.is_empty() || !minor.chars().all(|c| c.is_ascii_digit()) {
-        return minor.to_string();
-    }
-    let padded = format!("{minor:0>3}");
-    let (units, cents) = padded.split_at(padded.len() - 2);
-    format!("{units}.{cents}")
+/// A bound in minor units, written with its currency's places (M8: it was two for every currency).
+fn major(minor: &str, currency: &str) -> String {
+    minor.parse::<i64>().map_or_else(
+        |_| minor.to_string(),
+        |units| crate::currencies::written(units, currency),
+    )
 }
 
 #[cfg(test)]
@@ -226,5 +224,18 @@ mod tests {
         ] {
             assert_eq!(effect_words(effect), said);
         }
+    }
+
+    #[test]
+    fn a_bound_has_its_currency_s_places() {
+        let rule = |currency: &str| {
+            words(
+                &json!({"code": "r", "applies_to": "group:journal", "effect": "approval", "fact": "amount_minor",
+                          "currency": currency, "over": "50000"}),
+            )
+        };
+        assert!(rule("SGD").contains("over SGD 500.00"), "{}", rule("SGD"));
+        assert!(rule("JPY").contains("over JPY 50000 "), "{}", rule("JPY"));
+        assert!(rule("KWD").contains("over KWD 50.000 "), "{}", rule("KWD"));
     }
 }

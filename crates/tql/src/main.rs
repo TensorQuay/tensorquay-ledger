@@ -1705,6 +1705,8 @@ fn table(text: &str, name: &str) -> String {
             shown.push_str(&format!("done: {name}{replayed}\n"));
         } else if name == "describe" {
             shown.push_str(&describe_table(result));
+        } else if name == "approval.get" && result["inputs"].is_object() {
+            shown.push_str(&request_table(result));
         } else if let Some(rows) = list {
             shown.push_str(&rows_table(rows));
         } else {
@@ -1720,6 +1722,56 @@ fn table(text: &str, name: &str) -> String {
     }
     for warning in reply.warnings() {
         shown.push_str(&format!("warning: {}\n", cell(warning)));
+    }
+    shown
+}
+
+/// A request as who decides on it reads it: its inputs in the words the service gives beside them, and as they were sent.
+fn request_table(request: &Value) -> String {
+    let said = &request["said"];
+    let mut shown = String::new();
+    for (field, value) in request.as_object().into_iter().flatten() {
+        // said beside what it is of, not by itself
+        if field == "said" || field == "inputs" || field.ends_with("_said") {
+            continue;
+        }
+        match request[format!("{field}_said").as_str()].as_str() {
+            Some(words) => shown.push_str(&format!("{field}: {words}\n")),
+            None => shown.push_str(&format!("{field}: {}\n", field_cell(value))),
+        }
+    }
+    shown.push_str("inputs:\n");
+    let one = |value: &Value, said: &Value| match (said["$said"].as_str(), said["$name"].as_str()) {
+        (Some(words), _) => format!("{words} ({})", cell(value)),
+        (_, Some(name)) => format!("{} ({name})", cell(value)),
+        _ => field_cell(value),
+    };
+    for (name, value) in request["inputs"].as_object().into_iter().flatten() {
+        match value
+            .as_array()
+            .filter(|rows| rows.iter().all(Value::is_object) && !rows.is_empty())
+        {
+            None => shown.push_str(&format!("  {name}: {}\n", one(value, &said[name.as_str()]))),
+            Some(rows) => {
+                shown.push_str(&format!("  {name}:\n"));
+                let spoken: Vec<Value> = rows
+                    .iter()
+                    .enumerate()
+                    .map(|(n, row)| {
+                        let fields = row.as_object().into_iter().flatten().map(|(field, value)| {
+                            (
+                                field.clone(),
+                                Value::String(one(value, &said[name.as_str()][n][field.as_str()])),
+                            )
+                        });
+                        Value::Object(fields.collect())
+                    })
+                    .collect();
+                for line in rows_table(&spoken).lines() {
+                    shown.push_str(&format!("    {line}\n"));
+                }
+            }
+        }
     }
     shown
 }
