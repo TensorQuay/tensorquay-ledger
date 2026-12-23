@@ -1,0 +1,88 @@
+# evidence: erase-told-T10b-link-install (red)
+# command: verification/M7/T10b-link-mutations.sh
+# when: 2026-12-23T17:17:46Z
+# commit: 262019f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the page's key is not made: 30 test(s) fail
+           a client that names no server gets the hybrid key exchange
+           a journal renders as its voucher through the install: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18f3f0a831d2c592-3b0bf6","error":{"code":"error","message":"the service at http://127.0.0.1:23492 does not answer: io: Connection refused (os error 111)","facts":{},"retry":true}}
+           and so is the classic key exchange alone
+           and the service still answers
+           and TLS 1.2 is still refused to it
+           and tql reaches the service through it
+           an https port in use stops the install before the proxy is touched (exit 1: install: the service does not answer at 127.0.0.1:23492; see: docker logs ledger-t7c3827660)
+           installed again, it serves the same record: install: building ledgerd and tql (cargo build --release)
+           installed again with a name, tql reaches the service by the name
+           removed: no container and no network of it (it existed: no)
+           restarted, it answers with the record as it was
+           run again, it ends well: install: building ledgerd and tql (cargo build --release)
+           run again: nothing written to the record
+           run again: the same page key, and no new enrolment link
+           the approval page answers through the proxy, by the hybrid exchange
+           the business is the one named
+           the install ends well: install: made the image tensorquay-ledgerd:0.1.0
+           the owner's enrolment link is in the folder
+           the owner's enrolment link opens through the proxy, with the app's link
+           the page's key is made: 64 hexadecimal digits, its owner's only
+           the proxy's log holds no error
+           the service says it is reached only as far as its port is published
+           the service's port is published on 127.0.0.1 only
+           tql over https, trusting the root, reaches the same service
+           tql status: the registry is m8.10
+           tql status: the schema is at migration 81
+           with --https again, the proxy answers with the same authority
+           with --https an IP address, tql reaches the service by that address (install: the service's container did not start)
+           without --https, the proxy is removed
+           with the page's headers
+CAUGHT   the page's key is made again on every run: 1 test(s) fail
+           run again: the same page key, and no new enrolment link
+CAUGHT   the service is not given the page's key: 30 test(s) fail
+           a client that names no server gets the hybrid key exchange
+           a journal renders as its voucher through the install: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18f3f1163bf77597-3f78f4","error":{"code":"error","message":"the service at http://127.0.0.1:31226 does not answer: io: Connection refused (os error 111)","facts":{},"retry":true}}
+           and so is the classic key exchange alone
+           and the service still answers
+           and TLS 1.2 is still refused to it
+           and tql reaches the service through it
+           an https port in use stops the install before the proxy is touched (exit 1: install: the service does not answer at 127.0.0.1:31226; see: docker logs ledger-t7c4119198)
+           installed again, it serves the same record: install: building ledgerd and tql (cargo build --release)
+           installed again with a name, tql reaches the service by the name
+           removed: no container and no network of it (it existed: no)
+           restarted, it answers with the record as it was
+           run again, it ends well: install: building ledgerd and tql (cargo build --release)
+           run again: nothing written to the record
+           run again: the same page key, and no new enrolment link
+           the approval page answers through the proxy, by the hybrid exchange
+           the business is the one named
+           the install ends well: install: building ledgerd and tql (cargo build --release)
+           the owner's enrolment link is in the folder
+           the owner's enrolment link opens through the proxy, with the app's link
+           the proxy's log holds no error
+           the service is given the page's key as a file
+           the service says it is reached only as far as its port is published
+           the service's port is published on 127.0.0.1 only
+           tql over https, trusting the root, reaches the same service
+           tql status: the registry is m8.10
+           tql status: the schema is at migration 81
+           with --https again, the proxy answers with the same authority
+           with --https an IP address, tql reaches the service by that address (install: the service's container did not start)
+           without --https, the proxy is removed
+           with the page's headers
+CAUGHT   the service is not given its https address: 2 test(s) fail
+           the owner's enrolment link is in the folder
+           the service knows its https address
+CAUGHT   the service keeps its address after a run without --https: 1 test(s) fail
+           and the service has no https address
+CAUGHT   the owner's enrolment link is made on every run: 5 test(s) fail
+           installed again, it serves the same record: install:   back up: scripts/backup --name t7c212219 <file>, and keep <tmp>/tmp.RPl1O152G8/installs/t7c212219/secrets/page with it, off this machine
+           restarted, it answers with the record as it was
+           run again: nothing written to the record
+           run again: the same page key, and no new enrolment link
+           stopped, the install starts all three again, with the record as it was: install:   back up: scripts/backup --name t7c212219 <file>, and keep <tmp>/tmp.RPl1O152G8/installs/t7c212219/secrets/page with it, off this machine
+CAUGHT   the owner's enrolment link is printed: 1 test(s) fail
+           no password and no credential in the install's output
+restored: the tests pass again on the code as it is
+parts: install
+breaks: 7 caught, 0 missed or not run
+# ----
+# exit code: 1

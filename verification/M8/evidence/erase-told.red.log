@@ -1,0 +1,64 @@
+# evidence: erase-told (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; scripts/capped cargo test --no-fail-fast -p ledgerd --test erased
+# when: 2026-12-23T18:13:17Z
+# commit: 262019f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 4.65s
+     Running tests/erased.rs (target/debug/build/ledgerd/3c5e7983bdb4e4cc/out/erased-3c5e7983bdb4e4cc)
+
+running 19 tests
+test how_long_an_erasure_takes ... ignored, a measurement of about a minute
+test the_files_of_before_lose_their_rows_too ... ok
+test a_day_or_an_amount_names_nobody ... FAILED
+test the_search_finds_a_word_wherever_it_stands ... ok
+test an_erasure_opens_nothing_else ... ok
+test a_name_is_found_with_any_blanks_between_its_words ... ok
+test a_file_nobody_finished_goes_after_thirty_days ... ok
+test another_person_of_the_same_name_keeps_everything ... ok
+test the_events_are_named_to_who_holds_personal ... ok
+test a_file_partly_applied_is_answered_without_its_rows ... ok
+test a_shared_phone_still_belongs_to_the_other ... ok
+test a_personal_field_names_nobody_by_itself ... ok
+test the_same_person_recorded_twice_is_said ... FAILED
+test a_member_s_number_is_found_everywhere ... ok
+test an_erased_party_stays_erased ... ok
+test what_must_stay_is_said ... ok
+test a_refusal_keeps_what_it_quotes ... ok
+test a_dry_run_shows_what_an_erasure_will_do ... ok
+test nothing_of_an_erased_person_is_left ... ok
+
+failures:
+
+---- a_day_or_an_amount_names_nobody stdout ----
+
+thread 'a_day_or_an_amount_names_nobody' (1817427) panicked at crates/ledgerd/tests/erased.rs:1854:9:
+assertion `left == right` failed: 2026 May 14
+  left: true
+ right: false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_same_person_recorded_twice_is_said stdout ----
+
+thread 'the_same_person_recorded_twice_is_said' (1817442) panicked at crates/ledgerd/tests/erased.rs:1677:5:
+[{"layer":"kernel","message":"an event's inputs still names them, 2 time(s): the history can't be changed. Say so if they ask","rule":"party.redact"},{"layer":"kernel","message":"an event's result still names them, 2 time(s): the history can't be changed. Say so if they ask","rule":"party.redact"},{"layer":"kernel","message":"the party's code still names them, 1 time(s): the history can't be changed. Say so if they ask","rule":"party.redact"},{"layer":"kernel","message":"backups made before now still hold them: after bringing one back, erase them again","rule":"party.redact"}]
+
+
+failures:
+    a_day_or_an_amount_names_nobody
+    the_same_person_recorded_twice_is_said
+
+test result: FAILED. 16 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.37s
+
+error: test failed, to rerun pass `-p ledgerd --test erased`
+error: 1 target failed:
+    `-p ledgerd --test erased`
+# ----
+# exit code: 101

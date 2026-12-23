@@ -1605,6 +1605,114 @@ async fn a_shared_phone_still_belongs_to_the_other() {
     );
 }
 
+/// A shop has the same person twice, from a file and from the counter. Erasing one leaves the other, and what both have stays
+/// where it stands: the dry run and the answer say who has the same phone or e-mail. Who may not see personal data learns only
+/// how many. Erasing the other too takes the rest.
+#[tokio::test]
+async fn the_same_person_recorded_twice_is_said() {
+    let s = shop_with_fields().await;
+    let address = "7 Marina Boulevard 018956";
+    customer(
+        &s,
+        "C-EVE",
+        "Eve Koh",
+        json!({"phone": "+65 8111 2233", "email": "eve@example.com", "city": address}),
+    )
+    .await;
+    customer(
+        &s,
+        "C-EVE2",
+        "E. Koh",
+        json!({"phone": "81112233", "email": "Eve@example.com", "city": address}),
+    )
+    .await;
+    // one that had the e-mail once, one merged into a third that has the phone, one with nothing of theirs
+    customer(&s, "C-HAD", "Dan", json!({"email": "eve@example.com"})).await;
+    let other = json!({"code": "C-HAD", "email": "dan@example.com"});
+    ok(&s.g, "owner", "party.update", other, "u").await;
+    customer(&s, "C-KEPT", "Fay", json!({"phone": "9000 0001"})).await;
+    customer(&s, "C-GONE", "Fay", json!({"phone": "8111-2233"})).await;
+    let merge = json!({"survivor": "C-KEPT", "duplicate": "C-GONE"});
+    ok(&s.g, "owner", "party.merge", merge, "m1").await;
+    customer(&s, "C-NONE", "Gil", json!({"phone": "9000 0002"})).await;
+    // one of their own that was merged is not another
+    customer(&s, "C-OWN", "Eve", json!({"phone": "8111 2233"})).await;
+    let merge = json!({"survivor": "C-EVE", "duplicate": "C-OWN"});
+    ok(&s.g, "owner", "party.merge", merge, "m2").await;
+    let about = format!("deliver to {address}");
+    journal(&s, &about).await;
+
+    let ask = async |actor: &str, code: &str, key: &str, dry: bool| {
+        let request = CommandRequest {
+            inputs: json!({"code": code}).as_object().unwrap().clone(),
+            reason: Some("their request".to_string()),
+            source: None,
+            state_token: None,
+        };
+        s.g.run_as(&who(actor), "party.redact", &request, Some(key), dry)
+            .await
+    };
+    for (command, inputs, key) in [
+        (
+            "role.add",
+            json!({"code": "eraser", "name": "Eraser", "for_kind": "person"}),
+            "r",
+        ),
+        (
+            "permission.set",
+            json!({"role": "eraser", "resource": "command:party.redact", "scope": "all"}),
+            "rp",
+        ),
+        ("actor.add", json!({"code": "kim", "kind": "person"}), "kim"),
+        (
+            "role.grant",
+            json!({"actor": "kim", "role": "eraser", "units": ["ROOT"]}),
+            "g-kim",
+        ),
+    ] {
+        ok(&s.g, "owner", command, inputs, key).await;
+    }
+    let blind = ask("kim", "C-EVE", "e0", true).await;
+    let said = serde_json::to_string(&blind.warnings()).unwrap();
+    assert!(
+        said.contains("3 other parties have the same phone or e-mail") && !said.contains("C-"),
+        "{said}"
+    );
+
+    let shown = ask("owner", "C-EVE", "e1", true).await;
+    let done = ask("owner", "C-EVE", "e1", false).await;
+    assert_eq!(shown.result_value().unwrap(), done.result_value().unwrap());
+    assert_eq!(shown.warnings(), done.warnings());
+    let real = done.result_value().unwrap();
+    assert_eq!(real["same_contact"], 3, "{real}");
+    assert!(
+        !real.to_string().contains("C-EVE2"),
+        "the event does not tie the two together for ever: {real}"
+    );
+    let said = serde_json::to_string(&done.warnings()).unwrap();
+    for one in [
+        "C-EVE2 has the same phone and e-mail",
+        "C-HAD has the same e-mail",
+        "C-KEPT has the same phone",
+        "erase that one too",
+        "party merge",
+    ] {
+        assert!(said.contains(one), "{one}: {said}");
+    }
+    for none in ["C-GONE", "C-NONE", "C-OWN"] {
+        assert!(!said.contains(none), "{none}: {said}");
+    }
+    assert_eq!(
+        reasons(&s).await,
+        vec![Some(about)],
+        "the other's too: it stays"
+    );
+    let rest = ask("owner", "C-EVE2", "e2", false).await;
+    let real = rest.result_value().unwrap();
+    assert_eq!(real["same_contact"], 2, "who is erased has none: {real}");
+    assert_eq!(reasons(&s).await, vec![None], "nobody else has it now");
+}
+
 /// Nothing of an erasure comes back, so it is seen before it is done: a dry run answers as the commit does, counts, event
 /// numbers and what stays included, is refused where the commit is, and changes nothing.
 #[tokio::test]
@@ -1718,6 +1826,17 @@ async fn a_day_or_an_amount_names_nobody() {
         ("01122026", false),
         ("1 December 2026", false),
         ("Dec 1, 2026", false),
+        ("Sept 2026, the 1st", false),
+        ("Jan. 5, 2026", false),
+        ("2026 May 14", false),
+        ("2026-Dec-01", false),
+        ("7 Marina Boulevard 018956", true),
+        ("12 Mayflower Avenue 568888", true),
+        // four digits near it, and no month; a month, and no year
+        ("Marina 1200 Tower, 018956", true),
+        ("12 May Road 568888", true),
+        ("Blk 3 Novena Rise 307501", true),
+        ("may.2001@example.com", true),
         ("12500", false),
         ("12,500", false),
         ("12,500.00", false),

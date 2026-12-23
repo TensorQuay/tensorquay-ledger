@@ -667,6 +667,7 @@ async fn the_service_role_may_call_exactly_the_kernel_doors() {
             "kernel.reverse_event",
             "kernel.revoke_credential",
             "kernel.revoke_sign_in",
+            "kernel.same_contact",
             "kernel.set_custom",
             "kernel.set_custom_personal",
             "kernel.set_document_status",
