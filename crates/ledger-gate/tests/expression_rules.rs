@@ -274,7 +274,7 @@ async fn rul_008_a_rule_not_yet_in_force() {
     set(
         &g,
         rule("journal.limit", "approval", "amount > 500.00"),
-        json!({"valid_from": "2027-01-01"}),
+        json!({"valid_from": "2083-01-01"}),
         "r1",
     )
     .await;
@@ -285,7 +285,7 @@ async fn rul_008_a_rule_not_yet_in_force() {
         0
     );
     assert_eq!(
-        journal(&g, 60_000, "SHOP-BUGIS", Some("2027-01-05"), "j2")
+        journal(&g, 60_000, "SHOP-BUGIS", Some("2083-01-05"), "j2")
             .await
             .exit_code(),
         3

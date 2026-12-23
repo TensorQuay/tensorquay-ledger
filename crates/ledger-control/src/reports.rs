@@ -104,7 +104,7 @@ pub enum Window {
     Period,
     /// From the beginning to the day before the period's first: what was there when it began.
     BeforePeriod,
-    /// The n days that end on the period's last day.
+    /// The n days that end on the last day there is: the period's, or today while it is running (`last_day_there_is`).
     Trailing(u32),
 }
 
@@ -291,7 +291,11 @@ pub struct Statement {
     pub period: (Option<String>, Option<String>),
     /// The most rows of the answer. The statement asks for one more, to say whether there are more.
     pub limit: usize,
-    /// The day a record's fields are read as of, when the question names one: the period's last day, or `today`.
+    /// The day the windows that count back end on, when a measure of the question has one (`last_day_there_is`).
+    pub window_to: Option<String>,
+    /// How many days each of them counts back, each once, the fewest first.
+    pub window_days: Vec<u32>,
+    /// The day a record's fields are read as of, when the question names one: the same last day.
     pub fields_on: Option<String>,
     /// The fields the question reads, each with the class its asker must hold.
     pub needs: Vec<(String, String)>,
@@ -613,10 +617,12 @@ impl Measure {
         match self.window {
             Window::Period => {}
             Window::BeforePeriod => words.push_str(", before the period"),
-            Window::Trailing(1) => words.push_str(", on the period's last day"),
-            Window::Trailing(days) => {
-                words.push_str(&format!(", over the {days} days to the period's end"))
+            Window::Trailing(1) => {
+                words.push_str(", on the period's last day, or today while it is running")
             }
+            Window::Trailing(days) => words.push_str(&format!(
+                ", over the {days} days to the period's last day, or to today while it is running"
+            )),
         }
         words
     }
@@ -817,6 +823,49 @@ fn day_of_number(number: i64) -> Day {
 }
 
 /// The day `back` days before a day written `YYYY-MM-DD`, written the same way.
+/// The last day there is of a period: its last day; today while it is running, as nothing is known of the days to come (M8:
+/// "the last 4 weeks" of a month just begun were counted back from its end, and held nothing). A period wholly to come keeps
+/// its own last day. One without a last day ends today, or on its first day if that is still to come.
+fn last_day_there_is((from, to): &(Option<String>, Option<String>), today: &str) -> String {
+    let begun = from.as_deref().is_none_or(|from| from <= today);
+    match (to.as_deref(), begun) {
+        (Some(to), true) => to.min(today),
+        (Some(to), false) => to,
+        (None, true) => today,
+        (None, false) => from.as_deref().unwrap_or(today),
+    }
+    .to_string()
+}
+
+/// The days that windows count, in words: `4 weeks to 24 December 2026`.
+pub fn window_words(days: &[u32], to: &str) -> Option<String> {
+    let ((year, month, day), _) = days_of(to)?;
+    let month = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ]
+    .get(month as usize - 1)?;
+    let spans: Vec<String> = days
+        .iter()
+        .map(|days| match days {
+            1 => "1 day".to_string(),
+            n if n % 7 == 0 && *n > 7 => format!("{} weeks", n / 7),
+            n => format!("{n} days"),
+        })
+        .collect();
+    (!spans.is_empty()).then(|| format!("{} to {day} {month} {year}", spans.join(", ")))
+}
+
 fn days_before(text: &str, back: u32) -> Option<String> {
     let ((year, month, day), _) = days_of(text)?;
     let (year, month, day) = day_of_number(day_number((year, month, day)) - i64::from(back));
@@ -1229,7 +1278,15 @@ impl Statement {
 }
 
 /// The statement of a question on a model, for one business; or every fault at once.
-pub fn build(model: &Model, question: &Question, business: &str) -> Result<Statement, Vec<String>> {
+/// `today` is the day it is where the business is, as `YYYY-MM-DD`: a period that is running ends there, for what is read as
+/// of its last day.
+pub fn build(
+    model: &Model,
+    question: &Question,
+    business: &str,
+    today: &str,
+) -> Result<Statement, Vec<String>> {
+    let last_day = last_day_there_is(&question.period, today);
     let mut faults = Vec::new();
     // the measures, and the one subject they are of: a base measure is summed; a business measure is worked out from
     // the base measures it reads, which the statement sums whether or not they were asked for
@@ -1349,7 +1406,7 @@ pub fn build(model: &Model, question: &Question, business: &str) -> Result<State
 
     let mut binds = Binds(Vec::new());
     let of_business = binds.add(business);
-    // a record's fields are joined once for each record type, as they stand on the period's last day (or today)
+    // a record's fields are joined once for each record type, as they stand on the last day there is
     let mut joins: Vec<String> = Vec::new();
     let mut needs: Vec<(String, String)> = Vec::new();
     // whether a party's or an item's field is read: those are read as of a day; a line's field is the line's own
@@ -1381,7 +1438,7 @@ pub fn build(model: &Model, question: &Question, business: &str) -> Result<State
                 let joined = format!(") {alias} on ");
                 if !joins.iter().any(|join| join.contains(&joined)) {
                     let kind = binds.add(&field.record_type);
-                    let day = binds.add(question.period.1.as_deref().unwrap_or(""));
+                    let day = binds.add(&last_day);
                     joins.push(format!(
                         " left join control.record_fields_on({kind}, {day}{joined}{alias}.record_id = l.\"{column}\""
                     ));
@@ -1446,10 +1503,6 @@ pub fn build(model: &Model, question: &Question, business: &str) -> Result<State
         match measure.window {
             Window::BeforePeriod if from.is_none() => faults.push(format!(
                 "the measure {} counts the days before the period: it needs a period with a first day",
-                measure.code
-            )),
-            Window::Trailing(days) if to.is_none() => faults.push(format!(
-                "the measure {} counts the {days} days to the period's end: it needs a period with a last day",
                 measure.code
             )),
             _ => {}
@@ -1535,8 +1588,12 @@ pub fn build(model: &Model, question: &Question, business: &str) -> Result<State
                 }
             }
             Window::Trailing(days) => {
-                if let Some(first) = to.as_deref().and_then(|to| days_before(to, days - 1)) {
+                if let Some(first) = days_before(&last_day, days - 1) {
                     own.push(format!("{day} >= {}::date", binds.add(&first)));
+                }
+                // it ends there too: a posting may be dated ahead, and the statement's days go on to the period's last
+                if to.as_deref() != Some(last_day.as_str()) {
+                    own.push(format!("{day} <= {}::date", binds.add(&last_day)));
                 }
             }
         }
@@ -1686,7 +1743,7 @@ pub fn build(model: &Model, question: &Question, business: &str) -> Result<State
         let mut firsts: Vec<Option<String>> = Vec::new();
         for measure in &measures {
             firsts.push(match measure.window {
-                Window::Trailing(days) => to.as_deref().and_then(|to| days_before(to, days - 1)),
+                Window::Trailing(days) => days_before(&last_day, days - 1),
                 _ => from.clone(),
             });
         }
@@ -1705,6 +1762,15 @@ pub fn build(model: &Model, question: &Question, business: &str) -> Result<State
         return Err(faults);
     }
 
+    let mut window_days: Vec<u32> = measures
+        .iter()
+        .filter_map(|measure| match measure.window {
+            Window::Trailing(days) => Some(days),
+            _ => None,
+        })
+        .collect();
+    window_days.sort_unstable();
+    window_days.dedup();
     let ordinals: Vec<String> = (1..=groupings).map(|n| n.to_string()).collect();
     let mut sql = format!(
         "select {} from reporting.\"{}\" l{} where {}",
@@ -1729,13 +1795,9 @@ pub fn build(model: &Model, question: &Question, business: &str) -> Result<State
         filters: question.filters.clone(),
         period: question.period.clone(),
         limit: question.limit,
-        fields_on: dated.then(|| {
-            question
-                .period
-                .1
-                .clone()
-                .unwrap_or_else(|| "today".to_string())
-        }),
+        window_to: (!window_days.is_empty()).then(|| last_day.clone()),
+        window_days,
+        fields_on: dated.then_some(last_day),
         needs,
         groupings,
         summed: measures

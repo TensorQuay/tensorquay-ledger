@@ -56,6 +56,20 @@ fn stopped_by_the_limit(error: &sqlx::Error) -> bool {
     matches!(error, sqlx::Error::Database(db) if db.code().as_deref() == Some("57014"))
 }
 
+/// The day it is where the business is, as `YYYY-MM-DD`: a period that is running ends there.
+pub(crate) async fn today_of(
+    tx: &mut Transaction<'_, Postgres>,
+    business: &str,
+) -> Result<String, ErrorBody> {
+    sqlx::query_scalar(
+        "select to_char(now() at time zone b.time_zone, 'YYYY-MM-DD') from foundation.business b where b.id = $1::uuid",
+    )
+    .bind(business)
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(database)
+}
+
 /// The model of a business, read in a transaction of its session: as the builder takes it, and as it was read (with
 /// each measure's and grouping's origin, for the list).
 pub(crate) async fn model(
@@ -248,7 +262,8 @@ impl Gate {
             .await
             .map_err(database)?;
         let (model, _) = model(&mut tx, &self.business).await?;
-        let statement = build(&model, &question, &self.business).map_err(invalid)?;
+        let today = today_of(&mut tx, &self.business).await?;
+        let statement = build(&model, &question, &self.business, &today).map_err(invalid)?;
         // a field of a class the asker does not hold: refused, naming it, before anything is read. Never emptied.
         if !statement.needs.is_empty() {
             let held: String =
@@ -296,20 +311,10 @@ impl Gate {
         .fetch_one(&mut *tx)
         .await
         .map_err(database)?;
-        // the day a record's fields were read as of: the period's last day, or the business's today
-        let fields_as_of: Option<String> = match statement.fields_on.as_deref() {
-            None => None,
-            Some("today") => Some(
-                sqlx::query_scalar(
-                    "select (now() at time zone b.time_zone)::date::text from foundation.business b where b.id = $1::uuid",
-                )
-                .bind(&self.business)
-                .fetch_one(&mut *tx)
-                .await
-                .map_err(database)?,
-            ),
-            Some(day) => Some(day.to_string()),
-        };
+        let window_words = statement
+            .window_to
+            .as_deref()
+            .and_then(|to| ledger_control::reports::window_words(&statement.window_days, to));
         tx.rollback().await.map_err(database)?;
 
         let more = found.len() > statement.limit;
@@ -374,7 +379,11 @@ impl Gate {
             "more": more,
             "measures": measures,
             "notes": notes,
-            "fields_as_of": fields_as_of,
+            // the days a window that counts back ended on, as a day and in words, when a measure has one
+            "window_to": statement.window_to,
+            "window_words": window_words,
+            // the day a record's fields were read as of
+            "fields_as_of": statement.fields_on,
         }))
     }
 }

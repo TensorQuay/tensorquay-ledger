@@ -102,7 +102,7 @@ async fn shop(db: &TestDb) -> (Gate, Gate) {
     .await;
     for (key, day, from, to, quantity) in [
         ("m1", "2026-12-01", "BND-SUPPLIERS", "LOC", 10),
-        ("m2", "2027-01-10", "LOC", "BND-CUSTOMERS", 4),
+        ("m2", "2083-01-10", "LOC", "BND-CUSTOMERS", 4),
     ] {
         ok(
             &g,
@@ -202,7 +202,7 @@ async fn a_pack_s_business_measure_answers_and_is_the_pack_s() {
     let (g, _installer) = shop(&db).await;
     let january = answer(
         &g,
-        json!({"measures": ["sell_through", "on_hand_end"], "period": "2027-01"}),
+        json!({"measures": ["sell_through", "on_hand_end"], "period": "2083-01"}),
     )
     .await;
     assert_eq!(
@@ -321,7 +321,7 @@ async fn defined_again_by_the_installer_it_is_its_next_version() {
     assert_eq!(again["version"], 2, "{again}");
     let january = answer(
         &g,
-        json!({"measures": ["sell_through"], "period": "2027-01"}),
+        json!({"measures": ["sell_through"], "period": "2083-01"}),
     )
     .await;
     assert_eq!(row(&january)["sell_through"], json!("0.4000"), "{january}");

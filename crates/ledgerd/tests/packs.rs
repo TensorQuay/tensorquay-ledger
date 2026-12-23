@@ -1281,7 +1281,7 @@ async fn rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql() {
                 "--kind",
                 "money",
                 "--effective-at",
-                "2027-01-05T10:00:00+08:00",
+                "2083-01-05T10:00:00+08:00",
                 "--key",
                 key,
                 "--line",
@@ -1511,9 +1511,9 @@ async fn rpt_012_saved_reports_through_tql_and_a_pack() {
         );
     }
     for (key, amount, at) in [
-        ("s1", "6000", "2027-01-05T10:00:00+08:00"),
-        ("s2", "4000", "2027-01-20T10:00:00+08:00"),
-        ("s3", "2500", "2027-02-03T10:00:00+08:00"),
+        ("s1", "6000", "2083-01-05T10:00:00+08:00"),
+        ("s2", "4000", "2083-01-20T10:00:00+08:00"),
+        ("s3", "2500", "2083-02-03T10:00:00+08:00"),
     ] {
         tql_ok(
             &service,
@@ -1575,8 +1575,8 @@ async fn rpt_012_saved_reports_through_tql_and_a_pack() {
     assert_eq!(run["result"]["rows"], direct["result"]["rows"], "{run}");
     assert_eq!(
         run["result"]["rows"],
-        json!([{"month": "2027-01", "currency": "SGD", "amount_in": 10000, "line_count": 2},
-               {"month": "2027-02", "currency": "SGD", "amount_in": 2500, "line_count": 1}])
+        json!([{"month": "2083-01", "currency": "SGD", "amount_in": 10000, "line_count": 2},
+               {"month": "2083-02", "currency": "SGD", "amount_in": 2500, "line_count": 1}])
     );
     assert_eq!(
         run["result"]["report"],
@@ -1592,7 +1592,7 @@ async fn rpt_012_saved_reports_through_tql_and_a_pack() {
             "--code",
             "cash-by-month",
             "--period",
-            "2027-01",
+            "2083-01",
         ],
     );
     assert_eq!(
@@ -1628,7 +1628,7 @@ async fn rpt_012_saved_reports_through_tql_and_a_pack() {
             "--code",
             "money-by-account",
             "--period",
-            "2027-01",
+            "2083-01",
         ],
     );
     assert_eq!(
@@ -1928,7 +1928,7 @@ async fn a_pack_s_sections_hold_back_its_removal_while_used() {
     .unwrap();
     let id: String = sqlx::query_scalar("select d.id::text from kernel.make_document($1) d")
         .bind(
-            json!({"doc_type": "stock_receipt", "effective_at": "2027-01-05T10:00:00+08:00",
+            json!({"doc_type": "stock_receipt", "effective_at": "2083-01-05T10:00:00+08:00",
                      "total_minor": 1090, "tax_minor": 90, "currency": "SGD"}),
         )
         .fetch_one(&mut *tx)

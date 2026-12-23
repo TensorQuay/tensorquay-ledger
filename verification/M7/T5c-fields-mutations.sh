@@ -68,17 +68,17 @@ breaks "a field's class is not needed to filter on it" $B \
 breaks "a personal field is said to be unknown, not personal" $B \
   "        if field.class == \"personal\" {" "        if false {"
 breaks "a record's fields are read as of today whatever the period" $B \
-  "                    let day = binds.add(question.period.1.as_deref().unwrap_or(\"\"));" "                    let day = binds.add(\"\");"
+  "                    let day = binds.add(&last_day);" "                    let day = binds.add(today);"
 breaks "a record's fields are joined again for every field named" $B \
   "                if !joins.iter().any(|join| join.contains(&joined)) {" "                if true {"
 breaks "a class the asker does not hold is let through" $R \
   "                .filter(|(_, class)| class != \"public\" && !held.contains(&class.as_str()))" "                .filter(|(_, class)| class.is_empty())"
 breaks "the answer does not say the day its fields were read" $R \
-  "            \"fields_as_of\": fields_as_of," "            \"fields_as_of\": Value::Null,"
+  "            \"fields_as_of\": statement.fields_on," "            \"fields_as_of\": Value::Null,"
 breaks "a retired field is still a grouping" $R \
   "       and f.status = 'active'), '[]'::jsonb))\";" "       and true), '[]'::jsonb))\";"
 breaks "today is the server's day, not the business's" $R \
-  "                    \"select (now() at time zone b.time_zone)::date::text from foundation.business b where b.id = \$1::uuid\"," "                    \"select (now() at time zone 'Pacific/Kiritimati' + interval '2 days')::date::text from foundation.business b where b.id = \$1::uuid\","
+  "select to_char(now() at time zone b.time_zone, 'YYYY-MM-DD') from" "select to_char((now() at time zone 'Pacific/Kiritimati') + interval '2 days', 'YYYY-MM-DD') from"
 
 if run_tests | grep -qE '^(FAIL |NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"

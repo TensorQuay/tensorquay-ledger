@@ -1,0 +1,84 @@
+# evidence: new-year (red)
+# command: bash -c scripts/capped cargo test --no-fail-fast -p ledger-gate --test measure_windows --test report_fields
+# when: 2026-12-23T19:31:56Z
+# commit: 62e76bd with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 4.00s
+     Running tests/measure_windows.rs (target/debug/build/ledger-gate/d9f1271fb5760115/out/measure_windows-d9f1271fb5760115)
+
+running 11 tests
+test a_window_needs_its_days_and_gives_one_figure ... ok
+test a_window_ends_today_while_the_period_is_running ... FAILED
+test measure_install_checks_its_filter_and_window ... FAILED
+test rpt_016_sell_through_for_a_season_equals_the_key ... FAILED
+test rpt_017_no_stock_and_nothing_received_is_not_an_error ... ok
+test rpt_018_a_fixed_filter_never_widens_the_scope ... ok
+test rpt_019_before_period_with_nothing_before_is_zero ... ok
+test rpt_020_an_exchange_of_sizes_nets_to_zero_for_the_item ... ok
+test the_database_checks_a_filter_and_window_whatever_calls ... ok
+test timing_of_a_before_period_question ... ok
+test trailing_28_days_ends_on_the_periods_last_day ... ok
+
+failures:
+
+---- a_window_ends_today_while_the_period_is_running stdout ----
+
+thread 'a_window_ends_today_while_the_period_is_running' (171789) panicked at crates/ledger-gate/tests/measure_windows.rs:596:9:
+assertion `left == right` failed: Some("2026-11-27..2027-02-22"): {"as_of":"2026-12-23T19:31:52Z","columns":["sold_4w"],"fields_as_of":null,"filters":[{"grouping":"item","operator":"=","values":["SCARF-1"]}],"measures":[{"code":"sold_4w","definition":"the sum of quantity, where account = BND-CUSTOMERS, over the 28 days to the period's end","value":"quantity","version":1}],"more":false,"notes":[],"period":{"from":"2026-11-27","to":"2027-02-22"},"row_count":1,"rows":[{"sold_4w":"0.0000"}],"subject":"journal_line"}
+  left: String("0.0000")
+ right: String("11.0000")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- measure_install_checks_its_filter_and_window stdout ----
+
+thread 'measure_install_checks_its_filter_and_window' (171879) panicked at crates/ledger-gate/tests/measure_windows.rs:706:9:
+the sum of quantity, where account = BND-CUSTOMERS, over the 28 days to the period's last day, or to today while it is running: {"dimensions":["channel"],"subjects":[{"code":"journal_line","groupings":[{"code":"account","kind":"column","origin":"core"},{"code":"account_kind","kind":"column","origin":"core"},{"code":"currency","kind":"column","origin":"core"},{"code":"day","kind":"day","origin":"core"},{"code":"document","kind":"column","origin":"core"},{"code":"item","kind":"column","origin":"core"},{"code":"item_code","kind":"column","origin":"core"},{"code":"month","kind":"month","origin":"core"},{"code":"party","kind":"column","origin":"core"},{"code":"unit","kind":"unit","origin":"core"},{"code":"year","kind":"year","origin":"core"}],"measures":[{"code":"amount_in","definition":"the sum of amount_minor above zero","kind":"base","origin":"core","value":"money","version":1},{"code":"amount_out","definition":"the sum of amount_minor below zero, given above zero","kind":"base","origin":"core","value":"money","version":1},{"code":"amount_total","definition":"the sum of amount_minor","kind":"base","origin":"core","value":"money","version":1},{"code":"line_count","definition":"how many lines","kind":"base","origin":"core","value":"number","version":1},{"code":"on_hand_change","definition":"the sum of quantity, where account_kind = quantity","kind":"base","origin":"pack","value":"quantity","version":1},{"code":"on_hand_end","definition":"on_hand_start + on_hand_change","kind":"business","origin":"business","places":0,"value":"number","version":1},{"code":"on_hand_start","definition":"the sum of quantity, where account_kind = quantity, before the period","kind":"base","origin":"pack","value":"quantity","version":1},{"code":"quantity_in","definition":"the sum of quantity above zero","kind":"base","origin":"core","value":"quantity","version":1},{"code":"quantity_out","definition":"the sum of quantity below zero, given above zero","kind":"base","origin":"core","value":"quantity","version":1},{"code":"quantity_total","definition":"the sum of quantity","kind":"base","origin":"core","value":"quantity","version":1},{"code":"sell_through","definition":"units_sold / (on_hand_start - supplied)","kind":"business","origin":"business","places":4,"value":"number","version":1},{"code":"sold_4w","definition":"the sum of quantity, where account = BND-CUSTOMERS, over the 28 days to the period's end","kind":"base","origin":"pack","value":"quantity","version":1},{"code":"supplied","definition":"the sum of quantity, where account = BND-SUPPLIERS","kind":"base","origin":"pack","value":"quantity","version":1},{"code":"units_sold","definition":"the sum of quantity, where account = BND-CUSTOMERS","kind":"base","origin":"pack","value":"quantity","version":1},{"code":"units_sold_b","definition":"the sum of quantity above zero, where unit = SHOP-B","kind":"base","origin":"pack","value":"quantity","version":1},{"code":"weeks_of_cover","definition":"(on_hand_start + on_hand_change) / (sold_4w / 4)","kind":"business","origin":"business","places":2,"value":"number","version":1}]}]}
+
+---- rpt_016_sell_through_for_a_season_equals_the_key stdout ----
+
+thread 'rpt_016_sell_through_for_a_season_equals_the_key' (171891) panicked at crates/ledger-gate/tests/measure_windows.rs:379:5:
+["the sum of quantity, where account = BND-CUSTOMERS", "the sum of quantity, where account = BND-SUPPLIERS", "the sum of quantity, where account_kind = quantity, before the period", "the sum of quantity, where account_kind = quantity", "on_hand_start + on_hand_change", "units_sold / (on_hand_start - supplied)", "the sum of quantity, where account = BND-CUSTOMERS, over the 28 days to the period's end", "(on_hand_start + on_hand_change) / (sold_4w / 4)"]
+
+
+failures:
+    a_window_ends_today_while_the_period_is_running
+    measure_install_checks_its_filter_and_window
+    rpt_016_sell_through_for_a_season_equals_the_key
+
+test result: FAILED. 8 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.93s
+
+error: test failed, to rerun pass `-p ledger-gate --test measure_windows`
+     Running tests/report_fields.rs (target/debug/build/ledger-gate/32c5d2775e6b0f4f/out/report_fields-32c5d2775e6b0f4f)
+
+running 5 tests
+test a_fact_is_the_latest_known_a_filter_reads_a_field_and_an_item_s_field_groups ... ok
+test a_field_is_read_as_of_today_while_the_period_is_running ... FAILED
+test rpt_002_a_party_s_field_groups_as_it_stands_on_the_period_s_last_day ... ok
+test rpt_006_a_field_of_a_class_the_asker_does_not_hold_is_refused_not_emptied ... ok
+test the_subject_names_its_party_and_item_columns_for_every_business ... ok
+
+failures:
+
+---- a_field_is_read_as_of_today_while_the_period_is_running stdout ----
+
+thread 'a_field_is_read_as_of_today_while_the_period_is_running' (173025) panicked at crates/ledger-gate/tests/report_fields.rs:265:9:
+assertion `left == right` failed: 2026-12-24..2027-02-02: {"as_of":"2026-12-23T19:31:55Z","columns":["party.grade","currency","amount_in"],"fields_as_of":"2027-02-02","filters":[{"grouping":"account","operator":"=","values":["RECEIVABLE"]},{"grouping":"party","operator":"=","values":["P-RAJ"]}],"measures":[{"code":"amount_in","definition":"the sum of amount_minor above zero","value":"money","version":1}],"more":false,"notes":[],"period":{"from":"2026-12-24","to":"2027-02-02"},"row_count":1,"rows":[{"amount_in":1800,"currency":"SGD","party.grade":"G2"}],"subject":"journal_line"}
+  left: String("2027-02-02")
+ right: String("2026-12-24")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_field_is_read_as_of_today_while_the_period_is_running
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+
+error: test failed, to rerun pass `-p ledger-gate --test report_fields`
+error: 2 targets failed:
+    `-p ledger-gate --test measure_windows`
+    `-p ledger-gate --test report_fields`
+# ----
+# exit code: 101

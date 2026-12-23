@@ -5,10 +5,12 @@
 //! own, of a column or a unit) and `window` (`period` unless given, `before_period`, `trailing:<n>d`). Each is summed
 //! with its own `FILTER (WHERE ...)`; the question's filters stay in the statement's `WHERE`.
 
-use ledger_control::reports::{Model, Question, Statement, build};
+use ledger_control::reports::{Model, Question, Statement, build, window_words};
 use serde_json::{Value, json};
 
 const BUSINESS: &str = "00000000-0000-7000-8000-000000000001";
+/// Every period of these tests is over by then, but where a test gives a day of its own.
+const TODAY: &str = "2099-06-30";
 
 fn model_of(extra: Vec<Value>) -> Result<Model, String> {
     let mut measures = vec![
@@ -54,11 +56,11 @@ fn question(inputs: Value) -> Question {
 }
 
 fn built(model: &Model, inputs: Value) -> Statement {
-    build(model, &question(inputs), BUSINESS).unwrap_or_else(|faults| panic!("{faults:?}"))
+    build(model, &question(inputs), BUSINESS, TODAY).unwrap_or_else(|faults| panic!("{faults:?}"))
 }
 
 fn faults(model: &Model, inputs: Value) -> Vec<String> {
-    build(model, &question(inputs), BUSINESS)
+    build(model, &question(inputs), BUSINESS, TODAY)
         .err()
         .unwrap_or_default()
 }
@@ -169,6 +171,194 @@ fn trailing_counts_back_from_the_periods_last_day() {
     );
 }
 
+/// The days a trailing window counts, as the statement has them for a question asked on a day: its first day, its own last
+/// day where the statement's goes further, and the day it says it ended on.
+fn counted(period: Option<&str>, today: &str) -> (Option<String>, bool, String) {
+    let mut inputs = json!({"measures": ["sold_4w"]});
+    if let Some(period) = period {
+        inputs["period"] = json!(period);
+    }
+    let made = build(&windowed(), &question(inputs), BUSINESS, today)
+        .unwrap_or_else(|faults| panic!("{period:?} on {today}: {faults:?}"));
+    let (aggregate, _) = made.sql.split_once(" from ").unwrap();
+    // the bind that stands after these words, in the measure's own condition
+    let bind = |words: &str| {
+        aggregate.split_once(words).map(|(_, rest)| {
+            let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+            made.binds[digits.parse::<usize>().unwrap() - 1].clone()
+        })
+    };
+    let to = made.window_to.clone().unwrap();
+    let ends = bind("l.\"day\" <= $");
+    assert!(
+        ends.as_ref().is_none_or(|end| *end == to),
+        "it ends on the day it says: {ends:?}, {to}"
+    );
+    (bind("l.\"day\" >= $"), ends.is_some(), to)
+}
+
+/// "The last 4 weeks" of a month just begun were counted back from the month's end, and held nothing. The days are given
+/// here, so the test says the same on any day.
+#[test]
+fn a_window_ends_today_while_the_period_is_running() {
+    for (period, today, first, own_end, to) in [
+        // December, asked on the 24th; and the same days written out, as they were right before
+        (
+            Some("2026-12"),
+            "2026-12-24",
+            "2026-11-27",
+            true,
+            "2026-12-24",
+        ),
+        (
+            Some("2026-12-01..2026-12-24"),
+            "2026-12-24",
+            "2026-11-27",
+            false,
+            "2026-12-24",
+        ),
+        (
+            Some("2026-12-01..2026-12-29"),
+            "2026-12-24",
+            "2026-11-27",
+            true,
+            "2026-12-24",
+        ),
+        // the first three days of a month, and its last
+        (
+            Some("2026-12"),
+            "2026-12-01",
+            "2026-11-04",
+            true,
+            "2026-12-01",
+        ),
+        (
+            Some("2026-12"),
+            "2026-12-02",
+            "2026-11-05",
+            true,
+            "2026-12-02",
+        ),
+        (
+            Some("2026-12"),
+            "2026-12-03",
+            "2026-11-06",
+            true,
+            "2026-12-03",
+        ),
+        (
+            Some("2026-12"),
+            "2026-12-31",
+            "2026-12-04",
+            false,
+            "2026-12-31",
+        ),
+        // a month that is over
+        (
+            Some("2026-12"),
+            "2027-01-01",
+            "2026-12-04",
+            false,
+            "2026-12-31",
+        ),
+        (
+            Some("2026-11"),
+            "2026-12-24",
+            "2026-11-03",
+            false,
+            "2026-11-30",
+        ),
+        // a period wholly to come keeps its own end
+        (
+            Some("2027-01"),
+            "2026-12-31",
+            "2027-01-04",
+            false,
+            "2027-01-31",
+        ),
+        // no first day; no last day; neither; no last day, and still to come
+        (
+            Some("..2026-12-31"),
+            "2026-12-24",
+            "2026-11-27",
+            true,
+            "2026-12-24",
+        ),
+        (
+            Some("2026-12-01.."),
+            "2026-12-24",
+            "2026-11-27",
+            true,
+            "2026-12-24",
+        ),
+        (None, "2026-12-24", "2026-11-27", true, "2026-12-24"),
+        (
+            Some("2027-01-05.."),
+            "2026-12-24",
+            "2026-12-09",
+            true,
+            "2027-01-05",
+        ),
+    ] {
+        assert_eq!(
+            counted(period, today),
+            (Some(first.to_string()), own_end, to.to_string()),
+            "{period:?} on {today}"
+        );
+    }
+}
+
+/// The other windows are what they were in a month that is running, and an answer without a window that counts back says
+/// nothing of one.
+#[test]
+fn only_a_window_that_counts_back_ends_today() {
+    let ask = |today: &str| {
+        build(
+            &windowed(),
+            &question(json!({"measures": ["units_sold", "on_hand_start"], "period": "2026-12"})),
+            BUSINESS,
+            today,
+        )
+        .unwrap()
+    };
+    let (running, over) = (ask("2026-12-24"), ask(TODAY));
+    assert_eq!((&running.sql, &running.binds), (&over.sql, &over.binds));
+    assert_eq!((running.window_to, running.window_days), (None, vec![]));
+}
+
+/// Several windows of one question: their days once each, the fewest first.
+#[test]
+fn the_days_of_several_windows_are_said_once_each() {
+    let of = |code: &str, days: u32| {
+        json!({"code": code, "version": 1, "aggregate": "sum", "column": "quantity", "sign": "any",
+               "value_kind": "quantity", "window": format!("trailing:{days}d")})
+    };
+    let model = model_of(vec![of("a", 28), of("b", 7), of("c", 28), of("d", 14)]).unwrap();
+    let made = built(
+        &model,
+        json!({"measures": ["a", "b", "c", "d"], "period": "2026-12"}),
+    );
+    assert_eq!(made.window_days, vec![7, 14, 28]);
+    assert_eq!(made.window_to.as_deref(), Some("2026-12-31"));
+}
+
+#[test]
+fn the_days_a_window_counted_in_words() {
+    for (days, to, words) in [
+        (vec![28], "2026-12-24", Some("4 weeks to 24 December 2026")),
+        (
+            vec![7, 28, 30],
+            "2027-01-01",
+            Some("7 days, 4 weeks, 30 days to 1 January 2027"),
+        ),
+        (vec![1], "2026-02-28", Some("1 day to 28 February 2026")),
+        (vec![], "2026-12-24", None),
+        (vec![28], "soon", None),
+    ] {
+        assert_eq!(window_words(&days, to).as_deref(), words, "{days:?} {to}");
+    }
+}
+
 #[test]
 fn a_window_needs_its_days_and_is_not_grouped_by_time() {
     let model = windowed();
@@ -184,10 +374,6 @@ fn a_window_needs_its_days_and_is_not_grouped_by_time() {
     said(
         json!({"measures": ["on_hand_start"], "period": "..2027-01-31"}),
         &["on_hand_start", "first day"],
-    );
-    said(
-        json!({"measures": ["sold_4w"], "period": "2027-01.."}),
-        &["sold_4w", "last day"],
     );
     said(
         json!({"measures": ["on_hand_start"], "group_by": ["month"], "period": "2027"}),
@@ -225,7 +411,7 @@ fn a_measure_says_its_filter_and_window_in_words() {
             "the sum of quantity, where account = BND-CUSTOMERS",
             "the sum of quantity above zero, where unit = SHOP-B",
             "the sum of quantity, where account_kind = quantity, before the period",
-            "the sum of quantity, where account in BND-CUSTOMERS, \"x'y\", over the 28 days to the period's end",
+            "the sum of quantity, where account in BND-CUSTOMERS, \"x'y\", over the 28 days to the period's last day, or to today while it is running",
         ]
     );
 }

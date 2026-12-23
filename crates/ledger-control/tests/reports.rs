@@ -13,6 +13,8 @@ use ledger_control::reports::{Model, Question, Statement, build, check_measure};
 use serde_json::{Map, Value, json};
 
 const BUSINESS: &str = "00000000-0000-7000-8000-000000000001";
+/// Every period of these tests is over by then, but where a test gives a day of its own.
+const TODAY: &str = "2099-06-30";
 
 fn model() -> Model {
     Model::from_json(&json!({
@@ -49,14 +51,15 @@ fn question(inputs: Value) -> Question {
 }
 
 fn built(inputs: Value) -> Statement {
-    build(&model(), &question(inputs), BUSINESS).unwrap_or_else(|faults| panic!("{faults:?}"))
+    build(&model(), &question(inputs), BUSINESS, TODAY)
+        .unwrap_or_else(|faults| panic!("{faults:?}"))
 }
 
 fn faults(inputs: Value) -> Vec<String> {
     let inputs: Map<String, Value> = inputs.as_object().unwrap().clone();
     match Question::parse(&inputs) {
         Err(faults) => faults,
-        Ok(question) => build(&model(), &question, BUSINESS)
+        Ok(question) => build(&model(), &question, BUSINESS, TODAY)
             .err()
             .unwrap_or_default(),
     }
@@ -442,7 +445,7 @@ fn texts(values: &[Option<&str>]) -> Vec<Option<String>> {
 fn rpt_007_a_business_measure_is_worked_out_from_the_base_measures_it_reads() {
     let model = model_with("amount_total / line_count", 2);
     let asked = question(json!({"measures": ["avg_line"], "group_by": ["account"]}));
-    let made = build(&model, &asked, BUSINESS).unwrap_or_else(|faults| panic!("{faults:?}"));
+    let made = build(&model, &asked, BUSINESS, TODAY).unwrap_or_else(|faults| panic!("{faults:?}"));
     // the answer's columns are the question's own; the money it reads brings its currency
     assert_eq!(codes(&made), vec!["account", "currency", "avg_line"]);
     // the statement sums each base measure it reads, once
@@ -497,7 +500,7 @@ fn rpt_007_a_business_measure_is_worked_out_from_the_base_measures_it_reads() {
 
     // asked with the measures it reads, in any order: each is summed once, and the columns are in the order asked
     let asked = question(json!({"measures": ["line_count", "avg_line", "amount_total"]}));
-    let made = build(&model, &asked, BUSINESS).unwrap();
+    let made = build(&model, &asked, BUSINESS, TODAY).unwrap();
     assert_eq!(
         codes(&made),
         vec!["currency", "line_count", "avg_line", "amount_total"]
@@ -513,6 +516,7 @@ fn rpt_007_a_business_measure_is_worked_out_from_the_base_measures_it_reads() {
         &model_with("amount_total * 2 - line_count", 0),
         &question(json!({"measures": ["avg_line"]})),
         BUSINESS,
+        TODAY,
     )
     .unwrap();
     assert_eq!(
@@ -531,7 +535,7 @@ fn rpt_015_a_business_measure_over_money_reads_in_its_currency() {
     let asked = question(
         json!({"measures": ["amount_total", "avg_line", "line_count"], "group_by": ["account"]}),
     );
-    let made = build(&model, &asked, BUSINESS).unwrap_or_else(|faults| panic!("{faults:?}"));
+    let made = build(&model, &asked, BUSINESS, TODAY).unwrap_or_else(|faults| panic!("{faults:?}"));
     assert_eq!(
         codes(&made),
         vec![
@@ -579,6 +583,7 @@ fn rpt_015_a_business_measure_over_money_reads_in_its_currency() {
         &model,
         &question(json!({"measures": ["avg_line"], "group_by": ["account"]})),
         BUSINESS,
+        TODAY,
     )
     .unwrap();
     let (row, _) = made.row(&texts(&[
@@ -610,6 +615,7 @@ fn rpt_015_a_business_measure_over_money_reads_in_its_currency() {
         &model,
         &question(json!({"measures": ["avg_line"], "group_by": ["account"]})),
         BUSINESS,
+        TODAY,
     )
     .unwrap();
     assert_eq!(codes(&made), vec!["account", "avg_line"]);
@@ -630,6 +636,7 @@ fn a_row_a_measure_cannot_be_worked_out_for_has_no_value_and_says_why() {
         &model,
         &question(json!({"measures": ["avg_line", "line_count"], "group_by": ["account"]})),
         BUSINESS,
+        TODAY,
     )
     .unwrap();
     // nothing to divide by: no value for that measure, and why; the row's other values stand
@@ -717,6 +724,7 @@ fn a_business_measure_whose_base_measure_is_gone_is_a_fault_when_it_is_asked() {
         &model,
         &question(json!({"measures": ["avg_line"]})),
         BUSINESS,
+        TODAY,
     )
     .unwrap_err();
     has(&said, &["avg_line", "line_count"]);
@@ -753,7 +761,7 @@ fn model_with_fields() -> Model {
 }
 
 fn with_fields(inputs: Value) -> Result<Statement, Vec<String>> {
-    build(&model_with_fields(), &question(inputs), BUSINESS)
+    build(&model_with_fields(), &question(inputs), BUSINESS, TODAY)
 }
 
 #[test]
@@ -799,16 +807,33 @@ fn rpt_002_a_record_s_field_is_a_grouping_read_as_of_the_period_s_last_day() {
         vec![("party.grade".to_string(), "public".to_string())]
     );
 
-    // no end to the period: the business's today, which the database knows (an empty day)
+    // no end to the period: the day it is where the business is
     let today = with_fields(
         json!({"measures": ["line_count"], "group_by": ["party.grade"], "period": "2027-01.."}),
     )
     .unwrap();
     assert_eq!(
         today.binds,
-        vec![BUSINESS, "party", "", "grade", "2027-01-01"]
+        vec![BUSINESS, "party", TODAY, "grade", "2027-01-01"]
     );
-    assert_eq!(today.fields_on.as_deref(), Some("today"));
+    assert_eq!(today.fields_on.as_deref(), Some(TODAY));
+    // while the period is running, the same day: not one still to come
+    let running = question(
+        json!({"measures": ["line_count"], "group_by": ["party.grade"], "period": "2027"}),
+    );
+    let running = build(&model_with_fields(), &running, BUSINESS, "2027-06-30").unwrap();
+    assert_eq!(
+        running.binds,
+        vec![
+            BUSINESS,
+            "party",
+            "2027-06-30",
+            "grade",
+            "2027-01-01",
+            "2027-12-31"
+        ]
+    );
+    assert_eq!(running.fields_on.as_deref(), Some("2027-06-30"));
     // a question with no field says nothing of fields
     let none = with_fields(json!({"measures": ["line_count"], "group_by": ["account"]})).unwrap();
     assert_eq!((none.fields_on.as_deref(), none.needs.len()), (None, 0));
@@ -902,6 +927,7 @@ fn a_field_that_is_not_one_or_is_personal_is_not_a_grouping() {
             &without,
             &question(json!({"measures": ["line_count"], "group_by": ["party.grade"]})),
             BUSINESS,
+            TODAY,
         )
         .unwrap_err(),
         &["journal_line", "party"],
@@ -939,7 +965,7 @@ fn model_with_cost() -> Model {
 }
 
 fn with_cost(inputs: Value) -> Result<Statement, Vec<String>> {
-    build(&model_with_cost(), &question(inputs), BUSINESS)
+    build(&model_with_cost(), &question(inputs), BUSINESS, TODAY)
 }
 
 #[test]
@@ -1053,6 +1079,7 @@ fn a_measure_over_a_field_needs_a_subject_that_gives_a_line_s_fields() {
             &without,
             &question(json!({"measures": ["cost_total"]})),
             BUSINESS,
+            TODAY,
         )
         .unwrap_err(),
         &["cost_total", "line"],
@@ -1062,6 +1089,7 @@ fn a_measure_over_a_field_needs_a_subject_that_gives_a_line_s_fields() {
             &without,
             &question(json!({"measures": ["cost_total"], "group_by": ["line.unit_cost"]})),
             BUSINESS,
+            TODAY,
         )
         .unwrap_err(),
         &["line.unit_cost"],
@@ -1112,6 +1140,7 @@ fn variant_field_binds_its_name() {
                          "where": "variant.fit = slim", "period": "2027-01"}),
         ),
         BUSINESS,
+        TODAY,
     )
     .unwrap();
     assert_eq!(
@@ -1160,6 +1189,7 @@ fn variant_field_binds_its_name() {
         &model,
         &question(json!({"measures": ["bought_qty"], "group_by": ["variant.size"]})),
         BUSINESS,
+        TODAY,
     )
     .unwrap_err();
     has(
@@ -1173,6 +1203,7 @@ fn variant_field_binds_its_name() {
             json!({"measures": ["quantity_total"], "group_by": ["item.size", "variant.season"]}),
         ),
         BUSINESS,
+        TODAY,
     )
     .unwrap_err();
     has(&said, &["item.size"]);

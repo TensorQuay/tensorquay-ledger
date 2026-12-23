@@ -523,8 +523,32 @@ fn credited_and_taken(row: &Value) -> (i64, i64) {
     )
 }
 
+/// The first day of the practice office's year: what is asked of it is asked from here on.
+const OFFICE_FROM: &str = "2027-01-01"; // later than today: the practice office's own year
+
+/// The day the office's fields are read as of when its year is asked up to `day`: that day, before the year has begun and once
+/// the day is past; in between today, as nothing is known of the days to come. So the tests say the same whenever they are run.
+async fn read_as_of(db: &TestDb, day: &str) -> String {
+    sqlx::query_scalar(
+        "select to_char(case when today < $2::date then $1::date else least($1::date, today) end, 'YYYY-MM-DD') \
+           from (select (now() at time zone time_zone)::date as today from foundation.business) t",
+    )
+    .bind(day)
+    .bind(OFFICE_FROM)
+    .fetch_one(&db.owner)
+    .await
+    .unwrap()
+}
+
+/// P-MEI's grade on a day: a G2, and a G3 from here on.
+const PROMOTED: &str = "2027-07-01"; // later than today: the practice office's own year
+fn grade_of_mei(day: &str) -> &'static str {
+    if day < PROMOTED { "G2" } else { "G3" }
+}
+
 /// RPT-002, the whole year: leave credited and taken by person, by grade and by unit equals the answer key's at the
-/// last day end. By grade is by the grades of the day asked: P-MEI is G2 up to 30 June 2027 and a G3 from 1 July.
+/// last day end. By grade is by the grades of the day asked (`read_as_of`): P-MEI is G2 up to
+/// 30 June 2027 and a G3 from 1 July.
 #[tokio::test]
 async fn rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_answer_key() {
     let (db, service) = office_year().await;
@@ -566,25 +590,32 @@ async fn rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_
         key,
         "by person"
     );
-    // by grade as of the year's last day: both are G3 by then
-    let period = format!("..{last_day}");
+    // by grade as of the year's last day, when both are G3
+    let period = format!("{OFFICE_FROM}..{last_day}");
+    let as_of = read_as_of(&db, &last_day).await;
+    let mei = grade_of_mei(&as_of);
+    let by_grade = |grade: &str| -> (i64, i64) {
+        key.iter()
+            .filter(|(person, _)| grade == if *person == "P-MEI" { mei } else { "G3" })
+            .fold((0, 0), |sum, (_, moved)| (sum.0 + moved.0, sum.1 + moved.1))
+    };
     let at_the_end = ask(&["--group-by", "party.grade", "--period", &period]);
-    assert_eq!(
-        at_the_end["fields_as_of"],
-        last_day.as_str(),
-        "{at_the_end}"
-    );
+    assert_eq!(at_the_end["fields_as_of"], as_of.as_str(), "{at_the_end}");
     assert_eq!(
         figures(&at_the_end, "party.grade"),
-        [("G3".to_string(), total)].into(),
+        ["G2", "G3"]
+            .into_iter()
+            .map(|grade| (grade.to_string(), by_grade(grade)))
+            .filter(|(_, moved)| *moved != (0, 0))
+            .collect(),
         "by grade at the end"
     );
     // who is of which grade, as of a day: the world promotes P-MEI from 1 July 2027. The figures of those days are
     // not compared here: the test below compares them at every month end.
-    let grades_on = |day: &str| -> Vec<(String, String)> {
-        let period = format!("..{day}");
+    let grades_on = |day: &str, as_of: &str| -> Vec<(String, String)> {
+        let period = format!("{OFFICE_FROM}..{day}");
         let answer = ask(&["--group-by", "party,party.grade", "--period", &period]);
-        assert_eq!(answer["fields_as_of"], day, "{answer}");
+        assert_eq!(answer["fields_as_of"], as_of, "{answer}");
         answer["rows"]
             .as_array()
             .unwrap()
@@ -603,9 +634,12 @@ async fn rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_
             ("P-RAJ".to_string(), "G3".to_string()),
         ]
     };
-    assert_eq!(grades_on("2027-06-30"), pairs("G2"));
-    assert_eq!(grades_on("2027-07-01"), pairs("G3"));
-    // a filter on the grade, at the year's end: both people's figure under G3, nothing under G2
+    // later than today: the practice office's own year
+    for day in ["2027-06-30", PROMOTED] {
+        let as_of = read_as_of(&db, day).await;
+        assert_eq!(grades_on(day, &as_of), pairs(grade_of_mei(&as_of)));
+    }
+    // a filter on the grade, at the year's end: each one's figure under the grade they have
     let g3 = asked(
         &service,
         &[
@@ -624,7 +658,7 @@ async fn rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_
             .iter()
             .map(credited_and_taken)
             .collect::<Vec<_>>(),
-        vec![total],
+        vec![by_grade("G3")],
         "{g3}"
     );
     let g2 = asked(
@@ -645,7 +679,7 @@ async fn rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_
             .iter()
             .map(credited_and_taken)
             .collect::<Vec<_>>(),
-        vec![(0, 0)],
+        vec![by_grade("G2")],
         "{g2}"
     );
     // by unit: the leave account belongs to the whole business, so its lines are the root's; the figure is both people's
@@ -686,9 +720,9 @@ async fn rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_an
             .clone()
     };
     // the world's own plan (fixtures, section 11): P-MEI is G2 and a G3 from 1 July 2027; P-RAJ is G3 throughout
-    let grade_on = |person: &str, month: u32| {
-        if person == "P-MEI" && month < 7 {
-            "G2"
+    let grade_on = |person: &str, as_of: &str| {
+        if person == "P-MEI" {
+            grade_of_mei(as_of)
         } else {
             "G3"
         }
@@ -708,7 +742,7 @@ async fn rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_an
     for (n, end) in month_ends.iter().enumerate() {
         let month = n as u32 + 1;
         let day = format!("2027-{end}");
-        let period = format!("..{day}");
+        let period = format!("{OFFICE_FROM}..{day}");
         let key = at(&day);
         assert_eq!(key.len(), 2, "both people have leave by {day}");
 
@@ -734,11 +768,12 @@ async fn rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_an
             .collect();
         assert_eq!(got, key, "by person as of {day}");
 
-        // by grade, as the grades stand on that day
+        // by grade, as the grades stand on the day they are read as of
+        let as_of = read_as_of(&db, &day).await;
         let mut by_grade_key: Moved = Default::default();
         for (person, (came_in, went_out)) in &key {
             let sum = by_grade_key
-                .entry(grade_on(person, month).to_string())
+                .entry(grade_on(person, &as_of).to_string())
                 .or_insert((0, 0));
             *sum = (sum.0 + came_in, sum.1 + went_out);
         }
@@ -755,7 +790,7 @@ async fn rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_an
                 &period,
             ],
         );
-        assert_eq!(by_grade["fields_as_of"], day.as_str(), "{by_grade}");
+        assert_eq!(by_grade["fields_as_of"], as_of.as_str(), "{by_grade}");
         let got: Moved = by_grade["rows"]
             .as_array()
             .unwrap()

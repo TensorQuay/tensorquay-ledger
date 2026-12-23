@@ -74,7 +74,7 @@ fn shoes(from: &str, to: &str, n: i64, at: &str) -> Value {
 }
 
 /// The shop: RETAIL over SHOP-BUGIS and SHOP-ORCHARD, and WHOLESALE; the dimension channel; four sales and two
-/// receipts. January 2027 in the business's own days: Bugis 60.00 (shop), Orchard 40.00 (online), Wholesale 100.00
+/// receipts. January 2083 in the business's own days: Bugis 60.00 (shop), Orchard 40.00 (online), Wholesale 100.00
 /// (no channel). Half past midnight on 1 February, Singapore time: Bugis 25.00 (shop), which is still 31 January in
 /// UTC. People: `mgr` Manager at RETAIL, `bugis` Manager at SHOP-BUGIS, `acct` Accountant, `staff` Staff at SHOP-BUGIS.
 async fn shop(g: &Gate) {
@@ -131,14 +131,14 @@ async fn shop(g: &Gate) {
     ok(
         g,
         "journal.post",
-        shoes("BND-SUPPLIERS", "LOC-BUGIS", 5, "2027-01-04T09:00:00+08:00"),
+        shoes("BND-SUPPLIERS", "LOC-BUGIS", 5, "2083-01-04T09:00:00+08:00"),
         "r1",
     )
     .await;
     ok(
         g,
         "journal.post",
-        shoes("BND-SUPPLIERS", "LOC-WH", 8, "2027-01-04T09:30:00+08:00"),
+        shoes("BND-SUPPLIERS", "LOC-WH", 8, "2083-01-04T09:30:00+08:00"),
         "r2",
     )
     .await;
@@ -149,7 +149,7 @@ async fn shop(g: &Gate) {
             "SHOP-BUGIS",
             6000,
             Some("shop"),
-            "2027-01-05T10:00:00+08:00",
+            "2083-01-05T10:00:00+08:00",
         ),
         "s1",
     )
@@ -161,7 +161,7 @@ async fn shop(g: &Gate) {
             "SHOP-ORCHARD",
             4000,
             Some("online"),
-            "2027-01-20T10:00:00+08:00",
+            "2083-01-20T10:00:00+08:00",
         ),
         "s2",
     )
@@ -169,7 +169,7 @@ async fn shop(g: &Gate) {
     ok(
         g,
         "journal.post",
-        sale("WHOLESALE", 10000, None, "2027-01-25T10:00:00+08:00"),
+        sale("WHOLESALE", 10000, None, "2083-01-25T10:00:00+08:00"),
         "s3",
     )
     .await;
@@ -180,7 +180,7 @@ async fn shop(g: &Gate) {
             "SHOP-BUGIS",
             2500,
             Some("shop"),
-            "2027-02-01T00:30:00+08:00",
+            "2083-02-01T00:30:00+08:00",
         ),
         "s4",
     )
@@ -241,7 +241,7 @@ async fn rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted() {
     let january = answer(
         &g,
         "owner",
-        json!({"measures": ["amount_total"], "group_by": ["account"], "period": "2027-01"}),
+        json!({"measures": ["amount_total"], "group_by": ["account"], "period": "2083-01"}),
     )
     .await;
     assert_eq!(january["subject"], "journal_line");
@@ -263,7 +263,7 @@ async fn rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted() {
     // what the answer says of itself: the period, the measure's version and definition, when it was answered
     assert_eq!(
         january["period"],
-        json!({"from": "2027-01-01", "to": "2027-01-31"})
+        json!({"from": "2083-01-01", "to": "2083-01-31"})
     );
     assert_eq!(january["filters"], json!([]));
     assert_eq!(
@@ -286,8 +286,8 @@ async fn rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted() {
     .await;
     assert_eq!(
         february["rows"],
-        json!([{"month": "2027-01", "currency": "SGD", "amount_in": 20000},
-               {"month": "2027-02", "currency": "SGD", "amount_in": 2500}])
+        json!([{"month": "2083-01", "currency": "SGD", "amount_in": 20000},
+               {"month": "2083-02", "currency": "SGD", "amount_in": 2500}])
     );
     assert_eq!(
         february["filters"],
@@ -297,7 +297,7 @@ async fn rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted() {
     let as_of = answer(
         &g,
         "owner",
-        json!({"measures": ["amount_total"], "group_by": ["account"], "period": "..2027-01-20"}),
+        json!({"measures": ["amount_total"], "group_by": ["account"], "period": "..2083-01-20"}),
     )
     .await;
     assert_eq!(
@@ -307,7 +307,7 @@ async fn rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted() {
             (json!("SALES"), json!(-10000))
         ]
     );
-    assert_eq!(as_of["period"], json!({"from": null, "to": "2027-01-20"}));
+    assert_eq!(as_of["period"], json!({"from": null, "to": "2083-01-20"}));
 
     // in and out; a count; a quantity is text with its four places, and money says nothing of a quantity line
     let both = answer(
@@ -360,7 +360,7 @@ async fn rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted() {
         &g,
         "journal.post",
         {
-            let mut hold = shoes("LOC-BUGIS", "BND-CUSTOMERS", 2, "2027-01-06T10:00:00+08:00");
+            let mut hold = shoes("LOC-BUGIS", "BND-CUSTOMERS", 2, "2083-01-06T10:00:00+08:00");
             hold["pending"] = json!(true);
             hold
         },
@@ -640,7 +640,7 @@ async fn rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows(
         .run_as(
             &person("clerk"),
             "journal.post",
-            &request(sale("SHOP-ORCHARD", 700, None, "2027-01-08T10:00:00+08:00")),
+            &request(sale("SHOP-ORCHARD", 700, None, "2083-01-08T10:00:00+08:00")),
             Some("c6"),
             false,
         )

@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Name every date in the tests that is still to come (case BLD-022).
+
+A test that writes "2027-07-01" and means "later" fails for everybody once that day is past: a dozen did, found on
+24 December 2026 by moving the clock. So a day or a month later than today, in crates/*/tests, is refused, unless
+
+- its year is 2080 or later: that is how these tests write "later" (2083 for 2027 and 2084 for 2028 have the same
+  weekdays and the same 29 February);
+- its line, or the line right above, says why: `later than today: <why>`.
+
+Better still is a day the test counts from today. Free of it are the crates that read no clock: ledger-expr,
+ledger-control, and ledger-sim, whose worlds have a calendar of their own.
+
+The check only gets milder as time goes on: what passed once is never refused later. It does not see a date that a test
+puts together from parts, or one that is past already and was meant as "later".
+
+  scripts/check-test-dates [--today YYYY-MM-DD] [ROOT]
+"""
+import datetime
+import os
+import re
+import sys
+
+FREE = {"ledger-expr", "ledger-control", "ledger-sim"}
+DATE = re.compile(r"(?<![0-9A-Za-z_-])(20[0-9]{2})-(0[1-9]|1[0-2])(?:-([0-3][0-9]))?(?![0-9])")
+WHY = re.compile(r"later than today: *\S")
+FROM_YEAR = 2080
+
+
+def usage(problem):
+    print(f"{problem}\nusage: scripts/check-test-dates [--today YYYY-MM-DD] [ROOT]", file=sys.stderr)
+    sys.exit(64)
+
+
+def later(found, today):
+    year, month, day = found.groups()
+    if int(year) >= FROM_YEAR:
+        return False
+    return (int(year), int(month), int(day or 1)) > (today.year, today.month, today.day)
+
+
+def main(arguments):
+    today, root = datetime.date.today(), None
+    while arguments:
+        word = arguments.pop(0)
+        if word == "--today" and arguments:
+            try:
+                today = datetime.date.fromisoformat(arguments.pop(0))
+            except ValueError as problem:
+                usage(f"--today: {problem}")
+        elif word.startswith("-") or root is not None:
+            usage(f"not known: {word}")
+        else:
+            root = word
+    root = root or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    crates = os.path.join(root, "crates")
+    if not os.path.isdir(crates):
+        usage(f"{root} has no folder crates")
+    files, named = 0, []
+    for crate in sorted(os.listdir(crates)):
+        if crate in FREE:
+            continue
+        for folder, _, names in sorted(os.walk(os.path.join(crates, crate, "tests"))):
+            for name in sorted(names):
+                if not name.endswith(".rs"):
+                    continue
+                files += 1
+                path = os.path.join(folder, name)
+                above = ""
+                with open(path, encoding="utf-8") as lines:
+                    for number, line in enumerate(lines, 1):
+                        dates = [d.group(0) for d in DATE.finditer(line) if later(d, today)]
+                        if dates and not WHY.search(line) and not WHY.search(above):
+                            named.append(f"{os.path.relpath(path, root)}:{number}: {', '.join(dates)}")
+                        above = line
+    if not files:
+        usage(f"no test is under {crates}: nothing was checked")
+    if named:
+        print("\n".join(named))
+        print(f"{len(named)} line(s) of the tests name a day still to come: count it from today, write 2083 for a year that "
+              "means later, or say why on the line (`later than today: <why>`)")
+        return 1
+    print(f"test dates: {files} files, none names a day still to come without saying why")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

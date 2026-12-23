@@ -218,7 +218,7 @@ async fn numbering_section_installs_a_type() {
     .unwrap();
     assert_eq!(moves, [("posted".into(), "reversed".into(), true)]);
     assert_eq!(
-        document(&db, &b, "stock_receipt", 1000, "2027-01-05", "d1").await,
+        document(&db, &b, "stock_receipt", 1000, "2083-01-05", "d1").await,
         "GR-000001"
     );
 }
@@ -245,7 +245,7 @@ async fn numbering_upgrade_keeps_the_counter() {
                 &b,
                 "stock_receipt",
                 1000,
-                "2027-01-05",
+                "2083-01-05",
                 &format!("d{n}"),
             )
             .await,
@@ -261,7 +261,7 @@ async fn numbering_upgrade_keeps_the_counter() {
     )
     .await;
     assert_eq!(
-        document(&db, &b, "stock_receipt", 1000, "2027-01-06", "d4").await,
+        document(&db, &b, "stock_receipt", 1000, "2083-01-06", "d4").await,
         "RCV-000004",
         "the counter goes on, with the new prefix"
     );
@@ -293,8 +293,8 @@ async fn numbering_removal_refused_while_used() {
         "doc_type:stock_receipt",
     )
     .await;
-    document(&db, &b, "stock_receipt", 1000, "2027-01-05", "d1").await;
-    document(&db, &b, "stock_receipt", 1000, "2027-01-05", "d2").await;
+    document(&db, &b, "stock_receipt", 1000, "2083-01-05", "d1").await;
+    document(&db, &b, "stock_receipt", 1000, "2083-01-05", "d2").await;
     let refused = step(
         &installer,
         PACK,
@@ -337,7 +337,7 @@ async fn returned(db: &TestDb, business: &str, of: &str, key: &str) -> bool {
         .await
         .unwrap();
     let id: String = sqlx::query_scalar("select d.id::text from kernel.make_document($1) d")
-        .bind(json!({"doc_type": "stock_return", "effective_at": "2027-01-06T10:00:00+08:00"}))
+        .bind(json!({"doc_type": "stock_return", "effective_at": "2083-01-06T10:00:00+08:00"}))
         .fetch_one(&mut *tx)
         .await
         .unwrap();
@@ -386,7 +386,7 @@ async fn link_kind_section_allows_the_link() {
         "doc_type:stock_return",
     )
     .await;
-    let first = document(&db, &b, "stock_receipt", 1000, "2027-01-05", "d1").await;
+    let first = document(&db, &b, "stock_receipt", 1000, "2083-01-05", "d1").await;
     assert!(
         !returned(&db, &b, &first, "r1").await,
         "no kind listed: refused"
@@ -475,17 +475,17 @@ async fn sgp_010_upgrade_adds_a_rate_row() {
         &installer,
         PACK_1_1,
         "raterow.set",
-        json!({"table": "gst", "keys": {"band": "standard"}, "values": {"rate": "10"}, "valid_from": "2027-07-01"}),
-        "rate_row:gst/band=standard/2027-07-01",
+        json!({"table": "gst", "keys": {"band": "standard"}, "values": {"rate": "10"}, "valid_from": "2083-07-01"}),
+        "rate_row:gst/band=standard/2083-07-01",
     )
     .await;
     assert_eq!(
-        rate_on(&db, &b, "SR", "2027-06-30").await,
+        rate_on(&db, &b, "SR", "2083-06-30").await,
         "9",
         "before its date"
     );
     assert_eq!(
-        rate_on(&db, &b, "SR", "2027-07-01").await,
+        rate_on(&db, &b, "SR", "2083-07-01").await,
         "10",
         "from its date"
     );
@@ -510,7 +510,7 @@ async fn tax_code_removal_refused_while_used() {
         &b,
         "stock_receipt",
         1090,
-        "2027-01-05",
+        "2083-01-05",
         "d1",
         Some("SR"),
     )
@@ -569,8 +569,8 @@ async fn template_first_whose_condition_holds() {
         "template:full",
     )
     .await;
-    let small = document(&db, &b, "stock_receipt", 99_999, "2027-01-05", "d1").await;
-    let large = document(&db, &b, "stock_receipt", 100_001, "2027-01-05", "d2").await;
+    let small = document(&db, &b, "stock_receipt", 99_999, "2083-01-05", "d1").await;
+    let large = document(&db, &b, "stock_receipt", 100_001, "2083-01-05", "d2").await;
     for (number, title) in [(&small, "Simplified tax invoice"), (&large, "Tax invoice")] {
         let text = rendered(&g, number).await;
         assert!(text.starts_with(title), "{number}: {text}");
@@ -612,7 +612,7 @@ async fn document_render_by_template() {
         "template:receipt",
     )
     .await;
-    let number = document(&db, &b, "stock_receipt", 1090, "2027-01-05", "d1").await;
+    let number = document(&db, &b, "stock_receipt", 1090, "2083-01-05", "d1").await;
     let text = rendered(&g, &number).await;
     let at = |what: &str| {
         text.find(what)
@@ -621,7 +621,7 @@ async fn document_render_by_template() {
     let order = [
         at("Goods received"),
         at(&number),
-        at("2027-01-05"),
+        at("2083-01-05"),
         at("Shoe 38"),
         at("10.90"),
         at("Thank you."),
@@ -653,7 +653,7 @@ async fn template_none_holds() {
         "template:small-only",
     )
     .await;
-    let number = document(&db, &b, "stock_receipt", 5000, "2027-01-05", "d1").await;
+    let number = document(&db, &b, "stock_receipt", 5000, "2083-01-05", "d1").await;
     let shown = read(
         &g,
         "document.render",
@@ -1289,7 +1289,7 @@ async fn a_setting_from_a_date_needs_its_date() {
         said.contains("gst_rounding") && said.contains("valid_from"),
         "refused in words, naming the setting and its date: {no_date:?}"
     );
-    for on in ["2027-01-01", "2099-01-01"] {
+    for on in ["2083-01-01", "2099-01-01"] {
         let got = read(&g, "setting.get", json!({"code": "gst_rounding", "on": on})).await;
         assert_eq!(
             got.result_value().unwrap()["value"],

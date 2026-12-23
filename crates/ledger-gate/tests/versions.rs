@@ -73,7 +73,7 @@ async fn value_of(g: &Gate, kind: &str, code: &str, as_of: &str, name: &str) -> 
     panic!("no {name} in {record}")
 }
 
-/// The office world of task 8: P-MEI a G2 who joined on 15 March 2025, leave days G2 14 and G3 16, and the
+/// The office world of task 8: P-MEI a G2 who joined on 15 March 2081, leave days G2 14 and G3 16, and the
 /// entitlement with the given policy.
 async fn office(g: &Gate, policy: &str) {
     ok(
@@ -115,7 +115,7 @@ async fn office(g: &Gate, policy: &str) {
         g,
         "party.add",
         json!({"code": "P-MEI", "kind": "person", "name": "Mei Lin", "roles": ["employee"], "grade": "G2",
-               "joined": "2025-03-15", "effective_at": "2026-01-01T00:00:00+08:00"}),
+               "joined": "2081-03-15", "effective_at": "2026-01-01T00:00:00+08:00"}),
         "set-p1",
     )
     .await;
@@ -152,7 +152,7 @@ async fn schedule_g3_from_july(g: &Gate) {
     ok(
         g,
         "party.update",
-        json!({"code": "P-MEI", "grade": "G3", "effective_at": "2027-07-01T00:00:00+08:00"}),
+        json!({"code": "P-MEI", "grade": "G3", "effective_at": "2083-07-01T00:00:00+08:00"}),
         "promote",
     )
     .await;
@@ -165,20 +165,20 @@ async fn a_change_before_a_scheduled_version_is_carried_into_it() {
     office(&g, "adjust").await;
     ok(&g, "party.update", json!({"code": "P-MEI", "phone": "+65 8000 0001", "effective_at": "2026-02-01T00:00:00+08:00"}), "phone-1").await;
     schedule_g3_from_july(&g).await;
-    // now (before July 2027): the day of joining corrected and a new phone
+    // now (before July 2083): the day of joining corrected and a new phone
     ok(
         &g,
         "party.update",
-        json!({"code": "P-MEI", "joined": "2024-03-15", "phone": "+65 8000 0002"}),
+        json!({"code": "P-MEI", "joined": "2080-03-15", "phone": "+65 8000 0002"}),
         "fix",
     )
     .await;
-    let soon = "2027-01-15T00:00:00+08:00";
-    let july = "2027-07-02T00:00:00+08:00";
+    let soon = "2083-01-15T00:00:00+08:00";
+    let july = "2083-07-02T00:00:00+08:00";
     assert_eq!(value_of(&g, "party", "P-MEI", soon, "grade").await, "G2");
     assert_eq!(
         value_of(&g, "party", "P-MEI", soon, "joined").await,
-        "2024-03-15"
+        "2080-03-15"
     );
     assert_eq!(
         value_of(&g, "party", "P-MEI", soon, "phone").await,
@@ -191,7 +191,7 @@ async fn a_change_before_a_scheduled_version_is_carried_into_it() {
     );
     assert_eq!(
         value_of(&g, "party", "P-MEI", july, "joined").await,
-        "2024-03-15",
+        "2080-03-15",
         "the correction is carried"
     );
     assert_eq!(
@@ -203,7 +203,7 @@ async fn a_change_before_a_scheduled_version_is_carried_into_it() {
     let before = "2026-06-01T00:00:00+08:00";
     assert_eq!(
         value_of(&g, "party", "P-MEI", before, "joined").await,
-        "2025-03-15"
+        "2081-03-15"
     );
     assert_eq!(
         value_of(&g, "party", "P-MEI", before, "phone").await,
@@ -225,11 +225,11 @@ async fn a_scheduled_version_keeps_what_it_set_itself() {
     )
     .await;
     assert_eq!(
-        value_of(&g, "party", "P-MEI", "2027-01-15T00:00:00+08:00", "grade").await,
+        value_of(&g, "party", "P-MEI", "2083-01-15T00:00:00+08:00", "grade").await,
         "G1"
     );
     assert_eq!(
-        value_of(&g, "party", "P-MEI", "2027-07-02T00:00:00+08:00", "grade").await,
+        value_of(&g, "party", "P-MEI", "2083-07-02T00:00:00+08:00", "grade").await,
         "G3"
     );
 }
@@ -252,7 +252,7 @@ async fn an_item_s_scheduled_name_keeps_a_unit_changed_before_it() {
     ok(
         &g,
         "item.update",
-        json!({"code": "TEA", "name": "Green tea", "effective_at": "2027-07-01T00:00:00+08:00"}),
+        json!({"code": "TEA", "name": "Green tea", "effective_at": "2083-07-01T00:00:00+08:00"}),
         "rename",
     )
     .await;
@@ -263,15 +263,15 @@ async fn an_item_s_scheduled_name_keeps_a_unit_changed_before_it() {
         "unit",
     )
     .await;
-    let july = "2027-07-02T00:00:00+08:00";
+    let july = "2083-07-02T00:00:00+08:00";
     assert_eq!(value_of(&g, "item", "TEA", july, "name").await, "Green tea");
     assert_eq!(value_of(&g, "item", "TEA", july, "unit").await, "tin");
     assert_eq!(
-        value_of(&g, "item", "TEA", "2027-01-15T00:00:00+08:00", "name").await,
+        value_of(&g, "item", "TEA", "2083-01-15T00:00:00+08:00", "name").await,
         "Tea"
     );
     assert_eq!(
-        value_of(&g, "item", "TEA", "2027-01-15T00:00:00+08:00", "unit").await,
+        value_of(&g, "item", "TEA", "2083-01-15T00:00:00+08:00", "unit").await,
         "tin"
     );
 }
@@ -284,7 +284,7 @@ async fn a_join_date_corrected_before_a_scheduled_promotion_counts_in_every_part
     ok(
         &g,
         "calculation.post",
-        json!({"calculation": "leave_entitlement", "for": "P-MEI", "as_of": "2027-01-01",
+        json!({"calculation": "leave_entitlement", "for": "P-MEI", "as_of": "2083-01-01",
         "to": "LEAVE-ANNUAL", "from": "BND-ENTITLEMENT", "sku": "LEAVE-DAY"}),
         "p2027",
     )
@@ -300,7 +300,7 @@ async fn a_join_date_corrected_before_a_scheduled_promotion_counts_in_every_part
     ok(
         &g,
         "party.update",
-        json!({"code": "P-MEI", "joined": "2024-03-15"}),
+        json!({"code": "P-MEI", "joined": "2080-03-15"}),
         "fix",
     )
     .await;
@@ -349,7 +349,7 @@ async fn a_value_scheduled_for_later_does_not_show_before_its_day() {
     ok(
         &g,
         "item.update",
-        json!({"code": "TEA", "season": "AW27", "effective_at": "2027-07-01T00:00:00+08:00"}),
+        json!({"code": "TEA", "season": "AW27", "effective_at": "2083-07-01T00:00:00+08:00"}),
         "autumn",
     )
     .await;
@@ -360,7 +360,7 @@ async fn a_value_scheduled_for_later_does_not_show_before_its_day() {
         "unit",
     )
     .await;
-    let january = "2027-01-15T00:00:00+08:00";
+    let january = "2083-01-15T00:00:00+08:00";
     let season = {
         let mut inputs = Map::new();
         inputs.insert("type".into(), json!("item"));
@@ -374,11 +374,11 @@ async fn a_value_scheduled_for_later_does_not_show_before_its_day() {
         "July's season shows in January: {season}"
     );
     assert_eq!(
-        value_of(&g, "item", "TEA", "2027-07-02T00:00:00+08:00", "season").await,
+        value_of(&g, "item", "TEA", "2083-07-02T00:00:00+08:00", "season").await,
         "AW27"
     );
     assert_eq!(
-        value_of(&g, "item", "TEA", "2027-07-02T00:00:00+08:00", "unit").await,
+        value_of(&g, "item", "TEA", "2083-07-02T00:00:00+08:00", "unit").await,
         "tin"
     );
 }

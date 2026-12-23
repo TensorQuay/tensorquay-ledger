@@ -58,7 +58,7 @@ async fn gate(db: &TestDb) -> Gate {
     ok(
         &g,
         "journal.post",
-        shoes("BND", "LOC", 20, Some("2027-01-04T09:00:00+08:00")),
+        shoes("BND", "LOC", 20, Some("2083-01-04T09:00:00+08:00")),
         "receipt",
     )
     .await;
@@ -88,7 +88,7 @@ fn shoes(from: &str, to: &str, n: i64, at: Option<&str>) -> Value {
 
 /// A hold of `n` pairs off the shelf, asked for on 1 March 2027.
 fn held(n: i64) -> Value {
-    let mut entry = shoes("LOC", "BND", n, Some("2027-03-01T09:00:00+08:00"));
+    let mut entry = shoes("LOC", "BND", n, Some("2083-03-01T09:00:00+08:00"));
     entry["pending"] = json!(true);
     entry
 }
@@ -135,21 +135,21 @@ async fn ker_033_a_posted_hold_says_when_it_takes_effect() {
     ok(
         &g,
         "hold.post",
-        json!({"hold": "h1", "effective_at": "2027-03-15T10:00:00+08:00"}),
+        json!({"hold": "h1", "effective_at": "2083-03-15T10:00:00+08:00"}),
         "p1",
     )
     .await;
-    assert_eq!(day_of(&db, "p1").await, "2027-03-15");
+    assert_eq!(day_of(&db, "p1").await, "2083-03-15");
     // a part of a hold, with a day: the same; the day is the business's own (half past midnight in Singapore)
     ok(&g, "journal.post", held(4), "h2").await;
     ok(
         &g,
         "hold.post",
-        json!({"hold": "h2", "quantity": "1", "effective_at": "2027-04-01T00:30:00+08:00"}),
+        json!({"hold": "h2", "quantity": "1", "effective_at": "2083-04-01T00:30:00+08:00"}),
         "p2",
     )
     .await;
-    assert_eq!(day_of(&db, "p2").await, "2027-04-01");
+    assert_eq!(day_of(&db, "p2").await, "2083-04-01");
     // posted with no day: the service's clock, as before
     ok(&g, "journal.post", held(2), "h3").await;
     ok(&g, "hold.post", json!({"hold": "h3"}), "p3").await;
@@ -160,9 +160,9 @@ async fn ker_033_a_posted_hold_says_when_it_takes_effect() {
         left_the_shelf_by_day(&g).await,
         json!([
             {"day": today, "quantity_out": "2.0000"},
-            {"day": "2027-01-04", "quantity_out": "0.0000"},
-            {"day": "2027-03-15", "quantity_out": "3.0000"},
-            {"day": "2027-04-01", "quantity_out": "1.0000"}
+            {"day": "2083-01-04", "quantity_out": "0.0000"},
+            {"day": "2083-03-15", "quantity_out": "3.0000"},
+            {"day": "2083-04-01", "quantity_out": "1.0000"}
         ])
     );
     // a time that does not read is refused, and the hold is still a hold
@@ -178,16 +178,16 @@ async fn ker_033_a_posted_hold_says_when_it_takes_effect() {
     ok(
         &g,
         "hold.post",
-        json!({"hold": "h4", "effective_at": "2027-05-02T10:00:00+08:00"}),
+        json!({"hold": "h4", "effective_at": "2083-05-02T10:00:00+08:00"}),
         "p5",
     )
     .await;
-    assert_eq!(day_of(&db, "p5").await, "2027-05-02");
+    assert_eq!(day_of(&db, "p5").await, "2083-05-02");
     // a hold is still resolved once, with a day or without
     let twice = run(
         &g,
         "hold.post",
-        json!({"hold": "h1", "effective_at": "2027-06-01T10:00:00+08:00"}),
+        json!({"hold": "h1", "effective_at": "2083-06-01T10:00:00+08:00"}),
         "p6",
     )
     .await;
@@ -220,14 +220,14 @@ async fn ker_034_a_reversal_says_when_it_takes_effect() {
     ok(
         &g,
         "journal.post",
-        sale(6000, "2027-03-10T10:00:00+08:00"),
+        sale(6000, "2083-03-10T10:00:00+08:00"),
         "s1",
     )
     .await;
     ok(
         &g,
         "journal.post",
-        sale(4000, "2027-03-11T10:00:00+08:00"),
+        sale(4000, "2083-03-11T10:00:00+08:00"),
         "s2",
     )
     .await;
@@ -235,31 +235,31 @@ async fn ker_034_a_reversal_says_when_it_takes_effect() {
     ok(
         &g,
         "event.reverse",
-        json!({"event": "s1", "effective_at": "2027-04-02T10:00:00+08:00"}),
+        json!({"event": "s1", "effective_at": "2083-04-02T10:00:00+08:00"}),
         "r1",
     )
     .await;
-    assert_eq!(day_of(&db, "r1").await, "2027-04-02");
+    assert_eq!(day_of(&db, "r1").await, "2083-04-02");
     // reversed with no day: the service's clock, as before
     ok(&g, "event.reverse", json!({"event": "s2"}), "r2").await;
     assert_eq!(day_of(&db, "r2").await, today);
     // a report by month: March has both sales, April takes the first back
     let inputs: Map<String, Value> =
-        json!({"measures": ["amount_total"], "group_by": ["month"], "where": "account = CASH", "period": "2027"})
+        json!({"measures": ["amount_total"], "group_by": ["month"], "where": "account = CASH", "period": "2083"})
             .as_object()
             .unwrap()
             .clone();
     let by_month = g.read("report.query", &inputs).await;
     assert_eq!(
         by_month.result_value().unwrap()["rows"],
-        json!([{"month": "2027-03", "currency": "SGD", "amount_total": 10000},
-               {"month": "2027-04", "currency": "SGD", "amount_total": -6000}])
+        json!([{"month": "2083-03", "currency": "SGD", "amount_total": 10000},
+               {"month": "2083-04", "currency": "SGD", "amount_total": -6000}])
     );
     // an event is still reversed once; a time that does not read is refused
     let twice = run(
         &g,
         "event.reverse",
-        json!({"event": "s1", "effective_at": "2027-05-01T10:00:00+08:00"}),
+        json!({"event": "s1", "effective_at": "2083-05-01T10:00:00+08:00"}),
         "r3",
     )
     .await;
@@ -267,7 +267,7 @@ async fn ker_034_a_reversal_says_when_it_takes_effect() {
     ok(
         &g,
         "journal.post",
-        sale(100, "2027-03-12T10:00:00+08:00"),
+        sale(100, "2083-03-12T10:00:00+08:00"),
         "s3",
     )
     .await;

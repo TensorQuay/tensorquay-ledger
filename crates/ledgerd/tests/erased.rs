@@ -340,7 +340,7 @@ async fn nothing_of_an_erased_person_is_left() {
     .await;
     ok(&s.g, "owner", "note.add", note("P-0001", NOTE), "n1").await;
     ok(&s.g, "owner", "contact.plan",
-       json!({"party": "P-0001", "channel": "sms", "reason": "order_ready", "due_on": "2030-01-05"}), "c1").await;
+       json!({"party": "P-0001", "channel": "sms", "reason": "order_ready", "due_on": "2086-01-05"}), "c1").await;
     // a sale and an invoice, each for a reason that names them
     let sale = json!({"location": "LOC-BUGIS", "party": "P-0001",
                       "lines": [{"sku": "SHOE-38", "quantity": "1", "unit_price": "59.00", "tax_code": "SR"}]});

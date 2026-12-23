@@ -279,6 +279,7 @@ async fn cal_003_the_entitlement_is_credited_through_tql_with_its_derivation() {
             "--for",
             "P-MEI",
             "--as-of",
+            // later than today: the practice office's own year
             "2027-01-01",
             "--to",
             "LEAVE-ANNUAL",
