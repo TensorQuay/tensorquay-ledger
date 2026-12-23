@@ -23,18 +23,21 @@ trap restore EXIT
 # Not `cargo test -q` (it prints no "test <name> ... FAILED" line), and only behavioural tests are counted: BLD-012
 # fails on any break by its nature (found in M5, task 1).
 run_tests() {
-  if ! scripts/capped cargo build -q --tests -p ledger-gate >/dev/null 2>&1; then echo "FAIL the build"; return; fi
+  if ! scripts/capped cargo build -q --tests -p ledger-gate >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledger-gate --test crypto_agility --no-fail-fast 2>&1 \
-    | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
+    | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }
 
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
-  local what="$1" src="$2" from="$3" to="$4" failed
+  local what="$1" src="$2" from="$3" to="$4" out failed
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
-  failed="$(run_tests | grep -E '^FAIL ' | sed -E 's/^FAIL //' | sort -u)"
+  out="$(run_tests)"
   restore
+  # a break that does not build proves nothing
+  if grep -qE '^(NOBUILD|error: could not compile)' <<<"$out"; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
+  failed="$(printf '%s\n' "$out" | grep -E '^FAIL ' | sed -E 's/^FAIL //' | sort -u)"
   if [ -n "$failed" ]; then
     caught=$((caught+1)); echo "CAUGHT   $what: $(printf '%s\n' "$failed" | wc -l) test(s) fail"; printf '%s\n' "$failed" | sed 's/^/           /'
   else
@@ -64,7 +67,7 @@ breaks "a repeat is compared by the new algorithm only" $G \
 breaks "a token without its algorithm is accepted" $T \
   'if body["a"] != json!(ALGORITHM) {' 'if false {'
 
-if run_tests | grep -qE '^FAIL '; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
+if run_tests | grep -qE '^(FAIL |NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
 echo "breaks: $caught caught, $missed missed or not run"
 [ "$missed" -eq 0 ] && exit 1 || exit 2

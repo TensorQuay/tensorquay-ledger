@@ -31,28 +31,34 @@ trap restore EXIT
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
 run_tools() { scripts/tests/tools_test.sh 2>&1 | sed -nE 's/^FAIL +(BLD-017.*)$/FAIL \1/p'; }
 run_unit() {
-  if ! scripts/capped cargo build -q --tests -p ledger-services >/dev/null 2>&1; then echo "FAIL the build"; return; fi
-  scripts/capped cargo test -p ledger-services --lib --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
+  if ! scripts/capped cargo build -q --tests -p ledger-services >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  scripts/capped cargo test -p ledger-services --lib --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }
 run_gate() {
-  if ! scripts/capped cargo build -q --tests -p ledger-gate >/dev/null 2>&1; then echo "FAIL the build"; return; fi
-  scripts/capped cargo test -p ledger-gate --test documents --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
+  if ! scripts/capped cargo build -q --tests -p ledger-gate >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  scripts/capped cargo test -p ledger-gate --test documents --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }
 run_service() {
-  if ! scripts/capped cargo build -q --tests -p ledgerd >/dev/null 2>&1; then echo "FAIL the build"; return; fi
-  scripts/capped cargo build -q -p tql >/dev/null 2>&1
-  scripts/capped cargo test -p ledgerd --test vouchers --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
+  if ! scripts/capped cargo build -q --tests -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo build -q -p tql >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  scripts/capped cargo test -p ledgerd --test vouchers --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }
-run_install() { scripts/tests/install_test.sh 2>&1 | sed -nE 's/^FAIL +(.*)$/FAIL \1/p' | cut -c1-160; }
+run_install() {
+  if ! scripts/capped cargo build --release --quiet -p ledgerd -p tql >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  scripts/tests/install_test.sh 2>&1 | sed -nE 's/^FAIL +(.*)$/FAIL \1/p' | cut -c1-160
+}
 
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken; run by $runner
-  local what="$1" src="$2" from="$3" to="$4" failed
+  local what="$1" src="$2" from="$3" to="$4" out failed
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
-  failed="$(run_$runner | grep -E '^FAIL ' | sed -E 's/^FAIL +//' | sort -u)"
+  out="$(run_$runner)"
   restore
+  # a break that does not build proves nothing
+  if grep -qE '^(NOBUILD|error: could not compile)' <<<"$out"; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
+  failed="$(printf '%s\n' "$out" | grep -E '^FAIL ' | sed -E 's/^FAIL +//' | sort -u)"
   if [ -n "$failed" ]; then
     caught=$((caught+1)); echo "CAUGHT   $what: $(printf '%s\n' "$failed" | wc -l) test(s) fail"; printf '%s\n' "$failed" | sed 's/^/           /'
   else

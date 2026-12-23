@@ -16,11 +16,14 @@ trap restore EXIT
 
 missed=0; caught=0
 breaks() { # description, file, the line as it is, the line broken
-  local what="$1" file="$2" from="$3" to="$4" failed
+  local what="$1" file="$2" from="$3" to="$4" out failed
   if [ "$(grep -cF -- "$from" "$file")" != 1 ]; then echo "NOT RUN  $what (the line to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$file"
-  failed="$(scripts/capped cargo test --test calendar --test world 2>&1 | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
+  out="$(scripts/capped cargo test --test calendar --test world 2>&1)"
   restore
+  # a break that does not build proves nothing
+  if grep -qE '^(NOBUILD|error: could not compile)' <<<"$out"; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
+  failed="$(printf '%s\n' "$out" | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
   if [ -n "$failed" ]; then
     caught=$((caught+1)); echo "CAUGHT   $what: $(printf '%s\n' "$failed" | wc -l) test(s) fail"; printf '%s\n' "$failed" | sed 's/^/           /'
   else

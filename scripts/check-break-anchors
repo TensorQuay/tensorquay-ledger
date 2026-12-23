@@ -12,6 +12,10 @@ function that a later migration in the same folder defines again, the break chan
 The same holds for a view (case BLD-016, M7 task 5c: a later migration replaced a view, and seven breaks still pointed
 at the first one).
 
+A break whose broken code does not build proves nothing (case BLD-020, M8: one had counted as caught since M7). So a
+script that builds anything must say so and count such a break as not run; must look at every `cargo build` it does, else
+its tests run the program of the break before; and must not call the code restored when it does not build.
+
   scripts/check-break-anchors [SCRIPT...]
 
 With no script, every verification/*/*-mutations.sh is read. Files are named relative to the repository's root, or
@@ -115,6 +119,38 @@ def breaks_of(script):
     return found
 
 
+BUILDS = re.compile(r"\bcargo\b|scripts/tests/(?:install|ledgerd)_test\.sh")
+UNBUILT = "NOBUILD|error: could not compile"
+NOT_RUN = re.compile(r"""^\s*if grep -qE '\^\(""" + re.escape(UNBUILT) + r"""\)' <<<"\$out"; then echo "NOT RUN .*missed=\$\(\(missed\+1\)\); return; fi$""", re.M)
+LOOKED = re.compile(r"(?:\bif|\|\||&&)\s+!?\s*(?:\w+=\S+\s+)*(?:scripts/capped\s+)?cargo build|cargo build[^|]*\|\||cargo build.*; then echo \"NOBUILD\"")
+# an install makes a release of its own, and says in its test's words when that fails: looked at before it
+INSTALLS = re.compile(r"scripts/tests/(?:install|ledgerd)_test\.sh")
+FUNCTION = re.compile(r"^(\w+)\(\) (?:\{[^\n]*\}|\{.*?^\})[ \t]*(?:#[^\n]*)?$", re.M | re.S)
+LAST_LOOK = re.compile(r"\brun\w*\s*\|\s*grep -qE? ")
+
+
+def unbuilt(script):
+    """What a script lacks of the rule on a break that does not build: [] when it has all of it, or builds nothing."""
+    lines = [line for line in logical_lines(open(script, encoding="utf-8").read()) if not line.lstrip().startswith("#")]
+    own = [line for line in lines if not line.startswith("breaks ")]
+    if not any(BUILDS.search(line) for line in own):
+        return []
+    faults = []
+    if not NOT_RUN.search("\n".join(own)):
+        faults.append("a break that does not build is not counted as not run")
+    if any("the build\"" in line for line in own):
+        faults.append("a failed build is written as a failed test")
+    for function in FUNCTION.finditer(open(script, encoding="utf-8").read()):
+        if INSTALLS.search(function.group(0)) and "cargo build --release" not in function.group(0):
+            faults.append(f"{function.group(1)} shows a break by an install and does not look whether its release builds")
+    for line in own:
+        if "cargo build" in line and not LOOKED.search(line):
+            faults.append(f"nobody looks whether this builds: {line.strip()[:90]}")
+        if LAST_LOOK.search(line) and UNBUILT not in line:
+            faults.append(f"code that does not build would pass as restored: {line.strip()[:90]}")
+    return faults
+
+
 MIGRATION = re.compile(r"^(\d{4})_.*\.sql$")
 DEFINITION = re.compile(r"create\s+(?:or\s+replace\s+)?function\s+([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)\s*\(", re.I)
 
@@ -168,6 +204,7 @@ def main(arguments):
     total, stale = 0, []
     for script in scripts:
         name = os.path.relpath(script, root) if script.startswith(root) else script
+        stale.extend(f"{name}: {fault}" for fault in unbuilt(script))
         for description, path, text in breaks_of(script):
             total += 1
             if path is None:
@@ -194,7 +231,7 @@ def main(arguments):
     for line in stale:
         print(line)
     if stale:
-        print(f"break anchors: {total}, {len(stale)} cannot be run as written", file=sys.stderr)
+        print(f"break anchors: {total}, {len(stale)} not right as written", file=sys.stderr)
         return 1
     print(f"break anchors: {total}, each found on exactly one line")
     return 0

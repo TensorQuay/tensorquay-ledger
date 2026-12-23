@@ -45,11 +45,11 @@ run_tests() {
     echo "NOBUILD"; return
   fi
   scripts/capped cargo test -p ledgerd --test purchases --no-fail-fast 2>&1 \
-    | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
+    | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
   scripts/capped cargo test -p ledger-sim --test shop_small --no-fail-fast 2>&1 \
-    | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
+    | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
   scripts/capped cargo test -p ledgerd --test sales_service --no-fail-fast 2>&1 \
-    | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p'
+    | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }
 
 missed=0; caught=0
@@ -70,7 +70,8 @@ breaks() {
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
   out="$(run_tests)"
   restore
-  if [ "$out" = NOBUILD ]; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
+  # a break that does not build proves nothing
+  if grep -qE '^(NOBUILD|error: could not compile)' <<<"$out"; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
   failed="$(printf '%s\n' "$out" | grep -E '^FAIL ' | sed -E 's/^FAIL +//' | sort -u)"
   if [ -n "$failed" ]; then
     caught=$((caught+1)); echo "CAUGHT   $what: $(printf '%s\n' "$failed" | wc -l) test(s) fail"; printf '%s\n' "$failed" | sed 's/^/           /'
@@ -177,7 +178,7 @@ breaks 'the key counts an exchange as a visit' $W \
 # the core holds refused to a pack: no pack in the repository tries either, and the gate's own checks of a manifest
 # come first. The read group: stored, not enforced (the view scopes the rows, as the journal's does).
 
-if run_tests | grep -qE '^FAIL '; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
+if run_tests | grep -qE '^(FAIL |NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
 echo "breaks: $caught caught, $missed missed or not run"
 [ "$missed" -eq 0 ] && exit 1 || exit 2

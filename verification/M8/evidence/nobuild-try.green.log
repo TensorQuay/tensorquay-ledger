@@ -1,0 +1,9 @@
+# evidence: nobuild-try (green)
+# command: verification/M8/nobuild-try.py
+# when: 2026-12-23T03:39:44Z
+# commit: 1eeeae0 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+break scripts that build: 149, tried 508 times, 0 not as they must be
+# ----
+# exit code: 0
