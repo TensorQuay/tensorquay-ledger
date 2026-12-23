@@ -1,0 +1,12 @@
+# evidence: erase-told-month-2 (red)
+# command: verification/M8/erased-mutations.sh
+# when: 2026-12-23T18:32:48Z
+# commit: 262019f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the first digits of a postcode are a year like one: 1 test(s) fail
+           a_day_or_an_amount_names_nobody
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

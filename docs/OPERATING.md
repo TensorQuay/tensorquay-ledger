@@ -707,6 +707,9 @@ tql party redact --code P-0001 --reason "their request of 23 December"
 - **How they are found:** by a phone or an e-mail that nobody else has, and by a personal field like a member's number (text with
   an `@` or five digits in it, not a day or an amount) that nobody else has. Everything else, such as a name, a note, a city, a
   birthday, or the phone of a couple, counts only where one of those or the party's code stands beside it.
+- **The same person recorded twice,** by a file and at the counter: the answer and the dry run name the parties that have the same
+  phone or e-mail, to who may see personal data; `same_contact` counts them. Erasing one leaves the other, and what both have stays where it stands. If it
+  is one person, `tql party merge` them first, or erase the other too. A couple may share a phone, so nothing does it for you.
 - **What is not found:** a name alone in a sentence. Two people may be called Tan.
 - **Erased before this version (core migration 0080):** their name and phone are gone from the party, so nothing can look for
   them now. Look yourself at the requests and tasks of that time that name the party's code, and at files still open.
@@ -768,6 +771,10 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
 - **A program older than the database refuses to start** ("the database is at schema version N, newer than this
   program knows (M)"),
   so an upgrade cannot be undone by starting the old program. To go back, restore the backup taken before the upgrade.
+- **The rows of imported files go, for good** (core migration 0080). The upgrade deletes the cells of every row that is applied,
+  and of files that are cancelled or applied whole; the batch, its counts and what became of each row stay. In the first night
+  after it the job `clear-imports` ends every file nobody has touched for 30 days. Finish what you still need before you
+  upgrade; the backup taken before it has the rows.
 - **Limits and rules on an amount set before begin to hold.** Until M8 they did nothing on sales, invoices, refunds and
   payouts, though they were accepted. See them before you upgrade: `tql rule list` for the rules with the fact
   `amount_minor`, and `tql profile export --file now.toml`, where a permission with a limit has a line `limits`.

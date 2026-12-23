@@ -14,6 +14,8 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 M=migrations/0080_erased_means_erased.sql
+# what 0081 replaced or added: which texts may name somebody, and who else holds a value
+T=migrations/0081_erased_twice_told.sql
 N=crates/ledger-mod-customers/migrations/0004_erased_words.sql
 G=crates/ledger-gate/src/lib.rs
 P=crates/ledger-gate/src/handlers/privacy.rs
@@ -21,7 +23,7 @@ I=crates/ledger-gate/src/handlers/imports.rs
 J=crates/ledger-gate/src/jobs.rs
 S=crates/ledgerd/tests/support/mod.rs
 A=docs/ARCHITECTURE.md
-files="$M $N $G $P $I $J $S $A"
+files="$M $T $N $G $P $I $J $S $A"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -190,19 +192,19 @@ breaks 'the search leaves out the modules'\'' schemas' $S \
 breaks 'an example of the architecture names an option that is not there' $A \
   'tql report query --measures units_sold --group-by' \
   'tql report query --measures units_sold --by'
-breaks 'a phone that another has too names one of them' $M \
-  'or control.phone_digits(h.x) = control.phone_digits(g))' \
-  'or false)'
-breaks 'a phone another had before is not theirs' $M \
+breaks 'a phone that another has too names one of them' $T \
+  'or control.phone_digits(h.x) = control.phone_digits(g)' \
+  'or false'
+breaks 'a phone another had before is not theirs' $T \
   'where v.business_id = b and v.phone ~ (select p from hint)' \
   'where v.business_id = b and v.phone ~ (select p from hint) and v.superseded_by_event_id is null'
-breaks 'an e-mail that another has too names one of them' $M \
+breaks 'an e-mail that another has too names one of them' $T \
   'where v.business_id = b and v.email ~* (select p from hint)' \
   'where v.business_id = b and false'
-breaks 'a personal field that another has too names one of them' $M \
+breaks 'a personal field that another has too names one of them' $T \
   'where c.business_id = b and c.kind = '\''party'\'' and f.value ~* (select p from hint)' \
   'where c.business_id = b and false'
-breaks 'the same person entered twice is another' $M \
+breaks 'the same person entered twice is another' $T \
   'where p.business_id = b and p.id <> all (ids)' \
   'where p.business_id = b and p.id <> ids[1]'
 breaks 'a choice names a person' $M \
@@ -211,13 +213,13 @@ breaks 'a choice names a person' $M \
 breaks 'any text of a personal field names a person' $M \
   '(where f.data_type = '\''text'\'' and control.may_name_alone(x.value))' \
   '(where f.data_type = '\''text'\'')'
-breaks 'a text without five digits names a person' $M \
+breaks 'a text without five digits names a person' $T \
   ''\''[^0-9]'\'', '\'''\'', '\''g'\'')) >= 5)' \
   ''\''[^0-9]'\'', '\'''\'', '\''g'\'')) >= 0)'
-breaks 'an address with an @ names nobody' $M \
+breaks 'an address with an @ names nobody' $T \
   '  select (value ~ '\''@'\'' or pg_catalog' \
   '  select (false or pg_catalog'
-breaks 'a member'\''s number names nobody' $M \
+breaks 'a member'\''s number names nobody' $T \
   ''\''[^0-9]'\'', '\'''\'', '\''g'\'')) >= 5)' \
   ''\''[^0-9]'\'', '\'''\'', '\''g'\'')) >= 50)'
 breaks 'a personal field is not blanked beside something sure' $M \
@@ -235,6 +237,42 @@ breaks 'a name is found with one blank only' $M \
 breaks 'a dry run does not say the key or the reason is refused' $P \
   '            let said: Vec<&str> = step.reason.into_iter().chain([step.key]).collect();' \
   '            let said: Vec<&str> = step.reason.into_iter().chain([step.key]).filter(|_| !step.preview).collect();'
+breaks 'a word that begins like a month is one' $T \
+  '\m(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)\M.{0,8}' \
+  '\m(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\M.{0,8}'
+breaks 'the first digits of a postcode are a year like one' $T \
+  '.{0,8}\m[0-9]{4}\M|' \
+  '.{0,8}\m[0-9]{4}|'
+breaks 'a year before the month is no date' $T \
+  '|\m[0-9]{4}\M.{0,3}\m' \
+  '|\m[0-9]{4}\Mnever\m'
+breaks 'an e-mail with a month in it is a date' $T \
+  '     and (value ~ '\''@'\'' or value !~* '\''' \
+  '     and (value !~* '\'''
+breaks 'nobody is told who has the same phone or e-mail' $P \
+  'same_contact(same, personal)' \
+  'same_contact(&same[..0], personal)'
+breaks 'who has the same phone is said to whoever erases' $P \
+  'same_contact(same, personal)' \
+  'same_contact(same, personal || true)'
+breaks 'the answer counts nobody' $P \
+  'done.result["same_contact"] = json!(same.len());' \
+  'done.result["same_contact"] = json!(0);'
+breaks 'the event ties the two together' $P \
+  'done.result["same_contact"] = json!(same.len());' \
+  'done.result["same_contact"] = json!(same);'
+breaks 'a party merged into another is said by its old code' $T \
+  'q.id = coalesce(p.merged_into_id, p.id)' \
+  'q.id = p.id'
+breaks 'their own merged party is another' $T \
+  '(p.id = one.root or p.merged_into_id = one.root)' \
+  '(p.id = one.root)'
+breaks 'the same e-mail is not said' $T \
+  'control.others_holding(had.b, had.ids, had.emails) o' \
+  'control.others_holding(had.b, had.ids, '\''{}'\'') o'
+breaks 'the same phone is not said' $T \
+  'control.others_holding(had.b, had.ids, had.phones) o' \
+  'control.others_holding(had.b, had.ids, '\''{}'\'') o'
 
 if run_tests | grep -qE '^(FAIL |NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"

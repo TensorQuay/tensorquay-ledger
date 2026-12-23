@@ -1,0 +1,187 @@
+# evidence: erase-told-breaks (red)
+# command: verification/M8/erased-mutations.sh
+# when: 2026-12-23T18:12:16Z
+# commit: 262019f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the cells of a row stay when it is applied: 4 test(s) fail
+           a_file_partly_applied_is_answered_without_its_rows
+           a_name_is_found_with_any_blanks_between_its_words
+           a_personal_field_names_nobody_by_itself
+           a_shared_phone_still_belongs_to_the_other
+CAUGHT   the row that repeats another stays when the file is applied whole: 1 test(s) fail
+           a_file_partly_applied_is_answered_without_its_rows
+CAUGHT   the other rows go while the file is open: 6 test(s) fail
+           a_file_partly_applied_is_answered_without_its_rows
+           a_name_is_found_with_any_blanks_between_its_words
+           another_person_of_the_same_name_keeps_everything
+           a_personal_field_names_nobody_by_itself
+           a_shared_phone_still_belongs_to_the_other
+           nothing_of_an_erased_person_is_left
+CAUGHT   the cells stay when the batch is cancelled: 2 test(s) fail
+           a_file_nobody_finished_goes_after_thirty_days
+           a_file_partly_applied_is_answered_without_its_rows
+CAUGHT   a row's key goes with its cells: 1 test(s) fail
+           a_file_partly_applied_is_answered_without_its_rows
+CAUGHT   the upgrade leaves the rows of files that are over: 1 test(s) fail
+           the_files_of_before_lose_their_rows_too
+CAUGHT   the upgrade takes the rows that are not done: 1 test(s) fail
+           the_files_of_before_lose_their_rows_too
+CAUGHT   a file left alone goes after 29 days: 1 test(s) fail
+           a_file_nobody_finished_goes_after_thirty_days
+CAUGHT   a file left alone goes after 31 days: 1 test(s) fail
+           a_file_nobody_finished_goes_after_thirty_days
+CAUGHT   the file's name is in the upload's event: 1 test(s) fail
+           nothing_of_an_erased_person_is_left
+CAUGHT   the file's name stays: 1 test(s) fail
+           nothing_of_an_erased_person_is_left
+CAUGHT   the rows of an open file keep them: 4 test(s) fail
+           a_name_is_found_with_any_blanks_between_its_words
+           another_person_of_the_same_name_keeps_everything
+           a_shared_phone_still_belongs_to_the_other
+           nothing_of_an_erased_person_is_left
+CAUGHT   a decided request keeps them: 2 test(s) fail
+           a_shared_phone_still_belongs_to_the_other
+           nothing_of_an_erased_person_is_left
+CAUGHT   a request that waits and names them waits on: 3 test(s) fail
+           a_dry_run_shows_what_an_erasure_will_do
+           a_shared_phone_still_belongs_to_the_other
+           nothing_of_an_erased_person_is_left
+CAUGHT   a follow-up keeps them: 1 test(s) fail
+           nothing_of_an_erased_person_is_left
+CAUGHT   a follow-up that waits and names them is run: 1 test(s) fail
+           nothing_of_an_erased_person_is_left
+CAUGHT   a refusal keeps what it quotes: 1 test(s) fail
+           nothing_of_an_erased_person_is_left
+CAUGHT   a refusal's own key keeps the phone: 1 test(s) fail
+           what_must_stay_is_said
+CAUGHT   a task keeps them: 1 test(s) fail
+           nothing_of_an_erased_person_is_left
+CAUGHT   the reason of an event stays: 6 test(s) fail
+           a_dry_run_shows_what_an_erasure_will_do
+           a_member_s_number_is_found_everywhere
+           a_shared_phone_still_belongs_to_the_other
+           nothing_of_an_erased_person_is_left
+           the_same_person_recorded_twice_is_said
+           what_must_stay_is_said
+CAUGHT   the notes are not looked for elsewhere: 1 test(s) fail
+           nothing_of_an_erased_person_is_left
+CAUGHT   the proofs of consent are not looked for elsewhere: 1 test(s) fail
+           nothing_of_an_erased_person_is_left
+CAUGHT   a name alone names them: 1 test(s) fail
+           another_person_of_the_same_name_keeps_everything
+CAUGHT   a phone is looked for as it was written: 7 test(s) fail
+           a_dry_run_shows_what_an_erasure_will_do
+           a_name_is_found_with_any_blanks_between_its_words
+           another_person_of_the_same_name_keeps_everything
+           a_shared_phone_still_belongs_to_the_other
+           nothing_of_an_erased_person_is_left
+           the_events_are_named_to_who_holds_personal
+           what_must_stay_is_said
+CAUGHT   a phone is found inside a longer number: 1 test(s) fail
+           another_person_of_the_same_name_keeps_everything
+CAUGHT   an amount is taken for a phone: 1 test(s) fail
+           another_person_of_the_same_name_keeps_everything
+CAUGHT   what must stay is not said: 3 test(s) fail
+           a_dry_run_shows_what_an_erasure_will_do
+           the_events_are_named_to_who_holds_personal
+           what_must_stay_is_said
+CAUGHT   the events that lost their reason are not named: 2 test(s) fail
+           a_dry_run_shows_what_an_erasure_will_do
+           what_must_stay_is_said
+CAUGHT   the erasure's own reason may name them: 3 test(s) fail
+           a_dry_run_shows_what_an_erasure_will_do
+           a_shared_phone_still_belongs_to_the_other
+           what_must_stay_is_said
+CAUGHT   an erasure may change another part of an event: 1 test(s) fail
+           an_erasure_opens_nothing_else
+CAUGHT   a reason may be exchanged: 1 test(s) fail
+           an_erasure_opens_nothing_else
+CAUGHT   an event's reason goes without an erasure: 1 test(s) fail
+           an_erasure_opens_nothing_else
+CAUGHT   an erasure may change what a request asked: 1 test(s) fail
+           an_erasure_opens_nothing_else
+CAUGHT   an erased party takes a name again: 1 test(s) fail
+           an_erased_party_stays_erased
+CAUGHT   the events are named to whoever erases: 1 test(s) fail
+           the_events_are_named_to_who_holds_personal
+CAUGHT   nobody is warned of a phone in a reason: 2 test(s) fail
+           handlers::privacy::tests::a_reason_and_a_key_are_warned_of_apart
+           what_must_stay_is_said
+CAUGHT   the search leaves out the documents in json: 2 test(s) fail
+           nothing_of_an_erased_person_is_left
+           the_search_finds_a_word_wherever_it_stands
+CAUGHT   the search leaves out the modules' schemas: 2 test(s) fail
+           nothing_of_an_erased_person_is_left
+           the_search_finds_a_word_wherever_it_stands
+CAUGHT   an example of the architecture names an option that is not there: 1 test(s) fail
+           the_examples_of_the_architecture_run
+CAUGHT   a phone that another has too names one of them: 2 test(s) fail
+           a_shared_phone_still_belongs_to_the_other
+           the_same_person_recorded_twice_is_said
+CAUGHT   a phone another had before is not theirs: 1 test(s) fail
+           a_shared_phone_still_belongs_to_the_other
+CAUGHT   an e-mail that another has too names one of them: 2 test(s) fail
+           a_shared_phone_still_belongs_to_the_other
+           the_same_person_recorded_twice_is_said
+CAUGHT   a personal field that another has too names one of them: 2 test(s) fail
+           a_member_s_number_is_found_everywhere
+           the_same_person_recorded_twice_is_said
+CAUGHT   the same person entered twice is another: 2 test(s) fail
+           nothing_of_an_erased_person_is_left
+           the_same_person_recorded_twice_is_said
+CAUGHT   a choice names a person: 1 test(s) fail
+           a_personal_field_names_nobody_by_itself
+CAUGHT   any text of a personal field names a person: 2 test(s) fail
+           a_member_s_number_is_found_everywhere
+           a_personal_field_names_nobody_by_itself
+CAUGHT   a text without five digits names a person: 2 test(s) fail
+           a_day_or_an_amount_names_nobody
+           a_personal_field_names_nobody_by_itself
+CAUGHT   an address with an @ names nobody: 2 test(s) fail
+           a_day_or_an_amount_names_nobody
+           a_member_s_number_is_found_everywhere
+CAUGHT   a member's number names nobody: 3 test(s) fail
+           a_day_or_an_amount_names_nobody
+           a_member_s_number_is_found_everywhere
+           the_same_person_recorded_twice_is_said
+CAUGHT   a personal field is not blanked beside something sure: 3 test(s) fail
+           a_member_s_number_is_found_everywhere
+           nothing_of_an_erased_person_is_left
+           the_same_person_recorded_twice_is_said
+CAUGHT   a shared phone is not blanked beside the code: 2 test(s) fail
+           a_shared_phone_still_belongs_to_the_other
+           nothing_of_an_erased_person_is_left
+CAUGHT   a shared phone may stand in the erasure's own reason: 3 test(s) fail
+           a_dry_run_shows_what_an_erasure_will_do
+           a_shared_phone_still_belongs_to_the_other
+           what_must_stay_is_said
+CAUGHT   a name is found with one blank only: 1 test(s) fail
+           a_name_is_found_with_any_blanks_between_its_words
+CAUGHT   a dry run does not say the key or the reason is refused: 1 test(s) fail
+           a_dry_run_shows_what_an_erasure_will_do
+MISSED   an address with Marina in it is a date: no test fails
+CAUGHT   a year before the month is no date: 1 test(s) fail
+           a_day_or_an_amount_names_nobody
+CAUGHT   an e-mail with a month in it is a date: 1 test(s) fail
+           a_day_or_an_amount_names_nobody
+CAUGHT   nobody is told who has the same phone or e-mail: 1 test(s) fail
+           the_same_person_recorded_twice_is_said
+CAUGHT   who has the same phone is said to whoever erases: 1 test(s) fail
+           the_same_person_recorded_twice_is_said
+CAUGHT   the answer counts nobody: 1 test(s) fail
+           the_same_person_recorded_twice_is_said
+CAUGHT   the event ties the two together: 1 test(s) fail
+           the_same_person_recorded_twice_is_said
+CAUGHT   a party merged into another is said by its old code: 1 test(s) fail
+           the_same_person_recorded_twice_is_said
+CAUGHT   their own merged party is another: 1 test(s) fail
+           the_same_person_recorded_twice_is_said
+CAUGHT   the same e-mail is not said: 1 test(s) fail
+           the_same_person_recorded_twice_is_said
+CAUGHT   the same phone is not said: 1 test(s) fail
+           the_same_person_recorded_twice_is_said
+restored: the tests pass again on the code as it is
+breaks: 64 caught, 1 missed or not run
+# ----
+# exit code: 2

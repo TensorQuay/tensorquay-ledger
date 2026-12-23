@@ -8,8 +8,13 @@
 # Run from the root of the repository, with Docker and the development database up, and nothing unstaged in the files
 # it changes:
 #   CARGO_INCREMENTAL=0 verification/M7/T10b-link-mutations.sh
+# or only some of its parts (page, skill, install), as the install needs Docker and minutes for each break:
+#   PARTS="page skill" verification/M7/T10b-link-mutations.sh
 # It exits 1 when every break was caught (the tests failed, as they must), and 2 when a break went unnoticed.
 set -u
+PARTS="${PARTS:-page skill install}"
+for p in $PARTS; do case "$p" in page|skill|install) ;; *) echo "no part is called $p: page, skill, install" >&2; exit 64 ;; esac; done
+asked() { [[ " $PARTS " == *" $1 "* ]]; }
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
@@ -42,6 +47,7 @@ run_install() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken; run by $runner
   local what="$1" src="$2" from="$3" to="$4" out failed
+  asked "$runner" || return 0
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -111,10 +117,11 @@ breaks "the owner's enrolment link is printed" $I \
   'say "  the owner'"'"'s enrolment link for the approval page, for 24 hours: $(cat "$folder/owner-enrol.url")"'
 
 restored_ok=yes
-runner=page; run_page | grep -qE '^(FAIL |NOBUILD|error: could not compile)' && restored_ok=no
-runner=skill; run_skill | grep -qE '^(FAIL |NOBUILD|error: could not compile)' && restored_ok=no
-runner=install; run_install | grep -qE '^(FAIL |NOBUILD|error: could not compile)' && restored_ok=no
+asked page && run_page | grep -qE '^(FAIL |NOBUILD|error: could not compile)' && restored_ok=no
+asked skill && run_skill | grep -qE '^(FAIL |NOBUILD|error: could not compile)' && restored_ok=no
+asked install && run_install | grep -qE '^(FAIL |NOBUILD|error: could not compile)' && restored_ok=no
 if [ "$restored_ok" = no ]; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
+echo "parts: $PARTS"
 echo "breaks: $caught caught, $missed missed or not run"
 [ "$missed" -eq 0 ] && exit 1 || exit 2

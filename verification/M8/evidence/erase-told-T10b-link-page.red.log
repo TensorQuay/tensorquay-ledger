@@ -1,0 +1,36 @@
+# evidence: erase-told-T10b-link-page (red)
+# command: verification/M7/T10b-link-mutations.sh
+# when: 2026-12-23T18:37:57Z
+# commit: 262019f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an address of plain http is taken: 1 test(s) fail
+           a_public_address_with_more_than_https_and_a_host_stops_the_service
+CAUGHT   a trailing slash is refused: 1 test(s) fail
+           a_public_address_with_more_than_https_and_a_host_stops_the_service
+CAUGHT   a host with a user or a space is taken: 1 test(s) fail
+           a_public_address_with_more_than_https_and_a_host_stops_the_service
+CAUGHT   port 0 or 99999 is taken: 1 test(s) fail
+           a_public_address_with_more_than_https_and_a_host_stops_the_service
+CAUGHT   the service does not give the gate its address: 2 test(s) fail
+           a_held_answer_carries_the_link_when_the_address_is_set
+           a_public_address_with_more_than_https_and_a_host_stops_the_service
+CAUGHT   a held answer carries no link: 1 test(s) fail
+           a_held_answer_carries_the_link_when_the_address_is_set
+CAUGHT   a held command sent again carries no link: 1 test(s) fail
+           a_held_answer_carries_the_link_when_the_address_is_set
+CAUGHT   an enrolment link is only a path: 2 test(s) fail
+           a_held_answer_carries_the_link_when_the_address_is_set
+           a_public_address_with_more_than_https_and_a_host_stops_the_service
+CAUGHT   tql does not show the link: 1 test(s) fail
+           a_held_answer_carries_the_link_when_the_address_is_set
+CAUGHT   the skill does not give the person the link: 2 test(s) fail
+           the_rules_of_the_architecture_are_there
+           the_skill_has_its_front_matter_and_fits_its_budget
+CAUGHT   the skill lets the agent open the link and ask for a code: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+restored: the tests pass again on the code as it is
+parts: page skill
+breaks: 11 caught, 0 missed or not run
+# ----
+# exit code: 1

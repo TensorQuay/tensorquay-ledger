@@ -28,6 +28,14 @@ impl Handler for RedactParty {
 
     fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
         Box::pin(async move {
+            // asked before the erasure: afterwards nothing is left to compare
+            let same = kernel_call(
+                step.tx,
+                "select kernel.same_contact($1::jsonb ->> 'code')",
+                inputs.clone(),
+            )
+            .await?;
+            let same = same.as_array().map(Vec::as_slice).unwrap_or_default();
             let mut done = kernel_call(
                 step.tx,
                 "select kernel.redact_party($1::jsonb ->> 'code')",
@@ -62,11 +70,58 @@ impl Handler for RedactParty {
                 done.warnings
                     .push(json!({"rule": "party.redact", "layer": "kernel", "message": message}));
             }
+            // the event keeps only how many: it would tie them to each other for ever
+            done.result["same_contact"] = json!(same.len());
+            done.warnings
+                .extend(same_contact(same, personal).into_iter().map(
+                |message| json!({"rule": "party.redact", "layer": "kernel", "message": message}),
+            ));
             done.warnings.push(json!({"rule": "party.redact", "layer": "kernel", "message":
                 "backups made before now still hold them: after bringing one back, erase them again"}));
             Ok(done)
         })
     }
+}
+
+/// Who else has a phone or an e-mail of theirs, in words: shops have the same person twice, from a file and from the counter,
+/// and what another party has too stays in the notes. By code to who holds the class `personal`, the first twenty; how many,
+/// to anybody else.
+fn same_contact(same: &[Value], personal: bool) -> Vec<String> {
+    let what_to_do = "erase that one too, or merge them before this erasure (`party merge`). What both have stays where it \
+                      stands: it is the other's too";
+    if !personal {
+        return match same.len() {
+            0 => Vec::new(),
+            1 => vec![format!(
+                "1 other party has the same phone or e-mail: if it is the same person, {what_to_do}. Who may see personal \
+                 data sees which"
+            )],
+            n => vec![format!(
+                "{n} other parties have the same phone or e-mail: if one is the same person, {what_to_do}. Who may see \
+                 personal data sees which"
+            )],
+        };
+    }
+    let mut said: Vec<String> = same
+        .iter()
+        .take(20)
+        .map(|one| {
+            let what = match (one["phone"] == true, one["email"] == true) {
+                (true, true) => "phone and e-mail",
+                (true, false) => "phone",
+                _ => "e-mail",
+            };
+            let code = one["code"].as_str().unwrap_or_default();
+            format!("{code} has the same {what}: if it is the same person, {what_to_do}")
+        })
+        .collect();
+    if same.len() > 20 {
+        said.push(format!(
+            "{} more parties have the same phone or e-mail",
+            same.len() - 20
+        ));
+    }
+    said
 }
 
 /// Event numbers in words, the first twenty.
