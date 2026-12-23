@@ -32,14 +32,16 @@ books.
 
 ## Trying it
 
-You need the Rust toolchain named in `rust-toolchain.toml`, Docker, `jq` and `git`.
+You need the Rust toolchain named in `rust-toolchain.toml`, Docker, `jq`, `curl` and `git`. In a clone of this repository:
 
 ```
-. .dev/local.env 2>/dev/null; scripts/dev-db up      # a PostgreSQL of your own, on this machine only
+scripts/dev-db up
+set -a; . .dev/db.env; set +a
 scripts/capped cargo build
 target/debug/ledgerd migrate
 target/debug/ledgerd init --business "Bugis Shoes" --time-zone Asia/Singapore --credential-file .dev/owner.credential
 LEDGER_LISTEN=127.0.0.1:7460 target/debug/ledgerd serve &
+until curl -fs http://127.0.0.1:7460/v1/health; do sleep 1; done
 
 export LEDGER_URL=http://127.0.0.1:7460 LEDGER_CREDENTIAL_FILE=.dev/owner.credential
 alias tql=target/debug/tql
@@ -48,8 +50,11 @@ tql account add --code SALES --name Sales --kind money --currency SGD --allow-ne
 tql journal post --kind money --line account=CASH,currency=SGD,amount_minor=4000 \
                  --line account=SALES,currency=SGD,amount_minor=-4000 --key s1
 tql balance list
-tql commands                                           # every command, and `tql describe <command>` for one
 ```
+
+That is a PostgreSQL of your own, on this machine only, a business, and its first S$40.00. The settings with the database's
+passwords are in `.dev/db.env`, which git ignores. `tql commands` lists every command, and `tql describe journal post` says
+what one takes. When you are done, `kill %1` stops the service, and `scripts/dev-db down` removes the database.
 
 Every answer is JSON. A command sent again with the same key is answered from the record, not done twice.
 

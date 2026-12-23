@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Run a build or test command with a cap on memory and on parallel jobs,
 # so a shared development machine is never starved.
-#   LEDGER_MEM_MAX (default 12G)   LEDGER_JOBS (default 4)
+#   LEDGER_MEM_MAX (default 12G)   LEDGER_BUILD_JOBS (default 4)
 set -u
 mem="${LEDGER_MEM_MAX:-12G}"
-jobs="${LEDGER_JOBS:-4}"
+jobs="${LEDGER_BUILD_JOBS:-4}"
 export CARGO_BUILD_JOBS="$jobs"
 if command -v systemd-run >/dev/null 2>&1 && systemd-run --user --scope -q -- true 2>/dev/null; then
   exec systemd-run --user --scope -q -p MemoryMax="$mem" -p MemorySwapMax=0 -- "$@"

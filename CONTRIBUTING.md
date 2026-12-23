@@ -67,13 +67,16 @@ figures made up for the example. Each case becomes a test before any code is wri
 You need the Rust toolchain named in `rust-toolchain.toml`, Docker (for a local PostgreSQL), `jq` and `git`.
 
 ```
-. .dev/local.env 2>/dev/null; scripts/dev-db up     # a PostgreSQL of your own, on this machine only
-scripts/check                                       # format, lints, every test, the tools' tests, the scans
-git config core.hooksPath .githooks                 # the project's hooks: the check and the message rules, at each commit
+scripts/dev-db up
+scripts/check
+git config core.hooksPath .githooks
 ```
 
+The first line starts a PostgreSQL of your own, on this machine only. `scripts/check` runs the format, the lints, every
+test, the tools' tests and the scans. The last line sets the project's hooks: the check and the message rules, at each commit.
+
 `scripts/check` must pass before a pull request is reviewed. `scripts/capped` runs a command with limits on memory
-and parallel jobs, for a small machine.
+and parallel jobs, for a small machine: `LEDGER_MEM_MAX` (12G) and `LEDGER_BUILD_JOBS` (4).
 
 ## Sign your work
 
