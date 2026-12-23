@@ -74,7 +74,7 @@ breaks "a warning is lost" $G \
 breaks "a held command is done" $R \
   '    } else if !holding.is_empty() {' '    } else if false && !holding.is_empty() {'
 breaks "the rules see no lines" $G \
-  '                "lines": inputs.get("lines").cloned().unwrap_or(json!([])),' '                "lines": json!([]),'
+  '                "lines": judged_lines,' '                "lines": [],'
 breaks "a rule may name a command that does not exist" $C \
   '        Some(name) if catalogue.command(name).is_none() => {' '        Some(name) if false && catalogue.command(name).is_none() => {'
 breaks "M3 T5 (moved): a command lands anywhere" $G \

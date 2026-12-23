@@ -67,7 +67,23 @@ pub(super) fn rule_set() -> Call {
     Call::new(info_rule_set, GROUP, "select control.set_any_rule($1)")
         .checked_against(a_rule_that_checks)
         .warning(a_rule_on_its_own_follow_up)
+        .saying(what_a_bound_holds_for)
         .showing(&["condition"])
+}
+
+/// The commands a rule's bound on an amount holds for: those of what it applies to that move money (M8).
+fn bound_holds_for(inputs: &Value, catalogue: &super::Catalogue) -> Option<Vec<String>> {
+    let applies = inputs["applies_to"].as_str()?;
+    (inputs["fact"] == "amount_minor").then(|| {
+        catalogue.moving(|name, group| ledger_control::rules::applies_to(applies, name, group))
+    })
+}
+
+fn what_a_bound_holds_for(
+    inputs: &Value,
+    catalogue: &super::Catalogue,
+) -> Option<(&'static str, Value)> {
+    bound_holds_for(inputs, catalogue).map(|on| ("amount_bound_on", json!(on)))
 }
 
 /// A follow-up rule that its own follow-up matches (M8): it runs once in a chain, which may not be what was meant.
@@ -97,6 +113,7 @@ pub(super) fn rule_install() -> Call {
     )
     .checked_against(a_rule_that_checks)
     .warning(a_rule_on_its_own_follow_up)
+    .saying(what_a_bound_holds_for)
     .showing(&["condition"])
 }
 
@@ -313,6 +330,18 @@ fn a_rule_that_checks(
     catalogue: &super::Catalogue,
 ) -> Result<(), String> {
     a_known_command(request, catalogue)?;
+    // a bound where nothing moves would do nothing, and whoever set it would believe in it (M8)
+    let given = Value::Object(request.inputs.clone());
+    let applies = given["applies_to"].as_str().unwrap_or("*");
+    let named = applies.split_once(':').map_or(applies, |(_, name)| name);
+    let known = catalogue.registry().commands.iter().any(|one| {
+        ledger_control::rules::applies_to(applies, &one.name, catalogue.group(&one.name))
+    });
+    if known && bound_holds_for(&given, catalogue).is_some_and(|on| on.is_empty()) {
+        return Err(format!(
+            "{named} moves no money: a bound on an amount does nothing there"
+        ));
+    }
     let given = |name: &str| request.inputs.get(name).and_then(Value::as_str);
     // a follow-up runs a command of the catalogue (M5, task 7)
     if given("effect") == Some("follow-up") {

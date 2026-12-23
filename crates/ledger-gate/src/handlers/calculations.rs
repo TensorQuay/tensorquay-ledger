@@ -86,6 +86,10 @@ impl Handler for PostCalculation {
         POSTING
     }
 
+    fn moves(&self) -> super::Moves {
+        super::Moves::Written
+    }
+
     /// The balances it moves: the account credited, under the party, and the one it comes from.
     fn reads(&self, inputs: &Value) -> ReadSet {
         let mut reads = ReadSet::default();

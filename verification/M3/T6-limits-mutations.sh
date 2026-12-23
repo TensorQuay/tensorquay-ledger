@@ -9,7 +9,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0016_limits.sql crates/ledger-control/src/lib.rs migrations/0021_expiry_propose.sql"
+files="migrations/0016_limits.sql crates/ledger-control/src/lib.rs migrations/0021_expiry_propose.sql crates/ledger-gate/src/lib.rs"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -26,6 +26,11 @@ missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" failed
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
+  # beside it, a second lock that keeps the same promise is taken away: ALSO_FROM and ALSO_TO, in the gate
+  if [ -n "${ALSO_FROM-}" ]; then
+    if [ "$(grep -cF -- "$ALSO_FROM" "$G")" != 1 ]; then echo "NOT RUN  $what (the second text to break is not there exactly once)"; missed=$((missed+1)); return; fi
+    FROM="$ALSO_FROM" TO="$ALSO_TO" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$G"
+  fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   failed="$(run_tests | grep -E '^test .* \.\.\. FAILED$' | sed -E 's/^test (.*) \.\.\. FAILED$/\1/' | sort -u)"
   restore
@@ -39,19 +44,23 @@ breaks() { # description, file, the text as it is, the text broken
 # A break must be written on one line: the check that it is there exactly once reads each line as its own pattern.
 
 C=crates/ledger-control/src/lib.rs
+G=crates/ledger-gate/src/lib.rs
 M=migrations/0016_limits.sql
 # M5 task 1c: a break that names $Lnnnn is re-pointed to the definition in force (a later migration replaced the first)
 L0021=migrations/0021_expiry_propose.sql
 breaks "no amount is too much" $C \
-  '            if asked > most {' '            if false {'
+  '    if amount > 0 && (of != currency || amount > most) {' '    if false {'
 breaks "no quantity is too much" $C \
   '            if beyond {' '            if false {'
 breaks "no day is too busy" $C \
   '            if done >= most {' '            if false {'
 breaks "the last allowed is one more" $C \
   '            if done >= most {' '            if done > most {'
+# since M6 (task 3) the gate takes the business's write lock before anything is counted: either lock alone keeps two at once in turn
+ALSO_FROM='select pg_advisory_xact_lock(hashtextextended($1, 726500118))' ALSO_TO='select $1::text'
 breaks "two at once are counted apart" $C \
   "            sqlx::query(\"select pg_advisory_xact_lock(hashtextextended(\$1 || '|' || \$2 || '|' || \$3, 4207))\")" '            sqlx::query("select $1::text, $2::text, $3::text")'
+unset ALSO_FROM ALSO_TO
 breaks "an agent's commands are not its person's" $C \
   '                  where e.business_id = $1::uuid and (a.code = $2 or o.code = $2) \' '                  where e.business_id = $1::uuid and (a.code = $2) \'
 breaks "a reversed command no longer counts" $C \

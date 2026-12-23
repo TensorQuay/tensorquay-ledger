@@ -419,22 +419,19 @@ pub async fn keep_limits(
             .unwrap_or_default();
         if let (Some(most), Some(currency)) = (number("amount_minor"), number("currency")) {
             let most: i64 = most.parse().unwrap_or(0);
-            let asked: i64 = lines
-                .iter()
-                .filter(|line| {
-                    line.get("currency").and_then(serde_json::Value::as_str)
-                        == Some(currency.as_str())
-                })
-                .filter_map(|line| line.get("amount_minor").and_then(serde_json::Value::as_i64))
-                .filter(|amount| *amount > 0)
-                .sum();
-            if asked > most {
-                return Err(over(
-                    "access.limit-amount",
-                    &limit.holder,
-                    format!("{asked} {currency} minor units"),
-                    most.to_string(),
-                ));
+            // each currency's own sum: one that is not the limit's is over it, not passed over (M8)
+            let mut moved: std::collections::BTreeMap<String, i64> = Default::default();
+            for line in &lines {
+                if let (Some(of), Some(amount)) = (
+                    line.get("currency").and_then(serde_json::Value::as_str),
+                    line.get("amount_minor").and_then(serde_json::Value::as_i64),
+                ) && amount > 0
+                {
+                    *moved.entry(of.to_string()).or_default() += amount;
+                }
+            }
+            for (of, amount) in moved {
+                within_amount(&limit.holder, most, &currency, amount, &of)?;
             }
         }
         if let Some(most) = number("quantity") {
@@ -491,6 +488,68 @@ pub async fn keep_limits(
                     most.to_string(),
                 ));
             }
+        }
+    }
+    Ok(())
+}
+
+/// One amount against one limit of money. An amount in another currency has no figure to compare: it is over.
+fn within_amount(
+    holder: &str,
+    most: i64,
+    currency: &str,
+    amount: i64,
+    of: &str,
+) -> Result<(), ErrorBody> {
+    if amount > 0 && (of != currency || amount > most) {
+        let most = if of == currency {
+            most.to_string()
+        } else {
+            format!("{most} {currency}, and nothing in {of}")
+        };
+        return Err(over(
+            "access.limit-amount",
+            holder,
+            format!("{amount} {of} minor units"),
+            most,
+        ));
+    }
+    Ok(())
+}
+
+/// Keep the limits on an amount of a command that is no journal, on what it moved: `[{currency, amount_minor}]` (M8). A
+/// request of before does not say what it would move (null): who has such a limit does not decide on it.
+pub fn keep_money(limited: &[Limited], moved: &serde_json::Value) -> Result<(), ErrorBody> {
+    for limit in limited {
+        let (Some(most), Some(currency)) = (
+            limit.limits.get("amount_minor"),
+            limit
+                .limits
+                .get("currency")
+                .and_then(serde_json::Value::as_str),
+        ) else {
+            continue;
+        };
+        let most = most
+            .as_i64()
+            .or_else(|| most.as_str().and_then(|text| text.parse().ok()))
+            .unwrap_or(0);
+        let Some(moved) = moved.as_array() else {
+            return Err(over(
+                "access.limit-amount",
+                &limit.holder,
+                "an amount that was not kept when it was asked".to_string(),
+                format!("{most} {currency}"),
+            ));
+        };
+        for one in moved {
+            within_amount(
+                &limit.holder,
+                most,
+                currency,
+                one["amount_minor"].as_i64().unwrap_or(i64::MAX),
+                one["currency"].as_str().unwrap_or_default(),
+            )?;
         }
     }
     Ok(())
@@ -687,7 +746,7 @@ pub fn sight_on(holdings: &Holdings, now: i64, principal: &Principal) -> Sight {
 }
 
 /// Whether a permission's resource names this command or read.
-fn names(resource: &str, name: &str, group: &str) -> bool {
+pub fn names(resource: &str, name: &str, group: &str) -> bool {
     resource == "group:*"
         || resource.strip_prefix("command:") == Some(name)
         || resource.strip_prefix("read:") == Some(name)
@@ -796,6 +855,29 @@ fn inputs_allowed(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_limit_of_money_is_kept_in_its_own_currency() {
+        let limit = [Limited {
+            holder: "kim".into(),
+            resource: "command:sale.record".into(),
+            limits: serde_json::json!({"amount_minor": "10000", "currency": "SGD"}),
+        }];
+        let moved = |amount: i64, currency: &str| serde_json::json!([{"amount_minor": amount, "currency": currency}]);
+        assert!(keep_money(&limit, &moved(10_000, "SGD")).is_ok());
+        assert!(keep_money(&limit, &moved(10_001, "SGD")).is_err());
+        let other = keep_money(&limit, &moved(1, "USD")).unwrap_err();
+        assert!(other.message.contains("nothing in USD"), "{other:?}");
+        assert!(
+            keep_money(&limit, &serde_json::json!([])).is_ok(),
+            "nothing moved"
+        );
+        assert!(
+            keep_money(&limit, &serde_json::Value::Null).is_err(),
+            "not known"
+        );
+        assert!(keep_money(&[], &moved(1, "USD")).is_ok());
+    }
 
     /// One permission of a grant everywhere, for `actor`.
     fn granted(

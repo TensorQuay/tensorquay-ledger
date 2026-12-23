@@ -1289,3 +1289,318 @@ async fn only_settings_that_say_nothing_of_a_business_go_along() {
     assert_eq!(along, wanted);
     assert!(!exported.to_string().contains("SECRET-1"), "{exported}");
 }
+
+// ---------------------------------------------------------------- a limit on an amount
+
+/// `tql` as somebody else than the owner.
+fn tql_as(s: &Shop, credential: &str, line: &str) -> (i32, Value) {
+    let program = PathBuf::from(env!("CARGO_BIN_EXE_ledgerd")).with_file_name("tql");
+    let out = Command::new(program)
+        .args(line.split_whitespace())
+        .args(["--output", "json"])
+        .current_dir(&s.folder)
+        .env_clear()
+        .env("LEDGER_URL", &s.service.url)
+        .env("LEDGER_CREDENTIAL", credential)
+        .output()
+        .unwrap();
+    (
+        out.status.code().unwrap_or(-1),
+        serde_json::from_slice(&out.stdout).unwrap_or(Value::Null),
+    )
+}
+
+/// A shop that sells, with fifty pairs at 26.00, a customer, and kim, whose role may do `resource` up to 100.00.
+async fn shop_with_a_limit() -> (Shop, String) {
+    let s = shop("Bugis Shoes").await;
+    install(&s);
+    ok(&s, "setup --answers answers.toml");
+    for (n, line) in [
+        "setting set --code tax.rounding --value line",
+        "item add --code SHOE --name Shoe --variant sku=SHOE-38 --variant sku=SHOE-39",
+        "party add --code P-SUPPLY --kind organisation --name Supply --roles supplier",
+        "party add --code P-ANA --kind person --name Ana --roles customer",
+        "stock receive --location LOC-BUGIS --supplier P-SUPPLY --line sku=SHOE-38,quantity=50,unit_cost=26.00",
+        "role add --code till --name Till",
+        "permission set --role till --resource group:journal-read",
+        "actor add --code kim --kind person",
+        "role grant --actor kim --role till",
+    ]
+    .iter()
+    .enumerate()
+    {
+        ok(&s, &format!("{line} --key lim-{n}"));
+    }
+    let kim = s.db.credential("kim").await;
+    (s, kim)
+}
+
+/// Every command of a shop that moves money, one cent over the limit and at it: over is refused and writes nothing. Red on
+/// main: each is done.
+#[tokio::test]
+async fn a_limit_on_an_amount_holds_for_every_command_of_a_shop() {
+    let (s, kim) = shop_with_a_limit().await;
+    let sold =
+        |price: &str| format!("--line sku=SHOE-38,quantity=1,unit_price={price},tax_code=SR");
+    let sale = |price: &str, key: &str| {
+        format!(
+            "sale record --location LOC-BUGIS {} --payment method=cash,amount={price} --key {key}",
+            sold(price)
+        )
+    };
+    // what the others are of, by the owner
+    ok(&s, &sale("300.00", "big"));
+    ok(&s, &sale("100.00", "small"));
+    ok(&s, &sale("90.00", "cheap"));
+    let invoice = |price: &str, key: &str| {
+        format!(
+            "invoice issue --location LOC-BUGIS --party P-ANA {} --key {key}",
+            sold(price)
+        )
+    };
+    ok(
+        &s,
+        "setting set --code sales.receivable_account --value RECEIVABLE --key s-owed",
+    );
+    let owed = ok(&s, &invoice("300.00", "owed"))["document"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let commands: Vec<(&str, String, String)> = vec![
+        ("sale.record", sale("100.01", "a1"), sale("100.00", "a2")),
+        ("invoice.issue", invoice("100.01", "b1"), invoice("100.00", "b2")),
+        (
+            "quote.create",
+            format!("quote create --location LOC-BUGIS {} --valid-until 2099-01-01 --key c1", sold("100.01")),
+            format!("quote create --location LOC-BUGIS {} --valid-until 2099-01-01 --key c2", sold("100.00")),
+        ),
+        (
+            "refund.record",
+            "refund record --of big --line sku=SHOE-38,quantity=1 --restock true --payment method=cash,amount=300.00 --key d1".into(),
+            "refund record --of small --line sku=SHOE-38,quantity=1 --restock true --payment method=cash,amount=100.00 --key d2".into(),
+        ),
+        (
+            "payment.record",
+            format!("payment record --invoice {owed} --method cash --amount 100.01 --key e1"),
+            format!("payment record --invoice {owed} --method cash --amount 100.00 --key e2"),
+        ),
+        (
+            "stock.receive",
+            "stock receive --location LOC-BUGIS --supplier P-SUPPLY --line sku=SHOE-39,quantity=1,unit_cost=100.01 --key f1".into(),
+            "stock receive --location LOC-BUGIS --supplier P-SUPPLY --line sku=SHOE-39,quantity=1,unit_cost=100.00 --key f2".into(),
+        ),
+        (
+            "stock.adjust",
+            "stock adjust --location LOC-BUGIS --reason lost --line sku=SHOE-38,quantity=4 --key g1".into(),
+            "stock adjust --location LOC-BUGIS --reason lost --line sku=SHOE-38,quantity=3 --key g2".into(),
+        ),
+        (
+            "exchange.record",
+            "exchange record --of big --return sku=SHOE-38,quantity=1 --line sku=SHOE-38,quantity=1,unit_price=300.00,tax_code=SR \
+             --payment method=cash,amount=0.00 --key x1"
+                .into(),
+            "exchange record --of cheap --return sku=SHOE-38,quantity=1 --line sku=SHOE-38,quantity=1,unit_price=90.00,tax_code=SR \
+             --payment method=cash,amount=0.00 --key x2"
+                .into(),
+        ),
+        ("event.reverse", "event reverse --event big --reason wrong --key h1".into(), "event reverse --event a2 --reason wrong --key h2".into()),
+    ];
+    for (n, (command, over, within)) in commands.iter().enumerate() {
+        let set = ok(
+            &s,
+            &format!(
+                "permission set --role till --resource command:{command} --limits amount_minor:10000;currency:SGD --key set-{n}"
+            ),
+        );
+        assert_eq!(set["amount_limit_on"], json!([command]), "{set}");
+        let before = events(&s).await;
+        let (code, reply) = tql_as(&s, &kim, over);
+        assert_eq!(
+            (code, reply["error"]["rule"]["id"].as_str()),
+            (5, Some("access.limit-amount")),
+            "{over}: {reply}"
+        );
+        assert_eq!(events(&s).await, before, "{command}: nothing written");
+        // an event reversed writes both sides of a sale: the limit is on what is written
+        if *command != "event.reverse" {
+            let (code, reply) = tql_as(&s, &kim, within);
+            assert_eq!(code, 0, "{within}: {reply}");
+        }
+    }
+    // a dry run is refused as the command is
+    let (code, _) = tql_as(
+        &s,
+        &kim,
+        &format!("{} --dry-run", sale("100.01", "z").replace(" --key z", "")),
+    );
+    assert_eq!(code, 5);
+}
+
+/// A rule's bound on an amount is one too: red on main, where it is taken for a sale and holds none.
+#[tokio::test]
+async fn a_rule_s_bound_on_an_amount_holds_for_a_sale() {
+    let (s, _) = shop_with_a_limit().await;
+    let set = ok(
+        &s,
+        "rule set --code cap --applies-to group:sales --effect refuse --fact amount_minor --currency SGD --over 10000 --key r1",
+    );
+    let on = set["amount_bound_on"].to_string();
+    assert!(
+        on.contains("sale.record") && !on.contains("party.add"),
+        "{set}"
+    );
+    let sale = |price: &str, key: &str| {
+        format!(
+            "sale record --location LOC-BUGIS --line sku=SHOE-38,quantity=1,unit_price={price},tax_code=SR \
+             --payment method=cash,amount={price} --key {key}"
+        )
+    };
+    let (code, reply) = tql(
+        &s,
+        "rule set --code none --applies-to command:party.add --effect refuse --fact amount_minor --currency SGD --over 1 --key r0",
+    );
+    assert_eq!(code, 4, "{reply}");
+    assert!(
+        reply["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("party.add moves no money"),
+        "{reply}"
+    );
+    refused(&s, &sale("100.01", "s1"), "cap");
+    ok(&s, &sale("100.00", "s2"));
+}
+
+/// The one who approves has a limit too: what was held for its amount is not approved past their own.
+#[tokio::test]
+async fn an_approver_s_limit_holds_for_a_held_sale() {
+    let (s, kim) = shop_with_a_limit().await;
+    for (n, line) in [
+        "rule set --code big --applies-to command:sale.record --effect approval --condition payments.sum(p,p.amount)>50.00 --roles till",
+        "role add --code floor --name Floor",
+        "actor add --code lee --kind person",
+        "role grant --actor lee --role floor",
+        "permission set --role till --resource command:sale.record",
+        "permission set --role floor --resource command:sale.record --limits amount_minor:10000;currency:SGD",
+        "permission set --role floor --resource group:approval",
+    ]
+    .iter()
+    .enumerate()
+    {
+        ok(&s, &format!("{line} --key ap-{n}"));
+    }
+    let lee = s.db.credential("lee").await;
+    let ask = |price: &str, key: &str| {
+        let (code, reply) = tql_as(
+            &s,
+            &kim,
+            &format!(
+                "sale record --location LOC-BUGIS --line sku=SHOE-38,quantity=1,unit_price={price},tax_code=SR \
+                 --payment method=cash,amount={price} --key {key}"
+            ),
+        );
+        assert_eq!(code, 3, "{reply}");
+        reply["error"]["facts"]["request"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    let (large, small) = (ask("100.01", "k1"), ask("100.00", "k2"));
+    let (code, reply) = tql_as(
+        &s,
+        &lee,
+        &format!("approval approve --request {large} --key y1"),
+    );
+    assert_eq!(code, 5, "{reply}");
+    assert!(
+        reply["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("over the limit of lee"),
+        "{reply}"
+    );
+    assert_eq!(
+        ok(&s, &format!("approval get --request {large}"))["status"],
+        "pending"
+    );
+    let (code, reply) = tql_as(
+        &s,
+        &lee,
+        &format!("approval approve --request {small} --key y2"),
+    );
+    assert_eq!(code, 0, "{reply}");
+}
+
+/// A limit where nothing moves is refused: whoever sets it would believe they are protected. On a group it says for which
+/// commands it holds.
+#[tokio::test]
+async fn a_limit_on_an_amount_is_refused_where_nothing_moves() {
+    let (s, _) = shop_with_a_limit().await;
+    for (n, resource) in [
+        "command:party.add",
+        "command:stock.move",
+        "group:master-data",
+        "read:balance.list",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let (code, reply) = tql(
+            &s,
+            &format!(
+                "permission set --role till --resource {resource} --limits amount_minor:10000;currency:SGD --key n{n}"
+            ),
+        );
+        assert_eq!(code, 4, "{resource}: {reply}");
+        let words = reply["error"]["message"].as_str().unwrap();
+        assert!(
+            words.contains("moves no money") && words.contains("per_day"),
+            "{words}"
+        );
+    }
+    let set = ok(
+        &s,
+        "permission set --role till --resource group:sales --limits amount_minor:10000;currency:SGD --key g1",
+    );
+    let on = set["amount_limit_on"].to_string();
+    assert!(
+        on.contains("sale.record") && on.contains("refund.record") && !on.contains("payout.record"),
+        "{on}"
+    );
+    // taken away, or of another kind, it is nobody's business what moves
+    ok(
+        &s,
+        "permission set --role till --resource command:party.add --limits per_day:5 --key g2",
+    );
+    ok(
+        &s,
+        "permission set --role till --resource command:party.add --remove true --key g3",
+    );
+}
+
+/// Every command with an input that is money says what it moves, or stands here with why it moves none: a new one is decided
+/// on before anybody sets a limit on it.
+#[test]
+fn every_command_with_money_in_it_says_what_it_moves() {
+    const NONE: [(&str, &str); 0] = [];
+    fn has_money(inputs: &[ledger_api::InputSpec]) -> bool {
+        inputs.iter().any(|input| {
+            input.name == "amount_minor"
+                || (input.kind == ledger_api::InputKind::Decimal
+                    && ledger_gate::said::MONEY.contains(&input.name.as_str()))
+                || has_money(&input.fields)
+        })
+    }
+    let modules = support::all_modules();
+    let catalogue = modules.catalogue();
+    let mut unsaid = Vec::new();
+    for command in &support::registry().commands {
+        let moves = catalogue.command(&command.name).unwrap().moves()
+            != ledger_gate::module::Moves::Nothing;
+        let excused = NONE.iter().any(|(name, _)| *name == command.name);
+        if has_money(&command.inputs) && moves == excused {
+            unsaid.push(command.name.clone());
+        }
+    }
+    assert_eq!(unsaid, Vec::<String>::new());
+}
