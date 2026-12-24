@@ -1,0 +1,104 @@
+# evidence: T7b-papers (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; scripts/capped cargo test --no-fail-fast -p ledgerd --test papers
+# when: 2026-12-24T11:21:51Z
+# commit: febcd21 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 6.55s
+     Running tests/papers.rs (target/debug/build/ledgerd/210e2af1c39f3abf/out/papers-210e2af1c39f3abf)
+
+running 10 tests
+test a_receipt_says_how_it_was_paid ... FAILED
+test a_refund_names_what_it_gives_back ... FAILED
+test a_shop_without_a_country_pack ... FAILED
+test a_voided_invoice_says_so ... FAILED
+test due_on_is_printed ... FAILED
+test every_line_says_what_it_is ... FAILED
+test papers_to_look_at ... ignored
+test every_refund_of_a_discounted_order_adds_up ... FAILED
+test the_country_comes_first ... FAILED
+test the_figures_of_a_paper_add_up ... FAILED
+
+failures:
+
+---- a_receipt_says_how_it_was_paid stdout ----
+
+thread 'a_receipt_says_how_it_was_paid' (2055372) panicked at crates/ledgerd/tests/papers.rs:97:5:
+["document", "render", "S-000001", "--format", "text"]: {"ok":false,"type":"error","schema_version":1,"correlation_id":"document.render-18f42cb3479e17b0","error":{"code":"refused","rule":{"id":"template.none","layer":"core"},"message":"S-000001: the document type sale has no template to draw it as text","facts":{"doc_type":"sale","document":"S-000001"},"retry":false}}
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_refund_names_what_it_gives_back stdout ----
+
+thread 'a_refund_names_what_it_gives_back' (2055373) panicked at crates/ledgerd/tests/papers.rs:97:5:
+["document", "render", "R-000001", "--format", "text"]: {"ok":false,"type":"error","schema_version":1,"correlation_id":"document.render-18f42cb34e8b97f3","error":{"code":"refused","rule":{"id":"template.none","layer":"core"},"message":"R-000001: the document type refund has no template to draw it as text","facts":{"doc_type":"refund","document":"R-000001"},"retry":false}}
+
+
+---- a_shop_without_a_country_pack stdout ----
+
+thread 'a_shop_without_a_country_pack' (2056611) panicked at crates/ledgerd/tests/papers.rs:97:5:
+["document", "render", "S-000001", "--format", "text"]: {"ok":false,"type":"error","schema_version":1,"correlation_id":"document.render-18f42cb3fedb7f57","error":{"code":"refused","rule":{"id":"template.none","layer":"core"},"message":"S-000001: the document type sale has no template to draw it as text","facts":{"doc_type":"sale","document":"S-000001"},"retry":false}}
+
+
+---- a_voided_invoice_says_so stdout ----
+
+thread 'a_voided_invoice_says_so' (2056621) panicked at crates/ledgerd/tests/papers.rs:97:5:
+["document", "render", "I-000001", "--format", "text"]: {"ok":false,"type":"error","schema_version":1,"correlation_id":"document.render-18f42cb402ef3eb4","error":{"code":"refused","rule":{"id":"template.none","layer":"core"},"message":"I-000001: the document type invoice has no template to draw it as text","facts":{"doc_type":"invoice","document":"I-000001"},"retry":false}}
+
+
+---- due_on_is_printed stdout ----
+
+thread 'due_on_is_printed' (2057635) panicked at crates/ledgerd/tests/papers.rs:97:5:
+["document", "render", "I-000001", "--format", "text"]: {"ok":false,"type":"error","schema_version":1,"correlation_id":"document.render-18f42cb4b938a3ff","error":{"code":"refused","rule":{"id":"template.none","layer":"core"},"message":"I-000001: the document type invoice has no template to draw it as text","facts":{"doc_type":"invoice","document":"I-000001"},"retry":false}}
+
+
+---- every_line_says_what_it_is stdout ----
+
+thread 'every_line_says_what_it_is' (2057651) panicked at crates/ledgerd/tests/papers.rs:97:5:
+["document", "render", "S-000001", "--format", "text"]: {"ok":false,"type":"error","schema_version":1,"correlation_id":"document.render-18f42cb4bdcd953a","error":{"code":"refused","rule":{"id":"template.none","layer":"core"},"message":"S-000001: the document type sale has no template to draw it as text","facts":{"doc_type":"sale","document":"S-000001"},"retry":false}}
+
+
+---- every_refund_of_a_discounted_order_adds_up stdout ----
+
+thread 'every_refund_of_a_discounted_order_adds_up' (2058724) panicked at crates/ledgerd/tests/papers.rs:97:5:
+["document", "render", "I-000001", "--format", "text"]: {"ok":false,"type":"error","schema_version":1,"correlation_id":"document.render-18f42cb57200c902","error":{"code":"refused","rule":{"id":"template.none","layer":"core"},"message":"I-000001: the document type invoice has no template to draw it as text","facts":{"doc_type":"invoice","document":"I-000001"},"retry":false}}
+
+
+---- the_country_comes_first stdout ----
+
+thread 'the_country_comes_first' (2058730) panicked at crates/ledgerd/tests/papers.rs:97:5:
+["document", "render", "I-000001", "--format", "text"]: {"ok":false,"type":"error","schema_version":1,"correlation_id":"document.render-18f42cb583396c34","error":{"code":"refused","rule":{"id":"template.none","layer":"core"},"message":"I-000001: the document type invoice has no template to draw it as text","facts":{"doc_type":"invoice","document":"I-000001"},"retry":false}}
+
+
+---- the_figures_of_a_paper_add_up stdout ----
+
+thread 'the_figures_of_a_paper_add_up' (2060063) panicked at crates/ledgerd/tests/papers.rs:97:5:
+["document", "render", "I-000001", "--format", "text"]: {"ok":false,"type":"error","schema_version":1,"correlation_id":"document.render-18f42cb5feb5bf7a","error":{"code":"refused","rule":{"id":"template.none","layer":"core"},"message":"I-000001: the document type invoice has no template to draw it as text","facts":{"doc_type":"invoice","document":"I-000001"},"retry":false}}
+
+
+
+failures:
+    a_receipt_says_how_it_was_paid
+    a_refund_names_what_it_gives_back
+    a_shop_without_a_country_pack
+    a_voided_invoice_says_so
+    due_on_is_printed
+    every_line_says_what_it_is
+    every_refund_of_a_discounted_order_adds_up
+    the_country_comes_first
+    the_figures_of_a_paper_add_up
+
+test result: FAILED. 0 passed; 9 failed; 1 ignored; 0 measured; 0 filtered out; finished in 14.68s
+
+error: test failed, to rerun pass `-p ledgerd --test papers`
+error: 1 target failed:
+    `-p ledgerd --test papers`
+# ----
+# exit code: 101

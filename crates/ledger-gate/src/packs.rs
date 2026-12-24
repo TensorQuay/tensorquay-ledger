@@ -550,6 +550,8 @@ impl Section {
 pub struct Sections {
     pub list: Vec<Section>,
     pub modules: Vec<&'static str>,
+    /// What the modules print of their own documents: names a template may use, each in its part.
+    pub printed: Vec<(&'static str, &'static str)>,
 }
 
 impl Sections {
@@ -564,6 +566,7 @@ impl Sections {
                 })
                 .collect(),
             modules: Vec::new(),
+            printed: Vec::new(),
         }
     }
 }

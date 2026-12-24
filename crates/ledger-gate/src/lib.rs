@@ -3895,6 +3895,71 @@ impl Gate {
         })
     }
 
+    /// What a refund gives back, as its paper says it: "S-000012 of 2027-01-14" (M8). Asked once the reader found the
+    /// refund itself; the sale is named also where they would not find it, as the paper is the customer's: the one place
+    /// where a paper shows the number of a document out of its reader's reach, and its number and day are all it shows.
+    async fn credit_of(&self, number: &str) -> Result<Value, ErrorBody> {
+        let mut tx = self.pool.begin().await.map_err(database)?;
+        // the service's own look, not the reader's
+        self.scope(&mut tx).await?;
+        let said: Option<String> = sqlx::query_scalar(
+            "select o.number || ' of ' || to_char(o.effective_at at time zone b.time_zone, 'YYYY-MM-DD') \
+               from kernel.document d \
+               join foundation.business b on b.id = d.business_id \
+               join kernel.document_link k on k.business_id = d.business_id and k.from_document_id = d.id \
+                and k.kind = 'refund_of' \
+               join kernel.document o on o.business_id = k.business_id and o.id = k.to_document_id \
+              where d.business_id = $1::uuid and d.number = $2",
+        )
+        .bind(&self.business)
+        .bind(number)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(database)?;
+        tx.rollback().await.map_err(database)?;
+        Ok(json!(said))
+    }
+
+    /// What the modules print of a document (`Module::printed`), for the names its templates ask for: each with its label
+    /// and its value (M8).
+    async fn printed_by_modules(
+        &self,
+        tx: &mut Transaction<'_, Postgres>,
+        number: &str,
+        trade: &Value,
+    ) -> Result<Value, ErrorBody> {
+        let asked: Vec<&str> = trade["templates"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|template| [&template["header"], &template["totals"]])
+            .flat_map(|names| names.as_array().into_iter().flatten())
+            .filter_map(Value::as_str)
+            .collect();
+        let mut found = Map::new();
+        for module in self.modules().list() {
+            let Some(printed) = module.printed() else {
+                continue;
+            };
+            let names = || printed.fields.iter().chain(printed.amounts);
+            if !names().any(|(name, _)| asked.contains(name)) {
+                continue;
+            }
+            let values: Value = sqlx::query_scalar(printed.sql)
+                .bind(number)
+                .fetch_one(&mut **tx)
+                .await
+                .map_err(database)?;
+            for (name, label) in names() {
+                found.insert(
+                    (*name).to_string(),
+                    json!({"label": label, "value": values[*name]}),
+                );
+            }
+        }
+        Ok(Value::Object(found))
+    }
+
     /// `document.render` (M7, task 8c; M8, task 3): the document as `document.get` gives it. When its type has
     /// templates, the first whose condition holds is chosen and the document drawn by it as text; none holding is
     /// refused, naming the type (`template.none`). As `pdf`, `ledger-services` draws the page from the same answer.
@@ -3916,10 +3981,16 @@ impl Gate {
         if answer["found"] != true {
             return Ok(answer);
         }
-        let trade: Value = sqlx::query_scalar(
+        // a line's words: its own, else the item's name on the document's day (or the first it had after) and what tells
+        // the variant apart, by the business's fields of a variant that anybody may read
+        let mut trade: Value = sqlx::query_scalar(
             "select jsonb_build_object('number', d.number, 'doc_type', d.doc_type, \
                     'day', to_char(d.effective_at at time zone b.time_zone, 'YYYY-MM-DD'), 'currency', d.currency, \
-                    'total_minor', d.total_minor, 'tax_minor', d.tax_minor, \
+                    'total_minor', d.total_minor, 'tax_minor', d.tax_minor, 'business_name', b.name, \
+                    'status', d.status, 'status_day', (select to_char(s.at at time zone b.time_zone, 'YYYY-MM-DD') \
+                                from kernel.document_status s \
+                               where s.business_id = d.business_id and s.document_id = d.id and s.status = d.status \
+                               order by s.seq desc limit 1), \
                     'customer', pv.name, 'customer_code', cp.code, \
                     'customer_uen', (select rc.custom ->> f.slot from foundation.field_def f \
                                 join kernel.record_custom_seen rc on rc.business_id = f.business_id and rc.kind = 'party' \
@@ -3929,10 +4000,22 @@ impl Gate {
                     'business_gst_no', control.setting_on('tax.registration_no', \
                                 (d.effective_at at time zone b.time_zone)::date) ->> 'value', \
                     'lines', (select coalesce(jsonb_agg(jsonb_build_object('line_no', l.line_no, \
-                                'description', l.description, 'sku', x.sku, 'quantity', l.quantity::text, \
+                                'description', coalesce(l.description, \
+                                  (select i.name from kernel.item_version i \
+                                    where i.business_id = l.business_id and i.item_id = x.item_id \
+                                    order by (i.valid_from <= d.effective_at) desc, \
+                                             case when i.valid_from <= d.effective_at then i.version end desc, \
+                                             i.version limit 1) \
+                                  || coalesce((select string_agg(', ' || (x.attributes ->> f.name), '' order by f.first) \
+                                       from (select f.name, min(f.id::text) as first from foundation.field_def f \
+                                              where f.business_id = l.business_id and f.record_type = 'variant' \
+                                                and f.data_type in ('text', 'choice', 'whole', 'decimal') \
+                                              group by f.name having bool_and(f.field_class = 'public')) f \
+                                      where coalesce(x.attributes ->> f.name, '') <> ''), '')), 'sku', x.sku, 'quantity', l.quantity::text, \
                                 'unit_price_minor', l.unit_price_minor, 'tax_code', l.tax_code, \
                                 'tax_rate', l.tax_rate::text, 'tax_minor', l.tax_minor, \
-                                'discount_minor', l.discount_minor, 'total_minor', l.total_minor) \
+                                'discount_minor', l.discount_minor, \
+                                'order_discount_minor', l.order_discount_minor, 'total_minor', l.total_minor) \
                                 order by l.line_no), '[]') \
                                 from kernel.document_line l \
                                 left join kernel.item_variant x on x.business_id = l.business_id and x.id = l.variant_id \
@@ -3955,6 +4038,7 @@ impl Gate {
         .fetch_one(&mut *tx)
         .await
         .map_err(database)?;
+        trade["printed"] = self.printed_by_modules(&mut tx, number, &trade).await?;
         // the customer's name is personal: shown only to a session that holds the class, and its read is logged
         // (ACC-021)
         if trade["customer"].is_string() {
@@ -3966,8 +4050,9 @@ impl Gate {
                 .execute(&mut *tx)
                 .await
                 .map_err(database)?;
-            tx.commit().await.map_err(database)?;
         }
+        tx.commit().await.map_err(database)?;
+        trade["credit_of"] = self.credit_of(number).await?;
         let templates: Vec<Value> = trade["templates"].as_array().cloned().unwrap_or_default();
         let doc_type = trade["doc_type"].as_str().unwrap_or_default().to_string();
         let none = |why: String| {

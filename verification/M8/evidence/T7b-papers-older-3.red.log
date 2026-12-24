@@ -1,0 +1,21 @@
+# evidence: T7b-papers-older-3 (red)
+# command: env ONLY=the discount rule verification/M8/T5a-sale-mutations.sh
+# when: 2026-12-24T12:57:56Z
+# commit: febcd21 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the discount rule's bound 20 % -> 25 %: 2 test(s) fail
+           sal_009_a_discount_over_the_limit_is_held
+           yesterday_s_sale_with_a_large_discount_is_approved_once
+CAUGHT   the discount rule holds at the limit (>= for >): 1 test(s) fail
+           sal_009_at_the_limit_is_not_held
+CAUGHT   the discount rule reads the line discount only: 1 test(s) fail
+           sal_009_an_order_discount_over_the_limit
+CAUGHT   the discount rule only warns: 3 test(s) fail
+           sal_009_a_discount_over_the_limit_is_held
+           sal_009_an_order_discount_over_the_limit
+           yesterday_s_sale_with_a_large_discount_is_approved_once
+restored: the tests pass again on the code as it is
+breaks: 4 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -1,0 +1,134 @@
+# evidence: T7b-papers-breaks (red)
+# command: env LC_ALL=C.UTF-8 verification/M8/T7b-papers-mutations.sh
+# when: 2026-12-24T12:29:29Z
+# commit: febcd21 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a line has no words: 3 test(s) fail
+           a_shop_without_a_country_pack
+           every_line_says_what_it_is
+           the_figures_of_a_paper_add_up
+CAUGHT   today's name of an item for that day's: 1 test(s) fail
+           every_line_says_what_it_is
+CAUGHT   a day before the item was written down has its last name: 1 test(s) fail
+           every_line_says_what_it_is
+CAUGHT   a field not everybody may read is printed: 1 test(s) fail
+           every_line_says_what_it_is
+CAUGHT   what was off the whole order is not said: 2 test(s) fail
+           every_refund_of_a_discounted_order_adds_up
+           the_figures_of_a_paper_add_up
+CAUGHT   the order's discount is left in a line's total: 4 test(s) fail
+           every_refund_of_a_discounted_order_adds_up
+           templates::tests::a_paper_adds_up_before_tax
+           templates::tests::a_paper_adds_up_with_the_tax_in_the_price
+           the_figures_of_a_paper_add_up
+CAUGHT   the tax is left in a line of prices before tax: 3 test(s) fail
+           every_refund_of_a_discounted_order_adds_up
+           templates::tests::a_paper_adds_up_before_tax
+           the_figures_of_a_paper_add_up
+CAUGHT   a line's own discount is not said: 6 test(s) fail
+           every_refund_of_a_discounted_order_adds_up
+           templates::tests::a_paper_adds_up_before_tax
+           templates::tests::a_paper_adds_up_with_the_tax_in_the_price
+           templates::tests::a_refund_says_its_share_at_the_line
+           templates::tests::a_template_without_the_discount_keeps_its_lines
+           the_figures_of_a_paper_add_up
+CAUGHT   the page does not say a line's own discount: 1 test(s) fail
+           the_figures_of_a_paper_add_up
+CAUGHT   a refund's share of the discount stands under its lines: 2 test(s) fail
+           every_refund_of_a_discounted_order_adds_up
+           templates::tests::a_refund_says_its_share_at_the_line
+CAUGHT   the receipt does not say how it was paid: 1 test(s) fail
+           a_receipt_says_how_it_was_paid
+CAUGHT   the tax in the prices stands above the total: 1 test(s) fail
+           a_receipt_says_how_it_was_paid
+CAUGHT   an exchange's sale says only the money: 2 test(s) fail
+           a_receipt_says_how_it_was_paid
+           every_line_says_what_it_is
+CAUGHT   the seller's name left out: 1 test(s) fail
+           a_shop_without_a_country_pack
+CAUGHT   a void has no day: 1 test(s) fail
+           a_voided_invoice_says_so
+CAUGHT   a module may print under another's name: 1 test(s) fail
+           a_module_prints_under_its_own_name
+CAUGHT   a void's mark left out: 3 test(s) fail
+           a_voided_invoice_says_so
+           exports::printed::tests::a_voided_invoice_says_so_on_its_page
+           templates::tests::a_document_that_no_longer_stands_says_so
+CAUGHT   a paid invoice is marked: 2 test(s) fail
+           exports::printed::tests::the_page_reads_as_an_invoice
+           templates::tests::a_document_that_no_longer_stands_says_so
+CAUGHT   no tax charged is said to be some: 5 test(s) fail
+           a_shop_without_a_country_pack
+           exports::printed::tests::the_page_reads_as_an_invoice
+           templates::tests::a_paper_adds_up_before_tax
+           templates::tests::a_paper_adds_up_with_the_tax_in_the_price
+           templates::tests::a_refund_says_its_share_at_the_line
+CAUGHT   a module's field without its label: 2 test(s) fail
+           due_on_is_printed
+           exports::printed::tests::the_page_reads_as_an_invoice
+CAUGHT   the day due of another invoice: 1 test(s) fail
+           due_on_is_printed
+CAUGHT   the plain template before the country's: 1 test(s) fail
+           the_country_comes_first
+CAUGHT   a sale has no paper: 5 test(s) fail
+           a_receipt_says_how_it_was_paid
+           a_refund_names_what_it_gives_back
+           a_shop_without_a_country_pack
+           due_on_is_printed
+           every_line_says_what_it_is
+CAUGHT   the plain invoice calls itself a tax invoice: 3 test(s) fail
+           a_shop_without_a_country_pack
+           the_country_comes_first
+           the_figures_of_a_paper_add_up
+CAUGHT   the amounts end where they like: 2 test(s) fail
+           exports::printed::tests::a_long_sku_leaves_the_description_its_room
+           exports::printed::tests::the_page_reads_as_an_invoice
+CAUGHT   the totals stand alone: 1 test(s) fail
+           exports::printed::tests::long_names_and_forty_lines
+CAUGHT   the closing words stand alone: 1 test(s) fail
+           exports::printed::tests::long_names_and_forty_lines
+CAUGHT   a page without its heads: 1 test(s) fail
+           exports::printed::tests::long_names_and_forty_lines
+CAUGHT   a wide column runs into the next: 1 test(s) fail
+           exports::printed::tests::a_long_sku_leaves_the_description_its_room
+CAUGHT   the page has no mark: 2 test(s) fail
+           a_voided_invoice_says_so
+           exports::printed::tests::a_voided_invoice_says_so_on_its_page
+CAUGHT   the total no larger than the rest: 1 test(s) fail
+           exports::printed::tests::the_page_reads_as_an_invoice
+CAUGHT   the total does not say which money: 16 test(s) fail
+           a_receipt_says_how_it_was_paid
+           a_refund_names_what_it_gives_back
+           a_shop_without_a_country_pack
+           a_voided_invoice_says_so
+           due_on_is_printed
+           every_line_says_what_it_is
+           every_refund_of_a_discounted_order_adds_up
+           exports::printed::tests::a_templated_document_prints_its_title_and_columns
+           exports::printed::tests::long_names_and_forty_lines
+           exports::printed::tests::the_page_reads_as_an_invoice
+           templates::tests::a_module_s_amounts_stand_in_the_totals
+           templates::tests::a_paper_adds_up_before_tax
+           templates::tests::a_paper_adds_up_with_the_tax_in_the_price
+           templates::tests::a_refund_says_its_share_at_the_line
+           the_country_comes_first
+           the_figures_of_a_paper_add_up
+CAUGHT   a refund does not say what it gives back: 1 test(s) fail
+           a_refund_names_what_it_gives_back
+CAUGHT   the sale is named only to who would find it: 1 test(s) fail
+           a_refund_names_what_it_gives_back
+CAUGHT   any link of a document is taken for a refund's: 2 test(s) fail
+           a_refund_names_what_it_gives_back
+           every_refund_of_a_discounted_order_adds_up
+CAUGHT   the page's amounts run together: 1 test(s) fail
+           exports::printed::tests::the_page_reads_as_an_invoice
+CAUGHT   a quantity's thousands apart: 4 test(s) fail
+           a_shop_without_a_country_pack
+           exports::printed::tests::a_long_sku_leaves_the_description_its_room
+           exports::printed::tests::the_page_reads_as_an_invoice
+           exports::printed::tests::thousands_stand_apart_on_the_page_only
+restored: the tests pass again on the code as it is
+breaks: 37 caught, 0 missed or not run
+# ----
+# exit code: 1

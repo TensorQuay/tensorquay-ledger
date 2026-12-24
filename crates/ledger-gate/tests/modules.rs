@@ -13,7 +13,7 @@ use ledger_api::{CommandInfo, CommandRequest, ErrorCode, InputKind, InputSpec};
 use ledger_control::imports::ImportKind;
 use ledger_gate::jobs::{CORE_JOB_KINDS, JobRun};
 use ledger_gate::module::{
-    Boxed, Done, FeedConsumer, FeedJob, Handler, Job, Module, ModuleMigrations, Modules,
+    Boxed, Done, FeedConsumer, FeedJob, Handler, Job, Module, ModuleMigrations, Modules, Printed,
     ReadHandler, Step,
 };
 use ledger_gate::packs::{Reference, SectionDef};
@@ -212,6 +212,7 @@ impl FeedConsumer for Notes {
 /// A test module, as each case wants it.
 #[derive(Default)]
 struct Test {
+    printed: Option<Printed>,
     name: &'static str,
     commands: Vec<(&'static str, &'static str, bool)>,
     reads: Vec<(&'static str, &'static str)>,
@@ -271,6 +272,10 @@ impl Module for Test {
 
     fn domain_pack(&self) -> &'static str {
         ""
+    }
+
+    fn printed(&self) -> Option<Printed> {
+        self.printed
     }
 
     fn task_kinds(&self) -> Vec<&'static str> {
@@ -358,6 +363,36 @@ fn named(name: &'static str) -> Test {
     Test {
         name,
         ..Test::default()
+    }
+}
+
+/// What a module prints of its documents carries its own word: no module speaks for another, or for the core.
+#[test]
+fn a_module_prints_under_its_own_name() {
+    let printing = |fields: &'static [(&'static str, &'static str)]| {
+        vec![Box::new(Test {
+            printed: Some(Printed {
+                fields,
+                amounts: &[],
+                sql: "",
+            }),
+            ..named("alpha")
+        }) as Box<dyn Module>]
+    };
+    assert!(Modules::new(printing(&[("alpha.due_on", "Due")])).is_ok());
+    for fields in [
+        &[("beta.due_on", "Due")] as &'static [_],
+        &[("total", "Total")],
+        &[("alphabet", "Due")],
+        &[("alpha.", "Due")],
+    ] {
+        assert_eq!(
+            refused(printing(fields)),
+            format!(
+                "module alpha prints {}: a field of its own begins with alpha.",
+                fields[0].0
+            )
+        );
     }
 }
 
