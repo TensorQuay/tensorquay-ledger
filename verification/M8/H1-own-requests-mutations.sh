@@ -44,23 +44,23 @@ breaks() { # description, file, the text as it is (one line), the text broken; r
 
 runner=rust
 breaks "no one may read the request they made" $G \
-  '            (proposed && for_the_same) || made_for' '            (proposed && for_the_same) && made_for'
+  '        (proposed && for_the_same) || made_for' '        (proposed && for_the_same) && made_for'
 breaks "anyone may read any request" $G \
   '                Ok(false) => return Reply::error(&correlation, error),' '                Ok(false) => {}'
 breaks "the agent that proposed it may not read it" $G \
-  '            let proposed = principal.actor == proposer;' '            let proposed = principal.actor == proposer && person.is_none();'
+  '        let proposed = principal.actor == self.proposer;' '        let proposed = principal.actor == self.proposer && self.person.is_none();'
 breaks "the person it was made for may not read it" $G \
-  '            let made_for = person.as_ref() == Some(&principal.actor);' '            let made_for = false;'
+  '        let made_for = self.person.as_ref() == Some(&principal.actor);' '        let made_for = false;'
 breaks "an agent acting for someone else still reads it" $G \
-  '            let for_the_same = principal.on_behalf_of == person;' '            let for_the_same = true;'
+  '        let for_the_same = principal.on_behalf_of == self.person;' '        let for_the_same = true;'
 breaks "any agent of the person reads it" $G \
-  '            let made_for = person.as_ref() == Some(&principal.actor);' \
-  '            let made_for = person.as_ref() == Some(&principal.actor) || (person.is_some() && principal.on_behalf_of == person);'
+  '        let made_for = self.person.as_ref() == Some(&principal.actor);' \
+  '        let made_for = self.person.as_ref() == Some(&principal.actor) || (self.person.is_some() && principal.on_behalf_of == self.person);'
 breaks "an agent reads what its person proposed directly" $G \
-  '            let proposed = principal.actor == proposer;' \
-  '            let proposed = principal.actor == proposer || principal.on_behalf_of.as_ref() == Some(&proposer); let for_the_same_or = principal.on_behalf_of.as_ref() == Some(&proposer); if for_the_same_or { return true; }'
+  '        let proposed = principal.actor == self.proposer;' \
+  '        let proposed = principal.actor == self.proposer; if principal.on_behalf_of.as_ref() == Some(&self.proposer) { return true; }'
 breaks "a request that does not exist is told apart from another's" $G \
-  '        Ok(row.is_some_and(|row| {' '        Ok(row.is_none_or(|row| {'
+  '            .is_some_and(|whose| whose.made_by(principal)))' '            .is_none_or(|whose| whose.made_by(principal)))'
 breaks "the event named is not the one that decided it" $G \
   'v.id = p.decided_event_id \' 'v.id = p.request_event_id \'
 breaks "the description does not say who may read it" $A \

@@ -1,0 +1,211 @@
+# evidence: approval-list (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; scripts/capped cargo test --no-fail-fast -p ledger-gate --test approval_list; scripts/capped cargo test --no-fail-fast -p ledgerd --test approval_page --test notes_commands
+# when: 2026-12-24T07:23:59Z
+# commit: ee99ccd with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 2.86s
+     Running tests/approval_list.rs (target/debug/build/ledger-gate/7217221653aff0fa/out/approval_list-7217221653aff0fa)
+
+running 13 tests
+test a_role_given_or_taken_later_counts ... FAILED
+test a_request_of_an_unknown_command_hides_nothing_and_can_be_ended ... FAILED
+test an_agent_gives_away_no_request_it_may_not_see ... FAILED
+test an_agent_says_what_waits_for_its_person ... FAILED
+test inputs_that_cannot_be_counted_are_a_no ... FAILED
+test status_and_describe_say_how_many_wait ... FAILED
+test the_first_to_expire_is_on_top_and_a_page_goes_on ... FAILED
+test the_list_gives_no_input_away ... FAILED
+test the_list_holds_what_approval_get_answers ... FAILED
+test what_the_status_costs ... ignored, a measurement
+test the_status_looks_at_the_first_and_the_description_at_all ... FAILED
+test what_was_not_looked_at_is_not_called_nothing ... FAILED
+test yours_is_what_the_gate_would_say ... FAILED
+
+failures:
+
+---- a_role_given_or_taken_later_counts stdout ----
+
+thread 'a_role_given_or_taken_later_counts' (442006) panicked at crates/ledger-gate/tests/approval_list.rs:191:5:
+staff: Reply { kind: Error, correlation_id: "approval.list-18f41fb42a6b5538", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read approval.list", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_request_of_an_unknown_command_hides_nothing_and_can_be_ended stdout ----
+
+thread 'a_request_of_an_unknown_command_hides_nothing_and_can_be_ended' (442005) panicked at crates/ledger-gate/tests/approval_list.rs:191:5:
+owner: Reply { kind: Error, correlation_id: "approval.list-18f41fb42a915b21", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read approval.list", facts: {}, retry: false }) }
+
+---- an_agent_gives_away_no_request_it_may_not_see stdout ----
+
+thread 'an_agent_gives_away_no_request_it_may_not_see' (442236) panicked at crates/ledger-gate/tests/approval_list.rs:191:5:
+owner: Reply { kind: Error, correlation_id: "approval.list-18f41fb44d067db3", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read approval.list", facts: {}, retry: false }) }
+
+---- an_agent_says_what_waits_for_its_person stdout ----
+
+thread 'an_agent_says_what_waits_for_its_person' (442254) panicked at crates/ledger-gate/tests/approval_list.rs:191:5:
+owner: Reply { kind: Error, correlation_id: "approval.list-18f41fb45058c8a3", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read approval.list", facts: {}, retry: false }) }
+
+---- inputs_that_cannot_be_counted_are_a_no stdout ----
+
+thread 'inputs_that_cannot_be_counted_are_a_no' (442497) panicked at crates/ledger-gate/tests/approval_list.rs:191:5:
+cora: Reply { kind: Error, correlation_id: "approval.list-18f41fb470852c8d", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read approval.list", facts: {}, retry: false }) }
+
+---- status_and_describe_say_how_many_wait stdout ----
+
+thread 'status_and_describe_say_how_many_wait' (442507) panicked at crates/ledger-gate/tests/approval_list.rs:191:5:
+owner: Reply { kind: Error, correlation_id: "approval.list-18f41fb472731671", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read approval.list", facts: {}, retry: false }) }
+
+---- the_first_to_expire_is_on_top_and_a_page_goes_on stdout ----
+
+thread 'the_first_to_expire_is_on_top_and_a_page_goes_on' (442571) panicked at crates/ledger-gate/tests/approval_list.rs:191:5:
+owner: Reply { kind: Error, correlation_id: "approval.list-18f41fb492246806", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read approval.list", facts: {}, retry: false }) }
+
+---- the_list_gives_no_input_away stdout ----
+
+thread 'the_list_gives_no_input_away' (442577) panicked at crates/ledger-gate/tests/approval_list.rs:191:5:
+owner: Reply { kind: Error, correlation_id: "approval.list-18f41fb49595bea4", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read approval.list", facts: {}, retry: false }) }
+
+---- the_list_holds_what_approval_get_answers stdout ----
+
+thread 'the_list_holds_what_approval_get_answers' (442680) panicked at crates/ledger-gate/tests/approval_list.rs:191:5:
+owner: Reply { kind: Error, correlation_id: "approval.list-18f41fb4b5600211", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read approval.list", facts: {}, retry: false }) }
+
+---- the_status_looks_at_the_first_and_the_description_at_all stdout ----
+
+thread 'the_status_looks_at_the_first_and_the_description_at_all' (442779) panicked at crates/ledger-gate/tests/approval_list.rs:191:5:
+mgr: Reply { kind: Error, correlation_id: "approval.list-18f41fb4b94df667", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read approval.list", facts: {}, retry: false }) }
+
+---- what_was_not_looked_at_is_not_called_nothing stdout ----
+
+thread 'what_was_not_looked_at_is_not_called_nothing' (443045) panicked at crates/ledger-gate/tests/approval_list.rs:588:5:
+assertion `left == right` failed: {"business":{"name":"Bugis Shoes","time_zone":"Asia/Singapore","today":"2026-12-24","utc_offset":"+08:00"},"jobs":[],"last_backup":null,"last_event":{"command":"approval.request","recorded_at":"2026-12-24 07:23:32.797773+00","seq":23},"last_verification":null,"packs":[],"registry_version":"m8.12","schema_version":82}
+  left: Null
+ right: 0
+
+---- yours_is_what_the_gate_would_say stdout ----
+
+thread 'yours_is_what_the_gate_would_say' (443055) panicked at crates/ledger-gate/tests/approval_list.rs:191:5:
+owner: Reply { kind: Error, correlation_id: "approval.list-18f41fb4db2e376f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no read approval.list", facts: {}, retry: false }) }
+
+
+failures:
+    a_request_of_an_unknown_command_hides_nothing_and_can_be_ended
+    a_role_given_or_taken_later_counts
+    an_agent_gives_away_no_request_it_may_not_see
+    an_agent_says_what_waits_for_its_person
+    inputs_that_cannot_be_counted_are_a_no
+    status_and_describe_say_how_many_wait
+    the_first_to_expire_is_on_top_and_a_page_goes_on
+    the_list_gives_no_input_away
+    the_list_holds_what_approval_get_answers
+    the_status_looks_at_the_first_and_the_description_at_all
+    what_was_not_looked_at_is_not_called_nothing
+    yours_is_what_the_gate_would_say
+
+test result: FAILED. 0 passed; 12 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.58s
+
+error: test failed, to rerun pass `-p ledger-gate --test approval_list`
+error: 1 target failed:
+    `-p ledger-gate --test approval_list`
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 5.63s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/47cd23e62972b4eb/out/approval_page-47cd23e62972b4eb)
+
+running 40 tests
+test a_code_works_once ... ok
+test a_browsers_own_forms_are_taken ... ok
+test a_committed_approval_sent_again_with_its_key_gives_its_first_answer ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test a_dry_run_approval_through_tql_leaves_the_request_pending ... ok
+test a_dry_run_rejection_through_tql_leaves_the_request_pending ... ok
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test a_new_rule_is_read_and_then_approved_in_the_same_session ... ok
+test a_page_read_before_a_rule_was_added_does_not_approve_it ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test a_request_says_money_and_time_as_a_person_does ... ok
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... ok
+test a_second_reject_press_says_rejected_again ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test after_a_new_rule_the_same_session_may_reject ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test every_decimal_input_is_money_or_goods ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test one_made_a_manager_since_decides_on_the_page ... FAILED
+test one_of_an_unknown_command_is_rejected_on_the_page ... FAILED
+test one_past_its_time_is_still_shown_to_its_approver ... ok
+test one_who_finds_the_request_and_may_not_decide_it_is_told_so ... ok
+test the_agents_person_withdraws_on_the_page ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test the_database_keeps_its_own_guards ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test the_page_names_every_rule_that_holds_it ... ok
+test the_page_says_the_day_and_the_agents_person_decides ... ok
+test without_a_key_no_one_is_enrolled ... ok
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+
+failures:
+
+---- one_made_a_manager_since_decides_on_the_page stdout ----
+
+thread 'one_made_a_manager_since_decides_on_the_page' (451540) panicked at crates/ledgerd/tests/approval_page.rs:1818:5:
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Request APR-000001 - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Request APR-000001</h1><p>You are not among the people who may decide APR-000001, so the page shows nothing of it. Ask the person who sent you the link.</p></body></html>
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- one_of_an_unknown_command_is_rejected_on_the_page stdout ----
+
+thread 'one_of_an_unknown_command_is_rejected_on_the_page' (451549) panicked at crates/ledgerd/tests/approval_page.rs:1849:5:
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Request APR-000001 - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Request APR-000001</h1><p> (<code>price.change</code>)</p><table><tr><th>kind<br><span class="note"></span></th><td>quantity</td></tr><tr><th>lines<br><span class="note"></span></th><td><table><tr><th>account</th><th>quantity</th><th>sku</th></tr><tr><td>LOC-BUGIS<br><span class="note">Bugis</span></td><td>-3</td><td>SHOE-38-BLK<br><span class="note">Shoe</span></td></tr><tr><td>BND-CUSTOMERS<br><span class="note">Customers</span></td><td>3</td><td>SHOE-38-BLK<br><span class="note">Shoe</span></td></tr></table></td></tr></table><p>Held by the rule <code>sale.big</code>: sale.big: a journal command over a quantity of 2 by a manager needs approval</p><p>Proposed by mei-agent, for mei. It waits until 31 December 2026, 15:23.</p><form method="post" action="/approve/APR-000001/decision"><input type="hidden" name="form" value="28d349e6ddf440e246b38fbe8d2f13ae1010ba02b330aa89d03c7cd45d7afe3f"><input type="hidden" name="rules" value="1"><label for="reason">A reason, for a rejection</label><input id="reason" name="reason" maxlength="500"><br><button type="submit" name="decision" value="approve">Approve</button> <button type="submit" name="decision" value="reject">Reject</button></form></body></html>
+
+
+failures:
+    one_made_a_manager_since_decides_on_the_page
+    one_of_an_unknown_command_is_rejected_on_the_page
+
+test result: FAILED. 38 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.82s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+     Running tests/notes_commands.rs (target/debug/build/ledgerd/302a44cde2f4a984/out/notes_commands-302a44cde2f4a984)
+
+running 1 test
+test every_command_of_the_notes_is_there_with_its_options ... FAILED
+
+failures:
+
+---- every_command_of_the_notes_is_there_with_its_options stdout ----
+
+thread 'every_command_of_the_notes_is_there_with_its_options' (454496) panicked at crates/ledgerd/tests/notes_commands.rs:236:5:
+2 of 126:
+OPERATING.md:737: tql event list --command party.redact
+    no such option: --command
+VERIFICATION.md:405: tql explain
+    no such command
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_command_of_the_notes_is_there_with_its_options
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledgerd --test notes_commands`
+error: 2 targets failed:
+    `-p ledgerd --test approval_page`
+    `-p ledgerd --test notes_commands`
+# ----
+# exit code: 101

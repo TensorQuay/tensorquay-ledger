@@ -1,0 +1,16 @@
+# evidence: approval-list-older-6 (red)
+# command: env PARTS=skill verification/M7/T10b-link-mutations.sh
+# when: 2026-12-24T09:37:56Z
+# commit: ee99ccd with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the skill does not give the person the link: 2 test(s) fail
+           the_rules_of_the_architecture_are_there
+           the_skill_has_its_front_matter_and_fits_its_budget
+CAUGHT   the skill lets the agent open the link and ask for a code: 1 test(s) fail
+           the_rules_of_the_architecture_are_there
+restored: the tests pass again on the code as it is
+parts: skill
+breaks: 2 caught, 0 missed or not run
+# ----
+# exit code: 1

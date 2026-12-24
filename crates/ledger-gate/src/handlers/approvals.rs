@@ -115,6 +115,63 @@ impl ReadHandler for GetRequest {
     }
 }
 
+/// `approval.list` (M8): what waits, and for whom. Whoever is signed in may ask: they are shown what `approval.get` answers them,
+/// and somebody without any right their own requests.
+pub(super) struct ListRequests;
+
+impl ReadHandler for ListRequests {
+    fn info(&self) -> CommandInfo {
+        info_approval_list()
+    }
+
+    fn group(&self) -> &'static str {
+        GROUP
+    }
+
+    fn own<'a>(
+        &'a self,
+        _gate: &'a Gate,
+        _principal: &'a Principal,
+        _inputs: &'a Map<String, Value>,
+    ) -> Boxed<'a, bool> {
+        Box::pin(async { Ok(true) })
+    }
+
+    fn run<'a>(
+        &'a self,
+        gate: &'a Gate,
+        principal: &'a Principal,
+        inputs: &'a Map<String, Value>,
+    ) -> Boxed<'a, Value> {
+        Box::pin(gate.requests_listed(principal, inputs))
+    }
+}
+
+fn info_approval_list() -> CommandInfo {
+    CommandInfo {
+        name: "approval.list".into(),
+        summary: "What waits for approval, the first to expire on top; yours: you may decide it. What is asked is in approval.get".into(),
+        inputs: vec![
+            text(
+                "status",
+                false,
+                "pending (when not given), committed, refused, rejected or expired",
+            ),
+            InputSpec::new(
+                "limit",
+                InputKind::Integer,
+                false,
+                "At most this many, 1 to 100; 50 when not given",
+            ),
+            text(
+                "cursor",
+                false,
+                "Where the last page ended: its next_cursor, as it came",
+            ),
+        ],
+    }
+}
+
 fn info_approval_approve() -> CommandInfo {
     CommandInfo {
         name: "approval.approve".into(),

@@ -1,0 +1,18 @@
+# evidence: approval-list-older-5 (red)
+# command: env ONLY=^(an agent may decide|one who may only propose the command decides it|an approver's own limits are ignored|a request refused at its approval is not closed as refused)$ verification/M4/T10-exit-mutations.sh
+# when: 2026-12-24T09:37:47Z
+# commit: ee99ccd with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an agent may decide: 1 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+CAUGHT   one who may only propose the command decides it: 1 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+CAUGHT   an approver's own limits are ignored: 1 test(s) fail
+           acc_010_to_015_the_approval_column_through_tql
+CAUGHT   a request refused at its approval is not closed as refused: 1 test(s) fail
+           gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused
+restored: the tests pass again on the code as it is
+breaks caught: 4; missed: 0
+# ----
+# exit code: 1

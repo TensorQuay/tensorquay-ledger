@@ -31,6 +31,8 @@ run_page() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken
   local what="$1" src="$2" from="$3" to="$4" out failed
+  # ONLY=<pattern>: run only the breaks whose description matches it (grep -E)
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -103,4 +105,5 @@ run_page | grep -qE '^(FAIL |NOBUILD|error: could not compile)' && restored_ok=n
 if [ "$restored_ok" = no ]; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
 echo "breaks: $caught caught, $missed missed or not run"
+[ $((caught+missed)) -gt 0 ] || { echo "no break matches: nothing is proved"; exit 2; }
 [ "$missed" -eq 0 ] && exit 1 || exit 2

@@ -1,0 +1,100 @@
+# evidence: approval-list-breaks (red)
+# command: verification/M8/approval-list-mutations.sh
+# when: 2026-12-24T08:20:54Z
+# commit: ee99ccd with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   one past its time may still be decided: 1 test(s) fail
+           the_first_to_expire_is_on_top_and_a_page_goes_on
+CAUGHT   one past its time still waits: 1 test(s) fail
+           the_first_to_expire_is_on_top_and_a_page_goes_on
+CAUGHT   yours goes by the read, not by who may decide: 5 test(s) fail
+           an_agent_says_what_waits_for_its_person
+           inputs_that_cannot_be_counted_are_a_no
+           status_and_describe_say_how_many_wait
+           the_status_looks_at_the_first_and_the_description_at_all
+           yours_is_what_the_gate_would_say
+CAUGHT   the list shows what approval.get refuses: 4 test(s) fail
+           an_agent_gives_away_no_request_it_may_not_see
+           an_agent_says_what_waits_for_its_person
+           the_list_holds_what_approval_get_answers
+           what_was_not_looked_at_is_not_called_nothing
+CAUGHT   a page is cut before the rule: 2 test(s) fail
+           the_first_to_expire_is_on_top_and_a_page_goes_on
+           what_was_not_looked_at_is_not_called_nothing
+CAUGHT   the last to expire is on top: 2 test(s) fail
+           the_first_to_expire_is_on_top_and_a_page_goes_on
+           the_status_looks_at_the_first_and_the_description_at_all
+CAUGHT   an invented cursor is taken: 1 test(s) fail
+           the_first_to_expire_is_on_top_and_a_page_goes_on
+CAUGHT   the inputs are in the list: 1 test(s) fail
+           the_list_gives_no_input_away
+CAUGHT   another day is not said: 1 test(s) fail
+           the_list_gives_no_input_away
+CAUGHT   one request this version cannot run takes the list down: 1 test(s) fail
+           a_request_of_an_unknown_command_hides_nothing_and_can_be_ended
+CAUGHT   any no but forbidden is a fault: inputs that cannot be counted: 1 test(s) fail
+           inputs_that_cannot_be_counted_are_a_no
+CAUGHT   a no of the gate is a fault: 9 test(s) fail
+           an_agent_says_what_waits_for_its_person
+           a_request_of_an_unknown_command_hides_nothing_and_can_be_ended
+           inputs_that_cannot_be_counted_are_a_no
+           one_who_finds_the_request_and_may_not_decide_it_is_told_so
+           status_and_describe_say_how_many_wait
+           the_first_to_expire_is_on_top_and_a_page_goes_on
+           the_list_holds_what_approval_get_answers
+           the_status_looks_at_the_first_and_the_description_at_all
+           yours_is_what_the_gate_would_say
+CAUGHT   the list does not say why nobody can approve it: 1 test(s) fail
+           a_request_of_an_unknown_command_hides_nothing_and_can_be_ended
+CAUGHT   one this version cannot run cannot be rejected: 2 test(s) fail
+           a_request_of_an_unknown_command_hides_nothing_and_can_be_ended
+           one_of_an_unknown_command_is_rejected_on_the_page
+MISSED   an agent may reject one this version cannot run: no test fails
+CAUGHT   the limits of who decides are not asked: 1 test(s) fail
+           inputs_that_cannot_be_counted_are_a_no
+CAUGHT   an agent answers for itself where its person is asked: 1 test(s) fail
+           an_agent_says_what_waits_for_its_person
+CAUGHT   an agent does not say that it may not see all: 2 test(s) fail
+           an_agent_gives_away_no_request_it_may_not_see
+           an_agent_says_what_waits_for_its_person
+CAUGHT   an agent counts what it may not see: 2 test(s) fail
+           an_agent_gives_away_no_request_it_may_not_see
+           an_agent_says_what_waits_for_its_person
+CAUGHT   an agent reads its person's number as its own: 2 test(s) fail
+           an_agent_says_what_waits_for_its_person
+           status_and_describe_say_how_many_wait
+CAUGHT   what was not looked at is not said: 2 test(s) fail
+           the_status_looks_at_the_first_and_the_description_at_all
+           what_was_not_looked_at_is_not_called_nothing
+CAUGHT   the number does not say that it is not all: 2 test(s) fail
+           the_status_looks_at_the_first_and_the_description_at_all
+           what_was_not_looked_at_is_not_called_nothing
+CAUGHT   the status does not say how many wait: 3 test(s) fail
+           status_and_describe_say_how_many_wait
+           the_status_looks_at_the_first_and_the_description_at_all
+           what_was_not_looked_at_is_not_called_nothing
+CAUGHT   the description does not say how many wait: 3 test(s) fail
+           an_agent_says_what_waits_for_its_person
+           status_and_describe_say_how_many_wait
+           the_status_looks_at_the_first_and_the_description_at_all
+CAUGHT   the page goes by the approvers noted with the request: 1 test(s) fail
+           one_made_a_manager_since_decides_on_the_page
+MISSED   one past its time is hidden from its approver on the page: no test fails
+CAUGHT   who decided it does not see it afterwards: 1 test(s) fail
+           one_made_a_manager_since_decides_on_the_page
+CAUGHT   the page hides one this version cannot run: 1 test(s) fail
+           one_of_an_unknown_command_is_rejected_on_the_page
+CAUGHT   the page does not say why it cannot be approved: 1 test(s) fail
+           one_of_an_unknown_command_is_rejected_on_the_page
+CAUGHT   the page offers to approve what cannot run: 1 test(s) fail
+           one_of_an_unknown_command_is_rejected_on_the_page
+CAUGHT   the status looks at every request: 1 test(s) fail
+           the_status_looks_at_the_first_and_the_description_at_all
+CAUGHT   the description looks at the first ones only: 2 test(s) fail
+           the_status_looks_at_the_first_and_the_description_at_all
+           what_was_not_looked_at_is_not_called_nothing
+restored: the tests pass again on the code as it is
+breaks: 30 caught, 2 missed or not run
+# ----
+# exit code: 2

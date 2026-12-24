@@ -1,0 +1,49 @@
+# evidence: approval-list-older-1 (red)
+# command: env LC_ALL=C.UTF-8 verification/M8/H1-own-requests-mutations.sh
+# when: 2026-12-24T08:26:45Z
+# commit: ee99ccd with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   no one may read the request they made: 7 test(s) fail
+           gat_029_a_person_s_own_request_is_the_person_s_not_their_agent_s
+           gat_029_approved_but_no_longer_valid_they_read_that_it_was_refused
+           gat_029_once_approved_they_read_who_decided_and_the_event_it_made
+           gat_029_once_expired_they_read_that
+           gat_029_once_rejected_they_read_why
+           gat_029_to_read_it_is_not_to_decide_it
+           gat_029_while_it_waits_its_proposer_and_its_person_read_it
+CAUGHT   anyone may read any request: 2 test(s) fail
+           gat_029_a_person_s_own_request_is_the_person_s_not_their_agent_s
+           gat_029_no_one_else_reads_it_nor_learns_whether_it_exists
+CAUGHT   the agent that proposed it may not read it: 6 test(s) fail
+           gat_029_approved_but_no_longer_valid_they_read_that_it_was_refused
+           gat_029_once_approved_they_read_who_decided_and_the_event_it_made
+           gat_029_once_expired_they_read_that
+           gat_029_once_rejected_they_read_why
+           gat_029_to_read_it_is_not_to_decide_it
+           gat_029_while_it_waits_its_proposer_and_its_person_read_it
+CAUGHT   the person it was made for may not read it: 5 test(s) fail
+           gat_029_approved_but_no_longer_valid_they_read_that_it_was_refused
+           gat_029_once_approved_they_read_who_decided_and_the_event_it_made
+           gat_029_once_expired_they_read_that
+           gat_029_once_rejected_they_read_why
+           gat_029_while_it_waits_its_proposer_and_its_person_read_it
+CAUGHT   an agent acting for someone else still reads it: 1 test(s) fail
+           gat_029_no_one_else_reads_it_nor_learns_whether_it_exists
+CAUGHT   any agent of the person reads it: 1 test(s) fail
+           gat_029_no_one_else_reads_it_nor_learns_whether_it_exists
+CAUGHT   an agent reads what its person proposed directly: 1 test(s) fail
+           gat_029_a_person_s_own_request_is_the_person_s_not_their_agent_s
+CAUGHT   a request that does not exist is told apart from another's: 1 test(s) fail
+           gat_029_no_one_else_reads_it_nor_learns_whether_it_exists
+CAUGHT   the event named is not the one that decided it: 5 test(s) fail
+           gat_029_approved_but_no_longer_valid_they_read_that_it_was_refused
+           gat_029_once_approved_they_read_who_decided_and_the_event_it_made
+           gat_029_once_expired_they_read_that
+           gat_029_once_rejected_they_read_why
+           gat_029_while_it_waits_its_proposer_and_its_person_read_it
+CAUGHT   the description does not say who may read it: 1 test(s) fail
+           gat_029_describe_says_who_may_read_it
+caught 10, missed 0
+# ----
+# exit code: 1

@@ -1,0 +1,32 @@
+# evidence: approval-list-older-9 (red)
+# command: env LC_ALL=C.UTF-8 verification/M8/H4-dry-run-decisions-mutations.sh
+# when: 2026-12-24T09:59:20Z
+# commit: ee99ccd with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a dry run is taken for a decision: 5 test(s) fail
+           a_dry_run_approval_through_tql_leaves_the_request_pending
+           a_dry_run_rejection_through_tql_leaves_the_request_pending
+           gat_030_a_dry_run_approval_decides_nothing
+           gat_030_a_dry_run_of_an_approval_the_gate_would_refuse_closes_nothing
+           gat_030_a_dry_run_rejection_decides_nothing
+CAUGHT   a dry-run rejection closes the request: 2 test(s) fail
+           a_dry_run_rejection_through_tql_leaves_the_request_pending
+           gat_030_a_dry_run_rejection_decides_nothing
+CAUGHT   a dry-run rejection shows another status: 1 test(s) fail
+           a_dry_run_rejection_through_tql_leaves_the_request_pending
+CAUGHT   a dry-run approval commits the held command: 2 test(s) fail
+           a_dry_run_approval_through_tql_leaves_the_request_pending
+           gat_030_a_dry_run_approval_decides_nothing
+CAUGHT   a dry run that would be refused closes the request as refused: 1 test(s) fail
+           gat_030_a_dry_run_of_an_approval_the_gate_would_refuse_closes_nothing
+CAUGHT   a dry run that would be refused answers another code: 1 test(s) fail
+           gat_030_a_dry_run_of_an_approval_the_gate_would_refuse_closes_nothing
+CAUGHT   a dry-run decision answers as done, not as a preview: 4 test(s) fail
+           a_dry_run_approval_through_tql_leaves_the_request_pending
+           a_dry_run_rejection_through_tql_leaves_the_request_pending
+           gat_030_a_dry_run_approval_decides_nothing
+           gat_030_a_dry_run_rejection_decides_nothing
+caught 7, missed 0
+# ----
+# exit code: 1

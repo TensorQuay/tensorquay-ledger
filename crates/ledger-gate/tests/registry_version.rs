@@ -7,8 +7,8 @@ use sha2::{Digest, Sha256};
 
 /// The version, and the SHA-256 of the registry's commands and reads (its JSON, the version left out), as of that version.
 const PAIRED: (&str, &str) = (
-    "m8.12",
-    "3b8497c843770c3cedac85d2ef39ea522e8e6a4836b2e7dc7fc7ba468f87aa22",
+    "m8.13",
+    "44b7ddbead657380a809dc9a2dee57bc6a63ecf3c6b4b87d8390ca4959d550dc",
 );
 
 #[test]
