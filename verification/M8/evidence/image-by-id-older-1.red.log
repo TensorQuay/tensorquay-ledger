@@ -1,0 +1,15 @@
+# evidence: image-by-id-older-1 (red)
+# command: env LC_ALL=C.UTF-8 ONLY=^the fonts (folder not given|copied again) verification/M7/T8c-voucher-mutations.sh
+# when: 2026-12-24T23:11:08Z
+# commit: 4c3d4c8 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the fonts folder not given to the service: 2 test(s) fail
+           a journal renders as its voucher through the install: ost-18f453619413adb4","idempotency_key":"t8c-sale","state_token":null,"result":{"balances":[{"account
+           the service reads the fonts folder at /fonts, read-only
+CAUGHT   the fonts copied again over what is there: 1 test(s) fail
+           run again: a font the owner added is kept, and the fonts given are not copied again
+
+2 caught, 0 missed or not run
+# ----
+# exit code: 1

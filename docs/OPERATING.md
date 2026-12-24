@@ -596,7 +596,7 @@ tql export entries --from 2026-11-01 --to 2026-11-30 --unit BUGIS --file bugis.c
   - **One that was voided or undone** says VOID or REVERSED with the day, and keeps its number.
 - **Fonts:** a document is drawn with the fonts of the fonts folder (`fonts/` in the install's folder; the setting
   `LEDGER_FONTS_DIR`). The install fills it once, while it holds no font, from `--fonts <folder>`, else from this
-  machine's Noto Sans and Noto Sans CJK (Debian and Ubuntu: `fonts-noto-core`, `fonts-noto-cjk`), with their licence
+  machine's Noto Sans, Noto Sans CJK and Noto Sans Tamil (Debian and Ubuntu: `fonts-noto-core`, `fonts-noto-cjk`), with their licence
   (OFL-1.1). It never replaces or removes a font there. Each line is drawn by the first font, by file name, that has
   its characters, so Latin and Chinese can share one line. From a collection (`.ttc`), the Simplified Chinese face is
   taken when it has one (Noto's collection puts the Japanese face first).
@@ -814,6 +814,13 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
 
 - **An install:** back up (`scripts/backup --name <name>`), then run the same `scripts/install` again: it makes the
   image from the new build, migrates and replaces the service.
+- **Names in Tamil on an install made before 25 December 2026:** the fonts folder is yours, so an upgrade adds nothing to it. Once:
+  `cp /usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf ~/.ledger/<name>/fonts/` (Debian and Ubuntu: the package
+  `fonts-noto-core`). It is used at once.
+- **More than one install on a machine:** an install made or upgraded from 25 December 2026 on keeps its image under a name of its own,
+  `tensorquay-ledgerd:ledger-<name>`. An upgrade gives that name to the new image, and the one before it
+  is gone then: the way back is the backup, with the older version's programs. An install made before that day may have lost its image to
+  another install's build: its service goes on, and `scripts/ledgerd` says that the image is no longer there. Upgrade it as above.
 - **By hand:** stop the service, back up, replace the programs, `ledgerd migrate`, start the service.
 - **A program older than the database refuses to start** ("the database is at schema version N, newer than this
   program knows (M)"),

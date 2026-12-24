@@ -1,0 +1,28 @@
+# evidence: image-by-id-breaks (red)
+# command: env LC_ALL=C.UTF-8 ONLY=^(the image is taken by the name|the service's image has no name|an image that is gone|the install's schema is made by whatever|the service is started by the name|an install without the font for Tamil) verification/M7/T11a-operator-mutations.sh
+# when: 2026-12-24T23:10:25Z
+# commit: 4c3d4c8 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the image is taken by the name it was started by: 1 test(s) fail
+           OPC-006 an image that is gone: exit 78, with what helps (exit 1; )
+CAUGHT   the install's schema is made by whatever has the name: 2 test(s) fail
+           OPC-007 the image has the install's name, and no other name is left of it
+           OPC-007 the install ends well though its image's name was taken: install: ledgerd migrate failed
+CAUGHT   the service is started by the name: 3 test(s) fail
+           OPC-007 the image has the install's name, and no other name is left of it
+           OPC-007 the install ends well though its image's name was taken: install: the service does not answer at 127.0.0.1:23369; see: docker logs ledger-t11a319017
+           OPC-007 the service runs the image made for it, not the other
+CAUGHT   the service's image has no name of the install's own: 4 test(s) fail
+           OPC-006 an image that is gone: exit 78, with what helps (exit 78; ledgerd: the install t11a341567 has no service: start the install first (scripts/install))
+           OPC-006 the operator's command runs the program this install's service runs (exit 78; ledgerd: the image that t11a341567 runs is no longer there: another install's build took its name. Run scripts/install for t11a341567 again: it makes the image anew, of this version)
+           OPC-007 the image has the install's name, and no other name is left of it
+           OPC-009 the first install answers, by its own image (exit 78; ledgerd: the image that t11a341567 runs is no longer there: another install's build took its name. Run scripts/install for t11a341567 again: it makes the image anew, of this version)
+CAUGHT   an image that is gone is run all the same: 1 test(s) fail
+           OPC-006 an image that is gone: exit 78, with what helps (exit 125; Run 'docker run --help' for more information)
+CAUGHT   an install without the font for Tamil: 1 test(s) fail
+           OPC-008 the install's own fonts draw a name in Tamil and in Chinese ({"ok":false,"type":"error","schema_version":1,"correlation_id":"document.render-18f4535b8426f617","error":{"code":"error","message":"this document needs a font for Tamil (க, U+0B95); add one to the fonts folder","facts":{},"retry":false}})
+restored: the tests pass again on the code as it is
+breaks: 6 caught, 0 missed or not run
+# ----
+# exit code: 1

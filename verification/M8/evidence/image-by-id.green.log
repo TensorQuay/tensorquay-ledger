@@ -1,0 +1,149 @@
+# evidence: image-by-id (green)
+# command: bash -c r=0; scripts/tests/ledgerd_test.sh || r=1; scripts/tests/install_test.sh || r=1; exit $r
+# when: 2026-12-24T23:07:41Z
+# commit: 4c3d4c8 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   the install ends well
+ok   the install's secrets are known to the test
+ok   OPC-001 the dry run: exit 0, nothing written
+ok   OPC-001 the run is locked: read-only, no capabilities, no new privileges, never pulled, removed after
+ok   OPC-001 the run is the service's own image
+ok   OPC-001 the pack file alone, read-only, at /run/pack
+ok   OPC-001 the owner's password as a read-only file
+ok   OPC-001 the install: exit 0, its events written
+ok   OPC-001 the running service names the pack at once
+ok   OPC-001 the list names it
+ok   OPC-001 the upgrade to 1.1: exit 0
+ok   OPC-002 the country pack installs
+ok   OPC-002 the loosening pack: exit 4, naming the rule, nothing written
+ok   OPC-001 a trade pack of its own rule installs
+ok   OPC-001 the removal: exit 0
+ok   OPC-003 job run verify: exit 0
+ok   OPC-003 job run reconcile: exit 0
+ok   OPC-003 a job is given the service's password, not the owner's
+ok   OPC-004 reset-owner: exit 0
+ok   OPC-004 a new credential in owner.credential, mode 600
+ok   OPC-004 the new credential works
+ok   OPC-004 the old credential is refused
+ok   OPC-004 the new credential is not in the output
+ok   no secret in any Docker argument
+ok   no password given as an environment value
+ok   no container of the script left behind
+ok   OPC-005 a name that is not an install's name: exit 64
+ok   OPC-005 a name with no install: exit 78
+ok   OPC-005 serve: exit 64
+ok   OPC-005 migrate: exit 64
+ok   OPC-005 init: exit 64
+ok   OPC-005 a pack file that is not there: exit 4
+ok   OPC-005 a pack file that is not there: the script's words, no Docker run, nothing made in its place
+ok   OPC-005 the caller's own --credential-file: exit 64
+ok   OPC-005 the caller's own --credential-file: the script's words, no Docker run
+ok   OPC-005 no command: exit 64
+ok   OPC-005 no container of the script left behind
+ok   OPC-008 the install's own fonts draw a name in Tamil and in Chinese
+ok   OPC-009 a second install, of another build, ends well
+ok   OPC-009 its image is another one
+ok   OPC-009 the first install answers, by its own image
+ok   OPC-009 the second install answers, by its own image
+ok   OPC-006 the name is another image's now
+ok   OPC-006 the operator's command runs the program this install's service runs
+ok   OPC-006 an image that is gone: exit 78, with what helps
+ok   OPC-007 the install ends well though its image's name was taken
+ok   OPC-007 the service runs the image made for it, not the other
+ok   OPC-007 the image has the install's name, and no other name is left of it
+ok   OPC-007 removed: the install's name for its image is gone too
+ledgerd (operator): 49 passed, 0 failed
+ok   clean: no container, network or volume of the test's name
+ok   clean: no volume of the test's name
+ok   the install ends well
+ok   the service's container runs
+ok   the database's container runs
+ok   the service's container is restarted unless stopped
+ok   the database's container is restarted unless stopped
+ok   the database has no port on the machine
+ok   the database is on the install's network only
+ok   the service's port is published on 127.0.0.1 only
+ok   the service holds no capabilities
+ok   the service gains no new privileges
+ok   the service's file system is read-only
+ok   the service says it is reached only as far as its port is published
+ok   the database's image is the pinned one
+ok   tql status: the schema is at migration 82
+ok   tql status: the registry is m8.14
+ok   the business is the one named
+ok   tql is in the folder given
+ok   the fonts folder holds the fonts given, with their licence
+ok   the service reads the fonts folder at /fonts, read-only
+ok   a journal renders as its voucher through the install
+ok   the proxy's container runs
+ok   the proxy's container is restarted unless stopped
+ok   the proxy holds no capabilities
+ok   the proxy gains no new privileges
+ok   the proxy's file system is read-only
+ok   the proxy's port is published on the address given only
+ok   the proxy is on the install's network
+ok   the authority's root is in the folder
+ok   the page's key is made: 64 hexadecimal digits, its owner's only
+ok   the service is given the page's key as a file
+ok   the service knows its https address
+ok   the owner's enrolment link is in the folder
+ok   the approval page answers through the proxy, by the hybrid exchange
+ok     with the page's headers
+ok   tql over https, trusting the root, reaches the same service
+ok   without the root, tql says it is not trusted
+ok   plain http to the https port gets no answer of the ledger
+ok   a client of TLS 1.2 only is refused
+ok     for its version
+ok   the proxy listens on its one port only
+ok   the proxy's log holds no error
+ok   a client of the classic key exchange only is refused
+ok   the handshake works at all (the refusals above are not a closed port)
+ok   the install's folder is its owner's only (0700)
+ok   every file in it is its owner's only (0600)
+ok   the folder holds the three passwords and the credential
+ok   no password and no credential in the install's output
+ok   no password and no credential in what Docker shows of the containers
+ok   run again, it ends well
+ok   run again: the same containers
+ok   run again: the folder made loose is its owner's only again
+ok   run again: the same page key, and no new enrolment link
+ok   run again: a font the owner added is kept, and the fonts given are not copied again
+ok   run again: the same proxy
+ok   run again: the same credential
+ok   run again: nothing written to the record
+ok   restarted, it answers with the record as it was
+ok   stopped, the install starts all three again, with the record as it was
+ok     and in the same containers
+ok   --https-address 0.0.0.0 is refused
+ok   an https port in use stops the install before the proxy is touched
+ok   the proxy's admin endpoint is off
+ok   without --https, the proxy is removed
+ok     its authority is kept
+ok     and the service has no https address
+ok     and the service still answers
+ok   with --https again, the proxy answers with the same authority
+ok     and tql reaches the service through it
+ok   with --https an IP address, tql reaches the service by that address
+ok     a client that names no server gets the hybrid key exchange
+ok     and TLS 1.2 is still refused to it
+ok     and so is the classic key exchange alone
+ok     installed again with a name, tql reaches the service by the name
+ok   it answers at 127.0.0.1
+ok   it does not answer at this machine's address 192.168.1.112
+ok   a business with no credential file stops the install, naming reset-owner
+ok   the owner's enrolment link opens through the proxy, with the app's link
+ok   removed: no container and no network of it
+ok   removed: the record's volume is kept
+ok   removed: the folder is kept
+ok   removed: the proxy's authority is kept
+ok   installed again, it serves the same record
+ok   installed again: the same authority
+ok   a backup through --name restores elsewhere and verifies
+ok   removed with the record: no container and no network
+ok   removed with the record: no volume
+ok   removed with the record: no authority's volume
+ok   removed with the record: no folder
+install: 90 passed, 0 failed
+# ----
+# exit code: 0

@@ -1,0 +1,61 @@
+# evidence: image-by-id (red)
+# command: scripts/tests/ledgerd_test.sh
+# when: 2026-12-24T23:07:04Z
+# commit: 4c3d4c8 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   the install ends well
+ok   the install's secrets are known to the test
+ok   OPC-001 the dry run: exit 0, nothing written
+ok   OPC-001 the run is locked: read-only, no capabilities, no new privileges, never pulled, removed after
+FAIL OPC-001 the run is the service's own image
+ok   OPC-001 the pack file alone, read-only, at /run/pack
+ok   OPC-001 the owner's password as a read-only file
+ok   OPC-001 the install: exit 0, its events written
+ok   OPC-001 the running service names the pack at once
+ok   OPC-001 the list names it
+ok   OPC-001 the upgrade to 1.1: exit 0
+ok   OPC-002 the country pack installs
+ok   OPC-002 the loosening pack: exit 4, naming the rule, nothing written
+ok   OPC-001 a trade pack of its own rule installs
+ok   OPC-001 the removal: exit 0
+ok   OPC-003 job run verify: exit 0
+ok   OPC-003 job run reconcile: exit 0
+ok   OPC-003 a job is given the service's password, not the owner's
+ok   OPC-004 reset-owner: exit 0
+ok   OPC-004 a new credential in owner.credential, mode 600
+ok   OPC-004 the new credential works
+ok   OPC-004 the old credential is refused
+ok   OPC-004 the new credential is not in the output
+ok   no secret in any Docker argument
+ok   no password given as an environment value
+ok   no container of the script left behind
+ok   OPC-005 a name that is not an install's name: exit 64
+ok   OPC-005 a name with no install: exit 78
+ok   OPC-005 serve: exit 64
+ok   OPC-005 migrate: exit 64
+ok   OPC-005 init: exit 64
+ok   OPC-005 a pack file that is not there: exit 4
+ok   OPC-005 a pack file that is not there: the script's words, no Docker run, nothing made in its place
+ok   OPC-005 the caller's own --credential-file: exit 64
+ok   OPC-005 the caller's own --credential-file: the script's words, no Docker run
+ok   OPC-005 no command: exit 64
+ok   OPC-005 no container of the script left behind
+FAIL OPC-008 the install's own fonts draw a name in Tamil and in Chinese ({"ok":false,"type":"error","schema_version":1,"correlation_id":"document.render-18f4533075a278ee","error":{"code":"error","message":"this document needs a font for Tamil (க, U+0B95); add one to the fonts folder","facts":{},"retry":false}})
+ok   OPC-009 a second install, of another build, ends well
+ok   OPC-009 its image is another one
+FAIL OPC-009 the first install answers, by its own image (exit 0; {"packs":[{"code":"ref-country","digest":"eb0d70b5cee916f79a1554c634742450d20f90a1919e2671c9aa014bbfe0e9a5fafaea49c9c07d23467adde5e42759bd838177780e3d8204828fddd0cfea1aab","kind":"country","objects":[{"code":"ref.country.journal.limit","inputs":{"applies_to":"group:journal","code":"ref.country.journal.limit","condition":"amount > 5000.00","currency":"SGD","effect":"approval","layer":"country","words":"a journal of more than S$5,000.00"},"kind":"rule"}],"requires":[{"code":"ref-domain","version":"1.x"}],"state":"installed","version":"1.0"},{"code":"ref-domain","digest":"dde541f1382ca86f019ac0c315e23fe015b44e944f2b83601d270e5bdb0dfad2d9fb7535a46002ddde64010e3ab9e85108cbed47b66d3ced46f10f406b16b1a9","kind":"domain","objects":[{"code":"people-clerk","inputs":{"code":"people-clerk","for_kind":"person","name":"People clerk"},"kind":"role"},{"code":"people-clerk/group:party","inputs":{"resource":"group:party","role":"people-clerk","scope":"all"},"kind":"permission"},{"code":"LEAVE-ANNUAL","inputs":{"code":"LEAVE-ANNUAL","kind":"quantity","name":"Annual leave"},"kind":"account"},{"code":"BND-ENTITLEMENT","inputs":{"code":"BND-ENTITLEMENT","kind":"boundary","name":"Entitlement"},"kind":"account"},{"code":"party.grade","inputs":{"allowed_values":["G1","G2","G3"],"data_type":"choice","name":"grade","record_type":"party"},"kind":"field"},{"code":"party.joined","inputs":{"data_type":"date","name":"joined","record_type":"party","time_kind":"fact"},"kind":"field"},{"code":"leave_days","inputs":{"code":"leave_days","keys":{"grade":"text"},"name":"Days of annual leave by grade","values":{"days":"number"}},"kind":"rate_table"},{"code":"leave_days/grade=G2/2026-01-01","inputs":{"keys":{"grade":"G2"},"table":"leave_days","valid_from":"2026-01-01","values":{"days":"14"}},"kind":"rate_row"},{"code":"leave_days/grade=G3/2026-01-01","inputs":{"keys":{"grade":"G3"},"table":"leave_days","valid_from":"2026-01-01","values":{"days":"16"}},"kind":"rate_row"},{"code":"leave_entitlement","inputs":{"code":"leave_entitlement","fields":["grade","joined"],"formula":"min(lookup(leave_days, record.grade).days + years_between(record.joined, period.start), 18)","on_input_change":"adjust","output_scale":1,"period":"year","record_type":"party","tables":["leave_days"],"valid_from":"2026-01-01"},"kind":"calculation"},{"code":"ref.journal.lines","inputs":{"applies_to":"group:journal","code":"ref.journal.lines","condition":"lines.count() > 50","effect":"refuse","layer":"module","words":"a journal of more than 50 lines"},"kind":"rule"},{"code":"party.contract_end","inputs":{"data_type":"date","name":"contract_end","record_type":"party","time_kind":"fact"},"kind":"field"},{"code":"leave_days/grade=G2/2027-01-01","inputs":{"keys":{"grade":"G2"},"table":"leave_days","valid_from":"2027-01-01","values":{"days":"15"}},"kind":"rate_row"},{"code":"ref.journal.warn","inputs":{"applies_to":"group:journal","code":"ref.journal.warn","condition":"lines.count() > 20","effect":"warn","layer":"module","words":"a journal of more than 20 lines"},"kind":"rule"}],"requires":[],"state":"installed","version":"1.1"},{"code":"ref-trade","digest":"8b15a2d203b0533825df285c70ebd6d444650c0c310602c06127ffc910e8cd4ac5be7af1b218310c490f5d1c850bfebd40d1a8a30f2fbfa0b0ff96296c6004c0","kind":"trade","objects":[],"requires":[{"code":"ref-country","version":"1.x"}],"state":"removed","version":"1.0"}]})
+FAIL OPC-009 the second install answers, by its own image (exit 0; {"packs":[]})
+Error response from daemon: No such image: sha256:634d573f0e5e7446aeda2884b74400cf72ad24ee57f76af837975a1eaf0fe241
+ok   OPC-006 the name is another image's now
+FAIL OPC-006 the operator's command runs the program this install's service runs (exit 1; )
+failed to rename container: Error response from daemon: No such container: ledger-t11a266400-older
+failed to rename container: Error response from daemon: No such container: ledger-t11a266400
+FAIL OPC-006 an image that is gone: exit 78, with what helps (exit 78; ledgerd: the install t11a266400 has no service: start the install first (scripts/install))
+FAIL OPC-007 the install ends well though its image's name was taken: install: ledgerd migrate failed
+ok   OPC-007 the service runs the image made for it, not the other
+FAIL OPC-007 the image has the install's name, and no other name is left of it
+FAIL OPC-007 removed: the install's name for its image is gone too
+ledgerd (operator): 40 passed, 9 failed
+# ----
+# exit code: 1

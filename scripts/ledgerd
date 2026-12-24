@@ -28,8 +28,13 @@ case "$1" in
 esac
 
 service="ledger-$name"; network="ledger-$name"
-image="$(docker inspect -f '{{.Config.Image}}' "$service" 2>/dev/null)"
+# the image itself, not the name it was started by: every build of one version number gives its image the same name, so
+# the name may be another install's by now
+image="$(docker inspect -f '{{.Image}}' "$service" 2>/dev/null)"
 [ -n "$image" ] || { echo "ledgerd: the install $name has no service: start the install first (scripts/install)" >&2; exit 78; }
+# an install made before 25 December 2026 has no name of its own for its image: another install's build may have taken it away
+docker image inspect "$image" >/dev/null 2>&1 ||
+  { echo "ledgerd: the image that $name runs is no longer there: another install's build took its name. Run scripts/install for $name again: it makes the image anew, of this version" >&2; exit 78; }
 
 # As scripts/install runs its containers: as the user who installed them (Docker rootless makes the container's root
 # that user; Docker run as root is given the user's own number).

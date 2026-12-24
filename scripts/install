@@ -24,7 +24,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"; cd "$root"
 pg_image="${LEDGER_DB_IMAGE:-postgres:18@sha256:f5cbc081c25690710f3fc6f4c61a7565382bae01ca0d0f2028a53d7926b85a20}"
 base_image="debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0"
 version="$(grep -m1 -E '^version = ' Cargo.toml | cut -d'"' -f2)"
-image="tensorquay-ledgerd:$version"
+image="tensorquay-ledgerd:$version"   # every build of one version number has this name: it is the newest build's
 home="${LEDGER_HOME:-$HOME/.ledger}"
 
 say() { echo "install: $*"; }
@@ -63,6 +63,9 @@ done
 echo "$name" | grep -qE '^[a-z0-9][a-z0-9-]{0,30}$' || stop 64 "the name $name is not lower-case letters, digits and -, up to 31"
 service="ledger-$name"; db="ledger-$name-db"; network="ledger-$name"; volume="ledger-$name-db"; folder="$home/$name"
 tls="ledger-$name-tls"; tls_volume="ledger-$name-tls"
+# this install's own names for its image: the one its service runs, and the one it is about to run. Docker may drop an image
+# with its last name, also while a container runs from it: without these, another install's build would take it away.
+own_image="tensorquay-ledgerd:$service"; next_image="$own_image.next"
 docker info >/dev/null 2>&1 || stop 1 "Docker does not answer. Is it running, and is DOCKER_HOST set?"
 
 # --- remove -------------------------------------------------------------------------------------------------------
@@ -70,6 +73,8 @@ if [ -n "$remove" ]; then
   [ -z "$business$zone$backup$page_key" ] && [ $stolen = no ] || usage
   docker rm -f "$service" "$db" "$service-init" "$tls" >/dev/null 2>&1
   docker network rm "$network" >/dev/null 2>&1
+  docker image rm "$own_image" >/dev/null 2>&1
+  docker image rm "$next_image" >/dev/null 2>&1
   if [ "$delete" = yes ]; then
     docker volume rm "$volume" >/dev/null 2>&1
     docker volume rm "$tls_volume" >/dev/null 2>&1
@@ -156,7 +161,8 @@ if ! has_font; then
       case "$(basename "$f")" in OFL*|LICEN[CS]E*|NOTICE*|COPYING*) cp "$f" "$fonts/" ;; *) is_font "$f" && cp "$f" "$fonts/" && copied=$((copied + 1)) ;; esac
     done
   else
-    for f in /usr/share/fonts/truetype/noto/NotoSans-Regular.ttf /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc; do
+    for f in /usr/share/fonts/truetype/noto/NotoSans-Regular.ttf /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc \
+      /usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf; do
       [ -f "$f" ] && cp "$f" "$fonts/" && copied=$((copied + 1))
     done
     licence=/usr/share/doc/fonts-noto-cjk/copyright
@@ -194,14 +200,18 @@ say "building ledgerd and tql (cargo build --release)"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 scripts/capped cargo build --release --quiet -p ledgerd -p tql >&2 || stop 1 "the build failed"
 binaries="$(cat target/release/ledgerd target/release/tql deploy/ledgerd.Dockerfile | sha256sum | cut -c1-64)"
-if [ "$(docker image inspect -f '{{index .Config.Labels "ledger.binaries"}}' "$image" 2>/dev/null)" != "$binaries" ]; then
+# From here on the image is known by its id, and held by a name of this install: another install made at the same moment,
+# from another build, takes the version's name for its own image.
+read -r image_id label < <(docker image inspect -f '{{.Id}} {{index .Config.Labels "ledger.binaries"}}' "$image" 2>/dev/null)
+if [ "${label:-}" != "$binaries" ] || ! docker tag "$image_id" "$next_image" 2>/dev/null; then
   context="$(mktemp -d)"
   cp deploy/ledgerd.Dockerfile "$context/Dockerfile"; cp target/release/ledgerd target/release/tql "$context/"
-  docker build -q --pull=false --label "ledger.binaries=$binaries" -t "$image" "$context" >/dev/null || { rm -rf "$context"; stop 1 "the image $image could not be made"; }
+  built="$(docker build -q --pull=false --label "ledger.binaries=$binaries" -t "$image" -t "$next_image" "$context")" || { rm -rf "$context"; stop 1 "the image $image could not be made"; }
   rm -rf "$context"
+  image_id="$(docker image inspect -f '{{.Id}}' "$built")"
   say "made the image $image"
 fi
-image_id="$(docker image inspect -f '{{.Id}}' "$image")"
+[ -n "$image_id" ] || stop 1 "the image $image cannot be read"
 
 # 4. the network and the volume
 docker network inspect "$network" >/dev/null 2>&1 || docker network create "$network" >/dev/null || stop 1 "cannot make the network $network"
@@ -253,9 +263,9 @@ or remove this one first (scripts/install --remove $name --delete-the-record). N
   with_owner=(-e LEDGER_DB_OWNER_PASSWORD_FILE=/run/secrets/owner -v "$folder/secrets/owner:/run/secrets/owner:ro")
   with_app=(-e LEDGER_DB_APP_PASSWORD_FILE=/run/secrets/app -v "$folder/secrets/app:/run/secrets/app:ro")
   # an older one is brought up to this version; a newer one is refused, in ledgerd's words
-  migrated="$(docker run --rm "${locked[@]}" --read-only "${there[@]}" "${with_owner[@]}" "$image" migrate 2>&1)" || undo "$(echo "$migrated" | tail -1)"
+  migrated="$(docker run --rm "${locked[@]}" --read-only "${there[@]}" "${with_owner[@]}" "$image_id" migrate 2>&1)" || undo "$(echo "$migrated" | tail -1)"
   for kind in verify reconcile; do
-    checked="$(docker run --rm "${locked[@]}" --read-only "${there[@]}" "${with_app[@]}" "$image" job run "$kind" 2>/dev/null | tail -1)"
+    checked="$(docker run --rm "${locked[@]}" --read-only "${there[@]}" "${with_app[@]}" "$image_id" job run "$kind" 2>/dev/null | tail -1)"
     # the job ends well when it has looked: whether what it saw is clean is in its answer
     clean="$(echo "$checked" | python3 -c "import json,sys
 o = json.load(sys.stdin).get('outcome') or {}
@@ -267,7 +277,7 @@ print('yes' if (o.get('ok') is True if sys.argv[1] == 'verify' else o.get('count
   # everybody's, before anything serves
   theft=(); [ $stolen = no ] || theft=(--stolen)
   docker rm -f "$service-init" >/dev/null 2>&1
-  docker run --name "$service-init" "${locked[@]}" "${there[@]}" "${with_owner[@]}" "$image" \
+  docker run --name "$service-init" "${locked[@]}" "${there[@]}" "${with_owner[@]}" "$image_id" \
     credential reset-owner --credential-file /tmp/owner.credential "${theft[@]}" >/dev/null 2>&1 ||
     { docker rm -f "$service-init" >/dev/null 2>&1; undo "the owner's credential could not be made anew"; }
   ( umask 077; docker cp -q "$service-init:/tmp/owner.credential" "$folder/owner.credential.new" ) ||
@@ -291,14 +301,14 @@ fi
 # 6. the schema
 as_owner=(--network "$network" --env-file "$folder/ledger.env" -e LEDGER_DB_OWNER_PASSWORD_FILE=/run/secrets/owner
           -v "$folder/secrets/owner:/run/secrets/owner:ro")
-docker run --rm "${locked[@]}" --read-only "${as_owner[@]}" "$image" migrate >/dev/null || stop 1 "ledgerd migrate failed"
+docker run --rm "${locked[@]}" --read-only "${as_owner[@]}" "$image_id" migrate >/dev/null || stop 1 "ledgerd migrate failed"
 
 # 7. the business and its owner's credential, once
 has_business="$(docker exec "$db" psql -U postgres -d ledger -tAc 'select count(*) from foundation.business' 2>/dev/null)"
 if [ "$has_business" = 0 ]; then
   [ -e "$folder/owner.credential" ] && stop 1 "$folder/owner.credential is there but the database has no business: move it away first"
   docker rm -f "$service-init" >/dev/null 2>&1
-  docker run --name "$service-init" "${locked[@]}" "${as_owner[@]}" "$image" \
+  docker run --name "$service-init" "${locked[@]}" "${as_owner[@]}" "$image_id" \
     init --business "$business" --time-zone "$zone" --credential-file /tmp/owner.credential >/dev/null ||
     { docker rm -f "$service-init" >/dev/null 2>&1; stop 1 "ledgerd init failed"; }
   ( umask 077; docker cp -q "$service-init:/tmp/owner.credential" "$folder/owner.credential" ) ||
@@ -327,10 +337,12 @@ if [ "$current" != "$service_sign" ] || [ "$published" != "127.0.0.1:$port" ]; t
     -v "$folder/secrets/app:/run/secrets/app:ro" -e LEDGER_PAGE_KEY_FILE=/run/secrets/page \
     -v "$folder/secrets/page:/run/secrets/page:ro" -v "$fonts:/fonts:ro" "${public_env[@]}" \
     --label "ledger.service=$service_sign" \
-    "$image" serve >/dev/null || stop 1 "the service's container did not start"
+    "$image_id" serve >/dev/null || stop 1 "the service's container did not start"
 elif [ "$(docker inspect -f '{{.State.Running}}' "$service")" != true ]; then
   docker start "$service" >/dev/null || stop 1 "cannot start $service"
 fi
+docker tag "$image_id" "$own_image" || stop 1 "the image of $service could not be given its name $own_image"
+docker image rm "$next_image" >/dev/null 2>&1   # that name only: the image has the other one
 
 # 8b. the https address (M7, task 10a; decision 0014): a proxy in front of the service, on the install's network,
 #     TLS 1.3 with the hybrid key exchange only; its certificate authority in a volume of its own
@@ -356,12 +368,13 @@ if [ -n "$https" ]; then
       "		protocols tls1.3" "		curves x25519mlkem768" "	}" "	reverse_proxy $service:7460" "}" > "$folder/Caddyfile" )
   chmod 600 "$folder/Caddyfile"
   docker volume inspect "$tls_volume" >/dev/null 2>&1 || docker volume create "$tls_volume" >/dev/null || stop 1 "cannot make the volume $tls_volume"
-  tls_sign="$( { docker image inspect -f '{{.Id}}' "$tls_image"; cat "$folder/Caddyfile"; echo "$https_address:$https_port"; } | sha256sum | cut -c1-64)"
+  tls_image_id="$(docker image inspect -f '{{.Id}}' "$tls_image")"   # by its id, as the service's
+  tls_sign="$( { echo "$tls_image_id"; cat "$folder/Caddyfile"; echo "$https_address:$https_port"; } | sha256sum | cut -c1-64)"
   if [ "$(docker inspect -f '{{index .Config.Labels "ledger.tls"}}' "$tls" 2>/dev/null)" != "$tls_sign" ]; then
     docker rm -f "$tls" >/dev/null 2>&1
     docker run -d --name "$tls" "${locked[@]}" --read-only --restart unless-stopped --network "$network" \
       -p "$https_address:$https_port:8443" -v "$tls_volume:/data" -v "$folder/Caddyfile:/etc/caddy/Caddyfile:ro" \
-      --label "ledger.tls=$tls_sign" "$tls_image" >/dev/null || stop 1 "the proxy's container did not start"
+      --label "ledger.tls=$tls_sign" "$tls_image_id" >/dev/null || stop 1 "the proxy's container did not start"
   elif [ "$(docker inspect -f '{{.State.Running}}' "$tls")" != true ]; then
     docker start "$tls" >/dev/null || stop 1 "cannot start $tls"
   fi
@@ -380,7 +393,7 @@ fi
 # 9. tql, and its settings
 mkdir -p "$bin" || stop 1 "cannot make $bin"
 docker rm -f "$service-tql" >/dev/null 2>&1
-docker create --name "$service-tql" --pull never "$image" >/dev/null &&
+docker create --name "$service-tql" --pull never "$image_id" >/dev/null &&
   docker cp -q "$service-tql:/usr/local/bin/tql" "$bin/tql" || stop 1 "cannot copy tql to $bin"
 docker rm -f "$service-tql" >/dev/null 2>&1
 ( umask 077

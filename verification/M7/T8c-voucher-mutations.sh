@@ -9,6 +9,7 @@
 # Run from the root of the repository, with Docker and the development database up, and nothing unstaged in the files
 # it changes:
 #   CARGO_INCREMENTAL=0 verification/M7/T8c-voucher-mutations.sh
+# or only the breaks whose description matches a pattern: ONLY="^the fonts" verification/M7/T8c-voucher-mutations.sh
 # It exits 1 when every break was caught (the tests failed, as they must), and 2 when a break went unnoticed.
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
@@ -48,9 +49,12 @@ run_install() {
   scripts/tests/install_test.sh 2>&1 | sed -nE 's/^FAIL +(.*)$/FAIL \1/p' | cut -c1-160
 }
 
-missed=0; caught=0
+missed=0; caught=0; matched=0
 breaks() { # description, file, the text as it is (one line), the text broken; run by $runner
   local what="$1" src="$2" from="$3" to="$4" out failed
+  # ONLY=<pattern>: run only the breaks whose description matches it
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
+  matched=$((matched+1))
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -175,5 +179,6 @@ breaks "the fonts copied again over what is there" $I \
   'if true; then'
 
 echo
+[ "$matched" -gt 0 ] || { echo "no break matches ONLY=$ONLY" >&2; exit 64; }
 echo "$caught caught, $missed missed or not run"
 [ "$missed" = 0 ] && exit 1 || exit 2
