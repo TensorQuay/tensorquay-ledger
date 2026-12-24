@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The tests of M7's task 11a, tested: each line below breaks, on purpose, a promise of the operator's commands on an
-# install (design m7-shared-services.md, "Task 11a in detail"; cases OPC-001 to 005). A break of scripts/ledgerd is
+# install (design m7-shared-services.md, "Task 11a in detail"; cases OPC-001 to 009). A break of scripts/ledgerd is
 # tested by its own test (scripts/tests/ledgerd_test.sh), which installs, runs the commands and removes for real; a
 # break of `ledgerd credential reset-owner` by the crate's test of it (crates/ledgerd/tests/init.rs).
 # Every break must make at least one of them fail. The files are restored after each.
@@ -15,7 +15,8 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 L=scripts/ledgerd
 I=crates/ledgerd/src/init.rs
-files="$L $I"
+N=scripts/install
+files="$L $I $N"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -82,6 +83,19 @@ breaks "a pack file that is not there is sent" $L \
   '    [ -f "$file" ] || { echo' '    true || { echo'
 breaks "a name that is not an install's name is taken" $L \
   'case "$name" in *[!a-z0-9-]* | "" | -*)' 'case "$name" in "" | -*)'
+breaks "the image is taken by the name it was started by" $L \
+  "image=\"\$(docker inspect -f '{{.Image}}'" "image=\"\$(docker inspect -f '{{.Config.Image}}'"
+breaks "the install's schema is made by whatever has the name" $N \
+  '"${as_owner[@]}" "$image_id" migrate' '"${as_owner[@]}" "$image" migrate'
+breaks "the service is started by the name" $N \
+  '    "$image_id" serve >/dev/null' '    "$image" serve >/dev/null'
+breaks "the service's image has no name of the install's own" $N \
+  'docker tag "$image_id" "$own_image" ||' 'true ||'
+breaks "an image that is gone is run all the same" $L \
+  'docker image inspect "$image" >/dev/null 2>&1 ||' 'true ||'
+breaks "an install without the font for Tamil" $N \
+  '      /usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf; do' \
+  '      /nowhere/NotoSansTamil-Regular.ttf; do'
 
 restored_ok=yes
 runner=rust; run_rust | grep -qE '^(FAIL |NOBUILD|error: could not compile)' && restored_ok=no

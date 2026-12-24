@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests of the operator's commands on an install (M7, task 11a; design m7-shared-services.md, "Task 11a in detail";
-# cases OPC-001 to 005, test-cases/phase-1-first-shop.md, section 11), on this machine, against a throwaway install
+# cases OPC-001 to 009, test-cases/phase-1-first-shop.md, section 11), on this machine, against a throwaway install
 # of the test's own name, port and folders, removed at the end.
 #   scripts/tests/ledgerd_test.sh
 # Needs Docker (DOCKER_HOST as in .dev/local.env) and the Rust toolchain: the install builds the binaries. Run by
@@ -30,10 +30,24 @@ chmod +x "$work/shim/docker"
 operator() { PATH="$work/shim:$PATH" scripts/ledgerd "$@"; }   # the script under test, its Docker logged
 last_run() { grep -E '^run ' "$work/docker.log" | tail -1; }
 
+# OPC-006 and 007 give the image's name to another image, as an install of another build does: it goes back at the end
+image=""; other=""
+image_name="tensorquay-ledgerd:$(grep -m1 -E '^version = ' Cargo.toml | cut -d'"' -f2)"
+other_name="$image_name-$name-other"; own_name="tensorquay-ledgerd:$service"
+name_goes_back() {   # or to nobody, when the image that had it is gone: the next install makes its own
+  [ -n "$other" ] || return 0
+  docker tag "$image" "$image_name" 2>/dev/null || docker image rm -f "$image_name" >/dev/null 2>&1
+  docker image rm -f "$other_name" >/dev/null 2>&1
+  other=""
+}
+
 cleanup() {
-  docker rm -f -v "$service" "$db" >/dev/null 2>&1
+  name_goes_back
+  docker rm -f -v "$service" "$db" "$service-older" "$service-now" >/dev/null 2>&1
   docker network rm "$network" >/dev/null 2>&1
   docker volume rm "$volume" >/dev/null 2>&1
+  docker image rm "$own_name" "$own_name.next" >/dev/null 2>&1
+  [ ! -x "$work/second/scripts/install" ] || "$work/second/scripts/install" --remove "$name-2" --delete-the-record >/dev/null 2>&1
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -46,7 +60,7 @@ said() { cat "$work/out" "$work/err" 2>/dev/null; }
 if scripts/install --business "Operator Test Shoes" --time-zone Asia/Singapore --name "$name" --port "$port" \
   --bin "$bin" > "$work/install.out" 2>&1; then ok "the install ends well"
 else no "the install ends well: $(tail -3 "$work/install.out")"; fi
-image="$(docker inspect -f '{{.Config.Image}}' "$service" 2>/dev/null)"
+image="$(docker inspect -f '{{.Image}}' "$service" 2>/dev/null)"
 for f in "$folder"/secrets/* "$folder/owner.credential"; do [ -f "$f" ] && { cat "$f"; echo; }; done |
   grep -v '^$' > "$work/secrets"
 check "the install's secrets are known to the test" bash -c "[ \$(grep -c . $work/secrets) -ge 3 ]"
@@ -137,6 +151,75 @@ check "OPC-005 the caller's own --credential-file: the script's words, no Docker
 refused 64 "no command" --name "$name"
 check "OPC-005 no container of the script left behind" bash -c "[ \"\$(docker ps -a --filter network=$network -q | wc -l)\" = $before ]"
 
+# OPC-008: the install took this machine's own fonts (no --fonts was given): a name in Latin letters, in Chinese and in Tamil
+if [ -f /usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf ] && [ -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ]; then
+  tql_here() { ( set -a; . "$folder/tql.env"; set +a; "$bin/tql" "$@" ); }
+  { tql_here account add --code OPC8-A --name 'கடை Shop 商店' --kind money --currency SGD --allow-negative true --key opc8-a
+    tql_here account add --code OPC8-B --name 'Sales' --kind money --currency SGD --allow-negative true --key opc8-b
+    tql_here journal post --kind money --line account=OPC8-A,currency=SGD,amount_minor=100 \
+      --line account=OPC8-B,currency=SGD,amount_minor=-100 --key opc8-j --output json; } > "$work/opc8.out" 2>&1
+  number="$(grep -oE 'J-[0-9]{6}' "$work/opc8.out" | tail -1)"
+  tql_here document render "${number:-none}" --file "$work/opc8.pdf" > "$work/opc8.err" 2>&1
+  [ "$(head -c 5 "$work/opc8.pdf" 2>/dev/null)" = '%PDF-' ] && ok "OPC-008 the install's own fonts draw a name in Tamil and in Chinese" \
+    || no "OPC-008 the install's own fonts draw a name in Tamil and in Chinese ($(tail -c 300 "$work/opc8.err"))"
+else echo "SKIPPED OPC-008: this machine has no Noto fonts for Tamil and Chinese (fonts-noto-core, fonts-noto-cjk)"; fi
+
+# OPC-009: a second install on this machine, from another build: a copy of what an install needs, with the programs built
+# above and one line more in its Dockerfile. Its image takes the version's name; both answer afterwards, each by its own
+second="$work/second"; mkdir -p "$second/scripts" "$second/target/release"
+cp Cargo.toml "$second/"; cp -r deploy "$second/"; cp scripts/install scripts/ledgerd scripts/free-port "$second/scripts/"
+cp target/release/ledgerd target/release/tql "$second/target/release/"
+echo 'LABEL ledger.test="another build"' >> "$second/deploy/ledgerd.Dockerfile"
+printf '#!/bin/sh\n# the programs are built already\n' > "$second/scripts/capped"; chmod +x "$second/scripts/capped"
+if "$second/scripts/install" --business "Second Test Shoes" --time-zone Asia/Singapore --name "$name-2" \
+  --port "$(scripts/free-port)" --bin "$work/bin-2" > "$work/second.out" 2>&1; then ok "OPC-009 a second install, of another build, ends well"
+else no "OPC-009 a second install, of another build, ends well: $(tail -2 "$work/second.out")"; fi
+image_2="$(docker inspect -f '{{.Image}}' "$service-2" 2>/dev/null)"
+check "OPC-009 its image is another one" bash -c "[ -n '$image_2' ] && [ '$image_2' != '$image' ]"
+for one in "$name $image" "$name-2 $image_2"; do
+  operator --name "${one% *}" pack list > "$work/out" 2> "$work/err"; code=$?
+  which=first; [ "${one% *}" = "$name" ] || which=second
+  if [ "$code" = 0 ] && [ -n "${one#* }" ] && last_run | grep -qF -- " ${one#* } "; then ok "OPC-009 the $which install answers, by its own image"
+  else no "OPC-009 the $which install answers, by its own image (exit $code; $(said | tail -1))"; fi
+done
+"$second/scripts/install" --remove "$name-2" --delete-the-record > "$work/remove-2.out" 2>&1
+
+# a service as installs made before 25 December 2026 have it: started by the name, while the name was its image's (for OPC-006)
+docker tag "$image" "$image_name" && docker create --name "$service-older" "$image_name" serve >/dev/null 2>&1
+
+# OPC-006: another install, of another build of the same version, has the image's name now: an image that can only fail
+# (its label is no build's, so no install takes it for its own)
+other="$(printf 'FROM %s\nLABEL ledger.binaries=none\nENTRYPOINT ["/bin/false"]\n' "$image_name" |
+  docker build -q --pull=false -t "$image_name" -t "$other_name" - 2>/dev/null)"
+check "OPC-006 the name is another image's now" bash -c "[ -n '$other' ] && [ \"\$(docker image inspect -f '{{.Id}}' '$image_name')\" != '$image' ]"
+operator --name "$name" pack list > "$work/out" 2> "$work/err"; code=$?
+[ "$code" = 0 ] && grep -q 'ref-domain' "$work/out" && ok "OPC-006 the operator's command runs the program this install's service runs" \
+  || no "OPC-006 the operator's command runs the program this install's service runs (exit $code; $(said | tail -1))"
+# such an older install, whose image has no name of its own: a build takes the last name it has, and Docker drops it
+printf 'FROM %s\nLABEL ledger.binaries=none\nENTRYPOINT ["/bin/false"]\n' "$other_name" |
+  docker build -q --pull=false -t "$own_name" - >/dev/null 2>&1
+docker rename "$service" "$service-now"; docker rename "$service-older" "$service"
+operator --name "$name" pack list > "$work/out" 2> "$work/err"; code=$?
+docker rename "$service" "$service-older"; docker rename "$service-now" "$service"; docker rm "$service-older" >/dev/null 2>&1
+[ "$code" = 78 ] && grep -q 'Run scripts/install for' "$work/err" && ok "OPC-006 an image that is gone: exit 78, with what helps" \
+  || no "OPC-006 an image that is gone: exit 78, with what helps (exit $code; $(said | tail -1))"
+
+# OPC-007: the other install takes the name while this one is being made: after its image, before anything is run from it
+mkdir -p "$work/taker"
+printf '#!/bin/sh\n[ "$1 $2" != "network inspect" ] || "%s" tag "%s" "%s"\nexec "%s" "$@"\n' \
+  "$real_docker" "$other" "$image_name" "$real_docker" > "$work/taker/docker"
+chmod +x "$work/taker/docker"
+port="$(scripts/free-port)"   # another one, so that the service is made anew
+if PATH="$work/taker:$PATH" scripts/install --business "Operator Test Shoes" --time-zone Asia/Singapore --name "$name" \
+  --port "$port" --bin "$bin" > "$work/again.out" 2>&1; then ok "OPC-007 the install ends well though its image's name was taken"
+else no "OPC-007 the install ends well though its image's name was taken: $(tail -1 "$work/again.out")"; fi
+check "OPC-007 the service runs the image made for it, not the other" \
+  bash -c "now=\"\$(docker inspect -f '{{.Image}}' $service)\"; [ -n \"\$now\" ] && [ \"\$now\" != '$other' ]"
+image="$(docker inspect -f '{{.Image}}' "$service" 2>/dev/null)"   # the one the name goes back to
+check "OPC-007 the image has the install's name, and no other name is left of it" bash -c "[ \"\$(docker image inspect -f '{{.Id}}' $own_name)\" = '$image' ] && ! docker image inspect $own_name.next"
+name_goes_back
+
 scripts/install --remove "$name" --delete-the-record > "$work/remove.out" 2>&1
+check "OPC-007 removed: the install's name for its image is gone too" bash -c "! docker image inspect $own_name"
 echo "ledgerd (operator): $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
