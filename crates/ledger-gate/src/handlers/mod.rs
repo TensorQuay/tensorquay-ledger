@@ -582,6 +582,8 @@ pub(crate) struct Call {
     reading: fn(&Value) -> ReadSet,
     /// What the reply warns of, from the inputs (M8).
     warning: fn(&Value, &Catalogue) -> Option<Value>,
+    /// What the reply warns of, from the database after the command: one value, or null. $1 is the business, $2 the inputs.
+    warning_by: Option<&'static str>,
     /// What the answer says beside the function's own, from the inputs: a name and a value (M8).
     saying: fn(&Value, &Catalogue) -> Option<(&'static str, Value)>,
     shown_too: &'static [&'static str],
@@ -604,6 +606,7 @@ impl Call {
             landing: Landing::Written,
             reading: |_| ReadSet::default(),
             warning: |_, _| None,
+            warning_by: None,
             saying: |_, _| None,
             shown_too: &[],
             moves: Moves::Nothing,
@@ -613,6 +616,12 @@ impl Call {
     /// What the reply warns of, from the inputs: the command is done all the same.
     pub(crate) fn warning(mut self, warning: fn(&Value, &Catalogue) -> Option<Value>) -> Self {
         self.warning = warning;
+        self
+    }
+
+    /// What the reply warns of, asked of the database after the command.
+    pub(crate) fn warning_by(mut self, sql: &'static str) -> Self {
+        self.warning_by = Some(sql);
         self
     }
 
@@ -708,6 +717,15 @@ impl Handler for Call {
                 .map(Done::of)?;
             done.warnings
                 .extend((self.warning)(inputs, step.modules.catalogue()));
+            if let Some(sql) = self.warning_by {
+                let warned: Option<Value> = sqlx::query_scalar(sql)
+                    .bind(step.business)
+                    .bind(inputs)
+                    .fetch_one(&mut **step.tx)
+                    .await
+                    .map_err(database)?;
+                done.warnings.extend(warned);
+            }
             if let Some((name, value)) = (self.saying)(inputs, step.modules.catalogue()) {
                 done.result[name] = value;
             }

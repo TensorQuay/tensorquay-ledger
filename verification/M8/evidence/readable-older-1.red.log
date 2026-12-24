@@ -1,0 +1,46 @@
+# evidence: readable-older-1 (red)
+# command: env LC_ALL=C.UTF-8 verification/M5/T2-language-mutations.sh
+# when: 2026-12-24T15:24:35Z
+# commit: db6145c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   times is read at the level of plus: 4 test(s) fail
+           every_node_keeps_the_span_of_its_text
+           exp_001_the_reference_set_evaluates_as_stated
+           exp_007_times_before_plus_and_brackets_first
+           exp_013_division_by_zero_is_an_error_with_its_place
+CAUGHT   and is read at the level of or: 1 test(s) fail
+           exp_007_and_before_or_and_not_over_a_comparison
+CAUGHT   not binds only its name: 1 test(s) fail
+           exp_007_and_before_or_and_not_over_a_comparison
+CAUGHT   a column is off by one: 11 test(s) fail
+           a_comparison_is_not_chained
+           a_date_of_text_that_is_not_a_date_is_refused_when_saved_or_when_run
+           a_parse_error_comes_through_the_check_with_its_place
+           a_parse_error_names_its_line_and_column
+           a_thousand_random_strings_never_panic_and_name_a_place_in_the_text
+           a_written_number_takes_the_currency_beside_it_and_must_fit_its_places
+           an_unknown_field_table_or_function_is_refused_with_what_there_is
+           exp_002_a_number_compared_with_text_is_refused_with_its_place
+           exp_013_division_by_zero_is_an_error_with_its_place
+           exp_014_an_unknown_fact_is_refused_with_the_facts_it_may_use
+           exp_015_a_written_number_beyond_the_range_is_refused_when_saved
+CAUGHT   the character limit is off by one: 2 test(s) fail
+           exp_004_characters_are_counted_not_bytes
+           exp_004_two_thousand_characters_and_no_more
+CAUGHT   a list's items are not counted as nodes: 1 test(s) fail
+           exp_004_two_hundred_nodes_and_no_more
+CAUGHT   a comparison's words are reversed: 2 test(s) fail
+           exp_005_each_kind_of_node_says_what_it_does
+           the_words_of_a_checked_tree_name_the_currency
+CAUGHT   an escaped quote ends the text: 1 test(s) fail
+           text_takes_escaped_quotes_and_backslashes
+CAUGHT   input left after an expression is accepted: 2 test(s) fail
+           a_comparison_is_not_chained
+           a_parse_error_names_its_line_and_column
+CAUGHT   the float guard is blind to f64: 1 test(s) fail
+           exp_003_the_guard_sees_both_floating_point_types
+restored: the tests pass again on the code as it is
+breaks: 10 caught, 0 missed or not run
+# ----
+# exit code: 1

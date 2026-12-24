@@ -192,8 +192,8 @@ pub struct Checked {
     node: Node,
     facts: BTreeSet<String>,
     tables: BTreeSet<String>,
-    /// The numbers written beside money, by span, as said with their currency: "SGD 500.00".
-    money_words: BTreeMap<(usize, usize), String>,
+    /// What its words take from the types: money's currency, and which comparisons are of days.
+    known: crate::Known,
 }
 
 impl Checked {
@@ -219,14 +219,14 @@ impl Checked {
 
     /// Its words, with what only types know: "the amount is over SGD 500.00".
     pub fn words(&self) -> String {
-        crate::say_with_money(&self.node, &self.money_words)
+        crate::say_with(&self.node, &self.known)
     }
 
     /// What would make the condition false, in words: for one comparison, or several joined by `&&`, any one of
     /// which would do (M5, task 6: RUL-006). Nothing for a condition it cannot say plainly.
     pub fn to_satisfy(&self) -> Option<String> {
         let mut parts = Vec::new();
-        opposite(&self.node, &self.money_words, &mut parts)?;
+        opposite(&self.node, &self.known, &mut parts)?;
         Some(parts.join(", or "))
     }
 
@@ -264,7 +264,7 @@ pub fn check(text: &str, schema: &Schema, limits: &Limits) -> Result<Checked, Ch
         schema,
         scope: Vec::new(),
         tables: BTreeSet::new(),
-        money_words: BTreeMap::new(),
+        known: crate::Known::default(),
     };
     let tree = checker.check(&node).map_err(|refusal| CheckError {
         at: position(text, refusal.span.start),
@@ -278,7 +278,7 @@ pub fn check(text: &str, schema: &Schema, limits: &Limits) -> Result<Checked, Ch
         node,
         facts,
         tables: checker.tables,
-        money_words: checker.money_words,
+        known: checker.known,
     })
 }
 
@@ -293,7 +293,7 @@ struct Checker<'a> {
     schema: &'a Schema,
     scope: Vec<Bound>,
     tables: BTreeSet<String>,
-    money_words: BTreeMap<(usize, usize), String>,
+    known: crate::Known,
 }
 
 fn typed(op: TOp, ty: Type, node: &Node) -> Typed {
@@ -417,7 +417,7 @@ impl Checker<'_> {
         let amount = Decimal::written(units, scale)
             .and_then(|d| d.at_scale(currency.places))
             .or_else(|error| fault(number, format!("{number} is {error}")))?;
-        self.money_words.insert(
+        self.known.money.insert(
             (number.span.start, number.span.end),
             format!("{} {amount}", currency.code),
         );
@@ -587,6 +587,9 @@ impl Checker<'_> {
                 }
                 if ordered && !a.ty.is_ordered() {
                     return fault(node, format!("`{symbol}` does not put {sa} in order"));
+                }
+                if a.ty == Type::Date {
+                    self.known.days.insert((node.span.start, node.span.end));
                 }
                 Type::Bool
             }
@@ -1081,19 +1084,20 @@ fn reads(node: &Typed, scope: &mut Vec<Bound>, facts: &mut BTreeSet<String>) {
 }
 
 /// The opposite of each comparison of a condition joined by `&&`, in words; nothing for any other condition.
-fn opposite(
-    node: &Node,
-    money: &BTreeMap<(usize, usize), String>,
-    parts: &mut Vec<String>,
-) -> Option<()> {
+fn opposite(node: &Node, known: &crate::Known, parts: &mut Vec<String>) -> Option<()> {
     let Kind::Binary { op, left, right } = &node.kind else {
         return None;
     };
+    let days = known.days.contains(&(node.span.start, node.span.end));
     let would = match op {
         Op::And => {
-            opposite(left, money, parts)?;
-            return opposite(right, money, parts);
+            opposite(left, known, parts)?;
+            return opposite(right, known, parts);
         }
+        Op::Gt if days => "on or before ",
+        Op::Ge if days => "before ",
+        Op::Lt if days => "on or after ",
+        Op::Le if days => "after ",
         Op::Gt => "at most ",
         Op::Ge => "under ",
         Op::Lt => "at least ",
@@ -1104,8 +1108,8 @@ fn opposite(
     };
     parts.push(format!(
         "{} would have to be {would}{}",
-        crate::say_with_money(left, money),
-        crate::say_with_money(right, money)
+        crate::say(left, None, known),
+        crate::say(right, None, known)
     ));
     Some(())
 }

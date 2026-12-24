@@ -376,6 +376,9 @@ fn a_rule_that_checks(
             Some(_) => {}
         }
     }
+    if let Some(words) = given("words") {
+        ledger_control::rules::check_sentence(words)?;
+    }
     match given("condition") {
         Some(condition) => ledger_control::expressions::check_condition(
             condition,
@@ -440,6 +443,12 @@ fn info_rule_set() -> CommandInfo {
             InputSpec::new("valid_from", InputKind::Date, false, "The first day it applies"),
             InputSpec::new("valid_to", InputKind::Date, false, "The last day it applies"),
             text("expires_after", false, "For approval: how long a held command waits, such as 7 days"),
+            text(
+                "words",
+                false,
+                "The rule in a person's words, as in \"a discount of more than 20 %\": who asks and who approves reads it first. \
+                 At most 160 characters; set the rule again without it, and it is gone",
+            ),
         ],
     }
 }

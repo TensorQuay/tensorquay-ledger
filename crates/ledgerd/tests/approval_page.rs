@@ -2846,3 +2846,59 @@ async fn the_page_says_the_day_and_the_agents_person_decides() {
                       and inputs ->> 'effective_at' like '2026-07-09%'";
     assert_eq!(count(&db, recorded).await, 1);
 }
+
+/// The page an owner reads before pressing Approve says the rule's sentence, not what the program worked out (M8).
+#[tokio::test]
+async fn the_page_says_the_rules_sentence() {
+    let (_db, service, owner, seeds, _folder) = shop_with_request().await;
+    let set = |words: Option<&str>, key: &str| {
+        let mut step = vec![
+            "rule",
+            "set",
+            "--code",
+            "sale.big",
+            "--applies-to",
+            "group:journal",
+            "--effect",
+            "approval",
+            "--condition",
+            "lines.any(l, l.quantity * 100 > 200)",
+            "--roles",
+            "manager",
+            "--key",
+            key,
+        ];
+        step.extend(words.iter().flat_map(|words| ["--words", *words]));
+        let (code, _, text) = tql(&service, &owner, &step);
+        assert_eq!(code, 0, "{text}");
+    };
+    // a sentence that says less than its rule: both are there, what the rule does one tap away
+    set(Some("more than 2 pairs <at once>"), "w1");
+    let (cookie, _, page) = session(&service, "APR-000001", "mei", &next_code(&seeds["mei"]));
+    assert!(
+        page.text
+            .contains("It waits, because of: <b>more than 2 pairs &lt;at once&gt;</b>")
+            && page.text.contains("sale.big"),
+        "{}",
+        page.text
+    );
+    let (open, closed) = page
+        .text
+        .split_once("<details><summary>The rule, word for word</summary>")
+        .unwrap_or_else(|| panic!("the rule itself is not there: {}", page.text));
+    assert!(!open.contains(" times "), "{open}");
+    let (closed, after) = closed.split_once("</details>").unwrap();
+    assert!(closed.contains(" times 100 is over 200"), "{closed}");
+    assert!(!after.contains(" times "), "{after}");
+    // set again without a sentence: the old one would lie, so what the rule does is said
+    set(None, "w2");
+    let page = http_with(
+        &service,
+        "GET",
+        "/approve/APR-000001",
+        &[("Cookie", &cookie)],
+        None,
+    );
+    assert!(!page.text.contains("more than 2 pairs"), "{}", page.text);
+    assert!(page.text.contains(" times "), "{}", page.text);
+}

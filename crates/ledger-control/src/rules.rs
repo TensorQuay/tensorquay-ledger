@@ -84,13 +84,17 @@ fn layer_rank(layer: &str) -> u8 {
 
 /// A rule as a refusal or a hold names it: its code, layer and words, the facts it read, what would satisfy it.
 fn named(rule: &Value) -> Value {
-    json!({
+    let mut said = json!({
         "code": rule["code"], "layer": rule["layer"], "words": words(rule),
         "facts": rule.get("facts").cloned().unwrap_or_else(|| json!({
             "fact": rule["fact"], "value": rule["value"], "over": rule["over"],
         })),
         "satisfy": rule.get("satisfy").cloned().unwrap_or(Value::Null),
-    })
+    });
+    if let Some(sentence) = sentence(rule) {
+        said["sentence"] = json!(sentence);
+    }
+    said
 }
 
 /// The error of a refusal: every rule that refused, the stricter layer first, in its words; the first rule's code
@@ -113,8 +117,12 @@ pub fn refusal(rules: &[Value]) -> ErrorBody {
 /// that holds it in its words, the first one's code, layer and facts, and each by name.
 pub fn held(rules: &[Value]) -> ErrorBody {
     let first = rules.first().cloned().unwrap_or(Value::Null);
-    let said: Vec<String> = rules.iter().map(words).collect();
-    ErrorBody::new(ErrorCode::NeedsApproval, said.join("; "))
+    let said: Vec<String> = rules.iter().map(why).collect();
+    let mut message = said.join("; ");
+    if rules.iter().any(|rule| sentence(rule).is_some()) {
+        message = format!("waits, because of: {message}");
+    }
+    ErrorBody::new(ErrorCode::NeedsApproval, message)
         .with_rule(
             first["code"].as_str().unwrap_or("rule"),
             first["layer"].as_str().unwrap_or("business"),
@@ -224,8 +232,65 @@ pub fn propose_only(command: &str, asker: &str) -> Value {
     })
 }
 
-/// A rule in words: "journal.limit: a journal command over SGD 500.00 by a manager needs approval".
+/// The most characters a rule's sentence has: a line or two on a phone.
+pub const MOST_WORDS: usize = 160;
+
+/// Whether a text may be a rule's sentence, or why not. An empty one is refused before, as any input's text is.
+pub fn check_sentence(words: &str) -> Result<(), String> {
+    // a line or paragraph separator, and the marks that turn the direction of writing, are no control characters by name
+    let hidden = |c: char| matches!(c, '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+    if words.chars().any(|c| c.is_control() || hidden(c)) {
+        return Err("words: one sentence on one line".into());
+    }
+    let long = words.chars().count();
+    if long > MOST_WORDS {
+        return Err(format!(
+            "words: at most {MOST_WORDS} characters, and this has {long}"
+        ));
+    }
+    Ok(())
+}
+
+/// The sentence whoever set the rule gave it (M8): "a discount of more than 20 %".
+pub fn sentence(rule: &Value) -> Option<&str> {
+    rule["sentence"].as_str()
+}
+
+/// The sentence inside a message: in quotation marks, with none within it. Somebody wrote it, and an agent reads the message:
+/// what stands between them is data.
+fn quoted(sentence: &str) -> String {
+    format!("\"{}\"", sentence.replace('"', "'"))
+}
+
+/// Why a command waits, by one rule: its sentence and its code, or what is worked out.
+fn why(rule: &Value) -> String {
+    match sentence(rule) {
+        Some(sentence) => format!(
+            "{} ({})",
+            quoted(sentence),
+            rule["code"].as_str().unwrap_or("rule")
+        ),
+        None => worked_out(rule),
+    }
+}
+
+/// A rule in words: its sentence first, where it has one, in quotation marks: `"a discount of more than 20 %", so it needs
+/// approval (sale-discount-limit)`.
 pub fn words(rule: &Value) -> String {
+    match sentence(rule) {
+        Some(sentence) => format!(
+            "{}, so it {} ({})",
+            quoted(sentence),
+            effect_words(rule["effect"].as_str().unwrap_or_default()),
+            rule["code"].as_str().unwrap_or("rule")
+        ),
+        None => worked_out(rule),
+    }
+}
+
+/// What a rule does, worked out from its condition or its bound: "journal.limit: a journal command over SGD 500.00 by a
+/// manager needs approval".
+pub fn worked_out(rule: &Value) -> String {
     if let Some(message) = rule["message"].as_str() {
         return message.to_string();
     }

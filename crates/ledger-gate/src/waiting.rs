@@ -219,20 +219,7 @@ impl Gate {
             .as_array()
             .into_iter()
             .flatten()
-            .map(|code| {
-                let words = rules["rules"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .find(|rule| rule["code"] == *code)
-                    .map(|rule| rule["words"].clone())
-                    .or_else(|| {
-                        code.as_str()
-                            .and_then(rules::own_words)
-                            .map(|words| json!(words))
-                    });
-                json!({"code": code, "words": words})
-            })
+            .map(|code| rule_said(a_list(&rules["rules"]).map_or(&[][..], Vec::as_slice), code))
             .collect();
         let mut tx = self.session(principal).await?;
         // a day nobody can read is the approval's to refuse, not the list's
@@ -335,4 +322,24 @@ fn yes(asked: Result<(), ErrorBody>) -> Result<bool, ErrorBody> {
         Err(error) if error.code == ErrorCode::Error => Err(error),
         Err(_) => Ok(false),
     }
+}
+
+/// A rule that holds a request, by its code: its words, and the sentence it was set with, where it has one (M8). One
+/// retired since has neither.
+pub(crate) fn rule_said(live: &[Value], code: &Value) -> Value {
+    let rule = live.iter().find(|rule| rule["code"] == *code);
+    let words = rule.map(|rule| rule["words"].clone()).or_else(|| {
+        code.as_str()
+            .and_then(rules::own_words)
+            .map(|words| json!(words))
+    });
+    let mut said = json!({"code": code, "words": words});
+    if let Some(rule) = rule
+        && let Some(sentence) = rules::sentence(rule)
+    {
+        said["sentence"] = json!(sentence);
+        // a sentence may say less than its rule does: whoever approves can compare
+        said["worked_out"] = rule["worked_out"].clone();
+    }
+    said
 }

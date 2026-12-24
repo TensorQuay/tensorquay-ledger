@@ -100,9 +100,14 @@ applies_to = "group:journal"
 effect = "approval"
 condition = "amount > 5000.00"
 currency = "SGD"
+words = "a journal of more than S$5,000.00"
 ```
 
 ## Rules
+
+- **Give every rule its `words`:** one sentence, at most 160 characters, that says what the rule is about, as a shop's
+  owner would: "a discount of more than 20 %". Whoever asks and whoever approves reads it first. What the program works
+  out from the condition stands beside it in `tql rule list`. Its figures are yours to keep right.
 
 - **Effects:** `refuse`, `approval` (the command waits for a person's yes), `warn`, and `follow-up` (another
   command of the catalogue runs after it, named in `follow_command`).

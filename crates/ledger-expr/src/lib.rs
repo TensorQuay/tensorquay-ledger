@@ -796,16 +796,27 @@ impl fmt::Display for Node {
 
 /// The sentence of an expression, from its tree alone (EXP-005). Task 3 adds what only types know, such as a currency.
 pub fn words(node: &Node) -> String {
-    say(node, None, &BTreeMap::new())
+    say(node, None, &Known::default())
 }
 
-/// The words of a tree, with the numbers written beside money said with their currency (task 3).
-pub(crate) fn say_with_money(node: &Node, money: &Money) -> String {
-    say(node, None, money)
+/// The words of a tree, with what only types know.
+pub(crate) fn say_with(node: &Node, known: &Known) -> String {
+    // a whole condition that is always so, or never: "true" is a program's word
+    match node.kind {
+        Kind::Bool(true) => String::from("always"),
+        Kind::Bool(false) => String::from("never"),
+        _ => say(node, None, known),
+    }
 }
 
-/// The numbers written beside money, by span, as said: "SGD 500.00".
-type Money = BTreeMap<(usize, usize), String>;
+/// What only types know of a tree, by span.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Known {
+    /// The numbers written beside money, as said: "SGD 500.00".
+    pub(crate) money: BTreeMap<(usize, usize), String>,
+    /// The comparisons of two days (M8).
+    pub(crate) days: std::collections::BTreeSet<(usize, usize)>,
+}
 
 /// The variable a function over lines or changed fields binds, and the noun it reads as.
 type Bound<'a> = Option<(&'a str, &'static str)>;
@@ -830,9 +841,10 @@ fn both(items: &[String]) -> String {
     }
 }
 
-fn say(node: &Node, bound: Bound<'_>, money: &Money) -> String {
+pub(crate) fn say(node: &Node, bound: Bound<'_>, known: &Known) -> String {
     match &node.kind {
-        Kind::Number { .. } => money
+        Kind::Number { .. } => known
+            .money
             .get(&(node.span.start, node.span.end))
             .cloned()
             .unwrap_or_else(|| node.to_string()),
@@ -843,22 +855,24 @@ fn say(node: &Node, bound: Bound<'_>, money: &Money) -> String {
             both(
                 &items
                     .iter()
-                    .map(|item| say(item, bound, money))
+                    .map(|item| say(item, bound, known))
                     .collect::<Vec<_>>()
             )
         ),
         Kind::Name(name) => match bound {
             Some((variable, noun)) if variable == name => format!("the {noun}"),
+            _ if name == "today" => String::from("today"),
+            _ if name == "date" => String::from("the day"),
             _ => format!("the {}", spaced(name)),
         },
         Kind::Member { of, name } => match (&of.kind, bound) {
             (Kind::Name(variable), Some((bound_name, noun))) if variable == bound_name => {
                 format!("the {noun}'s {}", spaced(name))
             }
-            _ => format!("the {} of {}", spaced(name), say(of, bound, money)),
+            _ => format!("the {} of {}", spaced(name), say(of, bound, known)),
         },
         Kind::Call { name, args } => {
-            let said: Vec<String> = args.iter().map(|arg| say(arg, bound, money)).collect();
+            let said: Vec<String> = args.iter().map(|arg| say(arg, bound, known)).collect();
             match (name.as_str(), args.as_slice()) {
                 (
                     "date",
@@ -903,7 +917,7 @@ fn say(node: &Node, bound: Bound<'_>, money: &Money) -> String {
                 } else {
                     noun
                 };
-                Some(say(body, variable.map(|v| (v, noun)), money))
+                Some(say(body, variable.map(|v| (v, noun)), known))
             };
             match (over, name.as_str(), args.len()) {
                 (Some((one, all)), "sum", 2) => format!(
@@ -936,25 +950,30 @@ fn say(node: &Node, bound: Bound<'_>, money: &Money) -> String {
                     format!("for some {one}, {}", inner(one).unwrap_or_default())
                 }
                 _ => {
-                    let said: Vec<String> = args.iter().map(|arg| say(arg, bound, money)).collect();
+                    let said: Vec<String> = args.iter().map(|arg| say(arg, bound, known)).collect();
                     if said.is_empty() {
-                        format!("the {} of {}", spaced(name), say(of, bound, money))
+                        format!("the {} of {}", spaced(name), say(of, bound, known))
                     } else {
                         format!(
                             "the {} of {} with {}",
                             spaced(name),
-                            say(of, bound, money),
+                            say(of, bound, known),
                             both(&said)
                         )
                     }
                 }
             }
         }
-        Kind::Not(inner) => format!("it is not so that {}", say(inner, bound, money)),
-        Kind::Neg(inner) => format!("minus {}", say(inner, bound, money)),
+        Kind::Not(inner) => format!("it is not so that {}", say(inner, bound, known)),
+        Kind::Neg(inner) => format!("minus {}", say(inner, bound, known)),
         Kind::Binary { op, left, right } => {
-            let (l, r) = (say(left, bound, money), say(right, bound, money));
+            let (l, r) = (say(left, bound, known), say(right, bound, known));
+            let days = known.days.contains(&(node.span.start, node.span.end));
             match op {
+                Op::Gt if days => format!("{l} is after {r}"),
+                Op::Ge if days => format!("{l} is on or after {r}"),
+                Op::Lt if days => format!("{l} is before {r}"),
+                Op::Le if days => format!("{l} is on or before {r}"),
                 Op::Gt => format!("{l} is over {r}"),
                 Op::Ge => format!("{l} is at least {r}"),
                 Op::Lt => format!("{l} is under {r}"),
@@ -967,7 +986,7 @@ fn say(node: &Node, bound: Bound<'_>, money: &Money) -> String {
                         either(
                             &items
                                 .iter()
-                                .map(|item| say(item, bound, money))
+                                .map(|item| say(item, bound, known))
                                 .collect::<Vec<_>>()
                         )
                     ),
@@ -987,9 +1006,9 @@ fn say(node: &Node, bound: Bound<'_>, money: &Money) -> String {
             otherwise,
         } => format!(
             "{} if {}, otherwise {}",
-            say(then, bound, money),
-            say(cond, bound, money),
-            say(otherwise, bound, money)
+            say(then, bound, known),
+            say(cond, bound, known),
+            say(otherwise, bound, known)
         ),
     }
 }
