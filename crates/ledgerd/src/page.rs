@@ -23,14 +23,19 @@ use std::sync::OnceLock;
 
 use crate::serve::Shared;
 
-/// The page's one style, allowed by its hash and nothing else.
+/// The page's one style, allowed by its hash and nothing else. On a phone a table is no table: a name stands above its value,
+/// and in the lines of a sale each cell says its column's name, as the row of names isn't shown (M8).
 const STYLE: &str = "body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;\
-line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;\
+line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{overflow-wrap:anywhere;\
 background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;\
 margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;\
 padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;\
 width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;\
-text-align:left;vertical-align:top}";
+text-align:left;vertical-align:top}\
+@media (max-width:40rem){table,tbody,tr,th,td{display:block}table{overflow:visible}th,td{border:0;padding:.2rem 0;\
+overflow-wrap:anywhere}tr{border-top:1px solid #d5d9e0;padding:.3rem 0}.lines{margin:0}.lines .names,.lines td:empty{display:none}\
+.lines tr:nth-child(2){border-top:0}.lines td{padding-left:7.5rem}.lines td::before{content:attr(data-name);float:left;width:7rem;\
+margin-left:-7.5rem;color:#5a6372}.lines td::after{content:\"\";display:block;clear:both}}";
 
 fn policy() -> &'static str {
     static POLICY: OnceLock<String> = OnceLock::new();
@@ -404,7 +409,8 @@ fn shown(value: &Value, said: &Value) -> String {
                         .iter()
                         .map(|c| {
                             format!(
-                                "<td>{}</td>",
+                                "<td data-name=\"{}\">{}</td>",
+                                escaped(c),
                                 item.get(c).map_or(String::new(), |value| shown(
                                     value,
                                     &said[n][c.as_str()]
@@ -415,7 +421,7 @@ fn shown(value: &Value, said: &Value) -> String {
                     format!("<tr>{cells}</tr>")
                 })
                 .collect();
-            format!("<table><tr>{head}</tr>{rows}</table>")
+            format!("<table class=\"lines\"><tr class=\"names\">{head}</tr>{rows}</table>")
         }
         Value::Null => String::new(),
         other => escaped(&other.to_string()),
@@ -436,34 +442,7 @@ fn request_page(request: &Value, token: &str) -> String {
         summary = escaped(&text("summary")),
         command = escaped(&text("command")),
     );
-    let inputs: String = request["inputs"]
-        .as_object()
-        .into_iter()
-        .flatten()
-        .map(|(name, value)| {
-            let words = request["input_words"][name].as_str().unwrap_or_default();
-            format!(
-                "<tr><th>{name}<br><span class=\"note\">{words}</span></th><td>{value}</td></tr>",
-                name = escaped(name),
-                words = escaped(words),
-                value = shown(value, &request["said"][name.as_str()]),
-            )
-        })
-        .collect();
-    body.push_str(&format!("<table>{inputs}</table>"));
-    // the day is easily read over in a table of inputs: said by itself when it isn't today
-    if let Some(dated) = request["dated"].as_str() {
-        body.push_str(&format!(
-            "<p><b>To be recorded for {}.</b></p>",
-            escaped(dated)
-        ));
-    }
-    if let Some(problem) = request["problem"].as_str() {
-        body.push_str(&format!(
-            "<p><b>It can't run:</b> {}.</p>",
-            escaped(problem)
-        ));
-    }
+    // why it waits comes first: on a phone the inputs are longer than the screen (M8)
     let rules: String = request["rules"]
         .as_array()
         .into_iter()
@@ -498,6 +477,34 @@ fn request_page(request: &Value, token: &str) -> String {
         })
         .collect();
     body.push_str(&rules);
+    // the day is easily read over in a table of inputs: said by itself when it isn't today
+    if let Some(dated) = request["dated"].as_str() {
+        body.push_str(&format!(
+            "<p><b>To be recorded for {}.</b></p>",
+            escaped(dated)
+        ));
+    }
+    if let Some(problem) = request["problem"].as_str() {
+        body.push_str(&format!(
+            "<p><b>It can't run:</b> {}.</p>",
+            escaped(problem)
+        ));
+    }
+    let inputs: String = request["inputs"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(name, value)| {
+            let words = request["input_words"][name].as_str().unwrap_or_default();
+            format!(
+                "<tr><th>{name}<br><span class=\"note\">{words}</span></th><td>{value}</td></tr>",
+                name = escaped(name),
+                words = escaped(words),
+                value = shown(value, &request["said"][name.as_str()]),
+            )
+        })
+        .collect();
+    body.push_str(&format!("<table>{inputs}</table>"));
     let for_whom = text("on_behalf_of");
     body.push_str(&format!(
         "<p>Proposed by {by}{whom}. It waits until {until}.</p>",
@@ -1028,6 +1035,92 @@ fn trouble(problem: &str) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
+
+    /// A sale of two lines that waits, of another day, which this version cannot run.
+    fn a_request() -> Value {
+        json!({
+            "request": "APR-000001", "status": "pending", "command": "sale.record", "summary": "Record a sale",
+            "proposed_by": "mia", "dated": "24 December 2026, yesterday", "problem": "this version has no such command",
+            "inputs": {
+                "effective_at": "2026-12-24T15:00:00+08:00",
+                "lines": [{"sku": "SHIRT-S", "unit_price": "59.00"}, {"sku": "SHOE-38", "discount": "5.00"}],
+            },
+            "rules": [
+                {"code": "sale-back-dated", "sentence": "a sale of an earlier day", "worked_out": "the day is before today"},
+                {"code": "agent-other-day", "words": "an agent's entry"},
+            ],
+        })
+    }
+
+    /// Whoever approves on a phone reads from the top: why it waits, the day and what stops it stand before what was sent (M8).
+    #[test]
+    fn why_it_waits_stands_before_what_was_sent() {
+        let page = request_page(&a_request(), "token");
+        let at = |text: &str| {
+            page.find(text)
+                .unwrap_or_else(|| panic!("{text} is not there: {page}"))
+        };
+        let order = [
+            "Record a sale",
+            "a sale of an earlier day",
+            "The rule, word for word",
+            "agent-other-day",
+            "To be recorded for 24 December 2026, yesterday",
+            "this version has no such command",
+            "<th>effective_at",
+            "SHOE-38",
+            "Proposed by mia",
+            "value=\"reject\"",
+        ];
+        for two in order.windows(2) {
+            assert!(at(two[0]) < at(two[1]), "{} before {}", two[0], two[1]);
+        }
+    }
+
+    /// On a phone the row of names isn't shown, so each cell says its own; one with nothing in it is empty, and not shown (M8).
+    #[test]
+    fn every_cell_of_a_line_names_its_column() {
+        let page = request_page(&a_request(), "token");
+        for cell in [
+            "<td data-name=\"sku\">SHIRT-S</td>",
+            "<td data-name=\"unit_price\">59.00</td>",
+            "<td data-name=\"discount\"></td>",
+            "<td data-name=\"sku\">SHOE-38</td>",
+            "<td data-name=\"unit_price\"></td>",
+            "<td data-name=\"discount\">5.00</td>",
+        ] {
+            assert_eq!(page.matches(cell).count(), 1, "{cell}: {page}");
+        }
+        // what the style asks for is what the page has
+        assert!(
+            page.contains("<table class=\"lines\"><tr class=\"names\"><th>"),
+            "{page}"
+        );
+        for rule in [
+            "@media (max-width:40rem){",
+            concat!(".lines .names,", ".lines td:empty{display:none}"),
+            ".lines td::before{content:attr(data-name);",
+        ] {
+            assert!(STYLE.contains(rule), "{rule}");
+        }
+        // a code breaks at its hyphens, not inside a word
+        assert!(!STYLE.contains("break-all"));
+    }
+
+    /// A field's name may come from a pack: it cannot end the attribute it stands in, nor begin an element (M8).
+    #[test]
+    fn a_column_s_name_stays_within_its_attribute() {
+        let said = shown(&json!([{"a\" onclick=\"b<i>": "\"c<"}]), &Value::Null);
+        assert!(
+            said.contains("<td data-name=\"a&quot; onclick=&quot;b&lt;i&gt;\">"),
+            "{said}"
+        );
+        assert!(
+            !said.contains("onclick=\"") && !said.contains("<i>"),
+            "{said}"
+        );
+    }
 
     #[test]
     fn base64_is_rfc_4648s() {

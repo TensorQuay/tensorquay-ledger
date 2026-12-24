@@ -1,0 +1,25 @@
+# evidence: phone-page-breaks (red)
+# command: env LC_ALL=C.UTF-8 verification/M8/phone-page-mutations.sh
+# when: 2026-12-24T16:41:24Z
+# commit: 61f0743 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   what was sent stands before why it waits: 2 test(s) fail
+           page::tests::why_it_waits_stands_before_what_was_sent
+           the_page_says_the_day_and_the_agents_person_decides
+CAUGHT   a cell doesn't name its column: 2 test(s) fail
+           page::tests::a_column_s_name_stays_within_its_attribute
+           page::tests::every_cell_of_a_line_names_its_column
+CAUGHT   a column's name put into its attribute as it is: 1 test(s) fail
+           page::tests::a_column_s_name_stays_within_its_attribute
+CAUGHT   the row of names isn't marked for the style: 1 test(s) fail
+           page::tests::every_cell_of_a_line_names_its_column
+CAUGHT   an empty cell is shown: 1 test(s) fail
+           page::tests::every_cell_of_a_line_names_its_column
+CAUGHT   a code breaks inside a word: 1 test(s) fail
+           page::tests::every_cell_of_a_line_names_its_column
+
+restored: the tests pass again on the code as it is
+breaks: 6 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -2840,6 +2840,15 @@ async fn the_page_says_the_day_and_the_agents_person_decides() {
         "{}",
         page.text
     );
+    // on a phone the inputs are longer than the screen: the reason and the day stand above them
+    let sent = page.text.find("<th>effective_at").unwrap();
+    for first in ["agent-other-day", "To be recorded for 9 July 2026, "] {
+        assert!(
+            page.text.find(first).unwrap() < sent,
+            "{first}: {}",
+            page.text
+        );
+    }
     let done = decide(&service, request, &cookie, &form, "approve");
     assert_eq!(done.status, 200, "{}", done.text);
     let recorded = "select count(*) from kernel.event where command = 'journal.post' and approved_by is not null \

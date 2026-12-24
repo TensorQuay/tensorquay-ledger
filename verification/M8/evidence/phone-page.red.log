@@ -1,0 +1,116 @@
+# evidence: phone-page (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --bin ledgerd page:: || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test approval_page || r=1; exit $r
+# when: 2026-12-24T16:27:15Z
+# commit: 61f0743 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.95s
+     Running unittests src/main.rs (target/debug/build/ledgerd/c7d6297df6fc12ff/out/ledgerd-c7d6297df6fc12ff)
+
+running 7 tests
+test page::tests::a_form_field_is_decoded ... ok
+test page::tests::a_form_from_another_site_is_known ... ok
+test page::tests::a_column_s_name_stays_within_its_attribute ... FAILED
+test page::tests::base64_is_rfc_4648s ... ok
+test page::tests::text_is_escaped ... ok
+test page::tests::every_cell_of_a_line_names_its_column ... FAILED
+test page::tests::why_it_waits_stands_before_what_was_sent ... FAILED
+
+failures:
+
+---- page::tests::a_column_s_name_stays_within_its_attribute stdout ----
+
+thread 'page::tests::a_column_s_name_stays_within_its_attribute' (2097559) panicked at crates/ledgerd/src/page.rs:1108:9:
+<table><tr><th>a&quot; onclick=&quot;b&lt;i&gt;</th></tr><tr><td>&quot;c&lt;</td></tr></table>
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- page::tests::every_cell_of_a_line_names_its_column stdout ----
+
+thread 'page::tests::every_cell_of_a_line_names_its_column' (2097563) panicked at crates/ledgerd/src/page.rs:1086:13:
+assertion `left == right` failed: <td data-name="sku">SHIRT-S</td>: <p>Record a sale (<code>sale.record</code>)</p><table><tr><th>effective_at<br><span class="note"></span></th><td>2026-12-24T15:00:00+08:00</td></tr><tr><th>lines<br><span class="note"></span></th><td><table><tr><th>sku</th><th>unit_price</th><th>discount</th></tr><tr><td>SHIRT-S</td><td>59.00</td><td></td></tr><tr><td>SHOE-38</td><td></td><td>5.00</td></tr></table></td></tr></table><p><b>To be recorded for 24 December 2026, yesterday.</b></p><p><b>It can't run:</b> this version has no such command.</p><p>It waits, because of: <b>a sale of an earlier day</b> <span class="note">(<code>sale-back-dated</code>)</span></p><details><summary>The rule, word for word</summary><p>the day is before today</p></details><p>Held by the rule <code>agent-other-day</code>: an agent&#39;s entry</p><p>Proposed by mia. It waits until .</p><form method="post" action="/approve/APR-000001/decision"><input type="hidden" name="form" value="f7baceae2ea4d23fae80a08b113abee632cd077459076a77e949492bf957e967"><input type="hidden" name="rules" value="2"><label for="reason">A reason, for a rejection</label><input id="reason" name="reason" maxlength="500"><br><button type="submit" name="decision" value="reject">Reject</button></form>
+  left: 0
+ right: 1
+
+---- page::tests::why_it_waits_stands_before_what_was_sent stdout ----
+
+thread 'page::tests::why_it_waits_stands_before_what_was_sent' (2097565) panicked at crates/ledgerd/src/page.rs:1070:13:
+agent-other-day before To be recorded for 24 December 2026, yesterday
+
+
+failures:
+    page::tests::a_column_s_name_stays_within_its_attribute
+    page::tests::every_cell_of_a_line_names_its_column
+    page::tests::why_it_waits_stands_before_what_was_sent
+
+test result: FAILED. 4 passed; 3 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledgerd --bin ledgerd`
+error: 1 target failed:
+    `-p ledgerd --bin ledgerd`
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.89s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/47cd23e62972b4eb/out/approval_page-47cd23e62972b4eb)
+
+running 41 tests
+test a_code_works_once ... ok
+test a_browsers_own_forms_are_taken ... ok
+test a_committed_approval_sent_again_with_its_key_gives_its_first_answer ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test a_dry_run_rejection_through_tql_leaves_the_request_pending ... ok
+test a_dry_run_approval_through_tql_leaves_the_request_pending ... ok
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test a_new_rule_is_read_and_then_approved_in_the_same_session ... ok
+test a_page_read_before_a_rule_was_added_does_not_approve_it ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test a_request_says_money_and_time_as_a_person_does ... ok
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... ok
+test a_second_reject_press_says_rejected_again ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test after_a_new_rule_the_same_session_may_reject ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test every_decimal_input_is_money_or_goods ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test one_made_a_manager_since_decides_on_the_page ... ok
+test one_of_an_unknown_command_is_rejected_on_the_page ... ok
+test one_past_its_time_is_still_shown_to_its_approver ... ok
+test one_who_finds_the_request_and_may_not_decide_it_is_told_so ... ok
+test the_agents_person_withdraws_on_the_page ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test the_database_keeps_its_own_guards ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test the_page_names_every_rule_that_holds_it ... ok
+test the_page_says_the_day_and_the_agents_person_decides ... FAILED
+test the_page_says_the_rules_sentence ... ok
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+test without_a_key_no_one_is_enrolled ... ok
+
+failures:
+
+---- the_page_says_the_day_and_the_agents_person_decides stdout ----
+
+thread 'the_page_says_the_day_and_the_agents_person_decides' (2107175) panicked at crates/ledgerd/tests/approval_page.rs:2846:9:
+agent-other-day: <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Request APR-000002 - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{word-break:break-all;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}</style></head><body><h1>Request APR-000002</h1><p>Post an entry that balances for each item and in each currency (<code>journal.post</code>)</p><table><tr><th>effective_at<br><span class="note">When it takes effect</span></th><td><b>9 July 2026, 10:00</b><br><span class="note">2026-07-09T10:00:00+08:00</span></td></tr><tr><th>kind<br><span class="note">What the entry moves</span></th><td>quantity</td></tr><tr><th>lines<br><span class="note">The lines, at least two</span></th><td><table><tr><th>account</th><th>quantity</th><th>sku</th></tr><tr><td>LOC-BUGIS<br><span class="note">Bugis</span></td><td>1</td><td>SHOE-38-BLK<br><span class="note">Shoe</span></td></tr><tr><td>BND-SUPPLIERS<br><span class="note">Suppliers</span></td><td>-1</td><td>SHOE-38-BLK<br><span class="note">Shoe</span></td></tr></table></td></tr></table><p><b>To be recorded for 9 July 2026, 169 days ago.</b></p><p>Held by the rule <code>agent-other-day</code>: an agent&#39;s entry for another day than today waits for its person, or another who may run it</p><p>Proposed by mei-agent, for mei. It waits until 1 January 2027, 00:27.</p><form method="post" action="/approve/APR-000002/decision"><input type="hidden" name="form" value="0a4f21c2db65dbe35e09cb773b7ec2f0f33b91fca76c416680350bf750c9f2ae"><input type="hidden" name="rules" value="1"><label for="reason">A reason, for a rejection</label><input id="reason" name="reason" maxlength="500"><br><button type="submit" name="decision" value="approve">Approve</button> <button type="submit" name="decision" value="reject">Reject</button></form></body></html>
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_page_says_the_day_and_the_agents_person_decides
+
+test result: FAILED. 40 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.70s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+error: 1 target failed:
+    `-p ledgerd --test approval_page`
+# ----
+# exit code: 1
