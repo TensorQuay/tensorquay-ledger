@@ -61,12 +61,14 @@ pub(super) fn taxcode_retire() -> Call {
     )
 }
 
-/// A template's names are the core's and its condition is true or false over a document: checked here, in words,
+/// A template's names are the core's or a module's, and its condition is true or false over a document: checked here, in words,
 /// before the database stores it.
-fn template_checked(request: &CommandRequest) -> Result<(), String> {
+fn template_checked(request: &CommandRequest, catalogue: &super::Catalogue) -> Result<(), String> {
     let inputs = Value::Object(request.inputs.clone());
     let code = inputs["code"].as_str().unwrap_or("template");
-    if let Some(first) = ledger_control::templates::unknown_names(&inputs).first() {
+    if let Some(first) =
+        ledger_control::templates::unknown_names(&inputs, catalogue.printed()).first()
+    {
         return Err(format!("template {code}: {first}"));
     }
     if let Some(condition) = inputs["condition"].as_str() {
@@ -82,7 +84,7 @@ pub(super) fn template_define() -> Call {
         GROUP,
         "select control.define_template($1)",
     )
-    .checked(template_checked)
+    .checked_against(template_checked)
 }
 
 pub(super) fn template_retire() -> Call {

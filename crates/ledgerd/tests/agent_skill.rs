@@ -197,7 +197,7 @@ async fn every_example_is_answered_by_the_service() {
         "reference/ref-stock-country-1.0.toml",
         "reference/ref-sales-country-1.0.toml",
         "domain/stock-1.1.toml",
-        "domain/sales-1.1.toml",
+        "domain/sales-1.2.toml",
     ] {
         ledgerd(&[
             "pack",
@@ -361,8 +361,8 @@ fn the_rules_of_the_architecture_are_there() {
         ("a held command: tell the person, and stop", "and stop."),
         // how a request ended (GAT-029)
         (
-            "one's own request may be read",
-            "the person who made a request, and their agent, may read that request",
+            "approved is what `approval get` says, no guess",
+            "say \"approved\" only when `approval get` says so",
         ),
         (
             "a held command is not sent again with a new key",

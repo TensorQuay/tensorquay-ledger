@@ -576,6 +576,19 @@ tql export entries --from 2026-11-01 --to 2026-11-30 --unit BUGIS --file bugis.c
   for its column is cut, ending in "..."; a code, a SKU and an amount are never cut, only set smaller. A long journal
   runs onto pages, each with the table's head and "page n of m". The same document gives the same bytes, so a
   voucher can be checked against an earlier copy with a digest. Reading it needs `journal-read`.
+- **A sale, an invoice and a refund print as the paper the customer gets:** `tql document render S-000001 --file
+  receipt.pdf`. The Sales pack (from 1.2) brings a plain receipt, invoice and refund for every shop: who sells, the
+  number and the day, what was sold in words, the total and its currency, when an invoice is due, how a sale was paid,
+  and the sale or invoice a refund gives back, with its day. A country's pack puts its own before them. A shop on an
+  earlier version gets them with `ledgerd pack upgrade` of the Sales pack.
+  - **It can be added up:** a line is its quantity x its price, less a discount said under it; the lines make the
+    subtotal; that less the order's discount is the total. With prices before tax, the tax is added above it; tax
+    that is in the prices stands under it. The books keep each line with its share of the order's discount, so
+    `document get` shows other figures by line.
+  - **What was sold** is the item's name on that day, then its size and colour where the business has such fields. A
+    field that not everybody may read is never printed.
+  - **They are not tax invoices.** A business registered for GST waits for its country's pack for those.
+  - **One that was voided or undone** says VOID or REVERSED with the day, and keeps its number.
 - **Fonts:** a document is drawn with the fonts of the fonts folder (`fonts/` in the install's folder; the setting
   `LEDGER_FONTS_DIR`). The install fills it once, while it holds no font, from `--fonts <folder>`, else from this
   machine's Noto Sans and Noto Sans CJK (Debian and Ubuntu: `fonts-noto-core`, `fonts-noto-cjk`), with their licence

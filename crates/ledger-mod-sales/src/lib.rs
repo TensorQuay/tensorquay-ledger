@@ -19,7 +19,8 @@
 
 use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
 use ledger_gate::module::{
-    Boxed, Done, Handler, Module, ModuleMigrations, Moves, ReadSet, Step, database, kernel_call,
+    Boxed, Done, Handler, Module, ModuleMigrations, Moves, Printed, ReadSet, Step, database,
+    kernel_call,
 };
 use serde_json::{Value, json};
 
@@ -130,8 +131,16 @@ impl Module for Sales {
         })
     }
 
+    fn printed(&self) -> Option<Printed> {
+        Some(Printed {
+            fields: &[("sales.due_on", "Due")],
+            amounts: &[("sales.paid", "Paid")],
+            sql: "select mod_sales.printed($1)",
+        })
+    }
+
     fn domain_pack(&self) -> &'static str {
-        include_str!("../../../packs/domain/sales-1.1.toml")
+        include_str!("../../../packs/domain/sales-1.2.toml")
     }
 }
 

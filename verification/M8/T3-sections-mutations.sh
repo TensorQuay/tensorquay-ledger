@@ -96,8 +96,8 @@ breaks "a tax code retired while a line carries it" $M \
 breaks "the first template drawn whether its condition holds or not" $T \
   "            Ok(_) => {}" "            Ok(_) => return Ok(Some(template)),"
 breaks "a template's unknown name let through at the plan" $P \
-  "            for unknown in ledger_control::templates::unknown_names(&given) {" \
-  "            for unknown in ledger_control::templates::unknown_names(&Value::Null) {"
+  "            for unknown in ledger_control::templates::unknown_names(&given, printed) {" \
+  "            for unknown in ledger_control::templates::unknown_names(&Value::Null, printed) {"
 breaks "amounts drawn in minor units" $T \
   "    format!(\"{sign}{}.{:02}\", whole / 100, whole % 100)" "    format!(\"{sign}{whole}\")"
 # settings
@@ -133,7 +133,7 @@ breaks "a tax code on a line counts as unused at removal" $L0079 \
   "    return case when n > 0 then pg_catalog.format('it is on %s line%s', n, case when n = 1 then '' else 's' end) end;" \
   "    return null;"
 breaks "the page leaves out all but the title" $PR \
-  "                page.push(line(m, y, size, part));" "                let _ = part;"
+  "            self.page.lines.push(Line { x, y, size, text });" "            let _ = (x, y, size, text);"
 # the accounts section
 breaks "account.add's flag not set" $M \
   "    update kernel.account a set valued_by_variant = true, cost_account_id = cost" \

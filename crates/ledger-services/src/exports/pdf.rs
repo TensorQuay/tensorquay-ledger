@@ -5,9 +5,10 @@
 //! character no font has is refused, naming its script, before any byte is written.
 
 use krilla::Document;
-use krilla::geom::Point;
+use krilla::geom::{PathBuilder, Point};
 use krilla::metadata::Metadata;
 use krilla::page::PageSettings;
+use krilla::paint::Stroke;
 use krilla::text::{Font, TextDirection};
 use ledger_api::{ErrorBody, ErrorCode};
 use skrifa::instance::{LocationRef, Size};
@@ -39,6 +40,22 @@ pub struct Line {
     pub y: f32,
     pub size: f32,
     pub text: String,
+}
+
+/// A thin line across a page, from `from` to `to` at the height `y`, in points from the page's bottom left.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Rule {
+    pub from: f32,
+    pub to: f32,
+    pub y: f32,
+    pub width: f32,
+}
+
+/// A page: its texts, and the lines ruled on it.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Page {
+    pub lines: Vec<Line>,
+    pub rules: Vec<Rule>,
 }
 
 fn fault(message: String) -> ErrorBody {
@@ -220,10 +237,27 @@ pub fn write(
     id: &str,
     pages: &[Vec<Line>],
 ) -> Result<Vec<u8>, ErrorBody> {
+    let pages: Vec<Page> = pages
+        .iter()
+        .map(|lines| Page {
+            lines: lines.clone(),
+            rules: Vec::new(),
+        })
+        .collect();
+    write_ruled(fonts, title, id, &pages)
+}
+
+/// The same, for pages with lines ruled on them.
+pub fn write_ruled(
+    fonts: &Fonts,
+    title: &str,
+    id: &str,
+    pages: &[Page],
+) -> Result<Vec<u8>, ErrorBody> {
     let mut planned: Vec<Vec<Placed>> = Vec::with_capacity(pages.len());
     for page in pages {
-        let mut lines = Vec::with_capacity(page.len());
-        for line in page {
+        let mut lines = Vec::with_capacity(page.lines.len());
+        for line in &page.lines {
             lines.push(Placed {
                 x: line.x,
                 y: PAGE_HEIGHT - line.y,
@@ -240,7 +274,7 @@ pub fn write(
             .title(title.to_string())
             .document_id(id.to_string()),
     );
-    for lines in &planned {
+    for (lines, drawn) in planned.iter().zip(pages) {
         let mut page = document.start_page_with(settings.clone());
         let mut surface = page.surface();
         for Placed { x, y, size, runs } in lines {
@@ -256,6 +290,19 @@ pub fn write(
                     TextDirection::Auto,
                 );
                 at += fonts.run_width(run, *face, *size);
+            }
+        }
+        for rule in &drawn.rules {
+            let mut path = PathBuilder::new();
+            path.move_to(rule.from, PAGE_HEIGHT - rule.y);
+            path.line_to(rule.to, PAGE_HEIGHT - rule.y);
+            if let Some(path) = path.finish() {
+                surface.set_stroke(Some(Stroke {
+                    width: rule.width,
+                    ..Stroke::default()
+                }));
+                surface.draw_path(&path);
+                surface.set_stroke(None);
             }
         }
         surface.finish();

@@ -91,7 +91,7 @@ async fn business_with(more: &[&str]) -> (TestDb, Service) {
         "reference/ref-stock-country-1.0.toml",
         "reference/ref-sales-country-1.0.toml",
         "domain/stock-1.1.toml",
-        "domain/sales-1.1.toml",
+        "domain/sales-1.2.toml",
     ]
     .iter()
     .chain(more)

@@ -79,6 +79,12 @@ pub trait Module: Send + Sync {
         None
     }
 
+    /// What it prints of its own documents (M8): names a template's header and its totals may use beside the
+    /// core's. None by default.
+    fn printed(&self) -> Option<Printed> {
+        None
+    }
+
     /// Its jobs, a feed consumer among them. Its migration registers their kinds in `control.job_kind`.
     fn jobs(&self) -> Vec<Box<dyn Job>> {
         Vec::new()
@@ -106,6 +112,18 @@ pub trait Module: Send + Sync {
     fn held<'a>(&'a self, _gate: &'a Gate) -> Boxed<'a, Vec<String>> {
         Box::pin(async { Ok(Vec::new()) })
     }
+}
+
+/// A module's own fields of a printed document.
+#[derive(Debug, Clone, Copy)]
+pub struct Printed {
+    /// Each name, the module's word and a dot in front (`sales.due_on`), with the label it is printed under.
+    pub fields: &'static [(&'static str, &'static str)],
+    /// The same for the totals: a name's value is a list, `[{label, amount_minor}]`, and prints a line for each.
+    pub amounts: &'static [(&'static str, &'static str)],
+    /// The statement that gives a document's values, as one JSON object by name: `$1` is the document's number. It runs in
+    /// the reader's session, after the document was found in it.
+    pub sql: &'static str,
 }
 
 /// An import whose rows take columns specific to the business, such as one per channel.
@@ -265,6 +283,18 @@ pub struct Modules {
     import_kinds: Vec<ImportKind>,
 }
 
+/// The names a module prints of its own documents, each with the part of a template it may stand in.
+pub(crate) fn printed_names(module: &dyn Module) -> Vec<(&'static str, &'static str)> {
+    let of = |part, names: &'static [(&'static str, &'static str)]| {
+        names.iter().map(move |(name, _)| (part, *name))
+    };
+    module
+        .printed()
+        .iter()
+        .flat_map(|printed| of("header", printed.fields).chain(of("totals", printed.amounts)))
+        .collect()
+}
+
 /// A module's name: lower-case letters and digits, a letter first, at most 31.
 fn is_name(name: &str) -> bool {
     let mut bytes = name.bytes();
@@ -349,6 +379,17 @@ impl Modules {
             }
             for job in module.jobs() {
                 claimed.claim("job kind", job.kind().into(), owner)?;
+            }
+            for (_, name) in printed_names(module.as_ref()) {
+                if !name
+                    .strip_prefix(owner)
+                    .is_some_and(|rest| rest.starts_with('.') && rest.len() > 1)
+                {
+                    return Err(format!(
+                        "module {owner} prints {name}: a field of its own begins with {owner}."
+                    ));
+                }
+                claimed.claim("printed field", name.to_string(), owner)?;
             }
             for section in module.sections() {
                 claimed.claim("section", format!("{owner}.{}", section.name), owner)?;
@@ -478,6 +519,7 @@ impl Modules {
                     .map(|def| crate::packs::Section { owner, def }),
             );
             sections.modules.push(owner);
+            sections.printed.extend(printed_names(module.as_ref()));
         }
         sections
     }

@@ -1,0 +1,26 @@
+# evidence: T7b-papers-older-1 (red)
+# command: env LC_ALL=C.UTF-8 ONLY=^(the first template drawn whether its condition holds or not|a template's unknown name let through at the plan|amounts drawn in minor units|the page leaves out all but the title)$ verification/M8/T3-sections-mutations.sh
+# when: 2026-12-24T12:34:51Z
+# commit: febcd21 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the first template drawn whether its condition holds or not: 2 test(s) fail
+           template_first_whose_condition_holds
+           template_none_holds
+CAUGHT   a template's unknown name let through at the plan: 1 test(s) fail
+           template_names_only_known_fields
+CAUGHT   amounts drawn in minor units: 5 test(s) fail
+           document_render_by_template
+           exports::printed::tests::a_templated_document_prints_its_title_and_columns
+           exports::printed::tests::long_names_and_forty_lines
+           exports::printed::tests::the_page_reads_as_an_invoice
+           exports::printed::tests::thousands_stand_apart_on_the_page_only
+CAUGHT   the page leaves out all but the title: 4 test(s) fail
+           exports::printed::tests::a_name_the_fonts_cannot_show_refuses_the_paper
+           exports::printed::tests::a_templated_document_prints_its_title_and_columns
+           exports::printed::tests::long_names_and_forty_lines
+           exports::printed::tests::the_page_reads_as_an_invoice
+restored: the tests pass again on the code as it is
+breaks: 4 caught, 0 missed or not run
+# ----
+# exit code: 1

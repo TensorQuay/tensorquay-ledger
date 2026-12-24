@@ -4518,3 +4518,131 @@ and the stated tax were not in that count.
 2. **Shipping is a charge line on the sale,** not a document of its own: it is part of the order.
 3. **`mod_sales.fulfilment` is built now:** whether an order was shipped decides whether a cancel puts its goods back.
 4. **The opening's counter account** is the core's opening balance account (M7's opening journals), so an accountant sees one opening.
+
+## 28. Task 7b in detail: the Singapore invoices, receipts and credit notes
+
+Section 7.5 is the intent; this section is what task 7b builds, on main after task 7a. Case: SGP-004. IRAS, "Invoicing customers", last updated 2 November 2026, read
+22 December 2026, is the source of every field below. Not reviewed by an accountant (decision 0021): the pack's notice covers its templates.
+
+### 28.1 What exists
+
+- **Templates** (task 3, 20.2.4): `control.template`, chosen by a condition over a document's facts (`total_with_tax`, `tax`, `before_tax`, `date`, `doc_type`, `line_count`), drawn as text and as a page.
+  A document with no template that holds is refused (`template.none`).
+- **The names a template may use:** header `number`, `date`, `business_gst_no`, `customer`, `customer_uen`; columns `description`, `sku`, `quantity`, `unit_price`, `tax_code`, `tax`, `line_total`; totals `before_tax`, `discount`, `tax_by_rate`, `total`, `cash_rounding`.
+- **The customer's name** is shown to a session with the personal class, and its read is logged.
+- From task 7a: `tax.registered`, `tax.registration_no`, `tax.business_address`, the party fields `uen` and `address`, cash rounding.
+
+**What is missing:**
+1. The supplier's name and address, the customer's address, and the number and date of the invoice a credit note corrects.
+2. **A missing field is left out in silence:** a header field without a value isn't printed. A tax invoice without the customer's address would look finished and not be one: "Missing or incomplete information may result in your customer being unable to claim input tax."
+3. A condition can't ask whether the business was registered that day, or whether the document names a customer.
+4. **What was sold, in words.** `description` is in the list, but nothing fills it: the lines of a sale, an invoice, a refund and an exchange carry the SKU and no words (`0064`, `0066`; only a payment's and a payout's lines have any). A template that names it prints an empty column. IRAS asks for the description on every form but the receipt.
+5. **A shop with no country pack has nothing to give its customer.** A sale prints as the internal journal voucher, its text form is refused, and an invoice needs a reference pack that is made for the tests.
+6. **When an invoice is due** isn't on it, though `invoice.issue` takes and keeps `due_on` (22.2.6 left it to this task).
+7. **The page is the text form set on A4:** the columns stand apart by bars, the amounts aren't under each other.
+
+### 28.2 Which document is printed
+
+| Document | Business registered that day | Template | Title |
+|---|---|---|---|
+| Invoice, over S$1,000 with GST | yes | `sg-tax-invoice` | Tax Invoice |
+| Invoice, up to S$1,000 with GST | yes | `sg-simplified` | Tax Invoice |
+| Sale with a customer named, over S$1,000 | yes | `sg-tax-invoice` | Tax Invoice |
+| Sale, any other | yes | `sg-receipt` | Receipt |
+| Refund | yes | `sg-credit-note` | Credit Note |
+| Invoice, sale, refund | no, or no country pack | the Sales pack's own: `invoice`, `receipt`, `refund` | Invoice, Receipt, Refund |
+
+- "You may issue a simplified tax invoice instead of a regular tax invoice if the total amount payable for your supply (including GST) does not exceed $1,000." So S$1,000.00 is simplified, S$1,000.01 is not, and S$950 plus GST (S$1,035.50) is not.
+- "If your customer is not GST-registered, you may issue a receipt instead of a tax invoice." The ledger doesn't know whether a customer is registered. A sale to someone unnamed gets a receipt; a sale to a named customer up to S$1,000 gets one too, and it carries what a simplified tax invoice asks for (28.3), so it serves either way.
+- A credit note must carry its title only "for credit notes issued in relation to rate change"; we print it always.
+- **The plain three belong to the Sales pack** (`sales` 1.2), not to the country's: every shop has them from its first sale, in any country, and the Singapore pack holds only the four that need a registration, each with `registered` in its condition. They come last (`order = 900`), so a country's template that holds is taken first.
+- An exchange prints two documents: the credit note of what came back and the receipt or invoice of what went out.
+
+### 28.3 What each shows
+
+Every field of IRAS's list, by our name. **Bold** is new.
+
+| IRAS asks for | Our name | Full | Simplified and receipt | Credit note |
+|---|---|---|---|---|
+| Title | `title` | "Tax Invoice" | "Tax Invoice"; "Receipt" | "Credit Note" |
+| Supplier's name | **`business_name`** | yes | yes | yes |
+| Supplier's address | **`business_address`** | yes | yes | yes |
+| Supplier's GST registration number | `business_gst_no` | yes | yes | yes |
+| Date of issue, identifying number | `date`, `number` | yes | yes | yes |
+| Customer's name | `customer` | yes | where there is one | yes |
+| Customer's address | **`customer_address`** | yes | no | yes |
+| Description, and its quantity | **`description`** (filled now), `quantity` | yes | yes | yes |
+| GST rate | `tax_by_rate` | yes | no | yes |
+| Total excluding GST; GST | `before_tax`, `tax_by_rate` | yes | no | GST credited |
+| Total including GST | `total` | yes | yes | yes |
+| "Price payable includes GST" | `text` | - | yes | - |
+| The original invoice's number and date | **`credit_of`** | - | - | yes |
+| Amount credited for each description | `line_total` | - | - | yes |
+| When it is due (not asked by IRAS) | **`sales.due_on`** | where there is one | where there is one | - |
+| Cash rounding, where there is any | `cash_rounding` | yes | yes | yes |
+
+A receipt has "serially printed" numbers: ours have no gap and none twice. The customer's UEN is printed where given; IRAS doesn't ask for it.
+
+### 28.4 The changes
+
+1. **`description` is the line's own words, else the item's name on the document's day** (`kernel.item_version`), followed by what tells its variant apart where the business has such fields (`size`, `colour`: "Linen shirt, M, navy"). Read when the document is printed; nothing is stored twice, and documents recorded before today print it as well.
+2. **Four header names** in the core's list: `business_name` (the business), `business_address` (setting `tax.business_address` on the document's day), `customer_address` (the party field `address` of the version of that day; personal class, its read logged with the name's),
+   `credit_of` ("I-000012 of 2027-01-14", from the link `refund_of`). They come from the core's tables, so no module seam is needed. `credit_of` of an invoice the reader may not see: 28.7, question 4.
+3. **`requires`, a list in a template:** the header fields without which the document isn't what its title says. One without a value refuses the print, `template.field-missing`, naming the field and what sets it: "a tax invoice over S$1,000.00 needs the customer's address: set it on P-AMY". The sale stays as it is; only its paper is refused.
+   Never "Tax Invoice" with a gap in it.
+4. **A field hidden by a class is not a missing one:** a reader without the personal class gets `template.field-hidden`, "the customer's address is not yours to see: ask someone who may print it", without saying whether there is one.
+5. **Two facts for conditions:** `registered` (the setting on the document's day) and `has_customer`.
+6. **The templates of 28.2:** three in the Sales pack's 1.2, four in `packs/country/sg-1.1.toml`, an upgrade of 7a's pack. The country's pack installs without Sales, so its templates load where the document types are, as its other Sales content does.
+7. **A module's own printed fields:** `Module::printed`, the names it offers (`sales.due_on`, "Due") and one SQL function of the document giving their values. A template names them with the module's word in front; a pack naming one of a module that isn't there is refused as any unknown name is. Two names today: `sales.due_on` in a header, and `sales.paid` in the totals, one line for each payment ("Paid, cash").
+8. **The page:** the seller at the top left, the title, number and dates at the right, the customer under the seller; the lines in ruled columns, numbers to the right; the totals under the amounts, the one to pay in the large size; the template's text last. The text form stays as it is: it is read by programs and by agents.
+9. **A document voided or reversed** says so across its page and in its text, "VOID" or "REVERSED", with the date. It keeps its number.
+10. **Whoever holds the paper can add it up** (decided on seeing the pages, 24 December): quantity x unit price, less what is said under the line, is the line's total; the lines make the subtotal; less the order's discount, and with the tax where prices are before tax, that is the total. Above the total stands only what makes it; tax that is in the prices, and how it was paid, stand under it. A refund's line is what was given back: its share of the order's discount stands at the line.
+   What is booked doesn't change. Discount stands there only where the order had one, Subtotal where a discount or a tax follows it; a template that doesn't print `discount` keeps the lines as they are booked, and they make its total.
+
+**Not registered:** never the words "tax invoice", "GST", a registration number, a rate or a tax amount, on any of the three plain templates. IRAS, "Goods and Services Tax (GST): What it is and how it works" (30 October 2026): "You cannot charge GST to customers."
+
+### 28.5 What it must do (the task's tests)
+
+| Test | Expected |
+|---|---|
+| `sgp_004_simplified_then_full` | invoices of S$999.99, 1,000.00 and 1,000.01 with GST: simplified, simplified, full |
+| `nine_hundred_and_fifty_plus_gst` | S$1,035.50: full |
+| `the_sample_of_iras` | its example: $100.00, 9 %, $9.00, $109.00, every label and figure in its place |
+| `every_field_iras_asks_for` | for each template, the rows of 28.3 are there, one assertion each; each `requires` field taken away: refused, naming it |
+| `a_full_invoice_needs_the_address` | `template.field-missing`, naming the customer and the command; the invoice unchanged; the address set today is printed, though the invoice is older |
+| `a_reader_without_the_class` | `template.field-hidden`; the same words whether the address is there or not |
+| `a_walk_in_sale_over_a_thousand` | no customer: a receipt |
+| `a_credit_note_names_its_invoice` | number and date; a refund of a sale names the sale; two refunds of one invoice both do |
+| `an_exchange_prints_two` | the credit note and the receipt, each its own amounts |
+| `every_line_says_what_it_is` | sale, invoice, refund, exchange: the item's name and its size and colour; renamed later, the name of that day; a line with words of its own keeps them |
+| `a_shop_without_a_country_pack` | sale, invoice and refund each print as text and as a page, with the seller's name; no "tax invoice" |
+| `the_country_comes_first` | both packs installed and registered: the country's; the country's pack removed: the plain one again |
+| `due_on_is_printed` | from the input, from the terms, and no line of it where there is neither |
+| `the_page_reads_as_an_invoice` | read back from the page: the amounts end at one right edge; the page as a picture in the report, looked at |
+| `not_registered_says_nothing_of_gst` | the three plain templates: none of the forbidden words, in text and in the page's text read back |
+| `registered_from_1_march` | an invoice of 28 February printed in April: plain; one of 1 March: tax invoice |
+| `the_number_of_that_day` | a registration number changed later: an old invoice shows the one of its day |
+| `both_rounding_methods` | the pens: 0.36 and 4.20; 0.35 and 4.19: the document's own figures, never worked out again |
+| `rounded_cash` | S$12.32, rounding -0.02, paid 12.30: the total payable including GST stays 12.32 |
+| `a_voided_invoice_says_so` | in the text and on the page |
+| `the_read_is_logged_once` | one access-log line for name and address together |
+| `long_names_and_forty_lines` | the page breaks; the totals never stand alone; Chinese and Tamil names print or are refused, never boxes |
+
+### 28.6 Breaks (to be listed in full with the tests)
+
+The bound at "below" in place of "at most"; the bound before GST; `requires` not looked at; a hidden field told as a missing one; the address of today's version for the name of that day's; registration read today; "GST" in a plain template's text; the credit note's invoice taken from another refund; a void's mark left out;
+the address read without a log line; the tax by rate worked out from the total; today's name of an item for that day's; the plain template before the country's; the seller's name left out.
+
+### 28.7 Decided
+
+1. **Which address:** that day's version; if it has none, the first later one that has.
+2. **A small sale gets a receipt that carries the whole simplified list,** titled "Receipt". Whether a registered customer can claim with it is IRAS's to say, not ours: the pack's notice names it.
+3. **"Tax Invoice" on the simplified one too.** Its list doesn't ask for the title; it is a tax invoice.
+4. **`credit_of` is printed for whoever may see the refund,** also where the sale was another shop's: the paper is the customer's. It is the one place where another shop's number shows.
+5. **Not done, and said in the pack's notice:** a foreign currency, self-billing, customer accounting, deposits on drinks (BCRS), sending by InvoiceNow (phase 2; a shop whose phase has begun needs another way).
+6. **Fonts:** none are in the repository but the tests'; an install takes them from the computer it runs on (M7, 8c). A name the fonts can't show refuses the print, never boxes, and says which letters. Which fonts to recommend for Chinese and Tamil names goes into OPERATING.md after trying them.
+
+### 28.8 Size and order
+
+About 3 days, two pull requests: **first** the Sales pack's part, which every shop needs (`description`, `business_name`, `credit_of`, `sales.due_on`, the currency, the plain three, the void's mark, the page): 2; **then** the Singapore pack's (addresses, `requires`, the hidden field, the four): 1.
+The first part needs nothing of task 7a and may be built before it.

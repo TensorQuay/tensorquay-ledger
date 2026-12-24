@@ -62,7 +62,7 @@ fn pack_file(code: &str) -> String {
         "ref-stock-country" => "reference/ref-stock-country-1.0.toml",
         "ref-sales-country" => "reference/ref-sales-country-1.0.toml",
         "stock" => "domain/stock-1.1.toml",
-        "sales" => "domain/sales-1.1.toml",
+        "sales" => "domain/sales-1.2.toml",
         "customers" => "domain/customers-1.1.toml",
         other => panic!("no file is known for the pack {other}"),
     };

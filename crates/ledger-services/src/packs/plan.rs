@@ -355,6 +355,7 @@ fn steps_of(
             .cloned()
             .collect(),
         modules: known.modules.clone(),
+        printed: known.printed.clone(),
     };
 
     // what it requires: installed, and in the range
@@ -490,7 +491,7 @@ fn steps_of(
                 let code = identity(def.identity, entry);
                 let label = code.clone().unwrap_or_else(|| format!("#{}", place + 1));
                 let before = faults.len();
-                check_entry(name, def, info, entry, &label, &mut faults);
+                check_entry(name, def, info, entry, &known.printed, &label, &mut faults);
                 if let Some(code) = &code {
                     if seen.contains(&(def.kind, code.clone())) {
                         faults.push(Fault::new(
@@ -1047,6 +1048,7 @@ fn check_entry(
     def: &SectionDef,
     info: &CommandInfo,
     entry: &Table,
+    printed: &[(&'static str, &'static str)],
     label: &str,
     faults: &mut Vec<Fault>,
 ) {
@@ -1079,7 +1081,7 @@ fn check_entry(
             fault(format!("{input}: {problem}"));
         }
     }
-    // task 3: a template names only what the core knows; a setting keeps off the core's names and the set-up's answers
+    // task 3: a template names only what the core and the modules know; a setting keeps off the core's names and the set-up's answers
     match def.kind {
         "template" => {
             let given: Value = Value::Object(
@@ -1088,7 +1090,7 @@ fn check_entry(
                     .map(|(name, value)| (name.clone(), json(value)))
                     .collect(),
             );
-            for unknown in ledger_control::templates::unknown_names(&given) {
+            for unknown in ledger_control::templates::unknown_names(&given, printed) {
                 fault(unknown);
             }
         }

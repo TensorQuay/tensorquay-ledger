@@ -250,6 +250,8 @@ pub struct Catalogue {
     reads: Vec<(String, Box<dyn ReadHandler>)>,
     /// The module that owns a command or read; a name not here is the core's.
     owners: Vec<(String, &'static str)>,
+    /// What the modules print of their own documents.
+    printed: Vec<(&'static str, &'static str)>,
     /// The registry version: the core's, then `+<module>.<version>` for each module, by name.
     version: String,
 }
@@ -287,6 +289,9 @@ impl Catalogue {
                 catalogue.reads.push((name, handler));
             }
             catalogue
+                .printed
+                .extend(crate::module::printed_names(module.as_ref()));
+            catalogue
                 .version
                 .push_str(&format!("+{owner}.{}", module.version()));
         }
@@ -299,6 +304,12 @@ impl Catalogue {
             .iter()
             .find(|(owned, _)| owned == name)
             .map(|(_, owner)| *owner)
+    }
+
+    /// The names a template may use beside the core's: what the modules print of their own documents, each with
+    /// its part.
+    pub fn printed(&self) -> &[(&'static str, &'static str)] {
+        &self.printed
     }
 
     /// The registry version: the core's, and each module's after it.
@@ -461,6 +472,7 @@ impl Catalogue {
                 .map(|handler| (handler.info().name, handler))
                 .collect(),
             owners: Vec::new(),
+            printed: Vec::new(),
             version: REGISTRY_VERSION.to_string(),
         }
     }

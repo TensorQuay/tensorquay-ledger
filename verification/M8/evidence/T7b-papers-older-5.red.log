@@ -1,0 +1,17 @@
+# evidence: T7b-papers-older-5 (red)
+# command: env ONLY=the refund limit verification/M8/T5c-refunds-mutations.sh
+# when: 2026-12-24T13:06:24Z
+# commit: febcd21 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the refund limit only warns: 4 test(s) fail
+           cus_009_purchase_history
+           fsh_007_the_world_with_and_without_the_pack
+           sim_013_a_refund_over_the_limit
+           the_world_s_first_nine_days
+CAUGHT   the refund limit holds at 150.00: 1 test(s) fail
+           sim_013_a_refund_over_the_limit
+restored: the tests pass again on the code as it is
+breaks: 2 caught, 0 missed or not run
+# ----
+# exit code: 1

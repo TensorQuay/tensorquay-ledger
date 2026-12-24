@@ -11,7 +11,7 @@ publisher = "TensorQuay"
 requires = [{ code = "sales", version = "1.x" }]
 
 [[templates]]
-code = "invoice"
+code = "ref-invoice" # the sales pack has an `invoice` of its own
 doc_types = ["invoice"]
 condition = "true"
 order = 1
