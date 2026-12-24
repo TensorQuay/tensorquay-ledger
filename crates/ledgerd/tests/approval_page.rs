@@ -1800,28 +1800,161 @@ async fn after_a_new_rule_the_same_session_may_reject() {
     );
 }
 
-/// Someone who would find the request with a command, and whom it does not name, is told so, and nothing of it: kim,
-/// made a manager after the request was held.
+/// Roles change after a request was made: kim, made a manager since, may decide it with a command, and so on the page. The page
+/// went by the approvers noted with the request, and told the right person that it wasn't theirs.
 #[tokio::test]
-async fn one_who_finds_the_request_and_is_not_named_is_told_so() {
+async fn one_made_a_manager_since_decides_on_the_page() {
     let (_db, service, owner, seeds, _folder) = shop_with_request().await;
-    let (code, _, text) = tql(
-        &service,
-        &owner,
-        &[
-            "role", "grant", "--actor", "kim", "--role", "manager", "--units", "ROOT", "--key",
-            "late",
-        ],
-    );
-    assert_eq!(code, 0, "{text}");
-    let (_c, _f, seen) = session(&service, "APR-000001", "kim", &next_code(&seeds["kim"]));
+    let grant = |role: &str, key: &str| {
+        let words = [
+            "role", "grant", "--actor", "kim", "--role", role, "--units", "ROOT", "--key", key,
+        ];
+        let (code, _, text) = tql(&service, &owner, &words);
+        assert_eq!(code, 0, "{text}");
+    };
+    grant("manager", "late");
+    let (cookie, form, seen) = session(&service, "APR-000001", "kim", &next_code(&seeds["kim"]));
     assert_eq!(seen.status, 200, "{}", seen.text);
-    assert!(seen.text.contains("not among"), "{}", seen.text);
+    assert!(seen.text.contains("journal.post"), "{}", seen.text);
+    let done = decide(&service, "APR-000001", &cookie, &form, "approve");
+    assert!(done.text.contains("pproved"), "{}", done.text);
+    // loaded anew, or by the back button: who decided it reads how it ended
+    let again = http_with(
+        &service,
+        "GET",
+        "/approve/APR-000001",
+        &[("Cookie", &cookie)],
+        None,
+    );
+    assert!(!again.text.contains("not among"), "{}", again.text);
+    assert!(again.text.contains("by kim"), "{}", again.text);
+}
+
+/// A request whose command this version doesn't know: the page says so, offers no approval, and rejects it.
+#[tokio::test]
+async fn one_of_an_unknown_command_is_rejected_on_the_page() {
+    let (db, service, _owner, seeds, _folder) = shop_with_request().await;
+    // the database keeps what a request asks: its guard is off for this
+    sqlx::raw_sql(
+        "alter table control.pending_command disable trigger user; \
+         update control.pending_command set command = 'price.change'; \
+         alter table control.pending_command enable trigger user",
+    )
+    .execute(&db.owner)
+    .await
+    .unwrap();
+    let (cookie, form, seen) =
+        session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    assert_eq!(seen.status, 200, "{}", seen.text);
     assert!(
-        !seen.text.contains("journal.post") && !seen.text.contains("SHOE"),
+        seen.text.contains("know the command price.change"),
         "{}",
         seen.text
     );
+    assert!(!seen.text.contains("value=\"approve\""), "{}", seen.text);
+    let done = decide(&service, "APR-000001", &cookie, &form, "reject");
+    assert_eq!(done.status, 200, "{}", done.text);
+    assert!(done.text.contains("ejected"), "{}", done.text);
+}
+
+/// A request past its time that the job hasn't closed yet: its approver sees it, and that it can't be decided any more; they aren't
+/// told that they were never among those who may.
+#[tokio::test]
+async fn one_past_its_time_is_still_shown_to_its_approver() {
+    let (db, service, _owner, seeds, _folder) = shop_with_request().await;
+    let (cookie, form, seen) =
+        session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    assert_eq!(seen.status, 200, "{}", seen.text);
+    sqlx::query(
+        "update control.pending_command set expires_at = clock_timestamp() - interval '1 second'",
+    )
+    .execute(&db.owner)
+    .await
+    .unwrap();
+    let again = http_with(
+        &service,
+        "GET",
+        "/approve/APR-000001",
+        &[("Cookie", &cookie)],
+        None,
+    );
+    assert!(again.text.contains("journal.post"), "{}", again.text);
+    let done = decide(&service, "APR-000001", &cookie, &form, "approve");
+    assert!(!done.text.contains("not among"), "{}", done.text);
+    assert!(done.text.contains("past its time"), "{}", done.text);
+}
+
+/// Someone who finds the request and may not decide it is told so, and nothing of it: a role that reads requests and may not run
+/// what this one holds. While it waits, and after it ended.
+#[tokio::test]
+async fn one_who_finds_the_request_and_may_not_decide_it_is_told_so() {
+    let (_db, service, owner, seeds, _folder) = shop_with_request().await;
+    for (n, words) in [
+        vec![
+            "role",
+            "add",
+            "--code",
+            "reader",
+            "--name",
+            "Reader",
+            "--for-kind",
+            "person",
+        ],
+        vec![
+            "permission",
+            "set",
+            "--role",
+            "reader",
+            "--resource",
+            "group:approval",
+            "--scope",
+            "all",
+        ],
+        vec![
+            "role", "grant", "--actor", "kim", "--role", "reader", "--units", "ROOT",
+        ],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let key = format!("reader-{n}");
+        let mut words = words;
+        words.extend(["--key", &key]);
+        let (code, _, text) = tql(&service, &owner, &words);
+        assert_eq!(code, 0, "{text}");
+    }
+    let nothing_of_it = |seen: &Answer| {
+        assert_eq!(seen.status, 200, "{}", seen.text);
+        assert!(seen.text.contains("not among"), "{}", seen.text);
+        assert!(
+            !seen.text.contains("journal.post") && !seen.text.contains("SHOE"),
+            "{}",
+            seen.text
+        );
+    };
+    let (cookie, _f, seen) = session(&service, "APR-000001", "kim", &next_code(&seeds["kim"]));
+    nothing_of_it(&seen);
+    // nor once it has ended: it is shown to whose it was, the approvers noted with it and who decided it
+    let words = [
+        "approval",
+        "reject",
+        "--request",
+        "APR-000001",
+        "--reason",
+        "too many",
+        "--key",
+        "no",
+    ];
+    let (code, _, text) = tql(&service, &owner, &words);
+    assert_eq!(code, 0, "{text}");
+    let ended = http_with(
+        &service,
+        "GET",
+        "/approve/APR-000001",
+        &[("Cookie", &cookie)],
+        None,
+    );
+    nothing_of_it(&ended);
 }
 
 #[tokio::test]

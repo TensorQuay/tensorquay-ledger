@@ -30,6 +30,7 @@ mod reports;
 pub mod said;
 mod setup;
 mod token;
+mod waiting;
 pub use exports::DEFAULT_EXPORT_MAX_ROWS;
 use handlers::{Catalogue, Decision, Handler, Step, catalogue};
 pub use imports::ImportPlan;
@@ -49,7 +50,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.12";
+pub const REGISTRY_VERSION: &str = "m8.13";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -144,6 +145,14 @@ async fn the_day_of(
 /// before the job's round closes it).
 fn pending(asked: &Value) -> bool {
     asked["status"] == json!("pending") && asked["expired"] != json!(true)
+}
+
+/// A request may wait longer than its command lives: held by another version of Ledger, or by a module that is off since.
+fn unknown_command(command: &str) -> ErrorBody {
+    ErrorBody::new(
+        ErrorCode::Error,
+        format!("the command {command} is not known"),
+    )
 }
 
 /// A request of an actor who has been disabled since, or for a person who has: it is not run in their name (M8).
@@ -296,6 +305,24 @@ struct Stored {
     alg: String,
     /// Who approved it, for the held command's event of an approval (H5).
     approver: Option<String>,
+}
+
+/// Who asked for a request, the person an agent asked it for, and the units it lands in.
+pub(crate) struct Whose {
+    pub(crate) proposer: String,
+    pub(crate) person: Option<String>,
+    pub(crate) units: Vec<String>,
+}
+
+impl Whose {
+    /// Whether the principal made it (GAT-029): it proposed it, for the same person if it is an agent; or it is the person an
+    /// agent proposed it for.
+    fn made_by(&self, principal: &Principal) -> bool {
+        let proposed = principal.actor == self.proposer;
+        let for_the_same = principal.on_behalf_of == self.person;
+        let made_for = self.person.as_ref() == Some(&principal.actor);
+        (proposed && for_the_same) || made_for
+    }
 }
 
 /// What a decision sent from the page gave.
@@ -1138,16 +1165,27 @@ impl Gate {
             Err(error) if error.code == ErrorCode::Invalid => return Ok(PageView::Unknown),
             Err(error) => return Err(error),
         };
-        let named = asked["approvers"]
-            .as_array()
-            .is_some_and(|approvers| approvers.iter().any(|who| who == actor))
-            || asked["proposed_by"] == json!(actor)
-            || asked["on_behalf_of"] == json!(actor);
+        // whose it is, and who may decide it now: roles change after a request was made, so the approvers noted with it say only
+        // who could then. One that waits no more, decided or past its time, is shown to those
+        // and to who decided it: the noted approvers may not name them
+        let theirs = ["proposed_by", "on_behalf_of", "decided_by"]
+            .iter()
+            .any(|whose| asked[*whose] == json!(actor));
+        let named = theirs
+            || match self.decides(&person, number).await? {
+                Some(now) => now,
+                None => asked["approvers"]
+                    .as_array()
+                    .is_some_and(|approvers| approvers.iter().any(|who| who == actor)),
+            };
         if !named {
             return Ok(PageView::NotAmong);
         }
         let mut shown = self.request_said(&person, asked).await?;
         let command = shown["command"].as_str().unwrap_or_default().to_string();
+        if let Some(problem) = self.cannot_run(&shown) {
+            shown["problem"] = json!(problem);
+        }
         if let Some(info) = self
             .catalogue()
             .command(&command)
@@ -2965,93 +3003,14 @@ impl Gate {
                 .reject(principal, number, request, key, correlation, dry_run, true)
                 .await;
         }
-        let forbidden = |message: String| {
-            ErrorBody::new(ErrorCode::Forbidden, message)
-                .with_rule("access.not-permitted", "access")
-        };
-        if principal.kind != "person" {
-            return Err(forbidden(format!(
-                "{} may not decide {number}: a person decides",
-                principal.actor
-            )));
+        // what this version can't run can't be approved, and nobody's permission for it can be asked: a person who finds it with
+        // `approval.reject` may end it, or it would wait out its days
+        let ends_unknown = decision == Decision::Reject
+            && principal.kind == "person"
+            && self.cannot_run(&asked).is_some();
+        if !ends_unknown {
+            self.may_decide(principal, number, &asked).await?;
         }
-        let (proposer, person) = (
-            asked["proposer"].as_str().unwrap_or_default(),
-            asked["person"].as_str(),
-        );
-        // the person an agent acted for decides what it only proposed (M4, task 6) or dated on another day (M8), never
-        // what a rule held
-        let proposed = rules::own_person_decides(asked["rules"].as_array().into_iter().flatten());
-        if principal.actor == proposer || (!proposed && person == Some(principal.actor.as_str())) {
-            return Err(forbidden(format!(
-                "{} proposed {number}: another person decides",
-                principal.actor
-            )));
-        }
-        let command = asked["command"].as_str().unwrap_or_default().to_string();
-        let Some(held) = self.catalogue().command(&command) else {
-            return Err(ErrorBody::new(
-                ErrorCode::Error,
-                format!("the command {command} is not known"),
-            ));
-        };
-        let held_inputs = asked["inputs"].as_object().cloned().unwrap_or_default();
-        // the approver may run the held command itself, where it lands and within its own limits
-        let permit = self
-            .authorize(principal, &command, &held_inputs)
-            .await
-            .map_err(|_| {
-                forbidden(format!(
-                    "{} may not {command}, so may not decide {number}",
-                    principal.actor
-                ))
-            })?;
-        let units: Vec<String> = asked["units"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|unit| unit.as_str().map(String::from))
-            .collect();
-        if !permit.reach.all && units.iter().any(|unit| !permit.reach.covers(unit)) {
-            return Err(forbidden(format!(
-                "{number} lands outside the units of {}",
-                principal.actor
-            )));
-        }
-        // one who may only propose the command does not decide it (M4, task 6)
-        if !permit.runs_at(&units) {
-            return Err(forbidden(format!(
-                "{} may only propose {command}, so may not decide {number}",
-                principal.actor
-            )));
-        }
-        let mut limits = self.session(principal).await?;
-        let within = ledger_control::keep_limits(
-            &mut limits,
-            &self.business,
-            &permit.limited,
-            &asked["inputs"],
-            &|command| self.catalogue().group(command),
-        )
-        .await;
-        let moves: Value =
-            sqlx::query_scalar::<_, Option<Value>>("select control.moves_of_request($1)")
-                .bind(number)
-                .fetch_one(&mut *limits)
-                .await
-                .map_err(database)?
-                .unwrap_or(Value::Null);
-        limits.rollback().await.map_err(database)?;
-        let within = within.and_then(|()| match held.moves() {
-            handlers::Moves::Nothing | handlers::Moves::Lines => Ok(()),
-            _ => ledger_control::keep_money(&permit.limited, &moves),
-        });
-        within.map_err(|error| {
-            forbidden(format!(
-                "{} may not decide {number}: {}",
-                principal.actor, error.message
-            ))
-        })?;
 
         if decision == Decision::Reject {
             return self
@@ -3059,6 +3018,15 @@ impl Gate {
                 .await;
         }
 
+        let (proposer, person) = (
+            asked["proposer"].as_str().unwrap_or_default(),
+            asked["person"].as_str(),
+        );
+        let command = asked["command"].as_str().unwrap_or_default().to_string();
+        let Some(held) = self.catalogue().command(&command) else {
+            return Err(unknown_command(&command));
+        };
+        let held_inputs = asked["inputs"].as_object().cloned().unwrap_or_default();
         // the approval: the held command runs again as its proposer, on the state as it is now
         let as_proposer = Principal {
             actor: proposer.to_string(),
@@ -3194,6 +3162,121 @@ impl Gate {
         }
     }
 
+    /// Whether a request that waits is this principal's to decide, as things stand now (M4, task 5): `asked` is the request as
+    /// `control.open_request` gives it. A person; not who asked, nor whom it was asked for, but for what their own agent may only
+    /// propose; who may run the held command themselves, with these inputs, where it lands and within their own limits. The
+    /// approval asks it, and so do the list and the approval page: whoever is told "you may decide this" may.
+    pub(crate) async fn may_decide(
+        &self,
+        principal: &Principal,
+        number: &str,
+        asked: &Value,
+    ) -> Result<(), ErrorBody> {
+        let forbidden = |message: String| {
+            ErrorBody::new(ErrorCode::Forbidden, message)
+                .with_rule("access.not-permitted", "access")
+        };
+        if principal.kind != "person" {
+            return Err(forbidden(format!(
+                "{} may not decide {number}: a person decides",
+                principal.actor
+            )));
+        }
+        let (proposer, person) = (
+            asked["proposer"].as_str().unwrap_or_default(),
+            asked["person"].as_str(),
+        );
+        // the person an agent acted for decides what it only proposed (M4, task 6) or dated on another day (M8), never
+        // what a rule held
+        let proposed = rules::own_person_decides(asked["rules"].as_array().into_iter().flatten());
+        if principal.actor == proposer || (!proposed && person == Some(principal.actor.as_str())) {
+            return Err(forbidden(format!(
+                "{} proposed {number}: another person decides",
+                principal.actor
+            )));
+        }
+        let command = asked["command"].as_str().unwrap_or_default().to_string();
+        let Some(held) = self.catalogue().command(&command) else {
+            return Err(unknown_command(&command));
+        };
+        let held_inputs = asked["inputs"].as_object().cloned().unwrap_or_default();
+        // the approver may run the held command itself, where it lands and within its own limits
+        let permit = self
+            .authorize(principal, &command, &held_inputs)
+            .await
+            .map_err(|_| {
+                forbidden(format!(
+                    "{} may not {command}, so may not decide {number}",
+                    principal.actor
+                ))
+            })?;
+        let units: Vec<String> = asked["units"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|unit| unit.as_str().map(String::from))
+            .collect();
+        if !permit.reach.all && units.iter().any(|unit| !permit.reach.covers(unit)) {
+            return Err(forbidden(format!(
+                "{number} lands outside the units of {}",
+                principal.actor
+            )));
+        }
+        // one who may only propose the command does not decide it (M4, task 6)
+        if !permit.runs_at(&units) {
+            return Err(forbidden(format!(
+                "{} may only propose {command}, so may not decide {number}",
+                principal.actor
+            )));
+        }
+        // no limits, nothing to ask the database
+        if permit.limited.is_empty() {
+            return Ok(());
+        }
+        let mut limits = self.session(principal).await?;
+        let within = ledger_control::keep_limits(
+            &mut limits,
+            &self.business,
+            &permit.limited,
+            &asked["inputs"],
+            &|command| self.catalogue().group(command),
+        )
+        .await;
+        // after a no nothing more is asked: inputs it can't count end the transaction, and the next question in it would look like
+        // a database that is away
+        let moves: Value = match &within {
+            Err(_) => Value::Null,
+            Ok(()) => sqlx::query_scalar::<_, Option<Value>>("select control.moves_of_request($1)")
+                .bind(number)
+                .fetch_one(&mut *limits)
+                .await
+                .map_err(database)?
+                .unwrap_or(Value::Null),
+        };
+        limits.rollback().await.map_err(database)?;
+        let within = within.and_then(|()| match held.moves() {
+            handlers::Moves::Nothing | handlers::Moves::Lines => Ok(()),
+            _ => ledger_control::keep_money(&permit.limited, &moves),
+        });
+        within.map_err(|error| {
+            forbidden(format!(
+                "{} may not decide {number}: {}",
+                principal.actor, error.message
+            ))
+        })
+    }
+
+    /// Why this version can't run what a request that waits holds, in words; none when it can, or when it waits no more.
+    pub(crate) fn cannot_run(&self, asked: &Value) -> Option<String> {
+        let command = asked["command"].as_str().unwrap_or_default();
+        let unknown = pending(asked) && self.catalogue().command(command).is_none();
+        unknown.then(|| {
+            format!(
+                "this version doesn't know the command {command}: the request can be rejected or taken back, not approved"
+            )
+        })
+    }
+
     /// The request closed as rejected by the decider's event, nothing of it recorded: by who may decide it, or taken back
     /// by whose it is (`withdrawn`).
     #[allow(clippy::too_many_arguments)]
@@ -3315,8 +3398,16 @@ impl Gate {
     /// Whether the principal made this request (GAT-029): it proposed it, for the same person if it is an agent; or
     /// it is the person an agent proposed it for. A request that does not exist is no one's: the refusal is the same.
     async fn made_request(&self, principal: &Principal, number: &str) -> Result<bool, ErrorBody> {
+        Ok(self
+            .whose(number)
+            .await?
+            .is_some_and(|whose| whose.made_by(principal)))
+    }
+
+    /// Who asked for a request, for whom, and where it lands.
+    async fn whose(&self, number: &str) -> Result<Option<Whose>, ErrorBody> {
         let row = sqlx::query(
-            "select a.code, x.code from control.pending_command p \
+            "select a.code, x.code, p.units from control.pending_command p \
                join foundation.actor a on a.business_id = p.business_id and a.id = p.proposed_by \
                left join foundation.actor x on x.business_id = p.business_id and x.id = p.on_behalf_of \
               where p.business_id = $1::uuid and p.number = $2",
@@ -3326,12 +3417,10 @@ impl Gate {
         .fetch_optional(&self.pool)
         .await
         .map_err(database)?;
-        Ok(row.is_some_and(|row| {
-            let (proposer, person): (String, Option<String>) = (row.get(0), row.get(1));
-            let proposed = principal.actor == proposer;
-            let for_the_same = principal.on_behalf_of == person;
-            let made_for = person.as_ref() == Some(&principal.actor);
-            (proposed && for_the_same) || made_for
+        Ok(row.map(|row| Whose {
+            proposer: row.get(0),
+            person: row.get(1),
+            units: row.get(2),
         }))
     }
 
@@ -3344,24 +3433,30 @@ impl Gate {
         name: &str,
         number: &str,
     ) -> Result<bool, ErrorBody> {
-        if self.made_request(principal, number).await? {
+        match self.whose(number).await? {
+            Some(whose) => self.found(principal, name, number, &whose).await,
+            None => Ok(false),
+        }
+    }
+
+    /// The same of a request whose facts are read already: the one rule of `approval.get`, `approval.list`, the decisions and the
+    /// approval page.
+    pub(crate) async fn found(
+        &self,
+        principal: &Principal,
+        name: &str,
+        number: &str,
+        whose: &Whose,
+    ) -> Result<bool, ErrorBody> {
+        if whose.made_by(principal) {
             return Ok(true);
         }
         let inputs = Map::from_iter([("request".to_string(), json!(number))]);
-        let reach = match self.authorize(principal, name, &inputs).await {
-            Ok(permit) => permit.reach,
-            Err(error) if error.code == ErrorCode::Forbidden => return Ok(false),
-            Err(error) => return Err(error),
-        };
-        let units: Option<Vec<String>> = sqlx::query_scalar(
-            "select p.units from control.pending_command p where p.business_id = $1::uuid and p.number = $2",
-        )
-        .bind(&self.business)
-        .bind(number)
-        .fetch_optional(&self.pool)
-        .await
-        .map_err(database)?;
-        Ok(units.is_some_and(|units| units.iter().all(|unit| reach.covers(unit))))
+        match self.authorize(principal, name, &inputs).await {
+            Ok(permit) => Ok(whose.units.iter().all(|unit| permit.reach.covers(unit))),
+            Err(error) if error.code == ErrorCode::Forbidden => Ok(false),
+            Err(error) => Err(error),
+        }
     }
 
     /// A request for approval, as it stands (M4, task 5), with the event that decided it, named as `event.list` and

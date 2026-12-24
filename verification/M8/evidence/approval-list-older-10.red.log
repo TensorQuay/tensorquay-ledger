@@ -1,0 +1,25 @@
+# evidence: approval-list-older-10 (red)
+# command: env ONLY=^(a rule that holds since closes the request|nobody takes back their own request|whose request it is may approve it too|a withdrawal is recorded as a decision)$ verification/M8/fix-held-by-two-mutations.sh
+# when: 2026-12-24T10:09:37Z
+# commit: ee99ccd with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a rule that holds since closes the request: 5 test(s) fail
+           after_a_new_rule_the_same_session_may_reject
+           a_new_rule_is_read_and_then_approved_in_the_same_session
+           a_page_read_before_a_rule_was_added_does_not_approve_it
+           a_rule_that_holds_since_keeps_the_request_waiting
+           the_page_names_every_rule_that_holds_it
+CAUGHT   nobody takes back their own request: 2 test(s) fail
+           one_s_own_request_is_withdrawn
+           the_agents_person_withdraws_on_the_page
+CAUGHT   whose request it is may approve it too: 3 test(s) fail
+           gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot
+           one_s_own_request_is_withdrawn
+           the_proposer_and_the_agents_person_are_refused_and_others_see_nothing
+CAUGHT   a withdrawal is recorded as a decision: 1 test(s) fail
+           one_s_own_request_is_withdrawn
+restored: the tests pass again on the code as it is
+breaks: 4 caught, 0 missed or not run
+# ----
+# exit code: 1

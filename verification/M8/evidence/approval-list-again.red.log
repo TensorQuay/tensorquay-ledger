@@ -1,0 +1,14 @@
+# evidence: approval-list-again (red)
+# command: env ONLY=^(an agent may reject one this version cannot run|one past its time is hidden from its approver on the page)$ verification/M8/approval-list-mutations.sh
+# when: 2026-12-24T08:25:41Z
+# commit: ee99ccd with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an agent may reject one this version cannot run: 1 test(s) fail
+           a_request_of_an_unknown_command_hides_nothing_and_can_be_ended
+CAUGHT   one past its time is hidden from its approver on the page: 1 test(s) fail
+           one_past_its_time_is_still_shown_to_its_approver
+restored: the tests pass again on the code as it is
+breaks: 2 caught, 0 missed or not run
+# ----
+# exit code: 1

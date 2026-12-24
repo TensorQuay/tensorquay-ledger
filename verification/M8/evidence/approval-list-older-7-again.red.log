@@ -1,0 +1,12 @@
+# evidence: approval-list-older-7-again (red)
+# command: env ONLY=^anyone signed in sees the request$ verification/M7/T10b-page-mutations.sh
+# when: 2026-12-24T09:44:59Z
+# commit: ee99ccd with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   anyone signed in sees the request: 1 test(s) fail
+           one_who_finds_the_request_and_may_not_decide_it_is_told_so
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

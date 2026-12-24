@@ -107,11 +107,11 @@ breaks 'a request'\''s state told before whose it is' $G \
   '        if !self.finds(principal, name, number).await? {' \
   '        if false && !self.finds(principal, name, number).await? {'
 breaks 'one unit in reach is enough for a request' $G \
-  'units.iter().all(|unit| reach.covers(unit))' \
-  'units.is_empty() || units.iter().any(|unit| reach.covers(unit))'
+  'whose.units.iter().all(|unit| permit.reach.covers(unit))' \
+  'whose.units.is_empty() || whose.units.iter().any(|unit| permit.reach.covers(unit))'
 breaks 'its proposer does not find a request' $G \
-  '        if self.made_request(principal, number).await? {' \
-  '        if false && self.made_request(principal, number).await? {'
+  '        if whose.made_by(principal) {' \
+  '        if false && whose.made_by(principal) {'
 breaks 'the page tells everyone that the request exists' $G \
   '        if !self.finds(&person, "approval.get", number).await?' \
   '        if false && !self.finds(&person, "approval.get", number).await?'

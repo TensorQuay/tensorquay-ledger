@@ -1069,6 +1069,68 @@ async fn a_chain_worked_out_anew_passes_and_a_noted_hash_shows_it() {
     s.done().await;
 }
 
+/// The other thing a chain alone can't show: its end cut off, the last event gone with every row it wrote. What is left is whole,
+/// and nothing is left over. The noted number shows it: there is no event of that number any more.
+#[tokio::test]
+async fn an_end_cut_off_passes_and_a_noted_number_shows_it() {
+    let s = shop().await;
+    let owner = who("owner");
+    let read = async |name: &str, inputs: Value| {
+        let reply = s.g.read_as(&owner, name, inputs.as_object().unwrap()).await;
+        assert!(reply.is_ok(), "{name}: {reply:?}");
+        reply.result_value().unwrap().clone()
+    };
+    ok(
+        &s.g,
+        "owner",
+        "journal.post",
+        json!({"kind": "money", "lines": [
+            {"account": "CASH", "amount_minor": 70000, "currency": "SGD", "channel": "web"},
+            {"account": "SALES", "amount_minor": -70000, "currency": "SGD"}]}),
+        "the-last",
+    )
+    .await;
+    let noted = read("audit.verify", json!({})).await;
+    assert_eq!(noted["ok"], true, "{noted}");
+    let number = noted["events"].as_i64().unwrap();
+    assert_eq!(s.seq("the-last").await, number, "it is the last one");
+    let of_that_number = json!({"after": number - 1, "limit": 1, "fields": ["seq", "hash"]});
+    let page = read("event.list", of_that_number.clone()).await;
+    assert_eq!(page["events"][0]["hash"], noted["latest_hash"], "{page}");
+    let event = of("the-last");
+    let entries = format!("(select id from kernel.entry where event_id = {event})");
+    let documents = format!("(select id from kernel.document where created_event_id = {event})");
+    let mut tx = behind(&s.admin).await;
+    let mut gone = 0;
+    for sql in [
+        format!("delete from kernel.line_custom where created_event_id = {event}"),
+        format!("delete from kernel.entry_line where entry_id in {entries}"),
+        format!("delete from kernel.entry where event_id = {event}"),
+        format!("delete from kernel.document_status where event_id = {event}"),
+        format!("delete from kernel.document_link where event_id = {event}"),
+        format!("delete from kernel.document_line where document_id in {documents}"),
+        format!("delete from kernel.document where created_event_id = {event}"),
+        "delete from kernel.event where idempotency_key = 'the-last'".to_string(),
+    ] {
+        gone += sqlx::query(sqlx::AssertSqlSafe(sql))
+            .execute(&mut *tx)
+            .await
+            .unwrap()
+            .rows_affected();
+    }
+    tx.commit().await.unwrap();
+    assert!(
+        gone >= 4,
+        "the event, its entry and two lines at least: {gone}"
+    );
+    let left = read("audit.verify", json!({})).await;
+    assert_eq!(left["ok"], true, "the chain alone can't show it: {left}");
+    assert_eq!(left["events"], number - 1, "{left}");
+    let page = read("event.list", of_that_number).await;
+    assert_eq!(page["events"], json!([]), "the noted number does: {page}");
+    s.done().await;
+}
+
 /// A measurement, run by hand (`--ignored --nocapture`): what a sale at the counter and the night's verification take, in a shop
 /// with 1,000 and with 100,000 events. Two builds take turns when both are given one folder, `BENCH_TURNS`, and a name each,
 /// `BENCH_ME` and `BENCH_OTHER`; the one named first in `BENCH_FIRST` begins.

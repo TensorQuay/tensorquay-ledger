@@ -417,6 +417,7 @@ impl Catalogue {
             // M4
             Box::new(reads::rule_list()),
             Box::new(approvals::GetRequest),
+            Box::new(approvals::ListRequests),
             Box::new(reads::status_get()),
             // M5
             Box::new(dictionary::field_list()),

@@ -5,7 +5,7 @@
 #
 # Run from the root of the repository, with the development database up and nothing unstaged in the files it changes:
 #   verification/M8/limits-shop-mutations.sh
-# or only the breaks whose description holds some words:
+# or only the breaks whose description matches a pattern (grep -E):
 #   ONLY="currency" verification/M8/limits-shop-mutations.sh
 # It exits 1 when every break was caught (the tests failed, as they must), and 2 when a break went unnoticed.
 set -u
@@ -47,8 +47,8 @@ once() { # the text is in the file exactly once (it may span lines)
 # broken
 breaks() {
   local what="$1" src="$2" from="$3" to="$4" from2="${5-}" to2="${6-}" out failed
-  # ONLY=<words>: run only the breaks whose description holds them
-  if [ -n "${ONLY-}" ] && [[ "$what" != *"$ONLY"* ]]; then return; fi
+  # ONLY=<pattern>: run only the breaks whose description matches it (grep -E)
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if ! once "$src" "$from" || { [ -n "$from2" ] && ! once "$src" "$from2"; }; then
     echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return
   fi
@@ -107,4 +107,5 @@ breaks 'a rule does not say for which commands' $F \
 if run_tests | grep -qE '^(FAIL |NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
 echo "breaks: $caught caught, $missed missed or not run"
+[ $((caught+missed)) -gt 0 ] || { echo "no break matches: nothing is proved"; exit 2; }
 [ "$missed" -eq 0 ] && exit 1 || exit 2

@@ -215,6 +215,12 @@ sign-in name and the code their authenticator app shows, sees the command in pla
 The decision is the same as `tql approval approve`, with the same checks: the person who asked, or the person an agent
 asked for, does not decide.
 
+- **What waits for you:** `tql approval list`, the first to expire on top. `yours` says that you may decide it, by your roles as they are
+  now. Your agent can list what it may see and says which wait for you (`your_person`); you see all of yours.
+  - What is asked, with its amounts and names, is in `tql approval get --request <number>`, not in the list.
+  - `tql status get` and `tql business describe` say how many wait for you (`waiting`). The status looks at the first thirty to expire
+    only: `waiting_or_more` with a 0 or any other number means there may be more, so ask `tql approval list`.
+  - A request with a `problem` was held for a command this version doesn't know. It can be rejected or taken back, not approved.
 - **It needs the install with `--https`:** the page is served through the proxy, with the install's `tls-root.crt`
   trusted by the phone or the computer.
 - **Each person enrols once,** with any authenticator app:
@@ -300,7 +306,8 @@ exec python3 -I <the repository>/agent/eval/runner/runner.py
   - the schema's version and the registry's;
   - the last event;
   - the last nightly verification and its outcome;
-  - the jobs' last runs.
+  - the jobs' last runs;
+  - how many requests wait for your decision.
 - **The log** (standard error) says:
   - when the service starts, and where it listens;
   - each job that did some work, failed or could not run;
@@ -325,7 +332,7 @@ time zone, within four hours of their hour:
 
 - **A follow-up rule acts once for each thing a person or an agent does.** A follow-up carries the rules that led to it, and
   no rule is asked twice in one chain, so rules that call each other come to an end. `tql rule set` warns of a rule whose
-  own follow-up it matches. A follow-up that another rule holds waits as a request (see the known issues: nothing lists it yet) and runs once it
+  own follow-up it matches. A follow-up that another rule holds waits as a request (`tql approval list`) and runs once it
   is approved.
 - **Any job can be run by hand:** `ledgerd job run <reconcile|clear-imports|verify|expire|follow-up>`. A job already running
   elsewhere is not run twice.
@@ -350,6 +357,8 @@ time zone, within four hours of their hour:
   ```
 
   It must still be the hash you noted. If it is another, somebody rewrote the history up to there. An erasure doesn't change it.
+  If there is no event of that number any more, the end of the history was cut off.
+  What was cut off after your last note shows nowhere, so note one after a day that matters.
 - **What the chain covers, the answer says:** the books from the event `covered_from` on. A shop that began on an earlier
   version reads in `note` up to which event a change to the books is not found.
 
@@ -734,7 +743,8 @@ tql party redact --code P-0001 --reason "their request of 23 December"
   them now. Look yourself at the requests and tasks of that time that name the party's code, and at files still open.
 - **An erased party stays erased.** Who comes back is a new party, with a new code.
 - **Older backups still hold them.** After you bring one back, erase again who was erased since. List them before you replace
-  the record, or from a newer backup: `tql event list --command party.redact`.
+  the record, or from a newer backup: `tql event list --limit 1000 --fields seq,command,result`, and look for `party.redact`; the
+  next thousand with `--after <the last seq>`.
 
 ## Backup and restore
 

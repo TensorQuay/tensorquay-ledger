@@ -402,7 +402,7 @@ Each case is written as a file before its code. "Right outcome" is what the reco
 | CAL-005 | An input changes; the policy is keep | Nothing in the past changes |
 | CAL-006 | An input changes; the policy is flag | A task for a person |
 | CAL-007 | `calculation.recheck` | Shows the effect; writes nothing |
-| CAL-008 | `tql explain` on a computed value | The formula, the inputs and their values |
+| CAL-008 | `tql calculation explain` on a computed value | The formula, the inputs and their values |
 
 ### M6 Foundation exit
 

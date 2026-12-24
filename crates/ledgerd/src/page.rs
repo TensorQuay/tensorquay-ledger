@@ -458,6 +458,12 @@ fn request_page(request: &Value, token: &str) -> String {
             escaped(dated)
         ));
     }
+    if let Some(problem) = request["problem"].as_str() {
+        body.push_str(&format!(
+            "<p><b>It can't run:</b> {}.</p>",
+            escaped(problem)
+        ));
+    }
     let rules: String = request["rules"]
         .as_array()
         .into_iter()
@@ -489,11 +495,16 @@ fn request_page(request: &Value, token: &str) -> String {
         until = escaped(&said_or("expires_at")),
     ));
     if text("status") == "pending" {
+        let approve = if request["problem"].is_string() {
+            ""
+        } else {
+            "<button type=\"submit\" name=\"decision\" value=\"approve\">Approve</button> "
+        };
         body.push_str(&format!(
             "<form method=\"post\" action=\"/approve/{number}/decision\"><input type=\"hidden\" name=\"form\" \
              value=\"{form}\"><input type=\"hidden\" name=\"rules\" value=\"{named}\"><label for=\"reason\">A reason, for a rejection</label><input id=\"reason\" \
              name=\"reason\" maxlength=\"500\"><br>\
-             <button type=\"submit\" name=\"decision\" value=\"approve\">Approve</button> \
+             {approve}\
              <button type=\"submit\" name=\"decision\" value=\"reject\">Reject</button></form>",
             number = escaped(&number),
             named = request["rules"].as_array().map_or(1, Vec::len),

@@ -102,14 +102,21 @@ pub(super) fn status_get() -> Read {
     Read {
         info: info_status_get,
         group: SELF,
-        run: |gate, _, _| Box::pin(gate.status()),
+        run: |gate, principal, _| {
+            Box::pin(async move {
+                let mut status = gate.status().await?;
+                gate.waiting_for(principal, &mut status, crate::waiting::MOST_FOR_THE_STATUS)
+                    .await?;
+                Ok(status)
+            })
+        },
     }
 }
 
 fn info_status_get() -> CommandInfo {
     CommandInfo {
         name: "status.get".into(),
-        summary: "The service as it stands: schema and registry versions, the last event, the last chain verification, the last backup".into(),
+        summary: "The service as it stands: schema and registry versions, the last event, the last chain verification, the last backup, how many requests wait for your decision".into(),
         inputs: vec![],
     }
 }

@@ -171,6 +171,8 @@ impl Gate {
         if let Some(sales) = sales {
             described["sales"] = sales;
         }
+        self.waiting_for(principal, &mut described, waiting::MOST_LOOKED_AT)
+            .await?;
         Ok(described)
     }
 }

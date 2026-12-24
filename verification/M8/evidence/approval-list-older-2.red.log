@@ -1,0 +1,79 @@
+# evidence: approval-list-older-2 (red)
+# command: env LC_ALL=C.UTF-8 verification/M8/fix-reach-3-mutations.sh
+# when: 2026-12-24T09:08:54Z
+# commit: ee99ccd with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the early check removed: 5 test(s) fail
+           a_held_command_is_checked_where_it_lands_when_it_is_approved
+           a_posting_from_another_unit_s_account_does_not_tell_what_it_holds
+           an_import_s_rows_answer_for_where_they_land
+           another_shop_s_open_count_is_not_told
+           another_shop_s_quantity_is_not_told_by_a_refusal
+CAUGHT   a preview not checked early: 2 test(s) fail
+           an_import_s_rows_answer_for_where_they_land
+           another_shop_s_quantity_is_not_told_by_a_refusal
+CAUGHT   a held command not checked early when it is approved: 1 test(s) fail
+           a_held_command_is_checked_where_it_lands_when_it_is_approved
+CAUGHT   the stock module names no location first: 3 test(s) fail
+           a_held_command_is_checked_where_it_lands_when_it_is_approved
+           another_shop_s_open_count_is_not_told
+           another_shop_s_quantity_is_not_told_by_a_refusal
+CAUGHT   where a stock move leaves not looked at: 1 test(s) fail
+           another_shop_s_quantity_is_not_told_by_a_refusal
+CAUGHT   the sale named looked at first too: 5 test(s) fail
+           a_sale_out_of_reach_is_still_not_found_with_one_s_own_location
+           another_shop_s_invoice_quote_and_payment_are_not_found
+           another_shop_s_refund_is_not_found_by_its_reversal
+           another_shop_s_sale_is_not_found_by_a_refund
+           another_shop_s_sale_is_not_found_by_an_exchange
+CAUGHT   a journal's accounts not looked at: 2 test(s) fail
+           an_import_s_rows_answer_for_where_they_land
+           at_one_s_own_shop_a_refusal_tells_as_before
+CAUGHT   a calculation's accounts not looked at: 1 test(s) fail
+           a_posting_from_another_unit_s_account_does_not_tell_what_it_holds
+CAUGHT   an entry lands at the root whatever it names: 5 test(s) fail
+           a_flag_is_listed_to_who_reaches_the_posting
+           a_posting_from_another_unit_s_account_does_not_tell_what_it_holds
+           an_entry_lands_where_it_was_said_to
+           an_import_s_rows_answer_for_where_they_land
+           at_one_s_own_shop_a_refusal_tells_as_before
+CAUGHT   the farthest unit over an entry's locations: 5 test(s) fail
+           a_flag_is_listed_to_who_reaches_the_posting
+           a_posting_from_another_unit_s_account_does_not_tell_what_it_holds
+           an_entry_lands_where_it_was_said_to
+           an_import_s_rows_answer_for_where_they_land
+           at_one_s_own_shop_a_refusal_tells_as_before
+CAUGHT   an account that does not exist passed over: 2 test(s) fail
+           an_entry_lands_where_it_was_said_to
+           at_one_s_own_shop_a_refusal_tells_as_before
+CAUGHT   approval.get gives a request to who may not find it: 2 test(s) fail
+           a_request_is_found_by_its_people
+           another_shop_s_request_is_not_found
+CAUGHT   a request's state told before whose it is: 1 test(s) fail
+           another_shop_s_request_is_not_found
+CAUGHT   one unit in reach is enough for a request: 1 test(s) fail
+           a_request_is_found_by_its_people
+CAUGHT   its proposer does not find a request: 1 test(s) fail
+           a_request_is_found_by_its_people
+CAUGHT   the page tells everyone that the request exists: 1 test(s) fail
+           the_proposer_and_the_agents_person_are_refused_and_others_see_nothing
+CAUGHT   a task's location not looked at: 2 test(s) fail
+           a_task_of_another_shop_is_not_found_by_its_closing
+           a_task_of_another_shop_is_not_listed
+CAUGHT   a task's cause not looked at: 1 test(s) fail
+           a_task_of_another_shop_is_not_listed
+CAUGHT   a task's document not looked at: 1 test(s) fail
+           a_task_of_another_shop_is_not_listed
+CAUGHT   a recheck's posting not looked at: 1 test(s) fail
+           a_flag_is_listed_to_who_reaches_the_posting
+CAUGHT   task.close finds any task: 1 test(s) fail
+           a_task_of_another_shop_is_not_found_by_its_closing
+CAUGHT   variant.close names the first location there is: 1 test(s) fail
+           variant_close_names_only_a_location_in_sight
+CAUGHT   variant.close names a location out of sight: 1 test(s) fail
+           variant_close_names_only_a_location_in_sight
+restored: the tests pass again on the code as it is
+breaks: 23 caught, 0 missed or not run
+# ----
+# exit code: 1
