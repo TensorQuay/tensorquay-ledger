@@ -1,0 +1,55 @@
+# evidence: chain-whole-1-older-5 (red)
+# command: verification/M2/T1-parties-mutations.sh
+# when: 2026-12-24T04:37:26Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+NOT ASKED a role the business does not have is accepted
+NOT ASKED a party code is not checked as used
+NOT ASKED the core ships one role only
+NOT ASKED an update that gives nothing is accepted
+NOT ASKED a change may take effect before the party existed
+NOT ASKED the version before is not superseded
+NOT ASKED what an update does not give is lost
+CAUGHT   the digest of the inputs is not kept: 18 test(s) fail
+           an_erasure_leaves_no_digest_to_try_a_guess_against
+           an_erasure_takes_only_reasons_and_salts
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+           evt_019_the_chain_verifies_across_the_switch
+           imp_005_a_file_is_previewed_through_tql
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+           imp_007_a_failing_row_does_not_stop_the_others
+           imp_012_a_file_goes_in_parts_and_a_row_is_kept_once
+           imp_012_a_large_file_goes_in_parts
+           imp_014_two_applies_of_one_batch_at_once
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+           ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written
+           set_012_and_014_a_business_set_up_from_its_answers_and_again
+           set_up_then_packs_then_a_sale
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+           w1_012_the_same_file_applied_twice_changes_nothing
+           what_is_gone_needs_an_erasure_that_names_it
+NOT ASKED a phone and an email are kept in the event
+NOT ASKED the event does not name the party
+CAUGHT   a repeat is compared by the inputs kept, not as sent: 15 test(s) fail
+           an_erasure_leaves_no_digest_to_try_a_guess_against
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+           imp_005_a_file_is_previewed_through_tql
+           imp_006_and_008_a_file_applied_then_the_same_file_again
+           imp_007_a_failing_row_does_not_stop_the_others
+           imp_012_a_file_goes_in_parts_and_a_row_is_kept_once
+           imp_012_a_large_file_goes_in_parts
+           imp_014_two_applies_of_one_batch_at_once
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+           ops_006_killed_three_times_mid_run_the_run_completes_and_nothing_is_half_written
+           set_012_and_014_a_business_set_up_from_its_answers_and_again
+           set_up_then_packs_then_a_sale
+           sim_006_and_cli_012_two_days_of_the_shop_as_a_file_applied_twice
+           w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_key
+           w1_012_the_same_file_applied_twice_changes_nothing
+NOT ASKED as of a time reads the current version
+restored: the tests pass again on the code as it is
+breaks caught: 2; missed: 0
+# ----
+# exit code: 1

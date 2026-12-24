@@ -22,7 +22,7 @@ sha2 = "0.11.1"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "json"] }
 
 # The wait of the feed: a short sleep between looks.
-tokio = { version = "1.54.1", default-features = false, features = ["time"] }
+tokio = { version = "1.54.1", default-features = false, features = ["sync", "time"] }
 
 [features]
 # Fault points for the tests of failures (M4, task 7): never in a normal build.

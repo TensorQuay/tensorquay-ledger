@@ -319,7 +319,7 @@ time zone, within four hours of their hour:
 |---|---|---|
 | `reconcile` | 02:00 | Every balance against its entry lines. A difference is reported and raised as a task |
 | `clear-imports` | 02:15 | Imported files nobody has touched for 30 days: each is cancelled, or closed when some of it is applied, and its rows are deleted |
-| `verify` | 02:30 | The whole audit chain, event by event, in parts of 20,000. The outcome is recorded as a checkpoint; a broken chain is raised as a task naming the event |
+| `verify` | 02:30 | The whole audit chain, event by event with what it wrote in the books, in parts of 2,000; then the books from their own side, for rows that belong to no event. The outcome is recorded as a checkpoint; a broken chain is raised as a task naming the event, or the row |
 | `expire` | Every tick | Holds and proposals past their time |
 | `follow-up` | Every tick | What a rule asked to be done later |
 
@@ -338,7 +338,20 @@ time zone, within four hours of their hour:
 - **A task raised by the nightly checks means the record and its proof disagree.** Stop writing, keep the database as
   it is, and restore the last good backup elsewhere to compare.
   - A difference in a balance is a fault of Ledger.
-  - A broken chain means someone changed the database outside Ledger.
+  - A broken chain means someone changed the database outside Ledger: an event, a line it wrote, or a row put in or taken out.
+- **`tql audit verify` does the same when you ask,** and says how long it took (`took_ms`). A big shop takes minutes; it never
+  answers for a part.
+- **Note a hash outside the machine now and then,** on paper or in a mail to yourself: `events` and `latest_hash` of a
+  verification. Whoever has the database's administrator password can change the books and work out every hash after it anew,
+  and the verification is content. The noted hash shows it. For event 4210, later:
+
+  ```
+  tql event list --after 4209 --limit 1 --fields seq,hash
+  ```
+
+  It must still be the hash you noted. If it is another, somebody rewrote the history up to there. An erasure doesn't change it.
+- **What the chain covers, the answer says:** the books from the event `covered_from` on. A shop that began on an earlier
+  version reads in `note` up to which event a change to the books is not found.
 
 ## Packs
 
@@ -707,6 +720,9 @@ tql party redact --code P-0001 --reason "their request of 23 December"
 - **What stays, and the answer says so:** what the audit chain covers can't be changed, such as an event's key or a party's
   code. So use numbers for codes (`P-0001`), and write no names, phone numbers or e-mails in a reason or a key: the answer
   warns you when one looks like that. Which events they are is in the warnings of that one answer: note them.
+- **Nothing is left to try a guess against.** An event keeps a digest of what was sent, to know the same request again. For the
+  events about them the salt of it goes, so nobody with the database can test a name or a phone. The event of the erasure
+  names them by number (`digests_emptied`); such a request sent again is known by its key, its command and who sent it.
 - **How they are found:** by a phone or an e-mail that nobody else has, and by a personal field like a member's number (text with
   an `@` or five digits in it, not a day or an amount) that nobody else has. Everything else, such as a name, a note, a city, a
   birthday, or the phone of a couple, counts only where one of those or the party's code stands beside it.

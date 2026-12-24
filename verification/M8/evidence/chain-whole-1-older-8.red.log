@@ -1,0 +1,12 @@
+# evidence: chain-whole-1-older-8 (red)
+# command: verification/M4/T8-tql-mutations.sh
+# when: 2026-12-24T05:55:21Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   status forgets the last verification: 1 test(s) fail
+           cli_021_status_gives_versions_the_last_event_and_the_last_verification
+restored: the tests pass again on the code as it is
+breaks caught: 1; missed: 0
+# ----
+# exit code: 1

@@ -314,6 +314,19 @@ fn info_audit_checkpoint() -> CommandInfo {
             text("latest_hash", false, "The hash of the last event verified"),
             InputSpec::new("at", InputKind::Integer, false, "Where the chain breaks"),
             text("problem", false, "What is wrong there"),
+            text(
+                "table",
+                false,
+                "The table of a row that belongs to no event",
+            ),
+            text("row", false, "Which row it is"),
+            InputSpec::new(
+                "covered_from",
+                InputKind::Integer,
+                false,
+                "The first event whose books the chain covers",
+            ),
+            text("note", false, "What the chain does not cover, in words"),
         ],
     }
 }

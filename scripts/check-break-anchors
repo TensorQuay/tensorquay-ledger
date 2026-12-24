@@ -10,7 +10,10 @@ text is not found on exactly one line of its file, in the repository as it is.
 A break on a migration must also change what the database runs (case BLD-013, M5 task 1c): when its line is inside a
 function that a later migration in the same folder defines again, the break changes nothing that runs, and is named.
 The same holds for a view (case BLD-016, M7 task 5c: a later migration replaced a view, and seven breaks still pointed
-at the first one).
+at the first one). And for a trigger, an index and a constraint that a later migration drops, whether it makes it anew or not
+(case BLD-023, M8: the trigger on the events was made anew, and the break of the first one passed unseen until its series
+ran). A constraint without a name has the one PostgreSQL gives it, when it stands with its column. What a later migration
+grants or revokes is not looked at.
 
 A break whose broken code does not build proves nothing (case BLD-020, M8: one had counted as caught since M7). So a
 script that builds anything must say so and count such a break as not run; must look at every `cargo build` it does, else
@@ -195,6 +198,72 @@ def replaced_by(full, name):
     return later
 
 
+NAME = r"((?:[a-z_][a-z0-9_]*\.)?[a-z_][a-z0-9_]*)"
+COLUMN = re.compile(r"^\s*(?:add\s+column\s+)?([a-z_][a-z0-9_]*)\s", re.I)
+IF_EXISTS = r"(?:if\s+exists\s+)?"
+
+
+def without_comments(text):
+    return re.sub(r"--[^\n]*", "", text)
+
+
+def made_at(lines, index):
+    """The trigger, index or constraint that the line at `index` makes, as (kind, its name, its table), or None. The line stands
+    outside every function: its statement begins after the last line that ends one, and goes on to the next."""
+    start = index
+    while start > 0 and not without_comments(lines[start - 1]).rstrip().endswith(";"):
+        start -= 1
+    end = index
+    while end < len(lines) - 1 and not without_comments(lines[end]).rstrip().endswith(";"):
+        end += 1
+    whole = without_comments("\n".join(lines[start : end + 1])).strip()
+    until = without_comments("\n".join(lines[start : index + 1]))
+    line = without_comments(lines[index])
+    trigger = re.match(rf"create\s+(?:or\s+replace\s+)?(?:constraint\s+)?trigger\s+(\w+)\b.*?\son\s+{NAME}", whole, re.I | re.S)
+    if trigger:
+        return "trigger", trigger.group(1).lower(), trigger.group(2).lower()
+    index_made = re.match(rf"create\s+(?:unique\s+)?index\s+(\w+)\s+on\s+{NAME}", whole, re.I)
+    if index_made:
+        return "index", index_made.group(1).lower(), None
+    table = re.match(rf"(create|alter)\s+table\s+{NAME}", whole, re.I)
+    if not table:
+        return None
+    # its own name: on the line, or, where the table is altered, in the part that the line belongs to
+    part = line if table.group(1).lower() == "create" else re.split(r"\b(?=(?:add|drop|alter)\s)", until, flags=re.I)[-1]
+    named = re.search(r"\bconstraint\s+(\w+)", part, re.I)
+    if named:
+        return "constraint", named.group(1).lower(), table.group(2).lower()
+    column = COLUMN.match(part if table.group(1).lower() == "alter" else line)
+    kind = re.search(r"\b(check|references|unique|primary\s+key)\b", line, re.I)
+    if column and kind and column.group(1).lower() not in ("check", "unique", "foreign", "primary", "add"):
+        ending = {"check": "check", "references": "fkey", "unique": "key"}.get(kind.group(1).lower())
+        if ending:
+            bare = table.group(2).lower().split(".")[-1]
+            return "constraint", f"{bare}_{column.group(1).lower()}_{ending}", table.group(2).lower()
+    return None
+
+
+def dropped_by(full, made):
+    """The later migrations of the same folder that drop it, in order; what stands in a comment drops nothing."""
+    kind, name, table = made
+    folder, base = os.path.split(full)
+    number = int(MIGRATION.match(base).group(1))
+    if kind == "trigger":
+        drop = rf"drop\s+trigger\s+{IF_EXISTS}{name}\s+on\s+{re.escape(table)}\b|create\s+or\s+replace\s+trigger\s+{name}\b[^;]*\son\s+{re.escape(table)}\b"
+    elif kind == "index":
+        drop = rf"drop\s+index\s+{IF_EXISTS}(?:[a-z_][a-z0-9_]*\.)?{name}\b"
+    else:
+        drop = rf"alter\s+table\s+{re.escape(table)}\b[^;]*\bdrop\s+constraint\s+{IF_EXISTS}{name}\b"
+    later = []
+    for other in sorted(os.listdir(folder)):
+        mine = MIGRATION.match(other)
+        if mine and int(mine.group(1)) > number:
+            with open(os.path.join(folder, other), encoding="utf-8") as file:
+                if re.search(drop, without_comments(file.read()), re.I):
+                    later.append(other)
+    return later
+
+
 def main(arguments):
     root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
     if arguments and arguments[0].startswith("-"):
@@ -227,6 +296,13 @@ def main(arguments):
                 later = replaced_by(full, function) if function else []
                 if later:
                     stale.append(f"{name}: '{description}': {function} in {path} is replaced by {later[-1]}, "
+                                 "so the break changes nothing that runs")
+                made = None if function else made_at(lines, index)
+                later = dropped_by(full, made) if made else []
+                if later:
+                    kind, thing, table = made
+                    where = {"trigger": f" on {table}", "constraint": f" of {table}"}.get(kind, "")
+                    stale.append(f"{name}: '{description}': {kind} {thing}{where} in {path} is dropped by {later[-1]}, "
                                  "so the break changes nothing that runs")
     for line in stale:
         print(line)

@@ -180,6 +180,9 @@ Design rules:
   unit that needs its own books is a separate business in a group.
 - **Personal data sits outside the history.** Events and entries carry record ids; personal fields live in party
   records and can be erased by one audited function without breaking the hash chain.
+- **The chain covers the event and the books.** An event's hash covers every part of it, each with its name and length, and a
+  digest of every row it wrote: entries, lines, documents, links and statuses. A reason and the inputs' digest are covered
+  through a salt, so that an erasure can take them away. The event is the last thing its transaction writes.
 - **Entries are the truth; derived figures are caches.** Stock on hand, balances and "who owes" are derived from
   entries. For speed they are kept in balance tables that the posting function maintains (section 14), and a
   scheduled check proves they equal the entries.

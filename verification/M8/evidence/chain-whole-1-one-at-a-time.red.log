@@ -1,0 +1,38 @@
+# evidence: chain-whole-1-one-at-a-time (red)
+# command: bash -c scripts/capped cargo test --no-fail-fast -p ledger-gate --test verify_parts
+# when: 2026-12-23T23:05:17Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 0.53s
+     Running tests/verify_parts.rs (target/debug/build/ledger-gate/8e296e274b364309/out/verify_parts-8e296e274b364309)
+
+running 5 tests
+test a_changed_event_in_a_later_part_is_found_and_named ... ok
+test a_chain_verified_in_parts_gives_the_answer_of_one ... ok
+test the_part_after_a_missing_event_is_not_taken_as_whole ... ok
+test a_verification_somebody_asks_for_outlasts_the_statement_limit ... ok
+test two_verifications_asked_for_at_once_go_one_after_the_other ... FAILED
+
+failures:
+
+---- two_verifications_asked_for_at_once_go_one_after_the_other stdout ----
+
+thread 'two_verifications_asked_for_at_once_go_one_after_the_other' (1226507) panicked at crates/ledger-gate/tests/verify_parts.rs:272:5:
+assertion `left == right` failed: verifications at work at one moment
+  left: 3
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    two_verifications_asked_for_at_once_go_one_after_the_other
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.86s
+
+error: test failed, to rerun pass `-p ledger-gate --test verify_parts`
+error: 1 target failed:
+    `-p ledger-gate --test verify_parts`
+# ----
+# exit code: 101

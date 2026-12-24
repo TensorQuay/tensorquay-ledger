@@ -1,0 +1,23 @@
+# evidence: chain-whole-1-older-6 (red)
+# command: verification/M3/T4-roles-mutations.sh
+# when: 2026-12-24T04:37:45Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+NOT ASKED an agent may do more than its person
+NOT ASKED the inputs a permission allows are ignored
+NOT ASKED group:* names nothing
+NOT ASKED a grant before its start counts
+NOT ASKED a revoked grant counts
+NOT ASKED a key answers another actor
+NOT ASKED changing access is master data
+NOT ASKED the event forgets the person an agent acted for
+CAUGHT   the chain check leaves the person out: 1 test(s) fail
+           the_chain_covers_the_person_an_agent_acted_for
+NOT ASKED a role for people is granted to an agent
+NOT ASKED the owner's grant may be revoked
+NOT ASKED the built-in roles' permissions change
+restored: the tests pass again on the code as it is
+breaks caught: 1; missed: 0
+# ----
+# exit code: 1

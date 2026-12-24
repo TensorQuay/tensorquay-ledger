@@ -460,7 +460,11 @@ fn send(session: &Session, url: &str, name: &str, is_command: bool, call: Call) 
         }
         post.send(body.as_str())
     } else {
-        let mut get = agent.get(format!("{url}/v1/reads/{name}"));
+        let mut get = agent
+            .get(format!("{url}/v1/reads/{name}"))
+            .config()
+            .timeout_global(Some(time_limit(name)))
+            .build();
         if let Some(authorization) = &authorization {
             get = get.header("Authorization", authorization.as_str());
         }
@@ -1926,6 +1930,11 @@ fn cell(value: &Value) -> String {
     }
 }
 
+/// How long an answer may take. The verification of the whole chain takes minutes in a big shop: it is waited for, an hour.
+fn time_limit(name: &str) -> Duration {
+    Duration::from_secs(if name == "audit.verify" { 3600 } else { 60 })
+}
+
 fn agent() -> ureq::Agent {
     let tls = ureq::tls::TlsConfig::builder()
         .provider(ureq::tls::TlsProvider::Rustls)
@@ -1935,7 +1944,7 @@ fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .http_status_as_error(false)
         .timeout_connect(Some(Duration::from_secs(3)))
-        .timeout_global(Some(Duration::from_secs(60)))
+        .timeout_global(Some(time_limit("")))
         .tls_config(tls)
         .build()
         .into()

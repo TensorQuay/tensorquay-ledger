@@ -14,7 +14,7 @@
 use ledger_api::{CommandRequest, ErrorCode};
 use ledger_gate::Gate;
 use ledger_kernel::testing::TestDb;
-use ledger_kernel::{Role, Settings, connect, migrate};
+use ledger_kernel::{Role, Settings, connect, migrate, migrate_to};
 use serde_json::{Map, Value, json};
 use sqlx::Row;
 
@@ -253,7 +253,8 @@ async fn evt_020_a_relabelled_row_breaks_the_chain_there() {
     let (db, g) = across_the_switch().await;
     tamper(
         &db,
-        "update kernel.event set hash_alg = 'sha256', inputs_digest = left(inputs_digest, 64) where seq = 4",
+        "update kernel.event set hash_alg = 'sha256', inputs_digest = left(inputs_digest, 64), form = null, \
+                reason_salt = null, reason_digest = null, inputs_salt = null, wrote_digest = null where seq = 4",
     )
     .await;
     let broken = verify(&g).await;
@@ -268,7 +269,8 @@ async fn evt_020_a_step_back_to_the_older_algorithm_is_a_fault() {
     // so only the step back itself can be found
     tamper(
         &db,
-        "update kernel.event e set hash_alg = 'sha256', inputs_digest = left(e.inputs_digest, 64), \
+        "update kernel.event e set hash_alg = 'sha256', inputs_digest = left(e.inputs_digest, 64), form = null, \
+                reason_salt = null, reason_digest = null, inputs_salt = null, wrote_digest = null, \
                 hash = sha256(convert_to(encode(e.prev_hash, 'hex') || '|' || e.seq || '|' || e.id || '|' || e.command \
                        || '|' || e.inputs::text || '|' || e.result::text || '|' || e.actor_id || '|' || e.idempotency_key \
                        || coalesce('|' || e.on_behalf_of, '') || coalesce('|approved:' || e.approved_by, ''), 'UTF8')) \
@@ -420,5 +422,338 @@ async fn gat_028_a_token_without_its_algorithm_is_a_stale_preview() {
         commit.error_body().map(|e| e.code),
         Some(ErrorCode::Conflict),
         "a token without its algorithm is a stale preview: {commit:?}"
+    );
+}
+
+/// The last migration before an event's hash covered all of it and what it wrote (form 3, M8).
+const BEFORE_FORM_3: i64 = 81;
+
+/// A chain with every form there has been: two events of SHA-256, two of SHA-512 as the releases until M8 wrote them, two of
+/// this release.
+async fn every_form() -> (TestDb, Gate) {
+    let db = TestDb::at(BEFORE).await;
+    let b = business(&db).await;
+    for code in ["LOC-A", "LOC-B"] {
+        old_event(
+            &db,
+            &b,
+            "account.add",
+            json!({"code": code}),
+            json!({}),
+            code,
+        )
+        .await;
+    }
+    migrate_to(&db.owner, BEFORE_FORM_3).await.unwrap();
+    for code in ["LOC-C", "LOC-D"] {
+        old_event_of_sha512(&db, &b, code).await;
+    }
+    upgrade(&db).await;
+    let g = Gate::open(db.app.clone()).await.unwrap();
+    after_the_switch(&g).await;
+    (db, g)
+}
+
+/// An event as the releases between the switch to SHA-512 and form 3 wrote it, with a reason, a source and a digest in the plain.
+async fn old_event_of_sha512(db: &TestDb, business: &str, key: &str) {
+    let mut tx = db.app.begin().await.unwrap();
+    sqlx::query("select set_config('ledger.business_id', $1, true)")
+        .bind(business)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let inputs = json!({"code": key, "name": key, "kind": "quantity"});
+    let digest: String =
+        sqlx::query_scalar("select encode(sha512(convert_to($1::jsonb::text, 'UTF8')), 'hex')")
+            .bind(&inputs)
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+    let event = json!({
+        "command": "account.add", "inputs": inputs, "result": {}, "actor": "owner", "reason": "a new shelf",
+        "source": {"kind": "till", "ref": "T-1"}, "idempotency_key": key, "correlation_id": format!("c-{key}"),
+        "inputs_digest": digest,
+    });
+    sqlx::query("select kernel.append_event($1)")
+        .bind(&event)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+}
+
+/// One chain through three forms: it verifies, each event keeps the hash it was given, and the answer says in words that the
+/// books of the first four are not covered. A key of each age is still known.
+#[tokio::test]
+async fn a_chain_of_every_form_verifies_and_says_what_it_covers() {
+    let (db, g) = every_form().await;
+    let forms: Vec<(i64, String, Option<i16>)> =
+        sqlx::query_as("select seq, hash_alg, form from kernel.event order by seq")
+            .fetch_all(&db.owner)
+            .await
+            .unwrap();
+    let expected = [
+        ("sha256", None),
+        ("sha256", None),
+        ("sha512", None),
+        ("sha512", None),
+        ("sha512", Some(3)),
+        ("sha512", Some(3)),
+    ];
+    for ((seq, alg, form), wanted) in forms.iter().zip(expected) {
+        assert_eq!((alg.as_str(), *form), wanted, "event {seq}");
+    }
+    let said = verify(&g).await;
+    assert_eq!(
+        (&said["ok"], &said["events"], &said["covered_from"]),
+        (&json!(true), &json!(6), &json!(5)),
+        "{said}"
+    );
+    let note = said["note"].as_str().unwrap();
+    assert!(
+        note.contains("events 1 to 4") && note.contains("is not found"),
+        "{note}"
+    );
+    // a reason of before may be changed unseen, as the note says; one of now may not
+    tamper(
+        &db,
+        "update kernel.event set reason = 'something else' where seq = 3",
+    )
+    .await;
+    assert_eq!(verify(&g).await["ok"], true);
+    for (key, name, code) in [
+        ("LOC-C", "LOC-C", None),
+        ("LOC-C", "Another", Some(ErrorCode::Conflict)),
+    ] {
+        let inputs = json!({"code": key, "name": name, "kind": "quantity"});
+        let reply = g
+            .run("account.add", &request(inputs), Some(key), false)
+            .await;
+        assert_eq!(
+            reply.error_body().map(|e| e.code),
+            code,
+            "{name}: {reply:?}"
+        );
+    }
+}
+
+/// A form is never taken back: each older one after a newer is a fault, though its hash fits.
+#[tokio::test]
+async fn a_form_is_never_taken_back() {
+    // the last event of a database of its own, rewritten whole as an older release would have written it
+    let body = "encode(e.prev_hash, 'hex') || '|' || e.seq || '|' || e.id || '|' || e.command || '|' || e.inputs::text || '|' \
+                || e.result::text || '|' || e.actor_id || '|' || e.idempotency_key || coalesce('|' || e.on_behalf_of, '') \
+                || coalesce('|approved:' || e.approved_by, '')";
+    let bare = "form = null, reason_salt = null, reason_digest = null, inputs_salt = null, wrote_digest = null, inputs_digest = null";
+    for (label, seq, hash) in [
+        (
+            "sha512",
+            6,
+            format!("sha512(convert_to({body} || '|alg:sha512', 'UTF8'))"),
+        ),
+        ("sha256", 6, format!("sha256(convert_to({body}, 'UTF8'))")),
+    ] {
+        let (db, g) = every_form().await;
+        let sql = format!(
+            "update kernel.event e set {bare}, hash_alg = '{label}', hash = {hash} where e.seq = {seq}"
+        );
+        tamper(&db, Box::leak(sql.into_boxed_str())).await;
+        let said = verify(&g).await;
+        assert_eq!(
+            (&said["ok"], &said["at"]),
+            (&json!(false), &json!(seq)),
+            "{label}: {said}"
+        );
+        assert!(
+            said["problem"]
+                .as_str()
+                .unwrap()
+                .contains("older algorithm or form"),
+            "{said}"
+        );
+    }
+}
+
+/// A customer as an earlier release recorded one: the party by the kernel's function of that time, then its event, with the
+/// digest of the inputs in the plain and, when there was one, a reason.
+async fn old_customer(
+    db: &TestDb,
+    business: &str,
+    alg: &str,
+    code: &str,
+    phone: &str,
+    reason: Option<&str>,
+) {
+    let mut tx = db.app.begin().await.unwrap();
+    sqlx::query("select set_config('ledger.business_id', $1, true)")
+        .bind(business)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let inputs = json!({"code": code, "kind": "person", "name": format!("Zoe {code}"), "phone": phone, "roles": ["customer"]});
+    sqlx::query("select kernel.add_record('party', $1)")
+        .bind(&inputs)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let digest: String = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "select encode({alg}(convert_to($1::jsonb::text, 'UTF8')), 'hex')"
+    )))
+    .bind(&inputs)
+    .fetch_one(&mut *tx)
+    .await
+    .unwrap();
+    let event = json!({
+        "command": "party.add", "inputs": {"code": code}, "result": {}, "actor": "owner", "reason": reason,
+        "idempotency_key": code, "correlation_id": format!("c-{code}"), "inputs_digest": digest,
+    });
+    sqlx::query("select kernel.append_event($1)")
+        .bind(&event)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+}
+
+/// Whoever was recorded by an earlier release can be erased by this one, whatever reason their event was given: one that says
+/// nothing of them stays, one that names them goes, and the plain digest goes in each case. The chain still verifies.
+#[tokio::test]
+async fn a_customer_of_an_earlier_release_can_be_erased() {
+    let db = TestDb::at(BEFORE).await;
+    let b = business(&db).await;
+    let reasons = [
+        Some("moved here from Penang"),
+        Some("call 8111 2230 first"),
+        None,
+    ];
+    let mut customers = Vec::new();
+    for (alg, letter) in [("sha256", "A"), ("sha512", "B")] {
+        if alg == "sha512" {
+            migrate_to(&db.owner, BEFORE_FORM_3).await.unwrap();
+        }
+        for (n, reason) in reasons.iter().enumerate() {
+            let code = format!("P-{letter}{n}");
+            // the reason that names them holds the phone of that one
+            let phone = if n == 1 {
+                format!("8111 22{letter_no}0", letter_no = 3 + customers.len() / 3)
+            } else {
+                format!("9000 00{letter}{n}")
+                    .replace('A', "1")
+                    .replace('B', "2")
+            };
+            let reason = reason.map(|text| text.replace("8111 2230", &phone));
+            old_customer(&db, &b, alg, &code, &phone, reason.as_deref()).await;
+            customers.push((code, reason, n));
+        }
+    }
+    upgrade(&db).await;
+    let g = Gate::open(db.app.clone()).await.unwrap();
+    for (code, reason, n) in &customers {
+        let mut erasure = request(json!({"code": code}));
+        erasure.reason = Some("their request".into());
+        let reply = g
+            .run(
+                "party.redact",
+                &erasure,
+                Some(&format!("erase-{code}")),
+                false,
+            )
+            .await;
+        assert!(reply.is_ok(), "{code}, reason {reason:?}: {reply:?}");
+        let (digest, left): (Option<String>, Option<String>) = sqlx::query_as(
+            "select inputs_digest, reason from kernel.event where idempotency_key = $1",
+        )
+        .bind(code)
+        .fetch_one(&db.owner)
+        .await
+        .unwrap();
+        assert_eq!(digest, None, "{code}: a guess can be tried against it");
+        let stays = if *n == 1 { None } else { reason.clone() };
+        assert_eq!(left, stays, "{code}");
+    }
+    let said = verify(&g).await;
+    assert_eq!(said["ok"], true, "{said}");
+}
+
+/// The first migration that has documents.
+const FIRST_DOCUMENTS: i64 = 8;
+
+/// The books of the first release that had documents pass the look from their own side: every way of making a document wrote its
+/// first status from then on, and each move since. A sound shop gets no alarm in the night after its upgrade.
+#[tokio::test]
+async fn documents_from_the_first_release_that_had_them_verify() {
+    let db = TestDb::at(FIRST_DOCUMENTS).await;
+    let b = business(&db).await;
+    let step = async |command: &str, sql: &'static str, given: Value, key: &str| {
+        let mut tx = db.app.begin().await.unwrap();
+        sqlx::query("select set_config('ledger.business_id', $1, true)")
+            .bind(&b)
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        sqlx::query(sql)
+            .bind(&given)
+            .execute(&mut *tx)
+            .await
+            .unwrap_or_else(|problem| panic!("{key}: {problem}"));
+        let event = json!({"command": command, "inputs": given, "result": {}, "actor": "owner", "idempotency_key": key,
+                           "correlation_id": format!("c-{key}")});
+        sqlx::query("select kernel.append_event($1)")
+            .bind(&event)
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+    };
+    for code in ["CASH", "SALES"] {
+        let account = json!({"code": code, "name": code, "kind": "money", "currency": "SGD", "allow_negative": true});
+        step(
+            "account.add",
+            "select kernel.add_record('account', $1)",
+            account,
+            code,
+        )
+        .await;
+    }
+    let lines = json!([{"account": "CASH", "amount_minor": 100, "currency": "SGD"},
+                       {"account": "SALES", "amount_minor": -100, "currency": "SGD"}]);
+    let post = "select kernel.post_entry($1)";
+    step(
+        "journal.post",
+        post,
+        json!({"kind": "money", "lines": lines}),
+        "j1",
+    )
+    .await;
+    let hold = json!({"kind": "money", "pending": true, "lines": lines});
+    for key in ["h1", "h2"] {
+        step("journal.post", post, hold.clone(), key).await;
+    }
+    step(
+        "hold.post",
+        "select kernel.resolve_hold($1)",
+        json!({"hold": "h1", "action": "post"}),
+        "h1p",
+    )
+    .await;
+    step(
+        "hold.void",
+        "select kernel.resolve_hold($1)",
+        json!({"hold": "h2", "action": "void"}),
+        "h2v",
+    )
+    .await;
+    upgrade(&db).await;
+    let documents: i64 = sqlx::query_scalar("select count(*) from kernel.document")
+        .fetch_one(&db.owner)
+        .await
+        .unwrap();
+    assert_eq!(documents, 3);
+    let g = Gate::open(db.app.clone()).await.unwrap();
+    let said = verify(&g).await;
+    assert_eq!(said["ok"], true, "{said}");
+    assert!(
+        said["note"].as_str().unwrap().contains("events 1 to 7"),
+        "{said}"
     );
 }

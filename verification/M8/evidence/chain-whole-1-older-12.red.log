@@ -1,0 +1,14 @@
+# evidence: chain-whole-1-older-12 (red)
+# command: verification/M8/erased-mutations.sh
+# when: 2026-12-24T06:02:06Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an erasure may change another part of an event: 1 test(s) fail
+           an_erasure_opens_nothing_else
+CAUGHT   a reason may be exchanged: 1 test(s) fail
+           an_erasure_opens_nothing_else
+restored: the tests pass again on the code as it is
+breaks: 2 caught, 0 missed or not run
+# ----
+# exit code: 1

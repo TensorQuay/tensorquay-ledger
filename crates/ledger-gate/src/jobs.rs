@@ -288,8 +288,14 @@ impl Gate {
         }
     }
 
-    /// The nightly verification (design, section 6.3): the whole chain, then `audit.checkpoint` by the job.
-    async fn verify_and_record(&self, run: &str) -> Result<Value, ErrorBody> {
+    /// The whole chain, for the night and for whoever asks (`audit.verify`): the events in parts, each a statement of its own, so
+    /// that no shop is too big for the statement limit; then the books from their own side. It may be slow, never cut short:
+    /// what did not end is an error, not an answer. `took_ms` says how long it was.
+    pub(crate) async fn verify_whole(&self) -> Result<Value, ErrorBody> {
+        // one at a time: it takes minutes in a big shop, and a client that gave up asks again. Side by side they would take the
+        // service's few connections from the tills; whoever waits here holds none
+        let _alone = self.verifying.lock().await;
+        let began = std::time::Instant::now();
         // part by part, each a statement of its own, up to the last event at the start: the events are immutable, so the
         // parts check the chain one statement would (M6, task 8a)
         let last: i64 = sqlx::query_scalar(
@@ -299,9 +305,9 @@ impl Gate {
         .fetch_one(&self.pool)
         .await
         .map_err(database)?;
-        let (mut after, mut hash, mut switched, mut parts, mut events) =
-            (0_i64, None::<Vec<u8>>, false, 0_i64, 0_i64);
-        let verified = loop {
+        let (mut after, mut hash, mut form, mut parts, mut events) =
+            (0_i64, None::<Vec<u8>>, 0_i32, 0_i64, 0_i64);
+        let mut verified = loop {
             let size = i32::try_from(last - after)
                 .unwrap_or(i32::MAX)
                 .clamp(1, self.verify_part);
@@ -312,7 +318,7 @@ impl Gate {
                     .bind(&self.business)
                     .bind(after)
                     .bind(hash.as_deref())
-                    .bind(switched)
+                    .bind(form)
                     .bind(size)
                     .fetch_one(&mut *tx)
                     .await
@@ -324,16 +330,50 @@ impl Gate {
             }
             events += part["checked"].as_i64().unwrap_or(0);
             after = part["last_seq"].as_i64().unwrap_or(after);
-            switched = part["switched"] == true;
+            form = part["form"]
+                .as_i64()
+                .and_then(|form| form.try_into().ok())
+                .unwrap_or(form);
             hash = part["last_hash"].as_str().and_then(hex_bytes);
             if after >= last || part["done"] == true {
-                break json!({"ok": true, "events": events, "latest_hash": part["last_hash"], "parts": parts});
+                // then the books from their own side: rows that belong to no event, and what no event covers
+                let mut tx = self.pool.begin().await.map_err(database)?;
+                self.scope(&mut tx).await?;
+                // one statement a table can't be cut into parts: it reads only, and may take its time
+                sqlx::query("select set_config('statement_timeout', $1, true)")
+                    .bind(format!(
+                        "{}ms",
+                        self.statement_timeout.as_millis().max(1) * 60
+                    ))
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(database)?;
+                let mut books: Value = sqlx::query_scalar("select kernel.verify_rows($1::uuid)")
+                    .bind(&self.business)
+                    .fetch_one(&mut *tx)
+                    .await
+                    .map_err(database)?;
+                tx.commit().await.map_err(database)?;
+                if books["ok"] == true {
+                    books["events"] = json!(events);
+                    books["latest_hash"] = part["last_hash"].clone();
+                    books["parts"] = json!(parts);
+                }
+                break books;
             }
         };
+        verified["took_ms"] = json!(began.elapsed().as_millis() as u64);
+        Ok(verified)
+    }
+
+    /// The nightly verification (design, section 6.3): the whole chain, then `audit.checkpoint` by the job.
+    async fn verify_and_record(&self, run: &str) -> Result<Value, ErrorBody> {
+        let verified = self.verify_whole().await?;
         // the checkpoint records what was verified; how many parts it took is the job's own
         let mut checkpoint = verified.clone();
         if let Some(fields) = checkpoint.as_object_mut() {
             fields.remove("parts");
+            fields.remove("took_ms");
         }
         self.job_command("audit.checkpoint", checkpoint, &format!("checkpoint:{run}"))
             .await?;

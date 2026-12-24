@@ -6,7 +6,7 @@
 #
 # Run from the root of the repository, with the development database up and nothing unstaged in the files it changes:
 #   verification/M8/erased-mutations.sh
-# or only the breaks whose description holds some words:
+# or only the breaks whose description matches a pattern (grep -E):
 #   ONLY="follow-up" verification/M8/erased-mutations.sh
 # It exits 1 when every break was caught (the tests failed, as they must), and 2 when a break went unnoticed.
 set -u
@@ -16,6 +16,8 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 M=migrations/0080_erased_means_erased.sql
 # what 0081 replaced or added: which texts may name somebody, and who else holds a value
 T=migrations/0081_erased_twice_told.sql
+# 0082 replaced kernel.event_reason_goes: the salts go with it
+L0082=migrations/0082_the_chain_whole.sql
 N=crates/ledger-mod-customers/migrations/0004_erased_words.sql
 G=crates/ledger-gate/src/lib.rs
 P=crates/ledger-gate/src/handlers/privacy.rs
@@ -23,7 +25,7 @@ I=crates/ledger-gate/src/handlers/imports.rs
 J=crates/ledger-gate/src/jobs.rs
 S=crates/ledgerd/tests/support/mod.rs
 A=docs/ARCHITECTURE.md
-files="$M $T $N $G $P $I $J $S $A"
+files="$M $T $L0082 $N $G $P $I $J $S $A"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -51,8 +53,8 @@ once() { # the text is in the file exactly once (it may span lines)
 # broken
 breaks() {
   local what="$1" src="$2" from="$3" to="$4" from2="${5-}" to2="${6-}" out failed
-  # ONLY=<words>: run only the breaks whose description holds them
-  if [ -n "${ONLY-}" ] && [[ "$what" != *"$ONLY"* ]]; then return; fi
+  # ONLY=<pattern>: run only the breaks whose description matches it (grep -E)
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if ! once "$src" "$from" || { [ -n "$from2" ] && ! once "$src" "$from2"; }; then
     echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return
   fi
@@ -160,17 +162,14 @@ breaks 'the events that lost their reason are not named' $M \
 breaks 'the erasure'\''s own reason may name them' $M \
   '  if theirs is not null and exists (select 1' \
   '  if false and exists (select 1'
-breaks 'an erasure may change another part of an event' $M \
-  '     and pg_catalog.to_jsonb(new) - '\''reason'\'' = pg_catalog.to_jsonb(old) - '\''reason'\'' then' \
-  '     then'
-breaks 'a reason may be exchanged' $M \
-  'old.reason is not null and new.reason is null' \
-  'old.reason is not null'
-breaks 'an event'\''s reason goes without an erasure' $M \
-  '  for each statement execute function kernel.event_keeps_all_but_a_reason();' \
-  '  for each statement when (false) execute function kernel.event_keeps_all_but_a_reason();' \
-  '  if pg_catalog.current_setting('\''ledger.redacting'\'', true) = '\''yes'\'' and old.reason is not null' \
-  '  if old.reason is not null'
+breaks 'an erasure may change another part of an event' $L0082 \
+  '         = pg_catalog.to_jsonb(old) - '\''{reason,reason_salt,inputs_salt,inputs_digest}'\''::text[] then' \
+  '         is not null then'
+breaks 'a reason may be exchanged' $L0082 \
+  '     and (new.reason is null or new.reason = old.reason)' \
+  '     and true'
+# an event's reason without an erasure: two triggers refuse it, one of 0080 and one of 0082, so no single break opens it. The
+# test an_erasure_takes_only_reasons_and_salts (chain_whole) tries both
 breaks 'an erasure may change what a request asked' $M \
   '     and pg_catalog.to_jsonb(new) - '\''inputs'\'' - '\''reason'\'' = pg_catalog.to_jsonb(old) - '\''inputs'\'' - '\''reason'\'' then' \
   '     then'
@@ -277,4 +276,5 @@ breaks 'the same phone is not said' $T \
 if run_tests | grep -qE '^(FAIL |NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
 echo "breaks: $caught caught, $missed missed or not run"
+[ $((caught+missed)) -gt 0 ] || { echo "no break matches: nothing is proved"; exit 2; }
 [ "$missed" -eq 0 ] && exit 1 || exit 2

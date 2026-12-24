@@ -75,7 +75,8 @@ async fn content(db: &TestDb) -> String {
                          left join kernel.item_variant iv on iv.business_id = b.business_id and iv.id = b.variant_id
                          left join kernel.party p on p.business_id = b.business_id and p.id = b.party_id
              union all select 'D ' || doc_type || ' ' || number || ' ' || status from kernel.document
-             union all select 'E ' || seq || ' ' || command || ' ' || idempotency_key || ' ' || coalesce(inputs_digest, '-')
+             union all select 'E ' || seq || ' ' || command || ' ' || idempotency_key || ' '
+                              || regexp_replace(inputs::text, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', 'id', 'g')
                          from kernel.event) rows"#,
     )
     .fetch_one(&db.owner)

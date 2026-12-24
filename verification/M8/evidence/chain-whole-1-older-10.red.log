@@ -1,0 +1,12 @@
+# evidence: chain-whole-1-older-10 (red)
+# command: verification/M6/T8a-hot-path-mutations.sh
+# when: 2026-12-24T05:58:11Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a part does not see an event missing: 1 test(s) fail
+           the_part_after_a_missing_event_is_not_taken_as_whole
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

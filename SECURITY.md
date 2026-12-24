@@ -20,7 +20,9 @@ the command gate, to break or forge the audit chain, or to make Ledger reveal a 
 - In scope: everything in this repository: the gate, the kernel and its migrations, the service, `tql`, the
   simulator and the scripts.
 - Out of scope: a machine that is already compromised, and attacks that need the database's administrator password.
-  The audit chain is there to make such changes detectable, and the nightly verification to report them. Today they
-  don't find all of them: see the [known issues](docs/KNOWN-ISSUES.md).
+  The audit chain is there to make such changes detectable, and the nightly verification to report them. They find a
+  change to an event or to the books it wrote, unless whoever made it also worked out every later hash anew: only a hash
+  noted outside the machine shows that ([how](docs/OPERATING.md#the-nightly-checks)). They don't find every other change
+  yet: see the [known issues](docs/KNOWN-ISSUES.md).
 
 There is no paid bounty.

@@ -19,7 +19,9 @@ S=crates/ledgerd/src/serve.rs
 E=migrations/0023_hash_alg.sql
 # M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
 L0059=migrations/0059_valuation.sql
-files="$G $S $E migrations/0059_valuation.sql"
+# M8, the chain whole: these functions are replaced in 0082
+L0082=migrations/0082_the_chain_whole.sql
+files="$G $S $E migrations/0059_valuation.sql $L0082"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -36,6 +38,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken
   local what="$1" src="$2" from="$3" to="$4" out failed
+  # ONLY=<pattern>: run only the breaks whose description matches it (grep -E)
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then echo "NOT ASKED $what"; return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -51,8 +55,9 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "a transaction writes two events" $L0059 \
-  "  if pg_catalog.current_setting('ledger.event_written', true) = 'yes' then" "  if false then"
+breaks "a transaction writes two events" $L0082 \
+  '  if pg_catalog.current_setting('\''ledger.event_written'\'', true) = '\''yes'\'' then' \
+  '  if false then'
 breaks "a request with two credentials is signed by the first" $S \
   '    if given.next().is_some() {' '    if false && given.next().is_some() {'
 breaks "the body limit is the framework's, not ours" $S \

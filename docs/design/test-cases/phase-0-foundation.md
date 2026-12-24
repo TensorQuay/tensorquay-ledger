@@ -90,6 +90,7 @@ No item of kind good. It proves the core knows no trade.
 | BLD-018 | Every commit is signed off by its author | A commit with no sign-off; with someone else's; with the author's own; a range of commits, one unsigned or signed off by someone else; a contributor's signed-off commit in the history | The commit; `scripts/check-signoff <range>`; the check before publishing | The first two refused, the third accepted (the Developer Certificate of Origin, `DCO`); the range refused, naming the commit, and a signed range passes; the check before publishing accepts the contributor's commit and address, and still refuses an unsigned one | 0 | N |
 | BLD-020 | A break whose broken code does not build is never counted as caught | A break script without the rule; with a failed build written as a failed test; with a build nobody looks at; with a last look that passes code that does not build; one that builds nothing | `scripts/check-break-anchors`, alone and in the whole check | Each is named with what it lacks, and the whole check fails; the last is accepted | 0 | N |
 | BLD-021 | The README's first steps run as they are printed | A folder with nothing in `.dev`; a free port in place of the printed one | The lines under "Trying it", taken from the README and run in one go | Every step answers, and the balance list says S$40.00 in CASH | 0 | P |
+| BLD-023 | A break on a migration changes what runs, for a trigger, an index and a constraint too | A break on a trigger, an index, a named and an unnamed constraint that a later migration drops; on each in force; on one only spoken of in a comment | `scripts/check-break-anchors`, alone and in the whole check | The first four are named with both files, and the whole check fails; the others are accepted | 0 | N |
 
 ### 3.2 Cases and runner (P0-02)
 
@@ -174,7 +175,7 @@ SIM-006 compares the generated commands with the service's own contracts, so it 
 | EVT-003 | A key reused | A committed journal | The same key with other inputs | Exit 6; nothing written | 2 | N |
 | EVT-004 | Who, when, why, from what | `shop-tiny` | A commit by `agent-b` with a reason and a source | The event holds the actor, the person it acted for, both times, the reason and the source | 2 | P |
 | EVT-005 | No personal value in an event | `shop-tiny` | `tql party add` with a phone number | The event holds the record's id, not the number | 1 | S |
-| EVT-010 | The chain | A day of events | `tql audit verify`; then SQL as the owner changes one event's payload; then verify again | Verifies; then fails at that event | 1 | S |
+| EVT-010 | The chain | A day of events | `tql audit verify`; then SQL as the owner changes one event's payload; then verify again; the same with that one event's hash worked out anew | Verifies; then fails at that event; then at the event after it, which points to the old hash | 1 | S |
 | EVT-011 | A reversal | A committed journal | `tql event reverse` | Balances exactly as before it; both events remain; the second points to the first | 2 | P |
 | EVT-012 | Order | `shop-tiny` | 100 commits at once | Sequence numbers 1 to 100 with no gap and no repeat | 1 | C |
 | EVT-013 | Reversed once | A reversed event | `event reverse` on it again | Exit 2: already reversed | 2 | N |

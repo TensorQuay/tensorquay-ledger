@@ -1,0 +1,25 @@
+# evidence: chain-whole-1-older-2-again (red)
+# command: verification/M2/T6-history-mutations.sh
+# when: 2026-12-24T03:43:56Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+only the breaks that match: ^verification does not check what an event points to$
+NOT ASKED the owner may remove events
+NOT ASKED an attempt to change events that meets none of them is let through
+NOT ASKED entry lines may be changed or removed
+NOT ASKED verification does not recompute the hash
+NOT ASKED verification does not see a gap
+CAUGHT   verification does not check what an event points to: 1 test(s) fail
+           evt_010_an_event_that_points_elsewhere_breaks_the_chain_there
+NOT ASKED a second reversal is not refused by its rule
+NOT ASKED a reversal repeats the lines instead of negating them
+NOT ASKED the service role may write a reversing entry
+NOT ASKED the reversed document stays posted
+NOT ASKED the reversal does not point to the first event
+NOT ASKED a hold may be reversed
+restored: the tests pass again on the code as it is
+breaks caught: 1; missed: 0
+ran 1 of 12 breaks
+# ----
+# exit code: 1

@@ -1,0 +1,12 @@
+# evidence: chain-whole-1-again-4 (red)
+# command: verification/M8/chain-whole-mutations.sh
+# when: 2026-12-24T00:59:16Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a line's own fields under no event are not looked for: 1 test(s) fail
+           a_row_that_belongs_to_no_event_is_found
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

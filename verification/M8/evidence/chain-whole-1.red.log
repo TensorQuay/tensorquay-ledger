@@ -1,0 +1,163 @@
+# evidence: chain-whole-1 (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; scripts/capped cargo test --no-fail-fast -p ledgerd --test chain_whole
+# when: 2026-12-24T00:33:16Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 5.57s
+     Running tests/chain_whole.rs (target/debug/build/ledgerd/6ac353085566b736/out/chain_whole-6ac353085566b736)
+
+running 18 tests
+test a_chain_belongs_to_its_business ... FAILED
+test a_chain_worked_out_anew_passes_and_a_noted_hash_shows_it ... FAILED
+test a_part_says_where_it_ends ... FAILED
+test a_row_gone_or_put_in_is_found_at_its_event ... FAILED
+test a_row_that_belongs_to_no_event_is_found ... FAILED
+test an_amount_changed_in_the_books_and_the_balances_is_found ... FAILED
+test an_erasure_leaves_no_digest_to_try_a_guess_against ... FAILED
+test an_erasure_takes_only_reasons_and_salts ... FAILED
+test every_column_an_event_wrote_is_covered ... FAILED
+test every_column_of_an_event_is_covered ... FAILED
+test how_long_a_sale_and_a_verification_take ... ignored, a measurement of many minutes
+test every_salt_is_its_own ... FAILED
+test nothing_is_written_after_the_event ... FAILED
+test nothing_moves_from_one_part_of_an_event_into_the_next ... FAILED
+test the_answer_says_from_where_on_the_books_are_covered ... FAILED
+test the_chain_verifies_whatever_the_session_s_settings ... ok
+test the_night_looks_for_rows_without_an_event_too ... FAILED
+test what_is_gone_needs_an_erasure_that_names_it ... FAILED
+
+failures:
+
+---- a_chain_belongs_to_its_business stdout ----
+
+thread 'a_chain_belongs_to_its_business' (3057590) panicked at crates/ledgerd/tests/chain_whole.rs:578:5:
+assertion `left == right` failed: {"events":148,"latest_hash":"ce46b3c4304456228fbaea0ec2006ab761d65e439ea4c76c2829626e2e1c28370d394ffdfe91c8e92d9c9cee5fcb75d89a01ec06f8fc1396cd5268808094d6da","ok":true}
+  left: Bool(true)
+ right: false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_chain_worked_out_anew_passes_and_a_noted_hash_shows_it stdout ----
+
+thread 'a_chain_worked_out_anew_passes_and_a_noted_hash_shows_it' (3057591) panicked at crates/ledgerd/tests/chain_whole.rs:1060:71:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42703", message: "record \"e\" has no field \"wrote_digest\"", detail: None, hint: None, position: None, where: Some("PL/pgSQL assignment \"e.wrote_digest := kernel.wrote(e.business_id, e.id)\"\nPL/pgSQL function inline_code_block line 1 at assignment"), schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("pl_exec.c"), line: Some(5630), routine: Some("plpgsql_exec_get_datum_type_info") })
+
+---- a_part_says_where_it_ends stdout ----
+
+thread 'a_part_says_where_it_ends' (3058003) panicked at crates/ledgerd/tests/chain_whole.rs:906:14:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42883", message: "function kernel.part(unknown, unknown) does not exist", detail: None, hint: Some("No function matches the given name and argument types. You might need to add explicit type casts."), position: Some(Original(8)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_func.c"), line: Some(629), routine: Some("ParseFuncOrColumn") })
+
+---- a_row_gone_or_put_in_is_found_at_its_event stdout ----
+
+thread 'a_row_gone_or_put_in_is_found_at_its_event' (3058011) panicked at crates/ledgerd/tests/chain_whole.rs:425:9:
+assertion `left == right` failed: a line gone: {"events":148,"latest_hash":"a1ad45edd349c377bc7972729b29381c037f1d46068fbc01c5302928915524118d230b084e0e89f94465a6d6664c9cdfe71019d701d0e0ff0bf61c972569dafb","ok":true}
+  left: Bool(true)
+ right: false
+
+---- a_row_that_belongs_to_no_event_is_found stdout ----
+
+thread 'a_row_that_belongs_to_no_event_is_found' (3058104) panicked at crates/ledgerd/tests/chain_whole.rs:599:5:
+assertion `left == right` failed: {"events":148,"latest_hash":"97e6d7af9efe601c1113dd602281ff52b59ac295ddf8475241b12707ca9c328d570aea6347d267930c0f2c26e46a7dc0cbbbb61d24d2d00c05d11dc71e169668","ok":true}
+  left: (Bool(true), Null)
+ right: (Bool(false), String("entry"))
+
+---- an_amount_changed_in_the_books_and_the_balances_is_found stdout ----
+
+thread 'an_amount_changed_in_the_books_and_the_balances_is_found' (3058422) panicked at crates/ledgerd/tests/chain_whole.rs:339:5:
+assertion `left == right` failed: {"events":148,"latest_hash":"aaa0639be9c2a1f2b4f1729ef47383e4e8c6d38adbab23523016a8bd46e9b17e9b1ce0e01bce20ae24382e9d6dcc6591e087051ab37868726912acf8bd4825ab","ok":true}
+  left: Bool(true)
+ right: false
+
+---- an_erasure_leaves_no_digest_to_try_a_guess_against stdout ----
+
+thread 'an_erasure_leaves_no_digest_to_try_a_guess_against' (3058458) panicked at crates/ledgerd/tests/chain_whole.rs:791:5:
+a guess can be tried against: ["(\"control.pending_command.inputs_digest\", [\"60410c5bc8e6b45e96164c25a7678186870e600e12cb913de8b3be492f6a142527b4bb103f2bdc2fde544b9143f7977bf3fcddf856345af7009818b44b70caa8\", \"c8d2f0257f6e92ad61595855c4f7de9af505ada84241b4e5a11bd700b92bc960dee15ebbf3a102c384b6ca1f4348237c37702a24fd50068b44c346fdd926b2ee\"])", "(\"control.refused_key.inputs_digest\", [\"56c0d09dc4ba191e2e29c8b74ab9bb43c65cd85669972e6077bb5e5c71babaeff3acd9d6eb2b5c986db091b0feaf10d032b173c14531919a62cc5a96450e8224\"])", "(\"kernel.event.inputs_digest\", [\"56c0d09dc4ba191e2e29c8b74ab9bb43c65cd85669972e6077bb5e5c71babaeff3acd9d6eb2b5c986db091b0feaf10d032b173c14531919a62cc5a96450e8224\", \"3517e381552b34ce26e8271c7e90bbb115832543999de66c53ce7984bf2b94169aaeb322a932900f4fc117e5f06bf7be30e32b317a34730c6cedb536e6b57074\", \"60410c5bc8e6b45e96164c25a7678186870e600e12cb913de8b3be492f6a142527b4bb103f2bdc2fde544b9143f7977bf3fcddf856345af7009818b44b70caa8\", \"c8d2f0257f6e92ad61595855c4f7de9af505ada84241b4e5a11bd700b92bc960dee15ebbf3a102c384b6ca1f4348237c37702a24fd50068b44c346fdd926b2ee\"])"]
+
+---- an_erasure_takes_only_reasons_and_salts stdout ----
+
+thread 'an_erasure_takes_only_reasons_and_salts' (3058999) panicked at crates/ledgerd/tests/chain_whole.rs:963:13:
+assertion `left == right` failed: inputs_salt = null, redacting true: Err(Database(PgDatabaseError { severity: Error, code: "42703", message: "column \"inputs_salt\" of relation \"event\" does not exist", detail: None, hint: None, position: Some(Original(25)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("analyze.c"), line: Some(2595), routine: Some("transformUpdateTargetList") }))
+  left: false
+ right: true
+
+---- every_column_an_event_wrote_is_covered stdout ----
+
+thread 'every_column_an_event_wrote_is_covered' (3059201) panicked at crates/ledgerd/tests/chain_whole.rs:501:5:
+changed, and nobody noticed: ["entry.id", "entry.event_id", "entry.kind", "entry.phase", "entry.effective_at", "entry.resolves_entry_id", "entry.expires_at", "entry.document_id", "entry.reverses_entry_id", "entry.org_unit_id", "entry_line.entry_id", "entry_line.line_no", "entry_line.account_id", "entry_line.variant_id", "entry_line.quantity", "entry_line.amount_minor", "entry_line.currency", "entry_line.party_id", "entry_line.org_unit_id", "entry_line.dims", "entry_line.values_variant_id", "entry_line.values_quantity", "line_custom.entry_id", "line_custom.line_no", "line_custom.custom", "line_custom.created_event_id", "document.id", "document.doc_type", "document.number", "document.status", "document.effective_at", "document.created_event_id", "document.org_unit_id", "document.currency", "document.total_minor", "document.tax_minor", "document.source", "document.outside_ref", "document.party_id", "document_line.document_id", "document_line.line_no", "document_line.variant_id", "document_line.description", "document_line.quantity", "document_line.unit_price_minor", "document_line.total_minor", "document_line.dims", "document_line.tax_code", "document_line.tax_rate", "document_line.tax_minor", "document_line.discount_minor", "document_line.order_discount_minor", "document_line.cost_minor", "document_line.of_line_no", "document_link.from_document_id", "document_link.to_document_id", "document_link.kind", "document_link.event_id", "document_link.at", "document_status.document_id", "document_status.seq", "document_status.status", "document_status.event_id", "document_status.at"]
+
+---- every_column_of_an_event_is_covered stdout ----
+
+thread 'every_column_of_an_event_is_covered' (3059370) panicked at crates/ledgerd/tests/chain_whole.rs:535:5:
+changed, and nobody noticed: ["reason of s1", "reason of by-agent", "source of s1", "source of by-agent", "correlation_id of s1", "correlation_id of by-agent", "recorded_at of s1", "recorded_at of by-agent", "inputs_digest of s1", "inputs_digest of by-agent", "reverses_event_id of s1", "reverses_event_id of by-agent", "reason gone", "source gone"]
+
+---- every_salt_is_its_own stdout ----
+
+thread 'every_salt_is_its_own' (3059590) panicked at crates/ledgerd/tests/chain_whole.rs:928:6:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42703", message: "column \"reason_salt\" does not exist", detail: None, hint: None, position: Some(Original(90)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_relation.c"), line: Some(3854), routine: Some("errorMissingColumn") })
+
+---- nothing_is_written_after_the_event stdout ----
+
+thread 'nothing_is_written_after_the_event' (3059859) panicked at crates/ledgerd/tests/chain_whole.rs:714:5:
+an entry after the event
+
+---- nothing_moves_from_one_part_of_an_event_into_the_next stdout ----
+
+thread 'nothing_moves_from_one_part_of_an_event_into_the_next' (3060027) panicked at crates/ledgerd/tests/chain_whole.rs:547:5:
+assertion `left == right` failed: {"events":148,"latest_hash":"0a5beb8f7cc57efca468b8cae2ba6a0ede69e0702f41e97055c72362f6206f65cba8b4041782c3e8c692ecb2c1d96be036eb5d532c430b50476c3563c15663a7","ok":true}
+  left: Bool(true)
+ right: false
+
+---- the_answer_says_from_where_on_the_books_are_covered stdout ----
+
+thread 'the_answer_says_from_where_on_the_books_are_covered' (3060195) panicked at crates/ledgerd/tests/chain_whole.rs:885:5:
+assertion `left == right` failed: {"events":148,"latest_hash":"15d7757fda15f613185de70e28d5315d5ea5530451faf41dd916ae544243a1e657a74e8468b35e4727fa21590c418a8ef60443cee3d7361c1dfea3aebadc0190","ok":true}
+  left: Null
+ right: 1
+
+---- the_night_looks_for_rows_without_an_event_too stdout ----
+
+thread 'the_night_looks_for_rows_without_an_event_too' (3060637) panicked at crates/ledgerd/tests/chain_whole.rs:983:5:
+assertion `left == right` failed: {"events":148,"latest_hash":"a58f84d40f7081448a2d46f6bf337c1adee611f768388bfa3177b87f3ab5d2753868c6ba2a79cb9f3a0896f88c481e38eb82f8276787d79194ab128bed7ef2fc","ok":true,"parts":1}
+  left: (Bool(true), Null)
+ right: (Bool(true), Number(1))
+
+---- what_is_gone_needs_an_erasure_that_names_it stdout ----
+
+thread 'what_is_gone_needs_an_erasure_that_names_it' (3060885) panicked at crates/ledgerd/tests/chain_whole.rs:850:9:
+assertion `left == right` failed: reason = null: {"events":149,"latest_hash":"e96f43fedf36cd614484e9f95726d85f3fb48c8ed32a310dd4f94ee00b55d924be33d03d21ad536d0e01b2df077de5873b62a960defa2ba2df25eae26e0b79b5","ok":true}
+  left: (Bool(true), Null)
+ right: (Bool(false), Number(143))
+
+
+failures:
+    a_chain_belongs_to_its_business
+    a_chain_worked_out_anew_passes_and_a_noted_hash_shows_it
+    a_part_says_where_it_ends
+    a_row_gone_or_put_in_is_found_at_its_event
+    a_row_that_belongs_to_no_event_is_found
+    an_amount_changed_in_the_books_and_the_balances_is_found
+    an_erasure_leaves_no_digest_to_try_a_guess_against
+    an_erasure_takes_only_reasons_and_salts
+    every_column_an_event_wrote_is_covered
+    every_column_of_an_event_is_covered
+    every_salt_is_its_own
+    nothing_is_written_after_the_event
+    nothing_moves_from_one_part_of_an_event_into_the_next
+    the_answer_says_from_where_on_the_books_are_covered
+    the_night_looks_for_rows_without_an_event_too
+    what_is_gone_needs_an_erasure_that_names_it
+
+test result: FAILED. 1 passed; 16 failed; 1 ignored; 0 measured; 0 filtered out; finished in 14.02s
+
+error: test failed, to rerun pass `-p ledgerd --test chain_whole`
+error: 1 target failed:
+    `-p ledgerd --test chain_whole`
+# ----
+# exit code: 101

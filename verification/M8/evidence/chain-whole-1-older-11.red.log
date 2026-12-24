@@ -1,0 +1,13 @@
+# evidence: chain-whole-1-older-11 (red)
+# command: verification/M8/T2b-valuation-mutations.sh
+# when: 2026-12-24T05:58:43Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the units need not agree: 1 test(s) fail
+           valued_units_must_agree_with_the_units_that_cross
+CAUGHT   the event's result leaves out the cost: 1 test(s) fail
+           stk_018_the_result_names_the_cost_and_old_events_verify
+caught 2, missed 0
+# ----
+# exit code: 1
