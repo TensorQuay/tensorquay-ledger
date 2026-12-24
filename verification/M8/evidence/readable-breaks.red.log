@@ -1,0 +1,68 @@
+# evidence: readable-breaks (red)
+# command: env LC_ALL=C.UTF-8 verification/M8/readable-mutations.sh
+# when: 2026-12-24T15:24:11Z
+# commit: db6145c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the old sentence kept after a change (a rule set again without words): 1 test(s) fail
+           a_rule_set_again_without_words_loses_its_sentence
+CAUGHT   the held answer without the sentence: 4 test(s) fail
+           a_rule_s_sentence_stands_first_wherever_it_is_told
+           a_rule_without_a_sentence_beside_one_with_it
+           a_sentence_stays_within_its_quotation_marks
+           every_kind_and_effect_of_rule_takes_a_sentence
+CAUGHT   the rule list without the sentence: 3 test(s) fail
+           a_rule_s_sentence_stands_first_wherever_it_is_told
+           a_sentence_stays_within_its_quotation_marks
+           the_page_says_the_rules_sentence
+CAUGHT   what a rule really does left out of the list: 2 test(s) fail
+           a_rule_s_sentence_stands_first_wherever_it_is_told
+           the_page_says_the_rules_sentence
+CAUGHT   a rule that could not be judged hidden by its sentence: 1 test(s) fail
+           a_rule_that_cannot_be_judged_says_so_and_not_its_sentence
+CAUGHT   a request's rule told without its sentence: 2 test(s) fail
+           a_rule_s_sentence_stands_first_wherever_it_is_told
+           the_page_says_the_rules_sentence
+CAUGHT   approval get without the words of its rules: 3 test(s) fail
+           a_rule_s_sentence_stands_first_wherever_it_is_told
+           a_rule_set_again_without_words_loses_its_sentence
+           a_sentence_stays_within_its_quotation_marks
+CAUGHT   the sentence left out on the page: 1 test(s) fail
+           the_page_says_the_rules_sentence
+CAUGHT   what the rule does left out on the page: 1 test(s) fail
+           the_page_says_the_rules_sentence
+CAUGHT   what the rule does left out of a request: 2 test(s) fail
+           a_rule_s_sentence_stands_first_wherever_it_is_told
+           the_page_says_the_rules_sentence
+CAUGHT   a sentence of any length: 1 test(s) fail
+           a_sentence_is_one_line_of_at_most_160_characters
+CAUGHT   a sentence counted in bytes: 1 test(s) fail
+           a_sentence_is_one_line_of_at_most_160_characters
+CAUGHT   a sentence of two lines: 1 test(s) fail
+           a_sentence_is_one_line_of_at_most_160_characters
+CAUGHT   a sentence that turns the direction of writing: 1 test(s) fail
+           a_sentence_is_one_line_of_at_most_160_characters
+CAUGHT   a sentence that ends its own quotation marks: 1 test(s) fail
+           a_sentence_stays_within_its_quotation_marks
+CAUGHT   a day under another day: 2 test(s) fail
+           a_condition_about_today_and_one_that_always_holds_read_as_english
+           days_are_said_as_days
+CAUGHT   true for always: 2 test(s) fail
+           a_condition_about_today_and_one_that_always_holds_read_as_english
+           days_are_said_as_days
+CAUGHT   a figure of a pack's sentence that is not its condition's: 1 test(s) fail
+           a_sentence_s_figures_are_its_condition_s
+CAUGHT   a pack's rule without its sentence: 2 test(s) fail
+           a_sentence_s_figures_are_its_condition_s
+           every_rule_of_our_packs_has_its_sentence
+CAUGHT   a grant that works nowhere says nothing: 1 test(s) fail
+           a_role_given_without_a_unit_warns_and_names_the_units
+CAUGHT   a grant that needs no unit is warned of: 1 test(s) fail
+           a_role_given_without_a_unit_warns_and_names_the_units
+CAUGHT   a closed or unsaid unit list: 1 test(s) fail
+           a_role_given_without_a_unit_warns_and_names_the_units
+
+restored: the tests pass again on the code as it is
+breaks: 22 caught, 0 missed or not run
+# ----
+# exit code: 1

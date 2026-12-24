@@ -9,6 +9,7 @@ requires = [{ code = "ref-domain", version = "1.x" }]
 
 [[rules]]
 code = "ref.country.journal.limit"
+words = "a journal of more than S$5,000.00"
 applies_to = "group:journal"
 effect = "approval"
 condition = "amount > 5000.00"

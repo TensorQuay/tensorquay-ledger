@@ -204,6 +204,8 @@ What waits for its person waits for a manager or the owner where that person may
   ```
   tql rule set --code agent-cash-out --applies-to command:journal.post --effect approval --fact amount_minor --currency SGD --over 15000 --roles back-office-agent --key a4
   ```
+  Add `--words "a journal of more than S$150.00"`, and that is what you read before you approve. Setting the rule again
+  without `--words` takes the sentence away, so an old one never stands on a changed rule.
   Choose the amount yourself: `--over 15000` is S$150.00. Bills and expenses over it wait too. It looks at each journal
   alone: several smaller ones pass.
 
@@ -212,6 +214,9 @@ What waits for its person waits for a manager or the owner where that person may
 When a rule holds a command an agent asked for, the agent gives the person the request's number and its link, such as
 `https://ledger.bugis.lan:7443/approve/APR-000001`. A person who may decide it opens the link, signs in with their
 sign-in name and the code their authenticator app shows, sees the command in plain words, and approves or rejects it.
+The page says first why it waits, in the rule's own sentence: "a discount of more than 20 % on a line or on the whole
+sale". Whoever set the rule wrote that sentence; "The rule, word for word" under it opens what the rule really does. The
+shop's packs bring theirs from Sales 1.3 and Stock 1.2: an earlier install gets them with `ledgerd pack upgrade`.
 The decision is the same as `tql approval approve`, with the same checks: the person who asked, or the person an agent
 asked for, does not decide.
 

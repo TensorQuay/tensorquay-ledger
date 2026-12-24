@@ -469,6 +469,21 @@ fn request_page(request: &Value, token: &str) -> String {
         .into_iter()
         .flatten()
         .map(|rule| {
+            // the sentence whoever set the rule gave it, for a person (M8)
+            if let Some(sentence) = rule["sentence"].as_str() {
+                return format!(
+                    "<p>{}, because of: <b>{}</b> <span class=\"note\">(<code>{}</code>)</span></p>\
+                     <details><summary>The rule, word for word</summary><p>{}</p></details>",
+                    if request["status"] == "pending" {
+                        "It waits"
+                    } else {
+                        "It was held"
+                    },
+                    escaped(sentence),
+                    escaped(rule["code"].as_str().unwrap_or_default()),
+                    escaped(rule["worked_out"].as_str().unwrap_or_default()),
+                );
+            }
             let words = rule["words"].as_str().unwrap_or_default();
             format!(
                 "<p>Held by the rule <code>{}</code>{}</p>",

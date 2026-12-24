@@ -423,8 +423,28 @@ impl Handler for SetPermission {
 }
 
 pub(super) fn role_grant() -> Call {
-    Call::new(info_role_grant, GROUP, "select control.grant_role($1)")
+    Call::new(info_role_grant, GROUP, "select control.grant_role($1)").warning_by(NO_UNIT)
 }
+
+/// A role that works in units, granted without one, works nowhere (M8): said with the units there are. Not a refusal: a
+/// role may also hold what needs no unit. $1 is the business, $2 the inputs.
+const NO_UNIT: &str = "\
+    with open as (select u.code, u.path from foundation.org_unit u where u.business_id = $1::uuid and u.status = 'open'), \
+    shown as (select o.code, o.path from open o order by o.path limit 20), \
+    scoped as (select count(*) filter (where p.scope_kind in ('unit', 'location')) as inside, \
+                      count(*) filter (where p.scope_kind not in ('unit', 'location')) as anywhere \
+                 from control.permission p where p.business_id = $1::uuid and p.role_code = $2 ->> 'role') \
+    select case when scoped.inside > 0 and jsonb_array_length(coalesce($2 -> 'units', '[]'::jsonb)) = 0 then \
+      jsonb_build_object( \
+        'warning', 'grant.no-unit', \
+        'units', (select jsonb_agg(s.code order by s.path) from shown s), \
+        'message', format('%s works in units, and none is given: by this grant %s may do %s; grant it with --units and one or \
+more of: %s%s', \
+          $2 ->> 'role', $2 ->> 'actor', \
+          case when scoped.anywhere > 0 then 'only what needs no unit' else 'nothing yet' end, \
+          (select string_agg(s.code, ', ' order by s.path) from shown s), \
+          case when (select count(*) from open) > 20 then ', and others (tql unit list)' else '' end)) end \
+      from scoped";
 
 pub(super) fn role_revoke() -> Call {
     Call::new(info_role_revoke, GROUP, "select control.revoke_grant($1)")

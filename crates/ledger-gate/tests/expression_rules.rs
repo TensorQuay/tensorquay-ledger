@@ -681,3 +681,20 @@ async fn rule_check_words_a_condition_without_saving_it() {
         "{reply:?}"
     );
 }
+
+/// What a rule does, worked out from its condition, is English where a pack or a business gave no sentence (M8).
+#[tokio::test]
+async fn a_condition_about_today_and_one_that_always_holds_read_as_english() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    for (condition, words) in [
+        ("date < today", "the day is before today"),
+        ("true", "always"),
+    ] {
+        let mut inputs = Map::new();
+        inputs.insert("applies_to".into(), json!("group:journal"));
+        inputs.insert("condition".into(), json!(condition));
+        let reply = g.read("rule.check", &inputs).await;
+        assert_eq!(reply.result_value().unwrap()["words"], words, "{reply:?}");
+    }
+}

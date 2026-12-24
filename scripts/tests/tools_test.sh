@@ -4,6 +4,7 @@
 #   BLD-013  a break on a migration changes a definition in force, not one a later migration replaced
 #   BLD-016  the same for a view that a later migration replaces
 #   BLD-023  the same for a trigger, an index and a constraint that a later migration drops, made anew or not
+#   BLD-024  a break on Rust code changes the program, not what stands behind #[cfg(test)]
 #   BLD-020  a break whose broken code does not build is never counted as caught, in any break script
 #   DEP-001  the crate graph has only the edges the design allows (scripts/check-crate-graph)
 #   BLD-017  every package the build may use carries a licence the project accepts (scripts/check-licences)
@@ -487,6 +488,60 @@ one_break other-column 0001_first.sql "m may be zero" "m int check (m > 0)" "m i
 one_break spoken-of 0001_first.sql "m has no index" "create index t_by_m" "create index t_by_n"
 for script in anew other-table switched other-column spoken-of; do
   expect_accepted "BLD-023 a break on what is in force is accepted ($script)" "$anchors" "$madefix/$script-mutations.sh"
+done
+
+# ---------------------------------------------------------------- BLD-024: a break on code that only the tests have
+# the line had moved to another crate, and a helper of the unit tests kept its words: the break changed only that (M8)
+testfix="$tmp/behind"; mkdir -p "$testfix"
+cat > "$testfix/lib.rs" <<'EOF'
+fn before() -> u8 {
+    1
+}
+
+#[cfg(test)]
+use crate::only_for_tests;
+
+fn between() -> u8 {
+    2
+}
+
+impl T {
+    #[cfg(test)]
+    fn helper() -> u8 {
+        3
+    }
+
+    fn method() -> u8 {
+        4
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::all)]
+mod tests {
+    fn day() -> u8 {
+        5
+    }
+}
+
+fn after() -> u8 {
+    6
+}
+EOF
+rust_break() { printf 'breaks "%s" %s \\\n  "%s" "%s"\n' "$1" "$testfix/lib.rs" "$2" "$3" > "$testfix/$1-mutations.sh"; }
+rust_break import "use crate::only_for_tests;" "use crate::other;"
+rust_break helper "        3" "        0"
+rust_break module "        5" "        0"
+for script in import helper module; do
+  expect_refused "BLD-024 a break behind #[cfg(test)] is named ($script)" \
+    "$script.*lib\.rs stands behind #\[cfg\(test\)\]" "$anchors" "$testfix/$script-mutations.sh"
+done
+rust_break before "    1" "    0"
+rust_break between "    2" "    0"
+rust_break method "        4" "        0"
+rust_break after "    6" "    0"
+for script in before between method after; do
+  expect_accepted "BLD-024 a break on the program is accepted ($script)" "$anchors" "$testfix/$script-mutations.sh"
 done
 
 # ---------------------------------------------------------------- BLD-020: a failed build is no caught break

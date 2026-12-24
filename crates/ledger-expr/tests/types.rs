@@ -296,3 +296,23 @@ fn a_schema_with_no_facts_lists_none() {
         "{message}"
     );
 }
+
+/// Days are before and after, not under and over; today is no "the today" (M8).
+#[test]
+fn days_are_said_as_days() {
+    for (condition, words) in [
+        ("date < join_date", "the day is before the join date"),
+        ("date <= join_date", "the day is on or before the join date"),
+        ("date > join_date", "the day is after the join date"),
+        ("date >= join_date", "the day is on or after the join date"),
+        ("quantity < 3", "the quantity is under 3"),
+        ("true", "always"),
+        ("false", "never"),
+    ] {
+        assert_eq!(checked(condition).words(), words, "{condition}");
+    }
+    assert_eq!(
+        checked("date < join_date").to_satisfy().as_deref(),
+        Some("the day would have to be on or after the join date")
+    );
+}

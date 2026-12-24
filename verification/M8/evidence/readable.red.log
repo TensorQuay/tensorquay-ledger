@@ -1,0 +1,269 @@
+# evidence: readable (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; r=0; scripts/capped cargo test --no-fail-fast -p ledger-expr --test types || r=1; scripts/capped cargo test --no-fail-fast -p ledger-gate --test rule_sentences --test expression_rules || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test pack_rule_words --test approval_page || r=1; exit $r
+# when: 2026-12-24T14:04:05Z
+# commit: db6145c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-expr v0.1.0 (./crates/ledger-expr)
+    Finished `test` profile [unoptimized] target(s) in 0.15s
+     Running tests/types.rs (target/debug/build/ledger-expr/fbcf90dc003e7295/out/types-fbcf90dc003e7295)
+
+running 16 tests
+test a_number_fact_beside_money_is_refused_and_so_are_products_of_money ... ok
+test a_checked_tree_names_the_facts_and_tables_it_reads ... ok
+test a_schema_with_no_facts_lists_none ... ok
+test a_parse_error_comes_through_the_check_with_its_place ... ok
+test an_empty_list_stands_only_on_the_right_of_in ... ok
+test a_written_number_takes_the_currency_beside_it_and_must_fit_its_places ... ok
+test an_unknown_field_table_or_function_is_refused_with_what_there_is ... ok
+test days_are_said_as_days ... FAILED
+test each_function_takes_its_count_and_types_of_arguments ... ok
+test exp_002_each_operator_takes_only_its_types ... ok
+test exp_002_a_number_compared_with_text_is_refused_with_its_place ... ok
+test exp_008_two_currencies_never_meet ... ok
+test exp_014_an_unknown_fact_is_refused_with_the_facts_it_may_use ... ok
+test exp_002_the_type_of_each_kind_of_expression ... ok
+test the_words_of_a_checked_tree_name_the_currency ... ok
+test the_variable_of_a_function_over_lines_is_its_own ... ok
+
+failures:
+
+---- days_are_said_as_days stdout ----
+
+thread 'days_are_said_as_days' (2258840) panicked at crates/ledger-expr/tests/types.rs:312:9:
+assertion `left == right` failed: date < join_date
+  left: "the date is under the join date"
+ right: "the day is before the join date"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    days_are_said_as_days
+
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-expr --test types`
+error: 1 target failed:
+    `-p ledger-expr --test types`
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 3.86s
+     Running tests/expression_rules.rs (target/debug/build/ledger-gate/2b3d6e60262e42e5/out/expression_rules-2b3d6e60262e42e5)
+
+running 16 tests
+test a_condition_about_today_and_one_that_always_holds_read_as_english ... FAILED
+test a_condition_that_does_not_check_is_refused_when_saved_with_its_place ... ok
+test a_rule_for_a_group_or_every_command_reads_only_what_each_gives ... ok
+test rul_001_around_a_limit ... ok
+test rul_002_a_rule_changes_on_a_date ... ok
+test rul_003_the_strictest_effect_wins ... ok
+test rul_004_a_lower_layer_cannot_loosen_a_higher ... ok
+test rul_005_a_rule_at_a_unit_and_below ... ok
+test rul_006_a_refusal_explains_itself ... ok
+test rul_007_a_rule_ended_on_a_date ... ok
+test rul_008_a_rule_not_yet_in_force ... ok
+test rul_009_every_refusing_rule_is_named_the_stricter_layer_first ... ok
+test rul_011_a_rule_that_cannot_be_evaluated_never_allows ... ok
+test rul_012_a_change_to_a_bank_field_needs_approval ... ok
+test rul_013_an_agent_that_may_only_propose_has_its_rule_held ... ok
+test rule_check_words_a_condition_without_saving_it ... ok
+
+failures:
+
+---- a_condition_about_today_and_one_that_always_holds_read_as_english stdout ----
+
+thread 'a_condition_about_today_and_one_that_always_holds_read_as_english' (2260246) panicked at crates/ledger-gate/tests/expression_rules.rs:698:9:
+assertion `left == right` failed: Reply { kind: Result, correlation_id: "rule.check-18f43588b6e2c578", idempotency_key: None, replayed: false, state_token: None, result: Some(Object {"facts": Array [String("date"), String("today")], "satisfy": String("the date would have to be at least the today"), "type": String("true or false"), "words": String("the date is under the today")}), warnings: [], error: None }
+  left: String("the date is under the today")
+ right: "the day is before today"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_condition_about_today_and_one_that_always_holds_read_as_english
+
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.60s
+
+error: test failed, to rerun pass `-p ledger-gate --test expression_rules`
+     Running tests/rule_sentences.rs (target/debug/build/ledger-gate/165b9e1a0848b63a/out/rule_sentences-165b9e1a0848b63a)
+
+running 8 tests
+test a_rule_s_sentence_stands_first_wherever_it_is_told ... FAILED
+test a_role_given_without_a_unit_warns_and_names_the_units ... FAILED
+test a_rule_set_again_without_words_loses_its_sentence ... FAILED
+test a_rule_that_cannot_be_judged_says_so_and_not_its_sentence ... FAILED
+test a_rule_without_a_sentence_beside_one_with_it ... FAILED
+test a_sentence_is_one_line_of_at_most_160_characters ... FAILED
+test a_sentence_stays_within_its_quotation_marks ... FAILED
+test every_kind_and_effect_of_rule_takes_a_sentence ... FAILED
+
+failures:
+
+---- a_rule_s_sentence_stands_first_wherever_it_is_told stdout ----
+
+thread 'a_rule_s_sentence_stands_first_wherever_it_is_told' (2261642) panicked at crates/ledger-gate/tests/rule_sentences.rs:70:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18f43589918a0506", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "words: not an input of this command", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_role_given_without_a_unit_warns_and_names_the_units stdout ----
+
+thread 'a_role_given_without_a_unit_warns_and_names_the_units' (2261641) panicked at crates/ledger-gate/tests/rule_sentences.rs:354:14:
+warned
+
+---- a_rule_set_again_without_words_loses_its_sentence stdout ----
+
+thread 'a_rule_set_again_without_words_loses_its_sentence' (2261754) panicked at crates/ledger-gate/tests/rule_sentences.rs:70:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18f43589a8fcc498", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "words: not an input of this command", facts: {}, retry: false }) }
+
+---- a_rule_that_cannot_be_judged_says_so_and_not_its_sentence stdout ----
+
+thread 'a_rule_that_cannot_be_judged_says_so_and_not_its_sentence' (2261807) panicked at crates/ledger-gate/tests/rule_sentences.rs:70:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18f43589acee15d5", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "words: not an input of this command", facts: {}, retry: false }) }
+
+---- a_rule_without_a_sentence_beside_one_with_it stdout ----
+
+thread 'a_rule_without_a_sentence_beside_one_with_it' (2261891) panicked at crates/ledger-gate/tests/rule_sentences.rs:70:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18f43589c0352250", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "words: not an input of this command", facts: {}, retry: false }) }
+
+---- a_sentence_is_one_line_of_at_most_160_characters stdout ----
+
+thread 'a_sentence_is_one_line_of_at_most_160_characters' (2262022) panicked at crates/ledger-gate/tests/rule_sentences.rs:70:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18f43589c4060ac1", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "words: not an input of this command", facts: {}, retry: false }) }
+
+---- a_sentence_stays_within_its_quotation_marks stdout ----
+
+thread 'a_sentence_stays_within_its_quotation_marks' (2262088) panicked at crates/ledger-gate/tests/rule_sentences.rs:70:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18f43589d754e682", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "words: not an input of this command", facts: {}, retry: false }) }
+
+---- every_kind_and_effect_of_rule_takes_a_sentence stdout ----
+
+thread 'every_kind_and_effect_of_rule_takes_a_sentence' (2262101) panicked at crates/ledger-gate/tests/rule_sentences.rs:70:5:
+rule.set r1: Reply { kind: Error, correlation_id: "rule.set-18f43589db3080df", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "words: not an input of this command", facts: {}, retry: false }) }
+
+
+failures:
+    a_role_given_without_a_unit_warns_and_names_the_units
+    a_rule_s_sentence_stands_first_wherever_it_is_told
+    a_rule_set_again_without_words_loses_its_sentence
+    a_rule_that_cannot_be_judged_says_so_and_not_its_sentence
+    a_rule_without_a_sentence_beside_one_with_it
+    a_sentence_is_one_line_of_at_most_160_characters
+    a_sentence_stays_within_its_quotation_marks
+    every_kind_and_effect_of_rule_takes_a_sentence
+
+test result: FAILED. 0 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.63s
+
+error: test failed, to rerun pass `-p ledger-gate --test rule_sentences`
+error: 2 targets failed:
+    `-p ledger-gate --test expression_rules`
+    `-p ledger-gate --test rule_sentences`
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 6.26s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/47cd23e62972b4eb/out/approval_page-47cd23e62972b4eb)
+
+running 41 tests
+test a_code_works_once ... ok
+test a_browsers_own_forms_are_taken ... ok
+test a_committed_approval_sent_again_with_its_key_gives_its_first_answer ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test a_dry_run_approval_through_tql_leaves_the_request_pending ... ok
+test a_dry_run_rejection_through_tql_leaves_the_request_pending ... ok
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test a_new_rule_is_read_and_then_approved_in_the_same_session ... ok
+test a_page_read_before_a_rule_was_added_does_not_approve_it ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test a_request_says_money_and_time_as_a_person_does ... ok
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... ok
+test a_second_reject_press_says_rejected_again ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test after_a_new_rule_the_same_session_may_reject ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test every_decimal_input_is_money_or_goods ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test one_made_a_manager_since_decides_on_the_page ... ok
+test one_of_an_unknown_command_is_rejected_on_the_page ... ok
+test one_past_its_time_is_still_shown_to_its_approver ... ok
+test one_who_finds_the_request_and_may_not_decide_it_is_told_so ... ok
+test the_agents_person_withdraws_on_the_page ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test the_database_keeps_its_own_guards ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test the_page_names_every_rule_that_holds_it ... ok
+test the_page_says_the_day_and_the_agents_person_decides ... ok
+test the_page_says_the_rules_sentence ... FAILED
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+test without_a_key_no_one_is_enrolled ... ok
+
+failures:
+
+---- the_page_says_the_rules_sentence stdout ----
+
+thread 'the_page_says_the_rules_sentence' (2273836) panicked at crates/ledgerd/tests/approval_page.rs:2873:9:
+assertion `left == right` failed: {"ok":false,"type":"error","schema_version":1,"correlation_id":"tql-18f43590249c814c-22b3d8","error":{"code":"invalid","message":"--words is not an input of rule.set; its inputs are --code, --applies-to, --effect, --follow-command, --follow-inputs, --condition, --fact, --currency, --over, --layer, --roles, --unit, --valid-from, --valid-to, --expires-after","facts":{},"retry":false}}
+
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_page_says_the_rules_sentence
+
+test result: FAILED. 40 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.50s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+     Running tests/pack_rule_words.rs (target/debug/build/ledgerd/141dcab2f88e00d2/out/pack_rule_words-141dcab2f88e00d2)
+
+running 3 tests
+test a_version_with_the_sentences_changes_nothing_else ... FAILED
+test a_sentence_s_figures_are_its_condition_s ... FAILED
+test every_rule_of_our_packs_has_its_sentence ... FAILED
+
+failures:
+
+---- a_version_with_the_sentences_changes_nothing_else stdout ----
+
+thread 'a_version_with_the_sentences_changes_nothing_else' (2274598) panicked at crates/ledgerd/tests/pack_rule_words.rs:148:18:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_sentence_s_figures_are_its_condition_s stdout ----
+
+thread 'a_sentence_s_figures_are_its_condition_s' (2274597) panicked at crates/ledgerd/tests/pack_rule_words.rs:125:9:
+sale-discount-limit: None
+
+---- every_rule_of_our_packs_has_its_sentence stdout ----
+
+thread 'every_rule_of_our_packs_has_its_sentence' (2274599) panicked at crates/ledgerd/tests/pack_rule_words.rs:78:49:
+domain/sales: the rule sale-discount-limit has no words
+
+
+failures:
+    a_sentence_s_figures_are_its_condition_s
+    a_version_with_the_sentences_changes_nothing_else
+    every_rule_of_our_packs_has_its_sentence
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p ledgerd --test pack_rule_words`
+error: 2 targets failed:
+    `-p ledgerd --test approval_page`
+    `-p ledgerd --test pack_rule_words`
+# ----
+# exit code: 1

@@ -15,7 +15,9 @@ R=crates/ledger-control/src/rules.rs
 K=crates/ledger-gate/src/handlers/configuration.rs
 X=crates/ledger-expr/src/check.rs
 M=migrations/0026_expression_rules.sql
-files="$E $R $K $X $M"
+# the command's day is read in the gate since M8, not where the rules are judged
+G=crates/ledger-gate/src/lib.rs
+files="$E $R $K $X $M $G"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -52,8 +54,8 @@ breaks "the strictest effect does not win" $R \
   'if !refusing.is_empty() {' 'if false && !refusing.is_empty() {'
 breaks "refusing rules are not ordered by layer" $R \
   'refusing.sort_by_key(|rule| layer_rank(rule["layer"].as_str().unwrap_or("business")));' 'refusing.sort_by_key(|rule| rule["code"].as_str().map(str::to_string));'
-breaks "today is used, not the command's date" $E \
-  '.and_then(|at| at.get(..10))' '.and_then(|_| None::<&str>)'
+breaks "today is used, not the command's date" $G \
+  '.map(|dated| dated.day.as_str()),' '.map(|dated| dated.day.as_str()).filter(|_| false),'
 breaks "a rule applies outside its unit" $M \
   'and (x.org_unit_id is null or exists (' 'and (true or exists ('
 breaks "rule.set writes a rule of another layer" $M \

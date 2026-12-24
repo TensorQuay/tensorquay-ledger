@@ -69,6 +69,7 @@ valid_from = "2026-01-01"
 
 [[rules]]
 code = "ref.journal.lines"
+words = "a journal of more than 50 lines"
 applies_to = "group:journal"
 effect = "refuse"
 condition = "lines.count() > 50"
@@ -89,6 +90,7 @@ valid_from = "2027-01-01"
 
 [[rules]]
 code = "ref.journal.warn"
+words = "a journal of more than 20 lines"
 applies_to = "group:journal"
 effect = "warn"
 condition = "lines.count() > 20"

@@ -50,7 +50,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.13";
+pub const REGISTRY_VERSION: &str = "m8.14";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -693,6 +693,44 @@ impl Gate {
         Ok(Value::Array(all))
     }
 
+    /// The rules that were judged, each with the sentence it was set with (M8). It is kept with the event that set this
+    /// version of the rule, so a rule set again without one has none. One that could not be judged says why instead.
+    async fn with_sentences(
+        &self,
+        tx: &mut Transaction<'static, Postgres>,
+        mut judged: Value,
+    ) -> Result<Value, ErrorBody> {
+        let codes: Vec<String> = a_list(&judged)?
+            .iter()
+            .filter_map(|rule| rule["code"].as_str().map(str::to_string))
+            .collect();
+        // most commands meet no rule, and pay nothing for this
+        if codes.is_empty() {
+            return Ok(judged);
+        }
+        let sentences: Value = sqlx::query_scalar(
+            "select coalesce(jsonb_object_agg(x.code, v.inputs ->> 'words'), '{}') \
+               from control.rule x \
+               join kernel.event v on v.business_id = x.business_id and v.id = x.created_event_id \
+              where x.business_id = $1::uuid and x.retired_event_id is null and x.code = any ($2) \
+                and v.inputs ->> 'words' is not null",
+        )
+        .bind(&self.business)
+        .bind(&codes)
+        .fetch_one(&mut **tx)
+        .await
+        .map_err(database)?;
+        for rule in judged.as_array_mut().into_iter().flatten() {
+            let code = rule["code"].as_str().unwrap_or_default();
+            if let Some(sentence) = sentences.get(code).cloned()
+                && rule["unjudged"] != true
+            {
+                rule["sentence"] = sentence;
+            }
+        }
+        Ok(judged)
+    }
+
     /// What the gate can do.
     pub fn registry(&self) -> &Registry {
         &self.registry
@@ -1200,22 +1238,7 @@ impl Gate {
             );
         }
         // every rule that holds it, in its words (a rule retired since has none)
-        if let Ok(rules) = self.rules().await {
-            let live = rules["rules"].as_array().cloned().unwrap_or_default();
-            shown["rules"] = shown["rules"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|code| {
-                    let words = live
-                        .iter()
-                        .find(|rule| rule["code"] == *code)
-                        .map(|rule| rule["words"].clone())
-                        .or_else(|| Some(json!(rules::own_words(code.as_str()?)?)));
-                    json!({"code": code, "words": words})
-                })
-                .collect();
-        }
+        shown["rules"] = self.rules_told(&shown["rules"]).await;
         // the day it would be recorded for, in words, when it isn't today
         let mut look = self.unsigned().await?;
         if let Some(dated) = the_day_of(&mut look, &self.business, &shown["inputs"]).await?
@@ -2632,6 +2655,7 @@ impl Gate {
         } else {
             judged
         };
+        let judged = self.with_sentences(&mut tx, judged).await?;
         // an agent's command for another day waits for its person (M8), on every install and beside whatever rule holds
         // it. Judged when it is asked: what was asked for today and approved tomorrow was no mistake of the day.
         let mut holding = a_list(&judged)?.clone();
@@ -3485,6 +3509,21 @@ impl Gate {
         found.ok_or_else(|| no_request(&number))
     }
 
+    /// The rules that hold a request, by their codes, each as `approval.list` tells it. The codes alone when the rules
+    /// cannot be read: a request is shown all the same.
+    pub(crate) async fn rules_told(&self, codes: &Value) -> Value {
+        let Ok(rules) = self.rules().await else {
+            return codes.clone();
+        };
+        let live = rules["rules"].as_array().cloned().unwrap_or_default();
+        codes
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|code| waiting::rule_said(&live, code))
+            .collect()
+    }
+
     /// The live rules, each in words (M4, task 4).
     async fn rules(&self) -> Result<Value, ErrorBody> {
         let judged: Value = sqlx::query_scalar(
@@ -3492,8 +3531,9 @@ impl Gate {
                     'applies_to', x.applies_to, 'roles', x.roles, 'fact', x.condition ->> 'fact', \
                     'currency', x.condition ->> 'currency', 'over', x.condition ->> 'over', 'unit', u.code, \
                     'valid_from', x.valid_from, 'valid_to', x.valid_to, 'kind', x.kind, \
-                    'condition', x.condition ->> 'text') order by x.code), '[]') \
+                    'condition', x.condition ->> 'text', 'sentence', v.inputs ->> 'words') order by x.code), '[]') \
                from control.rule x left join foundation.org_unit u on u.business_id = x.business_id and u.id = x.org_unit_id \
+               left join kernel.event v on v.business_id = x.business_id and v.id = x.created_event_id \
               where x.business_id = $1::uuid and x.retired_event_id is null",
         )
         .bind(&self.business)
@@ -3521,6 +3561,13 @@ impl Gate {
                     ));
                 }
                 rule["words"] = json!(rules::words(&rule));
+                // what it really does, beside the sentence somebody gave it (M8)
+                rule["worked_out"] = json!(rules::worked_out(&rule));
+                if rule["sentence"].is_null()
+                    && let Some(rule) = rule.as_object_mut()
+                {
+                    rule.remove("sentence");
+                }
                 rule
             })
             .collect();

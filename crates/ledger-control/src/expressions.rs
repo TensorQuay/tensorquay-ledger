@@ -474,7 +474,7 @@ pub fn judge(rules: &Value, plan: &Plan<'_>, commands: &[RuleCommand]) -> Vec<Va
             json!({
                 "code": code, "layer": rule["layer"], "effect": "refuse", "applies_to": rule["applies_to"],
                 "roles": rule["roles"], "message": format!("{code} cannot be evaluated, so it is refused: {why}"),
-                "facts": {}, "satisfy": null,
+                "facts": {}, "satisfy": null, "unjudged": true,
             })
         };
         let checked = match check_condition(
