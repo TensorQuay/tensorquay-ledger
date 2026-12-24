@@ -1,0 +1,51 @@
+# evidence: chain-whole-1-older-3 (red)
+# command: verification/M1/T4-functions-mutations.sh
+# when: 2026-12-24T03:46:29Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a transaction may write two events: 1 test(s) fail
+           byp_002_a_transaction_that_writes_two_events_is_refused
+CAUGHT   a used key may be used again: 1 test(s) fail
+           a_used_idempotency_key_is_refused
+CAUGHT   an event does not carry the hash of the one before: 36 test(s) fail
+           a_cost_account_is_a_money_account_that_values_nothing
+           a_document_with_totals_and_no_lines_does_not_commit
+           a_link_is_unchangeable
+           a_loss_goes_to_the_account_the_line_names
+           an_entry_goes_under_a_document_of_its_own_event
+           an_outside_reference_is_taken_once_per_source
+           an_outside_reference_taken_twice_at_once_is_refused
+           a_restock_puts_back_the_sales_cost_and_is_not_a_receipt
+           a_transaction_that_writes_an_entry_but_no_event_cannot_commit
+           byp_002_a_transaction_that_writes_two_events_is_refused
+           evt_001_one_event_written_last_numbered_and_linked
+           ker_001_a_balanced_quantity_entry_moves_exactly_its_lines
+           ker_002_a_balanced_money_entry_moves_both_accounts_exactly
+           ker_003_an_unbalanced_entry_is_refused_and_changes_nothing
+           ker_005_selling_what_is_not_there_names_what_is_available_and_what_was_asked
+           ker_007_an_entry_must_balance_for_each_item
+           ker_008_a_boundary_may_go_below_zero
+           ker_011_two_kernel_callers_at_once_take_the_next_number_not_the_same_one
+           lines_belong_to_their_documents_own_event_and_come_once
+           links_follow_their_kinds_and_start_in_their_own_event
+           open_task_two_at_once_opens_one
+           post_entry_strips_a_document_id
+           sal_005_an_entry_pointed_at_an_earlier_events_document_is_refused
+           sal_008_numbers_have_no_gap_and_no_twin_under_load
+           stk_001_a_sale_costs_the_average
+           stk_005_the_last_unit_takes_the_remainder
+           stk_006_a_reversed_receipt_takes_its_value_back
+           stk_007_the_rebuild_finds_a_changed_valuation
+           stk_010_opposite_orders_never_deadlock_and_cost_as_the_book
+           stk_012_a_move_between_locations_is_not_valued
+           stk_013_a_held_sale_costs_the_average_when_posted
+           stk_018_the_result_names_the_cost_and_old_events_verify
+           stk_019_a_receipt_covers_units_sold_below_zero_first
+           the_feed_cursor_moves_only_from_where_it_was_read
+           the_service_cannot_make_bare_documents
+           two_hundred_random_moves_cost_as_the_book
+restored: the tests pass again on the code as it is
+breaks caught: 3; missed: 0
+# ----
+# exit code: 1

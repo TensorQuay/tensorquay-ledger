@@ -1,0 +1,38 @@
+# evidence: chain-whole-1-older-4 (red)
+# command: verification/M1/T5-gate-mutations.sh
+# when: 2026-12-24T03:51:38Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+NOT ASKED a dry run commits instead of undoing
+NOT ASKED a dry run is called a result
+CAUGHT   a repeated key is not looked up: 17 test(s) fail
+           a_chain_of_every_form_verifies_and_says_what_it_covers
+           a_credential_is_shown_once_and_never_kept
+           a_feed_consumer_acts_once_per_event
+           a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request
+           a_repeat_of_a_command_with_personal_inputs_is_still_recognised
+           evt_002_a_repeated_key_returns_the_stored_result_and_writes_nothing
+           evt_003_a_key_reused_with_other_inputs_is_a_conflict_and_writes_nothing
+           gat_017_a_committed_approval_sent_again_gives_its_first_answer
+           gat_017_a_committed_approvals_key_answers_no_one_else
+           gat_018_a_refused_approval_sent_again_gives_its_first_refusal
+           gat_021_a_key_belongs_to_its_actor
+           gat_027_a_request_first_sent_before_the_switch_is_recognised_after_it
+           gat_030_a_dry_run_of_an_approval_the_gate_would_refuse_closes_nothing
+           imp_012_a_file_goes_in_parts_and_a_row_is_kept_once
+           imp_013_a_batch_is_cancelled_before_it_is_applied
+           import_preview_marks_a_batch_whose_last_row_is_looked_at
+           two_of_one_key_at_once_are_one_done_and_its_replay_whatever_the_command
+NOT ASKED a key reused with other inputs is taken as a replay
+NOT ASKED a key reused is not a conflict
+NOT ASKED a command may come without a key
+NOT ASKED the inputs are not checked
+NOT ASKED a refusal of the kernel comes back as invalid input
+NOT ASKED a refusal comes back without its facts
+NOT ASKED the balances of one account show every account
+NOT ASKED an unknown command has a handler of last resort
+restored: the tests pass again on the code as it is
+breaks caught: 1; missed: 0
+# ----
+# exit code: 1

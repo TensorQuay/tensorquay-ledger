@@ -21,7 +21,9 @@ D=migrations/0055_documents.sql
 L0059=migrations/0059_valuation.sql
 # kernel.write_entry is replaced in 0076 (M8, stock without a cost)
 L0076=migrations/0076_stock_open.sql
-files="$M $J $D migrations/0059_valuation.sql $L0076"
+# M8, the chain whole: these functions are replaced in 0082
+L0082=migrations/0082_the_chain_whole.sql
+files="$M $J $D migrations/0059_valuation.sql $L0076 $L0082"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -71,8 +73,9 @@ breaks "a part does not continue from the hash before it" $J \
   '            .bind(hash.as_deref())' '            .bind(None::<&[u8]>)'
 breaks "the job stops after the first part" $J \
   '            if after >= last || part["done"] == true {' '            if true {'
-breaks "a part does not see an event missing" $M \
-  '    if e.seq <> expected then' '    if false then'
+breaks "a part does not see an event missing" $L0082 \
+  '    if e.seq <> expected then' \
+  '    if false then'
 
 if run_tests | grep -qE '^(FAIL |NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"

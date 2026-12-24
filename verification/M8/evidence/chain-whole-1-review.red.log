@@ -1,0 +1,43 @@
+# evidence: chain-whole-1-review (red)
+# command: bash -c scripts/capped cargo test --no-fail-fast -p ledger-gate --test crypto_agility
+# when: 2026-12-23T22:09:37Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 4.08s
+     Running tests/crypto_agility.rs (target/debug/build/ledger-gate/a9d594fcb10b2644/out/crypto_agility-a9d594fcb10b2644)
+
+running 11 tests
+test a_customer_of_an_earlier_release_can_be_erased ... FAILED
+test a_chain_of_every_form_verifies_and_says_what_it_covers ... ok
+test acc_025_credentials_from_before_and_after_the_switch_both_sign_in ... ok
+test documents_from_the_first_release_that_had_them_verify ... ok
+test a_form_is_never_taken_back ... ok
+test evt_019_the_chain_verifies_across_the_switch ... ok
+test evt_020_a_relabelled_row_breaks_the_chain_there ... ok
+test evt_020_a_step_back_to_the_older_algorithm_is_a_fault ... ok
+test evt_021_the_switch_changes_nothing_already_written ... ok
+test gat_027_a_request_first_sent_before_the_switch_is_recognised_after_it ... ok
+test gat_028_a_token_without_its_algorithm_is_a_stale_preview ... ok
+
+failures:
+
+---- a_customer_of_an_earlier_release_can_be_erased stdout ----
+
+thread 'a_customer_of_an_earlier_release_can_be_erased' (185525) panicked at crates/ledger-gate/tests/crypto_agility.rs:662:9:
+P-A0, reason Some("moved here from Penang"): Reply { kind: Error, correlation_id: "party.redact-18f40179dc2611d3", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Refused, rule: Some(RuleRef { id: "history.unchangeable", layer: "kernel" }), message: "of an event only its reason and the salt of its inputs go, whole, and only when a person is erased", facts: {"operation": String("UPDATE"), "table": String("event")}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_customer_of_an_earlier_release_can_be_erased
+
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.09s
+
+error: test failed, to rerun pass `-p ledger-gate --test crypto_agility`
+error: 1 target failed:
+    `-p ledger-gate --test crypto_agility`
+# ----
+# exit code: 101

@@ -3,6 +3,7 @@
 #   BLD-012  every break of every break script still finds its text (scripts/check-break-anchors)
 #   BLD-013  a break on a migration changes a definition in force, not one a later migration replaced
 #   BLD-016  the same for a view that a later migration replaces
+#   BLD-023  the same for a trigger, an index and a constraint that a later migration drops, made anew or not
 #   BLD-020  a break whose broken code does not build is never counted as caught, in any break script
 #   DEP-001  the crate graph has only the edges the design allows (scripts/check-crate-graph)
 #   BLD-017  every package the build may use carries a licence the project accepts (scripts/check-licences)
@@ -439,6 +440,54 @@ expect_refused "BLD-016 a break on a view a later migration replaces is named, w
   "v keeps only what is above zero.*reporting\.v in .*0001_first\.sql is replaced by .*0002_second\.sql" "$anchors" "$viewfix/replaced-mutations.sh"
 expect_accepted "BLD-016 a break on the view in force is accepted" "$anchors" "$viewfix/inforce-mutations.sh"
 expect_accepted "BLD-016 a break after a view's end, and one on a view never replaced, are accepted" "$anchors" "$viewfix/other-mutations.sh"
+
+# ---------------------------------------------------------------- BLD-023: a break on a trigger, an index, a constraint
+# one that a later migration drops changes nothing that runs. The trigger on the events was made anew, and the break of the first
+# one went unnoticed until its series ran (M8)
+madefix="$tmp/made"; mkdir -p "$madefix/migrations"
+cat > "$madefix/migrations/0001_first.sql" <<'EOF'
+create table kernel.t (
+  n int check (n > 0),
+  m int check (m > 0),
+  constraint both_small check (n + m < 100)
+);
+create trigger t_kept before update or delete on kernel.t
+  for each statement execute function kernel.no();
+create trigger t_stays before truncate on kernel.t for each statement execute function kernel.no();
+create trigger t_kept before update or delete on kernel.u for each statement execute function kernel.no();
+create unique index t_once on kernel.t (n);
+create index t_by_m on kernel.t (m);
+EOF
+cat > "$madefix/migrations/0002_second.sql" <<'EOF'
+drop trigger t_kept on kernel.t;
+create trigger t_kept before delete on kernel.t for each statement execute function kernel.no();
+drop index kernel.t_once;
+alter table kernel.t drop constraint t_n_check, drop constraint both_small;
+-- drop trigger t_stays on kernel.t; drop index t_by_m; only spoken of
+alter table kernel.t disable trigger t_stays;
+alter table kernel.t enable trigger t_stays;
+EOF
+one_break() { # script, migration, description, the text as it is, the text broken
+  printf 'breaks "%s" %s \\\n  "%s" "%s"\n' "$3" "$madefix/migrations/$2" "$4" "$5" > "$madefix/$1-mutations.sh"
+}
+one_break trigger 0001_first.sql "the rows may be updated" "t_kept before update or delete on kernel.t" "t_kept before delete on kernel.t"
+one_break index 0001_first.sql "n may come twice" "create unique index t_once" "create index t_once"
+one_break column 0001_first.sql "n may be zero" "n int check (n > 0)" "n int"
+one_break constraint 0001_first.sql "both may be large" "check (n + m < 100)" "check (true)"
+for made in "trigger|the rows may be updated|trigger t_kept on kernel.t" "index|n may come twice|index t_once" \
+  "column|n may be zero|constraint t_n_check of kernel.t" "constraint|both may be large|constraint both_small of kernel.t"; do
+  IFS='|' read -r script what thing <<<"$made"
+  expect_refused "BLD-023 a break on what a later migration drops is named, with both files ($script)" \
+    "$what.*$thing in .*0001_first\.sql is dropped by .*0002_second\.sql" "$anchors" "$madefix/$script-mutations.sh"
+done
+one_break anew 0002_second.sql "the rows may go" "create trigger t_kept before delete on" "create trigger t_kept before truncate on"
+one_break other-table 0001_first.sql "the rows of u may be updated" "before update or delete on kernel.u" "before delete on kernel.u"
+one_break switched 0001_first.sql "the table may be emptied" "create trigger t_stays before truncate" "create trigger t_stays before update"
+one_break other-column 0001_first.sql "m may be zero" "m int check (m > 0)" "m int"
+one_break spoken-of 0001_first.sql "m has no index" "create index t_by_m" "create index t_by_n"
+for script in anew other-table switched other-column spoken-of; do
+  expect_accepted "BLD-023 a break on what is in force is accepted ($script)" "$anchors" "$madefix/$script-mutations.sh"
+done
 
 # ---------------------------------------------------------------- BLD-020: a failed build is no caught break
 # broken code that does not build proves nothing: one break of M7 had counted as caught for it (M8)

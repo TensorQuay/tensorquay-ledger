@@ -28,17 +28,9 @@ impl Handler for RedactParty {
 
     fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
         Box::pin(async move {
-            // asked before the erasure: afterwards nothing is left to compare
-            let same = kernel_call(
-                step.tx,
-                "select kernel.same_contact($1::jsonb ->> 'code')",
-                inputs.clone(),
-            )
-            .await?;
-            let same = same.as_array().map(Vec::as_slice).unwrap_or_default();
             let mut done = kernel_call(
                 step.tx,
-                "select kernel.redact_party($1::jsonb ->> 'code')",
+                "select kernel.erase_person($1::jsonb ->> 'code')",
                 inputs.clone(),
             )
             .await
@@ -71,6 +63,8 @@ impl Handler for RedactParty {
                     .push(json!({"rule": "party.redact", "layer": "kernel", "message": message}));
             }
             // the event keeps only how many: it would tie them to each other for ever
+            let same = done.result["same_contact"].take();
+            let same = same.as_array().map(Vec::as_slice).unwrap_or_default();
             done.result["same_contact"] = json!(same.len());
             done.warnings
                 .extend(same_contact(same, personal).into_iter().map(

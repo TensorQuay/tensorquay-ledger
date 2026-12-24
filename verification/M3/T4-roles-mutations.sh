@@ -17,7 +17,9 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0014_roles.sql crates/ledger-control/src/lib.rs crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/access.rs migrations/0021_expiry_propose.sql migrations/0023_hash_alg.sql"
+# M8, the chain whole: these functions are replaced in 0082
+L0082=migrations/0082_the_chain_whole.sql
+files="migrations/0014_roles.sql crates/ledger-control/src/lib.rs crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/access.rs migrations/0021_expiry_propose.sql migrations/0023_hash_alg.sql $L0082"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -33,6 +35,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" out failed
+  # ONLY=<pattern>: run only the breaks whose description matches it (grep -E)
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then echo "NOT ASKED $what"; return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   out="$(run_tests)"
@@ -72,8 +76,9 @@ breaks "changing access is master data" $A \
   'const GROUP: &str = "access";' 'const GROUP: &str = "master-data";'
 breaks "the event forgets the person an agent acted for" $G \
   '            "actor": principal.actor, "on_behalf_of": principal.on_behalf_of,' '            "actor": principal.actor, "on_behalf_of": null,'
-breaks "the chain check leaves the person out" $L0023 \
-  "|| coalesce('|' || e.on_behalf_of, '') || coalesce('|approved:' || e.approved_by, '');" "|| coalesce('|approved:' || e.approved_by, '');"
+breaks "the chain check leaves the person out" $L0082 \
+  'kernel.part('\''on_behalf_of'\'', e.on_behalf_of::text)' \
+  'kernel.part('\''on_behalf_of'\'', null)'
 breaks "a role for people is granted to an agent" $M \
   "  if the_role.for_kind <> 'any' and the_role.for_kind <> holder.kind then" '  if false then'
 breaks "the owner's grant may be revoked" $M \

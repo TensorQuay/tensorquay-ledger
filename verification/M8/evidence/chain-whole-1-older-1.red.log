@@ -1,0 +1,51 @@
+# evidence: chain-whole-1-older-1 (red)
+# command: verification/M5/T1b-crypto-mutations.sh
+# when: 2026-12-24T01:06:26Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the label of an event of before is not hashed: 3 test(s) fail
+           a_chain_of_every_form_verifies_and_says_what_it_covers
+           a_customer_of_an_earlier_release_can_be_erased
+           a_form_is_never_taken_back
+CAUGHT   the verifier uses one algorithm for every row: 7 test(s) fail
+           a_chain_of_every_form_verifies_and_says_what_it_covers
+           a_customer_of_an_earlier_release_can_be_erased
+           a_form_is_never_taken_back
+           documents_from_the_first_release_that_had_them_verify
+           evt_019_the_chain_verifies_across_the_switch
+           evt_020_a_relabelled_row_breaks_the_chain_there
+           evt_020_a_step_back_to_the_older_algorithm_is_a_fault
+CAUGHT   a step back to an older form is allowed: 2 test(s) fail
+           a_form_is_never_taken_back
+           evt_020_a_step_back_to_the_older_algorithm_is_a_fault
+CAUGHT   a new event is still labelled sha256: 7 test(s) fail
+           acc_025_credentials_from_before_and_after_the_switch_both_sign_in
+           a_chain_of_every_form_verifies_and_says_what_it_covers
+           a_customer_of_an_earlier_release_can_be_erased
+           a_form_is_never_taken_back
+           evt_019_the_chain_verifies_across_the_switch
+           evt_020_a_relabelled_row_breaks_the_chain_there
+           evt_020_a_step_back_to_the_older_algorithm_is_a_fault
+CAUGHT   the old rows are labelled as the new algorithm: 9 test(s) fail
+           a_chain_of_every_form_verifies_and_says_what_it_covers
+           a_customer_of_an_earlier_release_can_be_erased
+           a_form_is_never_taken_back
+           documents_from_the_first_release_that_had_them_verify
+           evt_019_the_chain_verifies_across_the_switch
+           evt_020_a_relabelled_row_breaks_the_chain_there
+           evt_020_a_step_back_to_the_older_algorithm_is_a_fault
+           evt_021_the_switch_changes_nothing_already_written
+           gat_027_a_request_first_sent_before_the_switch_is_recognised_after_it
+CAUGHT   the sign-in compares every credential by SHA-512: 1 test(s) fail
+           acc_025_credentials_from_before_and_after_the_switch_both_sign_in
+CAUGHT   the sign-in compares every credential by SHA-256: 1 test(s) fail
+           acc_025_credentials_from_before_and_after_the_switch_both_sign_in
+CAUGHT   a repeat is compared by the new algorithm only: 1 test(s) fail
+           gat_027_a_request_first_sent_before_the_switch_is_recognised_after_it
+CAUGHT   a token without its algorithm is accepted: 1 test(s) fail
+           gat_028_a_token_without_its_algorithm_is_a_stale_preview
+restored: the tests pass again on the code as it is
+breaks: 9 caught, 0 missed or not run
+# ----
+# exit code: 1

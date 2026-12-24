@@ -1,0 +1,117 @@
+# evidence: chain-whole-1-breaks (red)
+# command: verification/M8/chain-whole-mutations.sh
+# when: 2026-12-24T00:31:20Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the phase of an entry is not covered: 1 test(s) fail
+           every_column_an_event_wrote_is_covered
+CAUGHT   the amount of a line is not covered: 3 test(s) fail
+           a_chain_worked_out_anew_passes_and_a_noted_hash_shows_it
+           an_amount_changed_in_the_books_and_the_balances_is_found
+           every_column_an_event_wrote_is_covered
+CAUGHT   the day of an entry is not covered: 1 test(s) fail
+           every_column_an_event_wrote_is_covered
+CAUGHT   a line's own field is not covered: 1 test(s) fail
+           every_column_an_event_wrote_is_covered
+CAUGHT   the total of a document is not covered: 1 test(s) fail
+           every_column_an_event_wrote_is_covered
+CAUGHT   the kind of a link is not covered: 1 test(s) fail
+           every_column_an_event_wrote_is_covered
+MISSED   the statuses of a document are not covered: no test fails
+CAUGHT   the time of an event is not covered: 1 test(s) fail
+           every_column_of_an_event_is_covered
+CAUGHT   the source of an event is not covered: 1 test(s) fail
+           every_column_of_an_event_is_covered
+CAUGHT   the correlation id is not covered: 1 test(s) fail
+           every_column_of_an_event_is_covered
+MISSED   the business is not covered: no test fails
+CAUGHT   the algorithm's label is not covered: 1 test(s) fail
+           every_column_of_an_event_is_covered
+CAUGHT   the key is not covered: 1 test(s) fail
+           every_column_of_an_event_is_covered
+CAUGHT   what an event reverses is not covered: 1 test(s) fail
+           every_column_of_an_event_is_covered
+CAUGHT   the digest of the inputs is not covered: 1 test(s) fail
+           every_column_of_an_event_is_covered
+CAUGHT   a part does not say how long it is: 1 test(s) fail
+           a_part_says_where_it_ends
+CAUGHT   a part that is missing reads as an empty one: 1 test(s) fail
+           a_part_says_where_it_ends
+CAUGHT   a moment hangs on the time zone: 1 test(s) fail
+           the_chain_verifies_whatever_the_session_s_settings
+CAUGHT   one salt for everybody: 1 test(s) fail
+           every_salt_is_its_own
+CAUGHT   something may be written after the event: 1 test(s) fail
+           nothing_is_written_after_the_event
+CAUGHT   the digest kept beside is believed: 1 test(s) fail
+           every_column_of_an_event_is_covered
+CAUGHT   a reason that is not the one given passes: 1 test(s) fail
+           every_column_of_an_event_is_covered
+CAUGHT   a reason that is gone needs no erasure: 2 test(s) fail
+           every_column_of_an_event_is_covered
+           what_is_gone_needs_an_erasure_that_names_it
+CAUGHT   a salt that is gone needs no erasure: 1 test(s) fail
+           what_is_gone_needs_an_erasure_that_names_it
+CAUGHT   any erasure excuses any event: 1 test(s) fail
+           what_is_gone_needs_an_erasure_that_names_it
+CAUGHT   a form may be taken back: 2 test(s) fail
+           a_form_is_never_taken_back
+           evt_020_a_step_back_to_the_older_algorithm_is_a_fault
+CAUGHT   an entry under no event is not looked for: 2 test(s) fail
+           a_row_that_belongs_to_no_event_is_found
+           the_night_looks_for_rows_without_an_event_too
+CAUGHT   a line under no entry is not looked for: 1 test(s) fail
+           a_row_that_belongs_to_no_event_is_found
+MISSED   a document under no event is not looked for: no test fails
+CAUGHT   a line under no document is not looked for: 1 test(s) fail
+           a_row_that_belongs_to_no_event_is_found
+MISSED   a line's own fields under no event are not looked for: no test fails
+CAUGHT   a link under no event is not looked for: 1 test(s) fail
+           a_row_that_belongs_to_no_event_is_found
+CAUGHT   a status under no event is not looked for: 1 test(s) fail
+           a_row_that_belongs_to_no_event_is_found
+CAUGHT   a document's status is not compared with its last: 1 test(s) fail
+           every_column_an_event_wrote_is_covered
+CAUGHT   the answer does not say from where on: 3 test(s) fail
+           a_chain_of_every_form_verifies_and_says_what_it_covers
+           the_answer_says_from_where_on_the_books_are_covered
+           the_night_looks_for_rows_without_an_event_too
+CAUGHT   the answer does not say what is not covered: 2 test(s) fail
+           a_chain_of_every_form_verifies_and_says_what_it_covers
+           documents_from_the_first_release_that_had_them_verify
+CAUGHT   the night does not look for rows without an event: 5 test(s) fail
+           a_chain_of_every_form_verifies_and_says_what_it_covers
+           a_chain_verified_in_parts_gives_the_answer_of_one
+           documents_from_the_first_release_that_had_them_verify
+           the_night_looks_for_rows_without_an_event_too
+           two_verifications_asked_for_at_once_go_one_after_the_other
+CAUGHT   an erasure leaves the salts of the inputs: 2 test(s) fail
+           a_customer_of_an_earlier_release_can_be_erased
+           an_erasure_leaves_no_digest_to_try_a_guess_against
+CAUGHT   an erasure forgets the requests about somebody never made: 1 test(s) fail
+           an_erasure_leaves_no_digest_to_try_a_guess_against
+CAUGHT   an erasure leaves the digests of refusals: 1 test(s) fail
+           an_erasure_leaves_no_digest_to_try_a_guess_against
+CAUGHT   an erasure may take a digest that is covered: 1 test(s) fail
+           an_erasure_takes_only_reasons_and_salts
+MISSED   a reason's salt may go while the reason stays: no test fails
+CAUGHT   an event of an earlier release needs a salt it never had: 1 test(s) fail
+           a_customer_of_an_earlier_release_can_be_erased
+CAUGHT   an event's columns move under an erasure: 1 test(s) fail
+           an_erasure_takes_only_reasons_and_salts
+CAUGHT   a key is not known any more after an erasure: 1 test(s) fail
+           an_erasure_leaves_no_digest_to_try_a_guess_against
+CAUGHT   a key with other inputs is taken for the same: 1 test(s) fail
+           an_erasure_leaves_no_digest_to_try_a_guess_against
+CAUGHT   a refusal is not known any more after an erasure: 1 test(s) fail
+           an_erasure_leaves_no_digest_to_try_a_guess_against
+CAUGHT   two verifications go side by side: 1 test(s) fail
+           two_verifications_asked_for_at_once_go_one_after_the_other
+CAUGHT   a part is as big as the shop: 2 test(s) fail
+           a_chain_verified_in_parts_gives_the_answer_of_one
+           a_verification_somebody_asks_for_outlasts_the_statement_limit
+restored: the tests pass again on the code as it is
+breaks: 44 caught, 5 missed or not run
+# ----
+# exit code: 2

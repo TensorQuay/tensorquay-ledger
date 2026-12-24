@@ -111,6 +111,8 @@ async fn ker_016_no_role_may_change_or_remove_history() {
     for table in ["event", "entry", "entry_line", "document_line"] {
         for sql in [
             format!("update kernel.{table} set business_id = business_id"),
+            // refused as an attempt, whatever the table holds
+            format!("update kernel.{table} set business_id = business_id where false"),
             format!("delete from kernel.{table}"),
             format!("truncate kernel.{table} cascade"),
         ] {
@@ -118,7 +120,13 @@ async fn ker_016_no_role_may_change_or_remove_history() {
                 let tried = sqlx::query(sqlx::AssertSqlSafe(sql.clone()))
                     .execute(pool)
                     .await;
-                assert!(tried.is_err(), "{who} ran: {sql}");
+                // by the rule, and by what the role may do at all: not because some other row happens to point there
+                let refused = if who == "the owner" { "LG002" } else { "42501" };
+                let code = tried.err().and_then(|error| {
+                    let code = error.as_database_error()?.code()?;
+                    Some(code.into_owned())
+                });
+                assert_eq!(code.as_deref(), Some(refused), "{who} ran: {sql}");
             }
         }
     }
@@ -134,8 +142,15 @@ async fn evt_018_the_chain_verifies_and_gives_the_latest_hash() {
     let db = TestDb::fresh().await;
     let g = gate(&db).await;
     shop(&g).await;
-    let first = verify(&g).await;
-    let second = verify(&g).await;
+    let mut first = verify(&g).await;
+    let mut second = verify(&g).await;
+    // how long it took is the one thing that may differ
+    for said in [&mut first, &mut second] {
+        assert!(
+            said.as_object_mut().unwrap().remove("took_ms").is_some(),
+            "{said}"
+        );
+    }
     assert_eq!(first["ok"], true, "{first}");
     assert_eq!(first["events"], 5, "three accounts, the item, the receipt");
     assert_eq!(first, second, "verifying twice gives the same answer");
@@ -339,18 +354,27 @@ async fn only_a_posted_journal_can_be_reversed_and_an_unknown_event_is_named() {
 
 #[tokio::test]
 async fn evt_010_an_event_that_points_elsewhere_breaks_the_chain_there() {
-    // only what an event points to is changed: its own hash still matches its content, so only the pointer is wrong
-    let db = TestDb::fresh().await;
-    let g = gate(&db).await;
-    shop(&g).await;
-    tamper(
-        &db,
-        "update kernel.event set prev_hash = '\\x00' where seq = 3",
-    )
-    .await;
-    let broken = verify(&g).await;
-    assert_eq!(broken["ok"], false, "{broken}");
-    assert_eq!(broken["at"], 3, "{broken}");
+    // An event's hash covers what it points to, so a changed pointer alone is found by the hash. Whoever works out that one
+    // event's hash anew is found by the pointer only: its own, or the one of the event after it.
+    let pointer = "update kernel.event set prev_hash = '\\x00' where seq = 3";
+    let content = "update kernel.event set inputs = '{\"code\": \"LOC-ELSEWHERE\"}' where seq = 3";
+    let hash_anew =
+        "update kernel.event e set hash = kernel.event_hash(e, e.wrote_digest) where e.seq = 3";
+    let points = "does not point to the hash of the event before it";
+    for (change, anew, at) in [(pointer, false, 3), (pointer, true, 3), (content, true, 4)] {
+        let db = TestDb::fresh().await;
+        let g = gate(&db).await;
+        shop(&g).await;
+        tamper(&db, change).await;
+        if anew {
+            tamper(&db, hash_anew).await;
+        }
+        let broken = verify(&g).await;
+        assert_eq!(broken["ok"], false, "{change}, anew {anew}: {broken}");
+        assert_eq!(broken["at"], at, "{change}, anew {anew}: {broken}");
+        let problem = broken["problem"].as_str().unwrap();
+        assert!(problem.contains(points), "{change}, anew {anew}: {broken}");
+    }
 }
 
 #[tokio::test]

@@ -9,7 +9,9 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0003_kernel_functions.sql migrations/0011_org_units.sql migrations/0023_hash_alg.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0076_stock_open.sql"
+# M8, the chain whole: these functions are replaced in 0082
+L0082=migrations/0082_the_chain_whole.sql
+files="migrations/0003_kernel_functions.sql migrations/0011_org_units.sql migrations/0023_hash_alg.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0076_stock_open.sql $L0082"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -58,12 +60,15 @@ breaks "a balance moves by the opposite of its lines" $L0076 \
   "set quantity_posted = k.quantity_posted + case when is_pending then 0 else bal.dq end," "set quantity_posted = k.quantity_posted - case when is_pending then 0 else bal.dq end,"
 breaks "a refusal leaves without its facts" $F \
   "detail = pg_catalog.jsonb_build_object('rule', rule, 'facts', facts)::text;" "detail = pg_catalog.jsonb_build_object('rule', rule)::text;"
-breaks "a transaction may write two events" $L0059 \
-  "if pg_catalog.current_setting('ledger.event_written', true) = 'yes' then" 'if false then'
-breaks "a used key may be used again" $L0059 \
-  'if exists (select 1 from kernel.event e where e.business_id = b and e.idempotency_key = key) then' 'if false then'
-breaks "an event does not carry the hash of the one before" $L0059 \
-  "actor, event ->> 'reason', event -> 'source', key, event ->> 'correlation_id', prev, h," "actor, event ->> 'reason', event -> 'source', key, event ->> 'correlation_id', null, h,"
+breaks "a transaction may write two events" $L0082 \
+  '  if pg_catalog.current_setting('\''ledger.event_written'\'', true) = '\''yes'\'' then' \
+  '  if false then'
+breaks "a used key may be used again" $L0082 \
+  'if exists (select 1 from kernel.event e where e.business_id = b and e.idempotency_key = key) then' \
+  'if false then'
+breaks "an event does not carry the hash of the one before" $L0082 \
+  '  r.prev_hash := last.hash;' \
+  '  r.prev_hash := null;'
 breaks "a code may be used twice" $L0011 \
   "if exists (select 1 from kernel.account a where a.business_id = b and pg_catalog.upper(a.code) = pg_catalog.upper(code)) then" 'if false then'
 # (Tried and dropped: removing the function's own check that a money account has a currency changes nothing, because

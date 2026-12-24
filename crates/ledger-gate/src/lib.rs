@@ -49,7 +49,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.11";
+pub const REGISTRY_VERSION: &str = "m8.12";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -75,7 +75,7 @@ pub const DEFAULT_STATEMENT_TIMEOUT: std::time::Duration = std::time::Duration::
 
 /// The events the nightly verification checks in one statement (M6, task 8a): a part takes a few seconds on a small
 /// machine, well within the statement limit.
-pub const DEFAULT_VERIFY_PART: i32 = 20_000;
+pub const DEFAULT_VERIFY_PART: i32 = 2_000;
 
 use ledger_control::rules::{self, Verdict};
 pub use ledger_control::{Permit, Principal, Reach};
@@ -198,6 +198,8 @@ pub struct Gate {
     statement_timeout: std::time::Duration,
     /// The events the nightly verification checks in one statement (M6, task 8a).
     verify_part: i32,
+    /// Held by the one verification of the chain that is at work (M8): the next waits, without a connection.
+    verifying: tokio::sync::Mutex<()>,
     /// Whether this gate was opened as the installer's (M7, task 2): over a connection that may call the installer's
     /// functions. Only there does a principal of the kind `installer` have leave.
     installer: bool,
@@ -286,6 +288,8 @@ struct Stored {
     inputs: Value,
     /// The digest of the inputs as sent; none on an event from before digests were kept.
     digest: Option<String>,
+    /// Whether the inputs sent now are those, where the database can tell (`kernel.same_inputs`).
+    same: Option<bool>,
     result: Value,
     /// The actor the event names: for an approval that committed, the proposer.
     actor: String,
@@ -351,6 +355,7 @@ impl Gate {
                 cache: Mutex::default(),
                 statement_timeout: DEFAULT_STATEMENT_TIMEOUT,
                 verify_part: DEFAULT_VERIFY_PART,
+                verifying: tokio::sync::Mutex::new(()),
                 installer: false,
                 verified: Mutex::default(),
                 dictionary: Mutex::default(),
@@ -534,6 +539,8 @@ impl Gate {
         let checkpoint: Option<Value> = sqlx::query_scalar(
             "select jsonb_build_object('at', recorded_at::text, 'ok', inputs -> 'ok', 'events', inputs -> 'events', \
                     'latest_hash', inputs -> 'latest_hash', 'at_event', inputs -> 'at', 'problem', inputs -> 'problem') \
+                    || jsonb_strip_nulls(jsonb_build_object('table', inputs -> 'table', 'row', inputs -> 'row', \
+                                                            'covered_from', inputs -> 'covered_from', 'note', inputs -> 'note')) \
                from kernel.event where business_id = $1::uuid and command = 'audit.checkpoint' \
               order by seq desc limit 1",
         )
@@ -576,7 +583,10 @@ impl Gate {
     /// Remember a chain verification this gate answered, for `status.get`.
     fn note_verified(&self, outcome: &Value, at: String) {
         if let Ok(mut verified) = self.verified.lock() {
-            *verified = Some(json!({"at": at, "ok": outcome["ok"], "events": outcome["events"]}));
+            *verified = Some(
+                json!({"at": at, "ok": outcome["ok"], "events": outcome["events"],
+                "covered_from": outcome["covered_from"], "note": outcome["note"], "problem": outcome["problem"]}),
+            );
         }
     }
 
@@ -1729,11 +1739,12 @@ impl Gate {
             command: stored_command,
             inputs: stored_inputs,
             digest: stored_digest,
+            same: told,
             result,
             actor: stored_actor,
             alg: stored_alg,
             approver,
-        }) = self.stored(key).await?
+        }) = self.stored(key, digest).await?
         else {
             // no event under the key: a refusal kept under it, if any (M6, task 6)
             return self
@@ -1742,10 +1753,10 @@ impl Gate {
         };
         // the inputs as sent, by their digest: the stored inputs may leave personal values out. An event from before
         // the switch to SHA-512 is compared by its own algorithm (decision 0009).
-        let same = match stored_digest {
-            Some(stored) if stored_alg == "sha512" => stored == digest,
-            Some(stored) => stored == self.digest_by(inputs, &stored_alg).await?,
-            None => stored_inputs == *sent,
+        let same = match (told, stored_digest) {
+            (Some(told), _) => told,
+            (None, Some(stored)) => stored == self.digest_by(inputs, &stored_alg).await?,
+            (None, None) => stored_inputs == *sent,
         };
         // the same command, held for approval under this key: it is held still, and says so again, by the same request
         // (M6, task 5; found by OPS-006: a held journal sent again after a restart was answered as a conflict)
@@ -2259,7 +2270,8 @@ impl Gate {
             return Ok(None);
         };
         if kept["command"] == command
-            && kept["inputs_digest"] == digest
+            // an erasure empties the digest: the refusal is known by its key, its command and its actor then
+            && (kept["inputs_digest"].is_null() || kept["inputs_digest"] == digest)
             && kept["actor"] == principal.actor.as_str()
         {
             let refusal: ErrorBody =
@@ -2277,15 +2289,17 @@ impl Gate {
     }
 
     /// The command, the inputs, their digest and the result stored under a key, if the key was used.
-    async fn stored(&self, key: &str) -> Result<Option<Stored>, ErrorBody> {
+    async fn stored(&self, key: &str, digest: &str) -> Result<Option<Stored>, ErrorBody> {
         let row = sqlx::query(
-            "select e.command, e.inputs, e.inputs_digest, e.result, a.code, e.hash_alg, x.code from kernel.event e \
+            "select e.command, e.inputs, e.inputs_digest, e.result, a.code, e.hash_alg, x.code, \
+                    kernel.same_inputs(e.business_id, e.idempotency_key, $3) from kernel.event e \
                join foundation.actor a on a.business_id = e.business_id and a.id = e.actor_id \
                left join foundation.actor x on x.business_id = e.business_id and x.id = e.approved_by \
               where e.business_id = $1::uuid and e.idempotency_key = $2",
         )
         .bind(&self.business)
         .bind(key)
+        .bind(digest)
         .fetch_optional(&self.pool)
         .await
         .map_err(database)?;
@@ -2293,6 +2307,7 @@ impl Gate {
             command: row.get(0),
             inputs: row.get(1),
             digest: row.get(2),
+            same: row.get(7),
             result: row.get(3),
             actor: row.get(4),
             alg: row.get(5),
@@ -2815,7 +2830,7 @@ impl Gate {
                 &mut tx,
                 "select control.hold_command($1)",
                 json!({
-                    "command": command, "inputs": inputs, "inputs_digest": digest, "proposer": principal.actor,
+                    "command": command, "inputs": inputs, "proposer": principal.actor,
                     "person": principal.on_behalf_of, "rules": codes, "units": landed,
                     "approvers": approvers, "waits": waits,
                 }),

@@ -14,7 +14,9 @@ G=crates/ledger-gate/src/lib.rs
 T=crates/ledger-gate/src/token.rs
 # M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
 L0059=migrations/0059_valuation.sql
-files="$M $G $T migrations/0059_valuation.sql"
+# M8, the chain whole: these functions are replaced in 0082
+L0082=migrations/0082_the_chain_whole.sql
+files="$M $G $T migrations/0059_valuation.sql $L0082"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -45,14 +47,18 @@ breaks() { # description, file, the text as it is, the text broken
   fi
 }
 
-breaks "the label is not hashed with a new event" $L0059 \
-  "|| coalesce('|approved:' || approver, '') || '|alg:sha512'," "|| coalesce('|approved:' || approver, ''),"
-breaks "the verifier uses one algorithm for every row" $M \
-  "    if e.hash_alg = 'sha256' then" "    if false then"
-breaks "a step back to sha256 is allowed" $M \
-  "      if switched then" "      if false then"
-breaks "a new event is still labelled sha256" $L0059 \
-  "            approver, 'sha512');" "            approver, 'sha256');"
+breaks "the label of an event of before is not hashed" $L0082 \
+  'body || '\''|alg:sha512'\''' \
+  'body || '\'''\'''
+breaks "the verifier uses one algorithm for every row" $L0082 \
+  'case form when 1 then' \
+  'case form when 0 then'
+breaks "a step back to an older form is allowed" $L0082 \
+  '    if form < reached then' \
+  '    if false then'
+breaks "a new event is still labelled sha256" $L0082 \
+  '  r.hash_alg := '\''sha512'\'';' \
+  '  r.hash_alg := '\''sha256'\'';'
 breaks "the old rows are labelled as the new algorithm" $M \
   "alter table kernel.event add column hash_alg text not null default 'sha256'" \
   "alter table kernel.event add column hash_alg text not null default 'sha512'"
@@ -63,7 +69,8 @@ breaks "the sign-in compares every credential by SHA-256" $M \
   "     and c.secret_digest = case c.hash_alg when 'sha512' then sha512(convert_to(secret, 'UTF8'))" \
   "     and c.secret_digest = case c.hash_alg when 'sha512' then sha256(convert_to(secret, 'UTF8'))"
 breaks "a repeat is compared by the new algorithm only" $G \
-  'Some(stored) if stored_alg == "sha512" => stored == digest,' 'Some(stored) if true => stored == digest,'
+  'stored == self.digest_by(inputs, &stored_alg).await?,' \
+  'stored == self.digest_by(inputs, "sha512").await?,'
 breaks "a token without its algorithm is accepted" $T \
   'if body["a"] != json!(ALGORITHM) {' 'if false {'
 

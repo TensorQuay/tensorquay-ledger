@@ -28,6 +28,8 @@ run_tests() { scripts/capped cargo test -p ledger-gate --no-fail-fast 2>&1; }
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" out failed
+  # ONLY=<pattern>: run only the breaks whose description matches it (grep -E)
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then echo "NOT ASKED $what"; return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   out="$(run_tests)"
@@ -48,7 +50,8 @@ breaks "a dry run commits instead of undoing" $F \
 breaks "a dry run is called a result" $F \
   'Reply::preview(&correlation, done.result)' 'Reply::result(&correlation, done.result)'
 breaks "a repeated key is not looked up" $F \
-  '        }) = self.stored(key).await?' '        }) = None::<Stored>'
+  '}) = self.stored(key, digest).await?' \
+  '}) = None::<Stored>'
 breaks "a key reused with other inputs is taken as a replay" $F \
   'if stored_command == command && same && stored_actor == principal.actor {' 'if stored_command == command && stored_actor == principal.actor {'
 breaks "a key reused is not a conflict" $F \

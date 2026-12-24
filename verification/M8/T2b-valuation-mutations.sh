@@ -15,7 +15,9 @@ M=migrations/0059_valuation.sql
 L0076=migrations/0076_stock_open.sql
 # M8 task 5b: reverse_event's reversal step is kernel.reverse_entries in 0065
 L0065=migrations/0065_invoices.sql
-files="$M $L0065 $L0076"
+# M8, the chain whole: these functions are replaced in 0082
+L0082=migrations/0082_the_chain_whole.sql
+files="$M $L0065 $L0076 $L0082"
 for f in $files; do
   # restore is `git checkout`: a file git does not know would keep its break (found in task 1a)
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
@@ -70,7 +72,7 @@ breaks "lock_valuations locks in the order given" $M \
 breaks "units cross the boundary without the lock" $L0076 \
   '          perform kernel.refuse('"'"'valuation.not-locked'"'"', pg_catalog.jsonb_build_object('"'"'sku'"'"', crossing.sku),' \
   '          perform pg_catalog.concat('"'"'valuation.not-locked'"'"', pg_catalog.jsonb_build_object('"'"'sku'"'"', crossing.sku),'
-breaks "the units need not agree" $M \
+breaks "the units need not agree" $L0082 \
   '      if k.valued_units <> k.crossed_units then' \
   '      if false then'
 breaks "a reversal leaves the valuation as it was" $M \
@@ -82,9 +84,9 @@ breaks "a reversal reverses only the event's first entry" $L0065 \
 breaks "the nightly rebuild leaves the valuations out" $M \
   '     where x.business_id = b and x.amount_minor <> coalesce(v.m, 0))' \
   '     where false)'
-breaks "the event's result leaves out the cost" $M \
-  '                 coalesce(event -> '"'"'result'"'"', '"'"'{}'"'"'::jsonb) || pg_catalog.jsonb_build_object('"'"'valuation'"'"', valued));' \
-  '                 coalesce(event -> '"'"'result'"'"', '"'"'{}'"'"'::jsonb));'
+breaks "the event's result leaves out the cost" $L0082 \
+  '                 coalesce(event -> '\''result'\'', '\''{}'\''::jsonb) || pg_catalog.jsonb_build_object('\''valuation'\'', valued));' \
+  '                 coalesce(event -> '\''result'\'', '\''{}'\''::jsonb));'
 breaks "a restock sets the last receipt's cost" $M \
   '    if how = '"'"'receipt'"'"' then' \
   '    if true then'

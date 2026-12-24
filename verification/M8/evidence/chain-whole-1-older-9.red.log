@@ -1,0 +1,16 @@
+# evidence: chain-whole-1-older-9 (red)
+# command: verification/M6/T3-bypass-mutations.sh
+# when: 2026-12-24T05:57:08Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a transaction writes two events: 1 test(s) fail
+           byp_002_a_transaction_that_writes_two_events_is_refused
+NOT ASKED a request with two credentials is signed by the first
+NOT ASKED the body limit is the framework's, not ours
+NOT ASKED a writer does not take the business's lock first
+NOT ASKED a key sent twice at once fails instead of replaying
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

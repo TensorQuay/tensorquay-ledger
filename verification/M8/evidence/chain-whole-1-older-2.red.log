@@ -1,0 +1,29 @@
+# evidence: chain-whole-1-older-2 (red)
+# command: verification/M2/T6-history-mutations.sh
+# when: 2026-12-24T03:12:07Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+only the breaks that match: ^(the owner may remove events|an attempt to change events that meets none of them is let through|verification does not see a gap|verification does not check what an event points to)$
+CAUGHT   the owner may remove events: 2 test(s) fail
+           an_erasure_opens_nothing_else
+           ker_016_no_role_may_change_or_remove_history
+CAUGHT   an attempt to change events that meets none of them is let through: 1 test(s) fail
+           ker_016_no_role_may_change_or_remove_history
+NOT ASKED entry lines may be changed or removed
+NOT ASKED verification does not recompute the hash
+CAUGHT   verification does not see a gap: 2 test(s) fail
+           evt_017_a_removed_or_moved_event_is_found_and_named
+           the_part_after_a_missing_event_is_not_taken_as_whole
+MISSED   verification does not check what an event points to: no test fails
+NOT ASKED a second reversal is not refused by its rule
+NOT ASKED a reversal repeats the lines instead of negating them
+NOT ASKED the service role may write a reversing entry
+NOT ASKED the reversed document stays posted
+NOT ASKED the reversal does not point to the first event
+NOT ASKED a hold may be reversed
+restored: the tests pass again on the code as it is
+breaks caught: 3; missed: 1
+ran 4 of 12 breaks
+# ----
+# exit code: 2

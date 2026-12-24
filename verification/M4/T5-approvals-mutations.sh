@@ -16,7 +16,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 # these functions are replaced in 0080 (M8, erased means erased)
 L0080=migrations/0080_erased_means_erased.sql
-files="crates/ledger-gate/src/lib.rs migrations/0020_approvals.sql migrations/0021_expiry_propose.sql migrations/0023_hash_alg.sql migrations/0074_every_rule_that_held.sql $L0080"
+# M8, the chain whole: these functions are replaced in 0082
+L0082=migrations/0082_the_chain_whole.sql
+files="crates/ledger-gate/src/lib.rs migrations/0020_approvals.sql migrations/0021_expiry_propose.sql migrations/0023_hash_alg.sql migrations/0074_every_rule_that_held.sql $L0080 $L0082"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -73,8 +75,9 @@ breaks "the request stays pending after its approval" $G \
   '"status": "committed", "decided_by": approval.approver' '"status": "pending", "decided_by": approval.approver'
 breaks "the rule that held a command also judges its approval" $L0074 \
   "       and not coalesce(facts -> 'except' ? x.code, false)" '       and true'
-breaks "the chain leaves out who approved" $L0023 \
-  "|| coalesce('|' || e.on_behalf_of, '') || coalesce('|approved:' || e.approved_by, '');" "|| coalesce('|' || e.on_behalf_of, '');"
+breaks "the chain leaves out who approved" $L0082 \
+  'kernel.part('\''approved_by'\'', e.approved_by::text)' \
+  'kernel.part('\''approved_by'\'', null)'
 breaks "a decided request moves again" $L0080 \
   "  if old.status <> 'pending' then" '  if false then'
 breaks "nobody is listed to decide" $M21 \

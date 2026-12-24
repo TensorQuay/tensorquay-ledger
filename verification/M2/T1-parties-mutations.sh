@@ -13,7 +13,9 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0004_parties.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/master_data.rs migrations/0005_items.sql migrations/0011_org_units.sql migrations/0023_hash_alg.sql migrations/0034_versions_carried.sql migrations/0059_valuation.sql"
+# M8, the chain whole: these functions are replaced in 0082
+L0082=migrations/0082_the_chain_whole.sql
+files="migrations/0004_parties.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/master_data.rs migrations/0005_items.sql migrations/0011_org_units.sql migrations/0023_hash_alg.sql migrations/0034_versions_carried.sql migrations/0059_valuation.sql $L0082"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -28,6 +30,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" out failed
+  # ONLY=<pattern>: run only the breaks whose description matches it (grep -E)
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then echo "NOT ASKED $what"; return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   out="$(run_tests)"
@@ -65,8 +69,9 @@ breaks "the version before is not superseded" $L0034 \
   '   where v.business_id = b and v.party_id = pid and v.version = cur.version;' '   where false;'
 breaks "what an update does not give is lost" $L0034 \
   "case when change ? 'phone' then nullif(change ->> 'phone', '') else base.phone end," "nullif(change ->> 'phone', ''),"
-breaks "the digest of the inputs is not kept" $L0059 \
-  "event ->> 'inputs_digest', nullif(pg_catalog.current_setting('ledger.reverses_event_id', true), '')::uuid, for_whom," "null, nullif(pg_catalog.current_setting('ledger.reverses_event_id', true), '')::uuid, for_whom,"
+breaks "the digest of the inputs is not kept" $L0082 \
+  '  if event ->> '\''inputs_digest'\'' is not null then' \
+  '  if false then'
 G=crates/ledger-gate/src/lib.rs
 MD=crates/ledger-gate/src/handlers/master_data.rs
 breaks "a phone and an email are kept in the event" $MD \
@@ -75,7 +80,8 @@ breaks "the event does not name the party" $MD \
   'map.insert("party_id".into(), result["id"].clone());' 'let _ = &result;'
 # re-anchored in M5, task 1b: the comparison by digest now names the row's algorithm (decision 0009); the break is the same
 breaks "a repeat is compared by the inputs kept, not as sent" $G \
-  'Some(stored) if stored_alg == "sha512" => stored == digest,' 'Some(_stored) if stored_alg == "sha512" => stored_inputs == *inputs,'
+  '(Some(told), _) => told,' \
+  '(Some(_), _) => stored_inputs == *inputs,'
 breaks "as of a time reads the current version" $G \
   'else v.valid_from <= $3::timestamptz end"' 'else v.superseded_by_event_id is null end"'
 

@@ -26,8 +26,8 @@ run_tests() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken
   local what="$1" src="$2" from="$3" to="$4" out failed
-  # ONLY=<words>: run only the breaks whose description holds them
-  if [ -n "${ONLY-}" ] && [[ "$what" != *"$ONLY"* ]]; then return; fi
+  # ONLY=<pattern>: run only the breaks whose description matches it (grep -E)
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   out="$(run_tests)"
@@ -55,7 +55,7 @@ breaks "describe gives a read a command's error codes" $G \
 breaks "the example leaves out the required inputs" $G \
   '    let shown = |spec: &&InputSpec| spec.required || shown_too.contains(&spec.name.as_str());' '    let shown = |spec: &&InputSpec| !spec.required;'
 breaks "status forgets the last verification" $R \
-  '                gate.note_verified(&outcome, row.get(1));' '                let _ = &outcome;'
+  '                gate.note_verified(&outcome, at);' '                let _ = &outcome;'
 breaks "the cursor repeats the last event" $G \
   '                    .map(|seq| format!("{CURSOR_PREFIX}{seq:x}"));' '                    .map(|seq| format!("{CURSOR_PREFIX}{:x}", seq - 1));'
 breaks "a full page says it is the last" $G \
@@ -89,5 +89,6 @@ breaks "M1 T7: the exit code does not follow the envelope" $T \
 if run_tests | grep -qE '^(test .* \.\.\. FAILED$|NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"
 echo "breaks caught: $caught; missed: $missed"
+[ $((caught+missed)) -gt 0 ] || { echo "no break matches: nothing is proved"; exit 2; }
 [ "$missed" -eq 0 ] || exit 2
 exit 1

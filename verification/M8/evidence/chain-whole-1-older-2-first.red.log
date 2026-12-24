@@ -1,0 +1,22 @@
+# evidence: chain-whole-1-older-2 (red)
+# command: verification/M2/T6-history-mutations.sh
+# when: 2026-12-24T01:52:27Z
+# commit: 7d5a418 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+every break is run: no ONLY is given
+MISSED   the owner may change or remove events: no test fails
+CAUGHT   entry lines may be changed or removed: 1 test(s) fail
+           ker_016_no_role_may_change_or_remove_history
+CAUGHT   verification does not recompute the hash: 9 test(s) fail
+           a_broken_chain_is_recorded_and_raised_as_a_task
+           a_chain_belongs_to_its_business
+           a_changed_event_in_a_later_part_is_found_and_named
+           every_column_of_an_event_is_covered
+           evt_010_a_changed_event_breaks_the_chain_at_that_event
+           m6_exit_the_nightly_jobs_through_tql
+           nothing_moves_from_one_part_of_an_event_into_the_next
+           the_chain_covers_the_person_an_agent_acted_for
+           the_chain_covers_who_approved
+# ----
+# exit code: 143

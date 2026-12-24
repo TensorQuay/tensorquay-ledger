@@ -2,7 +2,6 @@
 //! record, so that row-level security decides what it sees.
 
 use super::*;
-use sqlx::Row;
 
 /// The groups a permission may name instead of each read.
 const MASTER_DATA_READ: &str = "master-data-read";
@@ -85,15 +84,13 @@ pub(super) fn audit_verify() -> Read {
         group: AUDIT,
         run: |gate, _, _| {
             Box::pin(async move {
-                let row =
-                    sqlx::query("select kernel.verify_chain($1::uuid), clock_timestamp()::text")
-                        .bind(&gate.business)
-                        .fetch_one(&gate.pool)
-                        .await
-                        .map_err(database)?;
-                let outcome: Value = row.get(0);
+                let outcome = gate.verify_whole().await?;
+                let at: String = sqlx::query_scalar("select clock_timestamp()::text")
+                    .fetch_one(&gate.pool)
+                    .await
+                    .map_err(database)?;
                 // remembered for status.get (M4, task 8)
-                gate.note_verified(&outcome, row.get(1));
+                gate.note_verified(&outcome, at);
                 Ok(outcome)
             })
         },

@@ -647,6 +647,7 @@ async fn the_service_role_may_call_exactly_the_kernel_doors() {
             "kernel.disable_actor",
             "kernel.enrol_sign_in",
             "kernel.entry_lands",
+            "kernel.erase_person",
             "kernel.erasure_says",
             "kernel.issue_credential",
             "kernel.lock_versions",
@@ -658,7 +659,6 @@ async fn the_service_role_may_call_exactly_the_kernel_doors() {
             "kernel.never_costed",
             "kernel.post_entry",
             "kernel.reconcile",
-            "kernel.redact_party",
             "kernel.rename_field",
             "kernel.resolve_hold",
             "kernel.restore_field",
@@ -667,7 +667,7 @@ async fn the_service_role_may_call_exactly_the_kernel_doors() {
             "kernel.reverse_event",
             "kernel.revoke_credential",
             "kernel.revoke_sign_in",
-            "kernel.same_contact",
+            "kernel.same_inputs",
             "kernel.set_custom",
             "kernel.set_custom_personal",
             "kernel.set_document_status",
@@ -679,6 +679,7 @@ async fn the_service_role_may_call_exactly_the_kernel_doors() {
             "kernel.update_unit",
             "kernel.verify_chain",
             "kernel.verify_chain_part",
+            "kernel.verify_rows",
         ]
     );
     let direct = sqlx::query("select kernel.write_entry('{}'::jsonb, null)")

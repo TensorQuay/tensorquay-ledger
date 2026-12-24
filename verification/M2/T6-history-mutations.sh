@@ -11,7 +11,11 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0009_history.sql migrations/0023_hash_alg.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0065_invoices.sql migrations/0071_reach_journal.sql"
+# M8, the chain whole: these functions are replaced in 0082
+L0082=migrations/0082_the_chain_whole.sql
+# M8, erased means erased: the triggers on the events are made anew in 0080
+L0080=migrations/0080_erased_means_erased.sql
+files="migrations/0009_history.sql migrations/0023_hash_alg.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0065_invoices.sql migrations/0071_reach_journal.sql $L0080 $L0082"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -57,16 +61,21 @@ L0059=migrations/0059_valuation.sql
 L0065=migrations/0065_invoices.sql
 # after 8b-4: replaced again in 0071, the journal's commands in reach
 L0071=migrations/0071_reach_journal.sql
-breaks "the owner may change or remove events" $M \
-  'create trigger event_unchangeable before update or delete or truncate on kernel.event' 'create trigger event_unchangeable before truncate on kernel.event'
+breaks "the owner may remove events" $L0080 \
+  'create trigger event_unchangeable before delete or truncate on kernel.event' 'create trigger event_unchangeable before truncate on kernel.event'
+breaks "an attempt to change events that meets none of them is let through" $L0080 \
+  'create trigger event_not_updated before update on kernel.event' 'create trigger event_not_updated before truncate on kernel.event'
 breaks "entry lines may be changed or removed" $M \
   'create trigger entry_line_unchangeable before update or delete or truncate on kernel.entry_line' 'create trigger entry_line_unchangeable before truncate on kernel.entry_line'
-breaks "verification does not recompute the hash" $L0023 \
-  'if h is distinct from e.hash then' 'if false then'
-breaks "verification does not see a gap" $L0023 \
-  'if e.seq <> expected then' 'if false then'
-breaks "verification does not check what an event points to" $L0023 \
-  'if e.prev_hash is distinct from prev then' 'if false then'
+breaks "verification does not recompute the hash" $L0082 \
+  '  if kernel.event_hash(e, wrote) is distinct from e.hash then' \
+  '  if false then'
+breaks "verification does not see a gap" $L0082 \
+  'if e.seq <> expected then' \
+  'if false then'
+breaks "verification does not check what an event points to" $L0082 \
+  'if e.prev_hash is distinct from prev then' \
+  'if false then'
 breaks "a second reversal is not refused by its rule" $L0065 \
   '  select v.idempotency_key into done' '  select null into done'
 breaks "a reversal repeats the lines instead of negating them" $L0065 \

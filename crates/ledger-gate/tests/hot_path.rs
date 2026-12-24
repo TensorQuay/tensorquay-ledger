@@ -245,13 +245,14 @@ async fn a_sale_reads_a_few_rows_however_big_the_shop() {
         .execute(&mut *tx)
         .await
         .unwrap();
-    sqlx::query("select kernel.append_event($1)")
-        .bind(json!({"command": "journal.post", "inputs": {"kind": "quantity", "lines": lines}, "result": {},
-                     "actor": "owner", "idempotency_key": "measured", "correlation_id": "c-measured"}))
+    // as the gate asks it: before the event, which is the last thing the transaction writes
+    sqlx::query("select kernel.units_written()")
         .execute(&mut *tx)
         .await
         .unwrap();
-    sqlx::query("select kernel.units_written()")
+    sqlx::query("select kernel.append_event($1)")
+        .bind(json!({"command": "journal.post", "inputs": {"kind": "quantity", "lines": lines}, "result": {},
+                     "actor": "owner", "idempotency_key": "measured", "correlation_id": "c-measured"}))
         .execute(&mut *tx)
         .await
         .unwrap();
