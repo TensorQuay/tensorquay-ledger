@@ -1,0 +1,29 @@
+# evidence: end-to-end-breaks (red)
+# command: env LC_ALL=C.UTF-8 verification/M8/end-to-end-mutations.sh
+# when: 2026-12-25T01:20:53Z
+# commit: c042c77 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the counter's agent gives money back by itself: 5 line(s) say so
+           a refund it only proposes
+           a whole run has 526 checks, and this one 498: what went wrong ended a step early
+           agents_sell didn't run to its end
+           all 36 balances equal the hand-made key
+           the run ends with 1
+CAUGHT   a cent more in one balance, behind Ledger's back: 2 line(s) say so
+           all 36 balances equal the hand-made key
+           the run ends with 1
+CAUGHT   the last step isn't run, and every check that is made holds: 2 line(s) say so
+           but a whole run has 526, and this one 523: EXPECTED in verification/end-to-end/run.py
+           the run ends with 1
+CAUGHT   a step stands in no list: 1 line(s) say so
+           the run ends with 1
+CAUGHT   what was made is left standing: 1 line(s) say so
+           a practice shop's database is left behind
+CAUGHT   an install that is there already is taken for the run's own: 1 line(s) say so
+           a name that an install has already is taken
+
+restored: the run holds again on the code as it is
+breaks: 6 caught, 0 missed or not run
+# ----
+# exit code: 1

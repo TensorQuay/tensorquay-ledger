@@ -59,6 +59,13 @@ value_kind = "number"
 """
 
 
+def newest(shop, pack):
+    """The file of a pack's newest version, such as domain/stock-1.1.toml."""
+    folder, name = os.path.split(pack)
+    versions = [file for file in os.listdir(f"{shop.packs}/{folder}") if file.startswith(f"{name}-1.")]
+    return f"{shop.packs}/{folder}/{sorted(versions)[-1]}"
+
+
 def packs_files_and_reports(shop, sums):
     shop.section("packs, imports, reports, files, the profile, the agent's connection")
     P = shop.packs
@@ -99,6 +106,16 @@ def packs_files_and_reports(shop, sums):
         "pack", "upgrade", f"{P}/domain/sales-1.1.toml",
         what="upgraded again: nothing to do",
         test=nothing,
+    )
+    packs = ("domain/stock", "domain/sales", "domain/customers", "trade/fashion-retail", "trade/online-seller")
+    todays = [newest(shop, f) for f in packs]
+    for file in todays:
+        shop.ledgerd("pack", "upgrade", file, what=f"brought up to today's: {os.path.basename(file)[:-9]}")
+    shop.read(
+        "pack list",
+        what="and each is the newest there is: the rest of the run is on these",
+        test=lambda x: {os.path.basename(file)[:-5] for file in todays}
+        <= {f"{pack['code']}-{pack['version']}" for pack in x["packs"]},
     )
     shop.ledgerd("pack", "install", f"{P}/reference/ref-domain-1.0.toml", what="a reference pack")
     shop.ledgerd(
