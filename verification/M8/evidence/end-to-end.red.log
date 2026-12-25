@@ -1,0 +1,686 @@
+# evidence: end-to-end (red)
+# command: bash -c cd target/e2e-red-clone && git log -1 --format='on %h, %ad' && exec scripts/end-to-end
+# when: 2026-12-25T00:11:26Z
+# commit: 7a70e13 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+on 5c5e851, Tue Dec 22 15:54:14 2026 +0800
+
+=== accounts, items, the first journals
+  ok    the service answers and knows its business
+  ok    a money account
+  ok    an account that may go below zero
+  ok    a shelf
+  ok    a boundary
+  ok    an item with two variants
+  ok    the same code again, in small letters, is refused
+  ok    S$50.00 into the till
+  ok    an entry that is one cent out is refused
+  ok    the till can't pay out more than it holds
+  ok    10 laces in
+  ok    11 of 10 can't be sold
+  ok    another command under a used key is a conflict
+  ok    the till holds S$50.00
+
+=== people, holds, documents, history, erasing
+  ok    a customer
+  ok    the same customer twice
+  ok    another customer
+  ok    a supplier
+  ok    a name corrected
+  ok    the new name, as version 2
+  ok    an item renamed
+  ok    a variant added
+  ok    a variant closed
+  ok    a closed variant takes no stock
+  ok    another system's id for a variant
+  ok    an account of what is owed
+  ok    Alice (twice) owes S$30.00
+  ok    who owes it is known
+  ok    the two Alices are made one
+  ok    the debt went with her
+  ok    4 laces reserved
+  ok    7 more can't go: only 6 are free
+  ok    3 of the 4 taken
+  ok    2 reserved
+  ok    and given back
+  ok    S$12.00 by mistake
+  ok    its document is found by number
+  ok    nobody calls it undone by hand: a document's status moves by the document's own commands
+  ok    undone by a new entry, not erased
+  ok    and only once
+  ok    erasing a person without a reason is not taken
+  ok    a person erased on request
+  ok    no name and no phone are left
+  ok    nor anywhere in the database's events
+  ok    the chain of all events verifies
+  ok    the feed gives the events in order
+  ok    one outside id names one thing only
+
+=== units, people, roles, reach, limits, personal data
+  ok    unit RETAIL
+  ok    unit SHOP-BUGIS
+  ok    unit SHOP-TAMP
+  ok    unit WHOLESALE
+  ok    unit OLD
+  ok    a unit renamed
+  ok    a unit can't go under its own child
+  ok    a unit closed
+  ok    the tree lists them
+  ok    a dimension
+  ok    with a value
+  ok    and another
+  ok    renamed
+  ok    and closed
+  ok    an entry marked with it
+  ok    a second dimension
+  ok    retired
+  ok    the dimensions are listed
+  ok    mgr added (person)
+  ok    mgr is given manager at RETAIL
+  ok    mgr is given a key
+  ok    bugis added (person)
+  ok    bugis is given staff at SHOP-BUGIS
+  ok    bugis is given a key
+  ok    tamp added (person)
+  ok    tamp is given staff at SHOP-TAMP
+  ok    tamp is given a key
+  ok    acct added (person)
+  ok    acct is given accountant
+  ok    acct is given a key
+  ok    mgr-agent added (agent)
+  ok    mgr-agent is given back-office-agent at RETAIL
+  ok    mgr-agent is given a key
+  ok    bugis-agent added (agent)
+  ok    bugis-agent is given assistant-agent at SHOP-BUGIS
+  ok    bugis-agent is given a key
+  ok    nobody added (person)
+  ok    nobody is given a key
+  ok    the agent knows whose agent it is
+  ok    no key: refused
+  ok    a wrong key: refused
+  ok    staff can't post a journal
+  ok    nor can their agent
+  ok    the agent may add a customer, as its person may
+  ok    the accountant sees no name or phone
+  ok    the manager does
+  ok    and that reading is on the log
+  ok    a role of one's own
+  ok    with a permission
+  ok    and another
+  ok    which is taken away
+  ok    eve added (person)
+  ok    eve is given auditor
+  ok    eve is given a key
+  ok    the auditor may verify
+  ok    and may not list units
+  ok    a second role
+  ok    taken back
+  ok    a spare key
+  ok    revoked
+  ok    and dead at once
+  ok    a person disabled
+  ok    is out at once
+  ok    a manager's limit of S$2,000.00
+  ok    a till at Bugis
+  ok    its counter account
+  ok    one cent over the limit: refused
+  ok    at the limit: done
+
+=== previews that go stale, approvals, files of commands
+  ok    someone else changes the till after my preview
+  ok    my old preview is refused
+  ok    a rule: a manager's journal over S$1,000 waits
+  ok    S$1,500.00 by the manager waits
+  ok    the owner sees the request
+  ok    the manager can't approve their own
+  ok    an agent can't approve
+  ok    the owner approves: it is recorded
+  ok    S$1,600.00 by the manager's agent waits
+  ok    the owner refuses it
+  ok    a refused request can't be approved
+  ok    a rule whose requests live one second
+  ok    the agent may only propose a new field
+  ok    the agent's new field waits for its person
+  ok    and its person decides
+  ok    the rules are listed
+  ok    a rule retired
+  ok    a file of commands: two done, the oversell refused
+  ok    the same file again changes nothing
+  ok    a command describes itself
+
+=== own fields, rules in words, calculations
+  ok    a field of one's own
+  ok    a value not in its list is refused
+  ok    without one, the default
+  ok    the default is there
+  ok    a choice added
+  ok    the field renamed
+  ok    the new name works
+  ok    retired
+  ok    and back
+  ok    the fields are listed
+  ok    a rule is said back in words
+  ok    a rule that starts tomorrow
+  ok    S$6,000.00 passes today
+  ok    that rule retired
+  ok    a leave account
+  ok    where leave comes from
+  ok    a day of leave
+  ok    a grade
+  ok    a joining day
+  ok    Mei, G2, since March 2025
+  ok    a table of leave by grade
+  ok    G2: 14 days
+  ok    G3: 16 days
+  FAIL  the row in force on a day is found
+          saw: exit 4: {"code": "invalid", "message": "keys: \"{\\\"level\\\":\\\"G2\\\"}\" is not named texts, such as {\"size\": \"38\"}", "facts": {}, "retry": false}
+  ok    the formula of her leave
+  ok    2027: 14 + 1 year = 15 days
+  ok    promoted from 1 July 2027
+  ok    the promotion adds the difference: 16.0 days
+  ok    the number explains itself
+  ok    a rule that asks for a follow-up
+  ok    the command that sets it off
+  ok    follow-ups, round 1
+  ok    follow-ups, round 2
+  ok    follow-ups, round 3
+  ok    follow-ups, round 4
+  FAIL  the follow-up ran once, and does not set itself off again
+          saw: 5 times
+  ok    that rule retired
+
+=== the night's checks, tampering, backup
+  ok    the job that closes what ran out
+  ok    the job that runs follow-ups
+  ok    every balance equals its lines
+  ok    the nightly check of the chain
+
+=== packs, imports, reports, files, the profile, the agent's connection
+  ok    a pack's plan first
+  ok    which writes nothing
+  ok    pack installed: accounts for stock
+  ok    pack installed: accounts, GST and ways to pay
+  ok    pack installed: stock
+  ok    pack installed: sales
+  ok    pack installed: customers
+  ok    pack installed: the invoice's form
+  ok    pack installed: fashion retail
+  ok    pack installed: online seller
+  ok    installed again: nothing to do
+  ok    a manager is given the customers by hand, as our notes said while the pack was 1.0
+  FAIL  stock upgraded to 1.1
+          saw: exit 4: ledgerd: there is no pack file ./target/e2e-red-clone/packs/domain/stock-1.1.toml
+
+  FAIL  sales upgraded to 1.1
+          saw: exit 4: ledgerd: there is no pack file ./target/e2e-red-clone/packs/domain/sales-1.1.toml
+
+  FAIL  customers upgraded to 1.1
+          saw: exit 4: ledgerd: there is no pack file ./target/e2e-red-clone/packs/domain/customers-1.1.toml
+
+  FAIL  upgraded again: nothing to do
+          saw: exit 4: ledgerd: there is no pack file ./target/e2e-red-clone/packs/domain/sales-1.1.toml
+
+  ok    a reference pack
+  ok    upgraded: only the difference
+  ok    and removed
+  ok    the packs are listed
+  ok    a file of 5 items, with semicolons and stray spaces
+  ok    its columns are matched by their names
+  ok    previewed
+  ok    5 items applied
+  ok    a file of customers with one line twice and one known already
+  ok    mapped, all as customers
+  ok    2 would be done, 2 are duplicates
+  ok    2 applied
+  ok    applied again: no customer twice
+  ok    the same file again
+  ok    another file
+  ok    cancelled
+  ok    the imports are listed
+  ok    and described
+  ok    a measure of one's own
+  ok    the measures are listed
+  ok    money into the till this month equals the key
+  ok    a report saved
+  ok    run
+  ok    listed
+  ok    as a PDF file
+  ok    as a CSV file
+  ok    retired
+  ok    the measure too
+  ok    exported: entries
+  ok    exported: party
+  ok    exported: item
+  ok    exported: accounts
+  ok    the day's entries
+  ok    the accounts
+  ok    the items
+  ok    the business's set-up as a profile
+  ok    the guided set-up's questions
+  ok    the agent is told what there is and what it may do
+  ok    MCP lists the agent's tools (156)
+  ok    a read through MCP
+  ok    a forbidden command through MCP: refused, nothing written
+
+=== the shop: stock, sales, GST, invoices, refunds, payouts, customers
+  ok    setting: sales.sales_account = SALES
+  ok    setting: sales.customers_boundary = BND-CUSTOMERS
+  ok    setting: sales.receivable_account = RECEIVABLE
+  ok    setting: sales.invoice_terms_days = 14
+  ok    setting: sales.method.cash = CASH
+  ok    setting: sales.method.card = CARD-CLEARING
+  ok    setting: sales.method.bank = BANK
+  ok    setting: sales.payout_clearing_account = PLATFORM-CLEARING
+  ok    setting: sales.payout_account = BANK
+  ok    setting: sales.fee_account = FEES
+  ok    setting: sales.fee_tax_code = TX
+  ok    setting: tax.input_account = GST-INPUT
+  ok    setting: tax.rounding = line
+  ok    setting: customers.registry_valid_days = 21
+  ok    the settings are listed
+  ok    one is read
+  ok    location LOC-STORE
+  ok    location LOC-BUGIS
+  ok    location LOC-TAMP
+  ok    location LOC-TRANSIT
+  ok    the shoe, sizes 38 and 39
+  ok    the bag
+  ok    received at LOC-STORE: 20 SHOE-38-BLK, 10 SHOE-39-BLK, 5 BAG-1
+  ok    moved to Bugis: 8, 4 and 2
+  ok    5 on their way to Tampines
+  ok    and arrived
+  ok    3 bags can't leave: there are 2
+  ok    sale: one pair, S$59.00 cash
+  ok    sale: two pairs, S$10.00 off, by card
+  ok    sale: a bag for export, two ways to pay, no GST
+  ok    a payment one dollar short is refused
+  ok    99 pairs can't be sold
+  ok    Bugis staff can't sell at Tampines
+  ok    a third off by staff waits for approval
+  ok    and is refused
+  ok    yesterday's sale by staff waits too
+  ok    the sale is found by its number
+  ok    a manager may add a customer
+  ok    a business customer, with consent
+  ok    an invoice of S$59.00
+  ok    S$30.00 of it paid
+  ok    that payment undone
+  ok    a cent more than is owed is refused
+  ok    paid in full
+  ok    another invoice
+  ok    voided: the bag is back, nothing is owed
+  ok    a quote
+  ok    accepted as a sale
+  ok    a second quote
+  ok    accepted as an invoice, due in 14 days
+  ok    the tax invoice's page
+  ok    one of the two pairs refunded: S$54.00
+  ok    the refund undone
+  ok    and made again
+  ok    two more can't be refunded: one is left
+  ok    size 38 changed for a 39 at S$65.00: S$6.00 more
+  ok    a platform's payout: S$118.00 less its fee
+  ok    the same payout again, under a new key: refused
+  ok    a damaged pair written off by staff waits
+  ok    the owner approves
+  ok    a count at Tampines
+  ok    4 counted, where the book says 5
+  ok    posted: one is lost
+  ok    another count
+  ok    cancelled
+  ok    bags at Bugis: reorder below 1, up to 4
+  ok    the bag shows as low
+  ok    Bugis takes back-orders
+  ok    and no more
+  ok    the job looks for low stock, round after round
+  ok    and leaves a task
+  ok    which is closed
+  ok    a customer
+  ok    consent to SMS
+  ok    a note
+  ok    an SMS planned
+  ok    done
+  ok    another
+  ok    cancelled
+  ok    a third
+  ok    consent withdrawn
+  ok    so the third is stopped, not sent
+  ok    the business customer's page shows what it bought
+  ok    the fashion pack's report runs
+  ok    the stock pack's report too
+
+=== the agents sell, within limits
+  FAIL  the counter's agent is told today's date, how a sale is paid and its tax codes
+          saw: exit 0: KeyError: 'today'; {"accounts": {"boundary": [{"code": "BND-ADJUST", "currency": null, "name": "Stock adjustments", "unit": null}, {"code": "BND-CUSTOMERS", "currency": null, "name": "Customers", "unit": null}, {"code": "BND-ENTITLEMENT", "currency": null, "name": "Entitlement", "unit": null}, {"code": "BND-LEAVE", "currency": null, "name": "Entitlement", "unit": null}, {"code": "BND-SUPPLIERS", "currency": null, "n
+  FAIL  it sells a pair for S$59.00 cash
+          saw: dry run: exit 5 {"code": "forbidden", "rule": {"id": "access.not-permitted", "layer": "access"}, "message": "bugis-agent (for bugis) may not sale.record", "facts": {}, "retry": false}; exit 5, not 0: {"code": "forbidden", "rule": {"id": "access.not-permitted", "layer": "access"}, "message": "bugis-agent (for bugis) may not sale.record", "facts": {}, "retry": false}
+  FAIL  a refund it only proposes
+          saw: dry run: exit 5 {"code": "forbidden", "rule": {"id": "access.not-permitted", "layer": "access"}, "message": "bugis-agent (for bugis) may not refund.record", "facts": {}, "retry": false}; exit 5, not 3: {"code": "forbidden", "rule": {"id": "access.not-permitted", "layer": "access"}, "message": "bugis-agent (for bugis) may not refund.record", "facts": {}, "retry": false}; rule access.not-permitted, not propose-only
+  BROKE agents_sell didn't run to its end
+          saw: Traceback (most recent call last):
+  File "./target/e2e-red-clone/verification/end-to-end/run.py", line 100, in run
+    step(shop, sums)
+  File "./target/e2e-red-clone/verification/end-to-end/the_agents.py", line 33, in agents_sell
+    f"approval reject --request {held['facts']['request']} --reason 'She kept them'",
+                                 ~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'request'
+
+
+=== a limit in money holds for every command that moves money
+  ok    a role for one capped at S$100.00 a sale
+  ok    and 3 sales a day
+  ok    cat added (person)
+  ok    cat is given capped at SHOP-BUGIS
+  ok    cat is given a key
+  FAIL  a sale of S$118.00 by them is refused
+          saw: dry run: exit 0 ""; exit 0, not 5: {"document": "S-000006", "lines": [{"cost_minor": 5200, "discount_minor": 0, "order_discount_minor": 0, "quantity": "2.0000", "sku": "SHOE-38-BLK", "tax_code": "SR", "tax_minor": 974, "tax_rate": 9, "total_minor": 11800}], "payments": [{"account": "CASH", "amount_minor": 11800}], "status": "posted", "tax_minor": 974, "total_minor": 11800, "valuations_locked": 1}
+
+=== two rules on one command, and an agent that was stopped
+  ok    a first rule: over S$500 waits
+  ok    a second one: over S$600 waits
+  ok    S$700.00 is held by both
+  FAIL  the request names both rules
+          saw: exit 0: {"approvers": ["owner"], "command": "journal.post", "decided_at": null, "decided_by": null, "event": null, "expires_at": "2027-01-01T00:09:56.027151+00:00", "inputs": {"kind": "money", "lines": [{"account": "TILL-B", "amount_minor": 70000, "currency": "SGD"}, {"account": "SALES-B", "amount_minor": -70000, "currency": "SGD"}], "unit": "SHOP-BUGIS"}, "on_behalf_of": null, "proposed_by": "mgr", "reason": null, "request": "APR-000007", "rule": "two.a", "status": "pending"}
+  FAIL  one approval settles it
+          saw: exit 3, not 0: {"code": "needs_approval", "rule": {"id": "two.b", "layer": "business"}, "message": "two.b: the amount is over SGD 600.00, so it needs approval", "facts": {"fact": null, "over": null, "rules": [{"code": "two.b", "facts": {"amount": "SGD 700.00"}, "layer": "business", "satisfy": "the amount would have to be at most SGD 600.00", "words": "two.b: the amount is over SGD 600.00, so it needs approval"}], "value": null}, "r
+  FAIL  and the entry is in the books
+          saw: no entry
+  ok    tmp-agent added (agent)
+  ok    tmp-agent is given back-office-agent at RETAIL
+  ok    tmp-agent is given a key
+  ok    an agent asks for S$800.00
+  ok    the agent is stopped
+  ok    its waiting request no longer goes through
+  ok    the first rule retired
+  ok    and the second
+
+=== what runs out, moves, fails and is closed
+  ok    a shop moved to another part of the business
+  ok    the retail manager no longer sees it
+  ok    and back
+  ok    and sees it again
+  ok    a rule whose requests live one second
+  ok    a request that will run out
+  ok    too late to approve
+  ok    the job closes it
+  ok    it says expired
+  ok    the rule retired
+  ok    a rule whose follow-up can't work
+  ok    set off
+  ok    the follow-up is refused
+  ok    and a person is told by a task
+  ok    the task names the follow-up
+  ok    a sale can't be moved to reversed by hand
+  ok    set off once more
+  ok    a waiting follow-up closed by a person
+  ok    that rule retired
+  ok    the state has a hash
+
+=== changed behind its back
+  ok    a shelf changed in the database by hand
+  ok    is found, and a task says where
+  ok    put right: nothing more to find
+  ok    an old event changed by hand, what was sent: its event is named by its number
+  FAIL  an old event changed by hand, its reason: its event is named by its number
+          saw: event 1: not noticed
+  FAIL  an old event changed by hand, where it came from: its event is named by its number
+          saw: event 119: not noticed
+  ok    an old event changed by hand, for whom an agent did it: its event is named by its number
+  FAIL  an old event changed by hand, when it was made: its event is named by its number
+          saw: event 1: not noticed
+  FAIL  an old event changed by hand, which request it belongs to: its event is named by its number
+          saw: event 1: not noticed
+  FAIL  an old event changed by hand, a reason put in, with all that belongs to one: its event is named by its number
+          saw: event 421: can't be written
+  FAIL  an old event changed by hand, a reason put in by itself: the database doesn't take it
+          saw: event 421: not noticed
+  ok    put back: the chain verifies
+  FAIL  S$1.00 changed by hand in an entry and in both balances alike: its event is named by its number
+          saw: exit 0: {"events": 422, "latest_hash": "77c0949c024125db312839259fce427e628ba5088dcc42c6a4c5bc4532cb0b9397278a4bb2366bf4fd504805e247420159ca1b68a8ccc5cb77a3c6dd6e7dfb2f", "ok": true}
+  FAIL  and by the night's check
+          saw: exit 0: {"id":"01a2aa88-8e08-75df-beec-f2ed8c8b7904","kind":"verify","outcome":{"events":422,"latest_hash":"77c0949c024125db312839259fce427e628ba5088dcc42c6a4c5bc4532cb0b9397278a4bb2366bf4fd504805e247420159ca1b68a8ccc5cb77a3c6dd6e7dfb2f","ok":true,"parts":1},"status":"done"}
+
+  ok    put back: it verifies
+  ok    and nothing to find
+
+=== the service's own database user, and SQL typed as a name
+  ok    the service's own database user can't write an entry
+  ok    the service's own database user can't change a balance
+  ok    the service's own database user can't delete history
+  ok    the service's own database user can't empty history
+  ok    the service's own database user can't read a phone number
+  ok    SQL typed as a name is only a name
+  ok    kept as written
+
+=== who gets in: every command and read, tried by those who may not
+  FAIL  156 commands and reads without a key: every one refused; with a key and no role: refused
+          saw: [('import.apply', 'no role, dry run', 4, 'import.apply has no dry run: the preview is the dry run (import.preview)'), ('profile.apply', 'no role, dry run', 4, 'the file: it is not TOML: key with no value, expected `=`'), ('profile.apply', 'no role', 4, 'the file: it is not TOML: key with no value, expected `=`')]
+  ok    and nothing was written
+  FAIL  open to a key without a role: nothing
+          saw: []
+
+=== sign-in links, connecting one's own agent, packs that go
+  ok    a link for the manager to enrol for the approval page
+  ok    nobody is enrolled by a link alone
+  ok    and ended
+  ok    the manager connects their own agent
+  ok    and nobody else's
+  ok    a pack with one of each: numbering, links, tax, form, setting, measure
+  ok    a pack that others need can't be removed
+  ok    the small pack goes, and all it brought
+  ok    its setting is gone
+
+=== a second, fresh business: the guided set-up, and a profile taken over
+  ok    the set-up's plan, nothing made
+  ok    the set-up makes the shop
+  ok    S$200.00 opening cash
+  ok    run again: nothing twice
+  ok    the first shop's set-up saved to a file
+  ok    with no customer, no phone and no key in it
+  FAIL  the same pack here: reference/ref-stock-country
+          saw: exit 4: ledgerd: account [BND-SUPPLIERS]: the code BND-SUPPLIERS is already used by an account
+
+  FAIL  the same pack here: reference/ref-sales-country
+          saw: exit 4: ledgerd: account [CASH]: the code CASH is already used by an account
+ledgerd: account [SALES]: the code SALES is already used by an account
+ledgerd: account [BND-CUSTOMERS]: the code BND-CUSTOMERS is already used by an account
+
+  FAIL  the same pack here: domain/stock
+          saw: exit 4: ledgerd: there is no pack file ./target/e2e-red-clone/packs/domain/stock-1.1.toml
+
+  FAIL  the same pack here: domain/sales
+          saw: exit 4: ledgerd: there is no pack file ./target/e2e-red-clone/packs/domain/sales-1.1.toml
+
+  FAIL  the same pack here: domain/customers
+          saw: exit 4: ledgerd: there is no pack file ./target/e2e-red-clone/packs/domain/customers-1.1.toml
+
+  FAIL  the same pack here: reference/ref-sales-templates
+          saw: exit 4: ledgerd: pack: it requires sales 1.x: it is not installed
+ledgerd: templates [invoice]: doc_types: there is no doc type invoice in this pack, in a pack it requires, or in the core
+
+  FAIL  the same pack here: trade/fashion-retail
+          saw: exit 4: installed
+ledgerd: pack: it requires customers 1.x: it is not installed
+ledgerd: business_measures [sell_through]: expression: there is no measure on_hand_start in this pack, in a pack it requires, or in the core
+ledgerd: business_measures [weeks_of_cover]: expression: there is no measure on_hand_start in this pack, in a pack it requires, or in the core
+ledgerd: business_measures [weeks_of_cover]: expression: there is no measure on_hand_change in this pack, in a pack it requires, or in the core
+
+  ok    the same pack here: trade/online-seller
+  FAIL  the first shop's set-up is taken over by the second business
+          saw: (4, '{"ok": false, "type": "error", "schema_version": 1, "correlation_id": "profile.apply-18f456a42f625e82", "error": {"code": "invalid", "message": "requires: it requires customers 1.0: it is not installed; requires: it requires fashion-retail 1.0: it is not installed; requires: it requires ref-sales-country 1.0: it is not installed; requires: it requires ref-sales-templates 1.0: it is not installed; requires: it requires ref-stock-country 1.0: it is not installed; requires: it requires sales 1.0: it is not installed; requires: it requires stock 1.0: it is not installed; accounts [LOC-STORE]:
+  ok    one answer of the set-up checked by itself
+  ok    and a plan by itself
+  ok    online-seller removed first
+  FAIL  fashion-retail removed first
+          saw: exit 4: ledgerd: there is no pack fashion-retail
+
+  FAIL  customers stays: the profile set one of its settings, and the answer names it
+          saw: exit 4: ledgerd: there is no pack customers
+
+  FAIL  the shop takes that setting back
+          saw: dry run: exit 4 {"code": "invalid", "message": "there is no command or read \"setting unset\" (registry m8.7+customers.3+sales.6+stock.2); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, ev; exit 4, not 0: {"code": "invalid", "message": "there is no command or read \"setting unset\" (registry m8.7+customers.3+sales.6+stock.2); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold p
+  FAIL  there is nothing to take back a second time
+          saw: dry run: exit 4 {"code": "invalid", "message": "there is no command or read \"setting unset\" (registry m8.7+customers.3+sales.6+stock.2); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, ev; exit 4, not 2: {"code": "invalid", "message": "there is no command or read \"setting unset\" (registry m8.7+customers.3+sales.6+stock.2); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold p
+  FAIL  and customers goes, with its subject and measures
+          saw: exit 4: ledgerd: there is no pack customers
+
+  ok    its chain verifies too
+
+=== the service killed in the middle of work
+  ok    killed while a file of 60 was being recorded (49 were done)
+  ok    started again, the same file: the rest is done, none twice
+  ok    and the chain verifies
+
+=== over https, as another machine of the shop would
+  ok    tql over https
+  ok    a command over https
+  ok    a machine that doesn't trust the certificate gets nothing
+  ok    an older TLS is refused
+  ok    nothing listens beyond this machine
+
+=== the approval page, in a real browser with an authenticator's codes
+  ok    a rule: an agent's journal over S$1,000 waits
+  ok    the agent's S$1,234.00 waits, with a link
+  ok    the link leads to the page over https
+  ok    a rule: an agent's new item waits
+  FAIL  its sale of two lines, of yesterday, waits
+          saw: dry run: exit 5 {"code": "forbidden", "rule": {"id": "access.not-permitted", "layer": "access"}, "message": "mgr-agent (for mgr) may not sale.record", "facts": {}, "retry": false}; exit 5, not 3: {"code": "forbidden", "rule": {"id": "access.not-permitted", "layer": "access"}, "message": "mgr-agent (for mgr) may not sale.record", "facts": {}, "retry": false}
+  ok    its new item with the fields of a pack waits
+  ok    the owner enrols, signs in, reads the request and presses Approve
+  FAIL  the page says the money as a person does: S$1,234.00, not only the number of cents
+          saw: the request says: "Request APR-000010\n\nPost an entry that balances for each item and in each currency (journal.post)\n\nkind\nWhat the entry moves\tmoney\nlines\nThe lines, at least two\t\naccount\tamount_minor\tcurrency\nTILL-B\t123400\tSGD\nSALES-B\t-123400\tSGD\n\nunit\nThe document's unit; when not given, the nearest unit holding every location it touches\tSHOP-BUGIS\n\nHeld by the rule page.big: page.big: a journal command over SGD 1000.00 by a back-office-agent needs approval\n\nProposed by mgr-agent, for mgr. It waits until 2027-01-01T00:10:17.64102+00:00.\n\nA reason, for a rejection
+  FAIL  on a phone 360 px wide the page shows both of them whole, nothing beyond its edge
+          saw: [{'screen': 360, 'page': 420, 'elements': 60, 'text': 'Request APR-000011 Add an item and the variants that are counted (item.add) category footwear code The item\'s code BOOT kind good, day, hour: data, not a kind of the kernel good name The item\'s name A boot with a long name for a narrow screen season core upkeep wipe variants The variants, at least one attributes sku {"colour":"black","size":"38"} BOOT-38-BLACK-LEATHER {"size":"39"} BOOT-39-BLACK-LEATHER Held by the rule page.item: page.item: true, so it needs approval Proposed by mgr-agent, for mgr. It waits until 2027-01-01T00:10:18.225
+  ok    it is recorded: asked by the agent, for the manager, decided by the owner
+  ok    one that was only looked at is refused
+  ok    the enrolment link works once only
+  ok    who is enrolled is listed: the owner
+
+=== pages a person can print
+  ok    a journal's voucher as a PDF, the same bytes twice
+  ok    the tax invoice as a PDF, the same bytes twice
+  ok    a sale's voucher as a PDF, the same bytes twice
+
+=== a backup, and the record whole on a new server
+  ok    the backup is made, with its checksum
+  FAIL  and restored into a new, empty server
+          saw: scripts/restore: line 39: ./target/e2e-red-clone/.dev/e2e-5ef71a4a-1-restored.env: No such file or directory
+
+  FAIL  every balance is the same
+          saw: ('9614ea5ecc77e964b019b52adb52f222', '')
+  FAIL  every event is there
+          saw: ('513|513', '')
+  FAIL  and every entry
+          saw: ('121', '')
+  FAIL  the restored record passes the job verify
+          saw: a-job: line 1: .dev/e2e-5ef71a4a-1-restored.env: No such file or directory
+ledgerd: the setting LEDGER_DB_HOST is missing. A job signs in as the service role.
+
+  FAIL  the restored record passes the job reconcile
+          saw: a-job: line 1: .dev/e2e-5ef71a4a-1-restored.env: No such file or directory
+ledgerd: the setting LEDGER_DB_HOST is missing. A job signs in as the service role.
+
+  ok    a damaged backup is refused
+
+=== a new shop: guided set-up first, packs after
+  ok    the guided set-up
+  ok    the shoe
+  ok    10 pairs counted onto the shelf before anything else
+  FAIL  pack after the set-up: reference/ref-stock-country
+          saw: exit 4: ledgerd: account [BND-SUPPLIERS]: the code BND-SUPPLIERS is already used by an account
+
+  FAIL  pack after the set-up: reference/ref-sales-country
+          saw: exit 4: ledgerd: account [CASH]: the code CASH is already used by an account
+ledgerd: account [SALES]: the code SALES is already used by an account
+ledgerd: account [BND-CUSTOMERS]: the code BND-CUSTOMERS is already used by an account
+
+  ok    pack after the set-up: domain/stock
+  ok    pack after the set-up: domain/sales
+  ok    pack after the set-up: domain/customers
+  ok    pack after the set-up: reference/ref-sales-templates
+  ok    the same answers once more, for what the packs add
+  FAIL  it names the settings still open
+          saw: ["Bring in the items: tql import upload items.csv --kind items; then tql import map --batch <batch> --proposed, tql import preview --batch <batch> and tql import apply --batch <batch>", "Bring in the stock counted before the first day (2026-12-14): tql import upload stock.csv --kind opening_balances; then tql import map --batch <batch> --proposed --fixed \"effective_at:2026-12-13T00:00:00+08:00\",
+  FAIL  how tax is rounded
+          saw: dry run: exit 4 {"code": "invalid", "message": "there is no setting tax.rounding", "facts": {}, "retry": false}; exit 4, not 0: {"code": "invalid", "message": "there is no setting tax.rounding", "facts": {}, "retry": false}
+  ok    a supplier
+  FAIL  a delivery on top of goods without a cost is refused, in words
+          saw: dry run: exit 4 {"code": "invalid", "message": "INVENTORY does not value stock: the setting stock.inventory_account names the account that does", "facts": {}, "retry": false}; exit 4, not 2: {"code": "invalid", "message": "INVENTORY does not value stock: the setting stock.inventory_account names the account that does", "facts": {}, "retry": false}
+  FAIL  a sale before the cost is given goes through at the counter
+          saw: dry run: exit 2 {"code": "refused", "rule": {"id": "sale.tax-code", "layer": "kernel"}, "message": "line 1: SR is not a tax code of the business; its codes for sales are none", "facts": {"tax_code": "SR"}, "retry": false}; exit 2, not 0: {"code": "refused", "rule": {"id": "sale.tax-code", "layer": "kernel"}, "message": "line 1: SR is not a tax code of the business; its codes for sales are none", "facts": {"tax_code": "SR"}, "retry": false}
+  FAIL  the goods without a cost are listed: 9 there, 1 sold
+          saw: exit 4: {"code": "invalid", "message": "there is no command or read \"stock uncosted\" (registry m8.7+customers.3+sales.6+stock.2); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event reverse, party redact, party merge, unit add, unit update, unit move, unit close, dimension define, dimension retire, dimvalue add, dimvalue update, dimvalue close, actor add, actor disable, credential issue, credential revoke, role add, permission set, role grant, role revoke, rule set
+  FAIL  the jobs look for goods without a cost
+          saw: [False, False, True]
+  FAIL  a task says that a pair was sold at no cost, and one what still lies there without
+          saw: exit 0: {"tasks": []}
+  FAIL  the stock on the shelf gets its cost: 9 pairs at S$26.00
+          saw: dry run: exit 4 {"code": "invalid", "message": "there is no command or read \"stock open\" (registry m8.7+customers.3+sales.6+stock.2); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post, hold void, document move, event; exit 4, not 0: {"code": "invalid", "message": "there is no command or read \"stock open\" (registry m8.7+customers.3+sales.6+stock.2); the service knows: account add, item add, item update, variant add, variant close, externalid map, journal post, party add, party update, hold post
+  FAIL  the next sale, at its cost
+          saw: dry run: exit 2 {"code": "refused", "rule": {"id": "sale.tax-code", "layer": "kernel"}, "message": "line 1: SR is not a tax code of the business; its codes for sales are none", "facts": {"tax_code": "SR"}, "retry": false}; exit 2, not 0: {"code": "refused", "rule": {"id": "sale.tax-code", "layer": "kernel"}, "message": "line 1: SR is not a tax code of the business; its codes for sales are none", "facts": {"tax_code": "SR"}, "retry": false}
+  FAIL  the books are the hand-made ones
+          saw: ({'CASH': 20000, 'OPENING': -20000}, {'CASH': 41800, 'SALES': -20000, 'GST-OUTPUT': -1800, 'INVENTORY': 20800, 'COGS': 2600, 'OPENING': -43400})
+  ok    the night's check is clean
+  ok    its set-up as a file
+
+=== its second shop: packs first
+  ok    pack first: reference/ref-stock-country
+  ok    pack first: reference/ref-sales-country
+  ok    pack first: domain/stock
+  ok    pack first: domain/sales
+  ok    pack first: domain/customers
+  ok    pack first: reference/ref-sales-templates
+  FAIL  the first shop's set-up makes the second
+          saw: {'ok': False, 'type': 'error', 'schema_version': 1, 'correlation_id': 'profile.apply-18f456b204125af9', 'error': {'code': 'refused', 'rule': {'id': 'record.code-unique', 'layer': 'kernel'}, 'message': 'step 7 of 12, account CASH: the code CASH is already used by an account', 'facts': {'code': 'CASH', 'kind': 'account'}, 'retry': False}}
+  FAIL  and the guided set-up, after the packs, too
+          saw: {'ok': False, 'type': 'error', 'schema_version': 1, 'correlation_id': 'profile.apply-18f456b20733ef6e', 'error': {'code': 'refused', 'rule': {'id': 'record.code-unique', 'layer': 'kernel'}, 'message': 'step 1 of 12, unit BUGIS: the code BUGIS is already used by a unit', 'facts': {'code': 'BUGIS', 'kind': 'unit'}, 'retry': False}}
+  FAIL  a backup that only its owner can read
+          saw: 0o100644
+  FAIL  the shop comes back from it in one command, elsewhere
+          saw: ./target/e2e-red-clone/scripts/install --name e2e-5ef71a4a-back --port: usage: scripts/install --business NAME --time-zone ZONE [--name NAME] [--port PORT] [--bin FOLDER]
+                        [--https HOST [--https-address ADDRESS] [--https-port PORT]] [--fonts FOLDER]
+       scripts/install --remove NAME [--delete-the-record]
+  ok    customers goes, with its subject and measures: nothing of it was set
+
+=== personal data, asked for by somebody who may read all the rest
+  ok    a role that may read, and see nothing personal
+  ok    it may use every read
+  ok    ida added (person)
+  ok    ida is given eyes
+  ok    ida is given a key
+  ok    87 answers to 90 questions, and none of 15 names, phones and e-mails in them
+  ok    the owner, who may, finds them in 18 of the same answers
+
+=== erased means erased: a customer who came in by a file
+  ok    the search finds her while she is there
+  ok    a personal field: the city
+  ok    Sue lives in Singapore
+  ok    so does Eve
+  ok    a reason that has the city in it, and nothing to do with her
+  FAIL  a reason that names her is refused: it would stay for ever
+          saw: dry run: exit 0 ""; exit 0, not 2: {"code": "C-2", "id": "01a2aa88-12e0-704f-92ae-5e5824d08f62", "kind": "party", "merged": [], "redacted": true, "versions": 2}; rule None, not party.erasure-names-them
+  ok    she asks to be forgotten
+  BROKE erased_means_erased didn't run to its end
+          saw: Traceback (most recent call last):
+  File "./target/e2e-red-clone/verification/end-to-end/run.py", line 100, in run
+    step(shop, sums)
+  File "./target/e2e-red-clone/verification/end-to-end/erased_and_the_books.py", line 45, in erased_means_erased
+    dry["blanked"] == done.get("blanked") and dry["reasons_blanked"] == done.get("reasons_blanked"),
+    ~~~^^^^^^^^^^^
+KeyError: 'blanked'
+
+
+=== every shelf and every account against the sums worked out by hand
+  FAIL  all 36 balances equal the hand-made key
+          saw: {'balance: (Ledger, key)': {'COGS': (23600.0, 26200), 'INVENTORY': (69200.0, 66600), "('LOC-BUGIS', 'SHOE-38-BLK')": (4.0, 3), 'SALES': (-51185.0, -56598), 'CASH': (28800.0, 34700), 'GST-OUTPUT': (-3715.0, -4202), "('BND-CUSTOMERS', 'SHOE-38-BLK')": (3.0, 4)}, 'row': [{'account': 'BANK', 'amount_minor': 17300, 'available_minor': 17300, 'currency': 'SGD', 'pending_out_minor': 0}]}
+  ok    the key itself sums to nothing
+  ok    the stock's value in the books, S$666.00, is what the shelves hold at cost
+
+used with success: 153 of 156 commands and reads; not yet: document.move subject.retire raterow.find
+
+440 of 503 checks hold
+2 times something else went wrong: agents_sell didn't run to its end; erased_means_erased didn't run to its end
+a whole run has 554 checks, and this one 503: what went wrong ended a step early
+# ----
+# exit code: 1
