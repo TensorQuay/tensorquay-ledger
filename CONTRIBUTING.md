@@ -54,6 +54,8 @@ figures made up for the example. Each case becomes a test before any code is wri
    [the development rules](docs/DEV-RULES.md).
 3. **The tests are tested.** A verification report names the deliberate breaks of its code
    (`verification/**/*-mutations.sh`) and shows that each one makes a test fail.
+   When your change touches a line that an older break aims at, `scripts/break-again <break script> [<words>]` runs that
+   break again by the tests that saw it last time, and by every test before it says "missed".
 4. **One door.** Every write goes through the command gate and the kernel's functions. Nothing writes a table
    directly; no code path skips the rules, the permissions or the audit chain.
 5. **Nothing secret, nothing private.** No key, token, password, private address or real person's details in code,

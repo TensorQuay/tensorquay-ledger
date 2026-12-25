@@ -1,0 +1,61 @@
+# evidence: quick-breaks-breaks (red)
+# command: verification/M8/quick-breaks-mutations.sh
+# when: 2026-12-25T13:55:07Z
+# commit: c1f6a6c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a break its few tests don't see is missed at once: 2 test(s) fail
+           a break its test sees no more is asked of every test
+           a break that nobody sees is missed
+CAUGHT   the oldest record is asked: 3 test(s) fail
+           a break is caught by the test of the newest record, and no other is asked
+           a break that nobody sees is missed
+           the build is the script's own, and the last look asks the same test
+CAUGHT   a break of an early script isn't known again: 1 test(s) fail
+           a script and a record of the early kind
+CAUGHT   the early records are left aside: 1 test(s) fail
+           a script and a record of the early kind
+CAUGHT   a test that is there no more is asked: 2 test(s) fail
+           a break that nobody sees is missed
+           a break whose test was renamed is asked of every test
+CAUGHT   no record is asked: 5 test(s) fail
+           a break is caught by the test of the newest record, and no other is asked
+           a break its test sees no more is asked of every test
+           a break that nobody sees is missed
+           a script and a record of the early kind
+           the build is the script's own, and the last look asks the same test
+CAUGHT   a missed break ends as if all were caught: 2 test(s) fail
+           a break that nobody sees is missed
+           a break whose words a loop makes is said, and is not caught
+CAUGHT   tests that fail on the sources as they are go unsaid: 1 test(s) fail
+           tests that fail on the sources as they are, are said
+CAUGHT   words that no break holds run nothing and say nothing: 1 test(s) fail
+           no break holds the words
+CAUGHT   the last look asks every test: 1 test(s) fail
+           the build is the script's own, and the last look asks the same test
+CAUGHT   stopped twice, the script is hit while it puts its file back: 1 test(s) fail
+           stopped three times, it leaves no break behind
+CAUGHT   two breaks of the same words pass for each other: 2 test(s) fail
+           and nothing is run then
+           two breaks of the same words are refused, not mixed up
+CAUGHT   a break the reading didn't find goes unsaid: 1 test(s) fail
+           a break whose words a loop makes is said, and is not caught
+CAUGHT   one not found is no reason to fail: 1 test(s) fail
+           a break whose words a loop makes is said, and is not caught
+CAUGHT   stopped, it doesn't wait for the sources: 5 test(s) fail
+           a break whose words a loop makes is said, and is not caught
+           a script and a record of the early kind
+           nor said when other words were asked for
+           stopped half-way, it leaves no break behind
+           stopped three times, it leaves no break behind
+CAUGHT   a build gets the names too: 1 test(s) fail
+           the build is the script's own, and the last look asks the same test
+CAUGHT   every test is run all the same: 4 test(s) fail
+           a break is caught by the test of the newest record, and no other is asked
+           a break that nobody sees is missed
+           a script and a record of the early kind
+           the build is the script's own, and the last look asks the same test
+restored: the tests pass again on the tool as it is
+breaks: 17 caught, 0 missed or not run
+# ----
+# exit code: 1

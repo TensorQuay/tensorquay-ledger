@@ -13,6 +13,7 @@
 #   BLD-021  the README's first steps run as they are printed, in a clone nobody has worked in
 #   BLD-022  no test names a day still to come without saying why (scripts/check-test-dates)
 #   BLD-026  the guard tests leave nothing in the temporary folder, at their end and when they are stopped half-way
+#   BLD-027  a break is run again by the tests that saw it last time, and by every test before it is called missed
 # The database tests start and stop a container of their own, under another name and port than the developer's.
 set -u
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -595,6 +596,9 @@ TMPDIR="$tmp/stopped" "$root/scripts/tests/guard_test.sh" >/dev/null 2>&1 & guar
 for _ in $(seq 1 100); do [ -n "$(ls -A "$tmp/stopped")" ] && break; sleep 0.1; done
 sleep 1; made="$(ls -A "$tmp/stopped" | wc -l)"; kill -TERM $guard 2>/dev/null; wait $guard 2>/dev/null; left="$(ls -A "$tmp/stopped" | wc -l)"
 if [ "$made" -gt 0 ] && [ "$left" = 0 ]; then ok "BLD-026 nor when they are stopped half-way"; else no "BLD-026 nor when they are stopped half-way ($made were there, $left are left)"; fi
+
+# ---------------------------------------------------------------- BLD-027: breaks run again by the tests of last time
+expect_accepted "BLD-027 the run of breaks caught before passes its own cases" "$root/scripts/tests/break_again_test.sh"
 
 echo "tool tests: $pass passed, $fail failed"
 [ $fail -eq 0 ]

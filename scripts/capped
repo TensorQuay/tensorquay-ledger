@@ -2,10 +2,18 @@
 # Run a build or test command with a cap on memory and on parallel jobs,
 # so a shared development machine is never starved.
 #   LEDGER_MEM_MAX (default 12G)   LEDGER_BUILD_JOBS (default 4)
+#   LEDGER_TESTS="name name": a `cargo test` runs only the tests whose name holds one of these. For scripts/break-again;
+#   any other command runs as it is.
 set -u
 mem="${LEDGER_MEM_MAX:-12G}"
 jobs="${LEDGER_BUILD_JOBS:-4}"
 export CARGO_BUILD_JOBS="$jobs"
+if [ -n "${LEDGER_TESTS:-}" ] && [ "${1##*/}" = cargo ] && [ "${2:-}" = test ]; then
+  read -ra names <<<"$LEDGER_TESTS"
+  dashes=no; for word in "$@"; do [ "$word" = -- ] && dashes=yes; done
+  [ "$dashes" = yes ] || set -- "$@" --
+  set -- "$@" "${names[@]}"
+fi
 if command -v systemd-run >/dev/null 2>&1 && systemd-run --user --scope -q -- true 2>/dev/null; then
   exec systemd-run --user --scope -q -p MemoryMax="$mem" -p MemorySwapMax=0 -- "$@"
 fi

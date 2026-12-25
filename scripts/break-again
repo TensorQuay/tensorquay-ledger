@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""Run breaks that were caught before again, in minutes: ask first the tests that saw them last time.
+
+  scripts/break-again <break script> [<words>...]     only the breaks whose description holds one of these words
+
+A break script (verification/<milestone>/<task>-mutations.sh) runs every test it names for each break. The records under
+verification/*/evidence say which of them failed the last time. This runs the script with at most three of those for each
+break. One that fails is enough: the break is caught. A break that none of them sees, one that isn't run, and one that has no
+record is run with every test, as the script does it by itself; only that may say that it is missed. So a test that was
+renamed, or sees the break no more, costs time and hides nothing.
+
+At its end the script runs the same few tests on the sources as they are; `scripts/check` has the others. New breaks are run by
+their script itself: there we want to see every test that notices them.
+
+Stopped, once or more often, it puts the broken file back before it ends. Killed hard (kill -9, or out of memory) it can't: its
+copy of the script runs on alone, and the sources stay broken until that test ends. Look at `git diff` first then.
+
+It ends as the scripts do: 1 when every break was caught, 2 when one was missed or not run, 3 when the tests fail on the
+sources as they are.
+"""
+import glob
+import os
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+
+MOST = 3
+FUNCTION = re.compile(r"^breaks\(\) *\{")
+
+# Put behind the script's own `breaks`, in a copy of it. $AGAIN is a file with a line for each break to run: its
+# description, a tab, and the tests to ask (none: every test); $AGAIN.others has those that aren't to run. One in neither was
+# not found when the script was read: it is said. What is asked at the script's end is what the breaks asked.
+CHOOSER = r"""
+eval "$(declare -f breaks | sed '1s/^breaks/breaks_itself/')"
+again_all=no; again_names=""
+breaks() {
+  local line names
+  line="$(WHAT="$1" awk -F'\t' '$1 == ENVIRON["WHAT"] { print "x" $2; exit }' "$AGAIN")"
+  if [ -z "$line" ]; then grep -qxF -- "$1" "$AGAIN.others" || echo "NOT LISTED $1"; return 0; fi
+  names="${line#x}"
+  LEDGER_TESTS="$names" breaks_itself "$@"
+  if [ -n "$names" ]; then again_names="$again_names $names"; else again_all=yes; fi
+  if [ "$again_all" = yes ]; then export LEDGER_TESTS=""; else export LEDGER_TESTS="$again_names"; fi
+}
+"""
+
+
+def descriptions(script):
+    """What the script's breaks are called, as bash reads it: the script's own function says it, and breaks nothing."""
+    calls = re.findall(r"^\s*breaks\s+((?:'[^']*'|\"[^\"]*\"|\\.|[^\s'\"\\])+)", script, re.M)
+    said = subprocess.run(
+        ["bash", "-c", "\n".join(f"printf '%s\\n' {call}" for call in calls)], capture_output=True, text=True, check=True
+    )
+    return [line for line in said.stdout.split("\n") if line]
+
+
+def said_of(line, words, breaks):
+    """Which of these breaks a line speaks of, when it begins with one of the words (CAUGHT, MISSED, NOT RUN). What stands
+    behind the break's own description differs from script to script: ": 2 test(s) fail", " (why it wasn't run)", nothing."""
+    for word in words:
+        if line.startswith(word + " "):
+            rest = line[len(word):].strip()
+            of = [what for what in breaks if rest == what or rest.startswith((what + ":", what + " ("))]
+            return max(of, key=len, default=None)
+    return None
+
+
+def records(script, breaks):
+    """For each of the script's breaks the tests that saw it, by the newest record that has them. The records of the first
+    milestones name neither their script nor their day: they are the oldest, and a break is known by its description."""
+    newest = {}
+    for path in sorted(glob.glob("verification/*/evidence/*.log")):
+        with open(path, encoding="utf-8", errors="replace") as file:
+            text = file.read()
+        ran = re.search(r"^# command: (.*)$", text, re.M)
+        if ran and script not in ran.group(1):
+            continue
+        when = re.search(r"^# when: (\S+)$", text, re.M)
+        when, what = when.group(1) if ran and when else "", None
+        for line in text.split("\n"):
+            caught = said_of(line, ("CAUGHT",), breaks)
+            if caught:
+                what = caught
+                if newest.get(what, ("",))[0] <= when:
+                    newest[what] = (when, [])
+                else:
+                    what = None
+            elif what and line.startswith("   "):
+                newest[what][1].append(line.strip())
+            else:
+                what = None
+    return {what: names for what, (_, names) in newest.items()}
+
+
+def where_tests_are():
+    """Every function of the crates and the crates it is in: a test that is there no more needn't be asked."""
+    found = {}
+    listed = subprocess.run(["git", "ls-files", "--", "crates/*.rs"], capture_output=True, text=True, check=True)
+    for path in listed.stdout.split():
+        with open(path, encoding="utf-8") as file:
+            for name in re.findall(r"^\s*(?:pub )?(?:async )?fn (\w+)", file.read(), re.M):
+                found.setdefault(name, set()).add(path.split("/")[1])
+    return found
+
+
+def few(names, crates):
+    """At most three of the names that are still there: first one of each crate, then any."""
+    there = [name for name in names if re.fullmatch(r"[\w:]+", name) and name.split("::")[-1] in crates]
+    chosen, seen = [], set()
+    for name in there:
+        of = crates[name.split("::")[-1]]
+        if not of & seen:
+            chosen.append(name)
+            seen |= of
+    chosen += [name for name in there if name not in chosen]
+    return chosen[:MOST]
+
+
+class Run:
+    """The script's copy at work, in a process group of its own. Stopped, it stops that once, waits until the copy has put
+    its files back, and only then ends."""
+
+    def __init__(self):
+        self.child, self.stopped, self.told = None, 0, False
+        for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            signal.signal(number, self.stop)
+
+    def stop(self, number, _):
+        self.stopped = self.stopped or number
+        self.tell()
+
+    def tell(self):
+        """The copy is told once: told again while it puts a file back, it would leave the break there."""
+        if self.child and self.child.poll() is None and not self.told:
+            self.told = True
+            os.killpg(self.child.pid, signal.SIGTERM)
+
+    def lines(self, copy, asked, others, folder):
+        if self.stopped:
+            sys.exit(128 + self.stopped)
+        listed = os.path.join(folder, "asked")
+        with open(f"{listed}.others", "w", encoding="utf-8") as file:
+            file.writelines(f"{what}\n" for what in others)
+        with open(listed, "w", encoding="utf-8") as file:
+            file.writelines(f"{what}\t{' '.join(names)}\n" for what, names in asked.items())
+        environment = {name: value for name, value in os.environ.items() if name not in ("ONLY", "LEDGER_TESTS")}
+        environment["AGAIN"] = listed
+        self.child = subprocess.Popen(
+            ["bash", copy], env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            start_new_session=True,
+        )
+        if self.stopped:  # it came while the copy was being started
+            self.tell()
+        for line in self.child.stdout:
+            yield line.rstrip("\n")
+        self.child.wait()
+        if self.stopped:
+            sys.exit(128 + self.stopped)
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1].startswith("-"):
+        print(__doc__, file=sys.stderr)
+        return 64
+    root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True)
+    script = os.path.relpath(os.path.abspath(sys.argv[1]), root.stdout.strip())
+    os.chdir(root.stdout.strip())
+    with open(script, encoding="utf-8") as file:
+        text = file.read()
+    lines = text.split("\n")
+    begins = [number for number, line in enumerate(lines) if FUNCTION.match(line)]
+    if len(begins) != 1 or "}" not in lines[begins[0]:]:
+        print(f"{script} has no function `breaks` as the break scripts have it", file=sys.stderr)
+        return 64
+    ends = lines.index("}", begins[0]) + 1
+    words = sys.argv[2:]
+    every = descriptions(text)
+    twice = sorted({what for what in every if every.count(what) > 1})
+    if twice:
+        # everything here goes by a break's words: a missed one would pass for its namesake
+        print(f"{script} calls two breaks the same: {'; '.join(twice)}. Give each its own words", file=sys.stderr)
+        return 64
+    chosen = [what for what in every if not words or any(word in what for word in words)]
+    if not chosen:
+        print(f"no break of {script} holds {' or '.join(words)}", file=sys.stderr)
+        return 64
+    seen_by, crates = records(script, chosen), where_tests_are()
+    asked = {what: few(seen_by.get(what, []), crates) for what in chosen}
+    known = sum(1 for names in asked.values() if names)
+    print(f"{script}: {len(asked)} break(s), {known} with tests that saw them last time", flush=True)
+
+    run, last_time, whole, unlisted = Run(), set(), set(), set()
+    with tempfile.TemporaryDirectory(prefix="ledger-break-again-") as folder:
+        copy = os.path.join(folder, os.path.basename(script))
+        with open(copy, "w", encoding="utf-8") as file:
+            file.write("\n".join(lines[:ends]) + "\n" + CHOOSER + "\n".join(lines[ends:]))
+        while asked:
+            for line in run.lines(copy, asked, [what for what in every if what not in asked], folder):
+                if line.startswith("NOT LISTED "):
+                    what = line.removeprefix("NOT LISTED ")
+                    if what not in unlisted and (not words or any(word in what for word in words)):
+                        unlisted.add(what)
+                        print(f"NOT RUN  {what} (its words aren't in the script as they stand: a loop or a variable makes them)", flush=True)
+                    continue
+                caught, unseen = said_of(line, ("CAUGHT",), asked), said_of(line, ("MISSED", "NOT RUN"), asked)
+                if caught:
+                    by_few = bool(asked[caught])
+                    (last_time if by_few else whole).add(caught)
+                    print(f"{line} (asked {'the tests of last time' if by_few else 'every test'})", flush=True)
+                elif unseen and asked[unseen]:
+                    print(f"again    {unseen}: with every test", flush=True)
+                elif not re.match(r"^breaks: \d+ caught", line):
+                    print(line, flush=True)
+            if run.child.returncode not in (1, 2):
+                return run.child.returncode or 3
+            # whatever wasn't caught by a few is asked of all, once
+            asked = {what: [] for what, names in asked.items() if names and what not in last_time}
+    missed = [what for what in chosen if what not in last_time | whole] + sorted(unlisted)
+    print(
+        f"breaks: {len(last_time) + len(whole)} caught ({len(last_time)} by the tests of last time, {len(whole)} by every "
+        f"test), {len(missed)} missed or not run"
+    )
+    return 2 if missed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
