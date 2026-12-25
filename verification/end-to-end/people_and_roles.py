@@ -109,7 +109,14 @@ def units_people_and_reach(shop, sums):
     shop.read("audit verify", who="eve", what="the auditor may verify", test=lambda x: x["ok"])
     shop.read("unit list", who="eve", code=5, what="and may not list units")
     g = shop.do("role grant --actor eve --role accountant", what="a second role")
-    shop.do(f"role revoke --grant {g.get('grant') or g.get('id')}", what="taken back")
+    held = shop.read(
+        "grant list --actor eve",
+        what="the owner sees who holds what: both of eve's roles",
+        test=lambda x: sorted(row["role"] for row in x["grants"]) == ["accountant", "auditor"],
+    )
+    shop.read("grant list", who="eve", code=5, what="and eve doesn't")
+    ids = [row["grant"] for row in (held or {}).get("grants", []) if row["role"] == "accountant"]
+    shop.do(f"role revoke --grant {ids[0] if ids else g.get('grant')}", what="the second is taken back, by the list's id")
     extra = shop.do("credential issue --actor eve --label spare", what="a spare key", dry=False)
     shop.credentials["eve2"] = extra["credential"]
     shop.do(

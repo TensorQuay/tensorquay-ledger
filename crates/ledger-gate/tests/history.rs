@@ -271,6 +271,105 @@ async fn evt_011_a_reversal_restores_the_balances_and_both_events_remain() {
     assert_eq!(verify(&g).await["ok"], true, "the chain still verifies");
 }
 
+/// What stands on the paper is enough to undo it (M8): nobody has the key of last month's command. And the answer says on which day
+/// the undoing stands, and on which the first did.
+#[tokio::test]
+async fn a_paper_is_undone_by_its_number() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let mut sale = shoes("LOC-BUGIS", "BND-CUSTOMERS", 1);
+    sale["effective_at"] = json!("2026-11-30T12:00:00+08:00");
+    let posted = ok(&g, "journal.post", sale, "a-key-nobody-wrote-down").await;
+    let number = posted["document"].as_str().unwrap().to_string();
+    assert_eq!(on_floor(&g).await, "3.0000");
+    let undone = ok(&g, "event.reverse", json!({"event": number}), "undo").await;
+    assert_eq!(on_floor(&g).await, "4.0000");
+    assert_eq!(undone["document"], json!(number));
+    assert_eq!(undone["reversed"], "a-key-nobody-wrote-down");
+    let first = undone["first_effective_at"].as_str().unwrap();
+    assert!(first.starts_with("2026-11-30T"), "{undone}");
+    assert!(
+        undone["effective_at"].as_str().unwrap() > first,
+        "today, not in November: {undone}"
+    );
+    // once, by either name
+    for name in [number.as_str(), "a-key-nobody-wrote-down"] {
+        let again = run(
+            &g,
+            "event.reverse",
+            json!({"event": name}),
+            &format!("again-{name}"),
+        )
+        .await;
+        assert_eq!(
+            again.error_body().unwrap().rule.as_ref().unwrap().id,
+            "event.reversed-once",
+            "{again:?}"
+        );
+    }
+    // written as a person writes it
+    let next = ok(
+        &g,
+        "journal.post",
+        shoes("LOC-BUGIS", "BND-CUSTOMERS", 1),
+        "k9",
+    )
+    .await;
+    let as_typed = format!(" {} ", next["document"].as_str().unwrap().to_lowercase());
+    ok(&g, "event.reverse", json!({"event": as_typed}), "undo-9").await;
+    // a key that looks like a number is a key: what it named before, it names now
+    let next = ok(
+        &g,
+        "journal.post",
+        shoes("LOC-BUGIS", "BND-CUSTOMERS", 1),
+        "J-000099",
+    )
+    .await;
+    let undone = ok(&g, "event.reverse", json!({"event": "J-000099"}), "undo-2").await;
+    assert_eq!(undone["document"], next["document"]);
+    // but where a paper has that number, neither is guessed: both are named by what is theirs alone
+    let paper = ok(
+        &g,
+        "journal.post",
+        shoes("LOC-BUGIS", "BND-CUSTOMERS", 1),
+        "k10",
+    )
+    .await;
+    let number = paper["document"].as_str().unwrap().to_string();
+    let sly = ok(
+        &g,
+        "journal.post",
+        shoes("LOC-BUGIS", "BND-CUSTOMERS", 1),
+        &number,
+    )
+    .await;
+    let other = sly["document"].as_str().unwrap().to_string();
+    let both = run(&g, "event.reverse", json!({"event": number}), "undo-4").await;
+    let error = both.error_body().unwrap();
+    assert_eq!(
+        error.rule.as_ref().unwrap().id,
+        "event.two-names",
+        "{both:?}"
+    );
+    assert_eq!(
+        error.message,
+        format!(
+            "{number} is the number of one paper and the key of another command. To undo the paper: --event 'k10'; to undo the \
+             other: --event {other}"
+        )
+    );
+    let undone = ok(&g, "event.reverse", json!({"event": "k10"}), "undo-5").await;
+    assert_eq!(undone["document"], json!(number));
+    let undone = ok(&g, "event.reverse", json!({"event": other}), "undo-6").await;
+    assert_eq!(undone["document"], json!(other));
+    let nothing = run(&g, "event.reverse", json!({"event": "J-000098"}), "undo-3").await;
+    assert_eq!(
+        nothing.error_body().unwrap().message,
+        "there is no event J-000098"
+    );
+}
+
 #[tokio::test]
 async fn evt_013_an_event_is_reversed_once() {
     let db = TestDb::fresh().await;

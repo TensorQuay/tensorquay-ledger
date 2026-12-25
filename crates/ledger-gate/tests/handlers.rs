@@ -64,7 +64,18 @@ fn the_contract_of_m3_is_kept() {
                 "the definition of {}, in its place",
                 b["name"]
             );
-            let (n_inputs, b_inputs) = (n_inputs.as_array().unwrap(), b_inputs.as_array().unwrap());
+            let (n_inputs, mut b_inputs) = (
+                n_inputs.as_array().unwrap(),
+                b_inputs.as_array().unwrap().clone(),
+            );
+            // an input that takes more than it did, and all that it took: its words say so, and nothing else of it changes
+            for input in &mut b_inputs {
+                if (&b["name"], &input["name"]) == (&json!("event.reverse"), &json!("event")) {
+                    input["summary"] = json!(
+                        "What to undo: the number of its paper, such as S-000003, or the key of the command that posted it"
+                    );
+                }
+            }
             assert!(
                 n_inputs.len() >= b_inputs.len(),
                 "no input of {} is gone",
@@ -72,7 +83,7 @@ fn the_contract_of_m3_is_kept() {
             );
             assert_eq!(
                 &n_inputs[..b_inputs.len()],
-                &b_inputs[..],
+                b_inputs,
                 "the inputs of {}, the same and in their order",
                 b["name"]
             );

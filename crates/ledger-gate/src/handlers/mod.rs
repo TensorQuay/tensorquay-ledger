@@ -479,6 +479,7 @@ impl Catalogue {
             Box::new(reads::report_render()),
             Box::new(access::signin_list()),
             Box::new(access::credential_list()),
+            Box::new(access::grant_list()),
             // M7, task 9f
             Box::new(reads::business_describe()),
         ];

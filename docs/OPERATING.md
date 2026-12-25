@@ -861,8 +861,8 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
   made then. That role can't record a sale, posts any journal at its shop without approval, so also money out of the drawer,
   and reads the balance of every account that belongs to no shop, such as wages. An upgrade changes no role of yours. For each
   of them, once: `tql role grant --actor mei --role staff --units BUGIS --key mei-staff`, then
-  `tql role revoke --grant <its id> --key mei-cashier`; the id stood in the answer when it was granted, and
-  `tql actor me` with Mei's own key shows it. The set-up now names `staff` for the till; your answers file with
+  `tql role revoke --grant <its id> --key mei-cashier`; `tql grant list --role cashier` shows who holds it, with
+  the ids. The set-up now names `staff` for the till; your answers file with
   the old word is read as if it said the new one. Whoever goes on with `cashier` at least takes the wide reading from it:
   `tql permission set --role cashier --resource group:master-data-read --scope location --key cashier-sight`.
   **The same holds for a role of your own:** a session sees as far as the widest of its read permissions.
@@ -878,6 +878,27 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
   - A rule's bound on an amount (`--fact amount_minor`) counts the same way.
   - On a command that moves no money such a limit is refused. On a group the answer says for which commands it holds.
   - Who approves a held command keeps to their own limit too.
+
+## Who may do what, and somebody leaves
+
+- **Who holds which role, and where:** `tql grant list`. Of one person: `tql grant list --actor mei`; who holds one role:
+  `--role staff`; what has ended too: `--ended true`. Only who may give roles sees it.
+- **Another role:** give the new one (`tql role grant --actor mei --role manager --units BUGIS`), then take the old one back
+  with the id that the list shows: `tql role revoke --grant <id>`. It stops at once.
+- **Somebody leaves, or a machine is stolen:** `tql actor disable --actor mei` first. It stops the person, every key of theirs and
+  those of their agents, at once. Then, in peace, take back their roles by the list, and end their sign-in (`tql signin revoke
+  --actor mei`). What they recorded stays, with their name.
+
+## Something was typed wrong, or the line was lost
+
+- **A sale, a delivery, a journal that should not be there:** `tql event reverse --event S-000003 --reason "typed twice"`, with the
+  number on the paper. Goods, cost and money go back, and both entries stay to be seen. Without `--effective-at` it is undone
+  today: last month's figures keep it. The answer says both days. Should the number be somebody's key as well, nothing is undone
+  and the refusal names both.
+- **What was refunded, exchanged, paid or invoiced** has its own way back, and the refusal names it: `tql refund reverse`,
+  `tql payment reverse`, `tql invoice void`.
+- **No answer came back:** the command may be done or not. The error names its key: send the same line once more with
+  `--key <it>`, and it is done once, whichever way the first went. The same line without the key would be a second sale.
 
 ## Employees
 

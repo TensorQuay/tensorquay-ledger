@@ -76,7 +76,12 @@ fn not_permitted() -> ErrorBody {
 
 fn away(problem: sqlx::Error) -> ErrorBody {
     eprintln!("ledger: authentication: database error: {problem}");
-    ErrorBody::new(ErrorCode::Error, "the record could not be read").retry()
+    // asked before anything of the command runs
+    ErrorBody::new(
+        ErrorCode::Error,
+        "the database does not answer, and nothing was done",
+    )
+    .retry()
 }
 
 /// Who a bearer credential belongs to in this business, or "not permitted". A failure is logged with what the attempt
@@ -855,6 +860,16 @@ fn inputs_allowed(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_database_that_is_away_is_said_so() {
+        let said = away(sqlx::Error::PoolTimedOut);
+        assert!(said.retry);
+        assert_eq!(
+            said.message,
+            "the database does not answer, and nothing was done"
+        );
+    }
 
     #[test]
     fn a_limit_of_money_is_kept_in_its_own_currency() {

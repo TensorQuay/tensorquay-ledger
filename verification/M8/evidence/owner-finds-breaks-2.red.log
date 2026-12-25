@@ -1,0 +1,12 @@
+# evidence: owner-finds-breaks-2 (red)
+# command: verification/M8/owner-finds-mutations.sh
+# when: 2026-12-25T15:32:08Z
+# commit: b7a2373 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an agent does not hear that names are data: 1 test(s) fail
+           initialize_names_the_version_asked_for_and_the_newest_otherwise
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

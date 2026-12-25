@@ -1,0 +1,55 @@
+# evidence: owner-finds-breaks (red)
+# command: verification/M8/owner-finds-mutations.sh
+# when: 2026-12-25T15:26:27Z
+# commit: b8f7e85 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   what is revoked is listed as held: 1 test(s) fail
+           the_owner_sees_who_holds_which_role_and_takes_one_away
+CAUGHT   the places of a grant are left out: 1 test(s) fail
+           the_owner_sees_who_holds_which_role_and_takes_one_away
+CAUGHT   one actor is asked for and everyone answered: 1 test(s) fail
+           the_owner_sees_who_holds_which_role_and_takes_one_away
+CAUGHT   who gives roles at one shop sees everybody's: 1 test(s) fail
+           the_owner_sees_who_holds_which_role_and_takes_one_away
+CAUGHT   a grant that reaches beyond the shop is shown there: 1 test(s) fail
+           the_owner_sees_who_holds_which_role_and_takes_one_away
+CAUGHT   somebody out of sight is told apart from nobody: 1 test(s) fail
+           the_owner_sees_who_holds_which_role_and_takes_one_away
+CAUGHT   a slip of the pen is an empty list: 1 test(s) fail
+           the_owner_sees_who_holds_which_role_and_takes_one_away
+CAUGHT   the key is not said: 2 test(s) fail
+           a_command_without_an_answer_names_its_key
+           the_key_it_names_can_be_typed_and_a_final_answer_names_none
+CAUGHT   another key is said than was sent: 2 test(s) fail
+           a_command_without_an_answer_names_its_key
+           the_key_it_names_can_be_typed_and_a_final_answer_names_none
+CAUGHT   only a line cut says it, not a page of a gateway: 1 test(s) fail
+           a_command_without_an_answer_names_its_key
+CAUGHT   the ledger's own word to try again names no key: 1 test(s) fail
+           a_command_without_an_answer_names_its_key
+CAUGHT   a final refusal is sent again: 2 test(s) fail
+           a_held_command_names_its_approvers_as_words
+           the_key_it_names_can_be_typed_and_a_final_answer_names_none
+CAUGHT   a key with a blank is said as it is: 1 test(s) fail
+           the_key_it_names_can_be_typed_and_a_final_answer_names_none
+CAUGHT   a paper has no name but its key: 1 test(s) fail
+           a_paper_is_undone_by_its_number
+CAUGHT   a paper out of reach is undone: 2 test(s) fail
+           an_event_over_two_shops_is_reversed_by_who_sees_both
+           another_shop_s_event_is_not_found_by_its_reversal
+CAUGHT   the key of a move to another shop is told: 1 test(s) fail
+           an_event_over_two_shops_is_reversed_by_who_sees_both
+CAUGHT   of two names one is guessed: 1 test(s) fail
+           a_paper_is_undone_by_its_number
+CAUGHT   the day of the first is left out: 1 test(s) fail
+           a_paper_is_undone_by_its_number
+CAUGHT   a database that is away is a record that could not be read: 1 test(s) fail
+           away::a_database_that_is_away_is_told_from_one_that_fails
+CAUGHT   whoever signs in is not told that nothing was done: 1 test(s) fail
+           tests::a_database_that_is_away_is_said_so
+MISSED   an agent does not hear that names are data: no test fails
+restored: the tests pass again on the code as it is
+breaks: 20 caught, 1 missed or not run
+# ----
+# exit code: 2

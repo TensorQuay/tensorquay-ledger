@@ -8,6 +8,7 @@
 //!                  resource: command:<name>, group:<name>, group:*, read:<name>
 //!   role.grant     {actor, role, units?, valid_from?, valid_to?}   gives the grant's id
 //!   role.revoke    {grant}
+//!   grant.list     (read)   who holds which role and where, each with the id that role.revoke takes (M8)
 //!   actor.me       (read)   who signed in, for whom, which roles where
 //!   Gate::run_as / read_as refuse what the principal may not do: `forbidden`, exit 5, rule `access.not-permitted`,
 //!   and say nothing of the inputs. An agent may do only what it and its person may both do. The event names the
@@ -262,6 +263,188 @@ async fn acc_016_a_role_of_the_business_own_is_granted_used_revoked() {
         )
         .await,
     );
+}
+
+/// Somebody leaves, or got the wrong role: the owner finds what they hold and takes it away (M8). The id was shown only once, in
+/// the answer of role.grant, and whoever had not kept it could not take a role back.
+#[tokio::test]
+async fn the_owner_sees_who_holds_which_role_and_takes_one_away() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    for (key, command, inputs) in [
+        (
+            "u1",
+            "unit.add",
+            json!({"code": "BUGIS", "name": "Bugis", "under": "ROOT"}),
+        ),
+        (
+            "u2",
+            "unit.add",
+            json!({"code": "TAMP", "name": "Tampines", "under": "ROOT"}),
+        ),
+        (
+            "a1",
+            "actor.add",
+            json!({"code": "mei", "kind": "person", "display_name": "Mei Lin"}),
+        ),
+        ("a2", "actor.add", json!({"code": "mgr", "kind": "person"})),
+        (
+            "g1",
+            "role.grant",
+            json!({"actor": "mei", "role": "staff", "units": ["TAMP", "BUGIS"]}),
+        ),
+        (
+            "g2",
+            "role.grant",
+            json!({"actor": "mei", "role": "accountant"}),
+        ),
+        (
+            "g3",
+            "role.grant",
+            json!({"actor": "mgr", "role": "manager"}),
+        ),
+        (
+            "g4",
+            "role.grant",
+            json!({"actor": "mgr", "role": "accountant", "valid_from": "2099-01-01T00:00:00Z"}),
+        ),
+    ] {
+        ok(&g, command, inputs, key).await;
+    }
+    let owner = person("owner");
+    let list = |inputs: Value| {
+        let (g, owner) = (&g, &owner);
+        async move {
+            let reply = g
+                .read_as(owner, "grant.list", inputs.as_object().unwrap())
+                .await;
+            assert!(reply.is_ok(), "{reply:?}");
+            reply.result_value().unwrap()["grants"]
+                .as_array()
+                .unwrap()
+                .clone()
+        }
+    };
+    let short = |rows: &[Value]| -> Vec<(String, String, Value)> {
+        rows.iter()
+            .map(|row| {
+                (
+                    row["actor"].as_str().unwrap().to_string(),
+                    row["role"].as_str().unwrap().to_string(),
+                    row["units"].clone(),
+                )
+            })
+            .collect()
+    };
+    let is = |actor: &str, role: &str, units: Value| (actor.to_string(), role.to_string(), units);
+    // everyone's, the job's own not left out: what stands in the books is shown
+    let all = short(&list(json!({})).await);
+    for row in [
+        is("mei", "accountant", json!([])),
+        is("mei", "staff", json!(["BUGIS", "TAMP"])),
+        is("mgr", "manager", json!([])),
+        is("owner", "owner", json!([])),
+    ] {
+        assert!(
+            all.iter().any(|seen| seen.0 == row.0 && seen.1 == row.1),
+            "{row:?} in {all:?}"
+        );
+    }
+    assert!(
+        all.contains(&is("mei", "staff", json!(["BUGIS", "TAMP"]))),
+        "{all:?}"
+    );
+    assert!(
+        !all.iter()
+            .any(|(actor, role, _)| actor == "mgr" && role == "accountant"),
+        "not begun: {all:?}"
+    );
+    let meis = list(json!({"actor": "mei"})).await;
+    assert_eq!(meis.len(), 2, "{meis:?}");
+    assert_eq!(meis[0]["name"], "Mei Lin");
+    assert_eq!(meis[1]["role_name"], "Staff");
+    // what the list shows is what role.revoke takes
+    ok(&g, "role.revoke", json!({"grant": meis[1]["grant"]}), "r1").await;
+    let left = list(json!({"actor": "mei"})).await;
+    assert_eq!(left.len(), 1, "{left:?}");
+    assert_eq!(left[0]["role"], "accountant");
+    let ended = list(json!({"actor": "mei", "ended": true})).await;
+    assert_eq!(ended.len(), 2, "{ended:?}");
+    assert_eq!(ended[1]["live"], false);
+    assert!(ended[1]["revoked_at"].is_string(), "{ended:?}");
+    let begins = list(json!({"role": "accountant", "ended": true})).await;
+    assert_eq!(begins.len(), 2, "{begins:?}");
+    // a slip of the pen is no empty list
+    for (inputs, words) in [
+        (json!({"actor": "mey"}), "there is no actor mey"),
+        (json!({"role": "cashier"}), "there is no role cashier"),
+    ] {
+        let reply = g
+            .read_as(&owner, "grant.list", inputs.as_object().unwrap())
+            .await;
+        assert_eq!(reply.error_body().unwrap().message, words);
+    }
+    // who gives roles at one shop sees that shop's, their own and their agents', and nobody else's
+    for (key, command, inputs) in [
+        (
+            "p1",
+            "permission.set",
+            json!({"role": "manager", "resource": "group:access", "scope": "unit"}),
+        ),
+        ("b1", "actor.add", json!({"code": "ben", "kind": "person"})),
+        (
+            "b2",
+            "role.grant",
+            json!({"actor": "ben", "role": "manager", "units": ["BUGIS"]}),
+        ),
+        (
+            "b3",
+            "actor.add",
+            json!({"code": "bot", "kind": "agent", "for": "ben"}),
+        ),
+        (
+            "b4",
+            "role.grant",
+            json!({"actor": "bot", "role": "assistant-agent"}),
+        ),
+        ("t1", "actor.add", json!({"code": "tia", "kind": "person"})),
+        (
+            "t2",
+            "role.grant",
+            json!({"actor": "tia", "role": "staff", "units": ["BUGIS"]}),
+        ),
+        ("o1", "actor.add", json!({"code": "omar", "kind": "person"})),
+        (
+            "o2",
+            "role.grant",
+            json!({"actor": "omar", "role": "staff", "units": ["TAMP"]}),
+        ),
+        (
+            "m1",
+            "role.grant",
+            json!({"actor": "mei", "role": "staff", "units": ["BUGIS", "TAMP"]}),
+        ),
+    ] {
+        ok(&g, command, inputs, key).await;
+    }
+    let ben = person("ben");
+    let seen = g.read_as(&ben, "grant.list", &Map::new()).await;
+    let seen = short(seen.result_value().unwrap()["grants"].as_array().unwrap());
+    let who: Vec<&str> = seen.iter().map(|row| row.0.as_str()).collect();
+    assert_eq!(who, ["ben", "bot", "tia"], "{seen:?}");
+    let hidden = |code: &str| json!({"actor": code}).as_object().unwrap().clone();
+    for code in ["omar", "mei", "owner", "nobody-at-all"] {
+        let reply = g.read_as(&ben, "grant.list", &hidden(code)).await;
+        assert_eq!(
+            reply.error_body().unwrap().message,
+            format!("there is no actor {code}"),
+            "as one that isn't there"
+        );
+    }
+    // who may not give roles doesn't see who holds them
+    for who in [person("mei"), person("tia")] {
+        not_permitted(&g.read_as(&who, "grant.list", &Map::new()).await);
+    }
 }
 
 #[tokio::test]

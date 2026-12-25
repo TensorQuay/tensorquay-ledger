@@ -65,6 +65,56 @@ struct Stop {
     code: ErrorCode,
     message: String,
     retry: bool,
+    /// The key of a command that was sent, when no answer of the ledger came back (M8).
+    key: Option<String>,
+}
+
+impl Stop {
+    /// A command went out and no answer came back: it may stand in the books or not. Whoever types the line once more gets a
+    /// second sale; with the key it is the same one. So the key is said, also one that `tql` made itself.
+    fn sent_with(self, key: Option<&str>) -> Self {
+        // what isn't worth sending again never reached the ledger, such as an address whose certificate isn't trusted
+        let Some(key) = key.filter(|_| self.retry) else {
+            return self;
+        };
+        Self {
+            message: again_with(&self.message, key),
+            key: Some(key.to_string()),
+            ..self
+        }
+    }
+}
+
+/// The words of an error, and how to send the same command again.
+fn again_with(message: &str, key: &str) -> String {
+    let plain = key
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || "-_.:".contains(c));
+    let key = if plain {
+        key.to_string()
+    } else {
+        format!("'{}'", key.replace('\'', "'\\''"))
+    };
+    format!(
+        "{}. Whether it was done isn't known: send it again with --key {key}, and it is done once",
+        message.trim_end_matches('.')
+    )
+}
+
+/// The ledger's own answer that a command may be sent again, such as a connection lost at the commit, names its key too.
+fn named_key(text: String, key: Option<&str>) -> String {
+    let Some(key) = key else { return text };
+    let Ok(reply) = Reply::from_json(&text) else {
+        return text;
+    };
+    let Some(error) = reply.error_body().filter(|error| error.retry) else {
+        return text;
+    };
+    let mut error = error.clone();
+    error.message = again_with(&error.message, key);
+    Reply::error(reply.correlation_id(), error)
+        .with_key(key)
+        .to_json()
 }
 
 fn invalid(message: impl Into<String>) -> Stop {
@@ -72,6 +122,7 @@ fn invalid(message: impl Into<String>) -> Stop {
         code: ErrorCode::Invalid,
         message: message.into(),
         retry: false,
+        key: None,
     }
 }
 
@@ -80,6 +131,7 @@ fn failed(message: impl Into<String>, retry: bool) -> Stop {
         code: ErrorCode::Error,
         message: message.into(),
         retry,
+        key: None,
     }
 }
 
@@ -118,7 +170,11 @@ fn stopped(stop: Stop) -> Reply {
     if stop.retry {
         error = error.retry();
     }
-    Reply::error(&local_id("tql"), error)
+    let reply = Reply::error(&local_id("tql"), error);
+    match stop.key {
+        Some(key) => reply.with_key(&key),
+        None => reply,
+    }
 }
 
 /// `--output table|json` taken out of the arguments; with neither, a table on a terminal and the envelope in a pipe.
@@ -437,6 +493,7 @@ fn run_in(
 /// One command or read sent as it is, its inputs already typed: its answer, exit code and name.
 fn send(session: &Session, url: &str, name: &str, is_command: bool, call: Call) -> Answered {
     let (agent, authorization) = (&session.agent, &session.authorization);
+    let mut sent_with = None;
     let answer = if is_command {
         let request = CommandRequest {
             inputs: call.inputs,
@@ -457,6 +514,7 @@ fn send(session: &Session, url: &str, name: &str, is_command: bool, call: Call) 
         } else {
             let key = call.key.unwrap_or_else(|| local_id("tql"));
             post = post.header(IDEMPOTENCY_HEADER, key.as_str());
+            sent_with = Some(key);
         }
         post.send(body.as_str())
     } else {
@@ -487,8 +545,15 @@ fn send(session: &Session, url: &str, name: &str, is_command: bool, call: Call) 
         }
         get.call()
     };
-    let (status, text) = read_answer(answer, url)?;
-    enveloped(status, text, name.to_string())
+    read_answer(answer, url)
+        .and_then(|(status, text)| {
+            enveloped(
+                status,
+                named_key(text, sent_with.as_deref()),
+                name.to_string(),
+            )
+        })
+        .map_err(|stop| stop.sent_with(sent_with.as_deref()))
 }
 
 /// The most a part of an upload weighs, as JSON: well inside the service's limit of 1 MiB a request.
@@ -2112,6 +2177,7 @@ fn registry(agent: &ureq::Agent, url: &str, authorization: Option<&str>) -> Resu
             code: error.code,
             message: error.message.clone(),
             retry: error.retry,
+            key: None,
         });
     }
     let value = reply.result_value().cloned().ok_or_else(|| {

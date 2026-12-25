@@ -303,6 +303,27 @@ pub(super) fn credential_list() -> super::reads::Read {
     )
 }
 
+/// `grant.list` (M8): who holds which role, and where; the id is what `role.revoke` takes.
+pub(super) fn grant_list() -> super::reads::Read {
+    super::reads::Read::new(
+        || {
+            CommandInfo {
+            name: "grant.list".into(),
+            summary: "Who holds which role, and at which places: each with its id, which role revoke takes. Who doesn't see the whole \
+                      business finds those at the places they see, their own and their agents'"
+                .into(),
+            inputs: vec![
+                code("actor", false, "Only what this actor holds"),
+                code("role", false, "Only who holds this role"),
+                InputSpec::new("ended", InputKind::Flag, false, "Those revoked, ended or not begun as well"),
+            ],
+        }
+        },
+        GROUP,
+        |gate, principal, inputs| Box::pin(gate.grants(principal, inputs)),
+    )
+}
+
 /// `signin.enrol` (M7, task 10b): a one-time link for a person to enrol their authenticator app on the approval page.
 /// The token is made here, kept by the database only as its SHA-512 digest, and shown once, in the reply of the
 /// commit, as the page's path: never in the event, a replay or a preview.
