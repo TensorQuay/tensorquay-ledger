@@ -1,0 +1,55 @@
+# evidence: T10a-branches-breaks (red)
+# command: verification/M8/T10a-branches-mutations.sh
+# when: 2026-12-25T15:37:50Z
+# commit: 36beb1b with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a transfer arrives a day early: 1 test(s) fail
+           sim_017_a_transfer_takes_two_days_and_loses_nothing
+CAUGHT   what is on its way is at the shop already: 6 test(s) fail
+           a_count_leaves_out_what_is_on_its_way
+           a_pair_of_one_shop_is_given_back_at_the_other
+           sim_016_staff_of_one_shop_sell_at_the_other
+           sim_017_a_transfer_takes_two_days_and_loses_nothing
+           sim_018_the_whole_is_the_sum_of_its_places
+           the_same_seed_is_the_same_two_shops
+CAUGHT   the staff of the other shop sell at their own: 6 test(s) fail
+           a_count_leaves_out_what_is_on_its_way
+           a_pair_of_one_shop_is_given_back_at_the_other
+           sim_016_staff_of_one_shop_sell_at_the_other
+           sim_017_a_transfer_takes_two_days_and_loses_nothing
+           sim_018_the_whole_is_the_sum_of_its_places
+           the_same_seed_is_the_same_two_shops
+CAUGHT   the count finds two pairs missing: 6 test(s) fail
+           a_count_leaves_out_what_is_on_its_way
+           a_pair_of_one_shop_is_given_back_at_the_other
+           sim_016_staff_of_one_shop_sell_at_the_other
+           sim_017_a_transfer_takes_two_days_and_loses_nothing
+           sim_018_the_whole_is_the_sum_of_its_places
+           the_same_seed_is_the_same_two_shops
+CAUGHT   the pair given back lies at its own shop: 1 test(s) fail
+           a_pair_of_one_shop_is_given_back_at_the_other
+CAUGHT   a sale is its neighbour's in the figures: 1 test(s) fail
+           sim_018_the_whole_is_the_sum_of_its_places
+CAUGHT   a place where nothing moved is left out: 1 test(s) fail
+           sim_018_the_whole_is_the_sum_of_its_places
+CAUGHT   the cost is left out of the figures: 1 test(s) fail
+           sim_018_the_whole_is_the_sum_of_its_places
+CAUGHT   nobody is asked where they work: 6 test(s) fail
+           a_count_leaves_out_what_is_on_its_way
+           a_pair_of_one_shop_is_given_back_at_the_other
+           sim_016_staff_of_one_shop_sell_at_the_other
+           sim_017_a_transfer_takes_two_days_and_loses_nothing
+           sim_018_the_whole_is_the_sum_of_its_places
+           the_same_seed_is_the_same_two_shops
+CAUGHT   everything is the owner's again: 1 test(s) fail
+           two_shops_and_a_warehouse_agree_with_the_answer_key_and_each_manager_reads_their_own
+CAUGHT   the supplier is not named in the books: 1 test(s) fail
+           two_shops_and_a_warehouse_agree_with_the_answer_key_and_each_manager_reads_their_own
+CAUGHT   a refusal of who asks passes for any refusal: 1 test(s) fail
+           two_shops_and_a_warehouse_agree_with_the_answer_key_and_each_manager_reads_their_own
+CAUGHT   a line of a place goes by its entry again, as before 0085: 1 test(s) fail
+           two_shops_and_a_warehouse_agree_with_the_answer_key_and_each_manager_reads_their_own
+caught 13, missed 0
+# ----
+# exit code: 1

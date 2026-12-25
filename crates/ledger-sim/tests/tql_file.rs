@@ -157,6 +157,8 @@ fn steps_whose_words_need_quoting_are_written_so_that_a_shell_reads_them_back() 
             expect: Outcome::Recorded,
             value: None,
             day: None,
+            actor: None,
+            makes_key_of: None,
         },
         Step {
             args: words(&[
@@ -172,6 +174,8 @@ fn steps_whose_words_need_quoting_are_written_so_that_a_shell_reads_them_back() 
             expect: Outcome::refused("accounts.unique"),
             value: None,
             day: None,
+            actor: None,
+            makes_key_of: None,
         },
     ];
     let text = steps_file("# made by hand", &made);

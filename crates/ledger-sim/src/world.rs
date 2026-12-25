@@ -21,6 +21,8 @@ use std::fmt;
 
 // M8, task 1: phase 1's tiny shop, on the shop commands
 mod shop_small;
+// M8, task 10a: two shops and a warehouse
+mod shop_branches;
 
 /// The kernel's rule that an entry balances for each item and each currency.
 pub const RULE_BALANCES: &str = "entry.balances";
@@ -32,7 +34,7 @@ pub const RULE_NO_NEGATIVE: &str = "account.no-negative";
 const REFERENCES: [&str; 3] = ["hold", "of", "count"];
 
 /// The profiles that exist.
-pub const PROFILES: [&str; 3] = ["shop-tiny", "office-tiny", "shop-small"];
+pub const PROFILES: [&str; 4] = ["shop-tiny", "office-tiny", "shop-small", "shop-branches"];
 
 /// An organisation unit, and the unit it is under.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -376,6 +378,27 @@ fn rule_of(reason: Reason) -> Option<&'static str> {
     }
 }
 
+/// Whether an actor works at every place a command moves something at: the answer key's own reading of who may do what where
+/// (M8, task 10a). Goods on their way belong to no shop: whoever takes them in need not see where they come from. A world that
+/// lists no people lets everybody work everywhere.
+fn theirs(setup: &Setup, command: &Command) -> bool {
+    if setup.profile != shop_branches::PROFILE {
+        return true;
+    }
+    let Some(units) = shop_branches::units_of(&command.actor) else {
+        return true;
+    };
+    command.movement.lines().iter().all(|line| {
+        line.account() == shop_branches::TRANSIT
+            || setup
+                .accounts
+                .iter()
+                .find(|account| account.code == line.account())
+                .and_then(|account| account.unit.as_deref())
+                .is_none_or(|unit| units.contains(&unit))
+    })
+}
+
 /// The answer key before the first day: the accounts that may not go below zero, and the opening movements.
 fn opening_key(setup: &Setup) -> Result<AnswerKey, String> {
     let mut key = AnswerKey::new();
@@ -403,6 +426,7 @@ impl World {
         let commands = match profile {
             "shop-tiny" => shop_script(&setup, seed, days)?,
             shop_small::PROFILE => shop_small::script(&setup, seed, days)?,
+            shop_branches::PROFILE => shop_branches::script(&setup, seed, days)?,
             _ => office_script(&setup, seed, days)?,
         };
         Self::from_script(setup, seed, days, commands)
@@ -514,6 +538,13 @@ impl World {
                     continue;
                 }
             }
+            // who isn't refused works where it moves (M8, task 10a)
+            if command.expect == Outcome::Recorded && !theirs(&setup, &command) {
+                return Err(format!(
+                    "command {seq} must be recorded, but {} doesn't work at every place it moves",
+                    command.actor
+                ));
+            }
             match &command.expect {
                 // a change of a record moves nothing (M5)
                 Outcome::Recorded
@@ -539,19 +570,31 @@ impl World {
                             "command {seq} is to be refused but is not a planted case: every refusal in a world is planted and listed"
                         ));
                     }
-                    match key.clone().try_apply(&command.movement) {
-                        Ok(()) => {
+                    // refused for who asks, not for what moves (M8, task 10a): the key would take the movement, and must find a
+                    // place in it that isn't theirs
+                    if rule == shop_branches::RULE_NOT_THEIRS {
+                        if theirs(&setup, &command) {
                             return Err(format!(
-                                "command {seq} is planted as refused by {rule}, but the answer key takes it: it would be recorded"
+                                "command {seq} is planted as refused by {rule}, but {} works at every place it moves",
+                                command.actor
                             ));
                         }
-                        Err(refusal) => {
-                            let actual = rule_of(refusal.reason).unwrap_or("no rule of the kernel");
-                            if actual != rule {
+                    } else {
+                        match key.clone().try_apply(&command.movement) {
+                            Ok(()) => {
                                 return Err(format!(
-                                    "command {seq} is planted as refused by {rule}, but the answer key refuses it by {actual}: {}",
-                                    refusal.message
+                                    "command {seq} is planted as refused by {rule}, but the answer key takes it: it would be recorded"
                                 ));
+                            }
+                            Err(refusal) => {
+                                let actual =
+                                    rule_of(refusal.reason).unwrap_or("no rule of the kernel");
+                                if actual != rule {
+                                    return Err(format!(
+                                        "command {seq} is planted as refused by {rule}, but the answer key refuses it by {actual}: {}",
+                                        refusal.message
+                                    ));
+                                }
                             }
                         }
                     }
@@ -588,6 +631,21 @@ impl World {
     /// What the world started from.
     pub fn setup(&self) -> &Setup {
         &self.setup
+    }
+
+    /// Whether each command is its actor's own (M8, task 10a): played with their credential, at the moment it is played. In the
+    /// worlds before, everything is the owner's, dated on the world's days.
+    pub fn has_people(&self) -> bool {
+        self.setup.profile == shop_branches::PROFILE
+    }
+
+    /// Who works in the world, each with a role and the units they hold it at.
+    pub fn people(&self) -> &'static [(&'static str, &'static str, &'static [&'static str])] {
+        if self.has_people() {
+            &shop_branches::PEOPLE
+        } else {
+            &[]
+        }
     }
 
     /// The seed.
@@ -649,6 +707,25 @@ impl World {
             })
             .collect();
         Ok(serde_json::Value::Object(customers).to_string() + "\n")
+    }
+
+    /// The key's figures by unit and day (M8, task 10a, SIM-018), as JSON lines: what each unit of `shop-branches` sold, took back
+    /// and took in, by method, its GST and cost, and the pairs that lie in it at the day's end.
+    pub fn figures(&self) -> Result<String, String> {
+        if self.setup.profile != shop_branches::PROFILE {
+            return Err(format!("{} has no figures by unit", self.setup.profile));
+        }
+        Ok(shop_branches::figures(&self.setup, &self.commands)
+            .into_iter()
+            .map(|((date, unit), figures)| {
+                serde_json::json!({
+                    "date": date.to_string(), "unit": unit, "sold": figures.sold, "back": figures.back,
+                    "takings": figures.takings, "gst": figures.gst, "cost": figures.cost, "on_hand": figures.on_hand,
+                })
+                .to_string()
+                    + "\n"
+            })
+            .collect())
     }
 
     /// The commands as text, one a line: position, moment in business time, actor, command, key, the lines
@@ -980,6 +1057,7 @@ pub fn setup_of(profile: &str) -> Result<Setup, String> {
             rules: Vec::new(),
         }),
         shop_small::PROFILE => Ok(shop_small::setup(singapore, Date::new(2026, 12, 1)?)),
+        shop_branches::PROFILE => Ok(shop_branches::setup(singapore, Date::new(2026, 12, 1)?)),
         other => Err(format!(
             "there is no world called {other}; the worlds are {} and {}",
             PROFILES[..PROFILES.len() - 1].join(", "),
