@@ -44,11 +44,11 @@ breaks() { # description, file, the text as it is, the text broken
 
 G=crates/ledger-gate/src/lib.rs
 breaks "the feed starts at the start whatever it is asked" $G \
-  'where e.business_id = $1::uuid and e.seq > $2 order by e.seq limit $3",' 'where e.business_id = $1::uuid and e.seq > 0 and $2 >= 0 order by e.seq limit $3",'
+  'where e.business_id = $1::uuid and e.seq > $2 and e.seq <= $4 and kernel.event_listed(e.id) order by e.seq limit $3",' 'where e.business_id = $1::uuid and e.seq > 0 and $2 >= 0 and kernel.event_listed(e.id) order by e.seq limit $3",'
 breaks "the feed ignores its limit" $G \
-  'where e.business_id = $1::uuid and e.seq > $2 order by e.seq limit $3",' 'where e.business_id = $1::uuid and e.seq > $2 and $3 > 0 order by e.seq limit 1000",'
+  'where e.business_id = $1::uuid and e.seq > $2 and e.seq <= $4 and kernel.event_listed(e.id) order by e.seq limit $3",' 'where e.business_id = $1::uuid and e.seq > $2 and e.seq <= $4 and $3 > 0 and kernel.event_listed(e.id) order by e.seq limit 1000",'
 breaks "the feed comes newest first" $G \
-  'where e.business_id = $1::uuid and e.seq > $2 order by e.seq limit $3",' 'where e.business_id = $1::uuid and e.seq > $2 order by e.seq desc limit $3",'
+  'where e.business_id = $1::uuid and e.seq > $2 and e.seq <= $4 and kernel.event_listed(e.id) order by e.seq limit $3",' 'where e.business_id = $1::uuid and e.seq > $2 and e.seq <= $4 and kernel.event_listed(e.id) order by e.seq desc limit $3",'
 breaks "the wait never waits" $G \
   'if !rows.is_empty() || std::time::Instant::now() >= until {' 'if true {'
 breaks "the wait waits to its end even when an event came" $G \

@@ -844,6 +844,8 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
   **The same holds for a role of your own:** a session sees as far as the widest of its read permissions.
   `group:master-data-read` at a location already reads every item, party and setting, so give it the scope you give
   `group:journal-read`; `permission set` warns when the two differ.
+- **`group:audit` at one unit** gives the events of that unit only. Their numbers have no gaps in the whole business, so the
+  reader can tell from them how much happens at the others, not what.
 - **A role can have a limit on an amount:** the most one command of it may move, and how many a day.
   `tql permission set --role till --resource command:sale.record --limits 'amount_minor:10000;currency:SGD;per_day:50'`.
   - A sale, an invoice, a quote, a payment and a refund count with their total, tax in it and discounts off; an exchange with

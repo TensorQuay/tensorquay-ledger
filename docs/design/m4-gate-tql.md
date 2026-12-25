@@ -404,7 +404,7 @@ the clock where it needs them (three small reads); one read a request is left fo
 | `approval.list {status?}`, `approval.get {request}` | Reads (group `approval`). `approval.get` also answers whoever made the request (section 6.2, "Reading one's own request") |
 | `rule.set {code, applies_to, effect, over, currency?, fact?, roles?, unit?, valid_from?, valid_to?, expires_after?}`, `rule.retire {code}`, `rule.list` | The business's rules, threshold kind (group `config`) |
 | `status.get` | Schema version, the last event, the last chain verification, the last backup (none yet) |
-| `event.list {after?, limit?, fields?}` | Paged by event number; the cursor is opaque |
+| `event.list {after?, limit?, fields?}` | Paged by event number; the cursor is opaque. A page looks at 5,000 numbers at most and says how far (`through`) and whether there is `more`: read on while it is true, after an empty page too (M8) |
 | `GET /v1/commands` | Each definition with its inputs, permission resource, rules in words, examples, error codes |
 
 ## 7. Sequences

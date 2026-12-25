@@ -15,7 +15,7 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 L0082=migrations/0082_the_chain_whole.sql
 # M8, erased means erased: the triggers on the events are made anew in 0080
 L0080=migrations/0080_erased_means_erased.sql
-files="migrations/0009_history.sql migrations/0023_hash_alg.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0065_invoices.sql migrations/0071_reach_journal.sql $L0080 $L0082"
+files="migrations/0009_history.sql migrations/0023_hash_alg.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0065_invoices.sql migrations/0071_reach_journal.sql $L0080 $L0082 migrations/0083_events_in_reach.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -61,6 +61,8 @@ L0059=migrations/0059_valuation.sql
 L0065=migrations/0065_invoices.sql
 # after 8b-4: replaced again in 0071, the journal's commands in reach
 L0071=migrations/0071_reach_journal.sql
+# replaced again in 0083, a linked document named only in reach
+L0083=migrations/0083_events_in_reach.sql
 breaks "the owner may remove events" $L0080 \
   'create trigger event_unchangeable before delete or truncate on kernel.event' 'create trigger event_unchangeable before truncate on kernel.event'
 breaks "an attempt to change events that meets none of them is let through" $L0080 \
@@ -84,7 +86,7 @@ breaks "a reversal repeats the lines instead of negating them" $L0065 \
 L0055=migrations/0055_documents.sql
 breaks "the service role may write a reversing entry" $L0059 \
   "return kernel.write_entry(entry - 'reverses_entry_id' - 'document_id', null);" "return kernel.write_entry(entry - 'document_id', null);"
-breaks "the reversed document stays posted" $L0071 \
+breaks "the reversed document stays posted" $L0083 \
   "    doc_number := kernel.move_document(doc::uuid, 'reversed', true);" '    doc_number := null;'
 breaks "the reversal does not point to the first event" $L0065 \
   "perform pg_catalog.set_config('ledger.reverses_event_id', first_event::text, true);" 'perform 1;'

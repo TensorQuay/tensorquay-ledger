@@ -22,7 +22,9 @@ L0059=migrations/0059_valuation.sql
 L0065=migrations/0065_invoices.sql
 # after 8b-4: replaced again in 0071, the journal's commands in reach
 L0071=migrations/0071_reach_journal.sql
-files="$K $A $W $P migrations/0059_valuation.sql migrations/0065_invoices.sql migrations/0071_reach_journal.sql"
+# replaced again in 0083, a linked document named only in reach
+L0083=migrations/0083_events_in_reach.sql
+files="$K $A $W $P migrations/0059_valuation.sql migrations/0065_invoices.sql migrations/0071_reach_journal.sql migrations/0083_events_in_reach.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -61,7 +63,7 @@ breaks() { # description, file, the text as it is (one line), the text broken
 
 breaks "a posted hold takes effect at the service's clock, whatever day it is given" $L0071 \
   "                                                               'effective_at', resolution -> 'effective_at'), h.id);" "                                                               'effective_at', null::jsonb), h.id);"
-breaks "a reversal takes effect at the service's clock, whatever day it is given" $L0071 \
+breaks "a reversal takes effect at the service's clock, whatever day it is given" $L0083 \
   "  undone := kernel.reverse_entries(first_event, reversal -> 'effective_at');" "  undone := kernel.reverse_entries(first_event, null::jsonb);"
 breaks "the replay does not give the world's time to a posted hold" $P \
   "    if matches!(command.name.as_str(), \"hold.post\" | \"event.reverse\")" "    if false"

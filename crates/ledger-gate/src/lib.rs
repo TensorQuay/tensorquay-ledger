@@ -50,7 +50,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.14";
+pub const REGISTRY_VERSION: &str = "m8.15";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -67,6 +67,10 @@ const EVENT_FIELDS: [&str; 11] = [
     "for",
 ];
 const CURSOR_PREFIX: &str = "tqc1.";
+
+/// How many event numbers one look of `event.list` asks of at most (M8). A page holds up to 1,000 events and the numbers have
+/// no gaps, so whoever sees everything never meets this bound.
+const EVENT_STRETCH: i64 = 5_000;
 
 /// The most characters an idempotency key may have, as the database has it (migration 0002).
 pub const LONGEST_KEY: usize = 200;
@@ -3839,7 +3843,13 @@ impl Gate {
 
     /// The events after a number, in order; with `wait`, the next one when none is there yet (EVT-015). The wait looks
     /// again every quarter of a second: simple, and enough for M2; a notification from the database can replace it.
-    async fn events(&self, inputs: &Map<String, Value>) -> Result<Value, ErrorBody> {
+    /// `event.list`: the events the principal's session reaches (M8), in order: those whose every unit it sees, or its
+    /// actor made, where a role is scoped so; one that touched no unit only to a session that sees everything.
+    async fn events(
+        &self,
+        principal: &Principal,
+        inputs: &Map<String, Value>,
+    ) -> Result<Value, ErrorBody> {
         // a cursor (M4, task 8) is where the last page ended, opaque to its reader
         let cursor = match inputs.get("cursor").and_then(Value::as_str) {
             None => None,
@@ -3897,7 +3907,28 @@ impl Gate {
             ));
         }
         let until = std::time::Instant::now() + std::time::Duration::from_secs(wait as u64);
+        // Where the next look begins. One look asks of a bounded stretch of numbers (M8): a reader at one small shop passes
+        // nearly every event of a large business, and a look for a full page would run into the time limit, answer nothing,
+        // and begin at the same place for ever. A page says how far it looked, also an empty one.
+        let mut from = after;
+        // the newest event there was at the last look: while a wait finds no newer one, there is nothing to ask again. A wait
+        // of a reader at one shop looks at every new event of the others, four times a second at most
+        let mut newest = None;
         loop {
+            let now: i64 = sqlx::query_scalar(
+                "select coalesce(max(seq), 0) from kernel.event where business_id = $1::uuid",
+            )
+            .bind(&self.business)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(database)?;
+            if newest == Some(now) && std::time::Instant::now() < until {
+                tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+                continue;
+            }
+            newest = Some(now);
+            let end = (from + EVENT_STRETCH).min(now.max(from));
+            let mut tx = self.session(principal).await?;
             let rows = sqlx::query(
                 "select e.seq, e.command, e.idempotency_key, a.code, e.recorded_at::text, e.reason, e.inputs, e.result, \
                         encode(e.hash, 'hex'), e.hash_alg, \
@@ -3905,14 +3936,24 @@ impl Gate {
                         p.code \
                    from kernel.event e join foundation.actor a on a.business_id = e.business_id and a.id = e.actor_id \
                    left join foundation.actor p on p.business_id = e.business_id and p.id = e.on_behalf_of \
-                  where e.business_id = $1::uuid and e.seq > $2 order by e.seq limit $3",
+                  where e.business_id = $1::uuid and e.seq > $2 and e.seq <= $4 and kernel.event_listed(e.id) order by e.seq limit $3",
             )
             .bind(&self.business)
-            .bind(after)
+            .bind(from)
             .bind(limit)
-            .fetch_all(&self.pool)
+            .bind(end)
+            .fetch_all(&mut *tx)
             .await
             .map_err(database)?;
+            tx.rollback().await.map_err(database)?;
+            // nothing of theirs so far: a wait goes on from here, at once where there is more
+            if rows.is_empty() {
+                from = end;
+                if end < now && std::time::Instant::now() < until {
+                    newest = None;
+                    continue;
+                }
+            }
             if !rows.is_empty() || std::time::Instant::now() >= until {
                 let events: Vec<Value> = rows
                     .iter()
@@ -3929,11 +3970,16 @@ impl Gate {
                         })
                     })
                     .collect();
-                // a full page may not be the last: its last number is where the next one starts
-                let next = (events.len() as i64 == limit)
-                    .then(|| events.last().and_then(|e| e["seq"].as_i64()))
-                    .flatten()
-                    .map(|seq| format!("{CURSOR_PREFIX}{seq:x}"));
+                // how far this page looked: a full one to its last event, any other to the end of its stretch
+                let full = events.len() as i64 == limit;
+                let through = events
+                    .last()
+                    .and_then(|event| event["seq"].as_i64())
+                    .filter(|_| full)
+                    .unwrap_or(end);
+                let more = through < now;
+                // a full page may not be the last, and one that did not look to the end is not: the next starts there
+                let next = (full || more).then(|| format!("{CURSOR_PREFIX}{through:x}"));
                 let events: Vec<Value> = match &fields {
                     None => events,
                     Some(fields) => events
@@ -3948,7 +3994,7 @@ impl Gate {
                         })
                         .collect(),
                 };
-                let mut page = json!({"events": events});
+                let mut page = json!({"events": events, "through": through, "more": more});
                 if let Some(next) = next {
                     page["next_cursor"] = json!(next);
                 }

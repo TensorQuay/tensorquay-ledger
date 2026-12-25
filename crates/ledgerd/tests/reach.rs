@@ -1867,3 +1867,337 @@ async fn a_task_of_another_shop_is_not_found_by_its_closing() {
     as_if_none(&s, "mia", "task.close", &task, fake, close).await;
     ok(&s.g, "ben", "task.close", close(&task), "t-ben").await;
 }
+
+async fn feed(s: &Shop, actor: &str, inputs: Value) -> Value {
+    let reply =
+        s.g.read_as(&who(actor), "event.list", inputs.as_object().unwrap())
+            .await;
+    reply
+        .result_value()
+        .unwrap_or_else(|| panic!("{actor}: {reply:?}"))
+        .clone()
+}
+
+fn keys(feed: &Value) -> Vec<&str> {
+    feed["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|event| event["key"].as_str().unwrap())
+        .collect()
+}
+
+/// Where a business gives `event.list` at a unit, the feed holds that unit's events: another shop's, one over both and
+/// one of no unit (a customer, a held request with what it asks) are not in it. Whoever sees everything sees it all.
+#[tokio::test]
+async fn the_feed_of_one_shop_holds_its_events_only() {
+    let s = shop().await;
+    managers(&s).await;
+    for role in ["manager", "seller"] {
+        ok(
+            &s.g,
+            "owner",
+            "permission.set",
+            json!({"role": role, "resource": "read:event.list", "scope": if role == "seller" { "own" } else { "unit" }}),
+            &format!("perm-events-{role}"),
+        )
+        .await;
+    }
+    let after = events(&s).await;
+    sale(&s, "owner", "A", "SHOE-38", "60.00", None, "at-a").await;
+    sale(&s, "owner", "B", "SHOE-38", "60.00", None, "at-b").await;
+    sale(&s, "sam", "B", "SHOE-39", "65.00", None, "sams").await;
+    ok(
+        &s.g,
+        "owner",
+        "stock.move",
+        moved("LOC-A", "LOC-B", false, 1),
+        "both",
+    )
+    .await;
+    ok(
+        &s.g,
+        "owner",
+        "stock.move",
+        moved("LOC-A", "LOC-B", true, 1),
+        "sent",
+    )
+    .await;
+    let customer = json!({"code": "P-NEW", "kind": "person", "name": "New", "roles": ["customer"]});
+    ok(&s.g, "owner", "party.add", customer, "no-unit").await;
+    let lost = json!({"location": "LOC-A", "reason": "lost", "lines": [{"sku": "BAG-1", "quantity": "1"}]});
+    let held = run(&s.g, "ann", "stock.adjust", lost, "held").await;
+    assert_eq!(held.error_body().unwrap().code, ErrorCode::NeedsApproval);
+    let mut inputs = json!({"after": after});
+    assert_eq!(
+        keys(&feed(&s, "mia", inputs.clone()).await),
+        ["at-a", "sent"]
+    );
+    assert_eq!(
+        keys(&feed(&s, "ben", inputs.clone()).await),
+        ["at-b", "sams"]
+    );
+    assert_eq!(
+        keys(&feed(&s, "max", inputs.clone()).await),
+        ["at-a", "at-b", "sams", "both", "sent"]
+    );
+    assert_eq!(keys(&feed(&s, "sam", inputs.clone()).await), ["sams"]);
+    let all = feed(&s, "owner", inputs.clone()).await;
+    assert_eq!(
+        keys(&all)[..6],
+        ["at-a", "at-b", "sams", "both", "sent", "no-unit"]
+    );
+    assert_eq!(keys(&all).len(), 7, "and the request");
+    // a page is full of what may be seen, and the next begins after it
+    inputs["limit"] = json!(1);
+    let first = feed(&s, "ben", inputs).await;
+    assert_eq!(keys(&first), ["at-b"]);
+    let next = json!({"cursor": first["next_cursor"], "limit": 1});
+    assert_eq!(keys(&feed(&s, "ben", next).await), ["sams"]);
+}
+
+/// A business where very much happens at another shop: 12,000 events that mia may not see lie between two of her own. She gets
+/// both within a few pages, none of which looks further than its stretch, and an empty one says that there is more.
+#[tokio::test]
+async fn a_page_with_nothing_of_theirs_goes_on() {
+    let s = shop().await;
+    managers(&s).await;
+    ok(
+        &s.g,
+        "owner",
+        "permission.set",
+        json!({"role": "manager", "resource": "read:event.list", "scope": "unit"}),
+        "perm-events",
+    )
+    .await;
+    let after = events(&s).await;
+    sale(&s, "owner", "A", "SHOE-38", "60.00", None, "first").await;
+    // written straight to the table, as only a test may: events of no unit, which she does not see
+    let written = sqlx::query(
+        "insert into kernel.event (business_id, seq, command, inputs, result, actor_id, idempotency_key, correlation_id, \
+                                   prev_hash, hash, hash_alg) \
+         select l.business_id, l.seq + n, 'party.add', '{}', '{}', l.actor_id, 'many-' || n, 'many', l.hash, l.hash, l.hash_alg \
+           from (select * from kernel.event order by seq desc limit 1) l, generate_series(1, 12000) n",
+    )
+    .execute(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(written.rows_affected(), 12_000);
+    sale(&s, "owner", "A", "SHOE-38", "60.00", None, "second").await;
+    let (mut asked, mut seen, mut pages) = (json!({"after": after}), Vec::new(), Vec::new());
+    for _ in 0..9 {
+        let page = feed(&s, "mia", asked).await;
+        seen.extend(keys(&page).into_iter().map(str::to_string));
+        let looked = page["through"].as_i64().unwrap();
+        pages.push((keys(&page).len(), looked, page["more"] == json!(true)));
+        if page["more"] == json!(false) {
+            assert!(page["next_cursor"].is_null(), "{page}");
+            break;
+        }
+        asked = json!({"cursor": page["next_cursor"]});
+    }
+    assert_eq!(seen, ["first", "second"], "{pages:?}");
+    assert_eq!(
+        pages,
+        [
+            (1, after + 5_000, true),
+            (0, after + 10_000, true),
+            (1, after + 12_002, false)
+        ],
+        "how many, how far, and whether there is more"
+    );
+    // with time to wait it goes on by itself
+    let waited = feed(&s, "mia", json!({"after": after + 1, "wait": 20})).await;
+    assert_eq!(keys(&waited), ["second"]);
+    // the owner meets no bound: a full page, and then the rest of it
+    let page = feed(&s, "owner", json!({"after": after, "limit": 1000})).await;
+    assert_eq!(
+        (keys(&page).len(), &page["through"]),
+        (1000, &json!(after + 1000))
+    );
+}
+
+/// A wait ends at the session's own next event, not at another shop's.
+#[tokio::test]
+async fn a_wait_ends_at_an_event_in_reach() {
+    let s = shop().await;
+    managers(&s).await;
+    ok(
+        &s.g,
+        "owner",
+        "permission.set",
+        json!({"role": "manager", "resource": "read:event.list", "scope": "unit"}),
+        "perm-events",
+    )
+    .await;
+    let after = events(&s).await;
+    let sales = async {
+        tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+        sale(&s, "owner", "B", "SHOE-38", "60.00", None, "at-b").await;
+        tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+        sale(&s, "owner", "A", "SHOE-38", "60.00", None, "at-a").await;
+    };
+    let begun = std::time::Instant::now();
+    let (seen, ()) = tokio::join!(feed(&s, "mia", json!({"after": after, "wait": 20})), sales);
+    assert_eq!(keys(&seen), ["at-a"]);
+    let took = begun.elapsed();
+    assert!(
+        took.as_secs() < 12,
+        "it came at once, not when the time was up: {took:?}"
+    );
+}
+
+/// An entry's own unit counts, also where the event neither made nor moved its document. No command makes such an event today: it
+/// is written straight to the tables, as only a test may, so that one that comes later is not hidden or shown by mistake.
+#[tokio::test]
+async fn an_entry_counts_by_its_own_unit() {
+    let s = shop().await;
+    managers(&s).await;
+    ok(
+        &s.g,
+        "owner",
+        "permission.set",
+        json!({"role": "manager", "resource": "read:event.list", "scope": "unit"}),
+        "perm-events",
+    )
+    .await;
+    sale(&s, "owner", "A", "SHOE-38", "60.00", None, "at-a").await;
+    sale(&s, "owner", "B", "SHOE-38", "60.00", None, "at-b").await;
+    let after = events(&s).await;
+    for (shop, key) in [("at-a", "bare-a"), ("at-b", "bare-b")] {
+        let written = sqlx::query(
+            "with made as (insert into kernel.event (business_id, seq, command, inputs, result, actor_id, idempotency_key, \
+                                                     correlation_id, prev_hash, hash, hash_alg) \
+                           select l.business_id, l.seq + 1, 'journal.post', '{}', '{}', l.actor_id, $2, 'bare', l.hash, l.hash, l.hash_alg \
+                             from kernel.event l order by l.seq desc limit 1 returning business_id, id) \
+             insert into kernel.entry (business_id, event_id, kind, phase, effective_at, document_id) \
+             select m.business_id, m.id, 'money', 'posted', now(), e.document_id \
+               from made m, (select e.document_id from kernel.entry e join kernel.event v on v.id = e.event_id \
+                              where v.idempotency_key = $1 limit 1) e",
+        )
+        .bind(shop)
+        .bind(key)
+        .execute(&s.db.owner)
+        .await
+        .unwrap();
+        assert_eq!(written.rows_affected(), 1);
+    }
+    let asked = json!({"after": after});
+    assert_eq!(keys(&feed(&s, "mia", asked.clone()).await), ["bare-a"]);
+    assert_eq!(keys(&feed(&s, "ben", asked.clone()).await), ["bare-b"]);
+    assert_eq!(keys(&feed(&s, "owner", asked).await), ["bare-a", "bare-b"]);
+}
+
+/// An order's reference taken at another shop: that it is taken, not by which document.
+#[tokio::test]
+async fn a_reference_taken_out_of_reach_names_no_document() {
+    let s = shop().await;
+    let order = |shop: &str| {
+        let mut inputs = sold_at(&format!("LOC-{shop}"), 1);
+        inputs["source"] = json!("shop-export");
+        inputs["outside_ref"] = json!("#1042");
+        inputs
+    };
+    let first = number_of(&ok(&s.g, "owner", "sale.record", order("B"), "b").await);
+    let theirs = run(&s.g, "ann", "sale.record", order("A"), "a").await;
+    let e = theirs.error_body().unwrap();
+    assert_eq!(e.rule.as_ref().unwrap().id, "document.outside-ref-taken");
+    assert_eq!(e.message, "shop-export #1042 is already recorded");
+    assert!(!whole(&theirs).contains(&first), "{e:?}");
+    let own = run(&s.g, "owner", "sale.record", order("A"), "o").await;
+    assert!(whole(&own).contains(&first), "{own:?}");
+}
+
+/// Who sees everything reads the feed as it was: the query of before, word for word, and what the owner and the
+/// accountant are given now are the same rows, moments and hashes too.
+#[tokio::test]
+async fn who_sees_everything_reads_the_feed_as_it_was() {
+    let s = shop().await;
+    managers(&s).await;
+    ok(
+        &s.g,
+        "owner",
+        "actor.add",
+        json!({"code": "acc", "kind": "person"}),
+        "a-acc",
+    )
+    .await;
+    ok(
+        &s.g,
+        "owner",
+        "role.grant",
+        json!({"actor": "acc", "role": "accountant", "units": ["ROOT"]}),
+        "g-acc",
+    )
+    .await;
+    sale(&s, "owner", "A", "SHOE-38", "60.00", None, "at-a").await;
+    sale(&s, "sam", "B", "SHOE-39", "65.00", None, "sams").await;
+    ok(
+        &s.g,
+        "owner",
+        "stock.move",
+        moved("LOC-A", "LOC-B", false, 1),
+        "both",
+    )
+    .await;
+    let lost = json!({"location": "LOC-A", "reason": "lost", "lines": [{"sku": "BAG-1", "quantity": "1"}]});
+    let held = run(&s.g, "ann", "stock.adjust", lost, "held").await;
+    assert_eq!(held.error_body().unwrap().code, ErrorCode::NeedsApproval);
+    let before: Vec<Value> = sqlx::query_scalar(
+        "select jsonb_build_object('seq', e.seq, 'command', e.command, 'key', e.idempotency_key, 'actor', a.code, \
+                'recorded_at', e.recorded_at::text, 'reason', e.reason, 'inputs', e.inputs, 'result', e.result, \
+                'hash', encode(e.hash, 'hex'), 'hash_alg', e.hash_alg, \
+                'reverses', (select o.idempotency_key from kernel.event o where o.business_id = e.business_id and o.id = e.reverses_event_id), \
+                'for', p.code) \
+           from kernel.event e join foundation.actor a on a.business_id = e.business_id and a.id = e.actor_id \
+           left join foundation.actor p on p.business_id = e.business_id and p.id = e.on_behalf_of \
+          order by e.seq limit 1000",
+    )
+    .fetch_all(&s.db.app)
+    .await
+    .unwrap();
+    assert!(before.len() > 20, "{} events", before.len());
+    for actor in ["owner", "acc"] {
+        let now = feed(&s, actor, json!({"limit": 1000})).await;
+        assert_eq!(now["events"], json!(before), "{actor}");
+    }
+}
+
+/// Goods sent by one shop and arrived at another: `event.reverse` refuses to undo the sending, as it is linked, and names the
+/// arrival only to who sees it. A refund here of a sale there touches both shops, so who sees one of them finds no such event.
+#[tokio::test]
+async fn a_linked_document_out_of_reach_is_not_named() {
+    let s = shop().await;
+    managers(&s).await;
+    let undo = async |who: &str, event: &str| {
+        run(
+            &s.g,
+            who,
+            "event.reverse",
+            json!({"event": event}),
+            &format!("undo-{event}-{who}"),
+        )
+        .await
+    };
+    let goods = moved("LOC-A", "LOC-B", true, 1);
+    let sent = number_of(&ok(&s.g, "owner", "stock.move", goods, "sent").await);
+    let arrived = number_of(&ok(&s.g, "ben", "stock.move", json!({"of": sent}), "arrived").await);
+    assert_ne!(sent, arrived);
+    let theirs = undo("mia", "sent").await;
+    let e = theirs.error_body().unwrap();
+    assert_eq!(e.rule.as_ref().unwrap().id, "event.reverse-linked", "{e:?}");
+    assert!(whole(&theirs).contains(&sent), "her own is named: {e:?}");
+    assert!(!whole(&theirs).contains(&arrived), "{e:?}");
+    assert!(whole(&undo("owner", "sent").await).contains(&arrived));
+
+    let sold = sale(&s, "owner", "B", "SHOE-38", "60.00", None, "sold").await;
+    let back = json!({"of": sold, "lines": [{"sku": "SHOE-38", "quantity": "1"}], "restock": true, "location": "LOC-A",
+                      "payments": [{"method": "cash", "amount": "60.00"}]});
+    ok(&s.g, "owner", "refund.record", back, "back").await;
+    let theirs = undo("mia", "back").await;
+    assert_eq!(
+        theirs.error_body().unwrap().message,
+        "there is no event back"
+    );
+    assert!(whole(&undo("owner", "back").await).contains(&sold));
+}

@@ -27,12 +27,14 @@ K6=migrations/0066_refunds.sql
 K70=migrations/0070_reach.sql
 # after 8b-4: replaced again in 0071, the journal's commands in reach
 L0071=migrations/0071_reach_journal.sql
+# replaced again in 0083, a linked document named only in reach
+L0083=migrations/0083_events_in_reach.sql
 M4=crates/ledger-mod-sales/migrations/0004_refunds.sql
 M5=crates/ledger-mod-sales/migrations/0005_payouts.sql
 M=crates/ledger-mod-sales/migrations/0003_invoices.sql
 PACK=packs/domain/sales-1.2.toml
 G=crates/ledger-gate/src/lib.rs
-files="$K $K6 $K70 $M $M4 $M5 $PACK $G migrations/0071_reach_journal.sql"
+files="$K $K6 $K70 $M $M4 $M5 $PACK $G migrations/0071_reach_journal.sql migrations/0083_events_in_reach.sql"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -111,10 +113,10 @@ breaks 'a void allowed with a payment' $K6 \
 breaks 'a void that works the tax out again with today'\''s rounding' $K6 \
   '  perform kernel.move_document(invoice.id, '\''voided'\'', true);' \
   '  perform kernel.write_entry(pg_catalog.jsonb_build_object('\''kind'\'', '\''money'\'', '\''document_id'\'', invoice.id, '\''lines'\'', pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('\''account'\'', '\''GST-OUTPUT'\'', '\''currency'\'', invoice.currency, '\''amount_minor'\'', invoice.tax_minor - (kernel.sale_lines('\''invoice'\'', (select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('\''sku'\'', v.sku, '\''quantity'\'', l.quantity::text, '\''unit_price'\'', kernel.sale_money(l.unit_price_minor), '\''tax_code'\'', l.tax_code) order by l.line_no) from kernel.document_line l join kernel.item_variant v on v.business_id = l.business_id and v.id = l.variant_id where l.business_id = invoice.business_id and l.document_id = invoice.id), null, (select x.prices_include_tax::text from mod_sales.invoice x where x.document_id = invoice.id)::boolean, kernel.sale_setting('\''tax.rounding'\'', pg_catalog.now()::date), pg_catalog.now()::date) ->> '\''tax_minor'\'')::bigint), pg_catalog.jsonb_build_object('\''account'\'', '\''SALES'\'', '\''currency'\'', invoice.currency, '\''amount_minor'\'', (kernel.sale_lines('\''invoice'\'', (select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('\''sku'\'', v.sku, '\''quantity'\'', l.quantity::text, '\''unit_price'\'', kernel.sale_money(l.unit_price_minor), '\''tax_code'\'', l.tax_code) order by l.line_no) from kernel.document_line l join kernel.item_variant v on v.business_id = l.business_id and v.id = l.variant_id where l.business_id = invoice.business_id and l.document_id = invoice.id), null, (select x.prices_include_tax::text from mod_sales.invoice x where x.document_id = invoice.id)::boolean, kernel.sale_setting('\''tax.rounding'\'', pg_catalog.now()::date), pg_catalog.now()::date) ->> '\''tax_minor'\'')::bigint - invoice.tax_minor))), null); perform kernel.move_document(invoice.id, '\''voided'\'', true);'
-breaks 'event.reverse'\''s link check removed' $L0071 \
+breaks 'event.reverse'\''s link check removed' $L0083 \
   '    if found then' \
   '    if false then'
-breaks 'event.reverse'\''s check of a type with no move to reversed removed' $L0071 \
+breaks 'event.reverse'\''s check of a type with no move to reversed removed' $L0083 \
   '    if not exists (select 1 from kernel.workflow_move m' \
   '    if false and not exists (select 1 from kernel.workflow_move m'
 breaks 'prices before tax worked out as inclusive (per line)' $K \

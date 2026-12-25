@@ -1,0 +1,104 @@
+# evidence: fix-reach-4 (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test reach || r=1; exit $r
+# when: 2026-12-25T03:17:38Z
+# commit: f7a97fb with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 9.15s
+     Running tests/reach.rs (target/debug/build/ledgerd/e61ab20dd1efd44d/out/reach-e61ab20dd1efd44d)
+
+running 37 tests
+test a_dispatch_is_in_reach_of_the_shop_that_sent_it ... ok
+test a_held_command_is_checked_where_it_lands_when_it_is_approved ... ok
+test a_linked_document_out_of_reach_is_not_named ... FAILED
+test a_page_with_nothing_of_theirs_goes_on ... FAILED
+test a_reference_taken_out_of_reach_names_no_document ... FAILED
+test a_role_scoped_own_does_not_refund_another_actor_s_sale ... ok
+test a_request_is_found_by_its_people ... ok
+test a_role_scoped_own_does_not_resolve_another_actor_s_hold ... ok
+test a_sale_out_of_reach_is_still_not_found_with_one_s_own_location ... ok
+test a_role_scoped_own_does_not_reverse_another_actor_s_event ... ok
+test a_task_of_another_shop_is_not_found_by_its_closing ... ok
+test a_task_of_another_shop_is_not_listed ... ok
+test a_transfer_is_arrived_where_it_goes_and_not_found_by_a_third_shop ... ok
+test an_entry_lands_where_it_was_said_to ... ok
+test an_event_over_two_shops_is_reversed_by_who_sees_both ... ok
+test a_wait_ends_at_an_event_in_reach ... FAILED
+test an_event_with_no_unit_answers_as_before ... ok
+test an_import_s_rows_answer_for_where_they_land ... ok
+test another_shop_s_document_is_not_found_by_document_move ... ok
+test another_shop_s_event_is_not_found_by_its_reversal ... ok
+test another_shop_s_hold_is_not_found_by_its_post_or_void ... ok
+test another_shop_s_open_count_is_not_told ... ok
+test another_shop_s_invoice_quote_and_payment_are_not_found ... ok
+test another_shop_s_quantity_is_not_told_by_a_refusal ... ok
+test another_shop_s_refund_is_not_found_by_its_reversal ... ok
+test another_shop_s_request_is_not_found ... ok
+test another_shop_s_sale_is_not_found_by_a_refund ... ok
+test another_shop_s_sale_is_not_found_by_an_exchange ... ok
+test another_shop_s_transfer_and_count_are_not_found ... ok
+test in_reach_says_no_of_a_document_without_a_unit ... ok
+test at_one_s_own_shop_a_refusal_tells_as_before ... ok
+test one_s_own_shop_s_documents_as_before ... ok
+test the_job_does_not_find_a_hold_to_post_it ... ok
+test the_feed_of_one_shop_holds_its_events_only ... FAILED
+test the_job_still_finds_every_hold_past_its_time ... ok
+test variant_close_names_only_a_location_in_sight ... ok
+test who_sees_everything_reads_the_feed_as_it_was ... ok
+
+failures:
+
+---- a_linked_document_out_of_reach_is_not_named stdout ----
+
+thread 'a_linked_document_out_of_reach_is_not_named' (2163159) panicked at crates/ledgerd/tests/reach.rs:2143:5:
+ErrorBody { code: Refused, rule: Some(RuleRef { id: "event.reverse-linked", layer: "kernel" }), message: "SM-000001 is linked (arrival_of, with SM-000002): undo it with its own command, not event.reverse", facts: {"document": String("SM-000001"), "event": String("sent"), "kind": String("arrival_of"), "linked": String("SM-000002")}, retry: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_page_with_nothing_of_theirs_goes_on stdout ----
+
+thread 'a_page_with_nothing_of_theirs_goes_on' (2163160) panicked at crates/ledgerd/tests/reach.rs:1991:47:
+called `Option::unwrap()` on a `None` value
+
+---- a_reference_taken_out_of_reach_names_no_document stdout ----
+
+thread 'a_reference_taken_out_of_reach_names_no_document' (2164363) panicked at crates/ledgerd/tests/reach.rs:2058:5:
+assertion `left == right` failed
+  left: "shop-export #1042 is already recorded as S-000001"
+ right: "shop-export #1042 is already recorded"
+
+---- a_wait_ends_at_an_event_in_reach stdout ----
+
+thread 'a_wait_ends_at_an_event_in_reach' (2166520) panicked at crates/ledgerd/tests/reach.rs:2041:5:
+assertion `left == right` failed
+  left: ["at-b"]
+ right: ["at-a"]
+
+---- the_feed_of_one_shop_holds_its_events_only stdout ----
+
+thread 'the_feed_of_one_shop_holds_its_events_only' (2172075) panicked at crates/ledgerd/tests/reach.rs:1932:5:
+assertion `left == right` failed
+  left: ["at-a", "at-b", "sams", "both", "sent", "no-unit", "held"]
+ right: ["at-a", "sent"]
+
+
+failures:
+    a_linked_document_out_of_reach_is_not_named
+    a_page_with_nothing_of_theirs_goes_on
+    a_reference_taken_out_of_reach_names_no_document
+    a_wait_ends_at_an_event_in_reach
+    the_feed_of_one_shop_holds_its_events_only
+
+test result: FAILED. 32 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.66s
+
+error: test failed, to rerun pass `-p ledgerd --test reach`
+error: 1 target failed:
+    `-p ledgerd --test reach`
+# ----
+# exit code: 1

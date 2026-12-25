@@ -649,6 +649,7 @@ async fn the_service_role_may_call_exactly_the_kernel_doors() {
             "kernel.entry_lands",
             "kernel.erase_person",
             "kernel.erasure_says",
+            "kernel.event_listed",
             "kernel.issue_credential",
             "kernel.lock_versions",
             "kernel.map_external_id",

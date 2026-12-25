@@ -1,0 +1,20 @@
+# evidence: fix-reach-4-older-8 (red)
+# command: env LC_ALL=C.UTF-8 ONLY=^(the cursor repeats|a full page) verification/M4/T8-tql-mutations.sh
+# when: 2026-12-25T06:55:42Z
+# commit: e729a6e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the cursor repeats the last event: 4 test(s) fail
+           a_page_with_nothing_of_theirs_goes_on
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+           the_feed_of_one_shop_holds_its_events_only
+CAUGHT   a full page says it is the last: 4 test(s) fail
+           a_page_with_nothing_of_theirs_goes_on
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+           the_feed_of_one_shop_holds_its_events_only
+restored: the tests pass again on the code as it is
+breaks caught: 2; missed: 0
+# ----
+# exit code: 1
