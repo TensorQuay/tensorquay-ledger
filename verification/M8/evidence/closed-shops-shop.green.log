@@ -1,0 +1,599 @@
+# evidence: closed-shops-shop (green)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd && scripts/end-to-end --draft
+# when: 2026-12-25T21:11:16Z
+# commit: 5f1e6ad with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+
+=== accounts, items, the first journals
+  ok    the service answers and knows its business
+  ok    a money account
+  ok    an account that may go below zero
+  ok    a shelf
+  ok    a boundary
+  ok    an item with two variants
+  ok    the same code again, in small letters, is refused
+  ok    S$50.00 into the till
+  ok    an entry that is one cent out is refused
+  ok    the till can't pay out more than it holds
+  ok    10 laces in
+  ok    11 of 10 can't be sold
+  ok    another command under a used key is a conflict
+  ok    the till holds S$50.00
+
+=== people, holds, documents, history, erasing
+  ok    a customer
+  ok    the same customer twice
+  ok    another customer
+  ok    a supplier
+  ok    a name corrected
+  ok    the new name, as version 2
+  ok    an item renamed
+  ok    a variant added
+  ok    a variant closed
+  ok    a closed variant takes no stock
+  ok    another system's id for a variant
+  ok    an account of what is owed
+  ok    Alice (twice) owes S$30.00
+  ok    who owes it is known
+  ok    the two Alices are made one
+  ok    the debt went with her
+  ok    4 laces reserved
+  ok    7 more can't go: only 6 are free
+  ok    3 of the 4 taken
+  ok    2 reserved
+  ok    and given back
+  ok    S$12.00 by mistake
+  ok    its document is found by number
+  ok    nobody calls it undone by hand: a document's status moves by the document's own commands
+  ok    undone by the number of its paper, not erased
+  ok    and only once
+  ok    erasing a person without a reason is not taken
+  ok    a person erased on request
+  ok    no name and no phone are left
+  ok    nor anywhere in the database's events
+  ok    the chain of all events verifies
+  ok    the feed gives the events in order
+  ok    one outside id names one thing only
+
+=== units, people, roles, reach, limits, personal data
+  ok    unit RETAIL
+  ok    unit SHOP-BUGIS
+  ok    unit SHOP-TAMP
+  ok    unit WHOLESALE
+  ok    unit OLD
+  ok    a unit renamed
+  ok    a unit can't go under its own child
+  ok    a unit closed
+  ok    the tree lists them
+  ok    a dimension
+  ok    with a value
+  ok    and another
+  ok    renamed
+  ok    and closed
+  ok    an entry marked with it
+  ok    a second dimension
+  ok    retired
+  ok    the dimensions are listed
+  ok    mgr added (person)
+  ok    mgr is given manager at RETAIL
+  ok    mgr is given a key
+  ok    bugis added (person)
+  ok    bugis is given staff at SHOP-BUGIS
+  ok    bugis is given a key
+  ok    tamp added (person)
+  ok    tamp is given staff at SHOP-TAMP
+  ok    tamp is given a key
+  ok    acct added (person)
+  ok    acct is given accountant
+  ok    acct is given a key
+  ok    mgr-agent added (agent)
+  ok    mgr-agent is given back-office-agent at RETAIL
+  ok    mgr-agent is given a key
+  ok    bugis-agent added (agent)
+  ok    bugis-agent is given assistant-agent at SHOP-BUGIS
+  ok    bugis-agent is given a key
+  ok    nobody added (person)
+  ok    nobody is given a key
+  ok    the agent knows whose agent it is
+  ok    no key: refused
+  ok    a wrong key: refused
+  ok    staff can't post a journal
+  ok    nor can their agent
+  ok    the agent may add a customer, as its person may
+  ok    the accountant sees no name or phone
+  ok    the manager does
+  ok    and that reading is on the log
+  ok    a role of one's own
+  ok    with a permission
+  ok    and another
+  ok    which is taken away
+  ok    eve added (person)
+  ok    eve is given auditor
+  ok    eve is given a key
+  ok    the auditor may verify
+  ok    and may not list units
+  ok    a second role
+  ok    the owner sees who holds what: both of eve's roles
+  ok    and eve doesn't
+  ok    the second is taken back, by the list's id
+  ok    a spare key
+  ok    revoked
+  ok    and dead at once
+  ok    a person disabled
+  ok    is out at once
+  ok    a manager's limit of S$2,000.00
+  ok    a till at Bugis
+  ok    its counter account
+  ok    one cent over the limit: refused
+  ok    at the limit: done
+
+=== previews that go stale, approvals, files of commands
+  ok    someone else changes the till after my preview
+  ok    my old preview is refused
+  ok    a rule: a manager's journal over S$1,000 waits
+  ok    S$1,500.00 by the manager waits
+  ok    the owner sees the request
+  ok    the manager can't approve their own
+  ok    an agent can't approve
+  ok    the owner approves: it is recorded
+  ok    S$1,600.00 by the manager's agent waits
+  ok    the owner refuses it
+  ok    a refused request can't be approved
+  ok    a rule whose requests live one second
+  ok    the agent may only propose a new field
+  ok    the agent's new field waits for its person
+  ok    and its person decides
+  ok    the rules are listed
+  ok    a rule retired
+  ok    a file of commands: two done, the oversell refused
+  ok    the same file again changes nothing
+  ok    a command describes itself
+
+=== own fields, rules in words, calculations
+  ok    a field of one's own
+  ok    a value not in its list is refused
+  ok    without one, the default
+  ok    the default is there
+  ok    a choice added
+  ok    the field renamed
+  ok    the new name works
+  ok    retired
+  ok    and back
+  ok    the fields are listed
+  ok    a rule is said back in words
+  ok    a rule that starts tomorrow
+  ok    S$6,000.00 passes today
+  ok    that rule retired
+  ok    a leave account
+  ok    where leave comes from
+  ok    a day of leave
+  ok    a grade
+  ok    a joining day
+  ok    Mei, G2, since March 2025
+  ok    a table of leave by grade
+  ok    G2: 14 days
+  ok    G3: 16 days
+  ok    the row in force on a day is found
+  ok    the formula of her leave
+  ok    2027: 14 + 1 year = 15 days
+  ok    promoted from 1 July 2027
+  ok    the promotion adds the difference: 16.0 days
+  ok    the number explains itself
+  ok    a rule that asks for a follow-up
+  ok    the command that sets it off
+  ok    follow-ups, round 1
+  ok    follow-ups, round 2
+  ok    follow-ups, round 3
+  ok    follow-ups, round 4
+  ok    the follow-up ran once, and does not set itself off again
+  ok    that rule retired
+
+=== the night's checks, tampering, backup
+  ok    the job that closes what ran out
+  ok    the job that runs follow-ups
+  ok    every balance equals its lines
+  ok    the nightly check of the chain
+
+=== packs, imports, reports, files, the profile, the agent's connection
+  ok    a pack's plan first
+  ok    which writes nothing
+  ok    pack installed: accounts for stock
+  ok    pack installed: accounts, GST and ways to pay
+  ok    pack installed: stock
+  ok    pack installed: sales
+  ok    pack installed: customers
+  ok    pack installed: the invoice's form
+  ok    pack installed: fashion retail
+  ok    pack installed: online seller
+  ok    installed again: nothing to do
+  ok    a manager is given the customers by hand, as our notes said while the pack was 1.0
+  ok    stock upgraded to 1.1
+  ok    sales upgraded to 1.1
+  ok    customers upgraded to 1.1
+  ok    upgraded again: nothing to do
+  ok    brought up to today's: stock
+  ok    brought up to today's: sales
+  ok    brought up to today's: customers
+  ok    brought up to today's: fashion-retail
+  ok    brought up to today's: online-seller
+  ok    and each is the newest there is: the rest of the run is on these
+  ok    a reference pack
+  ok    upgraded: only the difference
+  ok    and removed
+  ok    the packs are listed
+  ok    a file of 5 items, with semicolons and stray spaces
+  ok    its columns are matched by their names
+  ok    previewed
+  ok    5 items applied
+  ok    a file of customers with one line twice and one known already
+  ok    mapped, all as customers
+  ok    2 would be done, 2 are duplicates
+  ok    2 applied
+  ok    applied again: no customer twice
+  ok    the same file again
+  ok    another file
+  ok    cancelled
+  ok    the imports are listed
+  ok    and described
+  ok    a measure of one's own
+  ok    the measures are listed
+  ok    money into the till this month equals the key
+  ok    a report saved
+  ok    run
+  ok    listed
+  ok    as a PDF file
+  ok    as a CSV file
+  ok    retired
+  ok    the measure too
+  ok    exported: entries
+  ok    exported: party
+  ok    exported: item
+  ok    exported: accounts
+  ok    the day's entries
+  ok    the accounts
+  ok    the items
+  ok    the business's set-up as a profile
+  ok    the guided set-up's questions
+  ok    the agent is told what there is and what it may do
+  ok    MCP lists the agent's tools (167)
+  ok    a read through MCP
+  ok    a forbidden command through MCP: refused, nothing written
+
+=== the shop: stock, sales, GST, invoices, refunds, payouts, customers
+  ok    setting: sales.sales_account = SALES
+  ok    setting: sales.customers_boundary = BND-CUSTOMERS
+  ok    setting: sales.receivable_account = RECEIVABLE
+  ok    setting: sales.invoice_terms_days = 14
+  ok    setting: sales.method.cash = CASH
+  ok    setting: sales.method.card = CARD-CLEARING
+  ok    setting: sales.method.bank = BANK
+  ok    setting: sales.payout_clearing_account = PLATFORM-CLEARING
+  ok    setting: sales.payout_account = BANK
+  ok    setting: sales.fee_account = FEES
+  ok    setting: sales.fee_tax_code = TX
+  ok    setting: tax.input_account = GST-INPUT
+  ok    setting: tax.rounding = line
+  ok    setting: customers.registry_valid_days = 21
+  ok    the settings are listed
+  ok    one is read
+  ok    location LOC-STORE
+  ok    location LOC-BUGIS
+  ok    location LOC-TAMP
+  ok    location LOC-TRANSIT
+  ok    the shoe, sizes 38 and 39
+  ok    the bag
+  ok    received at LOC-STORE: 20 SHOE-38-BLK, 10 SHOE-39-BLK, 5 BAG-1
+  ok    moved to Bugis: 8, 4 and 2
+  ok    5 on their way to Tampines
+  ok    a shop with goods on their way to it doesn't close
+  ok    and arrived
+  ok    nor one with goods in it
+  ok    3 bags can't leave: there are 2
+  ok    sale: one pair, S$59.00 cash
+  ok    sale: two pairs, S$10.00 off, by card
+  ok    sale: a bag for export, two ways to pay, no GST
+  ok    a payment one dollar short is refused
+  ok    99 pairs can't be sold
+  ok    Bugis staff can't sell at Tampines
+  ok    a third off by staff waits for approval
+  ok    and is refused
+  ok    yesterday's sale by staff waits too
+  ok    the sale is found by its number
+  ok    a manager may add a customer
+  ok    a business customer, with consent
+  ok    an invoice of S$59.00
+  ok    S$30.00 of it paid
+  ok    that payment undone
+  ok    a cent more than is owed is refused
+  ok    paid in full
+  ok    another invoice
+  ok    voided: the bag is back, nothing is owed
+  ok    a quote
+  ok    accepted as a sale
+  ok    a second quote
+  ok    accepted as an invoice, due in 14 days
+  ok    the tax invoice's page
+  ok    one of the two pairs refunded: S$54.00
+  ok    the refund undone
+  ok    and made again
+  ok    two more can't be refunded: one is left
+  ok    size 38 changed for a 39 at S$65.00: S$6.00 more
+  ok    a platform's payout: S$118.00 less its fee
+  ok    the same payout again, under a new key: refused
+  ok    a damaged pair written off by staff waits
+  ok    the owner approves
+  ok    a count at Tampines
+  ok    4 counted, where the book says 5
+  ok    posted: one is lost
+  ok    another count
+  ok    cancelled
+  ok    bags at Bugis: reorder below 1, up to 4
+  ok    the bag shows as low
+  ok    Bugis takes back-orders
+  ok    and no more
+  ok    the job looks for low stock, round after round
+  ok    and leaves a task
+  ok    which is closed
+  ok    a customer
+  ok    consent to SMS
+  ok    a note
+  ok    an SMS planned
+  ok    done
+  ok    another
+  ok    cancelled
+  ok    a third
+  ok    consent withdrawn
+  ok    so the third is stopped, not sent
+  ok    the business customer's page shows what it bought
+  ok    the fashion pack's report runs
+  ok    the stock pack's report too
+  ok    bugis-lead added (person)
+  ok    bugis-lead is given manager at SHOP-BUGIS
+  ok    bugis-lead is given a key
+  ok    the manager of one shop reads what stands on its shelf, and no other shop's
+
+=== the agents sell, within limits
+  ok    the counter's agent is told today's date, how a sale is paid and its tax codes
+  ok    it sells a pair for S$59.00 cash
+  ok    a refund it only proposes
+  ok    which the manager refuses
+  ok    an invoice it can't undo
+  ok    nor sell at Tampines
+  ok    its sale of 40 days ago waits: the shop's own rule holds it first
+  ok    and both reasons stand in the request
+  ok    the agent can't approve it
+  ok    the manager says no
+  ok    a sale of tomorrow is no sale yet
+  ok    yesterday's sale by the manager's agent waits
+  ok    the manager can see what waits for them without being told the number
+  ok    their line says that it is theirs to decide, which command, which day and until when
+  ok    and nothing of what was sold, for how much or to whom
+  ok    their agent can say that it waits for its person, and never that it is its own to decide
+  ok    the counter's person doesn't see it
+  ok    status get says how many wait for them
+  ok    business describe says how many wait for them
+  ok    and the agent's under a name of its own
+  ok    late added (person)
+  ok    late is given a key
+  ok    somebody without a role sees nothing
+  ok    made a manager after it was asked
+  ok    it is theirs to decide at once
+  ok    and no manager any more
+  ok    it is gone from their list
+  ok    the list has what approval get answers, no more and no less: 9 requests, 9 people and agents
+  ok    its own person approves: recorded for yesterday
+  ok    31 November is a wrong input, not a fault to try again
+  ok    no rule takes the gate's own code
+
+=== a limit in money holds for every command that moves money
+  ok    a role for one capped at S$100.00 a sale
+  ok    and 3 sales a day
+  ok    cat added (person)
+  ok    cat is given capped at SHOP-BUGIS
+  ok    cat is given a key
+  ok    a sale of S$118.00 by them is refused
+
+=== the feed of events, for one who works at one shop
+  ok    who is capped may read the events of their unit
+  ok    they get those of Bugis, and not one that touches Tampines or the stockroom
+  ok    and may not any more
+
+=== two rules on one command, and an agent that was stopped
+  ok    a first rule: over S$500 waits
+  ok    a second one: over S$600 waits
+  ok    S$700.00 is held by both
+  ok    the request names both rules
+  ok    one approval settles it
+  ok    and the entry is in the books
+  ok    tmp-agent added (agent)
+  ok    tmp-agent is given back-office-agent at RETAIL
+  ok    tmp-agent is given a key
+  ok    an agent asks for S$800.00
+  ok    the agent is stopped
+  ok    its waiting request no longer goes through
+  ok    the first rule retired
+  ok    and the second
+
+=== what runs out, moves, fails and is closed
+  ok    a shop moved to another part of the business
+  ok    the retail manager no longer sees it
+  ok    and back
+  ok    and sees it again
+  ok    a rule whose requests live one second
+  ok    a request that will run out
+  ok    too late to approve
+  ok    the job closes it
+  ok    it says expired
+  ok    the rule retired
+  ok    a rule whose follow-up can't work
+  ok    set off
+  ok    the follow-up is refused
+  ok    and a person is told by a task
+  ok    the task names the follow-up
+  ok    a sale can't be moved to reversed by hand
+  ok    set off once more
+  ok    a waiting follow-up closed by a person
+  ok    that rule retired
+  ok    the state has a hash
+
+=== changed behind its back
+  ok    a shelf changed in the database by hand
+  ok    is found, and a task says where
+  ok    and the status says so still in the morning
+  ok    put right: nothing more to find
+  ok    an old event changed by hand, what was sent: its event is named by its number
+  ok    an old event changed by hand, its reason: its event is named by its number
+  ok    an old event changed by hand, where it came from: its event is named by its number
+  ok    an old event changed by hand, for whom an agent did it: its event is named by its number
+  ok    an old event changed by hand, when it was made: its event is named by its number
+  ok    an old event changed by hand, which request it belongs to: its event is named by its number
+  ok    an old event changed by hand, a reason put in, with all that belongs to one: its event is named by its number
+  ok    an old event changed by hand, a reason put in by itself: the database doesn't take it
+  ok    put back: the chain verifies
+  ok    S$1.00 changed by hand in an entry and in both balances alike: its event is named by its number
+  ok    and by the night's check
+  ok    put back: it verifies
+  ok    and nothing to find
+
+=== the service's own database user, and SQL typed as a name
+  ok    the service's own database user can't write an entry
+  ok    the service's own database user can't change a balance
+  ok    the service's own database user can't delete history
+  ok    the service's own database user can't empty history
+  ok    the service's own database user can't read a phone number
+  ok    SQL typed as a name is only a name
+  ok    kept as written
+
+=== who gets in: every command and read, tried by those who may not
+  ok    167 commands and reads without a key: every one refused; with a key and no role: refused
+  ok    and nothing was written
+  ok    open to a key without a role: approval.list
+
+=== sign-in links, connecting one's own agent, packs that go
+  ok    a link for the manager to enrol for the approval page
+  ok    nobody is enrolled by a link alone
+  ok    and ended
+  ok    the manager connects their own agent
+  ok    and nobody else's
+  ok    a pack with one of each: numbering, links, tax, form, setting, measure
+  ok    a pack that others need can't be removed
+  ok    the small pack goes, and all it brought
+  ok    its setting is gone
+
+=== a second, fresh business: the guided set-up, and a profile taken over
+  ok    the set-up's plan, nothing made
+  ok    the set-up makes the shop
+  ok    S$200.00 opening cash
+  ok    run again: nothing twice
+  ok    the first shop's set-up saved to a file
+  ok    with no customer, no phone and no key in it
+  ok    the same pack here: reference/ref-stock-country
+  ok    the same pack here: reference/ref-sales-country
+  ok    the same pack here: domain/stock
+  ok    the same pack here: domain/sales
+  ok    the same pack here: domain/customers
+  ok    the same pack here: reference/ref-sales-templates
+  ok    the same pack here: trade/fashion-retail
+  ok    the same pack here: trade/online-seller
+  ok    the first shop's set-up is taken over by the second business
+  ok    one answer of the set-up checked by itself
+  ok    and a plan by itself
+  ok    online-seller removed first
+  ok    fashion-retail removed first
+  ok    customers stays: the profile set one of its settings, and the answer names it
+  ok    the shop takes that setting back
+  ok    there is nothing to take back a second time
+  ok    and customers goes, with its subject and measures
+  ok    its chain verifies too
+
+=== the service killed in the middle of work
+  ok    killed while a file of 60 was being recorded (27 were done)
+  ok    started again, the same file: the rest is done, none twice
+  ok    and the chain verifies
+
+=== a new shop: guided set-up first, packs after
+  ok    the guided set-up
+  ok    the shoe
+  ok    10 pairs counted onto the shelf before anything else
+  ok    pack after the set-up: reference/ref-stock-country
+  ok    pack after the set-up: reference/ref-sales-country
+  ok    pack after the set-up: domain/stock
+  ok    pack after the set-up: domain/sales
+  ok    pack after the set-up: domain/customers
+  ok    pack after the set-up: reference/ref-sales-templates
+  ok    the same answers once more, for what the packs add
+  ok    it names the settings still open
+  ok    how tax is rounded
+  ok    a supplier
+  ok    a delivery on top of goods without a cost is refused, in words
+  ok    a sale before the cost is given goes through at the counter
+  ok    the goods without a cost are listed: 9 there, 1 sold
+  ok    the jobs look for goods without a cost
+  ok    a task says that a pair was sold at no cost, and one what still lies there without
+  ok    the stock on the shelf gets its cost: 9 pairs at S$26.00
+  ok    the next sale, at its cost
+  ok    the books are the hand-made ones
+  ok    the night's check is clean
+  ok    its set-up as a file
+
+=== its second shop: packs first
+  ok    pack first: reference/ref-stock-country
+  ok    pack first: reference/ref-sales-country
+  ok    pack first: domain/stock
+  ok    pack first: domain/sales
+  ok    pack first: domain/customers
+  ok    pack first: reference/ref-sales-templates
+  ok    the first shop's set-up makes the second
+  ok    and the guided set-up, after the packs, too
+  ok    customers goes, with its subject and measures: nothing of it was set
+
+=== personal data, asked for by somebody who may read all the rest
+  ok    a role that may read, and see nothing personal
+  ok    it may use every read
+  ok    ida added (person)
+  ok    ida is given eyes
+  ok    ida is given a key
+  ok    91 answers to 92 questions, and none of 15 names, phones and e-mails in them
+  ok    the owner, who may, finds them in 17 of the same answers
+
+=== erased means erased: a customer who came in by a file
+  ok    the search finds her while she is there
+  ok    a personal field: the city
+  ok    Sue lives in Singapore
+  ok    so does Eve
+  ok    a reason that has the city in it, and nothing to do with her
+  ok    a reason that names her is refused: it would stay for ever
+  ok    she asks to be forgotten
+  ok    the dry run had said the same, count for count
+  ok    the other reason stays, though it names her city
+  ok    Sue's city and phone stay
+  ok    an erased customer takes no name again
+  ok    nothing of her is left in any table
+  ok    sales of today are in the last four weeks, in a month that is not over
+  ok    Tom, from the counter
+  ok    Tom again, his number written another way
+  ok    the dry run names the other record of his
+  ok    erased: the answer says it too
+  ok    and its warning names the other record too
+  ok    and the history keeps no code of the other one
+  ok    his other record is as it was
+  ok    a file with one good row and one bad one
+  ok    mapped
+  ok    previewed: one of two would be done
+  ok    one is applied, one fails
+  ok    closed as it is: the answer says what was left undone
+  ok    and its rows are gone from the database
+  ok    the nightly job for files nobody finished runs
+
+=== every shelf and every account against the sums worked out by hand
+  ok    all 36 balances equal the hand-made key
+  ok    the key itself sums to nothing
+  ok    the stock's value in the books, S$692.00, is what the shelves hold at cost
+
+used with success: 163 of 167 commands and reads; not yet: document.move credential.takeback key.report credential.list
+
+538 of 538 checks hold
+practice shop, no install: pages in a browser and https weren't tried
+# ----
+# exit code: 0

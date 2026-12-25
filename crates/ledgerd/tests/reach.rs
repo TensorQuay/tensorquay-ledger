@@ -2206,3 +2206,65 @@ async fn a_linked_document_out_of_reach_is_not_named() {
     );
     assert!(whole(&undo("owner", "back").await).contains(&sold));
 }
+
+/// A shop that closes is told how many of its invoices are not paid, and how many requests wait there: neither can be done there any
+/// more (M8).
+#[tokio::test]
+async fn a_shop_that_closes_names_its_unpaid_invoices() {
+    let s = shop().await;
+    for (n, paid) in [("60.00", "60.00"), ("65.00", "10.00"), ("70.00", "")] {
+        let invoice =
+            json!({"party": "P-AMY", "location": "LOC-B", "lines": [line("SHOE-38", "1", n)]});
+        let number =
+            number_of(&ok(&s.g, "owner", "invoice.issue", invoice, &format!("i-{n}")).await);
+        if !paid.is_empty() {
+            ok(
+                &s.g,
+                "owner",
+                "payment.record",
+                json!({"invoice": number, "method": "bank", "amount": paid}),
+                &format!("p-{n}"),
+            )
+            .await;
+        }
+    }
+    let bob = json!({"code": "bob", "kind": "person"});
+    ok(&s.g, "owner", "actor.add", bob, "a-bob").await;
+    let staff = json!({"actor": "bob", "role": "staff", "units": ["SHOP-B"]});
+    ok(&s.g, "owner", "role.grant", staff, "g-bob").await;
+    let lost = json!({"location": "LOC-B", "reason": "lost", "lines": [{"sku": "BAG-1", "quantity": "1"}]});
+    let waits = run(&s.g, "bob", "stock.adjust", lost, "w-1").await;
+    assert_eq!(
+        waits.error_body().unwrap().code,
+        ErrorCode::NeedsApproval,
+        "{waits:?}"
+    );
+    let all = json!({"from": "LOC-B", "to": "LOC-C", "lines": [
+        {"sku": "SHOE-38", "quantity": "7"}, {"sku": "SHOE-39", "quantity": "10"}, {"sku": "BAG-1", "quantity": "10"}]});
+    ok(&s.g, "owner", "stock.move", all, "out").await;
+    let closed = ok(
+        &s.g,
+        "owner",
+        "unit.close",
+        json!({"unit": "SHOP-B"}),
+        "c-b",
+    )
+    .await;
+    assert_eq!(closed["unpaid_invoices"], 2, "{closed}");
+    assert_eq!(closed["waiting_requests"], 1, "{closed}");
+    let all = json!({"from": "LOC-A", "to": "LOC-C", "lines": [
+        {"sku": "SHOE-38", "quantity": "10"}, {"sku": "SHOE-39", "quantity": "10"}, {"sku": "BAG-1", "quantity": "10"}]});
+    ok(&s.g, "owner", "stock.move", all, "out-a").await;
+    let closed = ok(
+        &s.g,
+        "owner",
+        "unit.close",
+        json!({"unit": "SHOP-A"}),
+        "c-a",
+    )
+    .await;
+    assert!(
+        closed.get("unpaid_invoices").is_none() && closed.get("waiting_requests").is_none(),
+        "{closed}"
+    );
+}

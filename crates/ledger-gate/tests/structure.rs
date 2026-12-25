@@ -413,6 +413,24 @@ async fn org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_take
         "unit.open-documents",
     );
     ok(&g, "hold.void", json!({"hold": "hold"}), "void").await;
+    // nor one with goods in it, which nothing would get out again (M8)
+    refused_by(
+        &run(
+            &g,
+            "unit.close",
+            json!({"unit": "SHOP-BUGIS"}),
+            "close-full",
+        )
+        .await,
+        "unit.goods",
+    );
+    ok(
+        &g,
+        "journal.post",
+        shoes("LOC-BUGIS", "BND-SUPPLIERS", 5),
+        "emptied",
+    )
+    .await;
     ok(&g, "unit.close", json!({"unit": "SHOP-BUGIS"}), "close-2").await;
     assert!(
         units(&g)
@@ -443,9 +461,16 @@ async fn org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_take
     // document in the closed unit that touches no location
     let mut through_parent = shoes("LOC-BUGIS", "BND-CUSTOMERS", 1);
     through_parent["unit"] = json!("RETAIL");
-    refused_by(
-        &run(&g, "journal.post", through_parent, "through-parent").await,
-        "unit.closed",
+    let reply = run(&g, "journal.post", through_parent, "through-parent").await;
+    refused_by(&reply, "unit.closed");
+    // said of the paper before it is made, not of its lines after (0088 asks those again)
+    assert!(
+        reply
+            .error_body()
+            .unwrap()
+            .message
+            .contains("takes no new document"),
+        "{reply:?}"
     );
     refused_by(
         &run(

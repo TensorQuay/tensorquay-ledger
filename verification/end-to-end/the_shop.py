@@ -67,9 +67,11 @@ def a_shops_work(shop, sums):
         who="mgr",
         what="5 on their way to Tampines",
     )
+    shop.do("unit close --unit SHOP-TAMP", code=2, what="a shop with goods on their way to it doesn't close")
     shop.do(f"stock move --of {m.get('document')}", who="mgr", what="and arrived")
     sums.move("LOC-STORE", "SHOE-38-BLK", -5)
     sums.move("LOC-TAMP", "SHOE-38-BLK", 5)
+    shop.do("unit close --unit SHOP-TAMP", code=2, what="nor one with goods in it")
     shop.do(
         "stock move --from LOC-BUGIS --to LOC-TAMP --line sku=BAG-1,quantity=3",
         who="mgr",

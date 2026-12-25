@@ -851,6 +851,10 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
 - **A night that failed** (core migration 0087): `tql status` forgot it within minutes, as the jobs that run every fifteen seconds pushed it out.
   It stays now until the job runs again. Look once after the upgrade. The runs of those jobs that did nothing go after 30 days, the failed
   ones after a year, up to a minute's work each night: the first nights clear what has gathered.
+- **Closing a shop** (core migration 0088): it closes only when it is empty: no goods in it or on their way to it, no open count, no hold. The
+  refusal names what is in the way. Before, goods in a closed shop could not be got out, and could still be sent into it.
+  **Collect first what is owed to it:** a closed shop's invoice takes no payment, and what it sold can't be refunded. Its answer says how many
+  invoices are not paid, and how many requests wait there: approved now, they are refused. What it had sent to another shop still arrives there; it can't be taken back.
 - **More than one install on a machine:** an install made or upgraded from 25 December 2026 on keeps its image under a name of its own,
   `tensorquay-ledgerd:ledger-<name>`. An upgrade gives that name to the new image, and the one before it
   is gone then: the way back is the backup, with the older version's programs. An install made before that day may have lost its image to

@@ -1,0 +1,39 @@
+# evidence: closed-shops-breaks (red)
+# command: env LC_ALL=C.UTF-8 verification/M8/closed-shops-mutations.sh
+# when: 2026-12-25T21:21:12Z
+# commit: 5f1e6ad with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a shop closes with goods in it: 2 test(s) fail
+           a_shop_with_goods_in_it_does_not_close
+           goods_and_a_close_at_the_same_moment
+CAUGHT   less than none counts as empty: 1 test(s) fail
+           a_shop_with_goods_in_it_does_not_close
+CAUGHT   the rest is not said: 1 test(s) fail
+           a_shop_with_goods_in_it_does_not_close
+CAUGHT   a hold under another paper is not seen: 1 test(s) fail
+           a_shop_with_something_open_does_not_close
+CAUGHT   goods go into a closed shop: 1 test(s) fail
+           nothing_goes_into_a_closed_shop
+CAUGHT   a shop closes while it is counted: 1 test(s) fail
+           a_shop_with_something_open_does_not_close
+CAUGHT   a shop closes with goods on their way to it: 1 test(s) fail
+           a_shop_with_something_open_does_not_close
+CAUGHT   what left a shop keeps it open: 1 test(s) fail
+           a_shop_with_something_open_does_not_close
+CAUGHT   goods are sent to a closed shop: 1 test(s) fail
+           nothing_goes_into_a_closed_shop
+CAUGHT   a closed shop asks for goods: 1 test(s) fail
+           a_closed_shop_asks_for_no_goods
+CAUGHT   the task of a closed shop stays open: 1 test(s) fail
+           a_closed_shop_asks_for_no_goods
+CAUGHT   below none the wrong way out is shown: 1 test(s) fail
+           a_shop_with_goods_in_it_does_not_close
+CAUGHT   who owes a closed shop is not told: 1 test(s) fail
+           a_shop_that_closes_names_its_unpaid_invoices
+CAUGHT   what waits in a closed shop is not told: 1 test(s) fail
+           a_shop_that_closes_names_its_unpaid_invoices
+restored: the tests pass again on the code as it is
+breaks: 14 caught, 0 missed or not run
+# ----
+# exit code: 1

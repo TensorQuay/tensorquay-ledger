@@ -1,0 +1,127 @@
+# evidence: closed-shops (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 0; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test closed_shops || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test reach -- a_shop_that_closes || r=1; scripts/capped cargo test --no-fail-fast -p ledger-gate --test structure || r=1; exit $r
+# when: 2026-12-25T20:52:42Z
+# commit: 5f1e6ad with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 6.37s
+     Running tests/closed_shops.rs (target/debug/build/ledgerd/b5eb78990c198c23/out/closed_shops-b5eb78990c198c23)
+
+running 5 tests
+test a_shop_with_goods_in_it_does_not_close ... FAILED
+test a_closed_shop_asks_for_no_goods ... FAILED
+test a_shop_with_something_open_does_not_close ... FAILED
+test goods_and_a_close_at_the_same_moment ... FAILED
+test nothing_goes_into_a_closed_shop ... FAILED
+
+failures:
+
+---- a_shop_with_goods_in_it_does_not_close stdout ----
+
+thread 'a_shop_with_goods_in_it_does_not_close' (2821655) panicked at crates/ledgerd/tests/closed_shops.rs:46:28:
+refused by unit.goods: Reply { kind: Result, correlation_id: "unit.close-18f49a6ee8e17189", idempotency_key: Some("c-1"), replayed: false, state_token: None, result: Some(Object {"code": String("SHOP-B"), "id": String("01a2aefa-0ba0-7bb9-80ed-730779f82151"), "kind": String("unit"), "status": String("closed")}), warnings: [], error: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_closed_shop_asks_for_no_goods stdout ----
+
+thread 'a_closed_shop_asks_for_no_goods' (2821654) panicked at crates/ledgerd/tests/closed_shops.rs:355:9:
+assertion `left == right` failed: the first night after
+  left: (1, 0)
+ right: (0, 1)
+
+---- a_shop_with_something_open_does_not_close stdout ----
+
+thread 'a_shop_with_something_open_does_not_close' (2821919) panicked at crates/ledgerd/tests/closed_shops.rs:46:28:
+refused by unit.goods-coming: Reply { kind: Result, correlation_id: "unit.close-18f49a6f1c32d760", idempotency_key: Some("c-1"), replayed: false, state_token: None, result: Some(Object {"code": String("SHOP-B"), "id": String("01a2aefa-0efe-7ed1-ab57-726a166572cc"), "kind": String("unit"), "status": String("closed")}), warnings: [], error: None }
+
+---- goods_and_a_close_at_the_same_moment stdout ----
+
+thread 'goods_and_a_close_at_the_same_moment' (2821965) panicked at crates/ledgerd/tests/closed_shops.rs:46:28:
+refused by unit.goods: Reply { kind: Result, correlation_id: "unit.close-18f49a6f233bd850", idempotency_key: Some("c"), replayed: false, state_token: None, result: Some(Object {"code": String("SHOP-B"), "id": String("01a2aefa-0f32-77e5-96cc-74ef10d6166e"), "kind": String("unit"), "status": String("closed")}), warnings: [], error: None }
+
+---- nothing_goes_into_a_closed_shop stdout ----
+
+thread 'nothing_goes_into_a_closed_shop' (2822222) panicked at crates/ledgerd/tests/closed_shops.rs:46:28:
+refused by unit.closed: Reply { kind: Result, correlation_id: "stock.move-18f49a6f4f9b995d", idempotency_key: Some("late-0"), replayed: false, state_token: None, result: Some(Object {"document": String("SM-000002"), "status": String("posted"), "transfer_status": Null, "valuations_locked": Number(0)}), warnings: [], error: None }
+
+
+failures:
+    a_closed_shop_asks_for_no_goods
+    a_shop_with_goods_in_it_does_not_close
+    a_shop_with_something_open_does_not_close
+    goods_and_a_close_at_the_same_moment
+    nothing_goes_into_a_closed_shop
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.58s
+
+error: test failed, to rerun pass `-p ledgerd --test closed_shops`
+error: 1 target failed:
+    `-p ledgerd --test closed_shops`
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.19s
+     Running tests/reach.rs (target/debug/build/ledgerd/e61ab20dd1efd44d/out/reach-e61ab20dd1efd44d)
+
+running 1 test
+test a_shop_that_closes_names_its_unpaid_invoices ... FAILED
+
+failures:
+
+---- a_shop_that_closes_names_its_unpaid_invoices stdout ----
+
+thread 'a_shop_that_closes_names_its_unpaid_invoices' (2822868) panicked at crates/ledgerd/tests/reach.rs:2253:5:
+assertion `left == right` failed: {"code":"SHOP-B","id":"01a2aefa-1cf9-7c26-9046-cb9509a00941","kind":"unit","status":"closed"}
+  left: Null
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_shop_that_closes_names_its_unpaid_invoices
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 1.72s
+
+error: test failed, to rerun pass `-p ledgerd --test reach`
+error: 1 target failed:
+    `-p ledgerd --test reach`
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 3.47s
+     Running tests/structure.rs (target/debug/build/ledger-gate/08856a590bd6b213/out/structure-08856a590bd6b213)
+
+running 9 tests
+test a_location_belongs_to_a_unit_and_money_to_the_whole_business ... ok
+test a_business_is_born_with_its_root_and_units_build_a_tree ... ok
+test every_change_to_the_tree_raises_the_access_epoch ... ok
+test org_002_a_document_takes_the_unit_of_its_locations_or_the_root ... ok
+test org_004_a_unit_moves_and_its_documents_keep_their_unit ... ok
+test org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new ... FAILED
+test org_006_a_unit_cannot_move_under_itself_or_below ... ok
+test org_012_a_line_belongs_to_its_documents_unit ... ok
+test org_013_the_root_stays ... ok
+
+failures:
+
+---- org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new stdout ----
+
+thread 'org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new' (2824110) panicked at crates/ledger-gate/tests/structure.rs:60:28:
+refused by unit.goods: Reply { kind: Result, correlation_id: "unit.close-18f49a7125102ca2", idempotency_key: Some("close-full"), replayed: false, state_token: None, result: Some(Object {"code": String("SHOP-BUGIS"), "id": String("01a2aefa-3111-7e7a-9134-056c3834e90c"), "kind": String("unit"), "status": String("closed")}), warnings: [], error: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.12s
+
+error: test failed, to rerun pass `-p ledger-gate --test structure`
+error: 1 target failed:
+    `-p ledger-gate --test structure`
+# ----
+# exit code: 1
