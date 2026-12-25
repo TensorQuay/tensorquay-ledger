@@ -1,0 +1,73 @@
+# evidence: last-job-runs (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 0; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test operations || r=1; exit $r
+# when: 2026-12-25T19:43:27Z
+# commit: 1aad648 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 9.08s
+     Running tests/operations.rs (target/debug/build/ledgerd/9a7fb43144cccfcb/out/operations-9a7fb43144cccfcb)
+
+running 10 tests
+test a_night_that_did_not_happen_is_told ... FAILED
+test a_job_that_runs_is_told_from_one_that_was_cut_off ... FAILED
+test empty_runs_go_after_thirty_days ... FAILED
+test ops_003_a_newer_schema_stops_the_service ... ok
+test ops_003_migrate_refuses_a_newer_schema_in_words ... ok
+test ops_003_an_older_schema_stops_the_service_until_it_is_migrated ... ok
+test ops_005_health_and_status_say_how_the_service_stands ... FAILED
+test ops_004_the_logs_of_both_worlds_hold_no_personal_data_or_credential ... ok
+test the_status_keeps_the_last_run_of_every_job ... FAILED
+test ops_007_a_wrong_address_stops_with_a_clear_error ... ok
+
+failures:
+
+---- a_night_that_did_not_happen_is_told stdout ----
+
+thread 'a_night_that_did_not_happen_is_told' (927583) panicked at crates/ledgerd/tests/operations.rs:278:28:
+verify is not there: Reply { kind: Result, correlation_id: "status.get-18f496a5eaca1047", idempotency_key: None, replayed: false, state_token: None, result: Some(Object {"business": Object {"name": String("Bugis Shoes"), "time_zone": String("Etc/GMT-9"), "today": String("2026-12-26"), "utc_offset": String("+09:00")}, "jobs": Array [], "last_backup": Null, "last_event": Null, "last_verification": Null, "packs": Array [], "registry_version": String("m8.17"), "schema_version": Number(86)}), warnings: [], error: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_job_that_runs_is_told_from_one_that_was_cut_off stdout ----
+
+thread 'a_job_that_runs_is_told_from_one_that_was_cut_off' (927582) panicked at crates/ledgerd/tests/operations.rs:339:5:
+{"finished_at":null,"kind":"reconcile","outcome":{},"status":"running"}
+
+---- empty_runs_go_after_thirty_days stdout ----
+
+thread 'empty_runs_go_after_thirty_days' (927877) panicked at crates/ledgerd/tests/operations.rs:424:5:
+assertion `left == right` failed
+  left: ("done", Null)
+ right: ("done", Number(3))
+
+---- ops_005_health_and_status_say_how_the_service_stands stdout ----
+
+thread 'ops_005_health_and_status_say_how_the_service_stands' (929226) panicked at crates/ledgerd/tests/operations.rs:219:9:
+clear-imports: {"business":{"name":"Bugis Shoes","time_zone":"Asia/Singapore","today":"2026-12-26","utc_offset":"+08:00"},"jobs":[{"finished_at":"2026-12-25T19:43:16.470111+00:00","kind":"reconcile","outcome":{"count":0},"status":"done"},{"finished_at":"2026-12-25T19:43:16.404176+00:00","kind":"verify","outcome":{"events":0,"latest_hash":null,"ok":true,"parts":1,"took_ms":27},"status":"done"},{"finished_at":"2026-12-25T19:43:16.343389+00:00","kind":"follow-up","outcome":{"count":0},"status":"done"},{"finished_at":"2026-12-25T19:43:16.330788+00:00","kind":"expire","outcome":{"count":0},"status":"done"}],"last_backup":null,"last_event":{"command":"audit.checkpoint","recorded_at":"2026-12-25 19:43:16.400008+00","seq":1},"last_verification":{"at":"2026-12-25 19:43:16.400008+00","at_event":null,"events":0,"latest_hash":null,"ok":true,"problem":null},"packs":[],"registry_version":"m8.17+customers.3+sales.6+stock.4","schema_version":86}
+
+---- the_status_keeps_the_last_run_of_every_job stdout ----
+
+thread 'the_status_keeps_the_last_run_of_every_job' (930567) panicked at crates/ledgerd/tests/operations.rs:250:32:
+reconcile is not there: [{"finished_at":"2026-12-25T23:53:20.359183+00:00","kind":"expire","outcome":{"count":0},"status":"done"},{"finished_at":"2026-12-25T23:53:20.359183+00:00","kind":"follow-up","outcome":{"count":0},"status":"done"}]
+
+
+failures:
+    a_job_that_runs_is_told_from_one_that_was_cut_off
+    a_night_that_did_not_happen_is_told
+    empty_runs_go_after_thirty_days
+    ops_005_health_and_status_say_how_the_service_stands
+    the_status_keeps_the_last_run_of_every_job
+
+test result: FAILED. 5 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.23s
+
+error: test failed, to rerun pass `-p ledgerd --test operations`
+error: 1 target failed:
+    `-p ledgerd --test operations`
+# ----
+# exit code: 1

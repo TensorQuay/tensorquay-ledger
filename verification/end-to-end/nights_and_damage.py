@@ -35,6 +35,16 @@ def changed_behind_its_back(shop, sums):
         what="a shelf changed in the database by hand", test=lambda said: outcome(said)["count"] > 0,
     )
     shop.read("task list", what="is found, and a task says where", test=lambda x: "LOC-TAMP" in json.dumps(x))
+    # half an hour of the jobs that run every fifteen seconds, as the service writes them
+    shop.change(
+        "insert into control.job_run (business_id, kind, worker, started_at, finished_at, status, outcome) "
+        "select b.id, k, 'tick', clock_timestamp(), clock_timestamp(), 'done', '{\"count\": 0}' "
+        "from foundation.business b, generate_series(1, 120) n, unnest(array['expire', 'follow-up']) k"
+    )
+    shop.read(
+        "status get", what="and the status says so still in the morning",
+        test=lambda x: next(job for job in x["jobs"] if job["kind"] == "reconcile")["outcome"]["count"] > 0,
+    )
     on_the_shelf(-1)
     shop.ledgerd(
         "job", "run", "reconcile",

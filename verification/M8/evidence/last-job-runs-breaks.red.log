@@ -1,0 +1,40 @@
+# evidence: last-job-runs-breaks (red)
+# command: env LC_ALL=C.UTF-8 verification/M8/last-job-runs-mutations.sh
+# when: 2026-12-25T20:15:27Z
+# commit: 1aad648 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   what was cut off hides how the last one ended: 1 test(s) fail
+           the_status_keeps_the_last_run_of_every_job
+CAUGHT   what was cut off is said to run: 1 test(s) fail
+           the_status_keeps_the_last_run_of_every_job
+CAUGHT   what runs is said to be cut off: 1 test(s) fail
+           a_job_that_runs_is_told_from_one_that_was_cut_off
+CAUGHT   a night that went by is not told: 1 test(s) fail
+           a_night_that_did_not_happen_is_told
+CAUGHT   the night that is not over counts: 1 test(s) fail
+           a_night_that_did_not_happen_is_told
+CAUGHT   when it began is not said: 2 test(s) fail
+           a_job_that_runs_is_told_from_one_that_was_cut_off
+           the_status_keeps_the_last_run_of_every_job
+CAUGHT   only one part goes in a night: 1 test(s) fail
+           old_runs_go_part_by_part
+CAUGHT   the clean-up knows no end of its time: 1 test(s) fail
+           old_runs_go_part_by_part
+CAUGHT   a clean-up that fails fails the files: 1 test(s) fail
+           old_runs_go_part_by_part
+CAUGHT   an empty run stays for ever: 2 test(s) fail
+           empty_runs_go_after_thirty_days
+           old_runs_go_part_by_part
+CAUGHT   a failed run stays for ever: 1 test(s) fail
+           empty_runs_go_after_thirty_days
+CAUGHT   a nightly run goes too: 1 test(s) fail
+           empty_runs_go_after_thirty_days
+CAUGHT   one that did something goes too: 1 test(s) fail
+           empty_runs_go_after_thirty_days
+CAUGHT   the last of a kind goes too: 1 test(s) fail
+           empty_runs_go_after_thirty_days
+restored: the tests pass again on the code as it is
+breaks: 14 caught, 0 missed or not run
+# ----
+# exit code: 1

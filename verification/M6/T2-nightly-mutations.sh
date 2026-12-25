@@ -21,7 +21,7 @@ S=crates/ledgerd/src/serve.rs
 N=migrations/0032_nightly.sql
 # M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
 L0059=migrations/0059_valuation.sql
-files="$J $G $S $N migrations/0059_valuation.sql"
+files="$J $G $S $N migrations/0059_valuation.sql migrations/0087_last_job_runs.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -70,10 +70,12 @@ breaks "a broken chain raises no task" $N \
   "  if (d ->> 'ok')::boolean then" "  if true then"
 breaks "anyone writes the job's report or checkpoint" $G \
   '        if (jobs::JOB_ONLY.contains(&command) || handler.job_only()) && principal.kind != "job" {' '        if false && (jobs::JOB_ONLY.contains(&command) || handler.job_only()) && principal.kind != "job" {'
-breaks "a nightly kind is due all day" $N \
-  "  select now >= due.at and now < due.at + interval '4 hours'" "  select now >= due.at"
-breaks "a nightly kind runs again after a done run" $N \
-  "                        and r.status = 'done' and r.finished_at >= due.at)" "                        and false)"
+# M8: control.nightly_due is replaced by 0087, which asks control.last_night for the hour
+L0087=migrations/0087_last_job_runs.sql
+breaks "a nightly kind is due all day" $L0087 \
+  "  select now < n.until" "  select true"
+breaks "a nightly kind runs again after a done run" $L0087 \
+  "                        and r.status = 'done' and r.finished_at >= n.due)" "                        and false)"
 # 7 December 2026 (the correction, design m6-foundation-exit.md): the pass over the kinds moved from the service's loop
 # to the gate (run_due_jobs); the same fault, where the code is now. It was caught by the first day's record only, which
 # has one event too many at night whatever the code; the gate's test of a pass catches it at any hour

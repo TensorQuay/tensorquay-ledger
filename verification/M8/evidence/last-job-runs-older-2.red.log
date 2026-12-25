@@ -1,0 +1,17 @@
+# evidence: last-job-runs-older-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M6/T2-nightly-mutations.sh due all day after a done run
+# when: 2026-12-25T20:20:26Z
+# commit: 1aad648 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M6/T2-nightly-mutations.sh: 2 break(s), 2 with tests that saw them last time
+CAUGHT   a nightly kind is due all day: 2 test(s) fail (asked the tests of last time)
+           a_nightly_kind_is_due_once_a_night_within_four_hours_of_its_hour
+           one_pass_runs_each_kind_that_is_due_once
+CAUGHT   a nightly kind runs again after a done run: 2 test(s) fail (asked the tests of last time)
+           a_nightly_kind_is_due_once_a_night_within_four_hours_of_its_hour
+           one_pass_runs_each_kind_that_is_due_once
+restored: the tests pass again on the code as it is
+breaks: 2 caught (2 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

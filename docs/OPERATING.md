@@ -332,7 +332,13 @@ exec python3 -I <the repository>/agent/eval/runner/runner.py
   - the schema's version and the registry's;
   - the last event;
   - the last nightly verification and its outcome;
-  - the jobs' last runs;
+  - every job this service knows, with its last run: `done` or `failed` with what it said, or one of these:
+    - `running`: it runs now, since `started_at`.
+    - `cut off`: it began and nobody runs it any more, as after a power cut. It runs again by itself, a nightly one the next night;
+      or now, by hand: `ledgerd job run <kind>` (on an install `scripts/ledgerd --name <install> job run <kind>`).
+    - `missed`: the last night went by without it (`due` says when it should have begun), as when the machine was off. The same holds.
+    - `never`: it has not run yet. On a new install that is as it should be: the nightly ones come tonight.
+    - With the first three `before` says how the run before it ended.
   - how many requests wait for your decision.
 - **The log** (standard error) says:
   - when the service starts, and where it listens;
@@ -842,6 +848,9 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
 - **Stock in a report, for the manager of one shop** (core migration 0085): when goods had moved between shops, or were opened for
   two in one command, their stock report was wrong, and could show another shop's place; so was stock by unit, for everybody.
   It is right now, for past days too. `tql balance list` was right all along.
+- **A night that failed** (core migration 0087): `tql status` forgot it within minutes, as the jobs that run every fifteen seconds pushed it out.
+  It stays now until the job runs again. Look once after the upgrade. The runs of those jobs that did nothing go after 30 days, the failed
+  ones after a year, up to a minute's work each night: the first nights clear what has gathered.
 - **More than one install on a machine:** an install made or upgraded from 25 December 2026 on keeps its image under a name of its own,
   `tensorquay-ledgerd:ledger-<name>`. An upgrade gives that name to the new image, and the one before it
   is gone then: the way back is the backup, with the older version's programs. An install made before that day may have lost its image to
