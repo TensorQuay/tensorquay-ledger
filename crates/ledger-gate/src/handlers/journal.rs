@@ -14,6 +14,10 @@ impl Handler for PostJournal {
         info_journal_post()
     }
 
+    fn dates(&self) -> Option<Dates> {
+        Some(Dates::Entry)
+    }
+
     fn moves(&self) -> Moves {
         Moves::Lines
     }
@@ -97,6 +101,10 @@ impl Handler for ResolveHold {
         GROUP
     }
 
+    fn dates(&self) -> Option<Dates> {
+        (self.action == "post").then_some(Dates::Entry)
+    }
+
     /// A hold posted moves what it held; one voided moves nothing.
     fn moves(&self) -> Moves {
         if self.action == "post" {
@@ -139,6 +147,7 @@ pub(super) fn event_reverse() -> Call {
         "select kernel.reverse_event(kernel.may_be_reversed($1))",
     )
     .moving(Moves::Written)
+    .dating(Dates::Entry)
 }
 
 fn info_journal_post() -> CommandInfo {

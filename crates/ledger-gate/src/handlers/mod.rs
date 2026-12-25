@@ -85,6 +85,17 @@ pub enum Moves {
     Written,
 }
 
+/// What a command's `effective_at` dates (M8). It decides what a held command without one stands on once it is approved: what
+/// happened stands on the day it was asked; a change of a record holds from its approval, as it would else lie behind a
+/// change made while it waited.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Dates {
+    /// An entry or a document: a sale, a refund, a journal.
+    Entry,
+    /// A record's version: a party, an item, an employee.
+    Record,
+}
+
 /// A command's handler. It writes through the kernel's functions in the transaction it is given, and nowhere else.
 pub trait Handler: Send + Sync {
     /// The definition the contract shows: name, summary, inputs.
@@ -92,6 +103,11 @@ pub trait Handler: Send + Sync {
 
     /// The group a permission may name instead of the command.
     fn group(&self) -> &'static str;
+
+    /// What its `effective_at` dates: every command that takes one says it, a test over the registry asks (M8).
+    fn dates(&self) -> Option<Dates> {
+        None
+    }
 
     /// What it moves in money, for the limits of a permission (M8).
     fn moves(&self) -> Moves {
@@ -588,6 +604,7 @@ pub(crate) struct Call {
     saying: fn(&Value, &Catalogue) -> Option<(&'static str, Value)>,
     shown_too: &'static [&'static str],
     moves: Moves,
+    dates: Option<Dates>,
 }
 
 impl Call {
@@ -610,6 +627,7 @@ impl Call {
             saying: |_, _| None,
             shown_too: &[],
             moves: Moves::Nothing,
+            dates: None,
         }
     }
 
@@ -631,6 +649,12 @@ impl Call {
         saying: fn(&Value, &Catalogue) -> Option<(&'static str, Value)>,
     ) -> Self {
         self.saying = saying;
+        self
+    }
+
+    /// What its `effective_at` dates.
+    pub(crate) fn dating(mut self, dates: Dates) -> Self {
+        self.dates = Some(dates);
         self
     }
 
@@ -688,6 +712,10 @@ impl Handler for Call {
 
     fn check(&self, request: &CommandRequest) -> Result<(), String> {
         self.check_with(request, catalogue())
+    }
+
+    fn dates(&self) -> Option<Dates> {
+        self.dates
     }
 
     fn moves(&self) -> Moves {

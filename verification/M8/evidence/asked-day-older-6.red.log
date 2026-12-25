@@ -1,0 +1,15 @@
+# evidence: asked-day-older-6 (red)
+# command: env LC_ALL=C.UTF-8 ONLY=approval get without verification/M8/readable-mutations.sh
+# when: 2026-12-25T02:41:14Z
+# commit: d677978 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   approval get without the words of its rules: 3 test(s) fail
+           a_rule_s_sentence_stands_first_wherever_it_is_told
+           a_rule_set_again_without_words_loses_its_sentence
+           a_sentence_stays_within_its_quotation_marks
+
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -19,7 +19,7 @@
 
 use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
 use ledger_gate::module::{
-    Boxed, Done, Handler, Module, ModuleMigrations, Moves, Printed, ReadSet, Step, database,
+    Boxed, Dates, Done, Handler, Module, ModuleMigrations, Moves, Printed, ReadSet, Step, database,
     kernel_call,
 };
 use serde_json::{Value, json};
@@ -156,6 +156,10 @@ impl Handler for Record {
         GROUP
     }
 
+    fn dates(&self) -> Option<Dates> {
+        Some(Dates::Entry)
+    }
+
     /// The sale's total, with its tax.
     fn moves(&self) -> Moves {
         Moves::Document
@@ -263,6 +267,15 @@ impl Handler for Call {
 
     fn group(&self) -> &'static str {
         self.group
+    }
+
+    /// The two that take a day: given back, or exchanged, on it.
+    fn dates(&self) -> Option<Dates> {
+        matches!(
+            (self.info)().name.as_str(),
+            "refund.record" | "exchange.record"
+        )
+        .then_some(Dates::Entry)
     }
 
     fn moves(&self) -> Moves {

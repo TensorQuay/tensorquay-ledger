@@ -1,0 +1,30 @@
+# evidence: asked-day-older-5 (red)
+# command: env LC_ALL=C.UTF-8 ONLY=the request stays pending verification/M4/T5-approvals-mutations.sh
+# when: 2026-12-25T02:39:46Z
+# commit: d677978 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the request stays pending after its approval: 19 test(s) fail
+           a_committed_approval_sent_again_with_its_key_gives_its_first_answer
+           a_dry_run_approval_through_tql_leaves_the_request_pending
+           a_held_follow_up_keeps_its_chain_when_it_is_approved
+           a_held_row_approved_then_the_batch_applied_again
+           a_new_rule_is_read_and_then_approved_in_the_same_session
+           a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors
+           a_request_is_found_by_its_people
+           a_row_held_for_approval_is_held_then_done_once_approved
+           a_rule_that_holds_since_keeps_the_request_waiting
+           acc_010_to_015_the_approval_column_through_tql
+           acc_015_an_agent_that_may_only_propose_has_its_role_held
+           an_agent_reads_how_the_request_it_made_ended
+           gat_017_a_committed_approval_sent_again_gives_its_first_answer
+           gat_017_the_owner_approves_and_it_commits_naming_both
+           gat_029_once_approved_they_read_who_decided_and_the_event_it_made
+           gat_030_a_dry_run_approval_decides_nothing
+           one_made_a_manager_since_decides_on_the_page
+           two_approval_rules_one_approval
+           two_approvals_at_once_commit_once
+restored: the tests pass again on the code as it is
+breaks caught: 1; missed: 0
+# ----
+# exit code: 1

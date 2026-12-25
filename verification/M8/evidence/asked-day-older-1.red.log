@@ -1,0 +1,14 @@
+# evidence: asked-day-older-1 (red)
+# command: env LC_ALL=C.UTF-8 ONLY=nobody is told the day verification/M8/other-day-mutations.sh
+# when: 2026-12-24T18:36:38Z
+# commit: 4c3d4c8 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   nobody is told the day: 3 test(s) fail
+           a_person_is_told_the_day
+           a_request_is_recorded_on_the_day_it_was_asked
+           an_agent_s_sale_of_another_day_waits_for_its_person
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

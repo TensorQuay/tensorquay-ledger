@@ -86,6 +86,11 @@ fn consent_fields() -> Vec<InputSpec> {
 }
 
 impl Handler for CustomerCommand {
+    /// A new customer is a record, as `party.add` makes one.
+    fn dates(&self) -> Option<ledger_gate::module::Dates> {
+        matches!(self.command, Command::Add).then_some(ledger_gate::module::Dates::Record)
+    }
+
     fn info(&self) -> CommandInfo {
         use InputKind::*;
         let (name, summary, inputs) = match self.command {

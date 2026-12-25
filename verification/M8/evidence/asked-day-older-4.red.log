@@ -1,0 +1,22 @@
+# evidence: asked-day-older-4 (red)
+# command: env LC_ALL=C.UTF-8 ONLY=the event forgets who approved verification/M4/T5-approvals-mutations.sh
+# when: 2026-12-24T19:13:53Z
+# commit: 4c3d4c8 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the event forgets who approved: 11 test(s) fail
+           a_committed_approval_sent_again_with_its_key_gives_its_first_answer
+           a_new_rule_is_read_and_then_approved_in_the_same_session
+           a_page_read_before_a_rule_was_added_does_not_approve_it
+           acc_010_to_015_the_approval_column_through_tql
+           acc_015_an_agent_that_may_only_propose_has_its_role_held
+           an_approval_from_the_page_is_the_gates_own
+           gat_012_017_018_through_tql_a_held_sale_approved_on_the_state_then_and_one_refused
+           gat_017_a_committed_approval_sent_again_gives_its_first_answer
+           gat_017_the_owner_approves_and_it_commits_naming_both
+           the_page_says_the_day_and_the_agents_person_decides
+           the_person_an_agent_proposed_for_may_decide_it
+restored: the tests pass again on the code as it is
+breaks caught: 1; missed: 0
+# ----
+# exit code: 1

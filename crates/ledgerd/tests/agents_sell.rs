@@ -1482,3 +1482,270 @@ async fn rules_that_cannot_be_judged_stop_the_command() {
         assert_eq!(documents(&s, "sale").await, 0, "{function}");
     }
 }
+
+// ---------------------------------------------------------------- the day a request was asked (M8)
+
+/// A request made to have waited: asked some days ago, as its row says. Nothing in the service can do this.
+async fn asked_days_ago(s: &Shop, number: &str, days: i32) {
+    let mut tx = s.db.owner.begin().await.unwrap();
+    sqlx::query("alter table control.pending_command disable trigger user")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let moved = sqlx::query(
+        "update control.pending_command set created_at = created_at - $2 * interval '1 day' where number = $1",
+    )
+    .bind(number)
+    .bind(days)
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    assert_eq!(moved.rows_affected(), 1);
+    sqlx::query("alter table control.pending_command enable trigger user")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+}
+
+/// The newest document of a type: its business day, and the day its event's entries take effect.
+async fn day_of(s: &Shop, doc_type: &str) -> (String, String) {
+    sqlx::query_as(
+        "select (d.effective_at at time zone 'Asia/Singapore')::date::text, \
+                (select max((e.effective_at at time zone 'Asia/Singapore')::date)::text from kernel.entry e \
+                  where e.business_id = d.business_id and e.event_id = d.created_event_id) \
+           from kernel.document d where d.doc_type = $1 order by d.id desc limit 1",
+    )
+    .bind(doc_type)
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap()
+}
+
+async fn approve(s: &Shop, who: &str, number: &str, key: &str) -> Reply {
+    run(
+        &s.g,
+        who,
+        "approval.approve",
+        json!({"request": number}),
+        key,
+    )
+    .await
+}
+
+fn cheap() -> Value {
+    let mut sale = sold("59.00");
+    sale["lines"][0]["discount"] = json!("20.00");
+    sale["payments"][0]["amount"] = json!("39.00");
+    sale
+}
+
+/// A refund asked on Monday evening and approved on Wednesday stands on Monday; the page says so before, the answer after,
+/// and who asked was told the day at once.
+#[tokio::test]
+async fn a_request_is_recorded_on_the_day_it_was_asked() {
+    let s = shop("1.1").await;
+    let mut sale = sold("200.00");
+    sale["effective_at"] = json!(at(&s, -5, "10:00:00").await);
+    ok(&s.g, "owner", "sale.record", sale, "dear").await;
+    let reply = run(
+        &s.g,
+        "sam",
+        "refund.record",
+        refund("dear", "200.00"),
+        "back",
+    )
+    .await;
+    let facts = &reply.error_body().unwrap().facts;
+    let today = at(&s, 0, "00:00:00").await;
+    assert_eq!(facts["recorded_for"], today[..10], "{facts:?}");
+    let number = facts["request"].as_str().unwrap().to_string();
+    let page = async || match s.g.page_request("mei", &number).await.unwrap() {
+        PageView::Request(page) => page,
+        _ => panic!("mei finds {number}"),
+    };
+    assert!(
+        page().await["dated"].is_null(),
+        "asked today: nothing to say"
+    );
+    asked_days_ago(&s, &number, 2).await;
+    let waiting = ok_read(&s, "approval.get", json!({"request": number})).await;
+    assert_eq!(
+        waiting["recorded_for"],
+        json!(at(&s, -2, "00:00:00").await[..10]),
+        "{waiting}"
+    );
+    assert!(
+        waiting["because"].is_string() && waiting["inputs"]["effective_at"].is_null(),
+        "{waiting}"
+    );
+    assert!(
+        page().await["dated"]
+            .as_str()
+            .unwrap()
+            .ends_with(", 2 days ago")
+    );
+    // the list says the same day, and nothing of one asked today
+    let line = async || {
+        let list = ok_read(&s, "approval.list", json!({})).await;
+        let all = list["requests"].as_array().unwrap();
+        all.iter()
+            .find(|one| one["request"] == number)
+            .unwrap()
+            .clone()
+    };
+    assert!(line().await["day"].is_string(), "{}", line().await);
+    let done = approve(&s, "mei", &number, "yes").await;
+    assert!(done.is_ok(), "{done:?}");
+    assert!(day_said(&done)[0].ends_with(", 2 days ago"), "{done:?}");
+    assert!(
+        done.result_value().unwrap()["because"].is_string(),
+        "{done:?}"
+    );
+    let asked = at(&s, -2, "00:00:00").await[..10].to_string();
+    assert_eq!(day_of(&s, "refund").await, (asked.clone(), asked.clone()));
+    // the event holds a moment that nobody sent, and says so
+    let result: Value = sqlx::query_scalar(
+        "select result from kernel.event where command = 'refund.record' order by seq desc limit 1",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(result["recorded_for"], json!(asked), "{result}");
+    assert!(
+        result["because"]
+            .as_str()
+            .unwrap()
+            .contains("the request named no day"),
+        "{result}"
+    );
+}
+
+/// The days it waited are not held against it: a rule on `date < today` judges it by the today of the day it was asked,
+/// whether it named that day or none. One approval settles it.
+#[tokio::test]
+async fn waiting_makes_no_back_dated_sale() {
+    let s = shop("1.1").await;
+    let mut named = cheap();
+    named["effective_at"] = json!(at(&s, 0, "00:00:00").await);
+    for (key, sale) in [("none", cheap()), ("named", named)] {
+        let (rule, number) = held(&s.g, "sam", "sale.record", sale, key).await;
+        assert_eq!(rule, "sale-discount-limit");
+        asked_days_ago(&s, &number, 1).await;
+        let done = approve(&s, "mei", &number, &format!("yes-{key}")).await;
+        assert!(done.is_ok(), "{key}: {done:?}");
+    }
+    assert_eq!(documents(&s, "sale").await, 2);
+}
+
+/// An agent's own hold keeps the day the agent named, not the day it asked.
+#[tokio::test]
+async fn a_day_that_was_named_stays() {
+    let s = shop("1.1").await;
+    let when = at(&s, -9, "15:00:00").await;
+    let (_, number) = held(&s.g, MEI_ASSISTANT, "sale.record", sold_on(&when), "past").await;
+    asked_days_ago(&s, &number, 3).await;
+    assert!(approve(&s, "mei", &number, "yes").await.is_ok());
+    assert_eq!(day_of(&s, "sale").await.0, when[..10]);
+    // the agent's own word: nothing is said of another
+    let result: Value = sqlx::query_scalar(
+        "select result from kernel.event where command = 'sale.record' order by seq desc limit 1",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    assert!(result["because"].is_null(), "{result}");
+}
+
+/// A change of a record holds from its approval: kept to the day it was asked, it would come to lie behind a change made
+/// since, and nobody would notice that what they approved never took effect.
+#[tokio::test]
+async fn a_change_of_a_record_holds_from_its_approval() {
+    let s = shop("1.1").await;
+    let rule = json!({"code": "names", "applies_to": "command:party.update", "effect": "approval",
+                      "condition": "actor.kind == \"person\"", "roles": ["manager"]});
+    ok(&s.g, "owner", "rule.set", rule, "names").await;
+    let named = |name: &str| json!({"code": "P-AMY", "name": name});
+    let (_, number) = held(&s.g, "mei", "party.update", named("Amy Two"), "two").await;
+    asked_days_ago(&s, &number, 1).await;
+    ok(&s.g, "owner", "party.update", named("Amy One"), "one").await;
+    let done = approve(&s, "owner", &number, "yes").await;
+    assert!(done.is_ok(), "{done:?}");
+    // and it is said, as the command stands on another day than it was asked
+    assert!(day_said(&done)[0].starts_with("asked on "), "{done:?}");
+    let seen =
+        s.g.read_as(
+            &who("owner"),
+            "record.get",
+            json!({"type": "party", "code": "P-AMY"})
+                .as_object()
+                .unwrap(),
+        )
+        .await;
+    assert!(seen.to_json().contains("Amy Two"), "{seen:?}");
+}
+
+/// A command that takes no day stands on the day it is approved, and both the page and the answer say so.
+#[tokio::test]
+async fn a_command_without_a_day_says_where_it_stands() {
+    let s = shop("1.1").await;
+    let mut one = line("200.00");
+    one["discount"] = json!("40.01");
+    let invoice = json!({"party": "P-AMY", "location": "LOC-BUGIS", "lines": [one]});
+    let reply = run(&s.g, MEI_OFFICE, "invoice.issue", invoice, "inv").await;
+    let facts = &reply.error_body().unwrap().facts;
+    assert!(
+        facts.get("recorded_for").is_none(),
+        "no day to promise: {facts:?}"
+    );
+    let number = facts["request"].as_str().unwrap().to_string();
+    asked_days_ago(&s, &number, 1).await;
+    let PageView::Request(page) = s.g.page_request("owner", &number).await.unwrap() else {
+        panic!("the owner finds {number}");
+    };
+    assert!(
+        page["asked"]
+            .as_str()
+            .unwrap()
+            .contains(", yesterday; recorded on the day it is approved"),
+        "{page}"
+    );
+    let done = approve(&s, "owner", &number, "yes").await;
+    assert!(
+        day_said(&done)[0].contains("recorded on the day it is approved"),
+        "{done:?}"
+    );
+}
+
+/// What is there is asked on the day of the approval: only the date is kept.
+#[tokio::test]
+async fn the_stock_is_asked_when_it_is_approved() {
+    let s = shop("1.1").await;
+    let mut many = cheap();
+    many["lines"][0]["quantity"] = json!("15");
+    many["lines"][0]["discount"] = json!("300.00");
+    many["payments"][0]["amount"] = json!("585.00");
+    let (_, number) = held(&s.g, "sam", "sale.record", many, "many").await;
+    asked_days_ago(&s, &number, 1).await;
+    let mut rest = sold("59.00");
+    rest["lines"][0]["quantity"] = json!("10");
+    rest["payments"][0]["amount"] = json!("590.00");
+    ok(&s.g, "owner", "sale.record", rest, "rest").await;
+    let done = approve(&s, "mei", &number, "yes").await;
+    assert_eq!(
+        done.error_body().unwrap().code,
+        ErrorCode::Refused,
+        "{done:?}"
+    );
+    assert_eq!(documents(&s, "sale").await, 1);
+}
+
+async fn ok_read(s: &Shop, read: &str, inputs: Value) -> Value {
+    let reply =
+        s.g.read_as(&who("owner"), read, inputs.as_object().unwrap())
+            .await;
+    reply
+        .result_value()
+        .unwrap_or_else(|| panic!("{read}: {reply:?}"))
+        .clone()
+}
