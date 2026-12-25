@@ -11,7 +11,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0072_lands_first.sql migrations/0011_org_units.sql migrations/0012_dimensions.sql migrations/0055_documents.sql"
+files="migrations/0088_closed_shops.sql migrations/0072_lands_first.sql migrations/0011_org_units.sql migrations/0012_dimensions.sql migrations/0055_documents.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -56,11 +56,13 @@ breaks "a unit may move under itself or below" $M \
   '  if pg_catalog.starts_with(target.path, moved.path) then' '  if false then'
 breaks "the root may move" $M \
   '  if moved.parent_id is null then' '  if false then'
-breaks "the root may close" $M \
+# M8: kernel.close_unit is replaced by 0088; its breaks point there
+L0088=migrations/0088_closed_shops.sql
+breaks "the root may close" $L0088 \
   '  if closing.parent_id is null then' '  if false then'
-breaks "a unit with open documents may close" $M \
+breaks "a unit with open documents may close" $L0088 \
   '  if open_documents > 0 then' '  if false then'
-breaks "a unit with open units under it may close" $M \
+breaks "a unit with open units under it may close" $L0088 \
   '  if open_children > 0 then' '  if false then'
 # M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
 L0055=migrations/0055_documents.sql

@@ -1,0 +1,22 @@
+# evidence: closed-shops-older-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M3/T1-tree-mutations.sh the root may close a unit with open documents a unit with open units a location of a closed unit
+# when: 2026-12-25T21:21:36Z
+# commit: 5f1e6ad with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M3/T1-tree-mutations.sh: 4 break(s), 4 with tests that saw them last time
+every break is run: no ONLY is given
+CAUGHT   the root may close: 1 test(s) fail (asked the tests of last time)
+           org_013_the_root_stays
+CAUGHT   a unit with open documents may close: 1 test(s) fail (asked the tests of last time)
+           org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new
+CAUGHT   a unit with open units under it may close: 1 test(s) fail (asked the tests of last time)
+           org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new
+CAUGHT   a location of a closed unit takes a new document: 1 test(s) fail (asked the tests of last time)
+           org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_takes_nothing_new
+restored: the tests pass again on the code as it is
+breaks caught: 4; missed: 0
+ran 4 of 4 breaks
+breaks: 4 caught (4 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -252,6 +252,7 @@ GAT-021 moves the other way, from M4 to M3: it needs actors, which arrive in M3.
 | ORG-009 | One value for each dimension | `shop-tiny` | A line with two projects | Exit 4 | 2 | N |
 | ORG-010 | A retired dimension | `channel` retired | A new line with a channel; a read of an old line | Exit 4; the old line still shows its channel | 2 | P |
 | ORG-012 | A line belongs to its document's unit | A journal of `SHOP-BUGIS` | A line naming `WHOLESALE` | Exit 4 | 2 | N |
+| ORG-014 | A shop closes empty and stays empty | Goods in it, more or less than none; goods on their way to it; an open count; a hold; then none. A move into it and a close at one moment | `tql unit close`; then moves to it, by transit too, and an earlier paper taken back | Exit 2, each with its rule and what to do; then exit 0; then exit 2, `unit.closed`. The close waits for the move and is refused | 2 | N |
 | ORG-013 | The root stays | `ROOT` | `unit close ROOT`; `unit move ROOT` | Exit 2 each | 2 | N |
 
 ## 6. Cases of M4: the gate and the command line
@@ -474,7 +475,7 @@ and 10.
 | F-CL-5 Describe | CLI-011 |
 | F-CL-6 A file of commands | CLI-012, CLI-018 |
 | F-AG-3 Undo is a reversal | EVT-011, EVT-013, EVT-014 |
-| F-OR-1 Organisation units | ORG-001, ORG-002, ORG-004 to ORG-007, ORG-013 |
+| F-OR-1 Organisation units | ORG-001, ORG-002, ORG-004 to ORG-007, ORG-013, ORG-014 |
 | F-OR-2 Grants and rules by unit | ORG-001, ORG-007, RUL-005 |
 | F-OR-3 Dimensions | ORG-003, ORG-008, ORG-009, ORG-010 |
 | F-OR-9 One business now, the seams kept | EXT-001 |

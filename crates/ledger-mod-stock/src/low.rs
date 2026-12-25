@@ -52,6 +52,13 @@ fn actions(rows: &Value, note: &str) -> Vec<(&'static str, Value)> {
         .into_iter()
         .flatten()
         .filter_map(|row| {
+            // a closed shop runs short of nothing: the task that stood open goes, and none is opened (M8)
+            if row["closed"] == true {
+                return (!row["task"].is_null()).then(|| {
+                    let place = row["location"].as_str().unwrap_or_default();
+                    ("task.close", json!({"task": row["task"], "note": format!("the shop of {place} is closed: {note}")}))
+                });
+            }
             match decide(quantity(&row["on_hand"]), quantity(&row["min_qty"]), !row["task"].is_null()) {
                 Action::Open => Some((
                     "reorder.flag",

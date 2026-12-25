@@ -539,8 +539,10 @@ may be used. A time would have needed a moment and an offset for what is only a 
 | Unit moved under itself or below | `refused`, 2 | `unit.no-cycle` |
 | A unit closed with an open unit under it | `refused`, 2 | `unit.open-children` |
 | The root closed or moved | `refused`, 2 | `unit.root` |
-| A unit closed with open documents | `refused`, 2 | `unit.open-documents` |
-| A document in a closed unit; a new document touching a location of a closed unit; a unit or a location added under a closed unit | `refused`, 2 | `unit.closed` |
+| A unit closed with open documents, or a hold on one of its locations | `refused`, 2 | `unit.open-documents` |
+| A unit closed with goods in it (M8) | `refused`, 2 | `unit.goods` |
+| A unit closed while counted, or with goods on their way to it (M8, the stock module) | `refused`, 2 | `unit.open-count`, `unit.goods-coming` |
+| A document in a closed unit; any entry touching a location of a closed unit, a reversal too (M8); goods sent to one; a unit or a location added under a closed unit | `refused`, 2 | `unit.closed` |
 | A unit given that does not hold every location the lines touch; a money or boundary account given a unit | `invalid`, 4 | none |
 | An unknown, closed, out-of-date or retired dimension value; two values of one dimension; a line's unit not its document's | `invalid`, 4 | none; `facts.field` names the line and dimension |
 
