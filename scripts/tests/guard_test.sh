@@ -282,21 +282,28 @@ public() { # a scratch repository with every file a public project needs
   git -C "$r" add -A; git -C "$r" commit -s -q -m "docs: public files" >/dev/null 2>&1
 }
 t="$(scratch)"; public "$t"
-expect_accepted "BLD-015 the gate passes with every public file, the licence and a true status line" bash -c "cd '$t' && scripts/release-gate"
+expect_accepted "BLD-015 the gate passes with every public file, the licence and a true status line" bash -c "cd '$t' && scripts/release-gate --no-install"
 for missing in CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md .github/pull_request_template.md; do
   t="$(scratch)"; public "$t"; git -C "$t" rm -q "$missing"; git -C "$t" commit -s -q -m "docs: remove" >/dev/null 2>&1
-  expect_refused "BLD-015 the gate names $missing when it is missing" "release gate: .*$missing" bash -c "cd '$t' && scripts/release-gate"
+  expect_refused "BLD-015 the gate names $missing when it is missing" "release gate: .*$missing" bash -c "cd '$t' && scripts/release-gate --no-install"
 done
 t="$(scratch)"; public "$t"; git -C "$t" rm -rq .github/ISSUE_TEMPLATE; git -C "$t" commit -s -q -m "docs: remove" >/dev/null 2>&1
-expect_refused "BLD-015 the gate names the missing issue templates" "release gate: .*issue template" bash -c "cd '$t' && scripts/release-gate"
+expect_refused "BLD-015 the gate names the missing issue templates" "release gate: .*issue template" bash -c "cd '$t' && scripts/release-gate --no-install"
 t="$(scratch)"; public "$t"; echo "MIT License" > "$t/LICENSE"; git -C "$t" commit -s -qam "docs: licence" >/dev/null 2>&1
-expect_refused "BLD-015 the gate refuses a licence other than Apache-2.0" "release gate: .*licen" bash -c "cd '$t' && scripts/release-gate"
+expect_refused "BLD-015 the gate refuses a licence other than Apache-2.0" "release gate: .*licen" bash -c "cd '$t' && scripts/release-gate --no-install"
 t="$(scratch)"; public "$t"; printf '                                 Apache License\n                           Version 1.1, 2000\n' > "$t/LICENSE"; git -C "$t" commit -s -qam "docs: licence" >/dev/null 2>&1
-expect_refused "BLD-015 the gate refuses an Apache licence of another version" "release gate: .*licen" bash -c "cd '$t' && scripts/release-gate"
+expect_refused "BLD-015 the gate refuses an Apache licence of another version" "release gate: .*licen" bash -c "cd '$t' && scripts/release-gate --no-install"
 t="$(scratch)"; public "$t"; echo "| Status | Draft v0.1 for the founder's review. No code exists yet. |" > "$t/docs/PRD.md"; git -C "$t" commit -s -qam "docs: prd" >/dev/null 2>&1
-expect_refused "BLD-015 the gate refuses the PRD's stale status line" "release gate: .*status line" bash -c "cd '$t' && scripts/release-gate"
+expect_refused "BLD-015 the gate refuses the PRD's stale status line" "release gate: .*status line" bash -c "cd '$t' && scripts/release-gate --no-install"
 t="$(scratch)"; public "$t"; plant "$t" "ask someone@shop"".test"   # built at run time, so that no address is in this file
-expect_refused "BLD-015 the gate fails when the publish check fails" "release gate: .*publish check" bash -c "cd '$t' && scripts/release-gate"
+expect_refused "BLD-015 the gate fails when the publish check fails" "release gate: .*publish check" bash -c "cd '$t' && scripts/release-gate --no-install"
+
+# the end-to-end run is the gate's too: a stand-in for it here, as it needs an install
+t="$(scratch)"; public "$t"; printf '#!/bin/sh\n[ "$*" = "--from b7b9d00" ] && [ ! -e fails ]\n' > "$t/scripts/end-to-end"; chmod +x "$t/scripts/end-to-end"
+expect_accepted "BLD-025 the gate passes when the end-to-end run holds, the upgrade with it" bash -c "cd '$t' && scripts/release-gate"
+touch "$t/fails"
+expect_refused "BLD-025 the gate refuses when the end-to-end run doesn't hold" "release gate: .*end-to-end run" bash -c "cd '$t' && scripts/release-gate"
+expect_accepted "BLD-025 a gate without the run says that it was left out" bash -c "cd '$t' && scripts/release-gate --no-install | grep -q 'left out (--no-install)'"
 
 echo "guard tests: $pass passed, $fail failed"
 [ $fail -eq 0 ]
