@@ -6,6 +6,7 @@ import stat
 import subprocess
 
 from harness import fresh
+from packs_and_files import newest
 
 # As few answers to the guided set-up as make a plan.
 SMALLEST_ANSWERS = """[setup]
@@ -18,13 +19,6 @@ roles = ["manager"]
 code = "ORCHARD"
 name = "Orchard"
 """
-
-
-def newest(shop, pack):
-    """The file of a pack's newest version, such as domain/stock-1.1.toml."""
-    folder, name = os.path.split(pack)
-    versions = [file for file in os.listdir(f"{shop.packs}/{folder}") if file.startswith(f"{name}-1.")]
-    return f"{shop.packs}/{folder}/{sorted(versions)[-1]}"
 
 
 def a_second_business(shop, sums):
@@ -66,7 +60,7 @@ def a_second_business(shop, sums):
         second.ledgerd(
             "pack",
             "install",
-            f"{shop.packs}/{f}-{('1.1' if f.startswith('domain/') else '1.0')}.toml",
+            newest(shop, f),
             what=f"the same pack here: {f}",
         )
     ended, answer = second.raw(["profile", "apply", profile])

@@ -18,7 +18,10 @@ const profile = path.join(folder, 'profile');
 fs.mkdirSync(profile, { recursive: true, mode: 0o700 });
 const chrome = spawn('google-chrome', ['--headless=new', '--remote-debugging-pipe', `--user-data-dir=${profile}`,
   `--ignore-certificate-errors-spki-list=${spki}`, '--window-size=430,932', '--no-first-run',
-  '--no-default-browser-check', '--lang=en-US', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+  '--no-default-browser-check', '--lang=en-US', 'about:blank'], {
+  env: { ...process.env, TMPDIR: folder },   // what it leaves behind goes with the folder
+  stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'],
+});
 const toChrome = chrome.stdio[3], fromChrome = chrome.stdio[4];
 let nextId = 1, buffer = '', session = null;
 const pending = new Map(), waiting = [];

@@ -23,12 +23,14 @@ its reports, the red and green runs, the deliberate breaks that its tests catch,
 | M8 | The first shop: stock valued at average cost, sales and invoices, customers, the Singapore GST pack, a fashion pack, running beside a shop's current tools | In progress |
 | M9 | People: employees, leave, hours | Next |
 
-This is an early preview, published while version 1 is built. On 22 December 2026 we ran every milestone together on one real
-install for the first time. M0 to M4 held. M5, M6 and M7 had each passed their own tests, but faults showed where they meet,
-so we reopened them. On 23 December the same run, longer by then, held on a fresh install: every check of M0 to M7, and all but
-one of M8, which is still being built ([what was run](verification/M8/end-to-end.md)). What we know doesn't work yet, and what
-to do meanwhile, is in [known issues](docs/KNOWN-ISSUES.md). There is no release yet. It is not ready to keep a real business's
-books.
+This is an early preview, published while version 1 is built. A milestone is called done here only when it also holds
+together with all the others on a real install: `scripts/end-to-end` makes one, works a shoe shop through it, and compares
+every shelf and every account with sums worked out by hand. On 25 December 2026 all of its 554 checks held, from a fresh
+clone of this repository, and a shop that began on the oldest public version came through the upgrade with its books
+unchanged. The first run of this kind, on 22 December, had found faults where M5, M6 and M7 meet; those were reopened, and
+are closed now ([what was run](verification/M8/end-to-end.md)). M8 is still being built. What we know doesn't work yet, and
+what to do meanwhile, is in [known issues](docs/KNOWN-ISSUES.md). There is no release yet. It is not ready to keep a real
+business's books.
 
 ## Trying it
 

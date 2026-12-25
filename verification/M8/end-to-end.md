@@ -75,10 +75,15 @@ by hand went unnoticed until core migration 0082. That was found by reading, bef
 
 | | Checks | Hold |
 |---|---|---|
-| A practice shop (`--draft`) | 520 | 520 |
-| A real install, with https, the approval page in a browser and a backup restored | 554 | 554 |
+| A practice shop (`--draft`) | 526 | 526 |
+| A real install, with https, the approval page in a browser and a backup restored | 560 | 560 |
 | A shop that began on `b7b9d00`, brought up to this version, and its old backup on this version | 57 | 57 |
 
+- **From a fresh clone,** 25 December 2026, `744c088` cloned from GitHub, every program built in the clone, on six cores: the upgrade 57 of 57, the install
+  554 of 554 (all there were in that version), exit 0, 6 minutes 21 seconds after the clone. Left standing was one folder of Chrome's in `/tmp`, 8 KB;
+  since then Chrome's temporary files go with the run's own folder.
+- **On today's packs.** Until `744c088` the main shop of the run stopped at version 1.1 of its packs, and only the shops made beside it had the newest. It
+  is brought up to the newest there is now, whichever that is, and everything after that runs on it: six checks more, and no fault found.
 - **No check was lost in the rewriting.** The 499 of 24 December are there, by their words and in the same order, but for these:
   "the job looks for low stock, round 1" to "round 6" are one check now, as their number depended on how much had happened before,
   "who is enrolled is listed" has the words above, and the five on events and entries changed by hand are eleven.
@@ -104,9 +109,10 @@ by hand went unnoticed until core migration 0082. That was found by reading, bef
 |---|---|---|
 | Red | `evidence/end-to-end.red.log` | today's run on an install of the main of 22 December: the four faults by name |
 | Green | `evidence/end-to-end.green.log` | the upgrade from `b7b9d00` and a fresh install: all hold |
-| The whole check | `evidence/end-to-end-workspace.green.log` | `check: all passed`, on main: 1,806 tests pass, none fails, 5 are ignored; 2,582 break anchors, each on one line |
+| Green, on today's packs | `evidence/end-to-end-packs.green.log` | the same with the packs brought up to today's |
+| Breaks | `evidence/end-to-end-breaks.red.log` | 6 of 6 noticed: a refund the counter's agent may give by itself, a cent more in one balance, a step left out, a step in no list, a thing left standing, an install's name taken |
+| The whole check | `evidence/end-to-end-workspace.green.log` | `check: all passed`, on main: 1,806 tests pass, none fails, 5 are ignored; 2,588 break anchors, each on one line |
 
 ## Not done
 
-- **Breaks of the run itself** (does it notice when something is wrong?) come in a commit of their own. Red on the main of 22 December is what shows it here.
 - The busy shop of two years, the shop with two branches and the online shop with its files (M8, sections 3 and 9).
