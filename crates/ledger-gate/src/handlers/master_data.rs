@@ -50,6 +50,7 @@ fn values_stock_checked(request: &CommandRequest) -> Result<(), String> {
 
 pub(super) fn item_add() -> Call {
     Call::new(info_item_add, GROUP, "select kernel.add_record('item', $1)")
+        .dating(super::Dates::Record)
 }
 
 pub(super) fn item_update() -> Call {
@@ -59,6 +60,7 @@ pub(super) fn item_update() -> Call {
         "select kernel.update_record('item', $1)",
     )
     .reading(|inputs| the_record("item", inputs))
+    .dating(super::Dates::Record)
 }
 
 pub(super) fn variant_add() -> Call {
@@ -89,6 +91,7 @@ pub(super) fn party_add() -> Call {
     )
     .keeping(without_personal)
     .warning(an_employee)
+    .dating(super::Dates::Record)
 }
 
 pub(super) fn party_update() -> Call {
@@ -99,6 +102,7 @@ pub(super) fn party_update() -> Call {
     )
     .keeping(without_personal)
     .reading(|inputs| the_record("party", inputs))
+    .dating(super::Dates::Record)
 }
 
 /// A party with the role `employee`: its phone and e-mail are read by every role that serves customers, as a customer's

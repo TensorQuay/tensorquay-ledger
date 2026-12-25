@@ -220,6 +220,11 @@ shop's packs bring theirs from Sales 1.3 and Stock 1.2: an earlier install gets 
 The decision is the same as `tql approval approve`, with the same checks: the person who asked, or the person an agent
 asked for, does not decide.
 
+**What is approved later stands on the day it was asked.** A refund asked on Monday and approved on Wednesday is recorded on Monday, where the
+command takes a day and the request named none; the page, `tql approval list` and `tql approval get` say the day while it waits. The
+stock, the prices and the limits are looked at when it is approved. Two things stand on the day of the approval: a change of
+an item or a customer, and a command that takes no day (an invoice, a payment, a stock adjustment). The page and the answer say so.
+
 - **What waits for you:** `tql approval list`, the first to expire on top. `yours` says that you may decide it, by your roles as they are
   now. Your agent can list what it may see and says which wait for you (`your_person`); you see all of yours.
   - What is asked, with its amounts and names, is in `tql approval get --request <number>`, not in the list.

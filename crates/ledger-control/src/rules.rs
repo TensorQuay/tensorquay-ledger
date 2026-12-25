@@ -213,6 +213,14 @@ impl Dated {
     }
 }
 
+/// What the reply and the page say of a request asked on an earlier day whose command takes no day of its own (M8).
+pub fn asked_earlier(asked: &Dated) -> String {
+    format!(
+        "asked on {}; recorded on the day it is approved, as this command takes no other day",
+        asked.said()
+    )
+}
+
 /// The hold of an agent's command for another day (M8): an agent mistakes the date where a person looks at a calendar,
 /// and what stands in a month already closed is found by nobody. Its own person decides, as of what it only proposes.
 pub fn other_day(command: &str, agent: &str, dated: &Dated) -> Value {

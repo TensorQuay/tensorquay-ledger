@@ -484,6 +484,10 @@ fn request_page(request: &Value, token: &str) -> String {
             escaped(dated)
         ));
     }
+    // asked on an earlier day, by a command that takes no day of its own
+    if let Some(asked) = request["asked"].as_str() {
+        body.push_str(&format!("<p><b>It was {}.</b></p>", escaped(asked)));
+    }
     if let Some(problem) = request["problem"].as_str() {
         body.push_str(&format!(
             "<p><b>It can't run:</b> {}.</p>",
@@ -1076,6 +1080,20 @@ mod tests {
         for two in order.windows(2) {
             assert!(at(two[0]) < at(two[1]), "{} before {}", two[0], two[1]);
         }
+    }
+
+    /// One asked on an earlier day, by a command that takes no day: it will stand on the day of the approval, and the page says
+    /// so above what was sent (M8).
+    #[test]
+    fn one_asked_earlier_says_so_above_what_was_sent() {
+        let mut request = a_request();
+        assert!(!request_page(&request, "token").contains("It was asked"));
+        request["asked"] = json!("asked on 23 December 2026, 2 days ago; recorded <today>");
+        let page = request_page(&request, "token");
+        let said = page
+            .find("It was asked on 23 December 2026, 2 days ago; recorded &lt;today&gt;.")
+            .unwrap_or_else(|| panic!("{page}"));
+        assert!(said < page.find("<th>effective_at").unwrap(), "{page}");
     }
 
     /// On a phone the row of names isn't shown, so each cell says its own; one with nothing in it is empty, and not shown (M8).

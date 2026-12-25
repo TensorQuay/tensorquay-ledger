@@ -223,7 +223,20 @@ impl Gate {
             .collect();
         let mut tx = self.session(principal).await?;
         // a day nobody can read is the approval's to refuse, not the list's
-        let day = the_day_of(&mut tx, &self.business, &one.asked["inputs"])
+        let inputs = match self.catalogue().command(command) {
+            // the day it will stand on, also where the request named none
+            Some(handler) => as_asked(
+                &mut tx,
+                &self.business,
+                handler,
+                &one.number,
+                &one.asked["inputs"],
+            )
+            .await
+            .map_or_else(|_| one.asked["inputs"].clone(), |asked| asked.inputs),
+            None => one.asked["inputs"].clone(),
+        };
+        let day = the_day_of(&mut tx, &self.business, &inputs)
             .await
             .ok()
             .flatten()

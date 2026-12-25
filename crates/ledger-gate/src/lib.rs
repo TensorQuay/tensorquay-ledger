@@ -86,6 +86,58 @@ struct Approval {
     request: String,
     rules: Vec<String>,
     approver: String,
+    /// The day it was asked, as `today` was then (M8).
+    asked: rules::Dated,
+    /// Whether the command stands on that day by the gate's word and not by its own.
+    given: bool,
+}
+
+/// What a held command runs with once it is approved (M8): its inputs, and where it takes a moment and named none, the
+/// moment it was asked. What happened on Monday stands on Monday, whenever somebody finds the time to approve it. Not so
+/// a change of the master data: a price or a name holds from its approval, not behind a change made in between.
+struct Asked {
+    inputs: Value,
+    on: rules::Dated,
+    /// Whether the command carries the day it was asked, by its own word or by this.
+    keeps: bool,
+    /// Whether the day is the gate's: the request named none.
+    given: bool,
+}
+
+/// Why a command stands on a day that nobody sent: in its event, and in its request.
+const ASKED_THAT_DAY: &str = "the request named no day: it stands on the day it was asked";
+
+async fn as_asked(
+    tx: &mut Transaction<'static, Postgres>,
+    business: &str,
+    handler: &dyn Handler,
+    number: &str,
+    inputs: &Value,
+) -> Result<Asked, ErrorBody> {
+    let moment: String = sqlx::query_scalar(
+        "select to_char(p.created_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') \
+           from control.pending_command p where p.business_id = $1::uuid and p.number = $2",
+    )
+    .bind(business)
+    .bind(number)
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(database)?;
+    let on = the_day_of(tx, business, &json!({"effective_at": moment}))
+        .await?
+        .ok_or_else(|| ErrorBody::new(ErrorCode::Error, "the request has no day"))?;
+    let mut inputs = inputs.clone();
+    let named = rules::DAYS.iter().any(|input| inputs[*input].is_string());
+    let takes_one = handler.dates() == Some(handlers::Dates::Entry);
+    if !named && takes_one {
+        inputs["effective_at"] = json!(moment);
+    }
+    Ok(Asked {
+        inputs,
+        on,
+        keeps: named || takes_one,
+        given: !named && takes_one,
+    })
 }
 
 /// What the rules' functions give is a list. Anything else is a fault, never "no rule": nothing is done (M8).
@@ -630,6 +682,7 @@ impl Gate {
         fields: Option<&dictionary::Dictionary>,
         except: &[String],
         day: Option<&str>,
+        asked_on: Option<&str>,
         judged: Value,
     ) -> Result<Value, ErrorBody> {
         let mut all = a_list(&judged)?.clone();
@@ -648,7 +701,12 @@ impl Gate {
                 .collect()
         };
         let (roles, units) = (texts(&context["roles"]), texts(&context["units"]));
-        let today = context["today"].as_str().unwrap_or_default().to_string();
+        // an approval is judged with the today of the day it was asked (M8): the days that passed while it waited make no
+        // back-dated command of it, to be held once more
+        let today = asked_on
+            .or(context["today"].as_str())
+            .unwrap_or_default()
+            .to_string();
         // the class of each field a change may give: a party's name, phone and email are personal (M3), the business's
         // own fields have theirs (M5, task 5)
         let mut classes: std::collections::BTreeMap<String, String> = ["name", "phone", "email"]
@@ -1241,9 +1299,21 @@ impl Gate {
         shown["rules"] = self.rules_told(&shown["rules"]).await;
         // the day it would be recorded for, in words, when it isn't today
         let mut look = self.unsigned().await?;
-        if let Some(dated) = the_day_of(&mut look, &self.business, &shown["inputs"]).await?
+        if let Some(handler) = self.catalogue().command(&command) {
+            let asked =
+                as_asked(&mut look, &self.business, handler, number, &shown["inputs"]).await?;
+            let dated = the_day_of(&mut look, &self.business, &asked.inputs).await?;
+            match dated {
+                Some(dated) if dated.ago != 0 => shown["dated"] = json!(dated.said()),
+                None if asked.on.ago != 0 && !asked.keeps => {
+                    shown["asked"] = json!(rules::asked_earlier(&asked.on));
+                }
+                _ => {}
+            }
+        } else if let Some(dated) = the_day_of(&mut look, &self.business, &shown["inputs"]).await?
             && dated.ago != 0
         {
+            // a command this version hasn't: the day it names is said all the same
             shown["dated"] = json!(dated.said());
         }
         look.rollback().await.map_err(database)?;
@@ -2637,6 +2707,7 @@ impl Gate {
                     .as_ref()
                     .filter(|dated| dated.input == "effective_at")
                     .map(|dated| dated.day.as_str()),
+                approval.map(|approval| approval.asked.day.as_str()),
                 judged,
             )
             .await?;
@@ -2699,6 +2770,14 @@ impl Gate {
         warnings.extend(said);
         // and the day, when it isn't today: to whoever asks, in a preview too
         warnings.extend(dated.as_ref().and_then(rules::Dated::warning));
+        // asked on an earlier day, and the command names none: it stands on today, and the approver is told so
+        if let Some(approval) = approval
+            && dated.is_none()
+            && approval.asked.ago != 0
+        {
+            warnings.push(json!({"rule": "recorded-for-another-day", "layer": "gate",
+                                 "message": rules::asked_earlier(&approval.asked)}));
+        }
         // a reason or a key that names somebody stays for ever (M8): who writes one is told
         if ["person", "agent"].contains(&principal.kind.as_str()) {
             warnings.extend(handlers::privacy::contact_warnings(
@@ -2787,6 +2866,12 @@ impl Gate {
                 warnings,
             });
         }
+        // its inputs hold a moment that nobody sent: the answer and the history say whose word it is (M8)
+        let mut result = result;
+        if let Some(approval) = approval.filter(|approval| approval.given) {
+            result["recorded_for"] = json!(approval.asked.day);
+            result["because"] = json!(ASKED_THAT_DAY);
+        }
         // the event keeps no personal value of the business's fields, only the names of those given (M5, task 5)
         let mut recorded = handler.recorded(inputs, &result);
         if let Some((target, fields)) = &fields {
@@ -2822,7 +2907,6 @@ impl Gate {
         }
         kernel_call(&mut tx, "select kernel.append_event($1)", event).await?;
         tx.commit().await.map_err(database)?;
-        let mut result = result;
         if let Some((name, shown)) = shown_once {
             result[name] = json!(shown);
         }
@@ -2926,18 +3010,31 @@ impl Gate {
                     .await
                     .map_err(database)?;
             }
+            // the day it will carry, however long it waits
+            let asked = as_asked(
+                &mut tx,
+                &self.business,
+                handler,
+                number.as_str().unwrap_or_default(),
+                inputs,
+            )
+            .await?;
+            let day = the_day_of(&mut tx, &self.business, &asked.inputs)
+                .await?
+                .map(|dated| dated.day);
             tx.commit().await.map_err(database)?;
-            Ok::<_, ErrorBody>((number, approvers))
+            Ok::<_, ErrorBody>((number, approvers, day))
         };
         match kept.await {
-            Ok((number, approvers)) => {
+            Ok((number, approvers, day)) => {
                 let request = json!(number);
-                self.linked(
-                    rules::held(holding)
-                        .with_fact("request", number)
-                        .with_fact("approvers", approvers),
-                    &request,
-                )
+                let mut held = rules::held(holding)
+                    .with_fact("request", number)
+                    .with_fact("approvers", approvers);
+                if let Some(day) = day {
+                    held = held.with_fact("recorded_for", day);
+                }
+                self.linked(held, &request)
             }
             Err(error) => error,
         }
@@ -3060,6 +3157,10 @@ impl Gate {
                 .to_string(),
             on_behalf_of: person.map(String::from),
         };
+        let mut look = self.session(principal).await?;
+        let asked_then =
+            as_asked(&mut look, &self.business, held, number, &asked["inputs"]).await?;
+        look.rollback().await.map_err(database)?;
         let held_request = CommandRequest {
             inputs: held_inputs.clone(),
             reason: request.reason.clone(),
@@ -3075,6 +3176,8 @@ impl Gate {
                 .filter_map(|rule| rule.as_str().map(String::from))
                 .collect(),
             approver: principal.actor.clone(),
+            asked: asked_then.on,
+            given: asked_then.given,
         };
         let digest = self.digest(&asked["inputs"]).await?;
         let may = self
@@ -3085,7 +3188,7 @@ impl Gate {
                 self.execute(
                     held,
                     &command,
-                    &asked["inputs"],
+                    &asked_then.inputs,
                     &held_request,
                     key,
                     correlation,
@@ -3522,6 +3625,31 @@ impl Gate {
             .flatten()
             .map(|code| waiting::rule_said(&live, code))
             .collect()
+    }
+
+    /// A request that waits, with the day it will stand on once approved, where the gate gives it one (M8).
+    pub(crate) async fn with_its_day(&self, mut request: Value) -> Result<Value, ErrorBody> {
+        let command = request["command"].as_str().unwrap_or_default().to_string();
+        if request["status"] == json!("pending")
+            && let Some(handler) = self.catalogue().command(&command)
+        {
+            let number = request["request"].as_str().unwrap_or_default().to_string();
+            let mut look = self.unsigned().await?;
+            let asked = as_asked(
+                &mut look,
+                &self.business,
+                handler,
+                &number,
+                &request["inputs"],
+            )
+            .await?;
+            look.rollback().await.map_err(database)?;
+            if asked.given {
+                request["recorded_for"] = json!(asked.on.day);
+                request["because"] = json!(ASKED_THAT_DAY);
+            }
+        }
+        Ok(request)
     }
 
     /// The live rules, each in words (M4, task 4).

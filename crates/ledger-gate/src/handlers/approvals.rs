@@ -110,6 +110,7 @@ impl ReadHandler for GetRequest {
                 return Err(crate::no_request(number));
             }
             let request = gate.request(number.to_string()).await?;
+            let request = gate.with_its_day(request).await?;
             let mut said = gate.request_said(principal, request).await?;
             // `rules` stays the codes, as programs read it; what each says is told beside it (M8)
             said["held_by"] = gate.rules_told(&said["rules"]).await;
