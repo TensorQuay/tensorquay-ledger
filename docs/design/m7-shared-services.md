@@ -2644,7 +2644,7 @@ recorded and reads right.
 | `first_day` | The first day of trading on the ledger | A date; default tomorrow, by the business's clock | Each opening's `effective_at`: the start of the day before |
 | `locations` | Where stock is kept: each place's code and name | At least one | Per place, a unit under `ROOT` and a quantity account `LOC-<code>` in it |
 | `money` | Where money is kept | At least one code; default `CASH` | A money account each, in the currency |
-| `roles` | The roles of the staff | Any of `manager`, `cashier`; default both | `cashier` and its permissions, from the set-up's starting roles; `manager` is the core's own, nothing made |
+| `roles` | The roles of those who work there | Any of `manager`, `staff`; default both | Nothing: both are the core's own (M8; until 25 December 2026 the set-up made a role `cashier` for a till, which could post journals and not sell; a file with that word is read as `staff`) |
 | `opening_cash` | The money in each place where money is kept, on the first morning | An amount each, of the currency; default 0 | A `journal.post` each, from `OPENING` into that account; none for 0 |
 
 **The currencies the set-up knows** are a table with each one's minor digits (ISO 4217), since an amount is posted in
@@ -2656,8 +2656,9 @@ currency joins the table with its digits.
 `OPENING` is the owner's capital put in). **The starting roles are data,** as a pack's roles are, each for a person:
 `manager` is the core's own role, shipped in every business (the groups `journal`, `journal-read`, `master-data`,
 `master-data-read` and `approval`, where its grants reach): offered as it is, nothing made (found while building: the
-set-up first made its own `manager`, and the service refused it, the code taken; SET-012). `cashier` is the set-up's:
-`journal` and `journal-read` at its location, and `master-data-read`. A location's code is a unit's code: capital
+set-up first made its own `manager`, and the service refused it, the code taken; SET-012). `staff` is the core's
+too, and the packs say what it does there (M8; a role `cashier` of the set-up's own, with the journal at its location, is gone
+since 25 December 2026). A location's code is a unit's code: capital
 letters, digits and dashes.
 
 **Opening stock is a file, not a question.** Items come first, by an import of items (task 6), then their stock, by an
@@ -2671,7 +2672,7 @@ format = 1
 currency = "SGD"
 first_day = "2026-12-14"
 money = ["CASH"]
-roles = ["manager", "cashier"]
+roles = ["manager", "staff"]
 
 [[locations]]
 code = "BUGIS"

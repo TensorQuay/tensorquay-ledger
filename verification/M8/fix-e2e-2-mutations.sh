@@ -93,7 +93,7 @@ breaks 'a key of any length' $G \
   '        if length > LONGEST_KEY {' \
   '        if false {'
 breaks 'every pack in the key by its name' $U \
-  '            format!("setup:{}:profile:{short}", &plan.digest[..32])' \
+  '            format!("setup:{}:profile2:{short}", &plan.digest[..32])' \
   '            let _ = short; format!("setup:{}:profile:{}", &plan.digest[..32], packs.join("+"))'
 breaks 'the next steps ask for what the answers settle' $S \
   '    let settled = |code: &str| found.sales && settles(answers, code);' \

@@ -95,10 +95,10 @@ pub const QUESTIONS: &[Question] = &[
     },
     Question {
         code: "roles",
-        asked: "Which roles do the staff hold: manager, cashier, or both?",
+        asked: "Which roles do the people hold who work with you: manager (runs a shop), staff (sells in one), or both?",
         shape: Shape::Roles,
-        default: Given::Text("manager, cashier"),
-        form: "Roles separated by commas: manager, cashier",
+        default: Given::Text("manager, staff"),
+        form: "Roles separated by commas: manager, staff",
     },
     Question {
         code: "opening_cash",
@@ -112,42 +112,38 @@ pub const QUESTIONS: &[Question] = &[
 /// The currencies the set-up knows, each with its minor digits (ISO 4217): the ledger's own table.
 pub use crate::currencies::{CURRENCIES, digits_of};
 
-/// A starting role: its code, its name, whether the core ships it, and each permission the set-up gives it as
-/// (resource, scope).
+/// A role the set-up offers. The core ships both in every business (`control.ship_roles`), and the packs of stock, sales and
+/// customers say what each may do there: the set-up makes no role of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StartingRole {
     pub code: &'static str,
-    pub name: &'static str,
-    /// Shipped by the core in every business (`control.ship_roles`): offered as it is, and nothing is made for it.
-    /// Found by task 7b's own test through the service (SET-012): a business already holds `manager`.
-    pub core: bool,
-    pub permissions: &'static [(&'static str, &'static str)],
+    /// Who holds it, as the last words of the set-up say it.
+    pub who: &'static str,
+    /// Whether it is held at one place, not in the whole business.
+    pub at_a_place: bool,
 }
 
 /// The roles a business may start with.
 pub const STARTING_ROLES: &[StartingRole] = &[
-    // the core's own: the groups journal, journal-read, master-data, master-data-read and approval, where its grants
-    // reach
     StartingRole {
         code: "manager",
-        name: "Manager",
-        core: true,
-        permissions: &[],
+        who: "A manager of the whole business (of one place: its code after --units)",
+        at_a_place: false,
     },
     StartingRole {
-        code: "cashier",
-        name: "Cashier",
-        core: false,
-        permissions: &[
-            ("group:journal", "location"),
-            ("group:journal-read", "location"),
-            // at the location too: a session sees as far as the widest of its read permissions (`sight_on`), and with
-            // scope all here a cashier saw every shop's documents. Items, parties and settings have no unit: read all
-            // the same
-            ("group:master-data-read", "location"),
-        ],
+        code: STAFF,
+        who: "Somebody who sells",
+        at_a_place: true,
     },
 ];
+
+const STAFF: &str = "staff";
+
+/// What `staff` was called in an answers file until 25 December 2026, when the set-up made a role of its own for a till. That
+/// role could post any journal and read every account's balance, and once the sales pack was there it couldn't sell. A file
+/// that says it is read as `staff`; the digest goes on saying the old word, so that a file already applied, with the old word,
+/// the new one or none, is the same answers: its money is not opened twice.
+const STAFF_BEFORE: &str = "cashier";
 
 /// The accounts every set-up makes besides its places: (code, name, kind, in the currency, may go below zero).
 const ALWAYS: &[(&str, &str, &str, bool, bool)] = &[
@@ -435,7 +431,7 @@ impl Answers {
                 faults.push(Fault::new(
                     "roles",
                     "",
-                    "a list, such as [\"manager\", \"cashier\"]",
+                    "a list, such as [\"manager\", \"staff\"]",
                 ));
                 Vec::new()
             }
@@ -443,12 +439,22 @@ impl Answers {
         if asked.is_empty() && head.contains_key("roles") {
             faults.push(Fault::new("roles", "", "at least one role"));
         }
+        let asked: Vec<String> = asked
+            .into_iter()
+            .map(|role| {
+                if role == STAFF_BEFORE {
+                    STAFF.to_string()
+                } else {
+                    role
+                }
+            })
+            .collect();
         for role in &asked {
             if !STARTING_ROLES.iter().any(|offered| offered.code == role) {
                 faults.push(Fault::new(
                     "roles",
                     "",
-                    format!("{role} is not a role the set-up offers: manager, cashier"),
+                    format!("{role} is not a role the set-up offers: manager, staff"),
                 ));
             }
         }
@@ -514,7 +520,7 @@ impl Answers {
             "first_day": first_day,
             "locations": locations.iter().map(|place| json!([place.code, place.name])).collect::<Vec<_>>(),
             "money": money,
-            "roles": roles,
+            "roles": roles.iter().map(|role| if role == STAFF { STAFF_BEFORE } else { role }).collect::<Vec<&str>>(),
             "opening_cash": opening_cash,
         });
         Ok(Self {
@@ -656,33 +662,6 @@ pub fn profile_in(answers: &Answers, name: &str, found: &Found) -> String {
         }
         accounts.push(entry(&pairs));
     }
-    // the core's roles are there already: only the set-up's own are made
-    let chosen: Vec<&StartingRole> = STARTING_ROLES
-        .iter()
-        .filter(|role| !role.core && answers.roles.iter().any(|code| code == role.code))
-        .collect();
-    let roles: Vec<Value> = chosen
-        .iter()
-        .map(|role| {
-            entry(&[
-                ("code", text(role.code)),
-                ("name", text(role.name)),
-                ("for_kind", text("person")),
-            ])
-        })
-        .collect();
-    let permissions: Vec<Value> = chosen
-        .iter()
-        .flat_map(|role| {
-            role.permissions.iter().map(|(resource, scope)| {
-                entry(&[
-                    ("role", text(role.code)),
-                    ("resource", text(resource)),
-                    ("scope", text(scope)),
-                ])
-            })
-        })
-        .collect();
     let mut table = Table::new();
     table.insert("profile".into(), Value::Table(head));
     table.insert("units".into(), Value::Array(units));
@@ -705,8 +684,6 @@ pub fn profile_in(answers: &Answers, name: &str, found: &Found) -> String {
         table.insert("stock".into(), Value::Table(stock));
     }
     table.insert("accounts".into(), Value::Array(accounts));
-    table.insert("roles".into(), Value::Array(roles));
-    table.insert("permissions".into(), Value::Array(permissions));
     toml::to_string(&table).unwrap_or_default()
 }
 
@@ -956,15 +933,25 @@ fn next_steps(answers: &Answers, offset: &str, found: &Found) -> Vec<String> {
                 .to_string(),
         );
     }
-    for role in &answers.roles {
-        let (who, units) = if role == "cashier" {
-            (format!("A cashier at {place}"), place)
+    for role in STARTING_ROLES
+        .iter()
+        .filter(|role| answers.roles.iter().any(|code| code == role.code))
+    {
+        let (who, units) = if role.at_a_place {
+            (format!("{} at {place}", role.who), place)
         } else {
-            (format!("A {role}"), "ROOT")
+            (role.who.to_string(), "ROOT")
+        };
+        // the core lets staff read and add customers; what sells comes with the pack of sales
+        let who = if role.at_a_place && !found.sales {
+            format!("{who}, once the pack of sales is there")
+        } else {
+            who
         };
         next.push(format!(
             "{who}: tql actor add --code <code> --kind person --display-name \"<name>\"; tql role grant --actor <code> \
-             --role {role} --units {units}; tql credential issue --actor <code>"
+             --role {} --units {units}; tql credential issue --actor <code>",
+            role.code
         ));
     }
     next

@@ -78,8 +78,8 @@ breaks "the plan has no openings" $S \
   "        openings: openings_of(&answers, offset)," "        openings: Vec::new(),"
 breaks "the openings take effect on the first day itself" $S \
   "    format!(\"{}T00:00:00{offset}\", day_before(&answers.first_day))" "    format!(\"{}T00:00:00{offset}\", answers.first_day)"
-breaks "a cashier is granted everywhere" $S \
-  "            (format!(\"A cashier at {place}\"), place)" "            (format!(\"A cashier at {place}\"), \"ROOT\")"
+breaks "whoever sells is granted everywhere" $S \
+  "            (format!(\"{} at {place}\", role.who), place)" "            (format!(\"{} at {place}\", role.who), \"ROOT\")"
 
 # the three reads (SET-022) and who may (SET-018)
 breaks "the first day's default is today" $R \

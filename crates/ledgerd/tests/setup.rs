@@ -187,7 +187,6 @@ async fn set_012_and_014_a_business_set_up_from_its_answers_and_again() {
         "SALES",
         "OPENING",
         "BND-OPENING",
-        "cashier",
     ] {
         assert!(text.contains(&format!("\"{code}\"")), "{code}: {text}");
     }
@@ -366,7 +365,7 @@ async fn set_016_and_023_the_questions_from_standard_input() {
     assert!(digest.is_string(), "{planned}");
 
     // currency: an empty line, SGD; the roles: owner, refused, then both
-    let lines = "\n2026-12-14\nBUGIS Bugis shop\nCASH\nowner\nmanager, cashier\n200.00\n";
+    let lines = "\n2026-12-14\nBUGIS Bugis shop\nCASH\nowner\nmanager, staff\n200.00\n";
     let (code, said, asked) = tql_in(
         &service,
         &service.credential,
@@ -381,7 +380,9 @@ async fn set_016_and_023_the_questions_from_standard_input() {
         "the bad answer asked again with why: {asked}"
     );
     assert_eq!(
-        asked.matches("Which roles do the staff hold").count(),
+        asked
+            .matches("Which roles do the people hold who work with you")
+            .count(),
         2,
         "{asked}"
     );
@@ -458,7 +459,7 @@ async fn set_018_only_the_configuration_group_sets_up() {
     db.drop().await;
 }
 
-/// A step refused stops the set-up, with that step's answer: a business that already holds a role `cashier` of its own
+/// A step refused stops the set-up, with that step's answer: a business that already holds an account `SALES` of another kind
 /// is refused at that step, and no opening is posted.
 #[tokio::test]
 async fn set_012_a_step_refused_stops_the_set_up() {
@@ -468,14 +469,7 @@ async fn set_012_a_step_refused_stops_the_set_up() {
     tql_ok(
         &service,
         &[
-            "role",
-            "add",
-            "--code",
-            "cashier",
-            "--name",
-            "Till",
-            "--for-kind",
-            "agent",
+            "account", "add", "--code", "SALES", "--name", "Sales", "--kind", "quantity",
         ],
     );
     let here = folder("012-refused");
@@ -488,147 +482,13 @@ async fn set_012_a_step_refused_stops_the_set_up() {
     );
     assert_ne!(code, 0, "{said}");
     let message = said["error"]["message"].as_str().unwrap_or_default();
-    assert!(message.contains("cashier"), "the step named: {said}");
+    assert!(message.contains("SALES"), "the step named: {said}");
     let units = tql_ok(&service, &["unit", "list"]).to_string();
     assert!(
         !units.contains("BUGIS"),
         "looked at before the first step (M8): {units}"
     );
     assert_eq!(balance(&service, "CASH", None), 0.0, "no opening posted");
-    std::fs::remove_dir_all(&here).ok();
-    db.drop().await;
-}
-
-/// The cashier the set-up makes sees the documents of their own shop, and no other's (M8): the role is made by the
-/// guided set-up itself, for two shops, and granted at one. Every item is theirs to read all the same.
-#[tokio::test]
-async fn the_cashier_it_makes_sees_their_own_shop_only() {
-    let db = support::fresh().await;
-    business(&db).await;
-    let service = service(&db).await;
-    let here = folder("cashier");
-    let answers = std::fs::read_to_string(fixture("setup.toml"))
-        .unwrap()
-        .replace(
-            "[opening_cash]",
-            "[[locations]]\ncode = \"ORCHARD\"\nname = \"Orchard Road\"\n\n[opening_cash]",
-        );
-    std::fs::write(here.join("two.toml"), answers).unwrap();
-    let (code, said, _) = tql_in(
-        &service,
-        &service.credential,
-        &here,
-        &["setup", "--answers", "two.toml"],
-        None,
-    );
-    assert_eq!(code, 0, "{said}");
-    tql_ok(
-        &service,
-        &[
-            "item",
-            "add",
-            "--code",
-            "SHOE",
-            "--name",
-            "Shoe",
-            "--variant",
-            "sku=SHOE-38",
-            "--key",
-            "i1",
-        ],
-    );
-    for (person, shop) in [("tia", "BUGIS"), ("omar", "ORCHARD")] {
-        tql_ok(
-            &service,
-            &[
-                "actor", "add", "--code", person, "--kind", "person", "--key", person,
-            ],
-        );
-        tql_ok(
-            &service,
-            &[
-                "role",
-                "grant",
-                "--actor",
-                person,
-                "--role",
-                "cashier",
-                "--units",
-                shop,
-                "--key",
-                &format!("g-{person}"),
-            ],
-        );
-    }
-    let mut numbers = Vec::new();
-    for shop in ["BUGIS", "ORCHARD"] {
-        let posted = tql_ok(
-            &service,
-            &[
-                "journal",
-                "post",
-                "--kind",
-                "money",
-                "--unit",
-                shop,
-                "--line",
-                "account=CASH,amount_minor=1000,currency=SGD",
-                "--line",
-                "account=SALES,amount_minor=-1000,currency=SGD",
-                "--key",
-                &format!("till-{shop}"),
-            ],
-        );
-        numbers.push(posted["document"].as_str().unwrap().to_string());
-    }
-    let tia = db.credential("tia").await;
-    let get = |number: &str| {
-        tql_in(
-            &service,
-            &tia,
-            &here,
-            &["document", "get", "--number", number],
-            None,
-        )
-    };
-    let (code, own, _) = get(&numbers[0]);
-    assert_eq!(code, 0, "{own}");
-    assert_eq!(own["result"]["found"], true, "{own}");
-    // another shop's is as one that does not exist
-    let (code, theirs, _) = get(&numbers[1]);
-    let (none_code, none, _) = get("J-999999");
-    assert_eq!(code, none_code, "{theirs}");
-    assert_eq!(
-        theirs["result"].to_string(),
-        none["result"].to_string().replace("J-999999", &numbers[1])
-    );
-    // and in lists: not one entry of the other shop
-    let (code, entries, _) = tql_in(
-        &service,
-        &tia,
-        &here,
-        &[
-            "entry",
-            "list",
-            "--from",
-            "2026-01-01",
-            "--to",
-            "2099-12-31",
-        ],
-        None,
-    );
-    assert_eq!(code, 0, "{entries}");
-    assert!(entries.to_string().contains(&numbers[0]), "{entries}");
-    assert!(!entries.to_string().contains(&numbers[1]), "{entries}");
-    let (code, items, _) = tql_in(
-        &service,
-        &tia,
-        &here,
-        &["record", "list", "--type", "item"],
-        None,
-    );
-    assert_eq!(code, 0, "{items}");
-    assert!(items.to_string().contains("SHOE"), "{items}");
     std::fs::remove_dir_all(&here).ok();
     db.drop().await;
 }

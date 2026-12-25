@@ -119,9 +119,10 @@ impl Gate {
         };
         let plan = plan_in(whole, &clock.name, &clock.utc_offset, &found)
             .map_err(|faults| refused(&faults))?;
-        // the same answers come to more once a pack is there: the profile they make then is applied under a key of its own
+        // the same answers come to more once a pack is there: the profile they make then is applied under a key of its own.
+        // The 2: until 25 December 2026 they made a role too, so what they make now is not what the old key was used for
         let profile_key = if found == Found::default() {
-            format!("setup:{}:profile", &plan.digest[..32])
+            format!("setup:{}:profile2", &plan.digest[..32])
         } else {
             // of any number of packs, in the length a key may have
             let of_packs = Sha512::digest(packs.join("+").as_bytes());
@@ -130,7 +131,7 @@ impl Gate {
                 .take(8)
                 .map(|byte| format!("{byte:02x}"))
                 .collect();
-            format!("setup:{}:profile:{short}", &plan.digest[..32])
+            format!("setup:{}:profile2:{short}", &plan.digest[..32])
         };
         let openings: Vec<Value> = plan
             .openings
