@@ -93,6 +93,7 @@ No item of kind good. It proves the core knows no trade.
 | BLD-023 | A break on a migration changes what runs, for a trigger, an index and a constraint too | A break on a trigger, an index, a named and an unnamed constraint that a later migration drops; on each in force; on one only spoken of in a comment | `scripts/check-break-anchors`, alone and in the whole check | The first four are named with both files, and the whole check fails; the others are accepted | 0 | N |
 | BLD-024 | A break on Rust code changes the program, not its tests | A break on a line of a test module, of a helper and of an import behind `#[cfg(test)]`; on lines before, between and after such items | `scripts/check-break-anchors`, alone and in the whole check | The first three are named with their file, and the whole check fails; the others are accepted | 0 | N |
 | BLD-025 | A release needs the end-to-end run | A scratch repository with every public file and a stand-in for the run: one that holds, one that doesn't | `scripts/release-gate`; `scripts/release-gate --no-install` | It passes with the run that holds, `--from` the oldest public version; it refuses, naming the run, when it doesn't; without the run its last line says that it was left out | 0 | P |
+| BLD-026 | The guard tests leave nothing behind | An empty folder as the temporary one | The guard tests, once to their end and once stopped after a second | The folder is empty both times; it was not while they ran | 0 | N |
 
 ### 3.2 Cases and runner (P0-02)
 

@@ -12,6 +12,7 @@
 #   with passwords that are made here and never shown.
 #   BLD-021  the README's first steps run as they are printed, in a clone nobody has worked in
 #   BLD-022  no test names a day still to come without saying why (scripts/check-test-dates)
+#   BLD-026  the guard tests leave nothing in the temporary folder, at their end and when they are stopped half-way
 # The database tests start and stop a container of their own, under another name and port than the developer's.
 set -u
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -584,6 +585,16 @@ expect_accepted "BLD-020 a break script that builds nothing needs no such rule" 
 
 # ---------------------------------------------------------------- BLD-022: a day still to come in a test
 expect_accepted "BLD-022 the check for days still to come passes its own cases" "$root/scripts/tests/test_dates_test.sh"
+
+# ---------------------------------------------------------------- BLD-026: what the guard tests leave behind
+mkdir "$tmp/whole" "$tmp/stopped"
+TMPDIR="$tmp/whole" "$root/scripts/tests/guard_test.sh" >/dev/null 2>&1
+left="$(ls -A "$tmp/whole" | wc -l)"
+if [ "$left" = 0 ]; then ok "BLD-026 the guard tests leave nothing in the temporary folder"; else no "BLD-026 the guard tests leave nothing in the temporary folder ($left are left)"; fi
+TMPDIR="$tmp/stopped" "$root/scripts/tests/guard_test.sh" >/dev/null 2>&1 & guard=$!
+for _ in $(seq 1 100); do [ -n "$(ls -A "$tmp/stopped")" ] && break; sleep 0.1; done
+sleep 1; made="$(ls -A "$tmp/stopped" | wc -l)"; kill -TERM $guard 2>/dev/null; wait $guard 2>/dev/null; left="$(ls -A "$tmp/stopped" | wc -l)"
+if [ "$made" -gt 0 ] && [ "$left" = 0 ]; then ok "BLD-026 nor when they are stopped half-way"; else no "BLD-026 nor when they are stopped half-way ($made were there, $left are left)"; fi
 
 echo "tool tests: $pass passed, $fail failed"
 [ $fail -eq 0 ]
