@@ -677,6 +677,7 @@ async fn the_service_role_may_call_exactly_the_kernel_doors() {
             "kernel.set_document_status",
             "kernel.set_line_custom",
             "kernel.take_back_credential",
+            "kernel.undo",
             "kernel.units_written",
             "kernel.update_dimension_value",
             "kernel.update_field",

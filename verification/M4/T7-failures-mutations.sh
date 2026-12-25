@@ -57,7 +57,7 @@ breaks "the service does not give its limit to the gate" $S \
 breaks "a limit that cannot be read is ignored" $S \
   '                return ExitCode::from(78);' '                ledger_gate::DEFAULT_STATEMENT_TIMEOUT'
 breaks "the database away may not be retried" $G \
-  '    ErrorBody::new(ErrorCode::Error, "the record could not be read or written").retry()' '    ErrorBody::new(ErrorCode::Error, "the record could not be read or written")'
+  '    ErrorBody::new(ErrorCode::Error, words).retry()' '    ErrorBody::new(ErrorCode::Error, words)'
 breaks "the point before the event does not stop the process" $G \
   '            std::process::abort();' '            eprintln!("fault point passed");'
 breaks "the second entry of the plan is not posted" $G \

@@ -878,6 +878,8 @@ async fn another_shop_s_event_is_not_found_by_its_reversal() {
     for named in ["sb1", "sb2", "xb2", "rb1", "hb1", "cb1", "cc1"] {
         as_if_none(&s, "mia", "event.reverse", named, "no-such-key", undo).await;
     }
+    // nor by the number of its paper
+    as_if_none(&s, "mia", "event.reverse", &b1, &made_up(&b1), undo).await;
     assert_eq!(events(&s).await, before, "nothing written");
     // their own shop's is reversed as before
     sale(&s, "owner", "A", "SHOE-38", "60.00", None, "sa1").await;
@@ -891,7 +893,7 @@ async fn an_event_over_two_shops_is_reversed_by_who_sees_both() {
     let s = shop().await;
     managers(&s).await;
     let undo = |named: &str| json!({"event": named});
-    ok(
+    let moved = ok(
         &s.g,
         "owner",
         "stock.move",
@@ -899,6 +901,9 @@ async fn an_event_over_two_shops_is_reversed_by_who_sees_both() {
         "two",
     )
     .await;
+    // the paper is SHOP-A's, and its manager sees it: undoing it is refused in the paper's own name, never in the key's
+    let paper = moved["document"].as_str().unwrap().to_string();
+    as_if_none(&s, "mia", "event.reverse", &paper, &made_up(&paper), undo).await;
     as_if_none(&s, "mia", "event.reverse", "two", "no-such-key", undo).await;
     as_if_none(&s, "ben", "event.reverse", "two", "no-such-key", undo).await;
     ok(&s.g, "max", "event.reverse", undo("two"), "xtwo").await;

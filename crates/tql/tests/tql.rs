@@ -113,6 +113,10 @@ impl Fake {
                     record.lock().unwrap().push(request.clone());
                     answer(&request)
                 };
+                // no answer at all: the line is cut after the request came in
+                if status == 0 {
+                    continue;
+                }
                 let reply = format!(
                     "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
                     text.len()
@@ -690,6 +694,74 @@ fn cli_022_the_service_away_is_exit_1_with_an_error_that_may_be_retried() {
         error.message
     );
     assert!(took < Duration::from_secs(5), "{took:?}");
+}
+
+/// The line is lost after a command went out: it may be done or not. The answer names the key, also one `tql` made itself, and
+/// says to send it again with it; the same line without a key would be a second sale (M8, found by working a shop).
+#[test]
+fn a_command_without_an_answer_names_its_key() {
+    // the line cut, a gateway's own page, and the ledger's own word that the command may be sent again
+    let again = Reply::error(
+        "c",
+        ErrorBody::new(ErrorCode::Error, "the connection to the database was lost").retry(),
+    );
+    for lost in [
+        (0, String::new()),
+        (502, "<html>bad gateway</html>".into()),
+        (503, again.to_json()),
+    ] {
+        let fake = Fake::start(move |_| lost.clone());
+        let words = [
+            "account", "add", "--code", "X", "--name", "X", "--kind", "quantity",
+        ];
+        let (out, _) = tql(&fake.url(), &words);
+        assert_eq!(out.status.code(), Some(1), "{}", text(&out));
+        let made = fake.requests()[0].headers["idempotency-key"].clone();
+        let error = envelope(&out).error_body().unwrap().clone();
+        assert!(
+            error.message.ends_with(&format!(
+                ". Whether it was done isn't known: send it again with --key {made}, and it is done once"
+            )),
+            "{}",
+            error.message
+        );
+        assert_eq!(envelope(&out).idempotency_key(), Some(made.as_str()));
+        // the line it says is the same command once more
+        let (out, _) = tql(&fake.url(), &[&words[..], &["--key", &made]].concat());
+        assert_eq!(fake.requests()[1].headers["idempotency-key"], made);
+        assert_eq!(envelope(&out).idempotency_key(), Some(made.as_str()));
+        // a dry run and a read did nothing, and have no key to say
+        for nothing in [
+            [&words[..], &["--dry-run"]].concat(),
+            vec!["balance", "list"],
+        ] {
+            let (out, _) = tql(&fake.url(), &nothing);
+            let error = envelope(&out).error_body().unwrap().clone();
+            assert!(!error.message.contains("--key"), "{}", error.message);
+            assert_eq!(envelope(&out).idempotency_key(), None);
+        }
+    }
+}
+
+/// The line it says can be typed as it stands: a key with a blank stands in quotes. And a refusal that is final names none.
+#[test]
+fn the_key_it_names_can_be_typed_and_a_final_answer_names_none() {
+    let words = [
+        "account", "add", "--code", "X", "--name", "X", "--kind", "quantity", "--key",
+    ];
+    let fake = Fake::start(|_| (0, String::new()));
+    let (out, _) = tql(&fake.url(), &[&words[..], &["mei's second"]].concat());
+    let error = envelope(&out).error_body().unwrap().clone();
+    assert!(
+        error.message.contains(r"--key 'mei'\''s second', and"),
+        "{}",
+        error.message
+    );
+    let no = Reply::error("c", ErrorBody::new(ErrorCode::Refused, "not enough stock"));
+    let fake = Fake::start(move |_| (409, no.to_json()));
+    let (out, _) = tql(&fake.url(), &[&words[..], &["k1"]].concat());
+    let error = envelope(&out).error_body().unwrap().clone();
+    assert_eq!(error.message, "not enough stock");
 }
 
 #[test]

@@ -50,7 +50,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.16";
+pub const REGISTRY_VERSION: &str = "m8.17";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -4197,6 +4197,74 @@ impl Gate {
     }
 
     /// A document, its status and the history of its statuses.
+    /// `grant.list`: who holds which role and where (M8). Who gives roles at one shop sees that shop's, not everybody's. An actor
+    /// or a role that isn't there is an error, not an empty list: somebody who looks for what to take away must not read a slip
+    /// of the pen as "nothing"; and an actor whose roles are all out of sight is answered as one that isn't there.
+    pub(crate) async fn grants(
+        &self,
+        principal: &Principal,
+        inputs: &Map<String, Value>,
+    ) -> Result<Value, ErrorBody> {
+        let text = |name: &str| inputs.get(name).and_then(Value::as_str);
+        let (actor, role) = (text("actor"), text("role"));
+        let mut tx = self.session(principal).await?;
+        let (sees_all, actor_is_there, role_is_there): (bool, bool, bool) = sqlx::query_as(
+            "select coalesce(current_setting('ledger.scope', true), '') = 'all', \
+                    $2::text is null or exists (select 1 from foundation.actor a \
+                                                 where a.business_id = $1::uuid and a.code = $2), \
+                    $3::text is null or exists (select 1 from control.role r where r.business_id = $1::uuid and r.code = $3)",
+        )
+        .bind(&self.business)
+        .bind(actor)
+        .bind(role)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(database)?;
+        let rows: Value = sqlx::query_scalar(
+            "with held as ( \
+               select a.code as actor, r.code as role, g.id, g.valid_from, g.valid_to, g.revoked_at, a.kind, a.display_name, r.name, \
+                      g.revoked_at is null and (g.valid_from is null or g.valid_from <= clock_timestamp()) \
+                        and (g.valid_to is null or g.valid_to > clock_timestamp()) as live, \
+                      (select coalesce(jsonb_agg(u.code order by u.code), '[]') from control.role_grant_unit x \
+                         join foundation.org_unit u on u.business_id = x.business_id and u.id = x.org_unit_id \
+                        where x.business_id = g.business_id and x.grant_id = g.id) as units \
+                 from control.role_grant g \
+                 join foundation.actor a on a.business_id = g.business_id and a.id = g.actor_id \
+                 join control.role r on r.business_id = g.business_id and r.code = g.role_code \
+                where g.business_id = $1::uuid and ($2::text is null or a.code = $2) and ($3::text is null or r.code = $3) \
+                  and ($5 or current_setting('ledger.actor_id', true) in (a.id::text, a.principal_id::text) \
+                       or (select bool_and(foundation.sees_unit(x.org_unit_id)) from control.role_grant_unit x \
+                            where x.business_id = g.business_id and x.grant_id = g.id))) \
+             select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object( \
+                      'grant', replace(id::text, '-', ''), 'actor', actor, 'kind', kind, 'name', display_name, \
+                      'role', role, 'role_name', name, 'units', units, 'valid_from', valid_from, 'valid_to', valid_to, \
+                      'revoked_at', revoked_at, 'live', live)) order by actor, role, id), '[]') \
+               from held where live or $4",
+        )
+        .bind(&self.business)
+        .bind(actor)
+        .bind(role)
+        .bind(inputs.get("ended").and_then(Value::as_bool) == Some(true))
+        .bind(sees_all)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(database)?;
+        tx.rollback().await.map_err(database)?;
+        let none = rows.as_array().is_none_or(Vec::is_empty);
+        for (there, kind, code) in [
+            (actor_is_there && (sees_all || !none), "actor", actor),
+            (role_is_there, "role", role),
+        ] {
+            if let (false, Some(code)) = (there, code) {
+                return Err(ErrorBody::new(
+                    ErrorCode::Invalid,
+                    format!("there is no {kind} {code}"),
+                ));
+            }
+        }
+        Ok(json!({"grants": rows}))
+    }
+
     /// Who signed in, for whom, and which roles they hold where: the first thing an agent should ask.
     async fn me(&self, principal: &Principal) -> Result<Value, ErrorBody> {
         let grants: Value = sqlx::query_scalar(
@@ -4934,7 +5002,14 @@ pub fn database(error: sqlx::Error) -> ErrorBody {
     }
     // the caller sees a plain message; the cause goes to the service's log, without inputs or settings
     eprintln!("ledger-gate: database error: {error}");
-    ErrorBody::new(ErrorCode::Error, "the record could not be read or written").retry()
+    // away, not at fault: whoever stands at the till should know which it is (found by working a shop with it stopped)
+    let words = match error {
+        sqlx::Error::Io(_) | sqlx::Error::PoolTimedOut | sqlx::Error::PoolClosed => {
+            "the database does not answer"
+        }
+        _ => "the record could not be read or written",
+    };
+    ErrorBody::new(ErrorCode::Error, words).retry()
 }
 
 /// A command that lands where the actor's grants do not reach: one answer, whether asked before it runs or after.
@@ -5052,6 +5127,26 @@ impl Gate {
         let mut said = stays;
         said.extend(settings["left_out"].as_array().cloned().unwrap_or_default());
         Ok(json!({"profile": profile, "left_out": said}))
+    }
+}
+
+#[cfg(test)]
+mod away {
+    use super::database;
+
+    #[test]
+    fn a_database_that_is_away_is_told_from_one_that_fails() {
+        for away in [
+            sqlx::Error::PoolTimedOut,
+            sqlx::Error::PoolClosed,
+            sqlx::Error::Io(std::io::ErrorKind::ConnectionReset.into()),
+        ] {
+            let said = database(away);
+            assert!(said.retry);
+            assert_eq!(said.message, "the database does not answer");
+        }
+        let failed = database(sqlx::Error::RowNotFound);
+        assert_eq!(failed.message, "the record could not be read or written");
     }
 }
 

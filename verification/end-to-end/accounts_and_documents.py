@@ -170,7 +170,11 @@ def people_holds_and_history(shop, sums):
         what="nobody calls it undone by hand: a document's status moves by the document's own commands",
         rule="document.move-listed",
     )
-    shop.do(f"event reverse --event {w['_key']}", what="undone by a new entry, not erased")
+    shop.do(
+        f"event reverse --event {w['document']}",
+        what="undone by the number of its paper, not erased",
+        test=lambda x: x["reversed"] == w["_key"] and x["first_effective_at"] and x["effective_at"],
+    )
     shop.do(f"event reverse --event {w['_key']}", code=2, what="and only once")
     shop.do("party redact --code P-BEN", code=4, what="erasing a person without a reason is not taken")
     shop.do(

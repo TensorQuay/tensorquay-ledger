@@ -141,13 +141,9 @@ pub(super) fn document_move() -> Call {
 }
 
 pub(super) fn event_reverse() -> Call {
-    Call::new(
-        info_event_reverse,
-        GROUP,
-        "select kernel.reverse_event(kernel.may_be_reversed($1))",
-    )
-    .moving(Moves::Written)
-    .dating(Dates::Entry)
+    Call::new(info_event_reverse, GROUP, "select kernel.undo($1)")
+        .moving(Moves::Written)
+        .dating(Dates::Entry)
 }
 
 fn info_journal_post() -> CommandInfo {
@@ -280,13 +276,13 @@ fn info_event_reverse() -> CommandInfo {
             text(
                 "event",
                 true,
-                "The key of the command that posted the journal",
+                "What to undo: the number of its paper, such as S-000003, or the key of the command that posted it",
             ),
             InputSpec::new(
                 "effective_at",
                 InputKind::Time,
                 false,
-                "When the reversal takes effect: now unless given",
+                "When the reversal takes effect: now unless given. Last month's figures keep what is undone today",
             ),
         ],
     }

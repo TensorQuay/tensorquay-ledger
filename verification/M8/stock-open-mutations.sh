@@ -19,7 +19,7 @@ L=crates/ledger-mod-stock/src/lib.rs
 U=crates/ledger-mod-stock/src/uncosted.rs
 A=crates/ledger-mod-sales/src/lib.rs
 W=crates/ledger-mod-stock/src/low.rs
-J=crates/ledger-gate/src/handlers/journal.rs
+J=migrations/0086_undo_by_number.sql
 files="$K $N $L $U $A $W $J"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
@@ -115,8 +115,8 @@ breaks 'the database refuses a line of 0' $K \
   '     and amount_minor is not null and (amount_minor <> 0 or values_variant_id is not null) and currency is not null)' \
   '     and amount_minor is not null and amount_minor <> 0 and currency is not null)'
 breaks 'an opening is reversed and leaves the goods without a cost, in other words' $J \
-  '"select kernel.reverse_event(kernel.may_be_reversed($1))"' \
-  '"select kernel.reverse_event($1)"'
+  '  done := kernel.reverse_event(kernel.may_be_reversed(' \
+  '  done := kernel.reverse_event(('
 breaks 'the opening does not say what is missing' $K \
   '   where x.units > 0;' \
   '   where false;'
