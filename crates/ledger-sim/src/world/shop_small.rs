@@ -61,7 +61,7 @@ const METHODS: [&str; 3] = ["CASH", "CARD-CLEARING", "PAYNOW-CLEARING"];
 
 /// A payment method as `sale.record` takes it (M8, task 5a): the word, whose account is the business's setting
 /// `sales.method.<word>`. The world's movement names the account.
-fn method_word(account: &str) -> &'static str {
+pub(super) fn method_word(account: &str) -> &'static str {
     match account {
         "CASH" => "cash",
         "CARD-CLEARING" => "card",
@@ -87,12 +87,12 @@ pub const REFUND_OVER_LIMIT: &str = "a refund over the limit";
 pub const COUNT_MISSING: &str = "a count that finds a pair missing";
 pub const RATE_CHANGE: &str = "a change of the GST rate";
 
-fn variant(style: u32, size: u32) -> String {
+pub(super) fn variant(style: u32, size: u32) -> String {
     format!("STY-{style:02}-{size}")
 }
 
 /// The style and the size of a variant.
-fn parts_of(code: &str) -> Result<(u32, u32), String> {
+pub(super) fn parts_of(code: &str) -> Result<(u32, u32), String> {
     let style = code.get(4..6).and_then(|s| s.parse().ok());
     let size = code.get(7..9).and_then(|s| s.parse().ok());
     style
@@ -101,12 +101,12 @@ fn parts_of(code: &str) -> Result<(u32, u32), String> {
 }
 
 /// A variant's shelf price, GST included, in cents.
-fn price(style: u32, size: u32) -> i64 {
+pub(super) fn price(style: u32, size: u32) -> i64 {
     4_000 + 500 * i64::from(style * 7 % 17) + if size >= LARGE { 500 } else { 0 }
 }
 
 /// A style's usual cost: 45 % of its smaller sizes' price, to the cent.
-fn usual_cost(style: u32) -> i64 {
+pub(super) fn usual_cost(style: u32) -> i64 {
     price(style, SIZES[0]) * 45 / 100
 }
 
@@ -116,20 +116,20 @@ fn rounded(n: i64, d: i64) -> i64 {
 }
 
 /// The GST in a price that includes it.
-fn gst_in(gross: i64, percent: i64) -> i64 {
+pub(super) fn gst_in(gross: i64, percent: i64) -> i64 {
     rounded(gross * percent, 100 + percent)
 }
 
 /// Cents as `tql` takes money: 6000 is "60.00".
-fn money_text(cents: i64) -> String {
+pub(super) fn money_text(cents: i64) -> String {
     format!("{}.{:02}", cents / 100, cents % 100)
 }
 
-fn money(account: &str, cents: i64) -> Line {
+pub(super) fn money(account: &str, cents: i64) -> Line {
     Line::money(account, CURRENCY, cents)
 }
 
-fn input(name: &str, value: impl Into<String>) -> (String, String) {
+pub(super) fn input(name: &str, value: impl Into<String>) -> (String, String) {
     (name.to_string(), value.into())
 }
 

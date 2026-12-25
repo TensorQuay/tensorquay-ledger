@@ -27,6 +27,10 @@ pub struct Step {
     pub value: Option<String>,
     /// The business day of a command; none for the set-up (M6, task 6: every day end is compared).
     pub day: Option<Date>,
+    /// Whose credential it is sent with (M8, task 10a); the replay's own where nobody is named.
+    pub actor: Option<String>,
+    /// For the step that makes somebody's credential: whose. The reply's secret is kept for their steps, in memory only.
+    pub makes_key_of: Option<String>,
 }
 
 /// A step of the set-up, to be recorded.
@@ -36,6 +40,8 @@ fn recorded(args: Vec<String>) -> Step {
         expect: Outcome::Recorded,
         value: None,
         day: None,
+        actor: None,
+        makes_key_of: None,
     }
 }
 
@@ -140,7 +146,9 @@ pub fn journal(movement: &Movement, at: &str, key: &str) -> Result<Vec<String>, 
 /// The fields of a line given back or taken in exchange: a sale's line's (M8, task 5c).
 const SOLD: &[&str] = &["sku", "quantity", "unit_price", "tax_code"];
 
-const RECORDS: [(&str, &str, &str, &[&str]); 9] = [
+const RECORDS: [(&str, &str, &str, &[&str]); 10] = [
+    // M8, task 10a: what a transfer moves
+    ("stock.move", "line", "line", &["sku", "quantity"]),
     (
         "stock.receive",
         "line",
@@ -243,15 +251,47 @@ pub fn steps(world: &World) -> Result<Vec<Step>, String> {
     let setup = world.setup();
     let prefix = format!("{}-{}", setup.profile, world.seed());
     let mut steps = setup_steps(setup, &prefix)?;
+    steps.extend(people_steps(world, &prefix));
     for command in world.commands() {
+        let mut args = command_args(command, &setup.zone)?;
+        if world.has_people() {
+            // people sell now: a sale of an earlier day by staff would wait for approval, rightly
+            if let Some(at) = args.iter().position(|arg| *arg == flag("effective_at")) {
+                args.drain(at..at + 2);
+            }
+        }
         steps.push(Step {
-            args: command_args(command, &setup.zone)?,
+            args,
             expect: command.expect.clone(),
             value: command.value.clone(),
             day: Some(setup.zone.date_of(command.at)),
+            actor: (world.has_people() && command.actor != "owner").then(|| command.actor.clone()),
+            makes_key_of: None,
         });
     }
     Ok(steps)
+}
+
+/// The people of a world (M8, task 10a): each made by the owner, given their role at their units, and a credential of their own.
+fn people_steps(world: &World, prefix: &str) -> Vec<Step> {
+    let words = |line: String| line.split(' ').map(String::from).collect::<Vec<_>>();
+    let mut steps = Vec::new();
+    for (code, role, units) in world.people() {
+        steps.push(recorded(words(format!(
+            "actor add --code {code} --kind person --key {prefix}-setup-actor-{code}"
+        ))));
+        steps.push(recorded(words(format!(
+            "role grant --actor {code} --role {role} --units {} --key {prefix}-setup-role-{code}",
+            units.join(",")
+        ))));
+        steps.push(Step {
+            makes_key_of: Some((*code).to_string()),
+            ..recorded(words(format!(
+                "credential issue --actor {code} --label {code} --key {prefix}-setup-key-{code}"
+            )))
+        });
+    }
+    steps
 }
 
 /// The setup of a world as calls: each account, each item with its variants, each party, then the opening movements,
@@ -304,7 +344,24 @@ pub fn setup_steps(setup: &crate::world::Setup, prefix: &str) -> Result<Vec<Step
         ]);
         steps.push(recorded(args));
     }
+    // M8, task 10a: a shop with people stands on its packs. They bring the accounts of money and the edges; the places are its own
+    let on_packs = setup.profile == "shop-branches";
     for account in &setup.accounts {
+        if on_packs {
+            if let Some(unit) = account.unit.as_deref() {
+                let kind = match account.code.as_str() {
+                    "LOC-STORE" => "stockroom",
+                    "LOC-TRANSIT" => "in-transit",
+                    _ => "shop",
+                };
+                let line = format!(
+                    "location add --code {0} --name {0} --kind {kind} --unit {unit} --key {prefix}-setup-{0}",
+                    account.code
+                );
+                steps.push(recorded(line.split(' ').map(String::from).collect()));
+            }
+            continue;
+        }
         let kind = match account.kind {
             AccountKind::Quantity => "quantity",
             AccountKind::Money => "money",
@@ -590,6 +647,8 @@ pub fn replay(world: &World, program: &Path, env: &[(String, String)]) -> Report
     let mut ends = world.day_ends().iter().peekable();
     let mut differed = false;
     let mut resumed = None;
+    // each person's credential, as the service gave it (M8, task 10a)
+    let mut keys: BTreeMap<String, String> = BTreeMap::new();
     for step in &steps {
         if let Some(day) = step.day {
             while let Some(end) = ends.next_if(|end| end.date < day) {
@@ -605,7 +664,17 @@ pub fn replay(world: &World, program: &Path, env: &[(String, String)]) -> Report
             .nth(1)
             .cloned()
             .unwrap_or_default();
-        let (code, envelope) = match call(program, &step.args, env) {
+        let mut own = env.to_vec();
+        if let Some(actor) = &step.actor {
+            let Some(key) = keys.get(actor) else {
+                report.problems.push(format!(
+                    "{label}: {actor} has no credential of their own: the set-up gave none"
+                ));
+                continue;
+            };
+            own.push(("LEDGER_CREDENTIAL".into(), key.clone()));
+        }
+        let (code, envelope) = match call(program, &step.args, &own) {
             Ok(answer) => answer,
             Err(problem) => {
                 report.problems.push(format!("{label}: {problem}"));
@@ -616,6 +685,11 @@ pub fn replay(world: &World, program: &Path, env: &[(String, String)]) -> Report
             }
         };
         report.steps_run += 1;
+        if let Some(actor) = &step.makes_key_of
+            && let Some(key) = envelope["result"]["credential"].as_str()
+        {
+            keys.insert(actor.clone(), key.to_string());
+        }
         if resumed.is_none() {
             resumed = Some(envelope["replayed"] == true);
             report.resumed = resumed == Some(true);
@@ -635,6 +709,9 @@ pub fn replay(world: &World, program: &Path, env: &[(String, String)]) -> Report
                 .problems
                 .push(format!("{label}: the answer key records it, the program left with {code}: {message}")),
             (Outcome::Refused { rule: expected }, 2) if *expected == rule => {}
+            // refused for who asks (M8, task 10a)
+            (Outcome::Refused { rule: expected }, 5)
+                if *expected == rule && step.actor.is_some() => {}
             (Outcome::Refused { rule: expected }, code) => report.problems.push(format!(
                 "{label}: the answer key refuses it by {expected}, the program left with {code} ({rule}): {message}"
             )),

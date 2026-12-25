@@ -46,6 +46,14 @@ Reports aren't kept, so nothing had to be mended in a shop's books. OPERATING.md
 | money, holds, another business, one unit's sessions as they were | the first test's end, `rpt_001_...`, `rpt_005_...` (green on main too: they guard, and show no fault) |
 | in a shop's whole life, one manager's shelf against sums by hand | the end-to-end run, four checks more |
 
+**Read by somebody who had not made it** (a practice shop's month with this view, every reader's report beside `balance list`, after a hold, a
+refund at the other shop, a move taken back, a unit that moves, a shop that closes): nobody sees a line that isn't theirs, and nobody misses one
+that is. Two things to know:
+
+- **A role scoped `own`** reads in a report what it moved itself, at both ends, and nothing in `balance list`: "LOC-TAMPINES 1" is then what they sent
+  there, not what stands there. It was so before. No role we ship is scoped `own`.
+- **A manager can learn the number of another unit's paper,** by asking a report by document: of a paper with a line of their goods.
+
 ## How long a report takes
 
 200,000 entries with 400,000 lines written straight to the tables, one in a hundred at shop A; the middle call of four through `tql`, the two views in turn
