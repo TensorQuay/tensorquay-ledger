@@ -1,0 +1,29 @@
+# evidence: stock-by-place-older-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M7/T5-reporting-mutations.sh a hold is counted a day is the server a session of one unit a session sees the units a session that sees its own a session of another business a unit's codes come from
+# when: 2026-12-25T14:37:35Z
+# commit: c1f6a6c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T5-reporting-mutations.sh: 7 break(s), 7 with tests that saw them last time
+CAUGHT   a hold is counted as posted: 1 test(s) fail (asked the tests of last time)
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+CAUGHT   a day is the server's, not the business's: 1 test(s) fail (asked the tests of last time)
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+CAUGHT   a session of one unit sees every unit's lines: 2 test(s) fail (asked the tests of last time)
+           rpt_005_a_scope_limits_the_rows
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a session sees the units it does not reach: 2 test(s) fail (asked the tests of last time)
+           rpt_005_a_scope_limits_the_rows
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a session that sees its own records sees none: 1 test(s) fail (asked the tests of last time)
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a session of another business sees these lines: 1 test(s) fail (asked the tests of last time)
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a unit's codes come from the unit up, not from the root down: 3 test(s) fail (asked the tests of last time)
+           rpt_003_a_unit_rolls_up_what_is_under_it
+           rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own
+           rpt_005_a_scope_limits_the_rows
+restored: the tests pass again on the code as it is
+breaks: 7 caught (7 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

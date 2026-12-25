@@ -839,6 +839,9 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
 - **Names in Tamil on an install made before 25 December 2026:** the fonts folder is yours, so an upgrade adds nothing to it. Once:
   `cp /usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf ~/.ledger/<name>/fonts/` (Debian and Ubuntu: the package
   `fonts-noto-core`). It is used at once.
+- **Stock in a report, for the manager of one shop** (core migration 0085): when goods had moved between shops, or were opened for
+  two in one command, their stock report was wrong, and could show another shop's place; so was stock by unit, for everybody.
+  It is right now, for past days too. `tql balance list` was right all along.
 - **More than one install on a machine:** an install made or upgraded from 25 December 2026 on keeps its image under a name of its own,
   `tensorquay-ledgerd:ledger-<name>`. An upgrade gives that name to the new image, and the one before it
   is gone then: the way back is the backup, with the older version's programs. An install made before that day may have lost its image to

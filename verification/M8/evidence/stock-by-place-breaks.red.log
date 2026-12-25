@@ -1,0 +1,36 @@
+# evidence: stock-by-place-breaks (red)
+# command: env LC_ALL=C.UTF-8 verification/M8/stock-by-place-mutations.sh
+# when: 2026-12-25T14:28:35Z
+# commit: c1f6a6c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   who sees a place's goods goes by the entry: 2 test(s) fail
+           a_place_s_line_is_the_place_s
+           a_shop_s_manager_reads_the_stock_that_is_there
+CAUGHT   the entry is enough to see another place's goods: 1 test(s) fail
+           a_shop_s_manager_reads_the_stock_that_is_there
+CAUGHT   everybody sees every place's goods: 3 test(s) fail
+           a_place_s_line_is_the_place_s
+           a_shop_s_manager_reads_the_stock_that_is_there
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   money is nobody's but the owner's: 3 test(s) fail
+           a_place_s_line_is_the_place_s
+           rpt_005_a_scope_limits_the_rows
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a report by unit goes by the entry: 1 test(s) fail
+           a_place_s_line_is_the_place_s
+CAUGHT   who sees only their own sees no goods they moved: 1 test(s) fail
+           a_place_s_line_is_the_place_s
+CAUGHT   goods that are only held count as moved: 1 test(s) fail
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+CAUGHT   another business sees these goods: 1 test(s) fail
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a line of a place stands in both halves: 4 test(s) fail
+           a_place_s_line_is_the_place_s
+           a_shop_s_manager_reads_the_stock_that_is_there
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+restored: the tests pass again on the code as it is
+breaks: 9 caught, 0 missed or not run
+# ----
+# exit code: 1

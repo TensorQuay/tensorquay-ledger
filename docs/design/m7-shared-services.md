@@ -868,14 +868,15 @@ erDiagram
 | `account`, `account_kind` | The account's code and kind |
 | `item` | The variant's SKU, on a quantity line |
 | `party` | The party's code, when the line is kept under one |
-| `units` | The codes of the units from the root down to the line's own. Worked out once for a unit, not for every line: a roll-up and a filter read it without a function call for each row |
+| `units` | The codes of the units from the root down to the line's own: its place's, where its account belongs to a unit, else its entry's (M8). Worked out once for a unit, not for every line: a roll-up and a filter read it without a function call for each row |
 | `currency`, `amount_minor` | A money line: its amount in minor units, as `balance list` gives it |
 | `quantity` | A quantity line |
 | `dims` | The line's dimensions |
 | `document` | The number of the entry's document, if it has one |
 
 **The view states the session's scope itself,** once for an entry, in the words of the entries' own policy (M3, task
-5): the session's business; every unit, or the units it reaches, or the entries its own actor made. A session sees the
+5): the session's business; every unit, or the units it reaches, or the entries its own actor made. Since M8 a line of a place
+(an account that belongs to a unit) goes by the place, as its balance does: goods moved between two shops are one entry. A session sees the
 lines of the units it reaches and no other. A pending or void entry is not in it.
 
 **The core's measures of `journal_line`:**

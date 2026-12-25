@@ -1,0 +1,16 @@
+# evidence: stock-by-place-older-3 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T8b3-variant-groupings-mutations.sh view without its scope item_code read from the SKU
+# when: 2026-12-25T14:41:57Z
+# commit: c1f6a6c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T8b3-variant-groupings-mutations.sh: 2 break(s), 2 with tests that saw them last time
+CAUGHT   the journal's view without its scope: 1 test(s) fail (asked the tests of last time)
+           a_variant_field_grouping_respects_scope
+CAUGHT   item_code read from the SKU: 2 test(s) fail (asked the tests of last time)
+           item_code_is_a_grouping
+           rpt_020_an_exchange_by_size_and_item
+restored: the tests pass again on the code as it is
+breaks: 2 caught (2 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

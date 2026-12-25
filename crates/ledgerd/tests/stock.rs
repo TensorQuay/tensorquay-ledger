@@ -1916,6 +1916,107 @@ async fn stock_on_hand_as_of_a_day() {
     );
 }
 
+/// Whoever asks, the report of stock and `balance.list` say the same of every place they see (M8), whatever moved it: an
+/// opening for two shops, goods sent from one to the other, at once or on their way. The two places in sight of one manager
+/// are their own alone.
+#[tokio::test]
+async fn a_shop_s_manager_reads_the_stock_that_is_there() {
+    let s = shop().await;
+    opening_accounts(&s).await;
+    for (code, unit) in [("ben", "SHOP-BUGIS"), ("mia", "SHOP-ORCHARD")] {
+        ok(
+            &s.g,
+            "owner",
+            "actor.add",
+            json!({"code": code, "kind": "person"}),
+            &format!("a-{code}"),
+        )
+        .await;
+        ok(
+            &s.g,
+            "owner",
+            "role.grant",
+            json!({"actor": code, "role": "manager", "units": [unit]}),
+            &format!("g-{code}"),
+        )
+        .await;
+    }
+    let steps = [
+        (
+            "stock.open",
+            opened(&[
+                ("LOC-BUGIS", "SHOE-43", "10", "46.00"),
+                ("LOC-ORCHARD", "SHOE-43", "6", "46.00"),
+            ]),
+            [10, 6, 0],
+        ),
+        (
+            "stock.move",
+            json!({"from": "LOC-BUGIS", "to": "LOC-ORCHARD", "lines": [{"sku": "SHOE-43", "quantity": "3"}]}),
+            [7, 9, 0],
+        ),
+        (
+            "stock.move",
+            json!({"from": "LOC-BUGIS", "to": "LOC-ORCHARD", "by_transit": true,
+                   "lines": [{"sku": "SHOE-43", "quantity": "1"}]}),
+            [6, 9, 1],
+        ),
+    ];
+    for (n, (command, inputs, there)) in steps.into_iter().enumerate() {
+        ok(&s.g, "owner", command, inputs, &format!("step-{n}")).await;
+        let [bugis, orchard, transit] = there;
+        for (reader, sees) in [
+            (
+                "owner",
+                vec![
+                    ("LOC-BUGIS", bugis),
+                    ("LOC-ORCHARD", orchard),
+                    ("LOC-TRANSIT", transit),
+                ],
+            ),
+            ("ben", vec![("LOC-BUGIS", bugis)]),
+            ("mia", vec![("LOC-ORCHARD", orchard)]),
+        ] {
+            let mut sees: Vec<(String, i64)> = sees
+                .into_iter()
+                .filter(|(_, n)| *n != 0)
+                .map(|(place, n)| (place.to_string(), n))
+                .collect();
+            sees.sort();
+            for (read, inputs, rows, value) in [
+                (
+                    "report.run",
+                    json!({"code": "stock-on-hand"}),
+                    "rows",
+                    "on_hand_end",
+                ),
+                ("balance.list", json!({}), "balances", "quantity"),
+            ] {
+                let reply =
+                    s.g.read_as(&who(reader), read, inputs.as_object().unwrap())
+                        .await;
+                assert!(reply.is_ok(), "{reader} {read}: {reply:?}");
+                let answer = reply.result_value().unwrap();
+                let mut said: Vec<(String, i64)> = answer[rows]
+                    .as_array()
+                    .unwrap_or_else(|| panic!("{read}: {answer}"))
+                    .iter()
+                    .filter_map(|row| {
+                        let place = row["account"]
+                            .as_str()
+                            .filter(|code| code.starts_with("LOC-"))?;
+                        let there = row[value].as_str()?.parse::<f64>().ok()?;
+                        Some((place.to_string(), there as i64))
+                    })
+                    .filter(|(_, n)| *n != 0)
+                    .collect();
+                said.sort();
+                assert_eq!(said, sees, "{command} {n}: {reader}'s {read}: {answer}");
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------- the stock of the first day (stock.open)
 
 async fn opening_accounts(s: &Shop) {

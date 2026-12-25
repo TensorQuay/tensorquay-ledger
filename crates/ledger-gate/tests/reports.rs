@@ -575,7 +575,8 @@ async fn rpt_005_a_scope_limits_the_rows() {
     db.drop().await;
 }
 
-/// The lines a session sees: through the subject's view, and through the entries' own row-level security.
+/// The lines a session sees: through the subject's view, and through the entries' own row-level security. They are the same
+/// but for a place's line, which goes by the place (`a_place_s_line_is_the_place_s`); no entry here touches two places.
 async fn lines_seen(g: &Gate, who: &str) -> (Vec<(String, i32)>, Vec<(String, i32)>) {
     let mut tx = g.session(&person(who)).await.unwrap();
     let through_the_view: Vec<(String, i32)> =
@@ -1048,6 +1049,169 @@ async fn the_model_comes_with_the_business_and_the_service_cannot_write_it() {
         )
         .await,
         0
+    );
+    db.drop().await;
+}
+
+/// What a reader's report says lies at each place, and what `balance.list` says of it.
+async fn at_the_places(g: &Gate, who: &str) -> (Vec<(String, f64)>, Vec<(String, f64)>) {
+    let sorted = |rows: &Value, value: &str| {
+        let mut found: Vec<(String, f64)> = rows
+            .as_array()
+            .unwrap_or_else(|| panic!("rows: {rows}"))
+            .iter()
+            .filter(|row| {
+                row["account"]
+                    .as_str()
+                    .is_some_and(|code| code.starts_with("LOC-"))
+            })
+            .map(|row| {
+                let there = row[value].as_str().unwrap().parse::<f64>().unwrap();
+                (row["account"].as_str().unwrap().to_string(), there)
+            })
+            .filter(|(_, there)| *there != 0.0)
+            .collect();
+        found.sort_by(|a, b| a.0.cmp(&b.0));
+        found
+    };
+    let report = answer(
+        g,
+        who,
+        json!({"measures": ["quantity_total"], "group_by": ["account"], "where": "account_kind = quantity"}),
+    )
+    .await;
+    let balances = g.read_as(&person(who), "balance.list", &Map::new()).await;
+    assert!(balances.is_ok(), "{who}: {balances:?}");
+    let balances = balances.result_value().unwrap();
+    (
+        sorted(&report["rows"], "quantity_total"),
+        sorted(&balances["balances"], "quantity"),
+    )
+}
+
+/// A line of a place is the place's, whatever unit its entry lands on (M8). Goods moved between two shops, or opened for two in
+/// one entry, are one entry of the unit above both: the manager of one had a report without them, and read less than nothing
+/// on a shelf that wasn't empty.
+#[tokio::test]
+async fn a_place_s_line_is_the_place_s() {
+    let db = TestDb::fresh().await;
+    business(&db).await;
+    let g = Gate::open(db.app.clone()).await.unwrap();
+    shop(&g).await;
+    ok(
+        &g,
+        "account.add",
+        json!({"code": "LOC-ORCHARD", "name": "LOC-ORCHARD", "kind": "quantity", "unit": "SHOP-ORCHARD"}),
+        "p1",
+    )
+    .await;
+    // 5 at Bugis, 8 at Wholesale; then 2 from Bugis to Orchard (an entry of RETAIL) and 1 to Wholesale (one of the root)
+    for (to, n, key) in [("LOC-ORCHARD", 2, "p2"), ("LOC-WH", 1, "p3")] {
+        ok(
+            &g,
+            "journal.post",
+            shoes("LOC-BUGIS", to, n, "2083-01-10T09:00:00+08:00"),
+            key,
+        )
+        .await;
+    }
+    let (bugis, orchard, wholesale) = (
+        ("LOC-BUGIS".to_string(), 2.0),
+        ("LOC-ORCHARD".to_string(), 2.0),
+        ("LOC-WH".to_string(), 9.0),
+    );
+    for (who, there) in [
+        ("owner", vec![bugis.clone(), orchard.clone(), wholesale]),
+        ("mgr", vec![bugis.clone(), orchard]),
+        ("bugis", vec![bugis]),
+    ] {
+        let (report, balances) = at_the_places(&g, who).await;
+        assert_eq!(report, there, "{who}: the report");
+        assert_eq!(balances, there, "{who}: the balances");
+    }
+    // a report by unit has each line in its place's: nothing that was moved stands in the unit above, or in the sender's
+    let by_unit = answer(
+        &g,
+        "owner",
+        json!({"measures": ["quantity_total"], "group_by": ["unit"], "where": "account_kind = quantity"}),
+    )
+    .await;
+    let units: Vec<(String, f64)> = by(&by_unit, "unit", "quantity_total")
+        .into_iter()
+        .map(|(unit, n)| {
+            (
+                unit.as_str().unwrap().to_string(),
+                n.as_str().unwrap().parse().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        units,
+        vec![
+            ("SHOP-BUGIS".to_string(), 2.0),
+            ("SHOP-ORCHARD".to_string(), 2.0),
+            ("WHOLESALE".to_string(), 9.0)
+        ],
+        "{by_unit}"
+    );
+    // money has no place: a line of it is its entry's unit's, as before, and what is posted above stays above
+    ok(
+        &g,
+        "journal.post",
+        sale("RETAIL", 900, None, "2083-01-11T10:00:00+08:00"),
+        "p4",
+    )
+    .await;
+    let cash = json!({"measures": ["amount_in"], "where": "account = CASH"});
+    for (who, cents) in [("mgr", 13400), ("bugis", 8500)] {
+        let seen = answer(&g, who, cash.clone()).await;
+        assert_eq!(seen["rows"][0]["amount_in"], json!(cents), "{who}: {seen}");
+    }
+    // who sees only what they made sees both ends of what they moved, wherever the places are
+    for (command, inputs, key) in [
+        (
+            "role.add",
+            json!({"code": "mover", "name": "Mover", "for_kind": "person"}),
+            "m1",
+        ),
+        (
+            "permission.set",
+            json!({"role": "mover", "resource": "command:journal.post", "scope": "all"}),
+            "m2",
+        ),
+        (
+            "permission.set",
+            json!({"role": "mover", "resource": "read:report.query", "scope": "own"}),
+            "m3",
+        ),
+        ("actor.add", json!({"code": "mo", "kind": "person"}), "m4"),
+        ("role.grant", json!({"actor": "mo", "role": "mover"}), "m5"),
+    ] {
+        ok(&g, command, inputs, key).await;
+    }
+    let moved = g
+        .run_as(
+            &person("mo"),
+            "journal.post",
+            &request(shoes("LOC-WH", "LOC-BUGIS", 3, "2083-01-12T09:00:00+08:00")),
+            Some("m6"),
+            false,
+        )
+        .await;
+    assert!(moved.is_ok(), "{moved:?}");
+    let own = answer(
+        &g,
+        "mo",
+        json!({"measures": ["quantity_total"], "group_by": ["account"]}),
+    )
+    .await;
+    assert_eq!(
+        by(&own, "account", "quantity_total"),
+        vec![
+            (json!("LOC-BUGIS"), json!("3.0000")),
+            (json!("LOC-WH"), json!("-3.0000"))
+        ],
+        "{own}"
     );
     db.drop().await;
 }
