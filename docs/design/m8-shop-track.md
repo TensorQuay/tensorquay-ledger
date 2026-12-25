@@ -4648,3 +4648,54 @@ the address read without a log line; the tax by rate worked out from the total; 
 
 About 3 days, two pull requests: **first** the Sales pack's part, which every shop needs (`description`, `business_name`, `credit_of`, `sales.due_on`, the currency, the plain three, the void's mark, the page): 2; **then** the Singapore pack's (addresses, `requires`, the hidden field, the four): 1.
 The first part needs nothing of task 7a and may be built before it.
+
+## 29. Task 14a in detail: the small door for agents
+
+Decision 0019, point 3. Measured in a practice shop in December: `/mcp` told every agent some 170 tools, 198,000 characters, whatever it might do. An agent
+carries that through every talk, and most of it is refused to it.
+
+### 29.1 The changes
+
+- **`POST /mcp/compact`,** beside `/mcp`: the same sign-in, limits, JSON-RPC and envelope; one route function serves both. Three tools, whose texts are the
+  same for everybody and under 2,500 characters together:
+
+  | Tool | Takes | Answers |
+  |---|---|---|
+  | `ledger_commands` | `area`, `find` | with neither, the areas (selling, goods, customers, money, reports, people, business) with how many, and what a shop's day asks for most; else each command's name, what it does, whether it changes anything, and `only` or `propose` where the key's permission narrows it. Sixty at most, and how many more |
+  | `ledger_describe` | `name` | what `tql describe` says |
+  | `ledger_run` | `name`, `inputs`, and the settings of `/mcp` (`dry_run`, `key`, `change_reason`, `state_token`) | what the command or the read answers, unchanged |
+
+- **Both forms tell only what the key may use now** (`Gate::shown_to`): by the reading of grants that judges a call, an agent's and its person's together. With it
+  what somebody may do with a request of their own without a permission: read it, find it, take it back. What only a person does (`Handler::persons_only`: an approval,
+  a key made or taken back) no agent is shown. Where an agent's permission and its person's are narrowed differently, it is shown with what both allow.
+- **It is a courtesy and no guard.** What isn't told and is called all the same is refused by the gate as ever, and counts as a guess. `ledger_describe` of it
+  says `"yours": false` in front: a whole recipe reads like a yes.
+- **It knows no places:** what is told may be refused at a shop out of reach. An agent whose shops are not its person's reaches nothing with them, and
+  looks like one that works: `ledger_commands` says so (`nowhere`).
+- `GET /v1/commands` stays whole: `tql` and programs are built on it, and the names of commands are no secret.
+
+### 29.2 What it must do (the task's tests)
+
+`crates/ledgerd/tests/small_door.rs`, and the unit tests in `small_door.rs`.
+
+| Promise | Test |
+|---|---|
+| three tools, short, the same for all; how to begin is said at the start | `the_small_door_has_three_tools`, `the_tools_are_short_and_fixed` |
+| a clerk's agent is told a clerk's commands, alike in both forms | `an_agent_sees_what_it_may_use` |
+| the list and the gate agree: every command and read, for every shipped role and both agents of each | `the_list_and_the_gate_agree` |
+| a sale by one door sent again by the other is one sale; the event names the agent and its person | `run_is_the_same_command` |
+| what waits for a person waits here too | `what_waits_waits_here_too` |
+| found by its words, described, an unknown area named; nothing found says where else to look | `a_command_is_found_and_described` |
+| what isn't its to use is described with that said | `a_recipe_is_no_yes` |
+| an agent that reaches no shop with its person is told | `an_agent_whose_shop_is_not_its_persons_is_told` |
+| narrowed differently for both: what both allow | `an_agent_may_run_only_what_it_and_its_person_both_may` (`ledger-control`) |
+| a wrong call says how to put it right, and nothing runs | `a_wrong_call_says_what_is_wrong` |
+| a key that guesses rests, whichever door | `a_key_that_guesses_here_rests_too` |
+| a new command without an area fails the build's tests | `every_command_has_an_area_and_no_word_two` |
+
+### 29.3 Decided
+
+- Areas go by a command's first word, in one table; the packs don't carry them. What is used most is a fixed list: what people do in a shop is not told to an
+  agent by the way.
+- Both ways of writing a name are taken, `sale.record` and `sale_record`: an agent that knows the other door shouldn't stumble here.
+- `/mcp` stays: a client that can't fill free `inputs` needs a schema for each command.

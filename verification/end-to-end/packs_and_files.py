@@ -289,9 +289,9 @@ def amounts(x):
 
 
 def over_mcp(shop):
-    def call(method, params, who="mgr-agent"):
+    def call(method, params, who="mgr-agent", door="/mcp"):
         q = urllib.request.Request(
-            shop.url + "/mcp",
+            shop.url + door,
             json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode(),
             {
                 "Authorization": "Bearer " + shop.credentials[who],
@@ -317,6 +317,26 @@ def over_mcp(shop):
         (a.get("error") or a["result"].get("isError")) and shop.seq() == s,
         a,
     )
+
+    # the small door: three tools, and by them the same commands
+    def small(tool, **arguments):
+        a = call("tools/call", {"name": tool, "arguments": arguments}, door="/mcp/compact")
+        return a.get("result", {}).get("structuredContent") or a
+
+    few = [t["name"] for t in call("tools/list", {}, door="/mcp/compact")["result"]["tools"]]
+    areas = small("ledger_commands")["result"]["areas"]
+    told = {c["name"] for area in areas for c in small("ledger_commands", area=area["area"])["result"]["commands"]}
+    shop.check(
+        f"the small door: three tools, and the {len(told)} commands the other door lists",
+        len(few) == 3 and {name.replace(".", "_") for name in told} == {t["name"] for t in n},
+        (few, areas),
+    )
+    s = shop.seq()
+    money = [("TILL-B", 100), ("SALES-B", -100)]
+    lines = [{"account": account, "amount_minor": amount, "currency": "SGD"} for account, amount in money]
+    money = {"kind": "money", "unit": "SHOP-BUGIS", "lines": lines}
+    tried = small("ledger_run", name="journal.post", inputs=money, dry_run=True)
+    shop.check("a dry run by the small door: an answer, and nothing written", tried.get("ok") and shop.seq() == s, tried)
 
 
 def sign_in_links_and_packs_that_go(shop, sums):

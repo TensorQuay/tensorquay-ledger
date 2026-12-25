@@ -1,0 +1,233 @@
+# evidence: small-door (red)
+# command: scripts/capped cargo test -p ledgerd --test small_door --test mcp --no-fail-fast
+# when: 2026-12-25T19:40:25Z
+# commit: 1aad648 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling crossbeam-utils v0.8.23
+   Compiling thiserror v2.0.21
+   Compiling md-5 v0.11.0
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling block-padding v0.4.2
+   Compiling crossbeam-queue v0.3.14
+   Compiling rustversion v1.0.23
+   Compiling sqlx-core v0.9.1
+   Compiling crossbeam-epoch v0.9.21
+   Compiling inout v0.2.6
+   Compiling crossbeam-deque v0.8.8
+   Compiling cipher v0.5.2
+   Compiling rayon-core v1.13.0
+   Compiling encoding_rs v0.8.44
+   Compiling powerfmt v0.2.1
+   Compiling time-core v0.1.9
+   Compiling deranged v0.5.9
+   Compiling sqlx-postgres v0.9.1
+   Compiling alloc-no-stdlib v2.0.4
+   Compiling num-conv v0.2.2
+   Compiling time v0.3.55
+   Compiling alloc-stdlib v0.2.4
+   Compiling iana-time-zone v0.1.65
+   Compiling cpubits v0.1.1
+   Compiling core_detect v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling multiversion_no_op v1.0.0
+   Compiling sqlx v0.9.1
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling aes v0.9.4
+   Compiling chrono v0.4.46
+   Compiling rayon v1.12.0
+   Compiling brotli-decompressor v5.0.3
+   Compiling yasna v0.5.2
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling cbc v0.2.1
+   Compiling ecb v0.2.1
+   Compiling pem v3.0.6
+   Compiling nom v8.0.0
+   Compiling rangemap v1.9.0
+   Compiling weezl v0.2.1
+   Compiling ureq v3.5.2
+   Compiling lopdf v0.48.0
+   Compiling rcgen v0.13.2
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 15.09s
+     Running tests/mcp.rs (target/debug/build/ledgerd/12cc65fa204b79a6/out/mcp-12cc65fa204b79a6)
+
+running 8 tests
+test a_notification_is_accepted_with_no_body ... ok
+test a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once ... ok
+test a_read_through_mcp_is_the_reads_own_answer ... ok
+test a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors ... ok
+test initialize_names_the_version_asked_for_and_the_newest_otherwise ... ok
+test every_command_and_read_is_a_tool_made_from_the_business_as_it_stands ... FAILED
+test what_mcp_refuses_before_any_tool ... ok
+test through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person ... ok
+
+failures:
+
+---- every_command_and_read_is_a_tool_made_from_the_business_as_it_stands stdout ----
+
+thread 'every_command_and_read_is_a_tool_made_from_the_business_as_it_stands' (884790) panicked at crates/ledgerd/tests/mcp.rs:406:5:
+assertion `left == right` failed: one tool for each command and read
+  left: ["account_add", "account_list", "actor_add", "actor_disable", "actor_me", "approval_approve", "approval_expire", "approval_get", "approval_list", "approval_reject", "audit_checkpoint", "audit_verify", "balance_list", "business_describe", "calculation_define", "calculation_explain", "calculation_post", "calculation_recheck", "calculation_retire", "channel_define", "consent_record", "contact_cancel", "contact_done", "contact_plan", "contactreason_define", "credential_connect", "credential_issue", "credential_list", "credential_revoke", "credential_takeback", "customer_add", "customer_get", "dimension_define", "dimension_list", "dimension_retire", "dimvalue_add", "dimvalue_close", "dimvalue_update", "doctype_define", "doctype_retire", "document_get", "document_move", "document_render", "entry_list", "event_list", "event_reverse", "exchange_record", "export_entries", "export_records", "externalid_map", "field_add", "field_list", "field_rename", "field_restore", "field_retire", "field_update", "followup_close", "grant_list", "hold_post", "hold_void", "import_apply", "import_cancel", "import_close", "import_describe", "import_list", "import_map", "import_preview", "import_upload", "invoice_issue", "invoice_void", "item_add", "item_update", "journal_post", "key_report", "linkkind_define", "linkkind_retire", "location_add", "location_set", "measure_define", "measure_install", "measure_list", "measure_retire", "measure_uninstall", "note_add", "pack_begin", "pack_finish", "pack_list", "pack_release", "pack_retire", "party_add", "party_merge", "party_redact", "party_update", "payment_record", "payment_reverse", "payout_record", "permission_set", "profile_apply", "profile_export", "quote_accept", "quote_create", "raterow_find", "raterow_set", "ratetable_define", "reconcile_report", "record_get", "record_list", "refund_record", "refund_reverse", "reorder_flag", "reorder_set", "report_list", "report_query", "report_render", "report_retire", "report_run", "report_save", "role_add", "role_grant", "role_revoke", "rule_check", "rule_install", "rule_list", "rule_retire", "rule_set", "rule_uninstall", "sale_record", "setting_define", "setting_get", "setting_list", "setting_retire", "setting_set", "setting_unset", "setup_answer", "setup_plan", "setup_questions", "signin_enrol", "signin_list", "signin_revoke", "state_hash", "status_get", "stock_adjust", "stock_low", "stock_move", "stock_open", "stock_receive", "stock_uncosted", "stockcount_cancel", "stockcount_open", "stockcount_post", "stockcount_record", "subject_install", "subject_retire", "task_close", "task_list", "taxcode_define", "taxcode_retire", "template_define", "template_retire", "uncosted_flag", "unit_add", "unit_close", "unit_list", "unit_move", "unit_update", "variant_add", "variant_close"]
+ right: ["account_add", "account_list", "actor_add", "actor_disable", "actor_me", "approval_approve", "approval_expire", "approval_get", "approval_list", "approval_reject", "audit_verify", "balance_list", "business_describe", "calculation_define", "calculation_explain", "calculation_post", "calculation_recheck", "consent_record", "contact_cancel", "contact_done", "contact_plan", "credential_connect", "credential_issue", "credential_list", "credential_revoke", "credential_takeback", "customer_add", "customer_get", "dimension_define", "dimension_list", "dimension_retire", "dimvalue_add", "dimvalue_close", "dimvalue_update", "document_get", "document_move", "document_render", "entry_list", "event_list", "event_reverse", "exchange_record", "export_entries", "export_records", "externalid_map", "field_add", "field_list", "field_rename", "field_restore", "field_retire", "field_update", "followup_close", "grant_list", "hold_post", "hold_void", "import_apply", "import_cancel", "import_close", "import_describe", "import_list", "import_map", "import_preview", "import_upload", "invoice_issue", "invoice_void", "item_add", "item_update", "journal_post", "location_add", "location_set", "measure_define", "measure_list", "measure_retire", "note_add", "pack_list", "party_add", "party_merge", "party_redact", "party_update", "payment_record", "payment_reverse", "payout_record", "permission_set", "profile_apply", "profile_export", "quote_accept", "quote_create", "raterow_find", "raterow_set", "ratetable_define", "record_get", "record_list", "refund_record", "refund_reverse", "reorder_set", "report_list", "report_query", "report_render", "report_retire", "report_run", "report_save", "role_add", "role_grant", "role_revoke", "rule_check", "rule_list", "rule_retire", "rule_set", "sale_record", "setting_get", "setting_list", "setting_set", "setting_unset", "setup_answer", "setup_plan", "setup_questions", "signin_enrol", "signin_list", "signin_revoke", "state_hash", "status_get", "stock_adjust", "stock_low", "stock_move", "stock_open", "stock_receive", "stock_uncosted", "stockcount_cancel", "stockcount_open", "stockcount_post", "stockcount_record", "task_close", "task_list", "unit_add", "unit_close", "unit_list", "unit_move", "unit_update", "variant_add", "variant_close"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_command_and_read_is_a_tool_made_from_the_business_as_it_stands
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.95s
+
+error: test failed, to rerun pass `-p ledgerd --test mcp`
+     Running tests/small_door.rs (target/debug/build/ledgerd/3e5e32acdf8a20f3/out/small_door-3e5e32acdf8a20f3)
+
+running 10 tests
+test a_key_that_guesses_here_rests_too ... FAILED
+test a_command_is_found_and_described ... FAILED
+test a_recipe_is_no_yes ... FAILED
+test a_wrong_call_says_what_is_wrong ... FAILED
+test an_agent_whose_shop_is_not_its_persons_is_told ... FAILED
+test an_agent_sees_what_it_may_use ... FAILED
+test run_is_the_same_command ... FAILED
+test the_list_and_the_gate_agree ... FAILED
+test the_small_door_has_three_tools ... FAILED
+test what_waits_waits_here_too ... FAILED
+
+failures:
+
+---- a_key_that_guesses_here_rests_too stdout ----
+
+thread 'a_key_that_guesses_here_rests_too' (885723) panicked at crates/ledgerd/tests/small_door.rs:196:5:
+/mcp/compact tools/call: HTTP/1.1 404 Not Found
+content-type: application/json
+content-length: 194
+connection: close
+date: Fri, 25 Dec 2026 19:40:17 GMT
+
+{"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18f4967d9949edb3-0","error":{"code":"invalid","message":"there is nothing at POST /mcp/compact","facts":{},"retry":false}}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_command_is_found_and_described stdout ----
+
+thread 'a_command_is_found_and_described' (885722) panicked at crates/ledgerd/tests/small_door.rs:196:5:
+/mcp/compact tools/call: HTTP/1.1 404 Not Found
+content-type: application/json
+content-length: 194
+connection: close
+date: Fri, 25 Dec 2026 19:40:17 GMT
+
+{"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18f4967d9a5d3e35-0","error":{"code":"invalid","message":"there is nothing at POST /mcp/compact","facts":{},"retry":false}}
+
+---- a_recipe_is_no_yes stdout ----
+
+thread 'a_recipe_is_no_yes' (887213) panicked at crates/ledgerd/tests/small_door.rs:196:5:
+/mcp/compact tools/call: HTTP/1.1 404 Not Found
+content-type: application/json
+content-length: 194
+connection: close
+date: Fri, 25 Dec 2026 19:40:19 GMT
+
+{"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18f4967e0ed47064-0","error":{"code":"invalid","message":"there is nothing at POST /mcp/compact","facts":{},"retry":false}}
+
+---- a_wrong_call_says_what_is_wrong stdout ----
+
+thread 'a_wrong_call_says_what_is_wrong' (887235) panicked at crates/ledgerd/tests/small_door.rs:196:5:
+/mcp/compact tools/call: HTTP/1.1 404 Not Found
+content-type: application/json
+content-length: 194
+connection: close
+date: Fri, 25 Dec 2026 19:40:19 GMT
+
+{"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18f4967e0fafa5b4-0","error":{"code":"invalid","message":"there is nothing at POST /mcp/compact","facts":{},"retry":false}}
+
+---- an_agent_whose_shop_is_not_its_persons_is_told stdout ----
+
+thread 'an_agent_whose_shop_is_not_its_persons_is_told' (888571) panicked at crates/ledgerd/tests/small_door.rs:196:5:
+/mcp/compact tools/call: HTTP/1.1 404 Not Found
+content-type: application/json
+content-length: 194
+connection: close
+date: Fri, 25 Dec 2026 19:40:21 GMT
+
+{"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18f4967e81a64a97-0","error":{"code":"invalid","message":"there is nothing at POST /mcp/compact","facts":{},"retry":false}}
+
+---- an_agent_sees_what_it_may_use stdout ----
+
+thread 'an_agent_sees_what_it_may_use' (888566) panicked at crates/ledgerd/tests/small_door.rs:196:5:
+/mcp/compact tools/call: HTTP/1.1 404 Not Found
+content-type: application/json
+content-length: 194
+connection: close
+date: Fri, 25 Dec 2026 19:40:21 GMT
+
+{"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18f4967e921f4012-1","error":{"code":"invalid","message":"there is nothing at POST /mcp/compact","facts":{},"retry":false}}
+
+---- run_is_the_same_command stdout ----
+
+thread 'run_is_the_same_command' (889522) panicked at crates/ledgerd/tests/small_door.rs:196:5:
+/mcp/compact tools/call: HTTP/1.1 404 Not Found
+content-type: application/json
+content-length: 194
+connection: close
+date: Fri, 25 Dec 2026 19:40:23 GMT
+
+{"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18f4967ef770cc6d-0","error":{"code":"invalid","message":"there is nothing at POST /mcp/compact","facts":{},"retry":false}}
+
+---- the_list_and_the_gate_agree stdout ----
+
+thread 'the_list_and_the_gate_agree' (889623) panicked at crates/ledgerd/tests/small_door.rs:196:5:
+/mcp/compact tools/call: HTTP/1.1 404 Not Found
+content-type: application/json
+content-length: 194
+connection: close
+date: Fri, 25 Dec 2026 19:40:23 GMT
+
+{"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18f4967f0281cfe3-0","error":{"code":"invalid","message":"there is nothing at POST /mcp/compact","facts":{},"retry":false}}
+
+---- the_small_door_has_three_tools stdout ----
+
+thread 'the_small_door_has_three_tools' (890344) panicked at crates/ledgerd/tests/small_door.rs:196:5:
+/mcp/compact tools/list: HTTP/1.1 404 Not Found
+content-type: application/json
+content-length: 194
+connection: close
+date: Fri, 25 Dec 2026 19:40:25 GMT
+
+{"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18f4967f6a8ffc62-0","error":{"code":"invalid","message":"there is nothing at POST /mcp/compact","facts":{},"retry":false}}
+
+---- what_waits_waits_here_too stdout ----
+
+thread 'what_waits_waits_here_too' (890430) panicked at crates/ledgerd/tests/small_door.rs:196:5:
+/mcp/compact tools/call: HTTP/1.1 404 Not Found
+content-type: application/json
+content-length: 194
+connection: close
+date: Fri, 25 Dec 2026 19:40:25 GMT
+
+{"ok":false,"type":"error","schema_version":1,"correlation_id":"nowhere-18f4967f78f4160d-0","error":{"code":"invalid","message":"there is nothing at POST /mcp/compact","facts":{},"retry":false}}
+
+
+failures:
+    a_command_is_found_and_described
+    a_key_that_guesses_here_rests_too
+    a_recipe_is_no_yes
+    a_wrong_call_says_what_is_wrong
+    an_agent_sees_what_it_may_use
+    an_agent_whose_shop_is_not_its_persons_is_told
+    run_is_the_same_command
+    the_list_and_the_gate_agree
+    the_small_door_has_three_tools
+    what_waits_waits_here_too
+
+test result: FAILED. 0 passed; 10 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.11s
+
+error: test failed, to rerun pass `-p ledgerd --test small_door`
+error: 2 targets failed:
+    `-p ledgerd --test mcp`
+    `-p ledgerd --test small_door`
+# ----
+# exit code: 101

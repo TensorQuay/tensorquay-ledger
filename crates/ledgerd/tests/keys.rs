@@ -531,6 +531,7 @@ async fn the_front_door_answers_a_key() {
         let known = http(&service, "GET", path, Some(&agent), None);
         assert_eq!(known.status, 200, "{}", known.body);
         assert_eq!(known.body["result"]["commands"], "GET /v1/commands");
+        assert_eq!(known.body["result"]["mcp"], "POST /mcp/compact");
         let elsewhere = words(&http(&service, "GET", "/nowhere", None, None));
         for key in [None, Some("tqk1_nonsense")] {
             let answer = http(&service, "GET", path, key, None);

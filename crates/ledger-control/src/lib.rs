@@ -797,25 +797,67 @@ pub fn may_run(
     principal: &Principal,
     asked: &[(String, String)],
 ) -> Vec<MayDo> {
+    permits(holdings, now, principal, asked)
+        .into_iter()
+        .map(|(may, _)| may)
+        .collect()
+}
+
+/// Whether what the principal may do at a shop reaches none: an agent with a role at one, and its person's at another. Each may,
+/// and together nothing: whatever lands at a shop is refused (M8). What reaches everywhere, such as one's own keys, tells nothing.
+pub fn reaches_nowhere(
+    holdings: &Holdings,
+    now: i64,
+    principal: &Principal,
+    asked: &[(String, String)],
+) -> bool {
+    let mut at_shops = permits(holdings, now, principal, asked)
+        .into_iter()
+        .map(|(_, permit)| permit.reach)
+        .filter(|reach| !reach.all)
+        .peekable();
+    at_shops.peek().is_some() && at_shops.all(|reach| reach.units.is_empty())
+}
+
+/// Each that is allowed, with its permit.
+fn permits(
+    holdings: &Holdings,
+    now: i64,
+    principal: &Principal,
+    asked: &[(String, String)],
+) -> Vec<(MayDo, Permit)> {
     let no_inputs = serde_json::Map::new();
-    let mut who = vec![principal.actor.as_str()];
-    who.extend(principal.on_behalf_of.as_deref());
     asked
         .iter()
         .filter_map(|(name, group)| {
-            let listed = |only: Option<&serde_json::Value>, permit: Permit| MayDo {
-                name: name.clone(),
-                only: only.cloned(),
-                propose: !permit.may_run,
+            let listed = |only: Option<&serde_json::Value>, permit: Permit| {
+                let may = MayDo {
+                    name: name.clone(),
+                    only: only.cloned(),
+                    propose: !permit.may_run,
+                };
+                (may, permit)
             };
             if let Ok(permit) = authorize_on(holdings, now, principal, name, group, &no_inputs) {
                 return Some(listed(None, permit));
             }
-            // a permission with conditions refuses no inputs: asked again with each matching one's own
-            holdings
-                .live(now)
-                .filter(|g| who.contains(&g.actor.as_str()) && names(&g.resource, name, group))
-                .filter_map(|g| g.allowed_inputs.as_ref())
+            // a permission with conditions refuses no inputs: asked again with what each matching one allows, and for an
+            // agent with what one of its own and one of its person's allow together (M8)
+            let nothing = serde_json::json!({});
+            let of = |actor: &str| -> Vec<&serde_json::Value> {
+                holdings
+                    .live(now)
+                    .filter(|g| g.actor == actor && names(&g.resource, name, group))
+                    .map(|g| g.allowed_inputs.as_ref().unwrap_or(&nothing))
+                    .collect()
+            };
+            let persons = principal.on_behalf_of.as_deref().map(of);
+            of(&principal.actor)
+                .into_iter()
+                .flat_map(|own| match &persons {
+                    Some(persons) => persons.iter().filter_map(|p| both_allow(own, p)).collect(),
+                    None => vec![own.clone()],
+                })
                 .find_map(|allowed| {
                     let inputs = allowed
                         .as_object()?
@@ -824,10 +866,35 @@ pub fn may_run(
                         .collect();
                     authorize_on(holdings, now, principal, name, group, &inputs)
                         .ok()
-                        .map(|permit| listed(Some(allowed), permit))
+                        .map(|permit| listed(Some(&allowed), permit))
                 })
         })
         .collect()
+}
+
+/// What two permissions allow together: of an input both narrow, the words in both; of one only the first or the second narrows,
+/// its words. Where they have no word in common the list is empty, and no inputs fit it. As it was written where only one
+/// narrows anything, so that it reads as `permission.set` was given it.
+fn both_allow(one: &serde_json::Value, other: &serde_json::Value) -> Option<serde_json::Value> {
+    let (own, theirs) = (one.as_object()?, other.as_object()?);
+    let mut all = own.clone();
+    for (input, words) in theirs {
+        let said = match own.get(input) {
+            Some(mine) if mine != words => {
+                let (mine, words) = (as_listed(mine), as_listed(words));
+                let shared: Vec<serde_json::Value> = mine
+                    .as_array()?
+                    .iter()
+                    .filter(|word| words.as_array().is_some_and(|words| words.contains(word)))
+                    .cloned()
+                    .collect();
+                shared.into()
+            }
+            _ => words.clone(),
+        };
+        all.insert(input.clone(), said);
+    }
+    Some(all.into())
 }
 
 /// A permission's allowed words for one input as the list an input of a command gives: a list stays as it is; a word
@@ -1080,6 +1147,35 @@ mod tests {
         // a person with nothing: the agent may do nothing
         let holdings = holding(vec![granted("mei-agent", "group:*", None, false)]);
         assert_eq!(may_run(&holdings, 0, &agent, &names()), vec![]);
+        // each narrowed in its own way: what both allow, and nothing where that is no word
+        let narrowed = |own: serde_json::Value, theirs: serde_json::Value| {
+            let holdings = holding(vec![
+                granted("mei-agent", "command:party.add", Some(own), false),
+                granted("mei", "command:party.add", Some(theirs), false),
+            ]);
+            may_run(&holdings, 0, &agent, &names())
+                .first()
+                .map(|one| one.only.clone().unwrap())
+        };
+        use serde_json::json;
+        assert_eq!(
+            narrowed(
+                json!({"roles": ["customer", "employee"]}),
+                json!({"roles": "customer, supplier"})
+            ),
+            Some(json!({"roles": ["customer"]}))
+        );
+        assert_eq!(
+            narrowed(json!({"roles": ["customer"]}), json!({"kind": ["person"]})),
+            Some(json!({"roles": ["customer"], "kind": ["person"]}))
+        );
+        assert_eq!(
+            narrowed(
+                json!({"roles": ["employee"]}),
+                json!({"roles": ["supplier"]})
+            ),
+            None
+        );
     }
 
     #[test]

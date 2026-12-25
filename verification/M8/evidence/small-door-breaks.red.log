@@ -1,0 +1,89 @@
+# evidence: small-door-breaks (red)
+# command: verification/M8/small-door-mutations.sh
+# when: 2026-12-25T23:24:54Z
+# commit: bab5234 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an agent is listed what only it may use, not its person: 1 test(s) fail
+           the_list_and_the_gate_agree
+CAUGHT   everything is listed to everybody: 5 test(s) fail
+           a_command_is_found_and_described
+           an_agent_sees_what_it_may_use
+           a_recipe_is_no_yes
+           every_command_and_read_is_a_tool_made_from_the_business_as_it_stands
+           the_list_and_the_gate_agree
+CAUGHT   what only a person does is listed to an agent: 2 test(s) fail
+           an_agent_sees_what_it_may_use
+           the_list_and_the_gate_agree
+CAUGHT   a key made by a person is an agent's too: 2 test(s) fail
+           an_agent_sees_what_it_may_use
+           the_list_and_the_gate_agree
+CAUGHT   a key taken back by a person is an agent's too: 2 test(s) fail
+           an_agent_sees_what_it_may_use
+           the_list_and_the_gate_agree
+CAUGHT   what both allow is only what the agent's allows: 1 test(s) fail
+           tests::an_agent_may_run_only_what_it_and_its_person_both_may
+CAUGHT   an agent that reaches nowhere isn't told: 1 test(s) fail
+           an_agent_whose_shop_is_not_its_persons_is_told
+CAUGHT   every agent is told that it reaches nowhere: 1 test(s) fail
+           an_agent_whose_shop_is_not_its_persons_is_told
+CAUGHT   a recipe reads like a yes: 1 test(s) fail
+           a_recipe_is_no_yes
+CAUGHT   nothing found is told as nothing there: 1 test(s) fail
+           a_command_is_found_and_described
+CAUGHT   a name as the other door writes it is not found: 1 test(s) fail
+           a_command_is_found_and_described
+CAUGHT   the installer's commands are listed: 3 test(s) fail
+           an_agent_sees_what_it_may_use
+           every_command_and_read_is_a_tool_made_from_the_business_as_it_stands
+           the_list_and_the_gate_agree
+CAUGHT   the service's own work is listed: 3 test(s) fail
+           an_agent_sees_what_it_may_use
+           every_command_and_read_is_a_tool_made_from_the_business_as_it_stands
+           the_list_and_the_gate_agree
+CAUGHT   taking back one's own request is not listed: 2 test(s) fail
+           an_agent_sees_what_it_may_use
+           the_list_and_the_gate_agree
+CAUGHT   the whole door lists all: 2 test(s) fail
+           an_agent_sees_what_it_may_use
+           every_command_and_read_is_a_tool_made_from_the_business_as_it_stands
+CAUGHT   the small door has the whole door's tools: 2 test(s) fail
+           an_agent_sees_what_it_may_use
+           the_small_door_has_three_tools
+CAUGHT   how to begin is not said: 1 test(s) fail
+           the_small_door_has_three_tools
+CAUGHT   a dry run by the small door is done: 1 test(s) fail
+           run_is_the_same_command
+CAUGHT   the key is lost: 1 test(s) fail
+           run_is_the_same_command
+CAUGHT   the reason is lost: 1 test(s) fail
+           run_is_the_same_command
+CAUGHT   an input beside inputs is dropped without a word: 1 test(s) fail
+           a_wrong_call_says_what_is_wrong
+CAUGHT   a command that is not there is no guess: 1 test(s) fail
+           a_key_that_guesses_here_rests_too
+CAUGHT   the guess is named by the tool: 1 test(s) fail
+           a_key_that_guesses_here_rests_too
+CAUGHT   an area has a word of another: 1 test(s) fail
+           small_door::tests::every_command_has_an_area_and_no_word_two
+CAUGHT   a new command has no area: 2 test(s) fail
+           small_door::tests::every_command_has_an_area_and_no_word_two
+           the_list_and_the_gate_agree
+CAUGHT   the words are not looked for in what it does: 1 test(s) fail
+           a_command_is_found_and_described
+CAUGHT   the find is by capital letters: 1 test(s) fail
+           a_command_is_found_and_described
+CAUGHT   an area counts all: 2 test(s) fail
+           an_agent_sees_what_it_may_use
+           the_list_and_the_gate_agree
+CAUGHT   only asks isn't said: 1 test(s) fail
+           a_command_is_found_and_described
+CAUGHT   what is cut off isn't said: 1 test(s) fail
+           small_door::tests::a_list_is_cut_and_says_so
+CAUGHT   the other way to write a name isn't taken: 2 test(s) fail
+           run_is_the_same_command
+           small_door::tests::both_ways_of_writing_a_name_are_taken
+restored: the tests pass again on the code as it is
+breaks: 31 caught, 0 missed or not run
+# ----
+# exit code: 1

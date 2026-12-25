@@ -1,0 +1,224 @@
+# evidence: small-door (green)
+# command: bash -c scripts/capped cargo test -p ledger-control --lib && scripts/capped cargo test -p ledgerd --bin ledgerd --test small_door --test mcp --test business_describe --no-fail-fast -- --show-output
+# when: 2026-12-25T23:10:44Z
+# commit: bab5234 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+    Finished `test` profile [unoptimized] target(s) in 1.78s
+     Running unittests src/lib.rs (target/debug/build/ledger-control/7806775ada94dffc/out/ledger_control-7806775ada94dffc)
+
+running 56 tests
+test currencies::tests::an_amount_in_minor_units ... ok
+test currencies::tests::an_amount_read_aloud ... ok
+test currencies::tests::exd_003_an_amount_is_written_with_its_currencys_places ... ok
+test currencies::tests::exd_003_the_set_ups_currencies_keep_their_places ... ok
+test expressions::tests::a_core_command_s_facts_are_unchanged ... ok
+test expressions::tests::a_missing_optional_input_is_zero_or_empty ... ok
+test expressions::tests::a_name_clash_keeps_the_core_s_fact ... ok
+test expressions::tests::a_module_command_s_inputs_are_facts ... ok
+test expressions::tests::today_is_a_fact_beside_date ... ok
+test imports::tests::a_text_of_a_file_as_the_value_its_command_takes ... ok
+test imports::tests::exd_004_the_import_takes_the_export_s_guard_off ... ok
+test imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal ... ok
+test imports::tests::exd_005_an_attribute_s_column_is_proposed_by_its_name ... ok
+test imports::tests::imp_002_a_mapping_is_proposed ... ok
+test imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update ... ok
+test imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field ... ok
+test imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column ... ok
+test imports::tests::imp_005_an_items_mapping_that_says_update_is_a_fault ... ok
+test imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add ... ok
+test imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place ... ok
+test imports::tests::imp_006_a_row_held_for_approval_is_held_after_done_and_before_a_duplicate ... ok
+test imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes ... ok
+test rules::tests::a_bound_has_its_currency_s_places ... ok
+test imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts ... ok
+test rules::tests::a_day_in_words ... ok
+test rules::tests::an_agent_s_person_decides_only_the_gate_s_own_holds ... ok
+test rules::tests::every_rule_that_holds_is_named_and_an_unknown_effect_holds ... ok
+test signin::tests::a_code_is_typed_as_its_digits_only ... ok
+test signin::tests::a_code_is_right_for_its_step_or_one_either_side_and_works_once ... ok
+test signin::tests::a_key_is_64_hexadecimal_digits ... ok
+test signin::tests::a_new_secret_is_as_long_as_its_hash_and_never_the_same ... ok
+test signin::tests::a_secret_is_written_for_the_app_in_base32 ... ok
+test signin::tests::a_secret_sealed_opens_only_with_its_key_for_its_row ... ok
+test signin::tests::a_token_is_256_bits_kept_as_its_sha512_digest ... ok
+test signin::tests::the_apps_link_names_the_business_the_person_and_how_codes_are_made ... ok
+test signin::tests::six_digits_are_rfc_4226s_own_test_values ... ok
+test signin::tests::the_hashes_are_named_as_kept ... ok
+test templates::tests::a_condition_is_true_or_false_over_a_document ... ok
+test templates::tests::a_document_that_no_longer_stands_says_so ... ok
+test signin::tests::the_codes_are_rfc_6238s_own_test_values ... ok
+test templates::tests::a_module_s_amounts_stand_in_the_totals ... ok
+test templates::tests::a_module_s_field_is_known_in_its_own_part_only ... ok
+test templates::tests::a_paper_adds_up_before_tax ... ok
+test templates::tests::a_paper_adds_up_with_the_tax_in_the_price ... ok
+test templates::tests::a_refund_says_its_share_at_the_line ... ok
+test templates::tests::a_template_without_the_discount_keeps_its_lines ... ok
+test templates::tests::money_is_at_two_places ... ok
+test tests::a_credential_is_made_and_read_back ... ok
+test tests::a_database_that_is_away_is_said_so ... ok
+test tests::a_wide_read_of_items_widens_a_narrow_read_of_documents ... ok
+test tests::a_limit_of_money_is_kept_in_its_own_currency ... ok
+test tests::an_agent_may_run_only_what_it_and_its_person_both_may ... ok
+test tests::may_run_lists_a_permission_with_conditions_with_the_inputs_it_allows ... ok
+test tests::may_run_lists_nothing_for_nothing_granted_nor_a_grant_not_yet_live ... ok
+test tests::may_run_marks_what_may_only_be_proposed ... ok
+test tests::may_run_lists_what_a_plain_grant_allows_in_the_registry_s_order ... ok
+
+test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 9.83s
+     Running unittests src/main.rs (target/debug/build/ledgerd/c7d6297df6fc12ff/out/ledgerd-c7d6297df6fc12ff)
+
+running 31 tests
+test guesses::tests::a_key_rests_after_thirty_within_five_minutes_and_no_other_does ... ok
+test guesses::tests::a_slow_client_never_rests ... ok
+test mcp::tests::a_calls_arguments_split_into_inputs_and_settings ... ok
+test mcp::tests::a_commands_tool_has_its_inputs_settings_rules_and_annotations ... ok
+test mcp::tests::a_list_of_records_has_its_fields_and_their_requirements ... ok
+test mcp::tests::a_reads_tool_has_no_settings_and_reads_only ... ok
+test mcp::tests::each_kind_has_its_schema ... ok
+test mcp::tests::initialize_names_the_version_asked_for_when_known ... ok
+test mcp::tests::no_input_of_the_registry_takes_a_settings_name ... ok
+test guesses::tests::the_same_one_again_is_one ... ok
+test modules::tests::two_modules_claiming_one_thing_stop_ledgerd ... ok
+test page::tests::a_column_s_name_stays_within_its_attribute ... ok
+test mcp::tests::tool_names_are_one_to_one_with_the_registry ... ok
+test page::tests::a_form_field_is_decoded ... ok
+test page::tests::a_form_from_another_site_is_known ... ok
+test page::tests::a_key_s_values_say_what_they_are ... ok
+test page::tests::base64_is_rfc_4648s ... ok
+test page::tests::one_asked_earlier_says_so_above_what_was_sent ... ok
+test page::tests::every_cell_of_a_line_names_its_column ... ok
+test page::tests::text_is_escaped ... ok
+test page::tests::why_it_waits_stands_before_what_was_sent ... ok
+test serve::tests::an_address_of_this_machine_is_taken_anywhere ... ok
+test serve::tests::other_addresses_another_machine_could_reach_are_refused_in_a_container_too ... ok
+test serve::tests::a_container_is_known_by_the_file_its_runtime_leaves ... ok
+test serve::tests::the_container_form_inside_a_container_is_every_address_on_its_port ... ok
+test serve::tests::the_container_form_outside_a_container_is_refused ... ok
+test serve::tests::the_container_form_needs_a_port ... ok
+test small_door::tests::both_ways_of_writing_a_name_are_taken ... ok
+test small_door::tests::a_list_is_cut_and_says_so ... ok
+test small_door::tests::the_tools_are_short_and_fixed ... ok
+test small_door::tests::every_command_has_an_area_and_no_word_two ... ok
+
+successes:
+
+successes:
+    guesses::tests::a_key_rests_after_thirty_within_five_minutes_and_no_other_does
+    guesses::tests::a_slow_client_never_rests
+    guesses::tests::the_same_one_again_is_one
+    mcp::tests::a_calls_arguments_split_into_inputs_and_settings
+    mcp::tests::a_commands_tool_has_its_inputs_settings_rules_and_annotations
+    mcp::tests::a_list_of_records_has_its_fields_and_their_requirements
+    mcp::tests::a_reads_tool_has_no_settings_and_reads_only
+    mcp::tests::each_kind_has_its_schema
+    mcp::tests::initialize_names_the_version_asked_for_when_known
+    mcp::tests::no_input_of_the_registry_takes_a_settings_name
+    mcp::tests::tool_names_are_one_to_one_with_the_registry
+    modules::tests::two_modules_claiming_one_thing_stop_ledgerd
+    page::tests::a_column_s_name_stays_within_its_attribute
+    page::tests::a_form_field_is_decoded
+    page::tests::a_form_from_another_site_is_known
+    page::tests::a_key_s_values_say_what_they_are
+    page::tests::base64_is_rfc_4648s
+    page::tests::every_cell_of_a_line_names_its_column
+    page::tests::one_asked_earlier_says_so_above_what_was_sent
+    page::tests::text_is_escaped
+    page::tests::why_it_waits_stands_before_what_was_sent
+    serve::tests::a_container_is_known_by_the_file_its_runtime_leaves
+    serve::tests::an_address_of_this_machine_is_taken_anywhere
+    serve::tests::other_addresses_another_machine_could_reach_are_refused_in_a_container_too
+    serve::tests::the_container_form_inside_a_container_is_every_address_on_its_port
+    serve::tests::the_container_form_needs_a_port
+    serve::tests::the_container_form_outside_a_container_is_refused
+    small_door::tests::a_list_is_cut_and_says_so
+    small_door::tests::both_ways_of_writing_a_name_are_taken
+    small_door::tests::every_command_has_an_area_and_no_word_two
+    small_door::tests::the_tools_are_short_and_fixed
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/business_describe.rs (target/debug/build/ledgerd/67289e0ce076b133/out/business_describe-67289e0ce076b133)
+
+running 1 test
+test tql_and_mcp_reach_business_describe_and_give_the_same_answer ... ok
+
+successes:
+
+successes:
+    tql_and_mcp_reach_business_describe_and_give_the_same_answer
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+     Running tests/mcp.rs (target/debug/build/ledgerd/12cc65fa204b79a6/out/mcp-12cc65fa204b79a6)
+
+running 8 tests
+test a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once ... ok
+test a_notification_is_accepted_with_no_body ... ok
+test a_read_through_mcp_is_the_reads_own_answer ... ok
+test a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors ... ok
+test every_command_and_read_is_a_tool_made_from_the_business_as_it_stands ... ok
+test initialize_names_the_version_asked_for_and_the_newest_otherwise ... ok
+test through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person ... ok
+test what_mcp_refuses_before_any_tool ... ok
+
+successes:
+
+successes:
+    a_dry_run_writes_nothing_and_a_commit_with_its_key_writes_once
+    a_notification_is_accepted_with_no_body
+    a_read_through_mcp_is_the_reads_own_answer
+    a_refusal_a_hold_and_a_forbidden_command_are_results_marked_as_errors
+    every_command_and_read_is_a_tool_made_from_the_business_as_it_stands
+    initialize_names_the_version_asked_for_and_the_newest_otherwise
+    through_the_gateway_an_agents_tool_call_records_the_agent_and_its_person
+    what_mcp_refuses_before_any_tool
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.66s
+
+     Running tests/small_door.rs (target/debug/build/ledgerd/3e5e32acdf8a20f3/out/small_door-3e5e32acdf8a20f3)
+
+running 10 tests
+test a_key_that_guesses_here_rests_too ... ok
+test a_command_is_found_and_described ... ok
+test a_recipe_is_no_yes ... ok
+test a_wrong_call_says_what_is_wrong ... ok
+test an_agent_whose_shop_is_not_its_persons_is_told ... ok
+test an_agent_sees_what_it_may_use ... ok
+test run_is_the_same_command ... ok
+test the_list_and_the_gate_agree ... ok
+test the_small_door_has_three_tools ... ok
+test what_waits_waits_here_too ... ok
+
+successes:
+
+---- an_agent_sees_what_it_may_use stdout ----
+characters of tools/list: 31839 for a clerk's agent (34 tools), 151866 for the owner (139 tools), 1795 at the small door for anybody
+
+
+successes:
+    a_command_is_found_and_described
+    a_key_that_guesses_here_rests_too
+    a_recipe_is_no_yes
+    a_wrong_call_says_what_is_wrong
+    an_agent_sees_what_it_may_use
+    an_agent_whose_shop_is_not_its_persons_is_told
+    run_is_the_same_command
+    the_list_and_the_gate_agree
+    the_small_door_has_three_tools
+    what_waits_waits_here_too
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.95s
+
+# ----
+# exit code: 0

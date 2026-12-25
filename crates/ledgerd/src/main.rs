@@ -16,6 +16,7 @@ mod modules;
 mod pack;
 mod page;
 mod serve;
+mod small_door;
 
 use ledger_kernel::{Role, Settings, connect, migrate, migrations};
 use std::process::ExitCode;

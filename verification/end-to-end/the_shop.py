@@ -352,6 +352,8 @@ def a_shops_work(shop, sums):
     shop.do("location set --location LOC-BUGIS --back-orders false", what="and no more")
     # it reads a hundred events a round: as many rounds as there are, one check for all of them
     rounds = [shop.ledgerd("job", "run", "stock.low", checked=False) for _ in range(2 + shop.events() // 100)]
+    # and the night's look at every point: the service may have read the bag's last move before the point was set
+    rounds.append(shop.ledgerd("job", "run", "stock.reorder-night", checked=False))
     shop.check("the job looks for low stock, round after round", all(rounds) and rounds, rounds)
     t = shop.read("task list", what="and leaves a task", test=lambda x: "BAG-1" in json.dumps(x))
     ids = [task.get("id", task.get("task")) for task in (t or {}).get("tasks", []) if "BAG-1" in json.dumps(task)]

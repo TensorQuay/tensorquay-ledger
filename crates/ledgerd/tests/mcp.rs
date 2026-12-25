@@ -380,10 +380,21 @@ async fn every_command_and_read_is_a_tool_made_from_the_business_as_it_stands() 
         .unwrap_or_default();
     // the modules' commands too: the service lists its wired catalogue
     let registry = support::registry();
+    // but the installer's own and the service's own work, which nobody runs through a door (M8, task T14a)
+    let modules = support::all_modules();
+    let nobodys = |name: &str| {
+        ledger_gate::jobs::JOB_ONLY.contains(&name)
+            || ledger_gate::packs::INSTALLER_ONLY.contains(&name)
+            || modules
+                .catalogue()
+                .command(name)
+                .is_some_and(|handler| handler.job_only() || handler.installer_only())
+    };
     let mut expected: Vec<String> = registry
         .commands
         .iter()
         .chain(&registry.reads)
+        .filter(|info| !nobodys(&info.name))
         .map(|info| info.name.replace('.', "_"))
         .collect();
     expected.sort();

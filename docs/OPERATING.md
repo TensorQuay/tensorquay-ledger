@@ -166,9 +166,16 @@ credential. It never has more access than its person, its changes name both, and
    request on the way out, so the agent's own run never sees it. An administrator allows that address in the agent's
    settings. The address must be https: install the ledger with `--https` ("Over https", above), and have the
    gateway trust the install's `tls-root.crt`.
-5. **Or reach the ledger as an MCP server** where the agent has no shell: the ledger's address with `/mcp` (such as
-   `https://ledger.example.com/mcp`), as a connector whose key is the same agent's credential. Every command and read
-   is a tool there, made from the business as it stands, and the same rules judge each call.
+5. **Or as a connector,** where your assistant's settings ask for a web address and a key (an MCP server, in their
+   words). Use this instead of step 4. The address is your ledger's own https address with `/mcp/compact` behind it, such
+   as `https://ledger.example.com/mcp/compact`; the key is the credential of step 3. The assistant must be able to reach
+   that address: one that runs outside your shop can't reach a ledger that is only on the shop's network. Then ask it:
+   "What may you do in our ledger?" It should name your business and what you gave it in step 2.
+   - The connector keeps the key itself. If you stop using it, take the key back (step 7).
+   - If the assistant finds the commands but can't run any with what they ask for, use the address with `/mcp` alone. It
+     gets a tool for each command it may use: more to read before each task, so slower and dearer. After you change its
+     role, connect it anew; with `/mcp/compact` you needn't.
+   - A connector set up before with `/mcp` goes on working. It is worth changing to `/mcp/compact`.
 6. **Give it the Ledger skill,** `agent/ledger/SKILL.md`, shipped beside `tql`: how to work with the ledger (look
    first, a dry run before every change, what each answer means, never approve). Add it to the agent's skills, or
    paste it into a task's instructions.
@@ -185,8 +192,8 @@ What holds then:
 - **Every change it makes names it and its person** in the record.
 - **It cannot approve.** A command its rules hold waits for a person, who approves on the approval page (below) or in
   `tql` (`tql approval approve`).
-- **A key that reaches the ledger without the gateway** is only the stand-in the agent's run holds, and the ledger
-  refuses it.
+- **With step 4, a key that reaches the ledger without the gateway** is only the stand-in the agent's run holds, and the
+  ledger refuses it. With step 5 there is no gateway: the connector holds the real key.
 
 ### What your agent may do
 
