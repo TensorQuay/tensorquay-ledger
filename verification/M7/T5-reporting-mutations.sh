@@ -13,7 +13,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 M=migrations/0041_reporting.sql
 # the journal's view as it is now: task 5e's migration replaced it again, with a line's fields, and M8's task 8b-3
 # again, with the line's variant and its item's code
-V=migrations/0069_variant_groupings.sql
+# and again by 0085 (M8, a line of a place goes by the place): what a session sees is stated there now, in two halves. These
+# break the half of money and the boundaries; the goods' half has its own in verification/M8/stock-by-place-mutations.sh
+V=migrations/0085_stock_by_place.sql
 B=crates/ledger-control/src/reports.rs
 R=crates/ledger-gate/src/reports.rs
 files="$M $V $B $R"
@@ -52,13 +54,13 @@ breaks() { # description, file, the text as it is (one line), the text broken
 breaks "a hold is counted as posted" $V \
   "   where e.phase = 'posted'" "   where e.phase <> 'void'"
 breaks "a day is the server's, not the business's" $V \
-  "         (e.effective_at at time zone b.time_zone)::date as day," "         (e.effective_at at time zone 'UTC')::date as day,"
+  "         (l.effective_at at time zone b.time_zone)::date as day," "         (l.effective_at at time zone 'UTC')::date as day,"
 breaks "a session of one unit sees every unit's lines" $V \
-  "     and ((select coalesce(pg_catalog.current_setting('ledger.scope', true), '')) = 'all'" "     and ((select coalesce(pg_catalog.current_setting('ledger.scope', true), '')) <> 'none'"
+  "              or e.org_unit_id::text = any (" "              or true or e.org_unit_id::text = any ("
 breaks "a session sees the units it does not reach" $V \
-  "          or e.org_unit_id::text = any ((select pg_catalog.string_to_array(coalesce(pg_catalog.current_setting('ledger.units', true), ''), ','))::text[])" "          or e.org_unit_id::text <> all ((select pg_catalog.string_to_array(coalesce(pg_catalog.current_setting('ledger.units', true), ''), ','))::text[])"
+  "              or e.org_unit_id::text = any ((select pg_catalog.string_to_array(coalesce(pg_catalog.current_setting('ledger.units', true), ''), ','))::text[])" "              or e.org_unit_id::text <> all ((select pg_catalog.string_to_array(coalesce(pg_catalog.current_setting('ledger.units', true), ''), ','))::text[])"
 breaks "a session that sees its own records sees none" $V \
-  "          or ((select coalesce(pg_catalog.current_setting('ledger.own', true), '')) = 'yes'" "          or ((select coalesce(pg_catalog.current_setting('ledger.own', true), '')) = 'never'"
+  "                  and foundation.sees_own_event(e.business_id, e.event_id)))" "                  and false))"
 breaks "a session of another business sees these lines" $V \
   "     and e.business_id::text = (select coalesce(pg_catalog.current_setting('ledger.business_id', true), ''))" "     and e.business_id::text <> ''"
 breaks "a unit's codes come from the unit up, not from the root down" $V \

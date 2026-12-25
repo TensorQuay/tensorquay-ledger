@@ -64,7 +64,7 @@ UPGRADE = [
 
 # How many checks a whole run has. A step that ends early, or a loop over nothing, has fewer, and every one of them
 # holds: so the number is known here. Whoever adds a check raises it.
-EXPECTED = {"practice": 529, "install": 564, "upgrade": 57}
+EXPECTED = {"practice": 533, "install": 568, "upgrade": 57}
 
 
 def every_step_is_listed():

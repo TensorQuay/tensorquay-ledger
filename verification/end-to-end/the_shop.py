@@ -403,3 +403,18 @@ def a_shops_work(shop, sums):
     )
     shop.read("report run --code units-sold-by-size", what="the fashion pack's report runs")
     shop.read("report run --code stock-on-hand", what="the stock pack's report too")
+
+    # a manager of one shop: their goods came from the stockroom, by an entry of the unit above both
+    shop.person("bugis-lead", role="manager", units="SHOP-BUGIS")
+    shelf = {f"LOC-BUGIS {sku}": units for (place, sku), units in sums.stock.items() if place == "LOC-BUGIS" and units}
+    shop.read(
+        "report run --code stock-on-hand",
+        who="bugis-lead",
+        what="the manager of one shop reads what stands on its shelf, and no other shop's",
+        test=lambda x: {
+            f"{row['account']} {row['item']}": float(row["on_hand_end"])
+            for row in x["rows"]
+            if float(row["on_hand_end"] or 0) != 0
+        }
+        == shelf,
+    )

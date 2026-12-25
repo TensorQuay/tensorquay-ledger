@@ -1,0 +1,71 @@
+# evidence: stock-by-place (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd || exit 0; r=0; scripts/capped cargo test --no-fail-fast -p ledger-gate --test reports -- rpt_001 rpt_005 a_place || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test stock -- a_shop_s_manager stock_on_hand || r=1; exit $r
+# when: 2026-12-25T13:56:45Z
+# commit: c1f6a6c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 3.91s
+     Running tests/reports.rs (target/debug/build/ledger-gate/0d2cd9c41c2e27ca/out/reports-0d2cd9c41c2e27ca)
+
+running 4 tests
+test rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted ... ok
+test a_place_s_line_is_the_place_s ... FAILED
+test rpt_005_a_scope_limits_the_rows ... ok
+test rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows ... ok
+
+failures:
+
+---- a_place_s_line_is_the_place_s stdout ----
+
+thread 'a_place_s_line_is_the_place_s' (1950827) panicked at crates/ledger-gate/tests/reports.rs:1129:9:
+assertion `left == right` failed: mgr: the report
+  left: [("LOC-BUGIS", 3.0), ("LOC-ORCHARD", 2.0)]
+ right: [("LOC-BUGIS", 2.0), ("LOC-ORCHARD", 2.0)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_place_s_line_is_the_place_s
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 1.19s
+
+error: test failed, to rerun pass `-p ledger-gate --test reports`
+error: 1 target failed:
+    `-p ledger-gate --test reports`
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 6.55s
+     Running tests/stock.rs (target/debug/build/ledgerd/2d867cb58ae44d0a/out/stock-2d867cb58ae44d0a)
+
+running 2 tests
+test a_shop_s_manager_reads_the_stock_that_is_there ... FAILED
+test stock_on_hand_as_of_a_day ... ok
+
+failures:
+
+---- a_shop_s_manager_reads_the_stock_that_is_there stdout ----
+
+thread 'a_shop_s_manager_reads_the_stock_that_is_there' (1952604) panicked at crates/ledgerd/tests/stock.rs:2014:17:
+assertion `left == right` failed: stock.open 0: ben's report.run: {"as_of":"2026-12-25T13:56:44Z","columns":["account","item","on_hand_end"],"fields_as_of":null,"filters":[],"measures":[{"code":"on_hand_end","definition":"on_hand_start + on_hand_change","places":0,"uses":[{"code":"on_hand_change","version":1},{"code":"on_hand_start","version":1}],"value":"number","version":1}],"more":false,"notes":[],"period":{"from":"2000-01-01","to":null},"report":{"code":"stock-on-hand","name":"Stock on hand","version":1},"row_count":0,"rows":[],"subject":"journal_line","window_to":null,"window_words":null}
+  left: []
+ right: [("LOC-BUGIS", 10)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_shop_s_manager_reads_the_stock_that_is_there
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 36 filtered out; finished in 0.99s
+
+error: test failed, to rerun pass `-p ledgerd --test stock`
+error: 1 target failed:
+    `-p ledgerd --test stock`
+# ----
+# exit code: 1

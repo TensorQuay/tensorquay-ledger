@@ -18,13 +18,15 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0069_variant_groupings.sql
+# the journal's view is replaced in 0085 (M8, a line of a place goes by the place)
+V=migrations/0085_stock_by_place.sql
 # control.pack_object_use is replaced in 0077 (M8, what a removed pack leaves behind)
 L0077=migrations/0077_settings_in_profile.sql
 B=crates/ledger-control/src/reports.rs
 G=crates/ledger-gate/src/reports.rs
 # these functions are replaced in 0079 (M8, the value of a setting taken back)
 L0079=migrations/0079_setting_unset.sql
-files="$K $B $G $L0077 $L0079"
+files="$K $V $B $G $L0077 $L0079"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -93,10 +95,10 @@ breaks 'the model leaves out the variant fields' $G \
   "f.record_type in ('party', 'item', 'variant', 'line')" \
   "f.record_type in ('party', 'item', 'line')"
 # the migration
-breaks 'the journal'\''s view without its scope' $K \
-  "and ((select coalesce(pg_catalog.current_setting('ledger.scope', true), '')) = 'all'" \
-  "and (true"
-breaks 'item_code read from the SKU' $K \
+breaks 'the journal'\''s view without its scope' $V \
+  "or e.org_unit_id::text = any (" \
+  "or true or e.org_unit_id::text = any ("
+breaks 'item_code read from the SKU' $V \
   'i.code as item_code' \
   'v.sku as item_code'
 breaks 'a new business'\''s journal has no variant column' $K \

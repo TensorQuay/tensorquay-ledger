@@ -17,15 +17,16 @@ N=migrations/0056_measure_filter_window.sql
 Q=migrations/0069_variant_groupings.sql
 # control.pack_object_use is replaced in 0077 (M8, what a removed pack leaves behind)
 L0077=migrations/0077_settings_in_profile.sql
-# the journal's view as it is now: M8's task 8b-3 replaced 0045's, with the line's variant and its item's code
-K69=migrations/0069_variant_groupings.sql
+# the journal's view as it is now: M8's task 8b-3 replaced 0045's, with the line's variant and its item's code, and 0085 that,
+# where a line of a place goes by the place
+V85=migrations/0085_stock_by_place.sql
 B=crates/ledger-control/src/reports.rs
 R=crates/ledger-gate/src/reports.rs
 G=crates/ledger-gate/src/packs.rs
 P=crates/ledger-services/src/packs/plan.rs
 # these functions are replaced in 0079 (M8, the value of a setting taken back)
 L0079=migrations/0079_setting_unset.sql
-files="$K $N $Q $K69 $B $R $G $P $L0077 $L0079"
+files="$K $N $Q $V85 $B $R $G $P $L0077 $L0079"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -61,7 +62,7 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "the view gives a line's fields of every class" $K69 \
+breaks "the view gives a line's fields of every class" $V85 \
   "         kernel.custom_seen(l.business_id, 'line', coalesce(c.custom, '{}'::jsonb)) as line_fields" "         coalesce(c.custom, '{}'::jsonb) as line_fields"
 breaks "a field that is not a number is summed" $N \
   "    if aggregate <> 'count' and f.data_type not in ('whole', 'decimal', 'money') then" "    if false then"

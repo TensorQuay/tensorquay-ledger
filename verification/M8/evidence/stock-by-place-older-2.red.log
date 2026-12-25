@@ -1,0 +1,13 @@
+# evidence: stock-by-place-older-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M7/T5e-field-measures-mutations.sh the view gives a line
+# when: 2026-12-25T14:40:07Z
+# commit: c1f6a6c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T5e-field-measures-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   the view gives a line's fields of every class: 1 test(s) fail (asked the tests of last time)
+           rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1
