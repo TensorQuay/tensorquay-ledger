@@ -124,9 +124,9 @@ pub const CORE_ROLES: &[&str] = &[
     "back-office-agent",
 ];
 pub const CORE_UNITS: &[&str] = &["ROOT"];
-/// The report subjects the core ships (migration 0041): a pack's measure may be of one, or of a subject of a pack.
-pub const CORE_SUBJECTS: &[&str] = &["journal_line"];
-/// The measures the core ships for the journal (migration 0041): a pack's report may ask for them.
+/// The report subjects the core ships (migrations 0041 and 0089): a pack's measure may be of one, or of a subject of a pack.
+pub const CORE_SUBJECTS: &[&str] = &["journal_line", "tax_line"];
+/// The measures the core ships for the journal and for the tax lines: a pack's report may ask for them.
 pub const CORE_MEASURES: &[&str] = &[
     "amount_total",
     "amount_in",
@@ -135,6 +135,10 @@ pub const CORE_MEASURES: &[&str] = &[
     "quantity_in",
     "quantity_out",
     "line_count",
+    "tax_value",
+    "tax_amount",
+    "tax_gross",
+    "tax_line_count",
 ];
 
 /// The core's sections of a manifest, in the order their objects are made: each after what it refers to.

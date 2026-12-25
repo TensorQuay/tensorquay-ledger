@@ -4306,10 +4306,12 @@ from zero:
 - no `tax_code`: as today.
 Phase 2's purchase invoice still clears received-not-billed, now by the amount owed.
 
-**4. The F5 return.** A core subject over document lines, `tax_line` (core migration 0069, view
-`reporting.tax_line`): one row per line of a posted document with a tax code (sales, invoices not voided, refunds
-signed below zero, stock receipts, payout fees), with its day by the business's zone, document type, code,
-`applies_to`, value before tax and tax. The pack's measures are then filters on it (decision 0017):
+**4. The F5 return.** A core subject over document lines, `tax_line` (core migration 0089, view
+`reporting.tax_line`): one row per line of a posted document with a tax code (sales, invoices, refunds signed below
+zero, stock receipts once they take tax, payout fees), with its day by the business's zone, document type, code, side,
+value before tax and tax. **It never looks at a document's status:** what is undone (a void, a reversal) gives its rows
+again with the signs turned, on the day it is undone, as the books do. A return that was handed in would change
+afterwards otherwise. A code that papers carry keeps its side and whether its tax is claimed (`taxcode.in-use`). The pack's measures are then filters on it (decision 0017):
 - Box 1 = value of `SR` sales; Box 2 = `ZR`; Box 3 = `ES`; Box 4 = 1 + 2 + 3;
 - Box 5 = value of taxable purchases: `TX` (claimable) purchases before GST. Blocked (`BL`) and `NR` purchases are
   left out: IRAS, "Completing GST returns (F5/F8)", last updated 9 December 2026, read 21 December, Box 5 excludes
@@ -4351,7 +4353,7 @@ The tax is unchanged.
 
 The registration check removed; registration read on today instead of the document's day; the backwards check
 removed; a blocked receipt's GST written as input tax; the cash rounding applied to card; the rounding's sign turned;
-Box 6 counting `ZR`; refunds not signed in `tax_line`; Box 8's S$5 line moved to S$0.
+Box 6 counting `ZR`; refunds not signed in `tax_line`; what is undone left out, or on the day of its paper; Box 8's S$5 line moved to S$0.
 
 ### 26.5 Size
 

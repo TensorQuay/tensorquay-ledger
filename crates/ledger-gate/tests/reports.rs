@@ -960,11 +960,11 @@ async fn the_model_comes_with_the_business_and_the_service_cannot_write_it() {
     .unwrap();
     assert_eq!(
         subjects,
-        vec![(
-            "journal_line".to_string(),
-            "journal_line".to_string(),
+        ["journal_line", "tax_line"].map(|subject| (
+            subject.to_string(),
+            subject.to_string(),
             "journal-read".to_string()
-        )]
+        ))
     );
     let measures: Vec<String> = sqlx::query_scalar(
         "select code from control.report_measure where origin = 'core' order by code",
@@ -981,11 +981,15 @@ async fn the_model_comes_with_the_business_and_the_service_cannot_write_it() {
             "line_count",
             "quantity_in",
             "quantity_out",
-            "quantity_total"
+            "quantity_total",
+            "tax_amount",
+            "tax_gross",
+            "tax_line_count",
+            "tax_value"
         ]
     );
     let groupings: Vec<String> =
-        sqlx::query_scalar("select code from control.report_grouping order by code")
+        sqlx::query_scalar("select code from control.report_grouping where subject_code = 'journal_line' order by code")
             .fetch_all(&db.owner)
             .await
             .unwrap();
@@ -1012,7 +1016,7 @@ async fn the_model_comes_with_the_business_and_the_service_cannot_write_it() {
         .unwrap();
     assert_eq!(
         count(&db, "select count(*) from control.report_measure").await,
-        14
+        22
     );
     // the service's role reads the model and writes none of it; a name that is not a plain word is refused by its table
     for sql in [

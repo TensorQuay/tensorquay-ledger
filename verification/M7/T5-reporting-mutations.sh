@@ -16,9 +16,10 @@ M=migrations/0041_reporting.sql
 # and again by 0085 (M8, a line of a place goes by the place): what a session sees is stated there now, in two halves. These
 # break the half of money and the boundaries; the goods' half has its own in verification/M8/stock-by-place-mutations.sh
 V=migrations/0085_stock_by_place.sql
+N=migrations/0089_tax_lines.sql
 B=crates/ledger-control/src/reports.rs
 R=crates/ledger-gate/src/reports.rs
-files="$M $V $B $R"
+files="$M $V $N $B $R"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -67,7 +68,7 @@ breaks "a unit's codes come from the unit up, not from the root down" $V \
   "                  order by length(up.path)) as codes" "                  order by length(up.path) desc) as codes"
 breaks "a measure's column may be any text" $M \
   "  column_name       text check (column_name ~ '^[a-z][a-z0-9_]{0,62}\$')," "  column_name       text,"
-breaks "a new business gets no model" $M \
+breaks "a new business gets no model" $N \
   "  perform control.ship_report_model(new.id);" "  null;"
 breaks "a value is written into the statement" $B \
   "        format!(\"\${}\", self.0.len())" "        format!(\"'{value}'\")"
