@@ -180,6 +180,28 @@ def a_limit_in_money(shop, sums):
         sums.book(CASH=11800, SALES=-(11800 - 974), GST_OUTPUT=-974)
 
 
+def whose_events(shop, sums):
+    shop.section("the feed of events, for one who works at one shop")
+    shop.do(
+        "permission set --role capped --resource read:event.list --scope unit",
+        what="who is capped may read the events of their unit",
+    )
+    shop.read(
+        "event list --limit 1000",
+        who="cat",
+        what="they get those of Bugis, and not one that touches Tampines or the stockroom",
+        test=lambda x: (
+            x["more"] is False
+            and any("LOC-BUGIS" in json.dumps(event) for event in x["events"])
+            and not any(place in json.dumps(x["events"]) for place in ("LOC-TAMP", "LOC-STORE", "SHOP-TAMP"))
+        ),
+    )
+    shop.do(
+        "permission set --role capped --resource read:event.list --remove true",
+        what="and may not any more",
+    )
+
+
 def who_gets_in(shop, sums):
     shop.section("who gets in: every command and read, tried by those who may not")
     registry = shop.registry()

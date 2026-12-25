@@ -1,0 +1,14 @@
+# evidence: fix-reach-4-older-2 (red)
+# command: env LC_ALL=C.UTF-8 ONLY=event.reverse verification/M8/T5b-invoices-mutations.sh
+# when: 2026-12-25T04:22:11Z
+# commit: e729a6e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   event.reverse's link check removed: 1 test(s) fail
+           event_reverse_of_a_linked_document
+CAUGHT   event.reverse's check of a type with no move to reversed removed: 1 test(s) fail
+           event_reverse_of_an_invoice
+restored: the tests pass again on the code as it is
+breaks: 2 caught, 0 missed or not run
+# ----
+# exit code: 1

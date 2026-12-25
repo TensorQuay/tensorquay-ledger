@@ -1,0 +1,55 @@
+# evidence: fix-reach-4-older-6 (red)
+# command: env LC_ALL=C.UTF-8 ONLY=the feed verification/M2/T7-feed-mutations.sh
+# when: 2026-12-25T05:11:41Z
+# commit: e729a6e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the feed starts at the start whatever it is asked: 24 test(s) fail
+           a_chain_worked_out_anew_passes_and_a_noted_hash_shows_it
+           a_feed_consumer_acts_once_per_event
+           a_file_over_mcp_is_kept_for_the_person_and_its_bytes_never_reach_the_model
+           a_model_plays_a_task_over_mcp_and_holds_every_check
+           a_model_plays_a_task_through_tql_and_holds_every_check
+           a_page_with_nothing_of_theirs_goes_on
+           a_play_made_through_mcp_scores_as_one_made_through_tql
+           a_read_takes_whole_numbers_from_the_query
+           a_wait_ends_at_an_event_in_reach
+           a_wait_with_nothing_new_ends_at_its_time
+           an_end_cut_off_passes_and_a_noted_number_shows_it
+           an_entry_counts_by_its_own_unit
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+           every_task_scores_as_its_plays_say
+           evt_015_the_events_after_a_number_in_order
+           evt_015_the_wait_returns_with_the_new_event
+           goods_without_a_cost_are_asked_for_and_then_given_one
+           stk_017_one_open_task
+           the_agents_credential_is_never_in_the_kept_run
+           the_feed_names_the_person_an_agent_acted_for
+           the_feed_of_one_shop_holds_its_events_only
+           the_models_key_goes_as_bearer_and_nowhere_else
+           the_scored_runs_count_a_stand_in_model
+CAUGHT   the feed ignores its limit: 4 test(s) fail
+           a_read_takes_whole_numbers_from_the_query
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           evt_015_the_events_after_a_number_in_order
+           the_feed_of_one_shop_holds_its_events_only
+CAUGHT   the feed comes newest first: 14 test(s) fail
+           a_chain_worked_out_anew_passes_and_a_noted_hash_shows_it
+           a_feed_consumer_acts_once_per_event
+           a_page_with_nothing_of_theirs_goes_on
+           a_person_makes_a_key_for_their_own_agent_shown_once
+           a_read_takes_whole_numbers_from_the_query
+           an_enrolment_counts_once_a_code_confirms_it
+           an_enrolment_link_works_once_for_24_hours
+           an_entry_counts_by_its_own_unit
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+           evt_015_the_events_after_a_number_in_order
+           the_feed_names_the_person_an_agent_acted_for
+           the_feed_of_one_shop_holds_its_events_only
+           who_sees_everything_reads_the_feed_as_it_was
+restored: the tests pass again on the code as it is
+breaks caught: 3; missed: 0
+# ----
+# exit code: 1

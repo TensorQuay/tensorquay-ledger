@@ -20,6 +20,7 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0064_sales.sql
+K83=migrations/0083_events_in_reach.sql
 # task 5b: record_sale's arithmetic is kernel.sale_lines, and record_sale and sale_lines_agree are replaced, in 0065
 K5=migrations/0065_invoices.sql
 # task 5c: record_sale is replaced in 0066 (its lines keep their cost); mod_sales.record in the module's 0004
@@ -33,7 +34,7 @@ PACK=packs/domain/sales-1.2.toml
 X=crates/ledger-control/src/expressions.rs
 SIM=crates/ledger-sim/src/replay.rs
 W=crates/ledger-sim/src/world/shop_small.rs
-files="$K $K5 $K6 $V $L0076 $M $M4 $PACK $X $SIM $W"
+files="$K $K83 $K5 $K6 $V $L0076 $M $M4 $PACK $X $SIM $W"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -150,7 +151,7 @@ breaks 'a sale of 0.00 taken' $K6 \
 breaks 'a quantity of zero or below taken' $K5 \
   '    if q is null or q <= 0 then' \
   '    if q is null then'
-breaks 'the document'\''s party the duplicate, not the survivor' $K \
+breaks 'the document'\''s party the duplicate, not the survivor' $K83 \
   '    select coalesce(p.merged_into_id, p.id) into party from kernel.party p' \
   '    select p.id into party from kernel.party p'
 breaks 'first_status ignored (posted always)' $K6 \

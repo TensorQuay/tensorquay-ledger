@@ -17,9 +17,10 @@ L0059=migrations/0059_valuation.sql
 L0076=migrations/0076_stock_open.sql
 # M8 task 5a: kernel.make_document is replaced by 0064 (it takes a party)
 L0064=migrations/0064_sales.sql
+L0083=migrations/0083_events_in_reach.sql
 # M8 task 5c: kernel.write_document_lines is replaced by 0066 (a line keeps its cost and the line it gives back)
 L0066=migrations/0066_refunds.sql
-files="$M migrations/0059_valuation.sql $L0064 $L0066 $L0076"
+files="$M migrations/0059_valuation.sql $L0064 $L0066 $L0076 $L0083"
 for f in $files; do
   # restore is `git checkout`: a file git does not know would keep its break (found in task 1a)
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
@@ -101,7 +102,7 @@ breaks "a link changed" $M \
 breaks "make_document granted to ledger_app" $M \
   '-- ---------------------------------------------------------------- kernel.write_document_lines' \
   'grant execute on function kernel.make_document(jsonb) to ledger_app;'
-breaks "source without outside reference accepted" $L0064 \
+breaks "source without outside reference accepted" $L0083 \
   "  if (doc ->> 'source' is null) <> (doc ->> 'outside_ref' is null) then" \
   "  if false then"
 

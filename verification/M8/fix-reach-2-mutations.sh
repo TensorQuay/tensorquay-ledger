@@ -17,7 +17,8 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0071_reach_journal.sql
-files="$K"
+E=migrations/0083_events_in_reach.sql
+files="$K $E"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -69,25 +70,25 @@ breaks 'document.move: the reach check removed' $K \
 breaks 'hold.post and hold.void: the reach check removed' $K \
   '  if not found or not kernel.hold_in_reach(h, action) then' \
   '  if not found then'
-breaks 'event.reverse: the reach check removed' $K \
+breaks 'event.reverse: the reach check removed' $E \
   '  if first_event is null or not kernel.event_in_reach(first_event) then' \
   '  if first_event is null then'
-breaks 'one unit seen is enough for event.reverse' $K \
-  '          or not exists (select 1 from units u where not coalesce(foundation.sees_unit(u.unit), false)))' \
-  '          or not exists (select 1 from units) or exists (select 1 from units u where coalesce(foundation.sees_unit(u.unit), false)))'
-breaks 'an event with no unit not in reach' $K \
-  '          or not exists (select 1 from units u where not coalesce(foundation.sees_unit(u.unit), false)))' \
-  '          or exists (select 1 from units) and not exists (select 1 from units u where not coalesce(foundation.sees_unit(u.unit), false)))'
-breaks 'the locations an event'\''s lines move not counted' $K \
+breaks 'one unit seen is enough for event.reverse' $E \
+  '          or not exists (select 1 from kernel.event_units($1) u where not coalesce(foundation.sees_unit(u), false)))' \
+  '          or not exists (select 1 from kernel.event_units($1)) or exists (select 1 from kernel.event_units($1) u where coalesce(foundation.sees_unit(u), false)))'
+breaks 'an event with no unit not in reach' $E \
+  '          or not exists (select 1 from kernel.event_units($1) u where not coalesce(foundation.sees_unit(u), false)))' \
+  '          or exists (select 1 from kernel.event_units($1)) and not exists (select 1 from kernel.event_units($1) u where not coalesce(foundation.sees_unit(u), false)))'
+breaks 'the locations an event'\''s lines move not counted' $E \
   '     where a.org_unit_id is not null and pg_catalog.upper(a.code) is distinct from pg_catalog.upper(ev.transit)' \
   '     where false'
-breaks 'the transit location counted' $K \
+breaks 'the transit location counted' $E \
   '     where a.org_unit_id is not null and pg_catalog.upper(a.code) is distinct from pg_catalog.upper(ev.transit)' \
   '     where a.org_unit_id is not null'
-breaks 'the documents an event made or moved not counted' $K \
+breaks 'the documents an event made or moved not counted' $E \
   '      from ev join kernel.document_status s on s.business_id = ev.business_id and s.event_id = ev.id' \
   '      from ev join kernel.document_status s on false'
-breaks 'the actor'\''s own event not in reach' $K \
+breaks 'the actor'\''s own event not in reach' $E \
   '     and (coalesce(foundation.sees_own_event(foundation.current_business(), $1), false)' \
   '     and (false'
 breaks 'the actor'\''s own hold not in reach' $K \

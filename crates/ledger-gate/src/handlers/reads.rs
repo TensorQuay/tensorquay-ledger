@@ -74,7 +74,7 @@ pub(super) fn event_list() -> Read {
     Read {
         info: info_event_list,
         group: AUDIT,
-        run: |gate, _, inputs| Box::pin(gate.events(inputs)),
+        run: |gate, principal, inputs| Box::pin(gate.events(principal, inputs)),
     }
 }
 
@@ -564,7 +564,9 @@ fn info_event_list() -> CommandInfo {
                 "cursor",
                 InputKind::Text,
                 false,
-                "Where the last page ended: its next_cursor, as it came; instead of after",
+                "Where the last page ended: its next_cursor, as it came; instead of after. A page has only the events the \
+                 reader may see, and says how far it looked (through): read on while its more is true, after an empty \
+                 page too",
             ),
             InputSpec::new(
                 "fields",

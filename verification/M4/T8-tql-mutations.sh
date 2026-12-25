@@ -57,9 +57,9 @@ breaks "the example leaves out the required inputs" $G \
 breaks "status forgets the last verification" $R \
   '                gate.note_verified(&outcome, at);' '                let _ = &outcome;'
 breaks "the cursor repeats the last event" $G \
-  '                    .map(|seq| format!("{CURSOR_PREFIX}{seq:x}"));' '                    .map(|seq| format!("{CURSOR_PREFIX}{:x}", seq - 1));'
+  '                let next = (full || more).then(|| format!("{CURSOR_PREFIX}{through:x}"));' '                let next = (full || more).then(|| format!("{CURSOR_PREFIX}{:x}", through - 1));'
 breaks "a full page says it is the last" $G \
-  '                let next = (events.len() as i64 == limit)' '                let next = (events.len() as i64 == limit + 1)'
+  '                let full = events.len() as i64 == limit;' '                let full = events.len() as i64 == limit + 1;'
 breaks "fields keeps every field" $G \
   '                let events: Vec<Value> = match &fields {' '                let events: Vec<Value> = match &None::<Vec<String>> {'
 breaks "the cursor is not read" $G \

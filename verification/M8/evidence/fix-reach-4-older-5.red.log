@@ -1,0 +1,23 @@
+# evidence: fix-reach-4-older-5 (red)
+# command: env LC_ALL=C.UTF-8 ONLY=whatever day it is given verification/M7/T5d-dated-postings-mutations.sh
+# when: 2026-12-25T04:27:09Z
+# commit: e729a6e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+only the breaks that match: whatever day it is given
+CAUGHT   a posted hold takes effect at the service's clock, whatever day it is given: 3 test(s) fail
+           ker_033_a_posted_hold_says_when_it_takes_effect
+           rpt_002_the_office_s_leave_by_person_grade_unit_and_month_equals_the_answer_key
+           rpt_002_the_office_s_year_of_leave_by_person_grade_and_unit_equals_the_answer_key
+CAUGHT   a reversal takes effect at the service's clock, whatever day it is given: 1 test(s) fail
+           ker_034_a_reversal_says_when_it_takes_effect
+NOT ASKED the replay does not give the world's time to a posted hold
+NOT ASKED a recheck's adjustment is kept under the day of its command
+NOT ASKED a movement counts before the day it takes effect
+NOT ASKED a movement of the day itself is left out
+NOT ASKED a movement is kept under no day
+restored: the tests pass again on the code as it is
+breaks: 2 caught, 0 missed or not run
+ran 2 of 7 breaks
+# ----
+# exit code: 1

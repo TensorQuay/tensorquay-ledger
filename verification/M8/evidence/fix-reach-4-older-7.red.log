@@ -1,0 +1,17 @@
+# evidence: fix-reach-4-older-7 (red)
+# command: env LC_ALL=C.UTF-8 ONLY=the wait verification/M2/T7-feed-mutations.sh
+# when: 2026-12-25T06:19:11Z
+# commit: e729a6e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the wait never waits: 3 test(s) fail
+           a_wait_ends_at_an_event_in_reach
+           a_wait_with_nothing_new_ends_at_its_time
+           evt_015_the_wait_returns_with_the_new_event
+CAUGHT   the wait waits to its end even when an event came: 2 test(s) fail
+           a_wait_ends_at_an_event_in_reach
+           evt_015_the_wait_returns_with_the_new_event
+restored: the tests pass again on the code as it is
+breaks caught: 2; missed: 0
+# ----
+# exit code: 1
