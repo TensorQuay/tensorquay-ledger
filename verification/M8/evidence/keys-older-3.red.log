@@ -1,0 +1,12 @@
+# evidence: keys-older-3 (red)
+# command: env LC_ALL=C.UTF-8 ONLY=the list gives the sealed secret verification/M7/T10b-signin-mutations.sh
+# when: 2026-12-25T08:58:18Z
+# commit: 91fbd84 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the list gives the sealed secret: 1 test(s) fail
+           an_enrolment_counts_once_a_code_confirms_it
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

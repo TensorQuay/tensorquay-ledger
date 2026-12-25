@@ -16,11 +16,12 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0072_lands_first.sql
+N=migrations/0084_keys.sql
 G=crates/ledger-gate/src/lib.rs
 H=crates/ledger-gate/src/handlers
 S=crates/ledger-mod-stock/src/lib.rs
 X=crates/ledger-mod-sales/src/lib.rs
-files="$K $G $H/mod.rs $H/journal.rs $H/calculations.rs $H/approvals.rs $S $X"
+files="$K $N $G $H/mod.rs $H/journal.rs $H/calculations.rs $H/approvals.rs $S $X"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -115,16 +116,16 @@ breaks 'its proposer does not find a request' $G \
 breaks 'the page tells everyone that the request exists' $G \
   '        if !self.finds(&person, "approval.get", number).await?' \
   '        if false && !self.finds(&person, "approval.get", number).await?'
-breaks 'a task'\''s location not looked at' $K \
+breaks 'a task'\''s location not looked at' $N \
   '              and not coalesce(foundation.sees_unit(a.org_unit_id), false))' \
   '              and false)'
-breaks 'a task'\''s cause not looked at' $K \
+breaks 'a task'\''s cause not looked at' $N \
   '     and (t.subject ->> '\''cause_event'\'' is null' \
   '     and (true or t.subject ->> '\''cause_event'\'' is null'
-breaks 'a task'\''s document not looked at' $K \
+breaks 'a task'\''s document not looked at' $N \
   '                      where d.business_id = t.business_id and d.number = t.subject ->> '\''document'\'' and not kernel.in_reach(d))' \
   '                      where false)'
-breaks 'a recheck'\''s posting not looked at' $K \
+breaks 'a recheck'\''s posting not looked at' $N \
   '                        and not coalesce(kernel.event_in_reach(x.created_event_id), false))' \
   '                        and false)'
 breaks 'task.close finds any task' $K \

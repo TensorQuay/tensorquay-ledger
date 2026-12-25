@@ -1,0 +1,18 @@
+# evidence: keys-older-2 (red)
+# command: env LC_ALL=C.UTF-8 ONLY=HTTP reads go past the seam verification/M7/T8a-entries-mutations.sh
+# when: 2026-12-25T08:57:14Z
+# commit: 91fbd84 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   ledgerd's HTTP reads go past the seam: 7 test(s) fail
+           exd_001_the_entries_export_balances
+           exd_002_only_posted_entries_by_the_day_they_take_effect
+           exd_003_amounts_by_their_currencys_digits
+           exd_004_the_entries_file_is_safe_and_reads_back
+           exd_010_more_lines_than_the_limit_are_refused
+           exd_011_the_file_is_its_digest_and_never_written_over
+           exd_013_narrowed_by_account_unit_or_document
+
+1 caught, 0 missed or not run
+# ----
+# exit code: 1

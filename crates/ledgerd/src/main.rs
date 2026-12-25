@@ -9,6 +9,7 @@
 //! Exit codes: 0 done, 1 it failed, 2 an unknown kind of job, 4 a pack is refused, 64 the words on the command line are not known, 78 a setting is missing or
 //! wrong.
 
+mod guesses;
 mod init;
 mod mcp;
 mod modules;

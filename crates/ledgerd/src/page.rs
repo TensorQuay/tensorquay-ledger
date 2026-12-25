@@ -868,7 +868,11 @@ pub(crate) async fn connect_get(State(service): State<Shared>, headers: HeaderMa
         Ok(agents) => agents,
         Err(problem) => return trouble(&problem.message),
     };
-    let body = if agents.is_empty() {
+    let keys = match service.gate.page_keys(&person).await {
+        Ok(keys) => keys,
+        Err(problem) => return trouble(&problem.message),
+    };
+    let mut body = if agents.is_empty() {
         format!(
             "<p>Signed in as <b>{person}</b>.</p><p>No agent works for you yet. Ask the owner to add one for you; \
              then come back here.</p>",
@@ -900,7 +904,111 @@ pub(crate) async fn connect_get(State(service): State<Shared>, headers: HeaderMa
             form = page_form_of(&token),
         )
     };
+    // a key that rests says so here, to the agent's own person: the task about it is the owner's
+    let mut keys = keys;
+    for key in &mut keys {
+        let id = key["credential"].as_str().unwrap_or_default();
+        let Some((left, tries)) = service.guesses.rest(id, std::time::Instant::now()) else {
+            continue;
+        };
+        match service.gate.clock_after(left).await {
+            Ok(until) => {
+                key["rests"] = Value::from(format!(
+                    "resting until {until}: it tried {tries} different addresses or commands that are not there, or that it \
+                     may not use"
+                ));
+            }
+            Err(problem) => return trouble(&problem.message),
+        }
+    }
+    body.push_str(&key_list(&keys, &page_form_of(&token)));
     page(StatusCode::OK, "Connect your agent", &body)
+}
+
+/// A person's keys that work, theirs and their agents', each with a button that ends it.
+fn key_list(keys: &[Value], form: &str) -> String {
+    if keys.is_empty() {
+        return String::new();
+    }
+    let rows: String = keys
+        .iter()
+        .map(|key| {
+            let text = |name: &str| escaped(key[name].as_str().unwrap_or_default());
+            format!(
+                "<tr><td data-name=\"Whose\">{actor}</td><td data-name=\"Label\">{label}{rests}</td>\
+                 <td data-name=\"Made\">{made}</td><td data-name=\"Last used\">{used}</td><td data-name=\"\">\
+                 <form method=\"post\" action=\"/connect/takeback\"><input type=\"hidden\" name=\"form\" value=\"{form}\">\
+                 <input type=\"hidden\" name=\"credential\" value=\"{id}\">\
+                 <button type=\"submit\" aria-label=\"Take back {actor}'s key\">Take back</button></form></td></tr>",
+                actor = text("actor"),
+                label = text("label"),
+                rests = match key["rests"].as_str() {
+                    Some(rests) => format!("<br><b>{}</b>", escaped(rests)),
+                    None => String::new(),
+                },
+                made = text("made_on"),
+                used = escaped(key["used_at"].as_str().unwrap_or("never")),
+                id = text("credential"),
+            )
+        })
+        .collect();
+    format!(
+        "<h2>Keys that work</h2><p>A lost phone or laptop: take its key back here. It stops at once.</p>\
+         <table class=\"lines\"><tr class=\"names\"><th>Whose</th><th>Label</th><th>Made</th><th>Last used</th><th></th></tr>{rows}</table>"
+    )
+}
+
+/// `POST /connect/takeback`: end a key of the session's person, or of an agent of theirs, through the gate.
+pub(crate) async fn connect_takeback_post(
+    State(service): State<Shared>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let own = field(&body, "form").filter(|form| !form.is_empty() && !from_elsewhere(&headers));
+    let Some(form) = own else {
+        return words(
+            StatusCode::FORBIDDEN,
+            "Refused",
+            "This form is not the page's own: no key was taken back.",
+        );
+    };
+    let sign_in = || {
+        page(
+            StatusCode::UNAUTHORIZED,
+            "Connect your agent",
+            &connect_sign_in_form(Some("Sign in to take a key back.")),
+        )
+    };
+    let Some(token) = session_cookie(&headers) else {
+        return sign_in();
+    };
+    let credential = field(&body, "credential").unwrap_or_default();
+    match service
+        .gate
+        .take_back_on_page(&token, &form, &credential)
+        .await
+    {
+        Ok(PageConnect::Done(reply)) if reply.is_ok() => words(
+            StatusCode::OK,
+            "Taken back",
+            "The key is taken back: it works no more. Make a new one on the connect page when you need it.",
+        ),
+        Ok(PageConnect::Done(reply)) => words(
+            StatusCode::BAD_REQUEST,
+            "Not taken back",
+            &reply.error_body().map_or_else(
+                || "The ledger could not take it back.".to_string(),
+                |error| error.message.clone(),
+            ),
+        ),
+        Ok(PageConnect::BadForm) => words(
+            StatusCode::FORBIDDEN,
+            "Refused",
+            "This form is not the page's own: no key was taken back.",
+        ),
+        Ok(PageConnect::NoSession) => sign_in(),
+        Err(problem) => trouble(&problem.message),
+    }
 }
 
 /// `POST /connect`: sign in with a name and a code, for this page only.
@@ -984,7 +1092,7 @@ pub(crate) async fn connect_key_post(
                         "<p>The key of <b>{agent}</b>, shown this once:</p><p><code>{key}</code></p>\
                          <p>Paste it now into your agent's settings: in TensorQuay Agent, your Keys, for the connector \
                          of this ledger. It is not shown again, and the ledger keeps only its digest. If it is lost, \
-                         make a new one here and ask the owner to revoke the old one.</p>\
+                         make a new one here and take the old one back.</p>\
                          <p class=\"note\">Send it to no one, and never paste it into a chat.</p>",
                         agent = escaped(agent),
                         key = escaped(key),
@@ -1124,6 +1232,29 @@ mod tests {
         }
         // a code breaks at its hyphens, not inside a word
         assert!(!STYLE.contains("break-all"));
+    }
+
+    /// The keys on the connect page: each value says what it is, so that on a phone nobody has to guess which of two dates is
+    /// which before pressing the button that ends a key (M8).
+    #[test]
+    fn a_key_s_values_say_what_they_are() {
+        let keys = [
+            json!({"credential": "c1", "actor": "ana-helper", "label": "laptop", "made_on": "20 December 2026",
+                   "used_at": "24 December 2026, 21:00", "rests": "resting until 21:52: it tried 30 different addresses"}),
+            json!({"credential": "c2", "actor": "ana", "label": null, "made_on": "21 December 2026", "used_at": null}),
+        ];
+        let list = key_list(&keys, "form");
+        for said in [
+            "<table class=\"lines\"><tr class=\"names\"><th>Whose</th>",
+            "<td data-name=\"Whose\">ana-helper</td><td data-name=\"Label\">laptop<br><b>resting until 21:52",
+            "<td data-name=\"Made\">20 December 2026</td><td data-name=\"Last used\">24 December 2026, 21:00</td>",
+            "<td data-name=\"Whose\">ana</td><td data-name=\"Label\"></td>",
+            "aria-label=\"Take back ana-helper's key\">Take back</button>",
+            "<td data-name=\"Made\">21 December 2026</td><td data-name=\"Last used\">never</td>",
+        ] {
+            assert_eq!(list.matches(said).count(), 1, "{said}: {list}");
+        }
+        assert_eq!(list.matches("<button").count(), 2, "{list}");
     }
 
     /// A field's name may come from a pack: it cannot end the attribute it stands in, nor begin an element (M8).

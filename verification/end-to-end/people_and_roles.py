@@ -205,6 +205,13 @@ def whose_events(shop, sums):
 def who_gets_in(shop, sums):
     shop.section("who gets in: every command and read, tried by those who may not")
     registry = shop.registry()
+    # one key that tried them all would be made to rest, so it is twenty a key
+    keys = [shop.credentials["nobody"]]
+    for number in range((len(registry["commands"]) + len(registry["reads"])) // 20):
+        ended, answer = shop.raw(["credential", "issue", "--actor", "nobody", "--key", f"sweep-key-{shop.tag}-{number}"])
+        if ended:
+            raise RuntimeError(f"no key for the sweep: {answer.get('error')}")
+        keys.append(answer["result"]["credential"])
     s = shop.seq()
 
     def example(field):
@@ -230,8 +237,11 @@ def who_gets_in(shop, sums):
         if code != 5:
             wrong.append((info["name"], how, code, (answer.get("error") or {}).get("message", "")[:90]))
 
+    tried = 0
     for kind in ("commands", "reads"):
         for info in registry[kind]:
+            shop.credentials["nobody"] = keys[tried // 20]
+            tried += 1
             line = words(info)
             if kind == "commands":
                 line += ["--key", f"sweep-{shop.tag}-{info['name']}"]
@@ -242,6 +252,7 @@ def who_gets_in(shop, sums):
                 open_reads.append(info["name"])
             else:
                 refused(info, "no role", code, answer)
+    shop.credentials["nobody"] = keys[0]
     shop.check(
         f"{len(registry['commands']) + len(registry['reads'])} commands and reads without a key: every one refused; "
         "with a key and no role: refused",

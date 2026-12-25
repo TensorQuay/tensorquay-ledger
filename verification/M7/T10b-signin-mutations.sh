@@ -15,10 +15,12 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 C=crates/ledger-control/src/signin.rs
 M=migrations/0053_sign_in.sql
+# control.sign_ins is restated there (M8)
+N=migrations/0084_keys.sql
 G=crates/ledger-gate/src/lib.rs
 A=crates/ledger-gate/src/handlers/access.rs
 P=crates/ledgerd/src/page.rs
-files="$C $M $G $A $P"
+files="$C $M $N $G $A $P"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -39,6 +41,8 @@ run_page() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken; run by $runner
   local what="$1" src="$2" from="$3" to="$4" out failed
+  # ONLY=<words>: run only the breaks whose description holds them
+  if [ -n "${ONLY-}" ] && [[ "$what" != *"$ONLY"* ]]; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -110,7 +114,7 @@ breaks "a revocation leaves the enrolment" $M \
 breaks "a revocation leaves the person's links open" $M \
   '  update foundation.sign_in_link x set expires_at = least(x.expires_at, pg_catalog.clock_timestamp())' \
   '  update foundation.sign_in_link x set expires_at = x.expires_at'
-breaks "the list gives the sealed secret" $M \
+breaks "the list gives the sealed secret" $N \
   "           'actor', a.code, 'hash_alg', s.hash_alg, 'digits', s.digits, 'period', s.period," \
   "           'actor', a.code, 'hash_alg', s.hash_alg, 'secret', s.secret_sealed, 'period', s.period,"
 breaks "the service role reads the tables" $M \

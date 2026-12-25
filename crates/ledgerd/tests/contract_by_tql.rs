@@ -265,10 +265,11 @@ async fn a_dry_run_is_refused_as_its_commit_is() {
         &words("actor add --code kim --kind person --key a1"),
     );
     assert_eq!(code, 0, "{said}");
-    let kim = db.credential("kim").await;
     let mut told = Vec::new();
     for command in &support::registry().commands {
         let name = &command.name;
+        // a key of its own for each: one that tried them all would be made to rest
+        let kim = db.credential("kim").await;
         let send = |dry_run: bool| -> (u16, Value) {
             use std::io::{Read, Write};
             let address = service.url.trim_start_matches("http://");

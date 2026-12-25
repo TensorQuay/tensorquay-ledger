@@ -1,0 +1,26 @@
+# evidence: keys-older-1 (red)
+# command: env LC_ALL=C.UTF-8 ONLY=not looked at verification/M8/fix-reach-3-mutations.sh
+# when: 2026-12-25T08:57:07Z
+# commit: 91fbd84 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   where a stock move leaves not looked at: 1 test(s) fail
+           another_shop_s_quantity_is_not_told_by_a_refusal
+CAUGHT   a journal's accounts not looked at: 2 test(s) fail
+           an_import_s_rows_answer_for_where_they_land
+           at_one_s_own_shop_a_refusal_tells_as_before
+CAUGHT   a calculation's accounts not looked at: 1 test(s) fail
+           a_posting_from_another_unit_s_account_does_not_tell_what_it_holds
+CAUGHT   a task's location not looked at: 2 test(s) fail
+           a_task_of_another_shop_is_not_found_by_its_closing
+           a_task_of_another_shop_is_not_listed
+CAUGHT   a task's cause not looked at: 1 test(s) fail
+           a_task_of_another_shop_is_not_listed
+CAUGHT   a task's document not looked at: 1 test(s) fail
+           a_task_of_another_shop_is_not_listed
+CAUGHT   a recheck's posting not looked at: 1 test(s) fail
+           a_flag_is_listed_to_who_reaches_the_posting
+restored: the tests pass again on the code as it is
+breaks: 7 caught, 0 missed or not run
+# ----
+# exit code: 1

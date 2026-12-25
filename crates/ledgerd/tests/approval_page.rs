@@ -2911,3 +2911,175 @@ async fn the_page_says_the_rules_sentence() {
     assert!(!page.text.contains("more than 2 pairs"), "{}", page.text);
     assert!(page.text.contains(" times "), "{}", page.text);
 }
+
+/// The connect page lists the keys that work, a person's and their agents', and takes one back; never a key itself; a
+/// form without the page's token, or another person's key, takes back nothing (M8).
+#[tokio::test]
+async fn a_lost_key_is_taken_back_on_the_connect_page() {
+    let (db, service, _owner, seeds, _folder) = shop_with_request().await;
+    let agent = db.credential("mei-agent").await;
+    let owners = db.credential("owner").await;
+    let id = |key: &str| ledger_control::parse(key).unwrap().0.to_string();
+    let (cookie, form, page) = connect_session(&service, "mei", &next_code(&seeds["mei"]));
+    assert!(
+        page.text.contains(&id(&agent)) && page.text.contains("Take back"),
+        "{}",
+        page.text
+    );
+    assert!(
+        !page.text.contains(&id(&owners)),
+        "only their own: {}",
+        page.text
+    );
+    assert!(key_on(&page.text).is_none(), "never a key: {}", page.text);
+    assert!(!page.text.contains("resting"), "{}", page.text);
+    // a key that guessed says so beside itself, to its agent's person, on this page and in no task of theirs
+    let signed = format!("Bearer {agent}");
+    for n in 0..30 {
+        http_with(
+            &service,
+            "GET",
+            &format!("/no-{n}"),
+            &[("Authorization", &signed)],
+            None,
+        );
+    }
+    let page = http_with(&service, "GET", "/connect", &[("Cookie", &cookie)], None);
+    assert!(
+        page.text.contains("resting until ")
+            && page.text.contains(": it tried 30 different addresses"),
+        "{}",
+        page.text
+    );
+    // its last use stands there by the shop's own clock, eight hours ahead of UTC, as the rest of the page has its days
+    let used: String = sqlx::query_scalar(
+        "select to_char(last_used_hour at time zone 'Asia/Singapore', 'FMDD FMMonth YYYY, HH24:MI') \
+           from foundation.credential where last_used_hour is not null and replace(id::text, '-', '') = $1",
+    )
+    .bind(id(&agent))
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    assert!(
+        page.text
+            .contains(&format!("<td data-name=\"Last used\">{used}</td>"))
+            && !page.text.contains("UTC"),
+        "{used}: {}",
+        page.text
+    );
+    let (_, tasks, _) = tql(&service, &db.credential("mei").await, &["task", "list"]);
+    assert!(!tasks.to_string().contains("mei-agent"), "{tasks}");
+    let take = |form: &str, credential: &str| {
+        http_with(
+            &service,
+            "POST",
+            "/connect/takeback",
+            &[("Cookie", &cookie)],
+            Some(&format!("form={form}&credential={credential}")),
+        )
+    };
+    assert_eq!(take(&"0".repeat(64), &id(&agent)).status, 403);
+    assert_eq!(take(&form, &id(&owners)).status, 400);
+    let agent = db.credential("mei-agent").await;
+    let (code, _, text) = tql(&service, &agent, &["actor", "me"]);
+    assert_eq!(code, 0, "it works still: {text}");
+    let done = take(&form, &id(&agent));
+    assert_eq!(done.status, 200, "{}", done.text);
+    assert_a_page(&done, "taken back");
+    let (code, _, _) = tql(&service, &agent, &["actor", "me"]);
+    assert_ne!(code, 0, "it works no more");
+    // the button pressed twice says the same
+    assert_eq!(take(&form, &id(&agent)).status, 200);
+}
+
+/// Whether an answer is the sign-in and shows nothing of the request.
+fn asks_to_sign_in(answer: &Answer) -> bool {
+    answer.status == 401 && answer.text.contains("Sign in") && !answer.text.contains("journal.post")
+}
+
+fn shows_the_request(service: &Service, cookie: &str) -> bool {
+    http_with(
+        service,
+        "GET",
+        "/approve/APR-000001",
+        &[("Cookie", cookie)],
+        None,
+    )
+    .text
+    .contains("journal.post")
+}
+
+/// A sign-in taken away ends the sessions it had opened, at once: the form that was already on the lost phone decides
+/// nothing. Another person's stays (M8). Red on main: the request is approved.
+#[tokio::test]
+async fn a_revoked_sign_in_ends_its_open_sessions() {
+    let (_db, service, owner, seeds, _folder) = shop_with_request().await;
+    let (cookie, form, _) = session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    let (hers, _, _) = session(&service, "APR-000001", "mei", &next_code(&seeds["mei"]));
+    assert!(shows_the_request(&service, &cookie) && shows_the_request(&service, &hers));
+    let (code, _, text) = tql(
+        &service,
+        &owner,
+        &["signin", "revoke", "--actor", "owner", "--key", "rv1"],
+    );
+    assert_eq!(code, 0, "{text}");
+    let late = decide(&service, "APR-000001", &cookie, &form, "approve");
+    assert!(asks_to_sign_in(&late), "{}: {}", late.status, late.text);
+    let (_, request, _) = tql(
+        &service,
+        &owner,
+        &["approval", "get", "--request", "APR-000001"],
+    );
+    assert_eq!(request["result"]["status"], "pending", "{request}");
+    assert!(!shows_the_request(&service, &cookie));
+    assert!(shows_the_request(&service, &hers), "another person's stays");
+}
+
+/// The same when a new phone takes the old one's place; the link alone, not yet confirmed, ends nothing; and the new
+/// phone signs in (M8). Red on main: the old session approves.
+#[tokio::test]
+async fn a_new_enrolment_ends_the_old_one_s_sessions() {
+    let (_db, service, owner, seeds, _folder) = shop_with_request().await;
+    let (cookie, form, _) = session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    let (hers, _, _) = session(&service, "APR-000001", "mei", &next_code(&seeds["mei"]));
+    let link = enrol(&service, &owner, "owner", "new-phone");
+    let seed = secret_on(&http(&service, "GET", &link, None).text);
+    assert!(shows_the_request(&service, &cookie), "not yet replaced");
+    let confirmed = http(
+        &service,
+        "POST",
+        &link,
+        Some(&format!("code={}", right_code(&seed))),
+    );
+    assert_eq!(confirmed.status, 200, "{}", confirmed.text);
+    let late = decide(&service, "APR-000001", &cookie, &form, "approve");
+    assert!(asks_to_sign_in(&late), "{}: {}", late.status, late.text);
+    assert!(shows_the_request(&service, &hers), "another person's stays");
+    let (cookie, form, _) = session(&service, "APR-000001", "owner", &next_code(&seed));
+    let done = decide(&service, "APR-000001", &cookie, &form, "approve");
+    assert_eq!(done.status, 200, "{}", done.text);
+}
+
+/// Who manages access at one shop finds their own enrolment in the list and nobody else's (M8). Red on main: everybody's.
+#[tokio::test]
+async fn a_role_at_one_shop_does_not_list_everybody_s_sign_in() {
+    let (db, service, owner, _seeds, _folder) = shop_with_request().await;
+    for line in [
+        "unit add --code SHOP-A --name A --under ROOT --key d1",
+        "role add --code door --name Door --for-kind person --key d2",
+        "permission set --role door --resource group:access --scope unit --key d3",
+        "role grant --actor kim --role door --units SHOP-A --key d4",
+    ] {
+        let arguments: Vec<&str> = line.split(' ').collect();
+        let (code, _, text) = tql(&service, &owner, &arguments);
+        assert_eq!(code, 0, "{line}: {text}");
+    }
+    let whose = |key: &str| -> Vec<Value> {
+        enrolled(&service, key)
+            .iter()
+            .map(|row| row["actor"].clone())
+            .collect()
+    };
+    assert_eq!(whose(&db.credential("kim").await), ["kim"]);
+    assert_eq!(whose(&owner), ["kim", "mei", "owner"]);
+}

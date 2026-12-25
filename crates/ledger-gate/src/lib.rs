@@ -50,7 +50,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.15";
+pub const REGISTRY_VERSION: &str = "m8.16";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -936,9 +936,11 @@ impl Gate {
         let digest = Sha512::digest(secret.as_bytes()).to_vec();
         let cached = self.cache().signed(id, &digest, epoch, now);
         if let Some(principal) = cached {
+            self.used(id, now).await;
             return Ok(principal);
         }
         let principal = ledger_control::authenticate(&self.pool, &self.business, bearer).await?;
+        self.used(id, now).await;
         let expires: Option<i64> = sqlx::query_scalar(
             "select (extract(epoch from expires_at) * 1000000)::bigint from foundation.credential \
               where business_id = $1::uuid and id = $2::uuid",
@@ -951,6 +953,196 @@ impl Gate {
         self.cache()
             .sign(id, digest, epoch, principal.clone(), expires);
         Ok(principal)
+    }
+
+    /// A verified key's use, written down by the hour. A fault here never stands in the way of the request.
+    async fn used(&self, id: &str, now: i64) {
+        if !self.cache().first_use_this_hour(id, now) {
+            return;
+        }
+        let written = async {
+            let mut tx = self.unsigned().await?;
+            sqlx::query("select foundation.credential_used($1::uuid)")
+                .bind(id)
+                .execute(&mut *tx)
+                .await
+                .map_err(database)?;
+            tx.commit().await.map_err(database)
+        };
+        if let Err(problem) = written.await {
+            self.cache().forget_use(id);
+            eprintln!(
+                "ledger-gate: a key's use could not be written: {}",
+                problem.message
+            );
+        }
+    }
+
+    /// The key a request carries, if it is one and works: its id and whose it is (M8). The secret is checked, as at a
+    /// sign-in: an id alone is no proof, and what is counted against a key must have been sent with it. Nothing is
+    /// logged: what a key that does not work may do is `authenticate`'s to say.
+    pub async fn key_of(
+        &self,
+        bearer: Option<&str>,
+    ) -> Result<Option<(String, Principal)>, ErrorBody> {
+        use sha2::{Digest, Sha512};
+        let Some((id, secret)) = bearer.and_then(ledger_control::parse) else {
+            return Ok(None);
+        };
+        let (epoch, now) = ledger_control::clock(&self.pool, &self.business).await?;
+        let digest = Sha512::digest(secret.as_bytes()).to_vec();
+        let mut verified = self.cache().signed(id, &digest, epoch, now);
+        if verified.is_none() {
+            let mut tx = self.unsigned().await?;
+            let found: Option<(String, String, Option<String>)> = sqlx::query_as(
+                "select actor, kind, on_behalf_of from foundation.verify_credential($1::uuid, $2)",
+            )
+            .bind(id)
+            .bind(secret)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(database)?;
+            tx.rollback().await.map_err(database)?;
+            verified = found.map(|(actor, kind, on_behalf_of)| Principal {
+                actor,
+                kind,
+                on_behalf_of,
+            });
+        }
+        // whoever only tries what is not there uses the key too: "never used" beside "resting" would mislead its owner
+        if verified.is_some() {
+            self.used(id, now).await;
+        }
+        Ok(verified.map(|principal| (id.to_string(), principal)))
+    }
+
+    /// A key that guesses, reported by the job as a task for whoever sees everything: once a day at most (its key holds the
+    /// day), and one open task a key (M8).
+    pub async fn report_guessing(&self, credential: &str, tries: usize) -> Reply {
+        let day = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |since| since.as_secs() / 86_400);
+        let request = CommandRequest {
+            inputs: Map::from_iter([
+                ("credential".to_string(), json!(credential)),
+                ("tries".to_string(), json!(tries)),
+            ]),
+            reason: None,
+            source: None,
+            state_token: None,
+        };
+        self.run_as(
+            &Principal::built_in("job"),
+            "key.report",
+            &request,
+            Some(&format!("guessing:{credential}:{day}")),
+            false,
+        )
+        .await
+    }
+
+    /// `credential.list`: the keys, of everyone or of one actor; those that no longer work only when asked for (M8).
+    pub(crate) async fn credentials(
+        &self,
+        principal: &Principal,
+        inputs: &Map<String, Value>,
+    ) -> Result<Value, ErrorBody> {
+        let mut tx = self.session(principal).await?;
+        let rows: Value = sqlx::query_scalar("select control.credentials($1)")
+            .bind(inputs.get("actor").and_then(Value::as_str))
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?;
+        tx.rollback().await.map_err(database)?;
+        let ended = inputs.get("ended").and_then(Value::as_bool) == Some(true);
+        let rows: Vec<Value> = rows
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|row| ended || row["works"] == json!(true))
+            .cloned()
+            .collect();
+        Ok(json!({"credentials": rows}))
+    }
+
+    /// The keys a signed-in person sees on the connect page: their agents' and their own, those that work.
+    pub async fn page_keys(&self, person: &str) -> Result<Vec<Value>, ErrorBody> {
+        let mut tx = self
+            .session(&Principal {
+                actor: person.to_string(),
+                kind: "person".to_string(),
+                on_behalf_of: None,
+            })
+            .await?;
+        // the moments as the shop's own clock and calendar say them, as the rest of the page does
+        let rows: Value = sqlx::query_scalar(
+            "select coalesce(jsonb_agg(k.key || jsonb_build_object( \
+                      'made_on', to_char((k.key ->> 'made')::timestamptz at time zone b.time_zone, 'FMDD FMMonth YYYY'), \
+                      'used_at', to_char((k.key ->> 'last_used_hour')::timestamptz at time zone b.time_zone, 'FMDD FMMonth YYYY, HH24:MI')) \
+                    order by k.n), '[]'::jsonb) \
+               from foundation.business b, jsonb_array_elements(control.credentials($1)) with ordinality as k (key, n) \
+              where b.id = $2::uuid",
+        )
+            .bind(person)
+            .bind(&self.business)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?;
+        tx.rollback().await.map_err(database)?;
+        Ok(rows
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|row| row["works"] == json!(true))
+            .cloned()
+            .collect())
+    }
+
+    /// What the business's clock shows after this long: `14:52`.
+    pub async fn clock_after(&self, wait: std::time::Duration) -> Result<String, ErrorBody> {
+        sqlx::query_scalar(
+            "select to_char((now() + $2 * interval '1 second') at time zone b.time_zone, 'HH24:MI') \
+               from foundation.business b where b.id = $1::uuid",
+        )
+        .bind(&self.business)
+        .bind(wait.as_secs_f64())
+        .fetch_one(&self.pool)
+        .await
+        .map_err(database)
+    }
+
+    /// A key taken back on the connect page: `credential.takeback` through the gate, as the session's person. The same
+    /// button pressed twice is one command.
+    pub async fn take_back_on_page(
+        &self,
+        token: &str,
+        form: &str,
+        credential: &str,
+    ) -> Result<PageConnect, ErrorBody> {
+        let Some(session) = self.page_session(token, CONNECT, Some(form)).await? else {
+            return Ok(PageConnect::NoSession);
+        };
+        let its_own = session.form_ok;
+        if !its_own {
+            return Ok(PageConnect::BadForm);
+        }
+        let asked = CommandRequest {
+            inputs: Map::from_iter([("credential".to_string(), json!(credential))]),
+            reason: None,
+            source: None,
+            state_token: None,
+        };
+        let key = format!("takeback-{}-{credential:.40}", session.principal.actor);
+        Ok(PageConnect::Done(Box::new(
+            self.run_as(
+                &session.principal,
+                "credential.takeback",
+                &asked,
+                Some(&key),
+                false,
+            )
+            .await,
+        )))
     }
 
     /// How the cache of principals has served (M4, task 2).
