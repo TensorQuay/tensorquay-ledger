@@ -58,7 +58,8 @@ what one takes. When you are done, `kill %1` stops the service, and `scripts/dev
 
 Every answer is JSON. A command sent again with the same key is answered from the record, not done twice.
 
-`scripts/check` runs every test. The [operator notes](docs/OPERATING.md) say how to run Ledger for a business:
+`scripts/check` runs every test. `scripts/end-to-end --draft` runs a whole shop through what you built, in about two minutes, and
+compares it with sums worked out by hand ([how](CONTRIBUTING.md#before-you-open-a-pull-request)). The [operator notes](docs/OPERATING.md) say how to run Ledger for a business:
 the nightly checks, backup and restore, upgrades and the measured limits.
 
 ## Documents

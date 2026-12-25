@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""The end-to-end run: a shop's whole life through `tql`, against sums worked out by hand.
+
+  scripts/end-to-end                    on a real install, made for it by scripts/install
+  scripts/end-to-end --from <version>   before that, a shop that began on an older version (a tag or a commit)
+                                        is brought up to this one, and its old backup comes back on this one
+  scripts/end-to-end --draft            on the debug build and the development database: no install
+
+What an install needs: Docker, the Rust toolchain, git, curl, openssl, 20 GB free. The first build takes longest;
+after it about four minutes, and five with --from. With node and google-chrome it also tries the approval page in a browser; without
+them it says which checks were not run.
+
+What --draft needs: the programs built (cargo build -p ledgerd -p tql) and the development database (scripts/dev-db
+up). It takes about two minutes and 100 MB: quick enough for before each pull request. It has no browser, no https
+and no restored backup.
+
+  --programs <folder>   with --draft: ledgerd and tql from there, not from target/debug; all else from here
+  --report <file>       every check as JSON
+  --keep                leave what was made, and say how it is removed
+
+Python 3.10 or newer, and nothing to install for it. It exits 0 when every check holds and none is missing, 1 when
+not, 2 when it could not begin. It takes down what it made, and nothing else, also when it is stopped half-way. What
+stays is what every install shares: the images of PostgreSQL, Debian and the https proxy, and this repository's own
+builds.
+"""
+import argparse
+import os
+import shutil
+import signal
+import sys
+import tempfile
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, f"{REPO}/verification/end-to-end")
+sys.dont_write_bytecode = True
+
+import installs  # noqa: E402
+import made  # noqa: E402
+import places  # noqa: E402
+import run  # noqa: E402
+
+
+def what_was_asked():
+    parser = argparse.ArgumentParser(
+        prog="scripts/end-to-end", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--draft", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--from", dest="older", metavar="<version>", help=argparse.SUPPRESS)
+    parser.add_argument("--programs", metavar="<folder>", help=argparse.SUPPRESS)
+    parser.add_argument("--report", metavar="<file>", help=argparse.SUPPRESS)
+    parser.add_argument("--keep", action="store_true", help=argparse.SUPPRESS)
+    asked = parser.parse_args()
+    if asked.draft and asked.older:
+        parser.error("--from is an upgrade of a real install: leave --draft out")
+    if asked.programs and not asked.draft:
+        parser.error("--programs goes with --draft: an install builds its own")
+    return asked
+
+
+def the_run(asked, things, work, stops):
+    """The shops, each with everything that is tried on it; whether all of it holds."""
+    if asked.draft:
+        practice = places.PracticeShops(REPO, work, things, asked.programs)
+        stops.append(practice.stop)
+        shop = practice.make("1")
+        held = run.run(shop, "practice")
+        if asked.report:
+            run.write(asked.report, [shop])
+        print("practice shop, no install: pages in a browser and https weren't tried")
+        return held
+    installs.can_it_begin(REPO)
+    real = installs.Installs(REPO, work, things)
+    shops, held = [], True
+    if asked.older:
+        shops.append(real.older(asked.older))
+        held = run.run(shops[-1], "upgrade")
+    shops.append(real.make("1", https=True))
+    held = run.run(shops[-1], "install") and held
+    if asked.report:
+        run.write(asked.report, shops)
+    return held
+
+
+def main():
+    asked = what_was_asked()
+
+    def stopped(number, _):
+        sys.exit(128 + number)
+
+    # stopped half-way is an end like any other: what was made is taken down
+    for number in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(number, stopped)
+    for line in made.left_behind():
+        print(line)
+    work = tempfile.mkdtemp(prefix=made.FOLDERS)
+    things, stops = made.Made(work), []
+    try:
+        return 0 if the_run(asked, things, work, stops) else 1
+    except made.Refused as problem:
+        print(f"end-to-end: {problem}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        return 130
+    finally:
+        # a second Ctrl+C must not leave half of it standing
+        for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            signal.signal(number, signal.SIG_IGN)
+        if asked.keep:
+            print("left as it is. To remove it:")
+            for line in things.how_it_goes():
+                print(f"  {line}")
+        else:
+            for stop in stops:
+                stop()
+            left = things.take_down()
+            if left:
+                print(f"could not be removed, by the list in {work}:", *left, sep="\n  ", file=sys.stderr)
+            else:
+                shutil.rmtree(work, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

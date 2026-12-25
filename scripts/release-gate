@@ -6,10 +6,14 @@
 #   - the licence is Apache-2.0;
 #   - the files a public project needs: README, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue templates, a pull
 #     request template;
-#   - the PRD's status line no longer says that no code exists.
+#   - the PRD's status line no longer says that no code exists;
+#   - the end-to-end run holds on a real install, and for a shop brought up from the oldest public version
+#     (scripts/end-to-end). `--no-install` leaves it out, and the last line says so.
 # What a script cannot settle stays with the founder: the name's trademark search, the protection of main on GitHub,
 # and the go itself.
 set -u
+oldest=b7b9d00   # the oldest public version: somebody may still run it
+case "${1:-}" in "") install=yes ;; --no-install) install=no ;; *) echo "usage: scripts/release-gate [--no-install]" >&2; exit 64 ;; esac
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 failed=0
 fail() { echo "release gate: $1"; failed=1; }
@@ -32,7 +36,11 @@ elif grep -E '^\| Status \|' docs/PRD.md | grep -qi "no code exists"; then
   fail "the PRD's status line still says that no code exists (docs/PRD.md)"
 fi
 
+left_out=""
+if [ $install = no ]; then left_out=" The end-to-end run was left out (--no-install): not a release yet."
+elif ! scripts/end-to-end --from "$oldest"; then fail "the end-to-end run doesn't hold (scripts/end-to-end --from $oldest)"; fi
+
 if [ $failed -eq 0 ]; then
-  echo "release gate: passed. Still the founder's: the trademark search, the protection of main, the go."
+  echo "release gate: passed.$left_out Still the founder's: the trademark search, the protection of main, the go."
 fi
 exit $failed

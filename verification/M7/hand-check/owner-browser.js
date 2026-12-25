@@ -6,10 +6,13 @@
 // never written, never printed. It prints each page's title and the start of its text; it ends 0 when the request is
 // approved, 1 otherwise.
 //
-//   node owner-browser.js <folder> <enrol-link-file> <https-address> <request> <spki-sha256-base64>
+// More requests after these are only looked at, on a screen 360 px wide: for each it prints a line `at 360 px: {...}` with
+// what stands out over the edge, or has to be scrolled sideways. It decides nothing about them.
+//
+//   node owner-browser.js <folder> <enrol-link-file> <https-address> <request> <spki-sha256-base64> [<request>...]
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const [folder, enrolFile, base, request, spki] = process.argv.slice(2);
+const [folder, enrolFile, base, request, spki, ...lookedAt] = process.argv.slice(2);
 if (!spki) { console.error('usage: node owner-browser.js <folder> <enrol-link-file> <https-address> <request> <spki>'); process.exit(64); }
 const profile = path.join(folder, 'profile');
 fs.mkdirSync(profile, { recursive: true, mode: 0o700 });
@@ -65,6 +68,18 @@ const code = (key, step) => {
 };
 const stepNow = () => Math.floor(Date.now() / 1000 / 30);
 
+// Everything on the page that a screen of this width doesn't show whole: an edge beyond the screen's, or more inside than fits.
+const tooWide = `(() => {
+  document.querySelectorAll('details').forEach(d => { d.open = true; });
+  const screen = document.documentElement.clientWidth, seen = [...document.body.querySelectorAll('*')].filter(e => e.getClientRects().length);
+  const out = seen.filter(e => {
+    const r = e.getBoundingClientRect(), inside = getComputedStyle(e).display !== 'inline' && !e.matches('input,select,textarea');
+    return r.right > screen + 0.5 || r.left < -0.5 || (inside && e.scrollWidth > e.clientWidth + 1);
+  });
+  return JSON.stringify({ screen, page: document.documentElement.scrollWidth, elements: seen.length,
+    text: document.body.innerText.replace(/\\s+/g, ' '), too_wide: out.slice(0, 8).map(e => e.tagName + ' ' + e.innerText.slice(0, 40)) });
+})()`;
+
 (async () => {
   const target = await send('Target.createTarget', { url: 'about:blank' });
   session = (await send('Target.attachToTarget', { targetId: target.result.targetId, flatten: true })).result.sessionId;
@@ -85,14 +100,26 @@ const stepNow = () => Math.floor(Date.now() / 1000 / 30);
   while (stepNow() <= first) await sleep(1000);
   await open(`${base}/approve/${request}`);
   await say('the request, signed out');
-  await press(fill('#actor', 'owner') + fill('#code', code(key, stepNow())) +
+  let used = stepNow();
+  await press(fill('#actor', 'owner') + fill('#code', code(key, used)) +
     'document.querySelector("form button[type=submit]").click();');
   await say('signed in');
+  console.log(`the request says: ${JSON.stringify((await value('document.body.innerText')) || '')}`);
   await shot('2-request.png');
   // 3. Approve
   await press('document.querySelector("button[name=decision][value=approve]").click();');
   const title = await say('decided');
   await shot('3-decided.png');
+  // 4. the others, as a small phone shows them
+  if (lookedAt.length) await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
+  for (const other of lookedAt) {
+    while (stepNow() <= used) await sleep(1000);
+    used = stepNow();
+    await open(`${base}/approve/${other}`);
+    await press(fill('#actor', 'owner') + fill('#code', code(key, used)) +
+      'document.querySelector("form button[type=submit]").click();');
+    console.log(`at 360 px: ${await value(tooWide)}`);
+  }
   chrome.kill();
   process.exit(title.startsWith('Approved') ? 0 : 1);
 })().catch(e => { console.log(`the browser stopped: ${e.message}`); chrome.kill(); process.exit(1); });

@@ -78,6 +78,38 @@ test, the tools' tests and the scans. The last line sets the project's hooks: th
 `scripts/check` must pass before a pull request is reviewed. `scripts/capped` runs a command with limits on memory
 and parallel jobs, for a small machine: `LEDGER_MEM_MAX` (12G) and `LEDGER_BUILD_JOBS` (4).
 
+## Before you open a pull request
+
+`scripts/check` tests each part. The end-to-end run tests them together, as one shoe shop meets them: through `tql`, by an
+owner, a manager, staff and agents, with the right answers worked out by hand. Run it on what you built:
+
+```
+scripts/dev-db up
+scripts/capped cargo build -p ledgerd -p tql
+scripts/end-to-end --draft
+```
+
+It takes about two minutes, makes shops of its own in the development database and takes them down again. It needs Python 3.10
+or newer, and nothing to install for it. Its last lines say how many checks hold, and it exits 0 only when all of them do.
+
+**When a check fails:**
+
+- Read its words and the line `saw:` below it. The words say what a shop may count on; `saw:` is what your build answered.
+- **Is it about your change?** Then one of the two is wrong. If it is the check, change it in your pull request and say why.
+  Never make it say more than it tests.
+- **Isn't it?** Run it on `main` too. If it fails there as well, the fault isn't yours: say so in your pull request, and open
+  an issue with the check's words and its `saw:`. If it holds on `main`, it is about your change after all.
+- "But a whole run has ... checks": one was added or lost. When you add one, raise the number in
+  `verification/end-to-end/run.py`. When you didn't, a step ended early.
+
+**A change to a command, a rule or a pack** adds a check here, in the file of its subject under `verification/end-to-end/`. The
+expected figure is worked out by hand and written beside it; nothing expected is ever read from Ledger.
+
+`scripts/end-to-end` without `--draft` does the same on a real install, with https, a backup restored and, where there is a
+browser, the approval page. It needs Docker and 20 GB free, and takes about four minutes once the programs are built. You need it only when you change
+`scripts/install`, `scripts/backup`, `scripts/restore`, https or the approval page. A maintainer runs it before each release,
+with `--from`: an older version's shop brought up to the new one. It is not part of `scripts/check`, which needs no install.
+
 ## Sign your work
 
 Every commit carries a sign-off: a last line `Signed-off-by: Your Name <you@example.com>`, with the name and address
