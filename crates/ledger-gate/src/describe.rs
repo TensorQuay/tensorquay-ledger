@@ -7,6 +7,7 @@
 //! its own.
 use super::*;
 use sqlx::Row;
+use std::collections::BTreeMap;
 
 /// How many items the answer lists; past it, `more_items` says how many there are and the read for the rest.
 const ITEMS: i64 = 50;
@@ -121,30 +122,9 @@ impl Gate {
             );
         }
 
-        // every command and read, but the job's and the installer's own for anyone else: run_as refuses them before
-        // any grant is asked
-        let theirs = |name: &str| {
-            ((jobs::JOB_ONLY.contains(&name)
-                || self
-                    .catalogue()
-                    .command(name)
-                    .is_some_and(|handler| handler.job_only()))
-                && principal.kind != "job")
-                || (packs::INSTALLER_ONLY.contains(&name) && principal.kind != "installer")
-        };
-        let catalogue = self.catalogue();
-        let asked: Vec<(String, String)> = catalogue
-            .command_names()
-            .into_iter()
-            .chain(catalogue.read_names())
-            .filter(|name| !theirs(name))
-            .map(|name| {
-                let group = catalogue.group(&name).to_string();
-                (name, group)
-            })
-            .collect();
-        let (holdings, now) = self.holdings(principal).await?;
-        let may: Vec<Value> = ledger_control::may_run(&holdings, now, principal, &asked)
+        let may: Vec<Value> = self
+            .may_use(principal)
+            .await?
             .into_iter()
             .map(|one| {
                 let mut said = json!({"name": one.name});
@@ -174,5 +154,89 @@ impl Gate {
         self.waiting_for(principal, &mut described, waiting::MOST_LOOKED_AT)
             .await?;
         Ok(described)
+    }
+
+    /// What the principal may use now, in the contract's order: every command and read but the job's and the installer's own for
+    /// anyone else, and what only a person does for an agent, which are refused whatever is granted; each asked of the grants, an
+    /// agent's and its person's.
+    async fn may_use(
+        &self,
+        principal: &Principal,
+    ) -> Result<Vec<ledger_control::MayDo>, ErrorBody> {
+        let (holdings, now) = self.holdings(principal).await?;
+        let asked = self.asked_of(principal);
+        Ok(ledger_control::may_run(&holdings, now, principal, &asked))
+    }
+
+    /// Every command and read that anybody of the principal's kind may ever be given, with its group.
+    fn asked_of(&self, principal: &Principal) -> Vec<(String, String)> {
+        let catalogue = self.catalogue();
+        let theirs = |name: &str| {
+            let handler = catalogue.command(name);
+            ((jobs::JOB_ONLY.contains(&name) || handler.is_some_and(|handler| handler.job_only()))
+                && principal.kind != "job")
+                || ((packs::INSTALLER_ONLY.contains(&name)
+                    || handler.is_some_and(|handler| handler.installer_only()))
+                    && principal.kind != "installer")
+                || (handler.is_some_and(|handler| handler.persons_only())
+                    && principal.kind == "agent")
+        };
+        catalogue
+            .command_names()
+            .into_iter()
+            .chain(catalogue.read_names())
+            .filter(|name| !theirs(name))
+            .map(|name| {
+                let group = catalogue.group(&name).to_string();
+                (name, group)
+            })
+            .collect()
+    }
+
+    /// What a door for programs shows to whoever signed in (M8, task T14a): what they may use, and what they may do with a
+    /// request of their own without a permission: read it, find it, take it back. It is a courtesy and no guard: what isn't shown
+    /// is refused as ever when it is called. Nor does it know places: what is shown may be refused at a shop out of reach.
+    pub async fn shown_to(
+        &self,
+        principal: &Principal,
+    ) -> Result<Vec<ledger_control::MayDo>, ErrorBody> {
+        let catalogue = self.catalogue();
+        let mut may: BTreeMap<String, ledger_control::MayDo> = self
+            .may_use(principal)
+            .await?
+            .into_iter()
+            .map(|one| (one.name.clone(), one))
+            .collect();
+        Ok(catalogue
+            .command_names()
+            .into_iter()
+            .chain(catalogue.read_names())
+            .filter_map(|name| {
+                let handler = catalogue.command(&name);
+                let own = handler
+                    .is_some_and(|handler| handler.decision() == Some(Decision::Reject))
+                    || catalogue.read(&name).is_some_and(|read| read.has_own());
+                may.remove(&name).or_else(|| {
+                    own.then_some(ledger_control::MayDo {
+                        name,
+                        only: None,
+                        propose: false,
+                    })
+                })
+            })
+            .collect())
+    }
+
+    /// Whether an agent and its person reach no shop together: a role at one, and the person's at another. All that lands at a shop
+    /// is refused then, and it looks like an agent that works.
+    pub async fn reaches_nowhere(&self, principal: &Principal) -> Result<bool, ErrorBody> {
+        if principal.on_behalf_of.is_none() {
+            return Ok(false);
+        }
+        let (holdings, now) = self.holdings(principal).await?;
+        let asked = self.asked_of(principal);
+        Ok(ledger_control::reaches_nowhere(
+            &holdings, now, principal, &asked,
+        ))
     }
 }

@@ -175,6 +175,12 @@ pub trait Handler: Send + Sync {
         false
     }
 
+    /// Whether only a person ever does it, whatever an agent holds: a decision, a key made or taken back. The command refuses by
+    /// itself; this says so before, so that no door tells an agent of it (M8, task T14a).
+    fn persons_only(&self) -> bool {
+        self.decision() == Some(Decision::Approve)
+    }
+
     /// A module's commands for installing its pack data have the same protection as the core's `packs::INSTALLER_ONLY`.
     fn installer_only(&self) -> bool {
         false
@@ -258,6 +264,11 @@ pub trait ReadHandler: Send + Sync {
 
     /// The group a permission may name instead of the read.
     fn group(&self) -> &'static str;
+
+    /// Whether some of what it reads may be the asker's own (`own`): it is shown to everybody then (M8, task T14a).
+    fn has_own(&self) -> bool {
+        false
+    }
 
     /// Whether what is asked for is the principal's own, so that it may be read without a permission (GAT-029). Asked
     /// only once the permission is refused. Nothing is anyone's own by default.

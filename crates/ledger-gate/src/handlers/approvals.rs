@@ -88,6 +88,10 @@ impl ReadHandler for GetRequest {
         GROUP
     }
 
+    fn has_own(&self) -> bool {
+        true
+    }
+
     fn own<'a>(
         &'a self,
         gate: &'a Gate,
@@ -130,6 +134,10 @@ impl ReadHandler for ListRequests {
 
     fn group(&self) -> &'static str {
         GROUP
+    }
+
+    fn has_own(&self) -> bool {
+        true
     }
 
     fn own<'a>(

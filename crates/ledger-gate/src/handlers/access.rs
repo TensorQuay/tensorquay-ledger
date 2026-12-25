@@ -95,6 +95,10 @@ pub(super) struct ConnectAgent;
 const SELF: &str = "self";
 
 impl Handler for ConnectAgent {
+    fn persons_only(&self) -> bool {
+        true // a key is made by a person
+    }
+
     fn info(&self) -> CommandInfo {
         info_credential_connect()
     }
@@ -223,6 +227,10 @@ pub(super) fn credential_takeback() -> TakeBack {
 }
 
 impl Handler for TakeBack {
+    fn persons_only(&self) -> bool {
+        true // and taken back by one
+    }
+
     fn info(&self) -> CommandInfo {
         CommandInfo {
             name: "credential.takeback".into(),

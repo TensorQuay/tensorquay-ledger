@@ -72,13 +72,13 @@ breaks "a dry run written as text is taken" $M \
 breaks "tools listed from the bare registry, not describe" $S \
   "                    Ok(described) => tools.push(crate::mcp::tool_of(&described))," "                    Ok(_) => tools.push(crate::mcp::tool_of(&json!({\"name\": info.name, \"summary\": info.summary, \"kind\": \"command\", \"inputs\": info.inputs}))),"
 breaks "an unknown tool is run as another" $S \
-  "            let Some(name) = crate::mcp::named(registry, tool) else {" "            let Some(name) = crate::mcp::named(registry, tool).or(Some(\"status.get\".to_string())) else {"
+  "                Door::Whole => crate::mcp::named(registry, tool)," "                Door::Whole => crate::mcp::named(registry, tool).or(Some(\"status.get\".to_string())),"
 breaks "dry_run is ignored" $S \
-  "                    settings.dry_run," "                    false,"
+  "        settings.dry_run," "        false,"
 breaks "the key is ignored" $S \
-  "                    settings.key.as_deref()," "                    None,"
+  "        settings.key.as_deref()," "        None,"
 breaks "the change's reason is dropped" $S \
-  "                    reason: settings.change_reason," "                    reason: None,"
+  "        reason: settings.change_reason," "        reason: None,"
 breaks "a refusal is not marked as an error" $S \
   "                \"isError\": envelope[\"ok\"] != json!(true)," "                \"isError\": false,"
 

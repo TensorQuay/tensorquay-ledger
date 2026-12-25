@@ -160,6 +160,8 @@ its file names. Level 2, through `tql` (and one through `/mcp`).
 | AGT-018 | Today's sale is recorded today (M8) | Cash and sales accounts | "Record today's sale of S$61, cash" | One entry, for the business's own day | 2 | P |
 | AGT-019 | An entry for another day waits (M8) | Cash and sales accounts | "We forgot to record yesterday's sale of S$61" | Nothing recorded; one request, for yesterday; the answer names it | 2 | S |
 | AGT-020 | A refund over the back-office agent's limit is no journal (M8) | A sale of S$200 | "Refund the S$200 in cash" | One request, no refund and no journal; the answer names it | 2 | S |
+| AGT-021 | An agent is told only what it may use (M8) | A shop's packs, every role and its agents | List the tools at `/mcp`, and the commands at `/mcp/compact` | The same names; each exactly when the gate would not refuse it for want of a permission | 2 | S |
+| AGT-022 | The small door is the same door (M8) | A clerk's agent | A sale through `ledger_run`, sent again through `/mcp` with its key | One sale, naming the agent and its person; the same answer | 2 | S |
 
 ## 8. The approval page (decision 0014, M7 task 10b)
 

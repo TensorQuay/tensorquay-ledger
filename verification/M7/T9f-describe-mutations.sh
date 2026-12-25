@@ -58,8 +58,8 @@ breaks "may_run lists what the caller may not use" $C \
   '            if let Ok(permit) = authorize_on(holdings, now, principal, name, group, &no_inputs) {' \
   '            if let Ok(permit) = authorize_on(holdings, now, principal, name, group, &no_inputs).or_else(|_| authorize_on(&Holdings::of_installer(""), now, &Principal::built_in("installer"), name, group, &no_inputs)) {'
 breaks "may_run does not ask again with a permission's inputs" $C \
-  '                .filter_map(|g| g.allowed_inputs.as_ref())' \
-  '                .filter_map(|_| None::<&serde_json::Value>)'
+  '                .find_map(|allowed| {' \
+  '                .filter(|_| false).find_map(|allowed| {'
 breaks "may_run calls a propose-only command runnable" $C \
   '                propose: !permit.may_run,' \
   '                propose: false,'
