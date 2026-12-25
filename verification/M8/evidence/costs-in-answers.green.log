@@ -1,0 +1,89 @@
+# evidence: costs-in-answers (green)
+# command: bash -c scripts/capped cargo build -q -p ledgerd -p tql && scripts/capped cargo test -p ledgerd --test costs_in_answers --test shop_from_nothing --no-fail-fast && scripts/capped cargo test -p ledger-gate --lib classed
+# when: 2026-12-25T15:58:42Z
+# commit: b8f7e85 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 7.59s
+     Running tests/costs_in_answers.rs (target/debug/build/ledgerd/4dbc174a52e10715/out/costs_in_answers-4dbc174a52e10715)
+
+running 14 tests
+test a_held_receipt_in_the_events_tells_no_cost ... ok
+test a_file_of_commands_tells_no_cost ... ok
+test a_refusal_over_a_limit_tells_no_cost ... ok
+test a_paper_tells_no_cost ... ok
+test a_request_s_reason_tells_no_cost ... ok
+test a_rule_on_an_amount_tells_no_cost ... ok
+test an_agent_and_its_person_must_both_read_costs ... ok
+test an_agent_over_mcp_is_told_no_cost ... ok
+test an_answer_sent_again_is_judged_anew ... ok
+test describe_says_what_is_left_out ... ok
+test the_approval_page_tells_no_cost ... ok
+test nobody_without_the_class_is_told_a_cost ... ok
+test the_night_tells_staff_no_cost ... ok
+test who_may_read_costs_is_told_them ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.02s
+
+     Running tests/shop_from_nothing.rs (target/debug/build/ledgerd/15fc759fdabd360b/out/shop_from_nothing-15fc759fdabd360b)
+
+running 32 tests
+test a_different_account_stops_it_before_the_first_step ... ok
+test a_cost_that_rounds_to_nothing_stops_no_sale ... ok
+test a_file_of_before_is_read ... ok
+test a_kept_account_is_kept_by_an_upgrade_too ... ok
+test a_kept_account_is_nobody_s ... ok
+test a_key_too_long_is_said ... ok
+test a_limit_on_an_amount_is_refused_where_nothing_moves ... ok
+test a_limit_on_an_amount_holds_for_every_command_of_a_shop ... ok
+test a_pack_goes_once_its_settings_are_taken_back ... ok
+test a_role_of_before_stays_and_none_is_made ... ok
+test a_rule_s_bound_on_an_amount_holds_for_a_sale ... ok
+test a_stockroom_says_so ... ok
+test a_second_shop_made_from_a_profile_sells ... ok
+test a_till_that_repeats_a_forbidden_read_goes_on_selling ... ok
+test a_wrong_opening_cost_is_put_right ... ok
+test an_agent_s_journal_pays_out_until_the_rule_of_the_notes_is_set ... ok
+test answers_applied_by_the_version_before_are_applied_again ... ok
+test every_command_with_money_in_it_says_what_it_moves ... ok
+test an_approver_s_limit_holds_for_a_held_sale ... ok
+test goods_counted_before_the_packs_get_their_cost ... ok
+test goods_without_a_cost_are_asked_for_and_then_given_one ... ok
+test goods_without_a_cost_are_sold_and_take_none_beside_them ... ok
+test only_settings_that_say_nothing_of_a_business_go_along ... ok
+test keys_have_a_length ... ok
+test packs_then_set_up_then_a_sale ... ok
+test set_up_then_packs_then_a_sale ... ok
+test the_examples_of_the_architecture_run ... ok
+test the_next_steps_name_what_the_packs_still_ask ... ok
+test the_first_shop_s_profile_makes_a_second ... ok
+test the_set_up_applied_again_keeps_what_the_owner_changed ... ok
+test what_moves_at_no_cost_can_be_taken_back ... ok
+test who_the_set_up_puts_at_the_till_sells_and_touches_no_journal ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.00s
+
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 4.78s
+     Running unittests src/lib.rs (target/debug/build/ledger-gate/c9d9620cb18c51b1/out/ledger_gate-c9d9620cb18c51b1)
+
+running 5 tests
+test classed::tests::a_part_goes_from_every_record_and_leaves_no_trace ... ok
+test classed::tests::a_difference_in_pieces_keeps_its_figures ... ok
+test classed::tests::a_rule_s_amount_goes_and_its_bound_stays ... ok
+test classed::tests::a_warning_alone_is_reason_enough_to_ask_what_its_reader_may_read ... ok
+test classed::tests::a_warning_is_told_in_the_words_for_its_reader ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0

@@ -5,7 +5,7 @@
 
 use crate::GROUP;
 use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
-use ledger_gate::module::{Boxed, FeedConsumer, ReadHandler, database};
+use ledger_gate::module::{Boxed, COST, FeedConsumer, ReadHandler, WITHOUT, database};
 use ledger_gate::{Gate, Principal};
 use serde_json::{Map, Value, json};
 
@@ -22,9 +22,16 @@ pub(crate) fn missing(sold: &Value) -> Value {
                 }
             });
     let minor = sold["missing_minor"].as_i64().unwrap_or(0);
+    let words = |missing: &str| {
+        format!(
+            "{quantity} of {} were sold before at no cost: {missing} is missing. They stay as they are; a journal can post it",
+            sold["sku"].as_str().unwrap_or_default()
+        )
+    };
     json!({"warning": "stock.sold-at-no-cost", "sku": sold["sku"], "missing_minor": minor,
-           "message": format!("{quantity} of {} were sold before at no cost: {}.{:02} of cost of goods is missing. They stay as \
-                               they are; a journal can post it", sold["sku"].as_str().unwrap_or_default(), minor / 100, minor % 100)})
+           "message": words(&format!("{}.{:02} of cost of goods", minor / 100, minor % 100)),
+           // for who may not read costs
+           WITHOUT: {"class": COST, "message": words("their cost of goods"), "fields": ["missing_minor"]}})
 }
 
 /// The commands to run for what the read `stock.uncosted` says: a task for each variant sold and not yet flagged; and at

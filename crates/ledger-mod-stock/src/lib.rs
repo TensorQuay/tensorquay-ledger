@@ -10,8 +10,8 @@
 
 use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
 use ledger_gate::module::{
-    Boxed, Dates, Done, FeedJob, Handler, Job, Module, ModuleMigrations, Moves, ReadHandler,
-    ReadSet, Step, database, kernel_call,
+    Boxed, COST, Classed, Dates, Done, FeedJob, Handler, Job, Module, ModuleMigrations, Moves,
+    ReadHandler, ReadSet, Step, database, kernel_call,
 };
 use ledger_gate::packs::{CORE_UNITS, Part, Reference, SectionDef};
 use ledger_gate::{Gate, Principal};
@@ -195,6 +195,35 @@ impl Handler for Command {
             "stock.receive" | "stock.open" | "stock.adjust" | "stockcount.post" => Moves::Written,
             _ => Moves::Nothing,
         }
+    }
+
+    fn classed_inputs(&self) -> Vec<Classed> {
+        match (self.info)().name.as_str() {
+            "stock.receive" | OPEN => vec![Classed {
+                class: COST,
+                path: "lines.unit_cost",
+            }],
+            _ => Vec::new(),
+        }
+    }
+
+    /// What goods cost: as they came in, on average since, and in all.
+    fn classed(&self) -> Vec<Classed> {
+        let paths: &[&'static str] = match (self.info)().name.as_str() {
+            "stock.receive" => &[
+                "lines.unit_cost_minor",
+                "lines.value_minor",
+                "lines.average_minor",
+            ],
+            "stock.adjust" => &["lines.value_minor", "lines.average_minor"],
+            "stockcount.post" => &["lines.value_minor"],
+            OPEN => &["amount_minor", "sold_at_no_cost.missing_minor"],
+            _ => &[],
+        };
+        paths
+            .iter()
+            .map(|path| Classed { class: COST, path })
+            .collect()
     }
 
     fn job_only(&self) -> bool {

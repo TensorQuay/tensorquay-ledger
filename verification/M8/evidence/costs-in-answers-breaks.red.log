@@ -1,0 +1,124 @@
+# evidence: costs-in-answers-breaks (red)
+# command: verification/M8/costs-in-answers-mutations.sh
+# when: 2026-12-25T16:17:04Z
+# commit: b8f7e85 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an answer leaves whole: 10 test(s) fail
+           a_file_of_commands_tells_no_cost
+           an_agent_and_its_person_must_both_read_costs
+           an_agent_over_mcp_is_told_no_cost
+           an_answer_sent_again_is_judged_anew
+           a_refusal_over_a_limit_tells_no_cost
+           a_request_s_reason_tells_no_cost
+           a_rule_on_an_amount_tells_no_cost
+           goods_without_a_cost_are_asked_for_and_then_given_one
+           nobody_without_the_class_is_told_a_cost
+           who_may_read_costs_is_told_them
+CAUGHT   nobody is told a cost: 8 test(s) fail
+           a_held_receipt_in_the_events_tells_no_cost
+           an_agent_and_its_person_must_both_read_costs
+           an_answer_sent_again_is_judged_anew
+           a_refusal_over_a_limit_tells_no_cost
+           a_rule_on_an_amount_tells_no_cost
+           goods_without_a_cost_are_asked_for_and_then_given_one
+           the_night_tells_staff_no_cost
+           who_may_read_costs_is_told_them
+CAUGHT   an agent is told what it may read itself, whomever it serves: 4 test(s) fail
+           an_agent_and_its_person_must_both_read_costs
+           an_agent_over_mcp_is_told_no_cost
+           a_rule_on_an_amount_tells_no_cost
+           nobody_without_the_class_is_told_a_cost
+CAUGHT   the value of the stock is told: 6 test(s) fail
+           a_file_of_commands_tells_no_cost
+           an_agent_and_its_person_must_both_read_costs
+           an_agent_over_mcp_is_told_no_cost
+           an_answer_sent_again_is_judged_anew
+           nobody_without_the_class_is_told_a_cost
+           the_night_tells_staff_no_cost
+CAUGHT   who approves is answered with the whole of what waited: 1 test(s) fail
+           nobody_without_the_class_is_told_a_cost
+CAUGHT   a refusal over a limit goes as it is: 2 test(s) fail
+           a_refusal_over_a_limit_tells_no_cost
+           a_request_s_reason_tells_no_cost
+CAUGHT   a refusal over a limit names the amount in its facts: 2 test(s) fail
+           a_refusal_over_a_limit_tells_no_cost
+           a_request_s_reason_tells_no_cost
+CAUGHT   a refusal over a limit names the amount in its words: 2 test(s) fail
+           a_refusal_over_a_limit_tells_no_cost
+           a_request_s_reason_tells_no_cost
+CAUGHT   an approval over the approver's own limit names the amount: 1 test(s) fail
+           a_request_s_reason_tells_no_cost
+CAUGHT   the reason kept with a request names the amount: 1 test(s) fail
+           a_request_s_reason_tells_no_cost
+CAUGHT   the first rule tells the amount it read: 3 test(s) fail
+           a_rule_on_an_amount_tells_no_cost
+           classed::tests::a_rule_s_amount_goes_and_its_bound_stays
+           nobody_without_the_class_is_told_a_cost
+CAUGHT   each rule tells the amount it read: 3 test(s) fail
+           a_rule_on_an_amount_tells_no_cost
+           classed::tests::a_rule_s_amount_goes_and_its_bound_stays
+           nobody_without_the_class_is_told_a_cost
+CAUGHT   only the first rule is looked at: 1 test(s) fail
+           classed::tests::a_rule_s_amount_goes_and_its_bound_stays
+CAUGHT   a task goes as it is: 2 test(s) fail
+           nobody_without_the_class_is_told_a_cost
+           the_night_tells_staff_no_cost
+CAUGHT   a task's sentence names the value: 3 test(s) fail
+           classed::tests::a_difference_in_pieces_keeps_its_figures
+           nobody_without_the_class_is_told_a_cost
+           the_night_tells_staff_no_cost
+CAUGHT   a task's subject names the value: 3 test(s) fail
+           classed::tests::a_difference_in_pieces_keeps_its_figures
+           nobody_without_the_class_is_told_a_cost
+           the_night_tells_staff_no_cost
+CAUGHT   an event of the nightly comparison names the value: 1 test(s) fail
+           the_night_tells_staff_no_cost
+CAUGHT   an event tells the cost in its answer: 2 test(s) fail
+           an_agent_and_its_person_must_both_read_costs
+           the_night_tells_staff_no_cost
+CAUGHT   an event tells the cost somebody typed: 3 test(s) fail
+           a_held_receipt_in_the_events_tells_no_cost
+           an_agent_and_its_person_must_both_read_costs
+           the_night_tells_staff_no_cost
+CAUGHT   a request in the events tells the cost somebody typed: 1 test(s) fail
+           a_held_receipt_in_the_events_tells_no_cost
+CAUGHT   a sale tells its cost: 7 test(s) fail
+           a_file_of_commands_tells_no_cost
+           an_agent_and_its_person_must_both_read_costs
+           an_agent_over_mcp_is_told_no_cost
+           an_answer_sent_again_is_judged_anew
+           describe_says_what_is_left_out
+           nobody_without_the_class_is_told_a_cost
+           who_may_read_costs_is_told_them
+CAUGHT   an exchange tells the cost of what came back: 1 test(s) fail
+           nobody_without_the_class_is_told_a_cost
+CAUGHT   goods received tell the average: 3 test(s) fail
+           an_agent_and_its_person_must_both_read_costs
+           nobody_without_the_class_is_told_a_cost
+           the_night_tells_staff_no_cost
+CAUGHT   a loss tells its value: 1 test(s) fail
+           nobody_without_the_class_is_told_a_cost
+CAUGHT   a count tells the value of what is missing: 1 test(s) fail
+           nobody_without_the_class_is_told_a_cost
+CAUGHT   opening stock tells what it is worth: 2 test(s) fail
+           goods_without_a_cost_are_asked_for_and_then_given_one
+           nobody_without_the_class_is_told_a_cost
+CAUGHT   opening stock tells which cost was missing: 1 test(s) fail
+           goods_without_a_cost_are_asked_for_and_then_given_one
+CAUGHT   a warning is not looked at: 1 test(s) fail
+           classed::tests::a_warning_alone_is_reason_enough_to_ask_what_its_reader_may_read
+CAUGHT   a warning keeps its words: 3 test(s) fail
+           classed::tests::a_warning_alone_is_reason_enough_to_ask_what_its_reader_may_read
+           classed::tests::a_warning_is_told_in_the_words_for_its_reader
+           goods_without_a_cost_are_asked_for_and_then_given_one
+CAUGHT   a warning keeps its figure: 1 test(s) fail
+           goods_without_a_cost_are_asked_for_and_then_given_one
+CAUGHT   describe doesn't say what is left out: 1 test(s) fail
+           describe_says_what_is_left_out
+CAUGHT   the page after a decision names a cost: 1 test(s) fail
+           the_approval_page_tells_no_cost
+restored: the tests pass again on the code as it is
+breaks: 32 caught, 0 missed or not run
+# ----
+# exit code: 1

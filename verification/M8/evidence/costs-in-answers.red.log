@@ -1,0 +1,217 @@
+# evidence: costs-in-answers (red)
+# command: bash -c scripts/capped cargo build -q -p ledgerd -p tql && scripts/capped cargo test -p ledgerd --test costs_in_answers --test shop_from_nothing --no-fail-fast
+# when: 2026-12-25T15:57:22Z
+# commit: b8f7e85 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 8.42s
+     Running tests/costs_in_answers.rs (target/debug/build/ledgerd/4dbc174a52e10715/out/costs_in_answers-4dbc174a52e10715)
+
+running 14 tests
+test a_held_receipt_in_the_events_tells_no_cost ... FAILED
+test a_file_of_commands_tells_no_cost ... FAILED
+test a_refusal_over_a_limit_tells_no_cost ... FAILED
+test a_paper_tells_no_cost ... ok
+test a_rule_on_an_amount_tells_no_cost ... FAILED
+test a_request_s_reason_tells_no_cost ... FAILED
+test an_agent_and_its_person_must_both_read_costs ... FAILED
+test an_agent_over_mcp_is_told_no_cost ... FAILED
+test an_answer_sent_again_is_judged_anew ... FAILED
+test describe_says_what_is_left_out ... FAILED
+test the_approval_page_tells_no_cost ... ok
+test the_night_tells_staff_no_cost ... FAILED
+test nobody_without_the_class_is_told_a_cost ... FAILED
+test who_may_read_costs_is_told_them ... FAILED
+
+failures:
+
+---- a_held_receipt_in_the_events_tells_no_cost stdout ----
+
+thread 'a_held_receipt_in_the_events_tells_no_cost' (1069553) panicked at crates/ledgerd/tests/costs_in_answers.rs:1573:9:
+assertion `left == right` failed: nocost: {"actor":"mei","command":"approval.request","for":null,"hash":"392bfacb24ce693542b23c6405499c87a4e33cf01d96356a66c5c37accac01bcafe12dc498ff1cbe9b0cfd87b65c62490597e9baa76e359a1e8be5f15e288f41","hash_alg":"sha512","inputs":{"lines":[{"quantity":"2","sku":"SHOE-38","unit_cost":"26.37"}],"location":"LOC-BUGIS","supplier":"P-SUPPLY"},"key":"in","reason":null,"recorded_at":"2026-12-25 15:56:28.595838+00","result":{"approvers":["owner"],"command":"stock.receive","layer":"business","request":"APR-000001","rule":"in-over-10","rules":["in-over-10"]},"reverses":null,"seq":167}
+  left: true
+ right: false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_file_of_commands_tells_no_cost stdout ----
+
+thread 'a_file_of_commands_tells_no_cost' (1069552) panicked at crates/ledgerd/tests/costs_in_answers.rs:1412:9:
+{".result.lines[].reply.result.lines[].cost_minor", ".result.lines[].reply.result.lines[].cost_minor is 2637"}
+
+---- a_refusal_over_a_limit_tells_no_cost stdout ----
+
+thread 'a_refusal_over_a_limit_tells_no_cost' (1070206) panicked at crates/ledgerd/tests/costs_in_answers.rs:1266:9:
+Reply { kind: Error, correlation_id: "stock.adjust-18f48a476aeab06c", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.limit-amount", layer: "access" }), message: "over the limit of nocost: 2637 SGD minor units, where the most is 1000", facts: {"asked": String("2637 SGD minor units"), "holder": String("nocost"), "most": String("1000")}, retry: false }) }
+
+---- a_rule_on_an_amount_tells_no_cost stdout ----
+
+thread 'a_rule_on_an_amount_tells_no_cost' (1070806) panicked at crates/ledgerd/tests/costs_in_answers.rs:1494:21:
+assertion `left == right` failed: sam stock.adjust approval, tried true: ErrorBody { code: NeedsApproval, rule: Some(RuleRef { id: "loss-over-10", layer: "business" }), message: "waits, because of: loss-over-10: a stock-losses command over SGD 10.00 needs approval; \"stock written off, or a count posted, by staff or an agent\" (stock-needs-approval)", facts: {"fact": String("amount_minor"), "over": String("1000"), "rules": Array [Object {"code": String("loss-over-10"), "facts": Object {"fact": String("amount_minor"), "over": String("1000"), "value": String("2637")}, "layer": String("business"), "satisfy": Null, "words": String("loss-over-10: a stock-losses command over SGD 10.00 needs approval")}, Object {"code": String("stock-needs-approval"), "facts": Object {}, "layer": String("module"), "satisfy": Null, "sentence": String("stock written off, or a count posted, by staff or an agent"), "words": String("\"stock written off, or a count posted, by staff or an agent\", so it needs approval (stock-needs-approval)")}], "value": String("2637")}, retry: false }
+  left: false
+ right: true
+
+---- a_request_s_reason_tells_no_cost stdout ----
+
+thread 'a_request_s_reason_tells_no_cost' (1070804) panicked at crates/ledgerd/tests/costs_in_answers.rs:1442:5:
+Reply { kind: Error, correlation_id: "approval.approve-18f48a47d2b444c2", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Forbidden, rule: Some(RuleRef { id: "access.limit-amount", layer: "access" }), message: "over the limit of sam: 2637 SGD minor units, where the most is 1000", facts: {"asked": String("2637 SGD minor units"), "holder": String("sam"), "most": String("1000")}, retry: false }) }
+
+---- an_agent_and_its_person_must_both_read_costs stdout ----
+
+thread 'an_agent_and_its_person_must_both_read_costs' (1071333) panicked at crates/ledgerd/tests/costs_in_answers.rs:1341:9:
+assertion `left == right` failed: mei-assistant for mei: Reply { kind: Result, correlation_id: "sale.record-18f48a4836ca336e", idempotency_key: Some("s-mei-assistant"), replayed: false, state_token: None, result: Some(Object {"document": String("S-000001"), "lines": Array [Object {"cost_minor": Number(2637), "discount_minor": Number(0), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("ES"), "tax_minor": Number(0), "total_minor": Number(9999)}], "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(9999)}], "status": String("posted"), "tax_minor": Number(0), "total_minor": Number(9999), "valuations_locked": Number(1)}), warnings: [], error: None }
+  left: true
+ right: false
+
+---- an_agent_over_mcp_is_told_no_cost stdout ----
+
+thread 'an_agent_over_mcp_is_told_no_cost' (1071336) panicked at crates/ledgerd/tests/costs_in_answers.rs:1238:13:
+sam-assistant: {".result.structuredContent.result.lines[].cost_minor", ".result.structuredContent.result.lines[].cost_minor is 2637"}
+
+---- an_answer_sent_again_is_judged_anew stdout ----
+
+thread 'an_answer_sent_again_is_judged_anew' (1071859) panicked at crates/ledgerd/tests/costs_in_answers.rs:952:5:
+assertion `left == right` failed
+  left: {".result.lines[].cost_minor", ".result.lines[].cost_minor is 2637", ".result.valuation", ".result.valuation[].amount_after_minor is 102843", ".result.valuation[].amount_before_minor is 105480", ".result.valuation[].unit_cost_minor is 2637"}
+ right: {}
+
+---- describe_says_what_is_left_out stdout ----
+
+thread 'describe_says_what_is_left_out' (1071940) panicked at crates/ledgerd/tests/costs_in_answers.rs:960:5:
+assertion `left == right` failed: {"errors":[{"code":"ok","exit":0},{"code":"error","exit":1},{"code":"refused","exit":2},{"code":"needs_approval","exit":3},{"code":"invalid","exit":4},{"code":"forbidden","exit":5},{"code":"conflict","exit":6}],"example":"tql sale record --location <code> --line sku=<code>,quantity=<decimal>,unit_price=<decimal>,tax_code=<code> --payment method=<code>,amount=<decimal>","inputs":[{"kind":"code","name":"location","required":true,"summary":"Where the goods leave from"},{"fields":[{"kind":"code","name":"sku","required":true,"summary":"The variant"},{"kind":"decimal","name":"quantity","required":true,"summary":"How many, above zero"},{"kind":"decimal","name":"unit_price","required":true,"summary":"The price of one, tax included, in whole cents"},{"kind":"code","name":"tax_code","required":true,"summary":"The tax code of the line, one of the business's for sales"},{"kind":"decimal","name":"discount","required":false,"summary":"An amount off the line, in whole cents"}],"kind":"records","name":"lines","required":true,"summary":"What was sold: each SKU, its quantity, its price with tax, its tax code and a discount"},{"kind":"decimal","name":"order_discount","required":false,"summary":"An amount off the whole order, spread over the lines by value"},{"fields":[{"kind":"code","name":"method","required":true,"summary":"A way to pay of the business: cash, card, ..."},{"kind":"decimal","name":"amount","required":true,"summary":"How much, in whole cents"}],"kind":"records","name":"payments","required":true,"summary":"How it was paid: each method and its amount; together the sale's total"},{"kind":"code","name":"party","required":false,"summary":"The customer; none for a walk-in sale"},{"kind":"text","name":"source","required":false,"summary":"The system an order came from, with its outside_ref"},{"kind":"text","name":"outside_ref","required":false,"summary":"The order's reference there, recorded once"},{"kind":"time","name":"effective_at","required":false,"summary":"When it was sold, if not now: never in the future (staff's back-dated sale waits for approval)"}],"kind":"command","name":"sale.record","owner":"sales","permission":{"all":"group:*","group":"group:sales","resource":"command:sale.record"},"reason":"optional","registry_version":"m8.16+customers.3+sales.6+stock.4","rules":[{"code":"sale-back-dated","effect":"approval","layer":"module","words":"\"a sale of an earlier day\", so it needs approval (sale-back-dated)"},{"code":"sale-discount-limit","effect":"approval","layer":"module","words":"\"a discount of more than 20 % on a line or on the whole sale\", so it needs approval (sale-discount-limit)"}],"summary":"Record a sale paid at once: its lines leave the location, its payments, sales and tax are written"}
+  left: Null
+ right: Object {"cost": Array [String("lines.cost_minor")]}
+
+---- the_night_tells_staff_no_cost stdout ----
+
+thread 'the_night_tells_staff_no_cost' (1073460) panicked at crates/ledgerd/tests/costs_in_answers.rs:1525:9:
+assertion `left == right` failed: sam: [{"id":"01a2adeb-2a10-7ab6-8dcd-d6d87997cc10","kind":"reconcile","sentence":"The valuation balance of INVENTORY in SHOE-38 says 1055.80, but its entries add up to 1054.80. A person finds out why.","status":"open","subject":{"account":"INVENTORY","balance":"105580","currency":"SGD","figure":"valuation","lines":"105480","sku":"SHOE-38"}}]
+  left: true
+ right: false
+
+---- nobody_without_the_class_is_told_a_cost stdout ----
+
+thread 'nobody_without_the_class_is_told_a_cost' (1072423) panicked at crates/ledgerd/tests/costs_in_answers.rs:879:5:
+costs told:
+approval.approve tells nocost: .result.lines[].average_minor, .result.lines[].average_minor is 2668, .result.lines[].value_minor, .result.lines[].value_minor is 2668, .result.valuation, .result.valuation[].amount_after_minor is 98733, .result.valuation[].amount_before_minor is 101401, .result.valuation[].unit_cost_minor is 2668
+event.reverse tells nocost: .result.valuation, .result.valuation[].amount_after_minor is 101401, .result.valuation[].amount_before_minor is 98733
+exchange.record tells nocost: .result.lines[].cost_minor, .result.lines[].cost_minor is 2670, .result.returns[].cost_minor, .result.returns[].cost_minor is 2670, .result.valuation, .result.valuation[].amount_after_minor is 106803, .result.valuation[].amount_before_minor is 106803, .result.valuation[].unit_cost_minor is 2670
+exchange.record tells sam: .result.lines[].cost_minor, .result.lines[].cost_minor is 2668, .result.returns[].cost_minor, .result.returns[].cost_minor is 2668, .result.valuation, .result.valuation[].amount_after_minor is 93397, .result.valuation[].amount_before_minor is 93397, .result.valuation[].unit_cost_minor is 2668
+exchange.record tells sam-office for sam: .result.lines[].cost_minor, .result.lines[].cost_minor is 2667, .result.returns[].cost_minor, .result.returns[].cost_minor is 2667, .result.valuation, .result.valuation[].amount_after_minor is 74665, .result.valuation[].amount_before_minor is 74665, .result.valuation[].unit_cost_minor is 2667
+invoice.issue tells nocost: .result.lines[].cost_minor, .result.lines[].cost_minor is 2670, .result.valuation, .result.valuation[].amount_after_minor is 101463, .result.valuation[].amount_after_minor is 104133, .result.valuation[].amount_before_minor is 104133, .result.valuation[].amount_before_minor is 106803, .result.valuation[].unit_cost_minor is 2670
+invoice.issue tells sam: .result.lines[].cost_minor, .result.lines[].cost_minor is 2668, .result.lines[].cost_minor is 2669, .result.valuation, .result.valuation[].amount_after_minor is 88060, .result.valuation[].amount_after_minor is 90729, .result.valuation[].amount_before_minor is 90729, .result.valuation[].amount_before_minor is 93397, .result.valuation[].unit_cost_minor is 2668, .result.valuation[].unit_cost_minor is 2669
+invoice.issue tells sam-office for sam: .result.lines[].cost_minor, .result.lines[].cost_minor is 2667, .result.valuation, .result.valuation[].amount_after_minor is 71998, .result.valuation[].amount_after_minor is 74665, .result.valuation[].amount_before_minor is 74665, .result.valuation[].amount_before_minor is 77332, .result.valuation[].unit_cost_minor is 2667
+invoice.void tells nocost: .result.valuation, .result.valuation[].amount_after_minor is 104133, .result.valuation[].amount_before_minor is 101463
+invoice.void tells sam: .result.valuation, .result.valuation[].amount_after_minor is 90729, .result.valuation[].amount_before_minor is 88060
+quote.accept tells nocost: .result.lines[].cost_minor, .result.lines[].cost_minor is 2670, .result.valuation, .result.valuation[].amount_after_minor is 101463, .result.valuation[].amount_before_minor is 104133, .result.valuation[].unit_cost_minor is 2670
+quote.accept tells sam: .result.lines[].cost_minor, .result.lines[].cost_minor is 2669, .result.valuation, .result.valuation[].amount_after_minor is 88060, .result.valuation[].amount_before_minor is 90729, .result.valuation[].unit_cost_minor is 2669
+quote.accept tells sam-assistant for sam: .result.lines[].cost_minor, .result.lines[].cost_minor is 2667, .result.valuation, .result.valuation[].amount_after_minor is 82666, .result.valuation[].amount_before_minor is 85333, .result.valuation[].unit_cost_minor is 2667
+quote.accept tells sam-office for sam: .result.lines[].cost_minor, .result.lines[].cost_minor is 2667, .result.valuation, .result.valuation[].amount_after_minor is 69331, .result.valuation[].amount_before_minor is 71998, .result.valuation[].unit_cost_minor is 2667
+refund.record tells nocost: .result.lines[].cost_minor, .result.lines[].cost_minor is 2670, .result.valuation, .result.valuation[].amount_after_minor is 109473, .result.valuation[].amount_before_minor is 106803
+refund.record tells sam: .result.lines[].cost_minor, .result.lines[].cost_minor is 2668, .result.valuation, .result.valuation[].amount_after_minor is 96065, .result.valuation[].amount_before_minor is 93397
+refund.record tells sam-office for sam: .result.lines[].cost_minor, .result.lines[].cost_minor is 2667, .result.valuation, .result.valuation[].amount_after_minor is 77332, .result.valuation[].amount_before_minor is 74665
+refund.reverse tells nocost: .result.valuation, .result.valuation[].amount_after_minor is 106803, .result.valuation[].amount_before_minor is 109473
+refund.reverse tells sam: .result.valuation, .result.valuation[].amount_after_minor is 93397, .result.valuation[].amount_before_minor is 96065
+sale.record tells nocost: .result.lines[].cost_minor, .result.lines[].cost_minor is 2668, .result.lines[].cost_minor is 2670, .result.valuation, .result.valuation[].amount_after_minor is 106803, .result.valuation[].amount_after_minor is 109473, .result.valuation[].amount_after_minor is 112143, .result.valuation[].amount_after_minor is 98733, .result.valuation[].amount_before_minor is 101401, .result.valuation[].amount_before_minor is 109473, .result.valuation[].amount_before_minor is 112143, .result.valuation[].amount_before_minor is 114813, .result.valuation[].unit_cost_minor is 2668, .result.valuation[].unit_cost_minor is 2670
+sale.record tells sam: .result.lines[].cost_minor, .result.lines[].cost_minor is 2667, .result.lines[].cost_minor is 2668, .result.valuation, .result.valuation[].amount_after_minor is 90667, .result.valuation[].amount_after_minor is 93397, .result.valuation[].amount_after_minor is 96065, .result.valuation[].amount_before_minor is 93334, .result.valuation[].amount_before_minor is 96065, .result.valuation[].amount_before_minor is 98733, .result.valuation[].unit_cost_minor is 2667, .result.valuation[].unit_cost_minor is 2668
+sale.record tells sam-assistant for sam: .result.lines[].cost_minor, .result.lines[].cost_minor is 2667, .result.valuation, .result.valuation[].amount_after_minor is 79999, .result.valuation[].amount_after_minor is 85333, .result.valuation[].amount_after_minor is 88000, .result.valuation[].amount_before_minor is 82666, .result.valuation[].amount_before_minor is 88000, .result.valuation[].amount_before_minor is 90667, .result.valuation[].unit_cost_minor is 2667
+sale.record tells sam-office for sam: .result.lines[].cost_minor, .result.lines[].cost_minor is 2664, .result.lines[].cost_minor is 2667, .result.valuation, .result.valuation[].amount_after_minor is 71941, .result.valuation[].amount_after_minor is 74665, .result.valuation[].amount_after_minor is 77332, .result.valuation[].amount_before_minor is 74605, .result.valuation[].amount_before_minor is 77332, .result.valuation[].amount_before_minor is 79999, .result.valuation[].unit_cost_minor is 2664, .result.valuation[].unit_cost_minor is 2667
+stock.adjust tells nocost: .result.lines[].average_minor, .result.lines[].average_minor is 2668, .result.lines[].value_minor, .result.lines[].value_minor is 2668, .result.valuation, .result.valuation[].amount_after_minor is 104069, .result.valuation[].amount_before_minor is 106737, .result.valuation[].unit_cost_minor is 2668
+stock.adjust tells sam: .error.facts.rules[].facts.value says 2667, .error.facts.value says 2667
+stock.adjust tells sam-office for sam: .error.facts.rules[].facts.value says 2664, .error.facts.value says 2664
+stock.open tells nocost: .result.amount_minor is 2637, .result.valuation, .result.valuation[].amount_after_minor is 2637, .result.valuation[].unit_cost_minor is 2637
+stock.receive tells nocost: .result.lines[].average_minor, .result.lines[].average_minor is 2668, .result.lines[].unit_cost_minor is 2637, .result.lines[].value_minor, .result.lines[].value_minor is 5274, .result.valuation, .result.valuation[].amount_after_minor is 106737, .result.valuation[].amount_before_minor is 101463, .result.valuation[].unit_cost_minor is 2637
+stock.receive tells sam: .result.lines[].average_minor, .result.lines[].average_minor is 2667, .result.lines[].unit_cost_minor is 2637, .result.lines[].value_minor, .result.lines[].value_minor is 5274, .result.valuation, .result.valuation[].amount_after_minor is 93334, .result.valuation[].amount_before_minor is 88060, .result.valuation[].unit_cost_minor is 2637
+stock.receive tells sam-office for sam: .result.lines[].average_minor, .result.lines[].average_minor is 2664, .result.lines[].unit_cost_minor is 2637, .result.lines[].value_minor, .result.lines[].value_minor is 5274, .result.valuation, .result.valuation[].amount_after_minor is 74605, .result.valuation[].amount_before_minor is 69331, .result.valuation[].unit_cost_minor is 2637
+stockcount.post tells nocost: .result.lines[].value_minor, .result.lines[].value_minor is 2668, .result.valuation, .result.valuation[].amount_after_minor is 101401, .result.valuation[].amount_before_minor is 104069, .result.valuation[].unit_cost_minor is 2668
+task.list tells nocost: .result.tasks[].sentence says 1148.13, .result.tasks[].subject.lines says 114813
+task.list tells sam: .result.tasks[].sentence says 1148.13, .result.tasks[].subject.lines says 114813
+task.list tells sam-assistant for sam: .result.tasks[].sentence says 1148.13, .result.tasks[].subject.lines says 114813
+task.list tells sam-office for sam: .result.tasks[].sentence says 1148.13, .result.tasks[].subject.lines says 114813
+not worked: []
+
+---- who_may_read_costs_is_told_them stdout ----
+
+thread 'who_may_read_costs_is_told_them' (1074518) panicked at crates/ledgerd/tests/costs_in_answers.rs:905:5:
+left out without a trace: {"document":"S-000004","lines":[{"cost_minor":2637,"discount_minor":0,"order_discount_minor":0,"quantity":"1.0000","sku":"SHOE-38","tax_code":"ES","tax_minor":0,"total_minor":9999}],"payments":[{"account":"CASH","amount_minor":9999}],"status":"posted","tax_minor":0,"total_minor":9999,"valuations_locked":1}
+
+
+failures:
+    a_file_of_commands_tells_no_cost
+    a_held_receipt_in_the_events_tells_no_cost
+    a_refusal_over_a_limit_tells_no_cost
+    a_request_s_reason_tells_no_cost
+    a_rule_on_an_amount_tells_no_cost
+    an_agent_and_its_person_must_both_read_costs
+    an_agent_over_mcp_is_told_no_cost
+    an_answer_sent_again_is_judged_anew
+    describe_says_what_is_left_out
+    nobody_without_the_class_is_told_a_cost
+    the_night_tells_staff_no_cost
+    who_may_read_costs_is_told_them
+
+test result: FAILED. 2 passed; 12 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.58s
+
+error: test failed, to rerun pass `-p ledgerd --test costs_in_answers`
+     Running tests/shop_from_nothing.rs (target/debug/build/ledgerd/15fc759fdabd360b/out/shop_from_nothing-15fc759fdabd360b)
+
+running 32 tests
+test a_different_account_stops_it_before_the_first_step ... ok
+test a_cost_that_rounds_to_nothing_stops_no_sale ... ok
+test a_file_of_before_is_read ... ok
+test a_kept_account_is_kept_by_an_upgrade_too ... ok
+test a_kept_account_is_nobody_s ... ok
+test a_key_too_long_is_said ... ok
+test a_limit_on_an_amount_is_refused_where_nothing_moves ... ok
+test a_limit_on_an_amount_holds_for_every_command_of_a_shop ... ok
+test a_pack_goes_once_its_settings_are_taken_back ... ok
+test a_role_of_before_stays_and_none_is_made ... ok
+test a_rule_s_bound_on_an_amount_holds_for_a_sale ... ok
+test a_stockroom_says_so ... ok
+test a_second_shop_made_from_a_profile_sells ... ok
+test a_till_that_repeats_a_forbidden_read_goes_on_selling ... ok
+test a_wrong_opening_cost_is_put_right ... ok
+test an_agent_s_journal_pays_out_until_the_rule_of_the_notes_is_set ... ok
+test answers_applied_by_the_version_before_are_applied_again ... ok
+test every_command_with_money_in_it_says_what_it_moves ... ok
+test an_approver_s_limit_holds_for_a_held_sale ... ok
+test goods_counted_before_the_packs_get_their_cost ... ok
+test goods_without_a_cost_are_asked_for_and_then_given_one ... FAILED
+test goods_without_a_cost_are_sold_and_take_none_beside_them ... ok
+test only_settings_that_say_nothing_of_a_business_go_along ... ok
+test keys_have_a_length ... ok
+test packs_then_set_up_then_a_sale ... ok
+test set_up_then_packs_then_a_sale ... ok
+test the_examples_of_the_architecture_run ... ok
+test the_first_shop_s_profile_makes_a_second ... ok
+test the_next_steps_name_what_the_packs_still_ask ... ok
+test the_set_up_applied_again_keeps_what_the_owner_changed ... ok
+test what_moves_at_no_cost_can_be_taken_back ... ok
+test who_the_set_up_puts_at_the_till_sells_and_touches_no_journal ... ok
+
+failures:
+
+---- goods_without_a_cost_are_asked_for_and_then_given_one stdout ----
+
+thread 'goods_without_a_cost_are_asked_for_and_then_given_one' (1082358) panicked at crates/ledgerd/tests/shop_from_nothing.rs:1178:9:
+7800: {"ok":true,"type":"preview","schema_version":1,"correlation_id":"stock.open-18f48a4faa444e18","state_token":"tqs1.7b2261223a22736861353132222c2263223a2273746f636b2e6f70656e222c2264223a223332366266386234646331373735636235373730363730623732636337316363222c2276223a7b2262616c616e6365204c4f432d42554749532053484f452d3338223a357d7d","result":{"amount_minor":18200,"document":"GR-000001","lines":[{"location":"LOC-BUGIS","quantity":"7.0000","sku":"SHOE-38","was_there":true}],"sold_at_no_cost":[{"missing_minor":7800,"quantity":"3.0000","sku":"SHOE-38"}],"status":"posted"},"warnings":[{"message":"3 of SHOE-38 were sold before at no cost: 78.00 of cost of goods is missing. They stay as they are; a journal can post it","missing_minor":7800,"sku":"SHOE-38","warning":"stock.sold-at-no-cost"}]}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goods_without_a_cost_are_asked_for_and_then_given_one
+
+test result: FAILED. 31 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.31s
+
+error: test failed, to rerun pass `-p ledgerd --test shop_from_nothing`
+error: 2 targets failed:
+    `-p ledgerd --test costs_in_answers`
+    `-p ledgerd --test shop_from_nothing`
+# ----
+# exit code: 101

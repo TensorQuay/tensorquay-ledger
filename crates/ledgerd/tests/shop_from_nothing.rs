@@ -1146,6 +1146,37 @@ async fn goods_without_a_cost_are_asked_for_and_then_given_one() {
         (&json!("SHOE-38"), &json!("7.0000"), &json!("3.0000")),
         "{seen}"
     );
+    // who may open stock and not read costs is told that a cost is missing, and not which
+    for line in [
+        "role add --code opener --name Opener --key op-1",
+        "permission set --role opener --resource group:stock-admin --scope all --key op-2",
+        "actor add --code ola --kind person --key op-3",
+        "role grant --actor ola --role opener --units ROOT --key op-4",
+    ] {
+        ok(&s, line);
+    }
+    let gate = ledger_gate::Gate::open(s.db.app.clone())
+        .await
+        .unwrap()
+        .with_modules(std::sync::Arc::new(support::all_modules()));
+    let ola = ledger_gate::Principal {
+        actor: "ola".into(),
+        kind: "person".into(),
+        on_behalf_of: None,
+    };
+    let asked: ledger_api::CommandRequest = serde_json::from_value(json!({"inputs": {"lines": [
+        {"location": "LOC-BUGIS", "sku": "SHOE-38", "quantity": "7", "unit_cost": "26.00"}]}}))
+    .unwrap();
+    let told = gate.run_as(&ola, "stock.open", &asked, None, true).await;
+    assert!(told.is_ok(), "{told:?}");
+    let said = told.to_json();
+    assert!(
+        said.contains("3 of SHOE-38 were sold before at no cost"),
+        "{said}"
+    );
+    for figure in ["7800", "78.00", "18200", "missing_minor", "without"] {
+        assert!(!said.contains(figure), "{figure}: {said}");
+    }
     let (code, reply) = tql(
         &s,
         "stock open --line location=LOC-BUGIS,sku=SHOE-38,quantity=7,unit_cost=26.00 --key o1",

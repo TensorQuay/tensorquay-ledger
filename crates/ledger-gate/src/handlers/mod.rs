@@ -85,6 +85,14 @@ pub enum Moves {
     Written,
 }
 
+/// A part of a command's answer that is of a field class (`cost`), by its path: `lines.cost_minor` is that field of every line.
+/// Who may not read the class is answered without it (M8, `classed`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Classed {
+    pub class: &'static str,
+    pub path: &'static str,
+}
+
 /// What a command's `effective_at` dates (M8). It decides what a held command without one stands on once it is approved: what
 /// happened stands on the day it was asked; a change of a record holds from its approval, as it would else lie behind a
 /// change made while it waited.
@@ -112,6 +120,18 @@ pub trait Handler: Send + Sync {
     /// What it moves in money, for the limits of a permission (M8).
     fn moves(&self) -> Moves {
         Moves::Nothing
+    }
+
+    /// The parts of its answer that are of a field class: `describe` names them, and the gate leaves them out for who may not
+    /// read the class (M8). A command whose answer tells a cost says so here; a test runs them all and asks.
+    fn classed(&self) -> Vec<Classed> {
+        Vec::new()
+    }
+
+    /// The inputs that are of a field class, by the same paths: left out of an event shown to who may not read the class (M8).
+    /// A held request shows them: who decides must see what they decide.
+    fn classed_inputs(&self) -> Vec<Classed> {
+        Vec::new()
     }
 
     /// Whether it is refused without a reason: `describe` says so (M8).
@@ -326,6 +346,11 @@ impl Catalogue {
     /// its part.
     pub fn printed(&self) -> &[(&'static str, &'static str)] {
         &self.printed
+    }
+
+    /// Every command's handler.
+    pub(crate) fn every_command(&self) -> impl Iterator<Item = &dyn Handler> {
+        self.commands.iter().map(|(_, handler)| handler.as_ref())
     }
 
     /// The registry version: the core's, and each module's after it.

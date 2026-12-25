@@ -308,6 +308,21 @@ impl Reply {
         &self.warnings
     }
 
+    /// The result of a success, for the gate to leave out what its reader may not read.
+    pub fn result_mut(&mut self) -> Option<&mut Value> {
+        self.result.as_mut()
+    }
+
+    /// The warnings of a success, for the same.
+    pub fn warnings_mut(&mut self) -> &mut [Value] {
+        &mut self.warnings
+    }
+
+    /// The error of a failure, for the same.
+    pub fn error_mut(&mut self) -> Option<&mut ErrorBody> {
+        self.error.as_mut()
+    }
+
     /// The error of a failure.
     pub fn error_body(&self) -> Option<&ErrorBody> {
         self.error.as_ref()

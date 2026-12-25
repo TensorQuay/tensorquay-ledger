@@ -16,8 +16,9 @@ use ledger_api::{CommandRequest, ErrorBody, ErrorCode};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
+pub use crate::classed::{COST, WITHOUT};
 pub use crate::dictionary::Target;
-pub use crate::handlers::{Boxed, Dates, Done, Handler, Moves, ReadHandler, Step};
+pub use crate::handlers::{Boxed, Classed, Dates, Done, Handler, Moves, ReadHandler, Step};
 pub use crate::{ReadSet, database, kernel_call};
 pub use ledger_api::{CommandInfo, InputKind, InputSpec};
 pub use ledger_control::imports::{ImportKind, Mapping as ImportMapping, Target as ImportTarget};

@@ -16,6 +16,7 @@ use sqlx::postgres::PgDatabaseError;
 use sqlx::{PgPool, Postgres, Row, Transaction};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+mod classed;
 mod describe;
 mod dictionary;
 mod exports;
@@ -598,6 +599,14 @@ impl Gate {
         // a reason is no input of a command: it is kept with the event. A read takes none
         if command {
             described["reason"] = json!(if needs_reason { "required" } else { "optional" });
+        }
+        // what of its answer is there only for who may read a class (M8)
+        let mut left_out: std::collections::BTreeMap<&str, Vec<&str>> = Default::default();
+        for part in handler.map(|handler| handler.classed()).unwrap_or_default() {
+            left_out.entry(part.class).or_default().push(part.path);
+        }
+        if !left_out.is_empty() {
+            described["left_out"] = json!(left_out);
         }
         Ok(described)
     }
@@ -1827,6 +1836,46 @@ impl Gate {
         key: Option<&str>,
         dry_run: bool,
     ) -> Reply {
+        let whole = self
+            .run_whole(principal, command, request, key, dry_run)
+            .await;
+        self.told_to(principal, command, whole).await
+    }
+
+    /// The answer as its reader may read it (M8): the only way one leaves, so none leaves with a cost for who may not read
+    /// costs. Asked now, of a replay too: what one could read when it was made does not count. If it can't be asked, the
+    /// reader is told what anybody is.
+    async fn told_to(&self, principal: &Principal, command: &str, whole: Reply) -> Reply {
+        if !classed::has_some(self.catalogue(), command, &whole) {
+            return whole;
+        }
+        let classes = self.classes_of(principal).await;
+        classed::for_reader(self.catalogue(), command, whole, &classes)
+    }
+
+    /// The field classes the principal may read now; an agent, those its person may read too. None if it can't be asked.
+    async fn classes_of(&self, principal: &Principal) -> std::collections::BTreeSet<String> {
+        match self.holdings(principal).await {
+            Ok((holdings, now)) => ledger_control::sight_on(&holdings, now, principal).classes,
+            Err(problem) => {
+                eprintln!(
+                    "ledger: what {} may read can't be asked, so an answer goes without costs: {}",
+                    principal.actor, problem.message
+                );
+                Default::default()
+            }
+        }
+    }
+
+    /// The command run, and its answer with all that is in it.
+    async fn run_whole(
+        &self,
+        principal: &Principal,
+        command: &str,
+        request: &CommandRequest,
+        key: Option<&str>,
+        dry_run: bool,
+    ) -> Reply {
         let correlation = correlation_id(command);
         let Some(handler) = self.catalogue().command(command) else {
             return invalid(&correlation, format!("there is no command {command}"));
@@ -2439,6 +2488,13 @@ impl Gate {
         .await
         .map_err(database)?;
         tx.rollback().await.map_err(database)?;
+        let classes = self.classes_of(principal).await;
+        let tasks: Vec<Value> = tasks
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|task| classed::task_for(task.clone(), &classes))
+            .collect();
         Ok(json!({"tasks": tasks}))
     }
 
@@ -3439,11 +3495,19 @@ impl Gate {
                     return Err(not_pending(&again));
                 }
                 let rule = error.rule.as_ref().map(|r| r.id.clone());
+                // the request is read by whoever finds it, whatever they may read: its reason tells no amount with a cost
+                let reason = if rule.as_deref() == Some(ledger_control::LIMIT_AMOUNT)
+                    && held.moves() == handlers::Moves::Written
+                {
+                    ledger_control::without_the_amount(&error).message
+                } else {
+                    error.message.clone()
+                };
                 kernel_call(
                     &mut tx,
                     "select control.close_request($1)",
                     json!({"request": number, "status": "refused", "decided_by": principal.actor,
-                           "reason": error.message}),
+                           "reason": reason}),
                 )
                 .await?;
                 kernel_call(
@@ -4161,6 +4225,12 @@ impl Gate {
                             "for": row.get::<Option<String>, _>(11),
                         })
                     })
+                    .collect();
+                // the event keeps what goods cost; a reader who may not read costs is shown it without (M8)
+                let classes = self.classes_of(principal).await;
+                let events: Vec<Value> = events
+                    .into_iter()
+                    .map(|event| classed::event_for(self.catalogue(), event, &classes))
                     .collect();
                 // how far this page looked: a full one to its last event, any other to the end of its stretch
                 let full = events.len() as i64 == limit;

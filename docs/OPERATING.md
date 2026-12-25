@@ -857,6 +857,8 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
 - **Limits and rules on an amount set before begin to hold.** Until M8 they did nothing on sales, invoices, refunds and
   payouts, though they were accepted. See them before you upgrade: `tql rule list` for the rules with the fact
   `amount_minor`, and `tql profile export --file now.toml`, where a permission with a limit has a line `limits`.
+- **A program of your own that sells with a clerk's key gets no costs any more:** `cost_minor`, `value_minor`, `average_minor`,
+  `unit_cost_minor` and `valuation` are left out of its answers. If it needs them, give its role `class:cost`.
 - **A business whose guided set-up was run before 26 December 2026** may have people with the role `cashier`, which the set-up
   made then. That role can't record a sale, posts any journal at its shop without approval, so also money out of the drawer,
   and reads the balance of every account that belongs to no shop, such as wages. An upgrade changes no role of yours. For each
@@ -868,6 +870,13 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
   **The same holds for a role of your own:** a session sees as far as the widest of its read permissions.
   `group:master-data-read` at a location already reads every item, party and setting, so give it the scope you give
   `group:journal-read`; `permission set` warns when the two differ.
+- **What goods cost is told to who holds `class:cost`:** the owner, a manager, the accountant and their back-office agents. Staff
+  and the assistant agent get the same answers without it; `tql describe <command>` lists such parts under `left_out`.
+  Events (`tql event list`) are shown without it too; what is stored, and its hash, are whole. **Whoever reads the journal
+  (`group:journal-read`) can work out costs:** the books are shown whole, by
+  `tql document get` and on the page of goods received too. So can who reads the events of money journals.
+  The answer to a command sent again leaves out the value of the stock (`valuation`) in the same way, and a task of the
+  nightly comparison names the place of a difference without its amounts.
 - **`group:audit` at one unit** gives the events of that unit only. Their numbers have no gaps in the whole business, so the
   reader can tell from them how much happens at the others, not what.
 - **A role can have a limit on an amount:** the most one command of it may move, and how many a day.
@@ -876,6 +885,9 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
     the goods given back, whatever is paid on top: 100.00 stops a swap of shoes at 120.00 for others at 120.00; a payout with its gross; goods received or lost with their cost; a journal with its lines.
   - A command in another currency is over the limit, whatever its amount.
   - A rule's bound on an amount (`--fact amount_minor`) counts the same way.
+  - Goods lost, a void and a reversal count with what the goods cost. Who may not read costs is told that they are over the
+    limit or the rule's bound, and not by what. Still, trying more and more pieces shows where the bound lies, and so about what
+    one costs: give staff no limit in money on what is lost, but a number a day.
   - On a command that moves no money such a limit is refused. On a group the answer says for which commands it holds.
   - Who approves a held command keeps to their own limit too.
 
