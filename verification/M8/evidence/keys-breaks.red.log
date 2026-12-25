@@ -1,0 +1,102 @@
+# evidence: keys-breaks (red)
+# command: env LC_ALL=C.UTF-8 ONLY= verification/M8/keys-mutations.sh
+# when: 2026-12-25T08:46:32Z
+# commit: 91fbd84 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a guess is counted without its secret verified: 2 test(s) fail
+           a_lost_key_is_taken_back_on_the_connect_page
+           nobody_locks_a_colleague_out
+CAUGHT   a resting key is told so whatever secret came with it: 1 test(s) fail
+           nobody_locks_a_colleague_out
+CAUGHT   nothing is ever counted: 5 test(s) fail
+           a_key_is_the_same_however_its_id_is_written
+           a_key_that_guesses_is_slowed_and_the_owner_is_told
+           a_lost_key_is_taken_back_on_the_connect_page
+           every_way_to_guess_counts
+           nobody_locks_a_colleague_out
+CAUGHT   an address that is not there is no guess: 4 test(s) fail
+           a_key_is_the_same_however_its_id_is_written
+           a_key_that_guesses_is_slowed_and_the_owner_is_told
+           a_lost_key_is_taken_back_on_the_connect_page
+           nobody_locks_a_colleague_out
+CAUGHT   a method an address does not take is no guess: 1 test(s) fail
+           every_way_to_guess_counts
+CAUGHT   a command that is not there is no guess: 1 test(s) fail
+           every_way_to_guess_counts
+CAUGHT   a read that is not there is no guess: 1 test(s) fail
+           every_way_to_guess_counts
+CAUGHT   the front door answers anybody: 1 test(s) fail
+           the_front_door_answers_a_key
+CAUGHT   no word of how long to wait: 1 test(s) fail
+           a_key_that_guesses_is_slowed_and_the_owner_is_told
+CAUGHT   a resting key says nothing beside itself: 1 test(s) fail
+           a_lost_key_is_taken_back_on_the_connect_page
+CAUGHT   the limit is one more: 7 test(s) fail
+           a_key_is_the_same_however_its_id_is_written
+           a_key_that_guesses_is_slowed_and_the_owner_is_told
+           a_lost_key_is_taken_back_on_the_connect_page
+           every_way_to_guess_counts
+           guesses::tests::a_key_rests_after_thirty_within_five_minutes_and_no_other_does
+           guesses::tests::the_same_one_again_is_one
+           nobody_locks_a_colleague_out
+CAUGHT   a rest never ends: 1 test(s) fail
+           guesses::tests::a_key_rests_after_thirty_within_five_minutes_and_no_other_does
+CAUGHT   a key is used and nobody writes it down: 2 test(s) fail
+           a_lost_key_is_taken_back_on_the_connect_page
+           the_owner_sees_which_keys_work
+CAUGHT   a key that only guesses looks unused: 2 test(s) fail
+           a_lost_key_is_taken_back_on_the_connect_page
+           nobody_locks_a_colleague_out
+CAUGHT   a wrong secret is written down as a use: 1 test(s) fail
+           nobody_locks_a_colleague_out
+CAUGHT   the last use to the second: 1 test(s) fail
+           the_owner_sees_which_keys_work
+CAUGHT   a key is taken back by anybody: 2 test(s) fail
+           a_lost_key_is_taken_back_on_the_connect_page
+           a_person_takes_back_their_own_agent_s_key
+CAUGHT   the list of one person gives everybody's keys: 2 test(s) fail
+           a_role_at_one_shop_does_not_list_everybody_s_keys
+           the_owner_sees_which_keys_work
+CAUGHT   a name in large letters finds no key: 1 test(s) fail
+           a_role_at_one_shop_does_not_list_everybody_s_keys
+CAUGHT   who manages one shop reads everybody's keys: 1 test(s) fail
+           a_role_at_one_shop_does_not_list_everybody_s_keys
+CAUGHT   who manages one shop reads who is enrolled everywhere: 1 test(s) fail
+           a_role_at_one_shop_does_not_list_everybody_s_sign_in
+CAUGHT   a revoked sign-in leaves its sessions open: 1 test(s) fail
+           a_revoked_sign_in_ends_its_open_sessions
+CAUGHT   a new phone leaves the old one's sessions open: 1 test(s) fail
+           a_new_enrolment_ends_the_old_one_s_sessions
+CAUGHT   everybody's sessions end with one person's: 2 test(s) fail
+           a_new_enrolment_ends_the_old_one_s_sessions
+           a_revoked_sign_in_ends_its_open_sessions
+CAUGHT   a shop's staff read the task about a key: 2 test(s) fail
+           a_key_that_guesses_is_slowed_and_the_owner_is_told
+           a_lost_key_is_taken_back_on_the_connect_page
+CAUGHT   an agent takes keys back: 1 test(s) fail
+           a_person_takes_back_their_own_agent_s_key
+CAUGHT   revoked keys stand in the list: 1 test(s) fail
+           the_owner_sees_which_keys_work
+CAUGHT   the page takes a key back without its form: 1 test(s) fail
+           a_lost_key_is_taken_back_on_the_connect_page
+CAUGHT   the same guess again counts again: 2 test(s) fail
+           a_till_that_repeats_a_forbidden_read_goes_on_selling
+           guesses::tests::the_same_one_again_is_one
+CAUGHT   what a read is asked makes it another guess: 1 test(s) fail
+           a_till_that_repeats_a_forbidden_read_goes_on_selling
+CAUGHT   two methods of one address are one guess: 1 test(s) fail
+           every_way_to_guess_counts
+CAUGHT   every tool is the same guess: 1 test(s) fail
+           every_way_to_guess_counts
+CAUGHT   large letters make another key: 1 test(s) fail
+           a_key_is_the_same_however_its_id_is_written
+CAUGHT   two dates of a key that nobody can tell apart on a phone: 2 test(s) fail
+           a_lost_key_is_taken_back_on_the_connect_page
+           page::tests::a_key_s_values_say_what_they_are
+CAUGHT   a key's last use by another clock than the shop's: 1 test(s) fail
+           a_lost_key_is_taken_back_on_the_connect_page
+restored: the tests pass again on the code as it is
+breaks: 35 caught, 0 missed or not run
+# ----
+# exit code: 1

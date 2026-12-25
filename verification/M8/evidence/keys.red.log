@@ -1,0 +1,223 @@
+# evidence: keys (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test keys --test approval_page --test shop_from_nothing || r=1; exit $r
+# when: 2026-12-25T07:56:17Z
+# commit: 91fbd84 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 5.54s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/47cd23e62972b4eb/out/approval_page-47cd23e62972b4eb)
+
+running 45 tests
+test a_code_works_once ... ok
+test a_committed_approval_sent_again_with_its_key_gives_its_first_answer ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test a_browsers_own_forms_are_taken ... ok
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_dry_run_approval_through_tql_leaves_the_request_pending ... ok
+test a_dry_run_rejection_through_tql_leaves_the_request_pending ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test a_lost_key_is_taken_back_on_the_connect_page ... FAILED
+test a_new_enrolment_ends_the_old_one_s_sessions ... FAILED
+test a_page_read_before_a_rule_was_added_does_not_approve_it ... ok
+test a_new_rule_is_read_and_then_approved_in_the_same_session ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_request_says_money_and_time_as_a_person_does ... ok
+test a_revoked_sign_in_ends_its_open_sessions ... FAILED
+test a_role_at_one_shop_does_not_list_everybody_s_sign_in ... FAILED
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... ok
+test a_second_reject_press_says_rejected_again ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test after_a_new_rule_the_same_session_may_reject ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test every_decimal_input_is_money_or_goods ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test one_of_an_unknown_command_is_rejected_on_the_page ... ok
+test one_made_a_manager_since_decides_on_the_page ... ok
+test one_past_its_time_is_still_shown_to_its_approver ... ok
+test one_who_finds_the_request_and_may_not_decide_it_is_told_so ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test the_agents_person_withdraws_on_the_page ... ok
+test the_database_keeps_its_own_guards ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test the_page_says_the_day_and_the_agents_person_decides ... ok
+test the_page_names_every_rule_that_holds_it ... ok
+test without_a_key_no_one_is_enrolled ... ok
+test the_page_says_the_rules_sentence ... ok
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+
+failures:
+
+---- a_lost_key_is_taken_back_on_the_connect_page stdout ----
+
+thread 'a_lost_key_is_taken_back_on_the_connect_page' (763415) panicked at crates/ledgerd/tests/approval_page.rs:2924:5:
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect your agent - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{overflow-wrap:anywhere;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}@media (max-width:40rem){table,tbody,tr,th,td{display:block}table{overflow:visible}th,td{border:0;padding:.2rem 0;overflow-wrap:anywhere}tr{border-top:1px solid #d5d9e0;padding:.3rem 0}.lines{margin:0}.lines .names,.lines td:empty{display:none}.lines tr:nth-child(2){border-top:0}.lines td{padding-left:7.5rem}.lines td::before{content:attr(data-name);float:left;width:7rem;margin-left:-7.5rem;color:#5a6372}.lines td::after{content:"";display:block;clear:both}}</style></head><body><h1>Connect your agent</h1><p>Signed in as <b>mei</b>. The agents that work for you: <code>mei-agent</code>.</p><p>A key lets your agent work in this ledger as itself, for you, with no more than you may do. It is shown once, on the next page: paste it straight into the agent's settings, and send it to no one.</p><form method="post" action="/connect/key"><input type="hidden" name="form" value="e33ed59c4aa6dc4f399fef9a98a79dcaaa2dc3b54d98b8006c3592c562af632c"><input type="hidden" name="agent" value="mei-agent"><br><button type="submit">Make a key for my agent</button></form></body></html>
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_new_enrolment_ends_the_old_one_s_sessions stdout ----
+
+thread 'a_new_enrolment_ends_the_old_one_s_sessions' (763698) panicked at crates/ledgerd/tests/approval_page.rs:3056:5:
+200: <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Approved - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{overflow-wrap:anywhere;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}@media (max-width:40rem){table,tbody,tr,th,td{display:block}table{overflow:visible}th,td{border:0;padding:.2rem 0;overflow-wrap:anywhere}tr{border-top:1px solid #d5d9e0;padding:.3rem 0}.lines{margin:0}.lines .names,.lines td:empty{display:none}.lines tr:nth-child(2){border-top:0}.lines td{padding-left:7.5rem}.lines td::before{content:attr(data-name);float:left;width:7rem;margin-left:-7.5rem;color:#5a6372}.lines td::after{content:"";display:block;clear:both}}</style></head><body><h1>Approved</h1><p>APR-000001 is approved, and its command is recorded.</p></body></html>
+
+---- a_revoked_sign_in_ends_its_open_sessions stdout ----
+
+thread 'a_revoked_sign_in_ends_its_open_sessions' (764873) panicked at crates/ledgerd/tests/approval_page.rs:3027:5:
+200: <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Approved - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{overflow-wrap:anywhere;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}@media (max-width:40rem){table,tbody,tr,th,td{display:block}table{overflow:visible}th,td{border:0;padding:.2rem 0;overflow-wrap:anywhere}tr{border-top:1px solid #d5d9e0;padding:.3rem 0}.lines{margin:0}.lines .names,.lines td:empty{display:none}.lines tr:nth-child(2){border-top:0}.lines td{padding-left:7.5rem}.lines td::before{content:attr(data-name);float:left;width:7rem;margin-left:-7.5rem;color:#5a6372}.lines td::after{content:"";display:block;clear:both}}</style></head><body><h1>Approved</h1><p>APR-000001 is approved, and its command is recorded.</p></body></html>
+
+---- a_role_at_one_shop_does_not_list_everybody_s_sign_in stdout ----
+
+thread 'a_role_at_one_shop_does_not_list_everybody_s_sign_in' (765060) panicked at crates/ledgerd/tests/approval_page.rs:3083:5:
+assertion `left == right` failed
+  left: [String("kim"), String("mei"), String("owner")]
+ right: ["kim"]
+
+
+failures:
+    a_lost_key_is_taken_back_on_the_connect_page
+    a_new_enrolment_ends_the_old_one_s_sessions
+    a_revoked_sign_in_ends_its_open_sessions
+    a_role_at_one_shop_does_not_list_everybody_s_sign_in
+
+test result: FAILED. 41 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.02s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+     Running tests/keys.rs (target/debug/build/ledgerd/38c2874d08b26854/out/keys-38c2874d08b26854)
+
+running 8 tests
+test a_person_takes_back_their_own_agent_s_key ... FAILED
+test a_key_is_the_same_however_its_id_is_written ... FAILED
+test a_key_that_guesses_is_slowed_and_the_owner_is_told ... FAILED
+test a_role_at_one_shop_does_not_list_everybody_s_keys ... FAILED
+test every_way_to_guess_counts ... FAILED
+test nobody_locks_a_colleague_out ... FAILED
+test the_front_door_answers_a_key ... FAILED
+test the_owner_sees_which_keys_work ... FAILED
+
+failures:
+
+---- a_person_takes_back_their_own_agent_s_key stdout ----
+
+thread 'a_person_takes_back_their_own_agent_s_key' (768969) panicked at crates/ledgerd/tests/keys.rs:271:5:
+assertion `left == right` failed: an agent ends no key
+  left: 400
+ right: 403
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_key_is_the_same_however_its_id_is_written stdout ----
+
+thread 'a_key_is_the_same_however_its_id_is_written' (768967) panicked at crates/ledgerd/tests/keys.rs:571:9:
+assertion `left == right` failed
+  left: 200
+ right: 429
+
+---- a_key_that_guesses_is_slowed_and_the_owner_is_told stdout ----
+
+thread 'a_key_that_guesses_is_slowed_and_the_owner_is_told' (768968) panicked at crates/ledgerd/tests/keys.rs:331:5:
+assertion `left == right` failed: {"correlation_id":"actor.me-18f4700d34404ed9","ok":true,"result":{"actor":"mei-agent","for":"mei","grants":[{"grant":"01a2ac32ffaf75ef99cbd7233af28d8c","live":true,"role":"back-office-agent","units":["ROOT"]}],"kind":"agent"},"schema_version":1,"state_token":null,"type":"result","warnings":[]}
+  left: 200
+ right: 429
+
+---- a_role_at_one_shop_does_not_list_everybody_s_keys stdout ----
+
+thread 'a_role_at_one_shop_does_not_list_everybody_s_keys' (768970) panicked at crates/ledgerd/tests/keys.rs:149:5:
+assertion `left == right` failed: credential.list: {"correlation_id":"credential.list-18f4700d32d6b7d0","error":{"code":"invalid","facts":{},"message":"there is no read credential.list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 400
+ right: 200
+
+---- every_way_to_guess_counts stdout ----
+
+thread 'every_way_to_guess_counts' (769269) panicked at crates/ledgerd/tests/keys.rs:396:9:
+assertion `left == right` failed: {"error":{"code":-32602,"message":"there is no tool \"credential_list\": tools/list names them"},"id":1,"jsonrpc":"2.0"}
+  left: Null
+ right: true
+
+---- nobody_locks_a_colleague_out stdout ----
+
+thread 'nobody_locks_a_colleague_out' (769314) panicked at crates/ledgerd/tests/keys.rs:149:5:
+assertion `left == right` failed: credential.list: {"correlation_id":"credential.list-18f4700d60ed6967","error":{"code":"invalid","facts":{},"message":"there is no read credential.list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 400
+ right: 200
+
+---- the_front_door_answers_a_key stdout ----
+
+thread 'the_front_door_answers_a_key' (769318) panicked at crates/ledgerd/tests/keys.rs:532:9:
+assertion `left == right` failed: {"correlation_id":"nowhere-18f4700d609d26c9-6","error":{"code":"invalid","facts":{},"message":"there is nothing at GET /","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 404
+ right: 200
+
+---- the_owner_sees_which_keys_work stdout ----
+
+thread 'the_owner_sees_which_keys_work' (769319) panicked at crates/ledgerd/tests/keys.rs:149:5:
+assertion `left == right` failed: credential.list: {"correlation_id":"credential.list-18f4700d611ed86b","error":{"code":"invalid","facts":{},"message":"there is no read credential.list","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 400
+ right: 200
+
+
+failures:
+    a_key_is_the_same_however_its_id_is_written
+    a_key_that_guesses_is_slowed_and_the_owner_is_told
+    a_person_takes_back_their_own_agent_s_key
+    a_role_at_one_shop_does_not_list_everybody_s_keys
+    every_way_to_guess_counts
+    nobody_locks_a_colleague_out
+    the_front_door_answers_a_key
+    the_owner_sees_which_keys_work
+
+test result: FAILED. 0 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+
+error: test failed, to rerun pass `-p ledgerd --test keys`
+     Running tests/shop_from_nothing.rs (target/debug/build/ledgerd/15fc759fdabd360b/out/shop_from_nothing-15fc759fdabd360b)
+
+running 29 tests
+test a_different_account_stops_it_before_the_first_step ... ok
+test a_kept_account_is_kept_by_an_upgrade_too ... ok
+test a_key_too_long_is_said ... ok
+test a_kept_account_is_nobody_s ... ok
+test a_file_of_before_is_read ... ok
+test a_cost_that_rounds_to_nothing_stops_no_sale ... ok
+test a_pack_goes_once_its_settings_are_taken_back ... ok
+test a_limit_on_an_amount_is_refused_where_nothing_moves ... ok
+test a_limit_on_an_amount_holds_for_every_command_of_a_shop ... ok
+test a_rule_s_bound_on_an_amount_holds_for_a_sale ... ok
+test a_stockroom_says_so ... ok
+test a_wrong_opening_cost_is_put_right ... ok
+test a_till_that_repeats_a_forbidden_read_goes_on_selling ... ok
+test every_command_with_money_in_it_says_what_it_moves ... ok
+test a_second_shop_made_from_a_profile_sells ... ok
+test an_agent_s_journal_pays_out_until_the_rule_of_the_notes_is_set ... ok
+test goods_counted_before_the_packs_get_their_cost ... ok
+test an_approver_s_limit_holds_for_a_held_sale ... ok
+test only_settings_that_say_nothing_of_a_business_go_along ... ok
+test goods_without_a_cost_are_asked_for_and_then_given_one ... ok
+test goods_without_a_cost_are_sold_and_take_none_beside_them ... ok
+test packs_then_set_up_then_a_sale ... ok
+test keys_have_a_length ... ok
+test set_up_then_packs_then_a_sale ... ok
+test the_examples_of_the_architecture_run ... ok
+test the_next_steps_name_what_the_packs_still_ask ... ok
+test the_set_up_applied_again_keeps_what_the_owner_changed ... ok
+test the_first_shop_s_profile_makes_a_second ... ok
+test what_moves_at_no_cost_can_be_taken_back ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.69s
+
+error: 2 targets failed:
+    `-p ledgerd --test approval_page`
+    `-p ledgerd --test keys`
+# ----
+# exit code: 1

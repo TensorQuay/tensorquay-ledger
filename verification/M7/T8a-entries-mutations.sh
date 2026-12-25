@@ -43,6 +43,8 @@ run_service() {
 missed=0; caught=0
 breaks() { # description, file, the text as it is (one line), the text broken; run by $runner
   local what="$1" src="$2" from="$3" to="$4" out failed
+  # ONLY=<words>: run only the breaks whose description holds them
+  if [ -n "${ONLY-}" ] && [[ "$what" != *"$ONLY"* ]]; then return; fi
   if [ "$(grep -cF -- "$from" "$src")" != 1 ]; then echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return; fi
   FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
   if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
@@ -160,8 +162,8 @@ breaks "the seam does not make the file" $L \
   '        "export.entries" => exports::entries(gate, principal, inputs).await,' \
   '        "export.entries.not" => exports::entries(gate, principal, inputs).await,'
 breaks "ledgerd's HTTP reads go past the seam" $S \
-  '    answer(ledger_services::read_as(&service.gate, &principal, &name, &inputs).await)' \
-  '    answer(service.gate.read_as(&principal, &name, &inputs).await)'
+  '    let done = answer(ledger_services::read_as(&service.gate, &principal, &name, &inputs).await);' \
+  '    let done = answer(service.gate.read_as(&principal, &name, &inputs).await);'
 breaks "LEDGER_EXPORT_MAX_ROWS is not given to the gate" $S \
   '            let gate = gate.with_export_max_rows(export_rows);' \
   '            let gate = gate.with_export_max_rows(ledger_gate::DEFAULT_EXPORT_MAX_ROWS);'

@@ -7,9 +7,10 @@
 // approved, 1 otherwise.
 //
 // More requests after these are only looked at, on a screen 360 px wide: for each it prints a line `at 360 px: {...}` with
-// what stands out over the edge, or has to be scrolled sideways. It decides nothing about them.
+// what stands out over the edge, or has to be scrolled sideways. It decides nothing about them. One that begins with a
+// slash is a page of the service, `/connect`: its line begins with that address.
 //
-//   node owner-browser.js <folder> <enrol-link-file> <https-address> <request> <spki-sha256-base64> [<request>...]
+//   node owner-browser.js <folder> <enrol-link-file> <https-address> <request> <spki-sha256-base64> [<request or /page>...]
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const [folder, enrolFile, base, request, spki, ...lookedAt] = process.argv.slice(2);
@@ -118,10 +119,11 @@ const tooWide = `(() => {
   for (const other of lookedAt) {
     while (stepNow() <= used) await sleep(1000);
     used = stepNow();
-    await open(`${base}/approve/${other}`);
+    const itself = other.startsWith('/');
+    await open(itself ? base + other : `${base}/approve/${other}`);
     await press(fill('#actor', 'owner') + fill('#code', code(key, used)) +
       'document.querySelector("form button[type=submit]").click();');
-    console.log(`at 360 px: ${await value(tooWide)}`);
+    console.log(`${itself ? other + ' ' : ''}at 360 px: ${await value(tooWide)}`);
   }
   chrome.kill();
   process.exit(title.startsWith('Approved') ? 0 : 1);

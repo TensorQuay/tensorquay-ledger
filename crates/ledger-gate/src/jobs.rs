@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use sqlx::Acquire;
 
 /// The commands only the job may run (M6, task 2): the gate refuses them to anyone else, rule `job.only`.
-pub const JOB_ONLY: [&str; 2] = ["reconcile.report", "audit.checkpoint"];
+pub const JOB_ONLY: [&str; 3] = ["reconcile.report", "audit.checkpoint", "key.report"];
 
 /// The core's kinds of job, in the order a pass runs them (M8, task 2c: a registry, the modules' after these): holds and
 /// requests past their time (M2 task 4, M4 task 6); follow-ups and rechecks due (M5 tasks 7 and 9); every balance

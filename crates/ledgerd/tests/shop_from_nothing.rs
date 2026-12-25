@@ -1756,3 +1756,38 @@ async fn an_agent_s_journal_pays_out_until_the_rule_of_the_notes_is_set() {
     assert_eq!(code, 0, "at the bound: {reply}");
     ok(&s, &pays(50000, "j5")); // the owner's own is not the agent's
 }
+
+// ---------------------------------------------------------------- a till with a fault is no guesser
+
+/// One read the till may not use, asked five hundred times: refused each time, and the till goes on selling. Who guesses
+/// tries one thing after another; who repeats one thing has a fault.
+#[tokio::test]
+async fn a_till_that_repeats_a_forbidden_read_goes_on_selling() {
+    use std::io::{Read, Write};
+    let (s, kim) = shop_with_a_limit().await;
+    ok(
+        &s,
+        "permission set --role till --resource group:sales --key sells",
+    );
+    let address = s.service.url.trim_start_matches("http://");
+    for n in 0..500 {
+        let mut stream = std::net::TcpStream::connect(address).unwrap();
+        // what it asks about differs; the read is the same
+        let request = format!(
+            "GET /v1/reads/event.list?limit={} HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\
+             Authorization: Bearer {kim}\r\n\r\n",
+            1 + n % 50
+        );
+        stream.write_all(request.as_bytes()).unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).unwrap();
+        assert!(answer.starts_with("HTTP/1.1 403"), "{n}: {answer}");
+    }
+    let (code, reply) = tql_as(
+        &s,
+        &kim,
+        "sale record --location LOC-BUGIS --line sku=SHOE-38,quantity=1,unit_price=50.00,tax_code=SR \
+         --payment method=cash,amount=50.00 --key after",
+    );
+    assert_eq!(code, 0, "{reply}");
+}

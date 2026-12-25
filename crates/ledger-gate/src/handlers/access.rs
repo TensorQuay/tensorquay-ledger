@@ -215,6 +215,94 @@ pub(super) fn credential_revoke() -> Stop {
     }
 }
 
+/// `credential.takeback` (M8): a person ends a key of their own, or of an agent that works for them; an agent ends none.
+pub(super) struct TakeBack;
+
+pub(super) fn credential_takeback() -> TakeBack {
+    TakeBack
+}
+
+impl Handler for TakeBack {
+    fn info(&self) -> CommandInfo {
+        CommandInfo {
+            name: "credential.takeback".into(),
+            summary: "End a key of your own, or of an agent that works for you, at once: for a lost phone or laptop"
+                .into(),
+            inputs: vec![text("credential", true, "The key's id, as the connect page and credential.list show it")],
+        }
+    }
+
+    fn group(&self) -> &'static str {
+        SELF
+    }
+
+    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async move {
+            let person: bool = sqlx::query_scalar(
+                "select exists (select 1 from foundation.actor a where a.business_id = $1::uuid and a.kind = 'person' \
+                    and a.id::text = pg_catalog.current_setting('ledger.actor_id', true))",
+            )
+            .bind(step.business)
+            .fetch_one(&mut **step.tx)
+            .await
+            .map_err(database)?;
+            if !person {
+                return Err(ErrorBody::new(
+                    ledger_api::ErrorCode::Forbidden,
+                    "only a person takes a key back",
+                )
+                .with_rule("credential.takeback-own", "access"));
+            }
+            kernel_call(
+                step.tx,
+                "select kernel.take_back_credential($1)",
+                inputs.clone(),
+            )
+            .await
+            .map(Done::of)
+        })
+    }
+}
+
+/// `key.report` (M8): the service saw a key guess; the job opens the task.
+pub(super) fn key_report() -> Call {
+    Call::new(
+        || {
+            CommandInfo {
+            name: "key.report".into(),
+            summary: "Report a key that tries what is not there, a task for the owner (the service's own; the job runs it)"
+                .into(),
+            inputs: vec![
+                text("credential", true, "The key's id"),
+                InputSpec::new("tries", InputKind::Integer, true, "How many different ones, within five minutes"),
+            ],
+        }
+        },
+        GROUP,
+        "select control.report_guessing($1)",
+    )
+}
+
+/// `credential.list` (M8): who holds a key that works.
+pub(super) fn credential_list() -> super::reads::Read {
+    super::reads::Read::new(
+        || {
+            CommandInfo {
+            name: "credential.list".into(),
+            summary: "The keys that work: whose, for whom, their label, made, ending and last used (by the hour); never \
+                      a secret. Who does not see everything finds their own and their agents'"
+                .into(),
+            inputs: vec![
+                code("actor", false, "Only this actor's; for a person, their agents' too"),
+                InputSpec::new("ended", InputKind::Flag, false, "Those revoked or ended as well"),
+            ],
+        }
+        },
+        GROUP,
+        |gate, principal, inputs| Box::pin(gate.credentials(principal, inputs)),
+    )
+}
+
 /// `signin.enrol` (M7, task 10b): a one-time link for a person to enrol their authenticator app on the approval page.
 /// The token is made here, kept by the database only as its SHA-512 digest, and shown once, in the reply of the
 /// commit, as the page's path: never in the event, a replay or a preview.
@@ -325,7 +413,7 @@ fn info_signin_enrol() -> CommandInfo {
 fn info_signin_revoke() -> CommandInfo {
     CommandInfo {
         name: "signin.revoke".into(),
-        summary: "End a person's enrolment on the approval page at once; their links not yet confirmed expire".into(),
+        summary: "End a person's enrolment on the approval page at once, and their open sign-ins there; their links not yet confirmed expire".into(),
         inputs: vec![code("actor", true, "The person")],
     }
 }
@@ -334,7 +422,7 @@ fn info_signin_list() -> CommandInfo {
     CommandInfo {
         name: "signin.list".into(),
         summary: "Who is enrolled on the approval page, by which hash, since when, and who is locked out; never a \
-                  secret"
+                  secret. Who does not see everything finds their own"
             .into(),
         inputs: vec![],
     }

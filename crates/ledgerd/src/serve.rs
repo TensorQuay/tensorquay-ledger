@@ -6,8 +6,9 @@
 use axum::Router;
 use axum::body::Bytes;
 use axum::extract::rejection::BytesRejection;
-use axum::extract::{DefaultBodyLimit, Path, Query, State};
+use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
+use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use ledger_api::{CommandRequest, ErrorBody, ErrorCode, IDEMPOTENCY_HEADER, InputKind, Reply};
@@ -35,6 +36,8 @@ pub const DEFAULT_LISTEN: &str = "127.0.0.1:7460";
 pub(crate) struct Service {
     pub(crate) gate: Gate,
     pool: PgPool,
+    /// The keys that guess (M8).
+    pub(crate) guesses: crate::guesses::Guesses,
 }
 
 pub(crate) type Shared = Arc<Service>;
@@ -350,6 +353,7 @@ pub async fn run() -> ExitCode {
     let service = Arc::new(Service {
         gate,
         pool: pool.clone(),
+        guesses: Default::default(),
     });
     // the job worker (M6, task 1): at every tick each kind runs once, if no other worker holds it; every write is a
     // command of the actor `job` with its key (holds and requests past their time, M2 task 4 and M4 task 6;
@@ -463,10 +467,99 @@ fn router(service: Shared) -> Router {
             get(crate::page::connect_get).post(crate::page::connect_post),
         )
         .route("/connect/key", post(crate::page::connect_key_post))
+        .route(
+            "/connect/takeback",
+            post(crate::page::connect_takeback_post),
+        )
         .layer(DefaultBodyLimit::max(MAX_BODY))
         .fallback(nowhere)
         .method_not_allowed_fallback(wrong_method)
+        // last, so that it stands around every route and both fallbacks
+        .layer(from_fn_with_state(service.clone(), guessing))
         .with_state(service)
+}
+
+/// Around every request that carries a key (M8): a key that rests is told to wait; an answer marked as a guess is counted
+/// against the key that was sent, once its secret is verified, and the thirtieth different one within five minutes makes
+/// it rest and tells the owner. The approval page and the connect page carry no key: nobody's sign-in is ever slowed by this.
+async fn guessing(State(service): State<Shared>, request: Request, next: Next) -> Response {
+    let sent = bearer(request.headers()).map(str::to_string);
+    let Some(id) = sent
+        .as_deref()
+        .and_then(ledger_control::parse)
+        // an id written with large letters is the same key: it must not begin at nothing
+        .map(|(id, _)| id.to_ascii_lowercase())
+    else {
+        return next.run(request).await;
+    };
+    // with the database away nothing is counted: the request's own answer says what is wrong
+    let whose = async || service.gate.key_of(sent.as_deref()).await.ok().flatten();
+    if let Some(left) = service.guesses.resting(&id, std::time::Instant::now())
+        && whose().await.is_some()
+    {
+        return resting(left);
+    }
+    // what it asked for: the address without its question, so a command or a read is its name
+    let asked = format!("{} {}", request.method(), request.uri().path());
+    let response = next.run(request).await;
+    let guess = response.extensions().get::<crate::guesses::Guess>();
+    let what = guess.map(|guess| guess.tool.clone().unwrap_or(asked));
+    let verified = what.is_some() && whose().await.is_some();
+    let what = what.unwrap_or_default();
+    if verified && let Some(tries) = service.guesses.count(&id, &what, std::time::Instant::now()) {
+        // the task is written after the answer: the key waits for nothing, and learns nothing
+        let service = service.clone();
+        tokio::spawn(async move {
+            let told = service.gate.report_guessing(&id, tries).await;
+            if let Some(problem) = told.error_body() {
+                eprintln!(
+                    "ledgerd: a guessing key could not be reported: {}",
+                    problem.message
+                );
+            }
+        });
+    }
+    response
+}
+
+/// The answer to a key that rests.
+fn resting(left: Duration) -> Response {
+    let seconds = left.as_secs().max(1);
+    let mut response = with_status(
+        StatusCode::TOO_MANY_REQUESTS,
+        Reply::error(
+            &correlation_id("key"),
+            ErrorBody::new(
+                ErrorCode::Error,
+                format!(
+                    "this key tried many different addresses or commands that are not there, or that it may not use: it is \
+                     answered again in {} minutes. GET /v1/commands lists what there is",
+                    seconds.div_ceil(60)
+                ),
+            )
+            .with_rule("key.slowed", "access"),
+        ),
+    );
+    if let Ok(wait) = header::HeaderValue::from_str(&seconds.to_string()) {
+        response.headers_mut().insert(header::RETRY_AFTER, wait);
+    }
+    response
+}
+
+/// Mark an answer as a guess: nothing is there, or it is not the asker's to use.
+fn guessed(mut response: Response) -> Response {
+    response
+        .extensions_mut()
+        .insert(crate::guesses::Guess { tool: None });
+    response
+}
+
+/// The same for a tool: every tool has the one address, so its name says which guess it was.
+fn guessed_tool(mut response: Response, tool: &str) -> Response {
+    response.extensions_mut().insert(crate::guesses::Guess {
+        tool: Some(format!("tool {tool}")),
+    });
+    response
 }
 
 async fn health(State(service): State<Shared>) -> Response {
@@ -546,6 +639,9 @@ async fn describe(
     }
     match service.gate.describe(&name).await {
         Ok(described) => answer(Reply::result(&correlation, described)),
+        Err(error) if !is_named(&service, &name) => {
+            guessed(answer(Reply::error(&correlation, error)))
+        }
         Err(error) => answer(Reply::error(&correlation, error)),
     }
 }
@@ -607,7 +703,13 @@ async fn command(
         .get(IDEMPOTENCY_HEADER)
         .and_then(|value| value.to_str().ok());
     // a command of several steps is run by its service; every other by the gate (M7, task 6b)
-    answer(ledger_services::run_as(&service.gate, &principal, &name, &request, key, dry_run).await)
+    let done = answer(
+        ledger_services::run_as(&service.gate, &principal, &name, &request, key, dry_run).await,
+    );
+    if service.gate.registry().command(&name).is_none() {
+        return guessed(done);
+    }
+    done
 }
 
 /// The text of a query read as the kind the registry gives its input. Every kind is named here, so that a new one is
@@ -696,7 +798,17 @@ async fn read(
             (field, typed)
         })
         .collect();
-    answer(ledger_services::read_as(&service.gate, &principal, &name, &inputs).await)
+    let done = answer(ledger_services::read_as(&service.gate, &principal, &name, &inputs).await);
+    if service.gate.registry().read(&name).is_none() {
+        return guessed(done);
+    }
+    done
+}
+
+/// Whether the registry has a command or a read of this name.
+fn is_named(service: &Shared, name: &str) -> bool {
+    let registry = service.gate.registry();
+    registry.command(name).is_some() || registry.read(name).is_some()
 }
 
 /// `GET /mcp`: the service has no stream to offer (M7, task 9c).
@@ -822,6 +934,7 @@ async fn mcp_post(
         return StatusCode::ACCEPTED.into_response();
     };
     let params = message.get("params").cloned().unwrap_or_else(|| json!({}));
+    let mut forbidden = false;
     let result = match method {
         "initialize" => json!({
             "protocolVersion": crate::mcp::version_for(params["protocolVersion"].as_str()),
@@ -853,11 +966,14 @@ async fn mcp_post(
             let tool = params["name"].as_str().unwrap_or_default();
             let registry = service.gate.registry();
             let Some(name) = crate::mcp::named(registry, tool) else {
-                return rpc_error(
-                    StatusCode::OK,
-                    request_id,
-                    -32602,
-                    &format!("there is no tool {tool:?}: tools/list names them"),
+                return guessed_tool(
+                    rpc_error(
+                        StatusCode::OK,
+                        request_id,
+                        -32602,
+                        &format!("there is no tool {tool:?}: tools/list names them"),
+                    ),
+                    tool,
                 );
             };
             let arguments = match params.get("arguments") {
@@ -897,6 +1013,9 @@ async fn mcp_post(
             } else {
                 ledger_services::read_as(&service.gate, &principal, &name, &arguments).await
             };
+            forbidden = reply
+                .error_body()
+                .is_some_and(|error| error.code == ErrorCode::Forbidden);
             let text = reply.to_json();
             let envelope: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
             json!({
@@ -916,13 +1035,39 @@ async fn mcp_post(
             );
         }
     };
-    rpc_answer(
+    let response = rpc_answer(
         StatusCode::OK,
         json!({"jsonrpc": "2.0", "id": request_id, "result": result}),
-    )
+    );
+    if forbidden {
+        guessed_tool(response, params["name"].as_str().unwrap_or_default())
+    } else {
+        response
+    }
 }
 
-async fn nowhere(method: Method, uri: Uri) -> Response {
+async fn nowhere(
+    State(service): State<Shared>,
+    method: Method,
+    uri: Uri,
+    headers: HeaderMap,
+) -> Response {
+    // a client with a key that asks where it is gets one sentence and where the commands are; anybody else, what every
+    // address that is not there answers (M8)
+    if method == Method::GET
+        && matches!(uri.path(), "/" | "/v1" | "/v1/")
+        && matches!(service.gate.key_of(bearer(&headers)).await, Ok(Some(_)))
+    {
+        return answer(Reply::result(
+            &correlation_id("start"),
+            json!({
+                "service": "TensorQuay Ledger: a business's record of its stock, money and customers.",
+                "commands": "GET /v1/commands", "describe": "GET /v1/commands/<name>",
+                "run": "POST /v1/commands/<name>", "read": "GET /v1/reads/<name>",
+                "start_with": "GET /v1/reads/business.describe", "mcp": "POST /mcp",
+            }),
+        ));
+    }
     let reply = Reply::error(
         &correlation_id("nowhere"),
         ErrorBody::new(
@@ -930,7 +1075,7 @@ async fn nowhere(method: Method, uri: Uri) -> Response {
             format!("there is nothing at {method} {}", uri.path()),
         ),
     );
-    with_status(StatusCode::NOT_FOUND, reply)
+    guessed(with_status(StatusCode::NOT_FOUND, reply))
 }
 
 async fn wrong_method(method: Method, uri: Uri) -> Response {
@@ -941,7 +1086,7 @@ async fn wrong_method(method: Method, uri: Uri) -> Response {
             format!("{} does not take {method}", uri.path()),
         ),
     );
-    with_status(StatusCode::METHOD_NOT_ALLOWED, reply)
+    guessed(with_status(StatusCode::METHOD_NOT_ALLOWED, reply))
 }
 
 fn invalid(id: &str, message: String) -> Response {
@@ -965,7 +1110,15 @@ pub fn status_of(reply: &Reply) -> StatusCode {
 }
 
 fn answer(reply: Reply) -> Response {
-    with_status(status_of(&reply), reply)
+    let forbidden = reply
+        .error_body()
+        .is_some_and(|error| error.code == ErrorCode::Forbidden);
+    let response = with_status(status_of(&reply), reply);
+    if forbidden {
+        guessed(response)
+    } else {
+        response
+    }
 }
 
 fn with_status(status: StatusCode, reply: Reply) -> Response {

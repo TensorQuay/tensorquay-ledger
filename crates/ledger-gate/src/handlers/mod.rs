@@ -430,6 +430,9 @@ impl Catalogue {
             Box::new(sections::setting_retire()),
             Box::new(sections::setting_set()),
             Box::new(sections::setting_unset()),
+            // who holds a key, and a key that guesses (M8)
+            Box::new(access::credential_takeback()),
+            Box::new(access::key_report()),
         ];
         let reads: Vec<Box<dyn ReadHandler>> = vec![
             Box::new(reads::dimension_list()),
@@ -475,6 +478,7 @@ impl Catalogue {
             Box::new(sections::setting_list()),
             Box::new(reads::report_render()),
             Box::new(access::signin_list()),
+            Box::new(access::credential_list()),
             // M7, task 9f
             Box::new(reads::business_describe()),
         ];

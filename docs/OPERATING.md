@@ -173,7 +173,13 @@ credential. It never has more access than its person, its changes name both, and
    first, a dry run before every change, what each answer means, never approve). Add it to the agent's skills, or
    paste it into a task's instructions.
 7. **Taking it back:** `tql credential revoke --credential <credential_id>` stops that key at once;
-   `tql actor disable --actor mei-agent` stops the agent and every key it has. Its history stays.
+   `tql actor disable --actor mei-agent` stops the agent and every key it has. Its history stays. `tql credential
+   list` shows the keys that work, whose they are and the hour each was last used. A role that manages access at one
+   shop finds only its own there.
+8. **A key that guesses rests:** thirty different addresses or commands within five minutes that are not there, or that
+   the key may not use, and it is answered `429` for a quarter of an hour. The owner finds a task about it, and the
+   agent's person sees it on the connect page. The same request repeated counts once, so a till with a fault goes on
+   selling. If nobody expected it, take the key back.
 
 What holds then:
 - **Every change it makes names it and its person** in the record.
@@ -240,7 +246,17 @@ an item or a customer, and a command that takes no day (an invoice, a payment, a
   Give the link to the person yourself, never through an agent. Opening it shows a QR code and a key once; the app's
   first code confirms it.
 - **Who is enrolled:** `tql signin list`. A person who leaves: `tql signin revoke --actor mei`, which also ends the links
-  they have not used. Disabling the person ends it too.
+  they have not used and the page they may have open. Disabling the person ends it too.
+- **A lost phone,** in this order:
+  1. **Take back the keys that were on it.** The person signs in on the connect page (`/connect`) and presses **Take
+     back** beside each. That needs a code, so if their authenticator app was on the lost phone, the owner does it:
+     `tql credential list --actor mei` shows the keys of `mei` and of the agents that work for `mei`, and
+     `tql credential revoke --credential <id>` ends one.
+  2. **End the sign-in:** `tql signin revoke --actor mei`. The codes of the lost phone work no more, and a page still
+     open on it can approve nothing.
+  3. **Enrol the new phone:** `tql signin enrol --actor mei`, and give the link to the person yourself.
+
+  If the owner's own key was on the phone, start with a new one: "A lost owner's credential", above.
 - **Wrong codes:** five within 15 minutes lock that person's sign-in for 15 minutes. Every wrong code and every lockout
   is in the access log.
 - **A sign-in lasts 10 minutes, for one request,** and decides it once.

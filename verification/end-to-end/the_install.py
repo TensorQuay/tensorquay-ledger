@@ -2,6 +2,7 @@
 import json
 import os
 import subprocess
+import time
 import urllib.error
 import urllib.request
 
@@ -10,6 +11,7 @@ from installs import output
 from the_upgrade import BALANCES
 
 ON_A_PHONE = "on a phone 360 px wide the page shows both of them whole, nothing beyond its edge"
+ITS_KEYS = "and the connect page the owner's two keys, one of them resting, each with its button"
 
 
 def over_https(shop, sums):
@@ -67,7 +69,11 @@ def the_approval_page(shop, sums):
     shop.check("the link leads to the page over https", install.https in json.dumps(held), json.dumps(held)[:300])
     others = on_a_small_phone(shop)
     if install.browser:
+        spare = a_key_that_rests(shop)
         in_the_browser(shop, folder, request, others)
+        ended, answer = shop.raw(["credential", "revoke", "--credential", spare, "--key", f"spare-gone-{shop.tag}"])
+        if ended:
+            shop.broke("the owner's spare key is taken away again", answer)
     else:
         # the owner decides it all the same, so that the books at the end are the same
         ended, answer = shop.raw(["approval", "approve", "--request", request, "--key", f"no-browser-{shop.tag}"])
@@ -89,6 +95,7 @@ def the_approval_page(shop, sums):
         shop.not_run("the owner enrols, signs in, reads the request and presses Approve", why)
         shop.not_run("the page says the money as a person does: S$1,234.00, not only the number of cents", why)
         shop.not_run(ON_A_PHONE, why)
+        shop.not_run(ITS_KEYS, why)
         shop.not_run("the enrolment link works once only", why)
         shop.not_run("who is enrolled is listed: the owner", why)
         return
@@ -128,6 +135,32 @@ def on_a_small_phone(shop):
     return [one["facts"]["request"] for one in held if "request" in one.get("facts", {})]
 
 
+def a_key_that_rests(shop):
+    """A second key of the owner's, after thirty addresses that aren't there; its id. The first one goes on."""
+    ended, answer = shop.raw(
+        ["credential", "issue", "--actor", "owner", "--label", "the spare till", "--key", f"spare-{shop.tag}"]
+    )
+    if ended:
+        raise RuntimeError(f"no second key for the owner: {answer.get('error')}")
+    issued = answer["result"]
+    for number in range(30):
+        asked = urllib.request.Request(
+            f"{shop.url}/nothing-here-{number}", headers={"Authorization": "Bearer " + issued["credential"]}
+        )
+        try:
+            urllib.request.urlopen(asked, timeout=10).close()
+        except urllib.error.HTTPError:
+            pass  # not there, as it should be
+    # the owner is told a moment later, by an event: it mustn't fall into a command that counts its own
+    for _ in range(50):
+        if "tried 30 different" in json.dumps(shop.read("task list")):
+            break
+        time.sleep(0.2)
+    else:
+        shop.broke("the owner is told of a key that guesses", "no task within ten seconds")
+    return issued.get("id") or issued.get("credential_id") or issued.get("prefix")
+
+
 def opened(shop, install):
     """The status the enrolment link gives. It lets its holder in, so it is no word of a command: `ps` would show it."""
     with open(f"{install.folder}/owner-enrol.url") as file:
@@ -157,7 +190,7 @@ def in_the_browser(shop, folder, request, others):
     done = subprocess.run(
         [
             "node", f"{shop.repo}/verification/M7/hand-check/owner-browser.js", folder,
-            f"{install.folder}/owner-enrol.url", install.https, request, its_key, *others,
+            f"{install.folder}/owner-enrol.url", install.https, request, its_key, *others, "/connect",
         ],
         capture_output=True,
         text=True,
@@ -182,6 +215,18 @@ def in_the_browser(shop, folder, request, others):
         and "113.00" in pages[0]["text"]
         and "BOOT-39-BLACK-LEATHER" in pages[1]["text"],
         pages or done.stdout[-500:],
+    )
+    begins = "/connect at 360 px: "
+    keys = [json.loads(line[len(begins):]) for line in done.stdout.splitlines() if line.startswith(begins)]
+    shop.check(
+        ITS_KEYS,
+        len(keys) == 1
+        and keys[0]["screen"] == keys[0]["page"] == 360
+        and not keys[0]["too_wide"]
+        and keys[0]["text"].count("Take back") == 2
+        and "the spare till" in keys[0]["text"]
+        and keys[0]["text"].count("resting until") == 1,
+        keys or done.stdout[-500:],
     )
 
 

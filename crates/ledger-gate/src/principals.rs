@@ -55,9 +55,23 @@ pub(crate) struct Cache {
     holdings: HashMap<(String, Option<String>), Held>,
     tick: u64,
     stats: CacheStats,
+    /// The hour (since 1970) in which each key was last seen to be used here: written down once an hour, not at each use.
+    used: HashMap<String, i64>,
 }
 
 impl Cache {
+    /// Whether this is a key's first use in this hour, by the database's clock (microseconds since 1970). Only keys that
+    /// were verified are asked about, so there are no more entries than keys.
+    pub(crate) fn first_use_this_hour(&mut self, id: &str, now: i64) -> bool {
+        let hour = now / 3_600_000_000;
+        self.used.insert(id.to_ascii_lowercase(), hour) != Some(hour)
+    }
+
+    /// A use that could not be written down is as good as not seen: the next one is written.
+    pub(crate) fn forget_use(&mut self, id: &str) {
+        self.used.remove(&id.to_ascii_lowercase());
+    }
+
     /// The principal of a credential, if it is kept under this epoch with this digest and has not expired.
     pub(crate) fn signed(
         &mut self,
@@ -169,5 +183,20 @@ impl Cache {
             entries: self.credentials.len(),
             ..self.stats
         }
+    }
+}
+
+#[cfg(test)]
+mod uses {
+    use super::Cache;
+
+    #[test]
+    fn a_use_is_written_once_an_hour_and_again_when_it_failed() {
+        let (mut cache, hour) = (Cache::default(), 3_600_000_000);
+        assert!(cache.first_use_this_hour("ab", hour));
+        assert!(!cache.first_use_this_hour("AB", hour + 1), "the same key");
+        cache.forget_use("ab");
+        assert!(cache.first_use_this_hour("ab", hour + 2));
+        assert!(cache.first_use_this_hour("ab", 2 * hour));
     }
 }
