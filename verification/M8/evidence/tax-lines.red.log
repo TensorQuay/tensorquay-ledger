@@ -1,0 +1,73 @@
+# evidence: tax-lines (red)
+# command: scripts/capped cargo test -p ledgerd --test tax_lines --no-fail-fast
+# when: 2026-12-25T21:11:35Z
+# commit: 8e172d6 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 6.20s
+     Running tests/tax_lines.rs (target/debug/build/ledgerd/c02a33c7d699bfa5/out/tax_lines-c02a33c7d699bfa5)
+
+running 6 tests
+test a_code_on_papers_keeps_its_meaning ... FAILED
+test a_fee_is_a_purchase_and_a_quote_is_nothing ... FAILED
+test a_filed_month_stays ... FAILED
+test a_part_refund_takes_its_part ... FAILED
+test each_line_has_its_code_its_value_and_its_tax ... FAILED
+test a_shop_s_lines_are_its_own ... FAILED
+
+failures:
+
+---- a_code_on_papers_keeps_its_meaning stdout ----
+
+thread 'a_code_on_papers_keeps_its_meaning' (3241361) panicked at crates/ledgerd/tests/tax_lines.rs:546:57:
+called `Result::unwrap_err()` on an `Ok` value: ()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_fee_is_a_purchase_and_a_quote_is_nothing stdout ----
+
+thread 'a_fee_is_a_purchase_and_a_quote_is_nothing' (3241362) panicked at crates/ledgerd/tests/tax_lines.rs:200:5:
+owner: Reply { kind: Error, correlation_id: "report.query-18f49b78564fc659", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure tax_value; there is no measure tax_amount; there is no grouping tax_side", facts: {}, retry: false }) }
+
+---- a_filed_month_stays stdout ----
+
+thread 'a_filed_month_stays' (3241815) panicked at crates/ledgerd/tests/tax_lines.rs:45:5:
+invoice.issue i: Reply { kind: Error, correlation_id: "invoice.issue-18f49b78a4ea54b2", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Conflict, rule: None, message: "the key i was used for another request", facts: {"idempotency_key": String("i")}, retry: false }) }
+
+---- a_part_refund_takes_its_part stdout ----
+
+thread 'a_part_refund_takes_its_part' (3241819) panicked at crates/ledgerd/tests/tax_lines.rs:200:5:
+owner: Reply { kind: Error, correlation_id: "report.query-18f49b78a669c24e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure tax_value; there is no measure tax_amount; there is no grouping tax_side", facts: {}, retry: false }) }
+
+---- each_line_has_its_code_its_value_and_its_tax stdout ----
+
+thread 'each_line_has_its_code_its_value_and_its_tax' (3242071) panicked at crates/ledgerd/tests/tax_lines.rs:200:5:
+owner: Reply { kind: Error, correlation_id: "report.query-18f49b78f5d98e62", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure tax_value; there is no measure tax_amount; there is no measure tax_gross; there is no measure tax_line_count; there is no grouping tax_code", facts: {}, retry: false }) }
+
+---- a_shop_s_lines_are_its_own stdout ----
+
+thread 'a_shop_s_lines_are_its_own' (3242070) panicked at crates/ledgerd/tests/tax_lines.rs:200:5:
+owner: Reply { kind: Error, correlation_id: "report.query-18f49b78f7dd9e9b", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no measure tax_amount; there is no measure tax_line_count", facts: {}, retry: false }) }
+
+
+failures:
+    a_code_on_papers_keeps_its_meaning
+    a_fee_is_a_purchase_and_a_quote_is_nothing
+    a_filed_month_stays
+    a_part_refund_takes_its_part
+    a_shop_s_lines_are_its_own
+    each_line_has_its_code_its_value_and_its_tax
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.36s
+
+error: test failed, to rerun pass `-p ledgerd --test tax_lines`
+error: 1 target failed:
+    `-p ledgerd --test tax_lines`
+# ----
+# exit code: 101

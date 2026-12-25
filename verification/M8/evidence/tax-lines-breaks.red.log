@@ -1,0 +1,64 @@
+# evidence: tax-lines-breaks (red)
+# command: verification/M8/tax-lines-mutations.sh
+# when: 2026-12-25T21:28:46Z
+# commit: 8e172d6 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   what is undone is not in it: 2 test(s) fail
+           a_filed_month_stays
+           a_shop_s_lines_are_its_own
+CAUGHT   what is undone goes on the day of its paper: 1 test(s) fail
+           a_filed_month_stays
+CAUGHT   the day of the paper is that of its undoing: 1 test(s) fail
+           a_filed_month_stays
+CAUGHT   what is undone counts a second time: 2 test(s) fail
+           a_filed_month_stays
+           a_shop_s_lines_are_its_own
+CAUGHT   what is undone is not told apart: 1 test(s) fail
+           a_filed_month_stays
+CAUGHT   a refund adds: 2 test(s) fail
+           a_filed_month_stays
+           a_part_refund_takes_its_part
+CAUGHT   the value holds the tax: 4 test(s) fail
+           a_fee_is_a_purchase_and_a_quote_is_nothing
+           a_filed_month_stays
+           a_part_refund_takes_its_part
+           each_line_has_its_code_its_value_and_its_tax
+CAUGHT   a line without tax is left out: 1 test(s) fail
+           each_line_has_its_code_its_value_and_its_tax
+CAUGHT   the goods' entries count too: 6 test(s) fail
+           a_code_on_papers_keeps_its_meaning
+           a_fee_is_a_purchase_and_a_quote_is_nothing
+           a_filed_month_stays
+           a_part_refund_takes_its_part
+           a_shop_s_lines_are_its_own
+           each_line_has_its_code_its_value_and_its_tax
+CAUGHT   a fee is a sale: 2 test(s) fail
+           a_code_on_papers_keeps_its_meaning
+           a_fee_is_a_purchase_and_a_quote_is_nothing
+CAUGHT   a fee has no side: 2 test(s) fail
+           a_code_on_papers_keeps_its_meaning
+           a_fee_is_a_purchase_and_a_quote_is_nothing
+CAUGHT   a fee is not claimed: 2 test(s) fail
+           a_code_on_papers_keeps_its_meaning
+           a_fee_is_a_purchase_and_a_quote_is_nothing
+CAUGHT   every shop reads every line: 1 test(s) fail
+           a_shop_s_lines_are_its_own
+CAUGHT   a new business gets no tax lines: 7 test(s) fail
+           a_code_on_papers_keeps_its_meaning
+           a_fee_is_a_purchase_and_a_quote_is_nothing
+           a_filed_month_stays
+           a_part_refund_takes_its_part
+           a_shop_s_lines_are_its_own
+           each_line_has_its_code_its_value_and_its_tax
+           the_model_comes_with_the_business_and_the_service_cannot_write_it
+CAUGHT   a code on papers may stop being claimed: 1 test(s) fail
+           a_code_on_papers_keeps_its_meaning
+CAUGHT   a code on papers may change its side: 1 test(s) fail
+           a_code_on_papers_keeps_its_meaning
+CAUGHT   a code on no paper may not change: 1 test(s) fail
+           a_code_on_papers_keeps_its_meaning
+restored: the tests pass again on the code as it is
+breaks: 17 caught, 0 missed or not run
+# ----
+# exit code: 1

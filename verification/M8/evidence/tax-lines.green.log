@@ -1,0 +1,60 @@
+# evidence: tax-lines (green)
+# command: bash -c scripts/capped cargo test -p ledgerd --test tax_lines --test migrate --test modules --no-fail-fast && scripts/capped cargo test -p ledger-gate --test reports
+# when: 2026-12-25T21:22:01Z
+# commit: 8e172d6 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.82s
+     Running tests/migrate.rs (target/debug/build/ledgerd/1a5ce86c9a277c46/out/migrate-1a5ce86c9a277c46)
+
+running 3 tests
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.18s
+
+     Running tests/modules.rs (target/debug/build/ledgerd/dd63a68e0b5694a0/out/modules-dd63a68e0b5694a0)
+
+running 4 tests
+test a_job_kind_is_named_among_the_build_s ... ok
+test migrate_applies_the_modules_after_the_core ... ok
+test the_service_serves_only_a_database_its_modules_fit ... ok
+test a_domain_pack_installs_only_where_its_module_is_carried ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.27s
+
+     Running tests/tax_lines.rs (target/debug/build/ledgerd/c02a33c7d699bfa5/out/tax_lines-c02a33c7d699bfa5)
+
+running 6 tests
+test a_code_on_papers_keeps_its_meaning ... ok
+test a_fee_is_a_purchase_and_a_quote_is_nothing ... ok
+test a_part_refund_takes_its_part ... ok
+test a_filed_month_stays ... ok
+test each_line_has_its_code_its_value_and_its_tax ... ok
+test a_shop_s_lines_are_its_own ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.39s
+
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 0.87s
+     Running tests/reports.rs (target/debug/build/ledger-gate/0d2cd9c41c2e27ca/out/reports-0d2cd9c41c2e27ca)
+
+running 11 tests
+test rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted ... ok
+test a_place_s_line_is_the_place_s ... ok
+test rpt_003_a_unit_rolls_up_what_is_under_it ... ok
+test rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own ... ok
+test rpt_005_a_scope_limits_the_rows ... ok
+test rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows ... ok
+test rpt_009_a_filter_s_value_is_a_value ... ok
+test rpt_010_an_unknown_code_is_refused_and_named ... ok
+test rpt_013_nothing_a_report_does_is_kept ... ok
+test the_model_comes_with_the_business_and_the_service_cannot_write_it ... ok
+test rpt_011_a_slow_question_stops_at_its_limit_and_returns_nothing ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.99s
+
+# ----
+# exit code: 0
