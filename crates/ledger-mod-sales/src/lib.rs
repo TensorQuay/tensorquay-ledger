@@ -19,8 +19,8 @@
 
 use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
 use ledger_gate::module::{
-    Boxed, Dates, Done, Handler, Module, ModuleMigrations, Moves, Printed, ReadSet, Step, database,
-    kernel_call,
+    Boxed, COST, Classed, Dates, Done, Handler, Module, ModuleMigrations, Moves, Printed, ReadSet,
+    Step, database, kernel_call,
 };
 use serde_json::{Value, json};
 
@@ -165,6 +165,10 @@ impl Handler for Record {
         Moves::Document
     }
 
+    fn classed(&self) -> Vec<Classed> {
+        costs("sale.record")
+    }
+
     /// The location's balances of the variants sold. The customers' boundary is a setting, read in the transaction,
     /// and takes any quantity: what it holds never changes a sale.
     fn reads(&self, inputs: &Value) -> ReadSet {
@@ -199,6 +203,19 @@ impl Handler for Record {
     fn lands_first<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
         Box::pin(at_location(step, inputs))
     }
+}
+
+/// What a command's answer tells of what the goods cost: of each line sold or given back, and their value in stock.
+fn costs(command: &str) -> Vec<Classed> {
+    let paths: &[&'static str] = match command {
+        "sale.record" | "invoice.issue" | "quote.accept" | "refund.record" => &["lines.cost_minor"],
+        "exchange.record" => &["lines.cost_minor", "returns.cost_minor"],
+        _ => &[],
+    };
+    paths
+        .iter()
+        .map(|path| Classed { class: COST, path })
+        .collect()
 }
 
 /// A sale's answer, with a warning for each variant that never had a cost: it is recorded all the same, as no sale stops at
@@ -280,6 +297,10 @@ impl Handler for Call {
 
     fn moves(&self) -> Moves {
         self.moves
+    }
+
+    fn classed(&self) -> Vec<Classed> {
+        costs(&(self.info)().name)
     }
 
     /// An invoice's reads are a sale's (the location's balances of what it sells); a quote's acceptance names its

@@ -513,7 +513,7 @@ fn within_amount(
             format!("{most} {currency}, and nothing in {of}")
         };
         return Err(over(
-            "access.limit-amount",
+            LIMIT_AMOUNT,
             holder,
             format!("{amount} {of} minor units"),
             most,
@@ -541,7 +541,7 @@ pub fn keep_money(limited: &[Limited], moved: &serde_json::Value) -> Result<(), 
             .unwrap_or(0);
         let Some(moved) = moved.as_array() else {
             return Err(over(
-                "access.limit-amount",
+                LIMIT_AMOUNT,
                 &limit.holder,
                 "an amount that was not kept when it was asked".to_string(),
                 format!("{most} {currency}"),
@@ -558,6 +558,26 @@ pub fn keep_money(limited: &[Limited], moved: &serde_json::Value) -> Result<(), 
         }
     }
     Ok(())
+}
+
+/// The rule a refusal over a limit on an amount names.
+pub const LIMIT_AMOUNT: &str = "access.limit-amount";
+
+/// The same refusal for who may not read what goods cost, where the amount has a cost in it: that it is over, and not by what.
+pub fn without_the_amount(error: &ErrorBody) -> ErrorBody {
+    let named = |fact: &str| {
+        error
+            .facts
+            .get(fact)
+            .and_then(|told| told.as_str())
+            .unwrap_or("?")
+            .to_string()
+    };
+    let (holder, most) = (named("holder"), named("most"));
+    let mut told = error.clone();
+    told.message = format!("over the limit of {holder}, where the most is {most}");
+    told.facts.remove("asked");
+    told
 }
 
 fn over(rule: &str, holder: &str, asked: String, most: String) -> ErrorBody {
