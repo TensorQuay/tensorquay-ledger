@@ -7,6 +7,8 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 # A commit hands its own repository, index and author to its hooks through the environment. These tests may be
 # run from a hook, and their scratch repositories must not inherit any of it.
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_AUTHOR_DATE GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL GIT_COMMITTER_DATE
+# Everything made here stands in one folder, which goes at the end, also when the tests are stopped half-way.
+TMPDIR="$(mktemp -d)" || exit 1; export TMPDIR; trap 'rm -rf "$TMPDIR"' EXIT; trap 'exit 130' INT TERM HUP
 pass=0; fail=0
 ok() { echo "ok   $1"; pass=$((pass + 1)); }
 no() { echo "FAIL $1"; fail=$((fail + 1)); }
