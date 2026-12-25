@@ -13,7 +13,7 @@ mod support;
 
 use ledger_kernel::testing::TestDb;
 use ledger_kernel::{Role, migrate_to, migrations};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::io::Read;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
@@ -39,7 +39,12 @@ fn known() -> i64 {
 }
 
 async fn business(db: &TestDb) {
-    sqlx::query("insert into foundation.business (name, time_zone) values ('Bugis Shoes', 'Asia/Singapore')")
+    business_in(db, "Asia/Singapore").await;
+}
+
+async fn business_in(db: &TestDb, zone: &str) {
+    sqlx::query("insert into foundation.business (name, time_zone) values ('Bugis Shoes', $1)")
+        .bind(zone)
         .execute(&db.owner)
         .await
         .unwrap();
@@ -205,8 +210,230 @@ async fn ops_005_health_and_status_say_how_the_service_stands() {
             .as_array()
             .unwrap()
             .iter()
+            .filter(|r| r["kind"] == "verify" || r["kind"] == "reconcile")
             .all(|r| r["status"] == "done"),
         "{result}"
+    );
+    // every kind the service knows is there, also one that has not run (M8)
+    for kind in ledger_gate::jobs::CORE_JOB_KINDS {
+        assert!(kinds.contains(&kind), "{kind}: {result}");
+    }
+}
+
+/// The night's result is there in the morning (M8), however often the jobs of every tick ran since: the last run of each kind,
+/// failed or not. Out of the newest hundred of all kinds it was gone after six minutes.
+#[tokio::test]
+async fn the_status_keeps_the_last_run_of_every_job() {
+    let db = support::fresh().await;
+    business(&db).await;
+    let g = ledger_gate::Gate::open(db.app.clone()).await.unwrap();
+    for kind in ["reconcile", "verify", "clear-imports"] {
+        g.run_job(kind, "night").await.unwrap();
+    }
+    // a night that failed, and the ticks of the hours after it, as the service writes them
+    let ticks = "insert into control.job_run (business_id, kind, worker, started_at, finished_at, status, outcome) \
+                 select b.id, k, 'tick', now() + n * interval '15 seconds', now() + n * interval '15 seconds', 'done', '{\"count\": 0}' \
+                   from foundation.business b, generate_series(1, 1000) n, unnest(array['expire', 'follow-up']) k";
+    sqlx::query("update control.job_run set status = 'failed', outcome = '{\"error\": \"the disk is full\"}' where kind = 'reconcile'")
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    sqlx::query(ticks).execute(&db.owner).await.unwrap();
+    let status = g.read("status.get", &serde_json::Map::new()).await;
+    let jobs = status.result_value().unwrap()["jobs"].clone();
+    let of = |kind: &str| {
+        jobs.as_array()
+            .unwrap()
+            .iter()
+            .find(|job| job["kind"] == kind)
+            .cloned()
+            .unwrap_or_else(|| panic!("{kind} is not there: {jobs}"))
+    };
+    assert_eq!(of("reconcile")["status"], "failed");
+    assert_eq!(of("reconcile")["outcome"]["error"], "the disk is full");
+    assert_eq!(of("verify")["status"], "done");
+    assert_eq!(of("expire")["status"], "done");
+    // it began again and the machine stopped: nobody runs it, and it doesn't hide how the last that ended went
+    sqlx::query(
+        "insert into control.job_run (business_id, kind, worker, started_at) \
+         select id, 'reconcile', 'cut', now() + interval '1 day' from foundation.business",
+    )
+    .execute(&db.owner)
+    .await
+    .unwrap();
+    let cut = job(&g, "reconcile").await;
+    assert_eq!(cut["status"], "cut off", "{cut}");
+    assert!(cut["started_at"].is_string() && cut["finished_at"].is_null());
+    assert_eq!(cut["before"]["status"], "failed", "{cut}");
+}
+
+/// What `tql status` says of one kind.
+async fn job(g: &ledger_gate::Gate, kind: &str) -> Value {
+    let status = g.read("status.get", &serde_json::Map::new()).await;
+    status.result_value().unwrap()["jobs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|job| job["kind"] == kind)
+        .unwrap_or_else(|| panic!("{kind} is not there: {status:?}"))
+        .clone()
+}
+
+/// A run put into the past, as the service of that day wrote it.
+async fn ran_before(db: &TestDb, kind: &str, status: &str, outcome: &str, days: i32) {
+    sqlx::query(
+        "insert into control.job_run (business_id, kind, worker, started_at, finished_at, status, outcome) \
+         select id, $1, 'old', now() - $4 * interval '1 day', now() - $4 * interval '1 day', $2, $3::jsonb \
+           from foundation.business",
+    )
+    .bind(kind)
+    .bind(status)
+    .bind(outcome)
+    .bind(days)
+    .execute(&db.owner)
+    .await
+    .unwrap();
+}
+
+/// A job that runs says so while somebody runs it, however the row of its run was left (M8).
+#[tokio::test]
+async fn a_job_that_runs_is_told_from_one_that_was_cut_off() {
+    let db = support::fresh().await;
+    business(&db).await;
+    let g = ledger_gate::Gate::open(db.app.clone()).await.unwrap();
+    // who asks has connections of their own: the job holds both of the first gate's
+    let env = db.env(Role::App);
+    let settings = ledger_kernel::Settings::from_lookup(Role::App, |name| {
+        env.iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.clone())
+    })
+    .unwrap();
+    let asks = ledger_gate::Gate::open(ledger_kernel::connect(&settings, 2).await.unwrap())
+        .await
+        .unwrap();
+    // the balances are held: a reconcile stops in the middle of its work
+    let mut held = db.owner.begin().await.unwrap();
+    sqlx::query("lock table kernel.balance in access exclusive mode")
+        .execute(&mut *held)
+        .await
+        .unwrap();
+    let (ran, reconcile) = tokio::join!(g.run_job("reconcile", "night"), async {
+        for _ in 0..100 {
+            let waits: i64 = sqlx::query_scalar("select count(distinct l.pid) from pg_locks l join pg_stat_activity a on a.pid = l.pid \
+                  where not l.granted and a.datname = current_database()")
+                .fetch_one(&db.owner)
+                .await
+                .unwrap();
+            if waits > 0 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        let now = job(&asks, "reconcile").await;
+        held.commit().await.unwrap();
+        now
+    });
+    ran.unwrap();
+    assert_eq!(reconcile["status"], "running", "{reconcile}");
+    assert!(reconcile["started_at"].is_string(), "{reconcile}");
+    assert_eq!(job(&g, "reconcile").await["status"], "done");
+}
+
+/// A job that never ran is there and says so; a night that went by without its run is missed, with the hour it was due and how the
+/// run before it ended (M8).
+#[tokio::test]
+async fn a_night_that_did_not_happen_is_told() {
+    let db = support::fresh().await;
+    // past four at night there: tonight's run may still come, and only yesterday's night is over
+    business_in(&db, &db.zone_at(4).await).await;
+    let g = ledger_gate::Gate::open(db.app.clone()).await.unwrap();
+    let never = job(&g, "verify").await;
+    assert_eq!(never["status"], "never", "{never}");
+    assert_eq!(never["nightly_at"], "02:30", "{never}");
+    assert_eq!(job(&g, "expire").await["status"], "never");
+    ran_before(&db, "verify", "failed", r#"{"error": "x"}"#, 3).await;
+    // one of every tick is never missed: it has no hour
+    ran_before(&db, "expire", "done", r#"{"count": 0}"#, 3).await;
+    let missed = job(&g, "verify").await;
+    assert_eq!(missed["status"], "missed", "{missed}");
+    assert!(missed["due"].is_string(), "{missed}");
+    assert_eq!(missed["before"]["status"], "failed", "{missed}");
+    assert_eq!(job(&g, "expire").await["status"], "done");
+    // the hour is the one the night itself goes by: the last that is over, in the shop's time
+    let as_due: bool = sqlx::query_scalar(
+        "select ($1::timestamptz at time zone time_zone)::time = '02:30' \
+                and $1::timestamptz between now() - interval '29 hours' and now() - interval '4 hours' from foundation.business",
+    )
+    .bind(missed["due"].as_str().unwrap())
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    assert!(as_due, "{missed}");
+    // yesterday's came: nothing is missed yet
+    ran_before(&db, "verify", "done", "{}", 1).await;
+    assert_eq!(job(&g, "verify").await["status"], "done");
+    g.run_job("verify", "by hand").await.unwrap();
+    assert_eq!(job(&g, "verify").await["status"], "done");
+}
+
+/// What is left of the old runs, by kind and status.
+async fn old_runs(db: &TestDb) -> Vec<(String, String, i64)> {
+    sqlx::query_as(
+        "select kind, status, count(*) from control.job_run where worker = 'old' group by kind, status order by kind, status",
+    )
+    .fetch_all(&db.owner)
+    .await
+    .unwrap()
+}
+
+/// How the night's clean-up ended, and what it said.
+async fn cleared(g: &ledger_gate::Gate) -> (String, Value) {
+    match g.run_job("clear-imports", "night").await.unwrap() {
+        ledger_gate::jobs::JobRun::Ran {
+            status, outcome, ..
+        } => (status, outcome),
+        busy => panic!("{busy:?}"),
+    }
+}
+
+/// The runs that did nothing go after 30 days and those that failed after a year, by the night's own job; what did something, every
+/// nightly run and the last of each kind stay (M8).
+#[tokio::test]
+async fn empty_runs_go_after_thirty_days() {
+    let db = support::fresh().await;
+    business(&db).await;
+    let g = ledger_gate::Gate::open(db.app.clone()).await.unwrap();
+    for (kind, status, outcome, days) in [
+        ("expire", "done", r#"{"count": 0}"#, 31),
+        ("expire", "done", r#"{"acted": 0, "read": 9}"#, 31),
+        ("expire", "done", r#"{"count": 0}"#, 29),
+        ("expire", "done", r#"{"count": 2}"#, 31),
+        // no whole number: it did something, and it stops nothing
+        ("expire", "done", r#"{"count": "3 files"}"#, 31),
+        ("expire", "failed", r#"{"error": "x"}"#, 364),
+        ("expire", "failed", r#"{"error": "x"}"#, 366),
+        ("reconcile", "done", r#"{"count": 0}"#, 31),
+        // a newer one of its kind, so the older stays as a nightly run, not as the last
+        ("reconcile", "done", r#"{"count": 0}"#, 29),
+        ("follow-up", "done", r#"{"count": 0}"#, 40),
+    ] {
+        ran_before(&db, kind, status, outcome, days).await;
+    }
+    let (status, outcome) = cleared(&g).await;
+    assert_eq!(
+        (status.as_str(), &outcome["runs_cleared"]),
+        ("done", &json!(3))
+    );
+    let is = |kind: &str, status: &str, n: i64| (kind.to_string(), status.to_string(), n);
+    assert_eq!(
+        old_runs(&db).await,
+        [
+            is("expire", "done", 3),
+            is("expire", "failed", 1),
+            is("follow-up", "done", 1),
+            is("reconcile", "done", 2)
+        ]
     );
 }
 

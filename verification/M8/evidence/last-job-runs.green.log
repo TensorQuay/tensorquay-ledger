@@ -1,0 +1,127 @@
+# evidence: last-job-runs (green)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledgerd -p ledger-sim || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test operations --test old_runs --test jobs --test erased || r=1; scripts/capped cargo test --no-fail-fast -p ledger-gate --test nightly --test holds || r=1; exit $r
+# when: 2026-12-25T19:46:36Z
+# commit: 1aad648 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 16.41s
+     Running tests/erased.rs (target/debug/build/ledgerd/3c5e7983bdb4e4cc/out/erased-3c5e7983bdb4e4cc)
+
+running 19 tests
+test a_day_or_an_amount_names_nobody ... ok
+test a_file_nobody_finished_goes_after_thirty_days ... ok
+test a_dry_run_shows_what_an_erasure_will_do ... ok
+test a_file_partly_applied_is_answered_without_its_rows ... ok
+test a_member_s_number_is_found_everywhere ... ok
+test a_name_is_found_with_any_blanks_between_its_words ... ok
+test a_personal_field_names_nobody_by_itself ... ok
+test a_shared_phone_still_belongs_to_the_other ... ok
+test a_refusal_keeps_what_it_quotes ... ok
+test an_erasure_opens_nothing_else ... ok
+test an_erased_party_stays_erased ... ok
+test how_long_an_erasure_takes ... ignored, a measurement of about a minute
+test another_person_of_the_same_name_keeps_everything ... ok
+test nothing_of_an_erased_person_is_left ... ok
+test the_events_are_named_to_who_holds_personal ... ok
+test the_files_of_before_lose_their_rows_too ... ok
+test the_search_finds_a_word_wherever_it_stands ... ok
+test the_same_person_recorded_twice_is_said ... ok
+test what_must_stay_is_said ... ok
+
+test result: ok. 18 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 15.98s
+
+     Running tests/jobs.rs (target/debug/build/ledgerd/c975c9a21edf35dc/out/jobs-c975c9a21edf35dc)
+
+running 6 tests
+test a_test_service_runs_the_jobs_of_every_tick_only ... ok
+test a_wrong_value_of_the_jobs_setting_is_refused_at_start ... ok
+test an_unknown_kind_is_named ... ok
+test ledgerd_job_run_runs_a_kind_once_and_prints_the_run ... ok
+test the_service_runs_the_jobs_it_is_told_and_no_other ... ok
+test without_the_setting_the_service_runs_every_kind_that_is_due ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.51s
+
+     Running tests/old_runs.rs (target/debug/build/ledgerd/10c7fd90734296e9/out/old_runs-10c7fd90734296e9)
+
+running 1 test
+test old_runs_go_part_by_part ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+     Running tests/operations.rs (target/debug/build/ledgerd/9a7fb43144cccfcb/out/operations-9a7fb43144cccfcb)
+
+running 10 tests
+test a_night_that_did_not_happen_is_told ... ok
+test a_job_that_runs_is_told_from_one_that_was_cut_off ... ok
+test empty_runs_go_after_thirty_days ... ok
+test ops_003_a_newer_schema_stops_the_service ... ok
+test ops_003_migrate_refuses_a_newer_schema_in_words ... ok
+test ops_003_an_older_schema_stops_the_service_until_it_is_migrated ... ok
+test ops_005_health_and_status_say_how_the_service_stands ... ok
+test ops_004_the_logs_of_both_worlds_hold_no_personal_data_or_credential ... ok
+test the_status_keeps_the_last_run_of_every_job ... ok
+test ops_007_a_wrong_address_stops_with_a_clear_error ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.06s
+
+   Compiling tokio v1.54.1
+   Compiling aws-lc-sys v0.47.0
+   Compiling tokio-stream v0.1.19
+   Compiling sqlx-core v0.9.1
+   Compiling sqlx-postgres v0.9.1
+   Compiling aws-lc-rs v1.19.0
+   Compiling sqlx v0.9.1
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling toml v1.2.2+spec-1.1.0
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 31.53s
+     Running tests/holds.rs (target/debug/build/ledger-gate/3e5f778df52b4e64/out/holds-3e5f778df52b4e64)
+
+running 13 tests
+test a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused ... ok
+test a_dry_run_of_a_hold_post_writes_nothing ... ok
+test a_whole_post_posts_every_line_as_held_and_money_is_held_alike ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test ker_015_two_callers_and_the_last_item ... ok
+test ker_019_a_hold_beyond_what_is_available_is_refused ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then ... ok
+test the_service_role_may_call_exactly_the_kernel_doors ... ok
+test ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.16s
+
+     Running tests/nightly.rs (target/debug/build/ledger-gate/e8363055e6ba8194/out/nightly-e8363055e6ba8194)
+
+running 11 tests
+test a_kind_whose_hour_cannot_be_read_is_not_run_and_says_so ... ok
+test a_broken_chain_is_recorded_and_raised_as_a_task ... ok
+test a_nightly_kind_is_due_once_a_night_within_four_hours_of_its_hour ... ok
+test a_pass_runs_only_the_kinds_it_is_given ... ok
+test a_tampered_hold_and_a_missing_balance_are_found_too ... ok
+test a_tampered_quantity_is_found ... ok
+test job_001_a_tampered_balance_is_found_and_raised_as_a_task ... ok
+test job_003_the_nightly_verification_records_the_latest_hash ... ok
+test job_005_clean_data_reconciles_with_nothing_written ... ok
+test one_pass_runs_each_kind_that_is_due_once ... ok
+test only_the_job_writes_a_report_or_a_checkpoint ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.48s
+
+# ----
+# exit code: 0

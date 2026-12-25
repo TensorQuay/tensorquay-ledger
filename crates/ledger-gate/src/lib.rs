@@ -264,6 +264,8 @@ pub struct Gate {
     statement_timeout: std::time::Duration,
     /// The events the nightly verification checks in one statement (M6, task 8a).
     verify_part: i32,
+    /// How many old runs of jobs go in one statement, and for how long a night (M8).
+    clear_part: (i32, std::time::Duration),
     /// Held by the one verification of the chain that is at work (M8): the next waits, without a connection.
     verifying: tokio::sync::Mutex<()>,
     /// Whether this gate was opened as the installer's (M7, task 2): over a connection that may call the installer's
@@ -439,6 +441,7 @@ impl Gate {
                 cache: Mutex::default(),
                 statement_timeout: DEFAULT_STATEMENT_TIMEOUT,
                 verify_part: DEFAULT_VERIFY_PART,
+                clear_part: (jobs::CLEAR_PART, jobs::CLEAR_FOR),
                 verifying: tokio::sync::Mutex::new(()),
                 installer: false,
                 verified: Mutex::default(),
@@ -501,6 +504,12 @@ impl Gate {
     /// The gate with another number of events the nightly verification checks in one statement (M6, task 8a).
     pub fn with_verify_part(mut self, events: i32) -> Self {
         self.verify_part = events.max(1);
+        self
+    }
+
+    /// The gate with another number of old runs of jobs cleared in one statement, and another time for it (M8).
+    pub fn with_clear_part(mut self, runs: i32, time: std::time::Duration) -> Self {
+        self.clear_part = (runs.max(1), time);
         self
     }
 
@@ -642,14 +651,8 @@ impl Gate {
         .map_err(database)?;
         let verified =
             checkpoint.or_else(|| self.verified.lock().map(|v| v.clone()).unwrap_or(None));
-        // the last run of each kind of job
-        let mut jobs: Vec<Value> = Vec::new();
-        for run in self.job_runs(100).await?.as_array().into_iter().flatten() {
-            if !jobs.iter().any(|seen| seen["kind"] == run["kind"]) {
-                jobs.push(json!({"kind": run["kind"], "status": run["status"],
-                    "finished_at": run["finished_at"], "outcome": run["outcome"]}));
-            }
-        }
+        // the last run of each kind of job, however many of the others came after it
+        let jobs = self.last_job_runs().await?;
         // the packs and where each stands (M7, task 2)
         let packs: Value = sqlx::query_scalar(
             "select coalesce(jsonb_agg(jsonb_build_object('code', p.code, 'version', p.version, 'state', p.state) \

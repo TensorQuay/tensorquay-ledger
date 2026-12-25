@@ -53,7 +53,7 @@ breaks "migrate goes on over a newer schema" $K \
 breaks "status does not read the checkpoint" $G \
   "and command = 'audit.checkpoint'" "and command = 'audit.nothing'"
 breaks "status shows no jobs" $G \
-  '            if !jobs.iter().any(|seen| seen["kind"] == run["kind"]) {' '            if false {'
+  '        let jobs = self.last_job_runs().await?;' '        let jobs = json!([]);'
 
 if run_tests | grep -qE '^(FAIL |NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
 echo "restored: the tests pass again on the code as it is"

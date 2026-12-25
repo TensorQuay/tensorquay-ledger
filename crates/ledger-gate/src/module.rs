@@ -164,7 +164,8 @@ pub trait Job: Send + Sync {
         None
     }
 
-    /// Do the work of one run, recorded as `run`. Its answer is the run's outcome.
+    /// Do the work of one run, recorded as `run`. Its answer is the run's outcome. `count`, or `acted`, says in a whole number how much
+    /// it did: a run of every tick that says 0 is not kept for ever, anything else counts as having done something.
     fn run<'a>(&'a self, gate: &'a Gate, run: &'a str) -> Boxed<'a, Value>;
 }
 

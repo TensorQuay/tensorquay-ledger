@@ -26,6 +26,15 @@ pub const CORE_JOB_KINDS: [&str; 5] = [
 /// An imported file nobody has touched for so many days is ended by the nightly job, and its rows go (M8).
 pub const UNFINISHED_IMPORT_DAYS: i32 = 30;
 
+/// A run that did nothing, of a job of every tick, is kept so many days (M8).
+pub const EMPTY_RUN_DAYS: i32 = 30;
+/// One that failed, so many.
+pub const FAILED_RUN_DAYS: i32 = 365;
+/// So many of them go in one statement, each a transaction of its own, for so long a night; the rest goes the next night (M8). A shop
+/// that is upgraded late has hundreds of thousands, more than one statement deletes within its limit.
+pub(crate) const CLEAR_PART: i32 = 20_000;
+pub(crate) const CLEAR_FOR: std::time::Duration = std::time::Duration::from_secs(60);
+
 /// The hour of one of the core's nightly kinds, in the business's time zone; `None` for a kind that runs at every tick.
 fn core_nightly_at(kind: &str) -> Option<&'static str> {
     match kind {
@@ -150,7 +159,21 @@ impl Gate {
                 .await
                 .map(|count| json!({"count": count})),
             "reconcile" => self.reconcile(&id).await,
-            "clear-imports" => self.clear_imports().await,
+            "clear-imports" => {
+                // two things that don't wait for each other: a file that can't be ended leaves no runs behind, and runs that can't
+                // be cleared take nothing from the files' answer
+                let files = self.clear_imports().await;
+                let (gone, rest) = self.clear_job_runs().await;
+                files.map(|mut done| {
+                    done["runs_cleared"] = json!(gone);
+                    match rest {
+                        Ok(false) => {}
+                        Ok(true) => done["runs_left"] = json!("the rest goes the next night"),
+                        Err(error) => done["runs_error"] = json!(error.message),
+                    }
+                    done
+                })
+            }
             "verify" => self.verify_and_record(&id).await,
             _ => match self.module_job(kind) {
                 Ok(job) => job.run(self, &id).await,
@@ -421,6 +444,68 @@ impl Gate {
             .map_err(database)?;
         tx.commit().await.map_err(database)?;
         Ok(runs)
+    }
+
+    /// Each kind this gate runs with its last run, or `never`; one that nobody runs any more is `cut off`, a night that went by
+    /// without its run is `missed` (M8).
+    pub async fn last_job_runs(&self) -> Result<Value, ErrorBody> {
+        let mut tx = self.pool.begin().await.map_err(database)?;
+        self.scope(&mut tx).await?;
+        let kinds = self
+            .job_kinds()
+            .into_iter()
+            .map(|kind| -> Result<Value, ErrorBody> {
+                Ok(json!({"kind": kind, "at": self.nightly_at(kind)?}))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let runs: Value = sqlx::query_scalar("select control.last_job_runs($1)")
+            .bind(Value::Array(kinds))
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?;
+        tx.commit().await.map_err(database)?;
+        Ok(runs)
+    }
+
+    /// The old runs of the kinds of every tick: those that did nothing, and those that failed, each after its days (M8). Part by
+    /// part, until none is left or the time is over. How many went, and whether some are left; an error keeps what went before it.
+    async fn clear_job_runs(&self) -> (i64, Result<bool, ErrorBody>) {
+        let ticking: Vec<&str> = self
+            .job_kinds()
+            .into_iter()
+            .filter(|kind| matches!(self.nightly_at(kind), Ok(None)))
+            .collect();
+        let (most, time) = self.clear_part;
+        let (began, mut gone) = (std::time::Instant::now(), 0);
+        loop {
+            match self.clear_runs_part(&ticking, most).await {
+                Ok(part) => {
+                    gone += part;
+                    if part < i64::from(most) {
+                        return (gone, Ok(false));
+                    }
+                    if began.elapsed() >= time {
+                        return (gone, Ok(true));
+                    }
+                }
+                Err(error) => return (gone, Err(error)),
+            }
+        }
+    }
+
+    async fn clear_runs_part(&self, kinds: &[&str], most: i32) -> Result<i64, ErrorBody> {
+        let mut tx = self.pool.begin().await.map_err(database)?;
+        self.scope(&mut tx).await?;
+        let gone = sqlx::query_scalar("select control.clear_job_runs($1, $2, $3, $4)")
+            .bind(EMPTY_RUN_DAYS)
+            .bind(FAILED_RUN_DAYS)
+            .bind(kinds)
+            .bind(most)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?;
+        tx.commit().await.map_err(database)?;
+        Ok(gone)
     }
 
     /// The business and the time limits of a job's own transaction.

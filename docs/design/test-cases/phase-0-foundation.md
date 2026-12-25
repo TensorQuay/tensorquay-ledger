@@ -414,6 +414,8 @@ and 10.
 | OPS-003 | Migrations | A database at an unknown, newer schema version | The service starts | It refuses to start. On a known older version it migrates forward once | 2 | F |
 | OPS-004 | Logs hold no secrets | Either world run in full | The logs searched for the fixtures' phone numbers and credentials | None found | 2 | S |
 | OPS-005 | Health | | The health address; `tql status` | Alive; the status of CLI-021 | 2 | P |
+| OPS-012 | The night's result in the morning | A reconcile that failed at night; then a thousand runs of the jobs of every tick | `tql status` | The failed run is there, with why; one that runs, was cut off, was missed or never ran says so, and how the one before it ended; runs that did nothing go after 30 days, part by part, the last of each kind stays | 2 | N |
+| OPS-013 | A shop upgraded late | More old runs of the frequent jobs than one statement deletes in its time | The night's clean-up | They go part by part; what a night has no time for goes the next; a clean-up that fails is said beside the files' answer and doesn't fail it | 2 | F |
 | OPS-006 | A hard stop | A world being run | The service is killed and restarted, three times | The run completes; nothing is half-written; the chain verifies | 2 | F |
 | OPS-007 | A wrong address | A wrong database address in the configuration | The service starts | A clear error and a stop; no endless retry | 2 | F |
 | DEP-001 | The crate graph | The workspace | The dependency check | Only the edges of `DEPENDENCIES.md`, section 4 | 0 | P |
