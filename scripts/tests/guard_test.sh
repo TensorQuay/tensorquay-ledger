@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests of the commit guardrails: cases BLD-002 to BLD-007, BLD-018, BLD-019.
+# Tests of the commit guardrails: cases BLD-002 to BLD-007, BLD-018, BLD-019, BLD-028.
 # Each test builds a scratch repository that uses this repository's hooks,
 # with a stub in place of the check command.
 set -u
@@ -306,6 +306,19 @@ expect_accepted "BLD-025 the gate passes when the end-to-end run holds, the upgr
 touch "$t/fails"
 expect_refused "BLD-025 the gate refuses when the end-to-end run doesn't hold" "release gate: .*end-to-end run" bash -c "cd '$t' && scripts/release-gate"
 expect_accepted "BLD-025 a gate without the run says that it was left out" bash -c "cd '$t' && scripts/release-gate --no-install | grep -q 'left out (--no-install)'"
+
+# BLD-028: a commit hands its repository and its index to its hooks, and the whole check runs in one. A test that makes a
+# repository of its own must not write into them (found when a commit was refused and its index stood empty)
+t="$(scratch)"; ( cd "$t" && echo one > a && git add -A && git ls-files -s > "$TMPDIR/index.before" )
+for f in "$root"/scripts/tests/*_test.sh; do
+  grep -qE 'git (-C "[^"]*" )?init' "$f" || continue
+  name="$(basename "$f")"
+  if grep -qE '^unset GIT_DIR GIT_INDEX_FILE' "$f"; then ok "BLD-028 $name leaves a commit's repository out"; else no "BLD-028 $name leaves a commit's repository out"; fi
+  [ "$name" = break_again_test.sh ] || continue   # the others take minutes; the line above holds for them
+  ( cd "$t" && GIT_DIR="$t/.git" GIT_INDEX_FILE="$t/.git/index" "$f" ) >/dev/null 2>&1
+  if ( cd "$t" && git ls-files -s | cmp -s - "$TMPDIR/index.before" ); then ok "BLD-028 $name, run in a commit, leaves its index as it was"
+  else no "BLD-028 $name, run in a commit, leaves its index as it was"; fi
+done
 
 echo "guard tests: $pass passed, $fail failed"
 [ $fail -eq 0 ]
