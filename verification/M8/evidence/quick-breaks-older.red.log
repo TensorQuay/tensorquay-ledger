@@ -1,0 +1,21 @@
+# evidence: quick-breaks-older (red)
+# command: env LC_ALL=C.UTF-8 bash -c began=$(date +%s); scripts/break-again verification/M4/T8-tql-mutations.sh "the cursor repeats the last event" "a full page says it is the last"; code=$?; echo "took $(( $(date +%s) - began )) seconds on $(nproc) processors"; exit $code
+# when: 2026-12-25T13:13:19Z
+# commit: c2cd86f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M4/T8-tql-mutations.sh: 2 break(s), 2 with tests that saw them last time
+CAUGHT   the cursor repeats the last event: 3 test(s) fail (asked the tests of last time)
+           a_page_with_nothing_of_theirs_goes_on
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+CAUGHT   a full page says it is the last: 3 test(s) fail (asked the tests of last time)
+           a_page_with_nothing_of_theirs_goes_on
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+restored: the tests pass again on the code as it is
+breaks caught: 2; missed: 0
+breaks: 2 caught (2 by the tests of last time, 0 by every test), 0 missed or not run
+took 196 seconds on 2 processors
+# ----
+# exit code: 1

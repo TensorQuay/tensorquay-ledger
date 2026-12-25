@@ -1,0 +1,24 @@
+# evidence: quick-breaks (green)
+# command: scripts/tests/break_again_test.sh
+# when: 2026-12-25T13:54:24Z
+# commit: c1f6a6c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   a break is caught by the test of the newest record, and no other is asked
+ok   the build is the script's own, and the last look asks the same test
+ok   a break whose test was renamed is asked of every test
+ok   a break its test sees no more is asked of every test
+ok   a break that nobody sees is missed
+ok   no break holds the words
+ok   the sources are as they were
+ok   stopped half-way, it leaves no break behind
+ok   stopped three times, it leaves no break behind
+ok   two breaks of the same words are refused, not mixed up
+ok   and nothing is run then
+ok   a break whose words a loop makes is said, and is not caught
+ok   nor said when other words were asked for
+ok   a script and a record of the early kind
+ok   tests that fail on the sources as they are, are said
+tests of break-again: 15 passed, 0 failed
+# ----
+# exit code: 0

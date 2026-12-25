@@ -1,0 +1,30 @@
+# evidence: quick-breaks (red)
+# command: scripts/tests/break_again_test.sh
+# when: 2026-12-25T13:54:22Z
+# commit: c1f6a6c with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+cp: cannot stat './scripts/break-again': No such file or directory
+FAIL a break is caught by the test of the newest record, and no other is asked (not said: CAUGHT   the first isn't kept: 1 test(s) fail (asked the tests of last time); but: scripts/tests/break_again_test.sh: line 71: scripts/break-again: No such file or directory|exit 127|)
+FAIL the build is the script's own, and the last look asks the same test ()
+FAIL a break whose test was renamed is asked of every test (not said: CAUGHT   the second's test was renamed: 1 test(s) fail (asked every test); but: scripts/tests/break_again_test.sh: line 71: scripts/break-again: No such file or directory|exit 127|)
+FAIL a break its test sees no more is asked of every test (not said: again    the third is seen by another: with every test; but: scripts/tests/break_again_test.sh: line 71: scripts/break-again: No such file or directory|exit 127|)
+FAIL a break that nobody sees is missed (not said: MISSED   the fourth is seen by nobody: no test fails; but: scripts/tests/break_again_test.sh: line 71: scripts/break-again: No such file or directory|exit 127|)
+FAIL no break holds the words (not said: no break of verification/M1/T1-mutations.sh holds fifth; but: scripts/tests/break_again_test.sh: line 71: scripts/break-again: No such file or directory|exit 127|)
+ok   the sources are as they were
+scripts/tests/break_again_test.sh: line 93: kill: (1895824) - No such process
+FAIL stopped half-way, it leaves no break behind (broken: , exit 127)
+scripts/tests/break_again_test.sh: line 100: kill: (1899375) - No such process
+scripts/tests/break_again_test.sh: line 100: kill: (1899375) - No such process
+scripts/tests/break_again_test.sh: line 100: kill: (1899375) - No such process
+FAIL stopped three times, it leaves no break behind (broken: , exit 127)
+FAIL two breaks of the same words are refused, not mixed up (not said: exit 64; but: scripts/tests/break_again_test.sh: line 105: scripts/break-again: No such file or directory|exit 127|)
+ok   and nothing is run then
+FAIL a break whose words a loop makes is said, and is not caught (not said: exit 2; but: scripts/tests/break_again_test.sh: line 105: scripts/break-again: No such file or directory|exit 127|)
+FAIL nor said when other words were asked for (scripts/tests/break_again_test.sh: line 105: scripts/break-again: No such file or directory
+exit 127)
+FAIL a script and a record of the early kind (not said: CAUGHT   the first goes (asked the tests of last time); but: scripts/tests/break_again_test.sh: line 120: scripts/break-again: No such file or directory|exit 127|)
+FAIL tests that fail on the sources as they are, are said (not said: exit 3; but: scripts/tests/break_again_test.sh: line 71: scripts/break-again: No such file or directory|exit 127|)
+tests of break-again: 2 passed, 13 failed
+# ----
+# exit code: 1
