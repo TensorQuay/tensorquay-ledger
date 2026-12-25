@@ -53,7 +53,7 @@ breaks "the currency's default is another" $S \
 breaks "the first day has no default of tomorrow" $S \
   "        default: Given::Tomorrow," "        default: Given::Nothing,"
 breaks "the starting roles are not both offered by default" $S \
-  "        default: Given::Text(\"manager, cashier\")," "        default: Given::Text(\"manager\"),"
+  "        default: Given::Text(\"manager, staff\")," "        default: Given::Text(\"manager\"),"
 
 # the answers, checked by their question (SET-008)
 breaks "a format this build does not know is read" $S \
@@ -84,12 +84,7 @@ breaks "a money account is not in the currency" $S \
   "            (\"currency\", text(&answers.currency))," "            (\"currency\", text(\"USD\")),"
 breaks "OPENING may not go below zero" $S \
   "    (\"OPENING\", \"Opening balances\", \"money\", true, true)," "    (\"OPENING\", \"Opening balances\", \"money\", true, false),"
-breaks "a cashier holds the journal everywhere" $S \
-  "            (\"group:journal\", \"location\")," "            (\"group:journal\", \"all\"),"
-breaks "the core's manager is made again" $S \
-  "        core: true," "        core: false,"
-breaks "the core's roles are not left out" $S \
-  "        .filter(|role| !role.core && answers.roles.iter().any(|code| code == role.code))" "        .filter(|role| answers.roles.iter().any(|code| code == role.code))"
+# the set-up made a role `cashier` until 25 December 2026; its three breaks went with it (verification/M8/setup-staff-mutations.sh)
 
 # the openings (SET-010)
 breaks "an opening takes effect on the first day, not the day before" $S \

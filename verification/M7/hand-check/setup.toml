@@ -4,7 +4,7 @@ format = 1
 currency = "SGD"
 first_day = "2026-12-14"
 money = ["CASH"]
-roles = ["manager", "cashier"]
+roles = ["manager", "staff"]
 
 [[locations]]
 code = "BUGIS"

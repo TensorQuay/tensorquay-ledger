@@ -666,7 +666,7 @@ trading, where stock is kept, where money is kept, the staff's roles, and the mo
   currency = "SGD"
   first_day = "2026-12-14"
   money = ["CASH"]
-  roles = ["manager", "cashier"]
+  roles = ["manager", "staff"]
 
   [[locations]]
   code = "BUGIS"
@@ -680,9 +680,10 @@ trading, where stock is kept, where money is kept, the staff's roles, and the mo
   (`--save <file>` for another name). It never writes over a file that is there. Without a terminal, `tql setup` alone
   is refused at once: an agent never waits on a prompt.
 - **What it makes:** a unit and a stock account `LOC-<code>` for each place; a money account for each place money is
-  kept; `SALES`, `OPENING` and the boundary accounts; the role `cashier` (journals and what it reads at its
-  location; every item, party and setting is read at any scope; `manager` is already there); and the money in each place, posted from `OPENING` at the start of the day
+  kept; `SALES`, `OPENING` and the boundary accounts; and the money in each place, posted from `OPENING` at the start of the day
   before the first day. It is a company profile applied (see below), then the openings.
+- **The roles are the core's own,** and nothing is made for them. `staff` is for whoever stands at the till: with the shop's packs
+  it sells, refunds and exchanges at its place, and posts no journal and reads no balance. `manager` runs a shop.
 - **With a shop's packs, in either order:** the set-up and the packs share accounts such as `CASH` and `SALES`. What is there
   is kept, and the answer says so, with what differs, such as whether it may go below zero. An account of the same code but
   of another kind or currency stops the set-up or the pack before its first step: nothing is made then.
@@ -853,9 +854,13 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
 - **Limits and rules on an amount set before begin to hold.** Until M8 they did nothing on sales, invoices, refunds and
   payouts, though they were accepted. See them before you upgrade: `tql rule list` for the rules with the fact
   `amount_minor`, and `tql profile export --file now.toml`, where a permission with a limit has a line `limits`.
-- **A business whose guided set-up was run before 22 December 2026:** its role `cashier` could read the documents, entries
-  and balances of every shop, not only its own (what it could write was held to its shop). The set-up now makes the role
-  right; a role already made is the business's own and is not changed by an upgrade. The owner runs, once:
+- **A business whose guided set-up was run before 26 December 2026** may have people with the role `cashier`, which the set-up
+  made then. That role can't record a sale, posts any journal at its shop without approval, so also money out of the drawer,
+  and reads the balance of every account that belongs to no shop, such as wages. An upgrade changes no role of yours. For each
+  of them, once: `tql role grant --actor mei --role staff --units BUGIS --key mei-staff`, then
+  `tql role revoke --grant <its id> --key mei-cashier`; the id stood in the answer when it was granted, and
+  `tql actor me` with Mei's own key shows it. The set-up now names `staff` for the till; your answers file with
+  the old word is read as if it said the new one. Whoever goes on with `cashier` at least takes the wide reading from it:
   `tql permission set --role cashier --resource group:master-data-read --scope location --key cashier-sight`.
   **The same holds for a role of your own:** a session sees as far as the widest of its read permissions.
   `group:master-data-read` at a location already reads every item, party and setting, so give it the scope you give

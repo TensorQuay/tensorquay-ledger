@@ -14,6 +14,7 @@ use ledger_kernel::testing::TestDb;
 use serde_json::{Map, Value, json};
 use sqlx::Row;
 
+// `cashier` on purpose: the word of before 25 December 2026 is read as `staff`
 const ANSWERS: &str = r#"
 [setup]
 format = 1

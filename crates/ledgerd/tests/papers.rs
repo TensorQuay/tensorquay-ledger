@@ -22,6 +22,7 @@ use support::{Service, service_command};
 #[path = "../../ledger-services/src/exports/read_back.rs"]
 mod read_back;
 
+// `cashier` on purpose: the word of before 25 December 2026 is read as `staff`
 const ANSWERS: &str = r#"
 [setup]
 format = 1

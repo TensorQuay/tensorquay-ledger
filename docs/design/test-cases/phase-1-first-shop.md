@@ -223,7 +223,7 @@ Every page's answer is also checked silently:
 
 The fixtures:
 - **The answers:** currency `SGD`, first day 14 December 2026, one location `BUGIS` ("Bugis shop"), money kept in
-  `CASH`, the roles `manager` and `cashier`, SGD 200.00 in `CASH` on the first morning.
+  `CASH`, the roles `manager` and `staff`, SGD 200.00 in `CASH` on the first morning.
 - **The items file:** the shoe in two sizes, `SHOE-38-BLK` and `SHOE-39-BLK`.
 - **The opening stock file:** 5 of `SHOE-38-BLK` and 3 of `SHOE-39-BLK`, both at `LOC-BUGIS`.
 

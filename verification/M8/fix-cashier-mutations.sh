@@ -66,9 +66,7 @@ breaks() {
   fi
 }
 
-breaks 'the set-up'\''s cashier reads items with the scope all' $S \
-  '            ("group:master-data-read", "location"),' \
-  '            ("group:master-data-read", "all"),'
+# its first break was the set-up's own role, which is gone (verification/M8/setup-staff-mutations.sh)
 breaks 'a wide read is never found' $C \
   '    (width(&wide.1) > width(&narrow.1)).then(|| (wide.clone(), narrow.clone()))' \
   '    (false && width(&wide.1) > width(&narrow.1)).then(|| (wide.clone(), narrow.clone()))'

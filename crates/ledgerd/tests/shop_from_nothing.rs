@@ -22,7 +22,7 @@ format = 1
 currency = "SGD"
 first_day = "2026-12-14"
 money = ["CASH", "BANK"]
-roles = ["manager", "cashier"]
+roles = ["manager", "staff"]
 
 [[locations]]
 code = "BUGIS"
@@ -116,6 +116,11 @@ async fn shop(name: &str) -> Shop {
 }
 
 fn tql(s: &Shop, line: &str) -> (i32, Value) {
+    tql_with(s, &s.service.credential, line)
+}
+
+/// The same, signed in as whoever holds this credential.
+fn tql_with(s: &Shop, credential: &str, line: &str) -> (i32, Value) {
     let program = PathBuf::from(env!("CARGO_BIN_EXE_ledgerd")).with_file_name("tql");
     assert!(
         program.exists(),
@@ -127,7 +132,7 @@ fn tql(s: &Shop, line: &str) -> (i32, Value) {
         .current_dir(&s.folder)
         .env_clear()
         .env("LEDGER_URL", &s.service.url)
-        .env("LEDGER_CREDENTIAL", &s.service.credential)
+        .env("LEDGER_CREDENTIAL", credential)
         .output()
         .unwrap();
     let reply = serde_json::from_slice(&out.stdout)
@@ -571,6 +576,121 @@ async fn a_kept_account_is_kept_by_an_upgrade_too() {
     assert_eq!((name.as_str(), owned), ("CASH", 0));
 }
 
+/// Whoever the set-up says to put at the till can sell, and can do nothing else with money (M8). It said `cashier` until
+/// 25 December 2026, a role of its own from before there were sales: it couldn't sell, could take the drawer's money by a
+/// journal that names its shop, and read the balance of every account that belongs to no shop, wages too.
+#[tokio::test]
+async fn who_the_set_up_puts_at_the_till_sells_and_touches_no_journal() {
+    let s = shop("Bugis Shoes").await;
+    ok(&s, "setup --answers answers.toml");
+    install(&s);
+    let again = ok(&s, "setup --answers answers.toml");
+    first_sale(&s);
+    // by the set-up's own words: the role it names, at the place it names
+    let next = again["next"].to_string();
+    let words = "tql role grant --actor <code> --role staff --units BUGIS";
+    assert!(next.contains(words), "{next}");
+    assert!(
+        next.contains("Somebody who sells at BUGIS: tql actor add"),
+        "the pack of sales is there: {next}"
+    );
+    ok(&s, "actor add --code mei --kind person --key mei-1");
+    ok(
+        &s,
+        "role grant --actor mei --role staff --units BUGIS --key mei-2",
+    );
+    ok(
+        &s,
+        "account add --code WAGES --name Wages --kind money --currency SGD --allow-negative true --key mei-3",
+    );
+    let mei = s.db.credential("mei").await;
+    let as_mei = |line: &str| tql_with(&s, &mei, line);
+    let (code, sold) = as_mei(
+        "sale record --location LOC-BUGIS --line sku=SHOE-38,quantity=1,unit_price=109.00,tax_code=SR \
+         --payment method=cash,amount=109.00 --key mei-4",
+    );
+    assert_eq!(code, 0, "{sold}");
+    let before = money(&s);
+    for line in [
+        "journal post --kind money --unit BUGIS --line account=SALES,currency=SGD,amount_minor=10900 \
+         --line account=CASH,currency=SGD,amount_minor=-10900 --key mei-5",
+        "journal post --kind money --line account=WAGES,currency=SGD,amount_minor=10900 \
+         --line account=CASH,currency=SGD,amount_minor=-10900 --key mei-6",
+        "balance list",
+        "balance list --account WAGES",
+        "entry list --from 2026-01-01 --to 2099-12-31",
+    ] {
+        let (code, said) = as_mei(line);
+        assert_eq!(code, 5, "{line}: {said}");
+    }
+    assert_eq!(money(&s), before, "not a cent moved");
+}
+
+/// A business set up before that holds the role `cashier`, made for it then: the same answers applied again leave it and its
+/// people as they are, open no money twice, and make no such role where there is none.
+#[tokio::test]
+async fn a_role_of_before_stays_and_none_is_made() {
+    let s = shop("Bugis Shoes").await;
+    ok(
+        &s,
+        "role add --code cashier --name Cashier --for-kind person --key r1",
+    );
+    ok(
+        &s,
+        "permission set --role cashier --resource group:journal --scope location --key r2",
+    );
+    let old = ANSWERS.replace("\"staff\"", "\"cashier\"");
+    std::fs::write(s.folder.join("old.toml"), old).unwrap();
+    let first = ok(&s, "setup --answers old.toml");
+    let opened = money(&s);
+    let again = ok(&s, "setup --answers answers.toml");
+    assert_eq!(first["digest"], again["digest"]);
+    assert_eq!(again["openings"][0]["replayed"], true, "{again}");
+    assert_eq!(money(&s), opened);
+    let kept: Vec<(String, String)> = sqlx::query_as(
+        "select r.code, p.scope_kind from control.role r join control.permission p on p.role_code = r.code \
+          where r.code = 'cashier' and p.resource = 'group:journal'",
+    )
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(kept, [("cashier".to_string(), "location".to_string())]);
+    let other = shop("Orchard Bags").await;
+    ok(&other, "setup --answers answers.toml");
+    let made: i64 = sqlx::query_scalar("select count(*) from control.role where code = 'cashier'")
+        .fetch_one(&other.db.owner)
+        .await
+        .unwrap();
+    assert_eq!(made, 0);
+}
+
+/// The set-up of before applied its profile, a role of its own in it, under the key `setup:<digest>:profile`. Applied again after
+/// an upgrade the same answers make another profile: under that key they would be refused, as a key used for something else, and
+/// the owner could not set up what a pack added.
+#[tokio::test]
+async fn answers_applied_by_the_version_before_are_applied_again() {
+    let s = shop("Bugis Shoes").await;
+    let planned = ok(&s, "setup --answers answers.toml --dry-run");
+    let digest = &planned["digest"].as_str().unwrap()[..32];
+    std::fs::write(
+        s.folder.join("before.toml"),
+        "[profile]\nformat = 1\nname = \"Bugis Shoes\"\n\n[[units]]\ncode = \"BUGIS\"\nname = \"Bugis shop\"\nunder = \"ROOT\"\n\n\
+         [[roles]]\ncode = \"cashier\"\nname = \"Cashier\"\nfor_kind = \"person\"\n\n\
+         [[permissions]]\nrole = \"cashier\"\nresource = \"group:journal\"\nscope = \"location\"\n",
+    )
+    .unwrap();
+    ok(
+        &s,
+        &format!("profile apply before.toml --key setup:{digest}:profile"),
+    );
+    let done = ok(&s, "setup --answers answers.toml");
+    assert!(done["profile"]["made"].as_i64().unwrap() > 0, "{done}");
+    assert_eq!(
+        money(&s),
+        json!({"CASH": 20000, "BANK": 100000, "OPENING": -120000})
+    );
+}
+
 /// What the owner changed since stays: the set-up applied once more, for what a pack adds, takes back nothing.
 #[tokio::test]
 async fn the_set_up_applied_again_keeps_what_the_owner_changed() {
@@ -578,7 +698,7 @@ async fn the_set_up_applied_again_keeps_what_the_owner_changed() {
     ok(&s, "setup --answers answers.toml");
     ok(
         &s,
-        "permission set --role cashier --resource group:journal --scope unit --key p1",
+        "permission set --role staff --resource group:journal-read --scope unit --key p1",
     );
     install(&s);
     ok(
@@ -596,7 +716,7 @@ async fn the_set_up_applied_again_keeps_what_the_owner_changed() {
         "{kept}"
     );
     let scope: String = sqlx::query_scalar(
-        "select scope_kind from control.permission where role_code = 'cashier' and resource = 'group:journal'",
+        "select scope_kind from control.permission where role_code = 'staff' and resource = 'group:journal-read'",
     )
     .fetch_one(&s.db.owner)
     .await

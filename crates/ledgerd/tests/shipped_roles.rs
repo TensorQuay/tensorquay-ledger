@@ -95,14 +95,11 @@ fn none_widened(roles: &Roles, what: &str) {
 async fn no_role_we_ship_sees_past_its_permissions_on_documents() {
     let core = core().await;
     none_widened(&core, "the core");
-    let mut set_up = core.clone();
+    // the guided set-up makes no role of its own (M8): what it offers is the core's
     for role in ledger_control::setup::STARTING_ROLES {
-        let made = set_up.entry(role.code.to_string()).or_default();
-        for (resource, scope) in role.permissions {
-            made.push((resource.to_string(), scope.to_string()));
-        }
+        assert!(core.contains_key(role.code), "{}", role.code);
     }
-    none_widened(&set_up, "the guided set-up");
+    let set_up = core;
     // each pack alone beside the core and the set-up, then all of a kind together: a role is what its packs add up to
     let packs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs");
     let mut files: Vec<_> = std::fs::read_dir(&packs)

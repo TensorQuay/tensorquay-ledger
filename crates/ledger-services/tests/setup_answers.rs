@@ -24,7 +24,7 @@ format = 1
 currency = "SGD"
 first_day = "2026-12-14"
 money = ["CASH"]
-roles = ["manager", "cashier"]
+roles = ["manager", "staff"]
 
 [[locations]]
 code = "BUGIS"
@@ -89,7 +89,7 @@ fn set_007_the_questions_are_data() {
     assert_eq!(of("money").shape, Shape::Codes);
     assert_eq!(of("money").default, Given::Text("CASH"));
     assert_eq!(of("roles").shape, Shape::Roles);
-    assert_eq!(of("roles").default, Given::Text("manager, cashier"));
+    assert_eq!(of("roles").default, Given::Text("manager, staff"));
     assert_eq!(of("opening_cash").shape, Shape::Amounts);
     assert_eq!(of("opening_cash").default, Given::Text("0"));
     // the currencies known, with their minor digits
@@ -99,9 +99,9 @@ fn set_007_the_questions_are_data() {
             "{code} with {digits} digits"
         );
     }
-    // the starting roles offered are the two the design names
+    // the starting roles offered are the core's own, by the service's words
     let roles: Vec<&str> = STARTING_ROLES.iter().map(|role| role.code).collect();
-    assert_eq!(roles, ["manager", "cashier"]);
+    assert_eq!(roles, ["manager", "staff"]);
 }
 
 #[test]
@@ -113,7 +113,7 @@ fn set_008_answers_are_checked_by_their_question() {
     assert_eq!(answers.locations[0].code, "BUGIS");
     assert_eq!(answers.locations[0].name, "Bugis shop");
     assert_eq!(answers.money, ["CASH"]);
-    assert_eq!(answers.roles, ["manager", "cashier"]);
+    assert_eq!(answers.roles, ["manager", "staff"]);
     assert_eq!(
         answers.opening_cash,
         [("CASH".to_string(), "200.00".to_string())]
@@ -125,7 +125,7 @@ fn set_008_answers_are_checked_by_their_question() {
     .unwrap_or_else(|faults| panic!("{faults:#?}"));
     assert_eq!(short.currency, "SGD");
     assert_eq!(short.money, ["CASH"]);
-    assert_eq!(short.roles, ["manager", "cashier"]);
+    assert_eq!(short.roles, ["manager", "staff"]);
     assert!(short.opening_cash.is_empty(), "no opening of 0");
 
     let without_places = ANSWERS.replace(
@@ -170,7 +170,7 @@ fn set_008_answers_are_checked_by_their_question() {
         "locations",
         &["bugis", "capital"],
     );
-    let owner = ANSWERS.replace("\"manager\", \"cashier\"", "\"owner\"");
+    let owner = ANSWERS.replace("\"manager\", \"staff\"", "\"owner\"");
     only_of(&Answers::parse(&owner).unwrap_err(), "roles", &["owner"]);
     let fine = ANSWERS.replace("\"200.00\"", "\"12.345\"");
     only_of(
@@ -188,6 +188,29 @@ fn set_008_answers_are_checked_by_their_question() {
     only_of(&Answers::parse(&later).unwrap_err(), "setup", &["format"]);
     let unknown = ANSWERS.replace("format = 1", "format = 1\ntax = \"GST\"");
     only_of(&Answers::parse(&unknown).unwrap_err(), "setup", &["tax"]);
+}
+
+/// Until 25 December 2026 `staff` was called `cashier` here, and meant another role. A file of before is read as today's, and
+/// is the same answers whichever word it says, or none: the digest is in the keys of the openings, and a file already
+/// applied must not open its money twice. The digest below was made by the version of before, from these answers.
+#[test]
+fn an_answers_file_of_before_is_the_same_answers() {
+    const BEFORE: &str = "90c35b86f41d8a65e0534683600bc18efc309b1fe62e32ee9754cd397bdd9584\
+        730fd4d0bd81e8fd10290056151083a031e5dd44fbef2a28ae7036e60fd0f83c";
+    for said in [
+        "roles = [\"manager\", \"staff\"]\n",
+        "roles = [\"manager\", \"cashier\"]\n",
+        "roles = [\"cashier\", \"manager\"]\n",
+        "roles = [\"staff\", \"cashier\", \"manager\"]\n",
+        "",
+    ] {
+        let file = ANSWERS.replace("roles = [\"manager\", \"staff\"]\n", said);
+        let answers = Answers::parse(&file).unwrap_or_else(|faults| panic!("{faults:#?}"));
+        assert_eq!(answers.roles, ["manager", "staff"], "{said}");
+        assert_eq!(answers.digest, BEFORE, "{said}");
+    }
+    let one = Answers::parse(&ANSWERS.replace("\"manager\", \"staff\"", "\"staff\"")).unwrap();
+    assert_ne!(one.digest, BEFORE, "other roles are other answers");
 }
 
 #[test]
@@ -228,44 +251,9 @@ fn set_009_the_answers_become_a_profile() {
             json!({"code": "SALES", "name": "Sales", "kind": "money", "currency": "SGD", "allow_negative": true}),
         ]
     );
-    assert_eq!(
-        entries("roles"),
-        [json!({"code": "cashier", "name": "Cashier", "for_kind": "person"})],
-        "the core ships manager: only cashier is made (found by SET-012 through the service)"
-    );
-    let permissions: Vec<(String, String, String)> = entries("permissions")
-        .iter()
-        .map(|permission| {
-            (
-                permission["role"].as_str().unwrap_or_default().to_string(),
-                permission["resource"]
-                    .as_str()
-                    .unwrap_or_default()
-                    .to_string(),
-                permission["scope"].as_str().unwrap_or_default().to_string(),
-            )
-        })
-        .collect();
-    let expected: Vec<(String, String, String)> = [
-        ("cashier", "group:journal", "location"),
-        ("cashier", "group:journal-read", "location"),
-        ("cashier", "group:master-data-read", "location"),
-    ]
-    .iter()
-    .map(|(role, resource, scope)| (role.to_string(), resource.to_string(), scope.to_string()))
-    .collect();
-    assert_eq!(permissions, expected);
-    // only the roles answered are made, and none of the core's
-    let made = |roles: &str| {
-        let one = Answers::parse(&ANSWERS.replace("\"manager\", \"cashier\"", roles)).unwrap();
-        let only = Profile::parse(&profile_of(&one, "Bugis Shoes")).unwrap();
-        only.sections
-            .iter()
-            .find(|section| section.name == "roles")
-            .map_or(0, |section| section.entries.len())
-    };
-    assert_eq!(made("\"cashier\""), 1);
-    assert_eq!(made("\"manager\""), 0);
+    // both roles are the core's own: the set-up makes none, and gives none a permission
+    assert_eq!(entries("roles"), Vec::<Value>::new());
+    assert_eq!(entries("permissions"), Vec::<Value>::new());
     // and the profile plans, each entry as its command takes it
     let plan = Plan::for_profile(
         &profile,
@@ -274,7 +262,7 @@ fn set_009_the_answers_become_a_profile() {
         &ledger_gate::packs::Sections::core(),
     )
     .unwrap_or_else(|faults| panic!("{faults:#?}"));
-    assert_eq!(plan.steps.len(), 1 + 7 + 1 + 3);
+    assert_eq!(plan.steps.len(), 1 + 7);
 }
 
 #[test]
@@ -378,7 +366,7 @@ fn set_022_a_line_answers_its_question() {
     let (file, read) = answer_line(&file, "money", "CASH, BANK", tomorrow).unwrap();
     assert_eq!(read, json!(["CASH", "BANK"]));
     let (file, read) = answer_line(&file, "roles", "", tomorrow).unwrap();
-    assert_eq!(read, json!(["manager", "cashier"]));
+    assert_eq!(read, json!(["manager", "staff"]));
     let (file, read) = answer_line(&file, "opening_cash", "CASH 200.00; BANK 0", tomorrow).unwrap();
     assert_eq!(read, json!({"CASH": "200.00", "BANK": "0"}));
     // whole answers, as a file written by hand reads
@@ -458,7 +446,10 @@ fn set_022_the_plan_of_whole_answers() {
         "--fixed \"effective_at:2026-12-13T00:00:00+08:00\"",
         "tql actor add",
         "tql role grant",
-        "--role cashier --units BUGIS",
+        "Somebody who sells at BUGIS, once the pack of sales is there: tql actor add",
+        "--role staff --units BUGIS",
+        "A manager of the whole business (of one place: its code after --units): tql actor add",
+        "--role manager --units ROOT",
         "tql credential issue",
     ] {
         assert!(next.contains(words), "{next}\nsays {words:?}");

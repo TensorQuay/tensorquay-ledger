@@ -1,0 +1,90 @@
+# evidence: setup-staff (green)
+# command: bash -c scripts/capped cargo build -q -p ledgerd -p tql && { scripts/capped cargo test -p ledger-services --test setup_answers --no-fail-fast; a=$?; scripts/capped cargo test -p ledgerd --test setup --test shop_from_nothing --test shipped_roles --no-fail-fast && [ $a = 0 ]; }
+# when: 2026-12-25T13:15:11Z
+# commit: c2cd86f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized] target(s) in 5.02s
+     Running tests/setup_answers.rs (target/debug/build/ledger-services/a6928e82cb76ee5a/out/setup_answers-a6928e82cb76ee5a)
+
+running 8 tests
+test set_007_the_questions_are_data ... ok
+test an_answers_file_of_before_is_the_same_answers ... ok
+test set_008_answers_are_checked_by_their_question ... ok
+test set_009_the_answers_become_a_profile ... ok
+test set_010_the_openings_are_postings_on_the_day_before ... ok
+test set_011_the_same_answers_give_the_same_digest ... ok
+test set_022_the_plan_of_whole_answers ... ok
+test set_022_a_line_answers_its_question ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 7.96s
+     Running tests/setup.rs (target/debug/build/ledgerd/0fc933b13b75ed8a/out/setup-0fc933b13b75ed8a)
+
+running 6 tests
+test set_012_a_step_refused_stops_the_set_up ... ok
+test set_012_and_014_a_business_set_up_from_its_answers_and_again ... ok
+test set_015_and_017_a_dry_run_and_no_terminal ... ok
+test set_013_ready_for_the_first_sale ... ok
+test set_016_and_023_the_questions_from_standard_input ... ok
+test set_018_only_the_configuration_group_sets_up ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.51s
+
+     Running tests/shipped_roles.rs (target/debug/build/ledgerd/702a0bf435342db1/out/shipped_roles-702a0bf435342db1)
+
+running 1 test
+test no_role_we_ship_sees_past_its_permissions_on_documents ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/shop_from_nothing.rs (target/debug/build/ledgerd/15fc759fdabd360b/out/shop_from_nothing-15fc759fdabd360b)
+
+running 31 tests
+test a_different_account_stops_it_before_the_first_step ... ok
+test a_cost_that_rounds_to_nothing_stops_no_sale ... ok
+test a_file_of_before_is_read ... ok
+test a_kept_account_is_kept_by_an_upgrade_too ... ok
+test a_kept_account_is_nobody_s ... ok
+test a_key_too_long_is_said ... ok
+test a_limit_on_an_amount_is_refused_where_nothing_moves ... ok
+test a_limit_on_an_amount_holds_for_every_command_of_a_shop ... ok
+test a_pack_goes_once_its_settings_are_taken_back ... ok
+test a_role_of_before_stays_and_none_is_made ... ok
+test a_rule_s_bound_on_an_amount_holds_for_a_sale ... ok
+test a_stockroom_says_so ... ok
+test a_second_shop_made_from_a_profile_sells ... ok
+test a_till_that_repeats_a_forbidden_read_goes_on_selling ... ok
+test a_wrong_opening_cost_is_put_right ... ok
+test an_agent_s_journal_pays_out_until_the_rule_of_the_notes_is_set ... ok
+test every_command_with_money_in_it_says_what_it_moves ... ok
+test an_approver_s_limit_holds_for_a_held_sale ... ok
+test goods_counted_before_the_packs_get_their_cost ... ok
+test goods_without_a_cost_are_asked_for_and_then_given_one ... ok
+test goods_without_a_cost_are_sold_and_take_none_beside_them ... ok
+test only_settings_that_say_nothing_of_a_business_go_along ... ok
+test keys_have_a_length ... ok
+test packs_then_set_up_then_a_sale ... ok
+test set_up_then_packs_then_a_sale ... ok
+test the_examples_of_the_architecture_run ... ok
+test the_next_steps_name_what_the_packs_still_ask ... ok
+test the_first_shop_s_profile_makes_a_second ... ok
+test the_set_up_applied_again_keeps_what_the_owner_changed ... ok
+test what_moves_at_no_cost_can_be_taken_back ... ok
+test who_the_set_up_puts_at_the_till_sells_and_touches_no_journal ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.44s
+
+# ----
+# exit code: 0

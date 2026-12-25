@@ -1,0 +1,456 @@
+# evidence: setup-staff (red)
+# command: bash -c scripts/capped cargo build -q -p ledgerd -p tql && { scripts/capped cargo test -p ledger-services --test setup_answers --no-fail-fast; a=$?; scripts/capped cargo test -p ledgerd --test setup --test shop_from_nothing --test shipped_roles --no-fail-fast && [ $a = 0 ]; }
+# when: 2026-12-25T13:14:02Z
+# commit: c2cd86f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized] target(s) in 4.85s
+     Running tests/setup_answers.rs (target/debug/build/ledger-services/a6928e82cb76ee5a/out/setup_answers-a6928e82cb76ee5a)
+
+running 8 tests
+test set_007_the_questions_are_data ... FAILED
+test set_008_answers_are_checked_by_their_question ... FAILED
+test an_answers_file_of_before_is_the_same_answers ... FAILED
+test set_009_the_answers_become_a_profile ... FAILED
+test set_010_the_openings_are_postings_on_the_day_before ... FAILED
+test set_011_the_same_answers_give_the_same_digest ... FAILED
+test set_022_the_plan_of_whole_answers ... FAILED
+test set_022_a_line_answers_its_question ... FAILED
+
+failures:
+
+---- set_007_the_questions_are_data stdout ----
+
+thread 'set_007_the_questions_are_data' (961548) panicked at crates/ledger-services/tests/setup_answers.rs:92:5:
+assertion `left == right` failed
+  left: Text("manager, cashier")
+ right: Text("manager, staff")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- set_008_answers_are_checked_by_their_question stdout ----
+
+thread 'set_008_answers_are_checked_by_their_question' (961549) panicked at crates/ledger-services/tests/setup_answers.rs:38:53:
+the fixture's answers: [
+    Fault {
+        section: "roles",
+        entry: "",
+        what: "staff is not a role the set-up offers: manager, cashier",
+    },
+]
+
+---- an_answers_file_of_before_is_the_same_answers stdout ----
+
+thread 'an_answers_file_of_before_is_the_same_answers' (961547) panicked at crates/ledger-services/tests/setup_answers.rs:207:69:
+[
+    Fault {
+        section: "roles",
+        entry: "",
+        what: "staff is not a role the set-up offers: manager, cashier",
+    },
+]
+
+---- set_009_the_answers_become_a_profile stdout ----
+
+thread 'set_009_the_answers_become_a_profile' (961550) panicked at crates/ledger-services/tests/setup_answers.rs:38:53:
+the fixture's answers: [
+    Fault {
+        section: "roles",
+        entry: "",
+        what: "staff is not a role the set-up offers: manager, cashier",
+    },
+]
+
+---- set_010_the_openings_are_postings_on_the_day_before stdout ----
+
+thread 'set_010_the_openings_are_postings_on_the_day_before' (961551) panicked at crates/ledger-services/tests/setup_answers.rs:38:53:
+the fixture's answers: [
+    Fault {
+        section: "roles",
+        entry: "",
+        what: "staff is not a role the set-up offers: manager, cashier",
+    },
+]
+
+---- set_011_the_same_answers_give_the_same_digest stdout ----
+
+thread 'set_011_the_same_answers_give_the_same_digest' (961552) panicked at crates/ledger-services/tests/setup_answers.rs:317:38:
+called `Result::unwrap()` on an `Err` value: [Fault { section: "roles", entry: "", what: "staff is not a role the set-up offers: manager, cashier" }]
+
+---- set_022_the_plan_of_whole_answers stdout ----
+
+thread 'set_022_the_plan_of_whole_answers' (961554) panicked at crates/ledger-services/tests/setup_answers.rs:435:75:
+[
+    Fault {
+        section: "roles",
+        entry: "",
+        what: "staff is not a role the set-up offers: manager, cashier",
+    },
+]
+
+---- set_022_a_line_answers_its_question stdout ----
+
+thread 'set_022_a_line_answers_its_question' (961553) panicked at crates/ledger-services/tests/setup_answers.rs:368:5:
+assertion `left == right` failed
+  left: Array [String("manager"), String("cashier")]
+ right: Array [String("manager"), String("staff")]
+
+
+failures:
+    an_answers_file_of_before_is_the_same_answers
+    set_007_the_questions_are_data
+    set_008_answers_are_checked_by_their_question
+    set_009_the_answers_become_a_profile
+    set_010_the_openings_are_postings_on_the_day_before
+    set_011_the_same_answers_give_the_same_digest
+    set_022_a_line_answers_its_question
+    set_022_the_plan_of_whole_answers
+
+test result: FAILED. 0 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledger-services --test setup_answers`
+error: 1 target failed:
+    `-p ledger-services --test setup_answers`
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 8.35s
+     Running tests/setup.rs (target/debug/build/ledgerd/0fc933b13b75ed8a/out/setup-0fc933b13b75ed8a)
+
+running 6 tests
+test set_012_and_014_a_business_set_up_from_its_answers_and_again ... FAILED
+test set_012_a_step_refused_stops_the_set_up ... FAILED
+test set_013_ready_for_the_first_sale ... FAILED
+test set_015_and_017_a_dry_run_and_no_terminal ... FAILED
+test set_016_and_023_the_questions_from_standard_input ... FAILED
+test set_018_only_the_configuration_group_sets_up ... ok
+
+failures:
+
+---- set_012_and_014_a_business_set_up_from_its_answers_and_again stdout ----
+
+thread 'set_012_and_014_a_business_set_up_from_its_answers_and_again' (962699) panicked at crates/ledgerd/tests/setup.rs:172:5:
+assertion `left == right` failed: {"correlation_id":"setup.plan-18f48164cee7e2d7","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- set_012_a_step_refused_stops_the_set_up stdout ----
+
+thread 'set_012_a_step_refused_stops_the_set_up' (962698) panicked at crates/ledgerd/tests/setup.rs:483:5:
+the step named: {"correlation_id":"setup.plan-18f48164d02d0e9e","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+
+---- set_013_ready_for_the_first_sale stdout ----
+
+thread 'set_013_ready_for_the_first_sale' (962854) panicked at crates/ledgerd/tests/setup.rs:233:5:
+assertion `left == right` failed: {"correlation_id":"setup.plan-18f48164f305d306","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- set_015_and_017_a_dry_run_and_no_terminal stdout ----
+
+thread 'set_015_and_017_a_dry_run_and_no_terminal' (962857) panicked at crates/ledgerd/tests/setup.rs:316:5:
+assertion `left == right` failed: {"correlation_id":"setup.plan-18f48164f391e9fd","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- set_016_and_023_the_questions_from_standard_input stdout ----
+
+thread 'set_016_and_023_the_questions_from_standard_input' (962938) panicked at crates/ledgerd/tests/setup.rs:365:5:
+{"correlation_id":"setup.plan-18f4816516ea4955","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+
+
+failures:
+    set_012_a_step_refused_stops_the_set_up
+    set_012_and_014_a_business_set_up_from_its_answers_and_again
+    set_013_ready_for_the_first_sale
+    set_015_and_017_a_dry_run_and_no_terminal
+    set_016_and_023_the_questions_from_standard_input
+
+test result: FAILED. 1 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.94s
+
+error: test failed, to rerun pass `-p ledgerd --test setup`
+     Running tests/shipped_roles.rs (target/debug/build/ledgerd/702a0bf435342db1/out/shipped_roles-702a0bf435342db1)
+
+running 1 test
+test no_role_we_ship_sees_past_its_permissions_on_documents ... FAILED
+
+failures:
+
+---- no_role_we_ship_sees_past_its_permissions_on_documents stdout ----
+
+thread 'no_role_we_ship_sees_past_its_permissions_on_documents' (963041) panicked at crates/ledgerd/tests/shipped_roles.rs:100:9:
+cashier
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    no_role_we_ship_sees_past_its_permissions_on_documents
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+error: test failed, to rerun pass `-p ledgerd --test shipped_roles`
+     Running tests/shop_from_nothing.rs (target/debug/build/ledgerd/15fc759fdabd360b/out/shop_from_nothing-15fc759fdabd360b)
+
+running 31 tests
+test a_cost_that_rounds_to_nothing_stops_no_sale ... FAILED
+test a_different_account_stops_it_before_the_first_step ... FAILED
+test a_kept_account_is_kept_by_an_upgrade_too ... FAILED
+test a_kept_account_is_nobody_s ... FAILED
+test a_key_too_long_is_said ... ok
+test a_file_of_before_is_read ... ok
+test a_limit_on_an_amount_holds_for_every_command_of_a_shop ... FAILED
+test a_limit_on_an_amount_is_refused_where_nothing_moves ... FAILED
+test a_role_of_before_stays_and_none_is_made ... FAILED
+test a_pack_goes_once_its_settings_are_taken_back ... ok
+test a_rule_s_bound_on_an_amount_holds_for_a_sale ... FAILED
+test a_second_shop_made_from_a_profile_sells ... FAILED
+test a_stockroom_says_so ... FAILED
+test a_wrong_opening_cost_is_put_right ... FAILED
+test a_till_that_repeats_a_forbidden_read_goes_on_selling ... FAILED
+test an_agent_s_journal_pays_out_until_the_rule_of_the_notes_is_set ... FAILED
+test every_command_with_money_in_it_says_what_it_moves ... ok
+test goods_counted_before_the_packs_get_their_cost ... FAILED
+test goods_without_a_cost_are_asked_for_and_then_given_one ... FAILED
+test an_approver_s_limit_holds_for_a_held_sale ... FAILED
+test goods_without_a_cost_are_sold_and_take_none_beside_them ... FAILED
+test keys_have_a_length ... FAILED
+test only_settings_that_say_nothing_of_a_business_go_along ... ok
+test set_up_then_packs_then_a_sale ... FAILED
+test the_examples_of_the_architecture_run ... FAILED
+test packs_then_set_up_then_a_sale ... FAILED
+test the_first_shop_s_profile_makes_a_second ... FAILED
+test the_next_steps_name_what_the_packs_still_ask ... FAILED
+test the_set_up_applied_again_keeps_what_the_owner_changed ... FAILED
+test what_moves_at_no_cost_can_be_taken_back ... FAILED
+test who_the_set_up_puts_at_the_till_sells_and_touches_no_journal ... FAILED
+
+failures:
+
+---- a_cost_that_rounds_to_nothing_stops_no_sale stdout ----
+
+thread 'a_cost_that_rounds_to_nothing_stops_no_sale' (963067) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f48165508b0659","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_different_account_stops_it_before_the_first_step stdout ----
+
+thread 'a_different_account_stops_it_before_the_first_step' (963068) panicked at crates/ledgerd/tests/shop_from_nothing.rs:333:9:
+assertion `left == right` failed: {"correlation_id":"setup.plan-18f481655bdf019e","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 2
+
+---- a_kept_account_is_kept_by_an_upgrade_too stdout ----
+
+thread 'a_kept_account_is_kept_by_an_upgrade_too' (963252) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f481657fe70636","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- a_kept_account_is_nobody_s stdout ----
+
+thread 'a_kept_account_is_nobody_s' (963310) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f48165a1faaa8d","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- a_limit_on_an_amount_holds_for_every_command_of_a_shop stdout ----
+
+thread 'a_limit_on_an_amount_holds_for_every_command_of_a_shop' (963585) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f4816658851c55","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- a_limit_on_an_amount_is_refused_where_nothing_moves stdout ----
+
+thread 'a_limit_on_an_amount_is_refused_where_nothing_moves' (963627) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f48166664d8548","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- a_role_of_before_stays_and_none_is_made stdout ----
+
+thread 'a_role_of_before_stays_and_none_is_made' (963939) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f481669d79c4b1","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- a_rule_s_bound_on_an_amount_holds_for_a_sale stdout ----
+
+thread 'a_rule_s_bound_on_an_amount_holds_for_a_sale' (964126) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f48167350577d4","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- a_second_shop_made_from_a_profile_sells stdout ----
+
+thread 'a_second_shop_made_from_a_profile_sells' (964165) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f48167440f2170","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- a_stockroom_says_so stdout ----
+
+thread 'a_stockroom_says_so' (964674) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f4816758792fa3","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- a_wrong_opening_cost_is_put_right stdout ----
+
+thread 'a_wrong_opening_cost_is_put_right' (964753) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f481677a01bbb7","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- a_till_that_repeats_a_forbidden_read_goes_on_selling stdout ----
+
+thread 'a_till_that_repeats_a_forbidden_read_goes_on_selling' (964708) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f48167d295b204","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- an_agent_s_journal_pays_out_until_the_rule_of_the_notes_is_set stdout ----
+
+thread 'an_agent_s_journal_pays_out_until_the_rule_of_the_notes_is_set' (964830) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f4816801e75045","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- goods_counted_before_the_packs_get_their_cost stdout ----
+
+thread 'goods_counted_before_the_packs_get_their_cost' (965141) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f481682555cd80","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- goods_without_a_cost_are_asked_for_and_then_given_one stdout ----
+
+thread 'goods_without_a_cost_are_asked_for_and_then_given_one' (965227) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f48168483e9e52","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- an_approver_s_limit_holds_for_a_held_sale stdout ----
+
+thread 'an_approver_s_limit_holds_for_a_held_sale' (964985) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f4816857fe1f97","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- goods_without_a_cost_are_sold_and_take_none_beside_them stdout ----
+
+thread 'goods_without_a_cost_are_sold_and_take_none_beside_them' (965305) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f4816869c1547d","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- keys_have_a_length stdout ----
+
+thread 'keys_have_a_length' (965341) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f481687ad153a1","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- set_up_then_packs_then_a_sale stdout ----
+
+thread 'set_up_then_packs_then_a_sale' (965621) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f48168bfe70d0f","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- the_examples_of_the_architecture_run stdout ----
+
+thread 'the_examples_of_the_architecture_run' (965763) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f48168e214cc00","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- packs_then_set_up_then_a_sale stdout ----
+
+thread 'packs_then_set_up_then_a_sale' (965463) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml --dry-run: {"correlation_id":"setup.plan-18f4816902751028","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- the_first_shop_s_profile_makes_a_second stdout ----
+
+thread 'the_first_shop_s_profile_makes_a_second' (965837) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f4816969e4e3d5","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- the_next_steps_name_what_the_packs_still_ask stdout ----
+
+thread 'the_next_steps_name_what_the_packs_still_ask' (965929) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f481698b484daa","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- the_set_up_applied_again_keeps_what_the_owner_changed stdout ----
+
+thread 'the_set_up_applied_again_keeps_what_the_owner_changed' (966155) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f481698e17c82d","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- what_moves_at_no_cost_can_be_taken_back stdout ----
+
+thread 'what_moves_at_no_cost_can_be_taken_back' (966237) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f48169b055e0bf","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+---- who_the_set_up_puts_at_the_till_sells_and_touches_no_journal stdout ----
+
+thread 'who_the_set_up_puts_at_the_till_sells_and_touches_no_journal' (966239) panicked at crates/ledgerd/tests/shop_from_nothing.rs:145:5:
+assertion `left == right` failed: setup --answers answers.toml: {"correlation_id":"setup.plan-18f48169b0931c1a","error":{"code":"invalid","facts":{},"message":"roles: staff is not a role the set-up offers: manager, cashier","retry":false},"ok":false,"schema_version":1,"type":"error"}
+  left: 4
+ right: 0
+
+
+failures:
+    a_cost_that_rounds_to_nothing_stops_no_sale
+    a_different_account_stops_it_before_the_first_step
+    a_kept_account_is_kept_by_an_upgrade_too
+    a_kept_account_is_nobody_s
+    a_limit_on_an_amount_holds_for_every_command_of_a_shop
+    a_limit_on_an_amount_is_refused_where_nothing_moves
+    a_role_of_before_stays_and_none_is_made
+    a_rule_s_bound_on_an_amount_holds_for_a_sale
+    a_second_shop_made_from_a_profile_sells
+    a_stockroom_says_so
+    a_till_that_repeats_a_forbidden_read_goes_on_selling
+    a_wrong_opening_cost_is_put_right
+    an_agent_s_journal_pays_out_until_the_rule_of_the_notes_is_set
+    an_approver_s_limit_holds_for_a_held_sale
+    goods_counted_before_the_packs_get_their_cost
+    goods_without_a_cost_are_asked_for_and_then_given_one
+    goods_without_a_cost_are_sold_and_take_none_beside_them
+    keys_have_a_length
+    packs_then_set_up_then_a_sale
+    set_up_then_packs_then_a_sale
+    the_examples_of_the_architecture_run
+    the_first_shop_s_profile_makes_a_second
+    the_next_steps_name_what_the_packs_still_ask
+    the_set_up_applied_again_keeps_what_the_owner_changed
+    what_moves_at_no_cost_can_be_taken_back
+    who_the_set_up_puts_at_the_till_sells_and_touches_no_journal
+
+test result: FAILED. 5 passed; 26 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.39s
+
+error: test failed, to rerun pass `-p ledgerd --test shop_from_nothing`
+error: 3 targets failed:
+    `-p ledgerd --test setup`
+    `-p ledgerd --test shipped_roles`
+    `-p ledgerd --test shop_from_nothing`
+# ----
+# exit code: 101
