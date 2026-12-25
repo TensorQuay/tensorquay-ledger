@@ -1361,3 +1361,9 @@ e663295ad8b0c5ff14807a49833c8685c31c500fc265e04e47388a30ba5950af  evidence/stock
 b431f5b562c00dcc58e30fc00c997f82e397c80f8aacba8f92bc26121ff0b8a4  evidence/stock-open.green.png
 7910b2667f6598425f6ec35823e263e044ed5fe828515659ef64e48302a1e98c  evidence/stock-open.red.log
 465d133782c9a0cb1c3f307d40b6ae0055a363814e21126aaf35e3220d8808c6  evidence/stock-open.red.png
+32d094593928717ba3ef689de49f4b06f50388830ce9a392b976505ec5283bda  evidence/tests-in-a-hook-workspace.green.log
+b5f8661de8fb1795134c2abd0cc521c1bfd855f3e0c7f9899a82d69bc03746bb  evidence/tests-in-a-hook-workspace.green.png
+df908dad23cb5d5345b36f8f0a84f3b72ae22df784c272e65b3588ba23eb663d  evidence/tests-in-a-hook.green.log
+6a637eb220791778484df85edcaf77e264daf45d1fc695b42b6df53bb81fa5a0  evidence/tests-in-a-hook.green.png
+1620bb6fab4e17df0af2b8cb5f4ea58e95c07c3814c427caa7021dcdd633f86c  evidence/tests-in-a-hook.red.log
+7bb881f8c519446d68747b616bc7d3fc58f334d8bcd2a44d0fa6dde477fad0d4  evidence/tests-in-a-hook.red.png

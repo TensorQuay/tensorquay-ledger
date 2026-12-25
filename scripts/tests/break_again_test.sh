@@ -3,6 +3,8 @@
 # it last time, and by every test before it is called missed. Nothing is built here.
 set -u
 root="$(cd "$(dirname "$0")/../.." && pwd)"
+# A commit hands its own repository and index to its hooks: the scratch repository below must not write into them (BLD-028).
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX
 pass=0; fail=0
 ok() { echo "ok   $1"; pass=$((pass + 1)); }
 no() { echo "FAIL $1"; fail=$((fail + 1)); }

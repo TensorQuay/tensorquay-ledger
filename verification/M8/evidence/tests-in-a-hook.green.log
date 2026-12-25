@@ -1,0 +1,101 @@
+# evidence: tests-in-a-hook (green)
+# command: scripts/tests/guard_test.sh
+# when: 2026-12-25T17:15:41Z
+# commit: 47a3bba with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   BLD-002 a commit while the check fails is refused
+ok   BLD-002 a commit is accepted when the check passes
+ok   BLD-003 code without a Verified-by line is refused
+ok   BLD-003 a Verified-by line naming a missing report is refused
+ok   BLD-003 code with its report is accepted
+ok   BLD-003 a change to documents needs no report
+ok   BLD-004 a message with an attribution line is refused
+ok   BLD-004 a message that is not conventional is refused
+ok   BLD-004 a staged file with a private path is refused
+ok   BLD-004 a staged file holding a private name is refused (clone)
+ok   BLD-004 a message holding a private name is refused (clone)
+ok   BLD-004 a staged file holding a private name is refused (worktree)
+ok   BLD-004 a message holding a private name is refused (worktree)
+ok   BLD-005 untouched evidence passes the audit
+ok   BLD-005 changed evidence fails the audit and is named
+ok   BLD-005 an evidence file missing from the manifest fails the audit
+ok   BLD-005 evidence that git does not track fails the audit
+ok   BLD-005 the same evidence passes once it is tracked
+ok   BLD-008 a log named green that records a failure fails the audit
+ok   BLD-008 a log named red that records a pass fails the audit
+ok   BLD-008 a report that names evidence which does not exist fails the audit
+ok   BLD-008 the run being captured may be named by its report
+ok   BLD-009 a private key is refused
+ok   BLD-009 a cloud access key id is refused
+ok   BLD-009 a hosting token is refused
+ok   BLD-009 a password written out is refused
+ok   BLD-009 an api key written out is refused
+ok   BLD-009 a password in capitals, as a settings file writes it is refused
+ok   BLD-009 a token in capitals is refused
+ok   BLD-009 a credential of Ledger is refused
+ok   BLD-009 a password inside an address is refused
+ok   BLD-009 an environment file is refused
+ok   BLD-009 a key file is refused
+ok   BLD-009 words about secrets, and a placeholder, are accepted
+ok   BLD-009 the tree is clean after the secret is removed
+ok   BLD-009 the history still holds it, and the history scan says so
+ok   BLD-010 a commit under another identity is refused
+ok   BLD-010 the same commit under the project's identity is accepted
+ok   BLD-010 the check before publishing passes when every commit carries the identity
+ok   BLD-010 the check before publishing fails on a commit by another identity
+ok   BLD-010 outside a maintainer's clone, a contributor's own identity is accepted
+ok   BLD-018 a commit without a sign-off is refused
+ok   BLD-018 a sign-off by someone else than the author is refused
+ok   BLD-018 the author's own sign-off is accepted
+ok   BLD-018 a range with a commit its author did not sign off is refused, naming it
+ok   BLD-018 a range with a commit signed off by someone else than its author is refused
+ok   BLD-018 a range whose every commit is signed off by its author passes
+ok   BLD-018 check-signoff without a range is refused with its usage
+ok   BLD-018 the check before publishing accepts a contributor's commit signed off by its author
+ok   BLD-018 and still refuses one its author did not sign off
+ok   BLD-006 the capped wrapper limits parallel jobs
+ok   BLD-006 the capped wrapper limits memory
+ok   BLD-019 the code just checked, with its report, runs the records' checks only
+ok   BLD-019 code never checked runs the whole check
+ok   BLD-019 code changed after its check runs the whole check
+ok   BLD-019 a file git doesn't know runs the whole check
+ok   BLD-019 a file that differs from the index runs the whole check
+ok   BLD-019 a changed case, which a test reads, runs the whole check
+ok   BLD-019 a changed crate table, which a check reads, runs the whole check
+ok   BLD-019 a check older than two hours is run again
+ok   BLD-019 a check that failed since forgets the one that passed
+ok   BLD-019 another worktree's check does not count
+ok   BLD-019 no test reads a record
+ok   BLD-007 the run and its exit code are kept
+ok   BLD-007 no private path is kept
+ok   BLD-007 the command line at the head of a log holds no private path
+ok   BLD-007 a screenshot is made and every file is in the manifest
+ok   BLD-007 a red run that passes is an error
+ok   BLD-007 a red run that fails is recorded
+ok   BLD-014 the project's address, the example domains and the made-up numbers pass
+ok   BLD-014 a private path in the history is refused
+ok   BLD-014 another e-mail address in the history is refused
+ok   BLD-014 a real-looking phone number in the history is refused
+ok   BLD-014 digits without a country code are not taken for a phone number
+ok   BLD-014 the list of private names is read in a worktree too
+ok   BLD-015 the gate passes with every public file, the licence and a true status line
+ok   BLD-015 the gate names CONTRIBUTING.md when it is missing
+ok   BLD-015 the gate names SECURITY.md when it is missing
+ok   BLD-015 the gate names CODE_OF_CONDUCT.md when it is missing
+ok   BLD-015 the gate names .github/pull_request_template.md when it is missing
+ok   BLD-015 the gate names the missing issue templates
+ok   BLD-015 the gate refuses a licence other than Apache-2.0
+ok   BLD-015 the gate refuses an Apache licence of another version
+ok   BLD-015 the gate refuses the PRD's stale status line
+ok   BLD-015 the gate fails when the publish check fails
+ok   BLD-025 the gate passes when the end-to-end run holds, the upgrade with it
+ok   BLD-025 the gate refuses when the end-to-end run doesn't hold
+ok   BLD-025 a gate without the run says that it was left out
+ok   BLD-028 break_again_test.sh leaves a commit's repository out
+ok   BLD-028 break_again_test.sh, run in a commit, leaves its index as it was
+ok   BLD-028 guard_test.sh leaves a commit's repository out
+ok   BLD-028 tools_test.sh leaves a commit's repository out
+guard tests: 92 passed, 0 failed
+# ----
+# exit code: 0

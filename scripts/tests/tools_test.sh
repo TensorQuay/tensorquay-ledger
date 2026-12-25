@@ -17,6 +17,8 @@
 # The database tests start and stop a container of their own, under another name and port than the developer's.
 set -u
 root="$(cd "$(dirname "$0")/../.." && pwd)"
+# A commit hands its own repository and index to its hooks: what is made below must not write into them (BLD-028).
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 pass=0; fail=0
 ok() { echo "ok   $1"; pass=$((pass + 1)); }
