@@ -29,7 +29,8 @@ restore() { git checkout -q -- $files; }
 trap restore EXIT
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
 run_tests() {
-  if ! scripts/capped cargo build -q --tests -p ledger-gate -p ledgerd --features ledgerd/fault-points >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo test -q -p ledger-gate --test jobs --test nightly --no-run >/dev/null 2>&1 \
+     || ! scripts/capped cargo test -q -p ledgerd --test first_day --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledger-gate --test nightly --test jobs --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
   scripts/capped cargo test -p ledgerd --test first_day --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }

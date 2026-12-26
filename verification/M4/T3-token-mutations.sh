@@ -22,7 +22,7 @@ trap restore EXIT
 run_tests() {
   touch crates/ledger-kernel/src/lib.rs
   if ! scripts/capped cargo build -p tql -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
-  scripts/capped cargo test -p ledger-gate -p ledgerd -p tql --no-fail-fast 2>&1
+  scripts/capped cargo test -p ledger-gate -p tql --test documents --test token --test tql --no-fail-fast 2>&1
 }
 
 

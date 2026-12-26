@@ -36,7 +36,8 @@ trap restore EXIT
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
 run_tests() {
   if ! scripts/capped cargo build -q -p ledgerd -p tql >/dev/null 2>&1 \
-     || ! scripts/capped cargo build -q --tests -p ledgerd -p ledger-gate >/dev/null 2>&1; then
+     || ! scripts/capped cargo test -q -p ledgerd --test erased --test shop_from_nothing --no-run >/dev/null 2>&1 \
+     || ! scripts/capped cargo test -q -p ledger-gate --lib --no-run >/dev/null 2>&1; then
     echo "NOBUILD"; return
   fi
   { scripts/capped cargo test -p ledgerd --test erased --no-fail-fast

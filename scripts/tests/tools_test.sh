@@ -13,6 +13,7 @@
 #   BLD-021  the README's first steps run as they are printed, in a clone nobody has worked in
 #   BLD-022  no test names a day still to come without saying why (scripts/check-test-dates)
 #   BLD-026  the guard tests leave nothing in the temporary folder, at their end and when they are stopped half-way
+#   BLD-029  a break script builds the test programs it runs, no others (scripts/check-break-anchors)
 #   BLD-027  a break is run again by the tests that saw it last time, and by every test before it is called missed
 # The database tests start and stop a container of their own, under another name and port than the developer's.
 set -u
@@ -577,6 +578,16 @@ instead unlooked 'if ! scripts/capped cargo build -q -p tql >/dev/null 2>&1; the
 without install 'cargo build --release'
 instead last-look "'^(test .* FAILED\$|NOBUILD|error: could not compile)'" "'^test .* FAILED\$'"
 expect_accepted "BLD-020 a break script with the whole rule is accepted" "$anchors" "$unbuilt/whole-mutations.sh"
+# BLD-029: a script built all test programs of a crate for each break and ran two (M8)
+one='scripts/capped cargo test -p tql --no-fail-fast 2>&1'
+instead every-test 'scripts/capped cargo build -q -p tql >' 'scripts/capped cargo build -q --tests -p ledgerd >'
+instead whole-crate "$one" 'scripts/capped cargo test -p ledger-gate -p tql --no-fail-fast 2>&1'
+instead words-only "$one" 'scripts/capped cargo test -p ledger-gate --no-fail-fast -- a_word 2>&1'
+instead named "$one" 'scripts/capped cargo test -p ledger-gate --test items --lib --no-fail-fast 2>&1'
+for wide in every-test whole-crate words-only; do
+  expect_refused "BLD-029 a break script that builds more than it runs is named ($wide)" "$wide-mutations.sh: it builds more test programs than it runs" "$anchors" "$unbuilt/$wide-mutations.sh"
+done
+expect_accepted "BLD-029 a break script that names its test programs is accepted" "$anchors" "$unbuilt/named-mutations.sh"
 expect_refused "BLD-020 a break script without the rule is named" "no-rule-mutations.sh: a break that does not build is not counted as not run" "$anchors" "$unbuilt/no-rule-mutations.sh"
 expect_refused "BLD-020 one that says it and does not count it is named" "not-counted-mutations.sh: a break that does not build is not counted" "$anchors" "$unbuilt/not-counted-mutations.sh"
 expect_refused "BLD-020 one that writes a failed build as a failed test is named" "as-a-test-mutations.sh: a failed build is written as a failed test" "$anchors" "$unbuilt/as-a-test-mutations.sh"

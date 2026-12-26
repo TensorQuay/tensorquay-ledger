@@ -20,7 +20,7 @@ trap restore EXIT
 # The service's tests run the built tql and ledger-sim: both are rebuilt first.
 run_tests() {
   if ! scripts/capped cargo build -p tql -p ledger-sim -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
-  scripts/capped cargo test -p tql -p ledger-sim --no-fail-fast 2>&1
+  scripts/capped cargo test -p tql -p ledger-sim --test tql --test tql_file --no-fail-fast 2>&1
   scripts/capped cargo test -p ledgerd --test apply_file --test first_day --test tql_service --no-fail-fast 2>&1
 }
 

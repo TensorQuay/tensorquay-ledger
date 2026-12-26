@@ -27,16 +27,16 @@ restore() { git checkout -q -- $files; }
 trap restore EXIT
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
 run_unit() {
-  if ! scripts/capped cargo build -q --tests -p ledger-services >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo test -q -p ledger-services --lib --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledger-services --lib --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }
 run_gate() {
-  if ! scripts/capped cargo build -q --tests -p ledger-gate >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo test -q -p ledger-gate --test field_measures --test measures --test reports --test saved_reports --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledger-gate --test measures --test saved_reports --test reports --test field_measures \
     --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }
 run_service() {
-  if ! scripts/capped cargo build -q --tests -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo test -q -p ledgerd --test report_pages --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   if ! scripts/capped cargo build -q -p tql >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledgerd --test report_pages --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }

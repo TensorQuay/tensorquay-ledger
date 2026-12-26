@@ -21,7 +21,7 @@ run_tests() {
   if ! scripts/capped cargo build -p tql -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledger-gate -p ledgerd --features fault-points --no-fail-fast --test fault_points --test crash 2>&1
   if ! scripts/capped cargo build -p tql -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
-  scripts/capped cargo test -p ledger-gate -p ledger-control -p ledgerd --no-fail-fast 2>&1
+  scripts/capped cargo test -p ledger-gate -p ledgerd --test failures --test serve --no-fail-fast 2>&1
 }
 
 

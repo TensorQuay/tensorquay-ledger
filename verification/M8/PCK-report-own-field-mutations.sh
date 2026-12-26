@@ -22,7 +22,7 @@ trap restore EXIT
 # a break that does not build proves nothing: it is counted as missed
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
 run_tests() {
-  if ! scripts/capped cargo build -q --tests -p ledger-services >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo test -q -p ledger-services --test pack_plan --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledger-services --test pack_plan --no-fail-fast -- a_pack_s_report 2>&1 \
     | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }

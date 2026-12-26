@@ -37,7 +37,10 @@ trap restore EXIT
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
 run_tests() {
   if ! scripts/check-crate-graph >/dev/null 2>&1; then echo "FAIL scripts/check-crate-graph"; fi
-  if ! scripts/capped cargo build -q --tests -p ledger-kernel -p ledger-gate -p ledger-services -p ledgerd >/dev/null 2>&1; then
+  if ! scripts/capped cargo test -q -p ledger-kernel --test module_seam --no-run >/dev/null 2>&1 \
+     || ! scripts/capped cargo test -q -p ledger-gate --test modules --no-run >/dev/null 2>&1 \
+     || ! scripts/capped cargo test -q -p ledger-services --test pack_modules --no-run >/dev/null 2>&1 \
+     || ! scripts/capped cargo test -q -p ledgerd --test modules --no-run >/dev/null 2>&1; then
     echo "NOBUILD"; return
   fi
   scripts/capped cargo test -p ledger-kernel --test module_seam --no-fail-fast 2>&1 \
