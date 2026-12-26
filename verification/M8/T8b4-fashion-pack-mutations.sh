@@ -18,7 +18,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 M=crates/ledger-mod-sales/migrations/0006_exchange_settings.sql
 P=packs/trade/fashion-retail-1.0.toml
-files="$M $P"
+# task 9b restates these functions: their breaks are made where they are now
+PM=crates/ledger-mod-sales/migrations/0010_files.sql
+files="$M $P $PM"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -65,39 +67,39 @@ breaks() {
 }
 
 # the sales module's checks
-breaks 'the window read on today, not the exchange'\''s day' $M \
+breaks 'the window read on today, not the exchange'\''s day' $PM \
   "kernel.sale_setting('sales.exchange_window_days', day)" \
   "kernel.sale_setting('sales.exchange_window_days', (pg_catalog.now() at time zone zone)::date)"
-breaks 'the sale'\''s day taken as the exchange'\''s' $M \
+breaks 'the sale'\''s day taken as the exchange'\''s' $PM \
   "sold_on := (sale.effective_at at time zone zone)::date;" \
   "sold_on := day;"
-breaks 'the window >=: the 14th day refused' $M \
+breaks 'the window >=: the 14th day refused' $PM \
   "day - sold_on > window_days::integer then" \
   "day - sold_on >= window_days::integer then"
-breaks 'the days counted in UTC' $M \
+breaks 'the days counted in UTC' $PM \
   "day := (coalesce(given_at::timestamptz, pg_catalog.clock_timestamp()) at time zone zone)::date;" \
   "day := (coalesce(given_at::timestamptz, pg_catalog.clock_timestamp()) at time zone 'UTC')::date;" \
   "sold_on := (sale.effective_at at time zone zone)::date;" \
   "sold_on := (sale.effective_at at time zone 'UTC')::date;"
-breaks 'unset read as 0 days' $M \
+breaks 'unset read as 0 days' $PM \
   "if coalesce(window_days, '') <> '' and day - sold_on > window_days::integer then" \
   "if day - sold_on > coalesce(nullif(window_days, ''), '0')::integer then"
-breaks 'the same item unset read as true' $M \
+breaks 'the same item unset read as true' $PM \
   "if kernel.sale_setting('sales.exchange_same_item', day) = 'true'" \
   "if coalesce(kernel.sale_setting('sales.exchange_same_item', day), 'true') = 'true'"
-breaks 'the same-item check any for all' $M \
+breaks 'the same-item check any for all' $PM \
   "       order by x.n limit 1;" \
   "       order by x.n limit 1; if exists (select 1 from pg_catalog.jsonb_array_elements(m -> 'lines') y join kernel.item_variant w on w.business_id = b and pg_catalog.upper(w.sku) = pg_catalog.upper(y ->> 'sku') join kernel.item j on j.business_id = b and j.id = w.item_id where j.code = any (given_back)) then taken := null; end if;"
-breaks 'a return'\''s item taken as its SKU' $M \
+breaks 'a return'\''s item taken as its SKU' $PM \
   "      select i.code from pg_catalog.jsonb_array_elements(m -> 'returns') r" \
   "      select v.sku from pg_catalog.jsonb_array_elements(m -> 'returns') r" \
   "       group by i.code order by i.code);" \
   "       group by v.sku order by v.sku);"
-breaks 'the checks after the kernel'\''s call' $M \
+breaks 'the checks after the kernel'\''s call' $PM \
   "  select z.time_zone into zone from foundation.business z where z.id = b;" \
   "  perform kernel.record_exchange(pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object('of', m ->> 'of', 'returns', m -> 'returns', 'lines', m -> 'lines', 'location', m ->> 'location', 'payments', m -> 'payments', 'effective_at', given_at))); select z.time_zone into zone from foundation.business z where z.id = b;" \
-  "  return kernel.record_exchange(pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object(" \
-  "  return pg_catalog.jsonb_build_object('refund', (select max(d.number) from kernel.document d where d.business_id = b and d.doc_type = 'refund'), 'sale', (select max(d.number) from kernel.document d where d.business_id = b and d.doc_type = 'sale')) || (pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object("
+  "  done := kernel.record_exchange(pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object(" \
+  "  done := pg_catalog.jsonb_build_object('refund', (select max(d.number) from kernel.document d where d.business_id = b and d.doc_type = 'refund'), 'sale', (select max(d.number) from kernel.document d where d.business_id = b and d.doc_type = 'sale')) || (pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object("
 
 # the fashion pack
 breaks 'the pack'\''s default not 14' $P \

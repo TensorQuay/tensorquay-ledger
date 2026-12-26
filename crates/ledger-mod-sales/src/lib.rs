@@ -17,9 +17,13 @@
 //! Task 8b-4 (section 25.2.2): `exchange.record` checks the window and the same item (migration 0006), dated settings
 //! read on the exchange's day before the kernel is called, so a refusal writes nothing and takes no number.
 
+mod cells;
 mod orders;
+mod payouts;
+mod refunds;
 
 use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
+use ledger_gate::module::cells::money;
 use ledger_gate::module::{
     Boxed, COST, Classed, Dates, Done, Fact, Handler, ImportColumns, ImportKind, Module,
     ModuleMigrations, Moves, Printed, ReadSet, Step, database, kernel_call,
@@ -30,7 +34,7 @@ use serde_json::{Value, json};
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "7";
+pub const VERSION: &str = "8";
 
 /// The group a permission names: selling, at one's own shop.
 pub const GROUP: &str = "sales";
@@ -134,11 +138,16 @@ impl Module for Sales {
     }
 
     fn import_kinds(&self) -> Vec<ImportKind> {
-        vec![orders::KIND]
+        vec![orders::KIND, payouts::KIND, refunds::KIND]
     }
 
     fn import_columns(&self, kind: &str) -> Option<&dyn ImportColumns> {
-        (kind == orders::KIND.kind).then_some(&orders::Orders as &dyn ImportColumns)
+        match kind {
+            "orders" => Some(&orders::Orders),
+            "payout_transactions" => Some(&payouts::Payouts),
+            "refunds" => Some(&refunds::Refunds),
+            _ => None,
+        }
     }
 
     fn printed(&self) -> Option<Printed> {
@@ -304,7 +313,7 @@ async fn known(step: Step<'_>, command: &str, result: &Value) -> Result<Value, E
     if command == "sale.record" {
         // a cent is the platform's rounding
         let short = result["tax_differs_minor"].as_i64().map_or(0, |by| -by);
-        known["tax_short"] = json!(orders::money(if short > 1 { short } else { 0 }));
+        known["tax_short"] = json!(money(if short > 1 { short } else { 0 }));
     }
     Ok(known)
 }
@@ -601,6 +610,7 @@ fn info_payout_record() -> CommandInfo {
                 decimal("amount", true, "Its amount, signed (a refund below zero), in whole cents"),
                 decimal("fee", true, "The platform's fee on it, in whole cents"),
                 decimal("net", false, "Its net, as a check: its amount less its fee"),
+                InputSpec::new("platform_type", InputKind::Text, false, "The platform's own word for it, such as chargeback: kept with the row"),
             ]),
             decimal("net", true, "What reached the bank: the rows' net together"),
             InputSpec::new(
@@ -659,6 +669,9 @@ fn info_refund_record() -> CommandInfo {
             )
             .fields(payment_fields("How much, in whole cents")),
             effective_at("When it was given back, if not now: never in the future"),
+            InputSpec::new("source", InputKind::Text, false, "The platform it was given back on, with its outside_ref"),
+            InputSpec::new("outside_ref", InputKind::Text, false, "The refund's own id there, recorded once"),
+            again("The refund of that reference that was reversed, to record it once more"),
         ],
     }
 }

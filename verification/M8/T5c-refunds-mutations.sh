@@ -33,7 +33,10 @@ W=crates/ledger-sim/src/world/shop_small.rs
 # task 9a restates these functions: their breaks are made where they are now
 OK=migrations/0090_orders.sql
 OM=crates/ledger-mod-sales/migrations/0009_orders.sql
-files="$K $K70 $M $M5 $PACK $X $SIM $W $OK $OM"
+# task 9b restates these functions: their breaks are made where they are now
+PK=migrations/0091_platform_files.sql
+PM=crates/ledger-mod-sales/migrations/0010_files.sql
+files="$K $K70 $M $M5 $PACK $X $SIM $W $OK $OM $PK $PM"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -86,58 +89,58 @@ breaks() {
   fi
 }
 
-breaks 'what is left not checked' $OK \
+breaks 'what is left not checked' $PK \
   '    if q > ol.quantity - r_units then' \
   '    if false then'
-breaks 'part of a line'\''s total rounded on its own (not cumulatively)' $OK \
+breaks 'part of a line'\''s total rounded on its own (not cumulatively)' $PK \
   '    line_total := pg_catalog.round(ol.total_minor * (r_units + q) / ol.quantity)::bigint - g.total;' \
   '    line_total := pg_catalog.round(ol.total_minor * q / ol.quantity)::bigint;'
-breaks 'part of a line'\''s tax rounded on its own (the last unit'\''s remainder not taken)' $OK \
+breaks 'part of a line'\''s tax rounded on its own (the last unit'\''s remainder not taken)' $PK \
   '    line_tax := pg_catalog.round(coalesce(ol.tax_minor, 0) * (r_units + q) / ol.quantity)::bigint - g.tax;' \
   '    line_tax := pg_catalog.round(coalesce(ol.tax_minor, 0) * q / ol.quantity)::bigint;'
-breaks 'part of a line'\''s tax divided before it multiplies (an exact half lost)' $OK \
+breaks 'part of a line'\''s tax divided before it multiplies (an exact half lost)' $PK \
   '    line_tax := pg_catalog.round(coalesce(ol.tax_minor, 0) * (r_units + q) / ol.quantity)::bigint - g.tax;' \
   '    line_tax := pg_catalog.round(coalesce(ol.tax_minor, 0) * ((r_units + q) / ol.quantity))::bigint - g.tax;'
-breaks 'the refund'\''s tax worked out again at today'\''s rate' $OK \
+breaks 'the refund'\''s tax worked out again at today'\''s rate' $PK \
   '    line_tax := pg_catalog.round(coalesce(ol.tax_minor, 0) * (r_units + q) / ol.quantity)::bigint - g.tax;' \
   '    line_tax := pg_catalog.round(line_total * kernel.tax_rate_on(ol.tax_code, today) / (100 + kernel.tax_rate_on(ol.tax_code, today)))::bigint;'
-breaks 'what posted refunds gave back counts reversed ones' $OK \
+breaks 'what posted refunds gave back counts reversed ones' $PK \
   '     where k.business_id = b and k.to_document_id = orig.id and k.kind = '\''refund_of'\'' and d.status = '\''posted'\''' \
   '     where k.business_id = b and k.to_document_id = orig.id and k.kind = '\''refund_of'\'''
 breaks 'what is left of a document counts reversed refunds' $K \
   '                                      and l.kind = '\''refund_of'\'' and r.status = '\''posted'\''), 0)::bigint' \
   '                                      and l.kind = '\''refund_of'\''), 0)::bigint'
-breaks 'the restock at today'\''s average, not the line'\''s cost' $OK \
+breaks 'the restock at today'\''s average, not the line'\''s cost' $PK \
   '        '\''account'\'', inv.code, '\''currency'\'', inv.currency, '\''amount_minor'\'', costs[i],' \
   '        '\''account'\'', inv.code, '\''currency'\'', inv.currency, '\''amount_minor'\'', (select pg_catalog.round(k.amount::numeric / k.on_hand * qtys[i])::bigint from pg_temp.valuation_book k where k.sku = skus[i]),'
-breaks 'the restock written as a receipt (its last cost moved)' $OK \
+breaks 'the restock written as a receipt (its last cost moved)' $PK \
   '        '\''values'\'', pg_catalog.jsonb_build_object('\''sku'\'', skus[i], '\''quantity'\'', qtys[i]::text, '\''restock'\'', true)));' \
   '        '\''values'\'', pg_catalog.jsonb_build_object('\''sku'\'', skus[i], '\''quantity'\'', qtys[i]::text)));'
-breaks 'restock ignored: the goods always go back' $OK \
+breaks 'restock ignored: the goods always go back' $PK \
   '  restock := (r ->> '\''restock'\'') = '\''true'\'';' \
   '  restock := true;'
-breaks 'restocked at the business'\''s shop, not where the goods left' $OK \
+breaks 'restocked at the business'\''s shop, not where the goods left' $PK \
   '      loc := kernel.refund_location(orig.id);' \
   '      loc := kernel.stock_location('\''LOC-BUGIS'\'');'
-breaks 'the location given for a restock ignored' $OK \
+breaks 'the location given for a restock ignored' $PK \
   '      loc := kernel.stock_location(r ->> '\''location'\'');' \
   '      loc := kernel.refund_location(orig.id);'
-breaks 'the restock'\''s cost of goods left in cost of goods' $OK \
+breaks 'the restock'\''s cost of goods left in cost of goods' $PK \
   '      '\''account'\'', cost_code, '\''amount_minor'\'', -cost_sum, '\''currency'\'', inv.currency));' \
   '      '\''account'\'', cost_code, '\''amount_minor'\'', 0, '\''currency'\'', inv.currency));'
-breaks 'the refund'\''s payments not checked' $OK \
+breaks 'the refund'\''s payments not checked' $PK \
   '  if paid <> paid_back then' \
   '  if false then'
-breaks 'a refund line'\''s price not checked' $OK \
+breaks 'a refund line'\''s price not checked' $PK \
   '    if asked ->> '\''unit_price'\'' is not null' \
   '    if false'
-breaks 'a refund line'\''s tax code not checked' $OK \
+breaks 'a refund line'\''s tax code not checked' $PK \
   '    if asked ->> '\''tax_code'\'' is not null and asked ->> '\''tax_code'\'' is distinct from ol.tax_code then' \
   '    if false then'
-breaks 'a SKU on two lines taken without its line' $OK \
+breaks 'a SKU on two lines taken without its line' $PK \
   '             and pg_catalog.upper(v.sku) = pg_catalog.upper(asked ->> '\''sku'\'')) > 1 then' \
   '             and pg_catalog.upper(v.sku) = pg_catalog.upper(asked ->> '\''sku'\'')) > 99 then'
-breaks 'the refund_of link left out' $OK \
+breaks 'the refund_of link left out' $PK \
   '  perform kernel.link_documents(doc.id, orig.id, '\''refund_of'\'');' \
   '  perform 1;'
 breaks 'a refund of a reversed sale taken' $K70 \
@@ -146,13 +149,13 @@ breaks 'a refund of a reversed sale taken' $K70 \
 breaks 'a refund of a refund taken as a sale'\''s' $K70 \
   '  if d.doc_type = '\''refund'\'' then' \
   '  if false then'
-breaks 'the refund in the root unit, not its document'\''s' $OK \
+breaks 'the refund in the root unit, not its document'\''s' $PK \
   '    '\''doc_type'\'', '\''refund'\'', '\''status'\'', coalesce(status, '\''posted'\''), '\''unit'\'', orig.org_unit_id, '\''party'\'', party_code,' \
   '    '\''doc_type'\'', '\''refund'\'', '\''status'\'', coalesce(status, '\''posted'\''), '\''unit'\'', null, '\''party'\'', party_code,'
 breaks 'a refund lands nowhere (its document'\''s unit not checked)' $M5 \
   '  if named is not null then' \
   '  if false then'
-breaks 'a line without its cost refunded anyway' $OK \
+breaks 'a line without its cost refunded anyway' $PK \
   '    if ol.cost_minor is null and ol.variant_id is not null then' \
   '    if false then'
 breaks 'a sale'\''s lines keep no cost' $OK \
@@ -161,7 +164,7 @@ breaks 'a sale'\''s lines keep no cost' $OK \
 breaks 'the backfill skips its check of variant and units' $K \
   '     and v.values_variant_id = g.variant_id and v.values_quantity = -g.quantity;' \
   '     and true;'
-breaks 'a credit note pays back first, not what is owed' $OK \
+breaks 'a credit note pays back first, not what is owed' $PK \
   '    credited := least(total, owed);' \
   '    credited := 0;'
 breaks 'what is owed ignores credit notes' $K \
@@ -205,7 +208,7 @@ breaks 'refund.reverse over the exchange'\''s sale'\''s own refund' $K70 \
 breaks 'a sale in the future taken' $M \
   '  if at > pg_catalog.clock_timestamp() then' \
   '  if false then'
-breaks 'sale.record'\''s time not passed to the kernel' $OM \
+breaks 'sale.record'\''s time not passed to the kernel' $PM \
   '    '\''outside_ref'\'', m ->> '\''outside_ref'\'', '\''effective_at'\'', mod_sales.not_future(m ->> '\''effective_at'\''),' \
   '    '\''outside_ref'\'', m ->> '\''outside_ref'\'','
 breaks 'the refund limit only warns' $PACK \

@@ -10,6 +10,7 @@ use ledger_api::{ErrorBody, ErrorCode};
 use sqlx::{PgPool, Row};
 
 pub mod calculations;
+pub mod cells;
 pub mod currencies;
 pub mod expressions;
 pub mod files;

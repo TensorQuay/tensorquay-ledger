@@ -1163,6 +1163,10 @@ async fn what_the_file_can_t_say_is_a_fault() {
             seen["rows"][0]["reason"].as_str().unwrap().contains(words),
             "{head} {value}: {seen}"
         );
+        assert_eq!(
+            seen["rows"][0]["header"], head,
+            "by the file's own word for it"
+        );
     }
     assert_eq!(sales(&s).await, 0);
 }
@@ -1387,6 +1391,44 @@ async fn a_part_given_back_is_asked_about() {
         json!({"fixed": with(fixed(), json!({"refunded": "0"}))}),
     );
     answer(&step(&s, "owner", "import.map", said, "f-2").await);
+}
+
+/// A manager of one shop brings in a file with an order of the other: that there is a question they may know, its number and figures not.
+#[tokio::test]
+async fn an_order_of_another_shop_is_not_read_out() {
+    let s = shop().await;
+    let place =
+        json!({"code": "LOC-ORCHARD", "name": "Orchard", "kind": "shop", "unit": "SHOP-ORCHARD"});
+    ok(&s.g, "owner", "location.add", place, "l-orchard").await;
+    let goods = json!({"location": "LOC-ORCHARD", "supplier": "P-SUPPLY", "lines": [{"sku": "BAG-1", "quantity": "5", "unit_cost": "20.00"}]});
+    ok(&s.g, "owner", "stock.receive", goods, "r-orchard").await;
+    brought(
+        &s,
+        &order("#1", "1", &[], &[]),
+        with(fixed(), json!({"location": "LOC-ORCHARD"})),
+        "a",
+    )
+    .await;
+    let part = order("#1", "1", &[("Refunded Amount", "30.00")], &[]);
+    let batch = mapped(&s, &part, fixed(), "b").await;
+    let page = json!({"batch": batch});
+    let theirs = answer(&step(&s, "mia", "import.preview", page.clone(), "b-mia").await);
+    let asks = theirs["rows"][0]["asks"].as_str().unwrap();
+    assert!(asks.contains("who sees its shop is asked"), "{theirs}");
+    for never in ["30.00", "S-0"] {
+        assert!(
+            !theirs["rows"][0].to_string().contains(never),
+            "{never}: {theirs}"
+        );
+    }
+    let owners = answer(&step(&s, "owner", "import.preview", page, "b-owner").await);
+    assert!(
+        owners["rows"][0]["asks"]
+            .as_str()
+            .unwrap()
+            .contains("30.00 was given back"),
+        "{owners}"
+    );
 }
 
 /// At the counter nobody's customer was told another tax: too little of it is a price without its tax, and waits.
@@ -1768,7 +1810,7 @@ async fn cancelled_is_not_given_back() {
         seen["rows"][1]["asks"]
             .as_str()
             .unwrap()
-            .contains("60.00 of 109.00 was given back"),
+            .contains("60.00 was given back, the books have 0.00"),
         "{seen}"
     );
     assert_eq!(
@@ -2053,4 +2095,44 @@ async fn till_sales_of_two_shops_are_two_files() {
     )
     .await;
     assert_eq!(sales(&s).await, 3);
+}
+
+/// The orders file and the payout say the same refund: one question, with the larger of the two figures and never their sum.
+#[tokio::test]
+async fn a_refund_the_books_don_t_have() {
+    let s = shop().await;
+    let rows = order(
+        "#1",
+        "1",
+        &[
+            ("Refunded Amount", "60.00"),
+            ("Financial Status", "partially_refunded"),
+        ],
+        &[],
+    );
+    let (_, done) = brought(&s, &rows, fixed(), "a").await;
+    assert_eq!(
+        (done["counts"].clone(), asked(&s).await),
+        (json!({"applied": 1}), 1),
+        "booked whole, and asked about with it"
+    );
+    brought(&s, &rows, with(fixed(), json!({"reversed": "skip"})), "b").await;
+    ok(
+        &s.g,
+        "owner",
+        "payout.record",
+        json!({"reference": "P1", "paid_on": "2026-01-10", "source": "web", "net": "-60.00",
+        "transactions": [{"kind": "refund", "order": "#1", "amount": "-60.00", "fee": "0.00"}]}),
+        "p",
+    )
+    .await;
+    let said: Vec<String> =
+        sqlx::query_scalar("select sentence from control.task where status = 'open'")
+            .fetch_all(&s.db.owner)
+            .await
+            .unwrap();
+    assert!(
+        said.len() == 1 && said[0].contains("60.00 was given back, the books have 0.00"),
+        "{said:?}"
+    );
 }

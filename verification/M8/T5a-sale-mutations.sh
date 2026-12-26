@@ -37,7 +37,8 @@ W=crates/ledger-sim/src/world/shop_small.rs
 # task 9a restates these functions: their breaks are made where they are now
 OK=migrations/0090_orders.sql
 OM=crates/ledger-mod-sales/migrations/0009_orders.sql
-files="$K $K83 $K5 $K6 $V $L0076 $M $M4 $PACK $X $SIM $W $OK $OM"
+PM=crates/ledger-mod-sales/migrations/0010_files.sql
+files="$K $K83 $K5 $K6 $V $L0076 $M $M4 $PACK $X $SIM $W $OK $OM $PM"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -177,7 +178,7 @@ breaks 'the location'\''s back-order flag ignored' $L0076 \
 breaks 'goods sold at the last receipt'\''s cost, not the average' $V \
   'average := pg_catalog.round(k.amount::numeric / k.on_hand)::bigint;' \
   'average := coalesce(k.last_receipt, 0);'
-breaks 'the outside order'\''s reference left out' $OM \
+breaks 'the outside order'\''s reference left out' $PM \
   ''\''party'\'', m ->> '\''party'\'', '\''source'\'', m ->> '\''source'\'',' \
   ''\''party'\'', m ->> '\''party'\'',' \
   '    '\''outside_ref'\'', m ->> '\''outside_ref'\'', '\''effective_at'\'', mod_sales.not_future(' \

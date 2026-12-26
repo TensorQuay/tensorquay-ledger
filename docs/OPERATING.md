@@ -550,6 +550,22 @@ A file is brought in by steps: upload, map, preview, apply (M7, tasks 6a to 6d).
   is refused whole: Ledger records prices with their tax in them.
 - **Shipping** goes to the account of `sales.shipping_account`: set it before the first sale with shipping.
 - **A manager applies the daily file.** Its orders are of other days, so an agent may prepare and preview it, not apply it.
+- **A platform's payouts:** `--kind payout_transactions`, the export of all transactions. Each payout becomes one record; rows
+  not paid out yet are skipped. The file can't show whether rows are missing: compare the net the preview says with your bank,
+  or give it, for a file of one payout: `--fixed "bank_net:119.45"`. A chargeback, a fee or a repayment is booked, and a task
+  asks what it was. So is a row whose order Ledger doesn't have: bring in the orders file, and the row finds it.
+- **Money the platform gave back and the books don't have** opens one task a sale. Record the refund (`tql refund record`) and
+  it closes itself. If no goods came back into it, the task says which journal to post; then the owner closes it.
+- **Refunds you keep a list of:** `--kind refunds`, with the columns `refund` (its own id), `order`, `refunded_at`, `sku`,
+  `quantity`, `restock` (yes or no), `method` and `amount`. A charge such as shipping is named by `line`, without a SKU. `refunded_at` is
+  written `2026-12-22 14:03:11 +0800`. An id is one refund's for good: a list that begins at R1 again each month needs R1-JAN, R1-FEB.
+  A refund you recorded by hand before is found by its sale and its amount, and isn't booked twice.
+- **The stock of the first day,** once, in two files as the platform exports them: the inventory (`--kind stock_levels`, "all
+  states"), then the products (`--kind stock_costs`), for what each costs. The items themselves come first (`--kind items`). What is
+  sold already and not sent is left out; a list you made by hand needs no such column. Brought in again, what is there already is
+  skipped: from then on it is a count. Until
+  the second file the goods are worth nothing in the books and are listed: `tql stock uncosted`. Who applies the costs must
+  see every shop.
 - **Preview it:** `tql import preview --batch IMP-000001`. Each row is run as the command it becomes, as a dry run, as
   you: nothing is written. The answer counts the outcomes and lists the rows that would not be done:
   - `invalid`: a required cell is empty or a value is not one its field takes, named by its column and field;

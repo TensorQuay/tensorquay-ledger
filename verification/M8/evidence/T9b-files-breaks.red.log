@@ -1,0 +1,206 @@
+# evidence: T9b-files-breaks (red)
+# command: verification/M8/T9b-files-mutations.sh
+# when: 2026-12-26T12:11:37Z
+# commit: 9572f9e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the bank's net ignored: 1 test(s) fail
+           sal_012_by_file
+CAUGHT   the bank's net said of two payouts: 1 test(s) fail
+           a_file_of_two_payouts
+CAUGHT   a payout not paid out is booked: 1 test(s) fail
+           rows_not_paid_out_yet
+CAUGHT   a failed payout is booked: 1 test(s) fail
+           a_payout_the_file_can_t_vouch_for
+CAUGHT   a status nobody knows is booked: 1 test(s) fail
+           a_payout_the_file_can_t_vouch_for
+CAUGHT   a payout cut short is a duplicate: 1 test(s) fail
+           a_payout_cut_short_then_whole
+CAUGHT   a payout in another currency is booked: 1 test(s) fail
+           a_payout_the_file_can_t_vouch_for
+CAUGHT   two dates in one payout: 1 test(s) fail
+           a_payout_the_file_can_t_vouch_for
+CAUGHT   a row without a payout is a fault though it waits: 2 test(s) fail
+           rows_not_paid_out_yet
+           two_files_as_exported
+CAUGHT   a payout's rows ask nobody: 2 test(s) fail
+           a_chargeback_asks_a_person
+           orders_the_books_don_t_have
+CAUGHT   a row without its order left out of the task: 1 test(s) fail
+           orders_the_books_don_t_have
+CAUGHT   a row without its order not said in the preview: 1 test(s) fail
+           orders_the_books_don_t_have
+CAUGHT   an order that comes later takes no row: 1 test(s) fail
+           orders_the_books_don_t_have
+CAUGHT   an order recorded again leaves its payouts behind: 1 test(s) fail
+           an_order_recorded_again_keeps_its_payouts
+CAUGHT   a payout under another source is booked twice: 2 test(s) fail
+           a_payout_by_hand_is_not_booked_again_by_the_file
+           a_payout_under_another_source
+CAUGHT   another platform's payout of that number is this one: 1 test(s) fail
+           a_payout_under_another_source
+CAUGHT   a GST column unread in silence: 1 test(s) fail
+           a_gst_column_is_said_to_be_unread
+CAUGHT   the platform's reserve asks a person: 1 test(s) fail
+           a_chargeback_asks_a_person
+CAUGHT   the platform's word dropped: 2 test(s) fail
+           a_chargeback_asks_a_person
+           orders_the_books_don_t_have
+CAUGHT   the two figures added up: 67 test(s) fail
+           a_changed_order_is_asked_about_once
+           a_chargeback_asks_a_person
+           a_file_ended_asks_nobody
+           a_file_of_two_payouts
+           a_file_partly_applied_is_applied_again
+           a_file_warns_as_a_sale_by_hand_does
+           a_group_split_across_the_file
+           a_gst_column_is_said_to_be_unread
+           a_line_not_taxable_needs_its_own_code
+           a_mapping_refused
+           an_agent_s_daily_file_waits_for_a_person
+           a_name_nobody_wrote_and_a_name_twice
+           an_exchange_hides_no_refund
+           an_id_is_one_order_s
+           an_id_is_one_refund_s
+           an_order_not_sold_yet_is_skipped
+           an_order_of_another_shop_is_not_read_out
+           an_order_of_nothing
+           an_order_recorded_again_keeps_its_payouts
+           an_order_sent_abroad
+           an_order_s_key_names_its_kind
+           an_order_without_tax_adds_up_too
+           a_part_given_back_is_asked_about
+           a_payout_and_a_delivery_again
+           a_payout_by_hand_is_not_booked_again_by_the_file
+           a_payout_cut_short_then_whole
+           a_payout_the_file_can_t_vouch_for
+           a_payout_under_another_source
+           a_refund_by_hand_is_not_booked_again_by_the_list
+           a_refund_the_books_don_t_have
+           a_reversed_order_stays_out_until_it_is_asked_for
+           a_shelf_list_made_by_hand
+           a_tax_typed_too_low_waits
+           cancelled_before_it_came_in
+           cancelled_is_not_given_back
+           costs_need_every_shop
+           imp_015_an_order_of_three_rows
+           imp_016_the_same_file_twice_then_an_overlap
+           imp_017_cancelled_before_shipping_and_after
+           imp_018_a_fault_on_row_2
+           imp_020_the_opening
+           nothing_is_opened_on_its_way
+           nothing_of_the_buyers_stays
+           orders_the_books_don_t_have
+           refunds_by_file
+           rows_not_paid_out_yet
+           sal_012_by_file
+           sgp_008_the_platform_s_tax_is_booked
+           shipping_is_a_line_of_its_own_and_goes_back_whole
+           shipping_is_no_way_round_the_goods
+           sim_019_not_restocked_and_two_refunds_in_one
+           sim_021_a_payout_with_a_refunded_order
+           sim_022_an_order_that_does_not_add_up_is_asked_about_once
+           the_buyers_in_a_file_are_personal
+           the_day_it_was_paid
+           the_first_stock_once_more
+           the_name_finds_the_order
+           the_question_about_a_cost_stays_until_there_is_one
+           the_question_is_not_asked_twice
+           the_refund_closes_the_question
+           the_source_typed_differently
+           the_tax_is_in_the_total_or_the_file_is_refused
+           till_sales_of_two_shops_are_two_files
+           two_files_as_exported
+           units_without_a_cost_are_said_to_be
+           what_an_inventory_file_can_t_say
+           what_the_file_can_t_say_is_a_fault
+CAUGHT   an even exchange is money given back: 1 test(s) fail
+           an_exchange_hides_no_refund
+CAUGHT   half of it closes the question: 1 test(s) fail
+           the_refund_closes_the_question
+CAUGHT   the question stays open after the refund: 2 test(s) fail
+           an_order_recorded_again_keeps_its_payouts
+           the_refund_closes_the_question
+CAUGHT   a refund answers no question: 1 test(s) fail
+           the_refund_closes_the_question
+CAUGHT   a refund undone asks nobody: 1 test(s) fail
+           the_refund_closes_the_question
+CAUGHT   a closed question is asked again: 1 test(s) fail
+           the_question_is_not_asked_twice
+CAUGHT   a higher figure asks nobody: 1 test(s) fail
+           the_question_is_not_asked_twice
+CAUGHT   the same refund twice: 2 test(s) fail
+           an_id_is_one_refund_s
+           refunds_by_file
+CAUGHT   goods kept go back on the shelf with the others: 1 test(s) fail
+           sim_019_not_restocked_and_two_refunds_in_one
+CAUGHT   a sale with nothing left is refunded again: 1 test(s) fail
+           refunds_by_file
+CAUGHT   what is sold already is opened: 3 test(s) fail
+           imp_020_the_opening
+           two_files_as_exported
+           what_an_inventory_file_can_t_say
+CAUGHT   fewer than none opened as none: 1 test(s) fail
+           what_an_inventory_file_can_t_say
+CAUGHT   a place by its name not found: 1 test(s) fail
+           imp_020_the_opening
+CAUGHT   goods without a cost opened without a word: 5 test(s) fail
+           a_shelf_list_made_by_hand
+           costs_need_every_shop
+           the_first_stock_once_more
+           the_question_about_a_cost_stays_until_there_is_one
+           two_files_as_exported
+CAUGHT   a cost for one place of two: 1 test(s) fail
+           two_files_as_exported
+CAUGHT   a further picture is a fault: 1 test(s) fail
+           two_files_as_exported
+CAUGHT   units without a cost come in twice: 2 test(s) fail
+           the_first_stock_once_more
+           units_without_a_cost_are_said_to_be
+CAUGHT   units without a cost halve one that has it: 1 test(s) fail
+           units_without_a_cost_are_said_to_be
+CAUGHT   a cost given with cost_later is taken: 1 test(s) fail
+           units_without_a_cost_are_said_to_be
+CAUGHT   cost_later is a receipt at nothing: 5 test(s) fail
+           costs_need_every_shop
+           the_first_stock_once_more
+           the_question_about_a_cost_stays_until_there_is_one
+           two_files_as_exported
+           units_without_a_cost_are_said_to_be
+CAUGHT   goods without a cost answer the question about one: 1 test(s) fail
+           the_question_about_a_cost_stays_until_there_is_one
+CAUGHT   goods are opened on their way: 1 test(s) fail
+           nothing_is_opened_on_its_way
+CAUGHT   goods are opened on their way by hand: 1 test(s) fail
+           nothing_is_opened_on_its_way
+CAUGHT   a second look at the shelf is a failure: 4 test(s) fail
+           imp_020_the_opening
+           the_first_stock_once_more
+           two_files_as_exported
+           what_an_inventory_file_can_t_say
+CAUGHT   a file with the cost of what is there gives none: 1 test(s) fail
+           the_question_about_a_cost_stays_until_there_is_one
+CAUGHT   nobody hears that nothing was taken off: 1 test(s) fail
+           a_shelf_list_made_by_hand
+CAUGHT   another shop's figures are read out: 1 test(s) fail
+           an_order_of_another_shop_is_not_read_out
+CAUGHT   a fault doesn't name the owner's column: 1 test(s) fail
+           what_the_file_can_t_say_is_a_fault
+CAUGHT   another amount under a refund's id is that refund: 1 test(s) fail
+           an_id_is_one_refund_s
+CAUGHT   another sale under a refund's id is that refund: 1 test(s) fail
+           an_id_is_one_refund_s
+CAUGHT   a refund by hand is booked again by the list: 1 test(s) fail
+           a_refund_by_hand_is_not_booked_again_by_the_list
+CAUGHT   what was given back beside the list isn't said: 1 test(s) fail
+           a_refund_by_hand_is_not_booked_again_by_the_list
+CAUGHT   r1 is another refund than R1: 1 test(s) fail
+           an_id_is_one_refund_s
+CAUGHT   a payout by hand is booked again by the file: 2 test(s) fail
+           a_payout_by_hand_is_not_booked_again_by_the_file
+           a_payout_under_another_source
+CAUGHT   a payout without a source isn't looked for: 1 test(s) fail
+           a_payout_by_hand_is_not_booked_again_by_the_file
+breaks: 55 caught, 0 missed or not run
+# ----
+# exit code: 1

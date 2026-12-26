@@ -60,7 +60,7 @@ async fn migrate_applies_the_modules_after_the_core() {
     assert_eq!(first.status.code(), Some(0), "{}", said(&first));
     let text = String::from_utf8_lossy(&first.stdout).into_owned();
     let lines: Vec<&str> = text.lines().collect();
-    assert!(lines[0].starts_with("applied 90 migrations"), "{text}");
+    assert!(lines[0].starts_with("applied 91 migrations"), "{text}");
     // each module's migrations, as the build carries them (stock has two since task 4, three since the reach fix)
     let carried_migrations: Vec<(String, i64)> = support::modules()
         .iter()

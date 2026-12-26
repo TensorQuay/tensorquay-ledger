@@ -24,7 +24,9 @@ PACK=packs/domain/sales-1.2.toml
 # task 9a restates these functions: their breaks are made where they are now
 OK=migrations/0090_orders.sql
 OM=crates/ledger-mod-sales/migrations/0009_orders.sql
-files="$K $M $PACK $OK $OM"
+# task 9b restates these functions: their breaks are made where they are now
+PM=crates/ledger-mod-sales/migrations/0010_files.sql
+files="$K $M $PACK $OK $OM $PM"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -130,13 +132,13 @@ breaks 'the source'\''s length not checked' $OK \
 breaks 'another currency taken' $OK \
   '  if p ->> '\''currency'\'' is not null and p ->> '\''currency'\'' is distinct from clearing.currency then' \
   '  if false then'
-breaks 'paid_on in the future taken' $OM \
+breaks 'paid_on in the future taken' $PM \
   'and (m ->> '\''paid_on'\'')::date > today then' \
   'and false then'
-breaks 'the rows not written' $OM \
+breaks 'the rows not written' $PM \
   '    insert into mod_sales.payout_transaction (business_id, document_id, line_no, kind, order_ref, amount_minor,' \
   '    continue; insert into mod_sales.payout_transaction (business_id, document_id, line_no, kind, order_ref, amount_minor,'
-breaks 'an order not found refused instead of listed' $OM \
+breaks 'an order not found refused instead of listed' $PM \
   '        unmatched := unmatched || (t ->> '\''order'\'');' \
   '        perform kernel.refuse('\''payout.order-not-found'\'', '\''{}'\'', '\''the order is not found'\'');'
 breaks 'orders not matched by number' $OM \
