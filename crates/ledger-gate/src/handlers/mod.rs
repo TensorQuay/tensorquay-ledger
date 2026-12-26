@@ -93,6 +93,21 @@ pub struct Classed {
     pub path: &'static str,
 }
 
+/// Something a command knows once it has run, for the rules to judge beside its inputs (M8): an amount of money or a count, zero
+/// or more, as a decimal text. What an input can't say: what a paper has given back in all, what a sale loses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Fact {
+    pub name: &'static str,
+    /// What it is, for whoever writes a rule.
+    pub is: &'static str,
+    /// How a command that waits for it says it, `{}` being the amount.
+    pub says: &'static str,
+    /// How a command that goes through warns of it, with the amount and without; none where it warns of nothing.
+    pub warns: Option<(&'static str, &'static str)>,
+    /// The field class of the amount: who may not read it is told that it is so, and not how much.
+    pub class: Option<&'static str>,
+}
+
 /// What a command's `effective_at` dates (M8). It decides what a held command without one stands on once it is approved: what
 /// happened stands on the day it was asked; a change of a record holds from its approval, as it would else lie behind a
 /// change made while it waited.
@@ -126,6 +141,23 @@ pub trait Handler: Send + Sync {
     /// read the class (M8). A command whose answer tells a cost says so here; a test runs them all and asks.
     fn classed(&self) -> Vec<Classed> {
         Vec::new()
+    }
+
+    /// What it knows once it has run, for its rules (M8). Its names are its inputs' neighbours: `Modules::new` refuses one that
+    /// an input or a fact of the core has.
+    fn facts(&self) -> Vec<Fact> {
+        Vec::new()
+    }
+
+    /// Those facts of this run, by name: asked after it, in its transaction. One that can't be worked out fails the command: it
+    /// never counts as nothing.
+    fn known<'a>(
+        &'a self,
+        _step: Step<'a>,
+        _inputs: &'a Value,
+        _result: &'a Value,
+    ) -> Boxed<'a, Value> {
+        Box::pin(async { Ok(Value::Object(Map::new())) })
     }
 
     /// The inputs that are of a field class, by the same paths: left out of an event shown to who may not read the class (M8).
@@ -586,10 +618,19 @@ impl Catalogue {
             .map(|(name, handler)| ledger_control::expressions::RuleCommand {
                 name: name.clone(),
                 group: handler.group().to_string(),
-                inputs: if self.owners.iter().any(|(owned, _)| owned == name) {
-                    handler.info().inputs
-                } else {
-                    Vec::new()
+                inputs: {
+                    let mut inputs = if self.owners.iter().any(|(owned, _)| owned == name) {
+                        handler.info().inputs
+                    } else {
+                        Vec::new()
+                    };
+                    // what it knows once it has run is read as an input is: a number
+                    inputs.extend(
+                        handler.facts().iter().map(|fact| {
+                            InputSpec::new(fact.name, InputKind::Decimal, false, fact.is)
+                        }),
+                    );
+                    inputs
                 },
             })
             .collect()
@@ -625,6 +666,9 @@ pub(crate) enum Landing {
 /// A check of a command's request that reads the gate's catalogue (M8, task 2c).
 type CheckAgainst = fn(&CommandRequest, &Catalogue) -> Result<(), String>;
 
+/// A fact of a core command, and what works it out once the command has run (M8).
+type Knows = (Fact, for<'a> fn(Step<'a>, &'a Value) -> Boxed<'a, Value>);
+
 /// A command that is one call of a kernel or control function with its inputs as given: most commands are. The
 /// kernel applies its own defaults (an item's kind, whether an account may go negative).
 pub(crate) struct Call {
@@ -646,6 +690,7 @@ pub(crate) struct Call {
     shown_too: &'static [&'static str],
     moves: Moves,
     dates: Option<Dates>,
+    knows: Option<Knows>,
 }
 
 impl Call {
@@ -669,6 +714,7 @@ impl Call {
             shown_too: &[],
             moves: Moves::Nothing,
             dates: None,
+            knows: None,
         }
     }
 
@@ -696,6 +742,12 @@ impl Call {
     /// What its `effective_at` dates.
     pub(crate) fn dating(mut self, dates: Dates) -> Self {
         self.dates = Some(dates);
+        self
+    }
+
+    /// What it knows once it has run, for the rules.
+    pub(crate) fn knowing(mut self, knows: Knows) -> Self {
+        self.knows = Some(knows);
         self
     }
 
@@ -765,6 +817,22 @@ impl Handler for Call {
 
     fn shown_too(&self) -> &'static [&'static str] {
         self.shown_too
+    }
+
+    fn facts(&self) -> Vec<Fact> {
+        self.knows.iter().map(|(fact, _)| *fact).collect()
+    }
+
+    fn known<'a>(
+        &'a self,
+        step: Step<'a>,
+        inputs: &'a Value,
+        _result: &'a Value,
+    ) -> Boxed<'a, Value> {
+        match self.knows {
+            Some((_, by)) => by(step, inputs),
+            None => Box::pin(async { Ok(json!({})) }),
+        }
     }
 
     fn check_with(&self, request: &CommandRequest, catalogue: &Catalogue) -> Result<(), String> {

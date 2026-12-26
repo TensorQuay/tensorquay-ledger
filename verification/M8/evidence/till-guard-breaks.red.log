@@ -1,0 +1,187 @@
+# evidence: till-guard-breaks (red)
+# command: verification/M8/till-guard-mutations.sh
+# when: 2026-12-26T00:26:39Z
+# commit: d0c73c9 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   what was credited is not counted: 4 test(s) fail
+           a_credit_is_judged_like_money_back
+           an_upgrade_from_1_3
+           the_words_say_the_whole
+           two_halves_are_one
+CAUGHT   what an exchange paid back is not counted: 2 test(s) fail
+           a_chain_of_exchanges_is_one_paper
+           two_halves_are_one
+CAUGHT   an exchange begins a new paper: 2 test(s) fail
+           a_chain_of_exchanges_is_one_paper
+           an_exchange_does_not_wash_the_way
+CAUGHT   what was exchanged further is not looked at: 2 test(s) fail
+           a_chain_of_exchanges_is_one_paper
+           an_exchange_does_not_wash_the_way
+CAUGHT   a refund undone still counts: 1 test(s) fail
+           undone_and_given_again
+CAUGHT   a payment undone still counts as a way in: 1 test(s) fail
+           an_invoice_s_payments_are_its_ways
+CAUGHT   an invoice came in by no way: 1 test(s) fail
+           an_invoice_s_payments_are_its_ways
+CAUGHT   the difference paid at an exchange is no way in: 2 test(s) fail
+           a_chain_of_exchanges_is_one_paper
+           an_exchange_does_not_wash_the_way
+CAUGHT   the difference paid back at an exchange went no way: 1 test(s) fail
+           an_exchange_does_not_wash_the_way
+CAUGHT   a line of the sale that is no money counts as a way it was paid: 7 test(s) fail
+           a_chain_of_exchanges_is_one_paper
+           a_credit_is_judged_like_money_back
+           an_exchange_does_not_wash_the_way
+           an_invoice_s_payments_are_its_ways
+           two_halves_are_one
+           under_cost_every_way
+           what_a_sale_s_entry_holds
+CAUGHT   all ways are one: 5 test(s) fail
+           a_chain_of_exchanges_is_one_paper
+           an_exchange_does_not_wash_the_way
+           an_invoice_s_payments_are_its_ways
+           money_goes_back_the_way_it_came
+           undone_and_given_again
+CAUGHT   goods that stayed away are not asked for: 1 test(s) fail
+           a_refund_that_keeps_the_goods
+CAUGHT   a gain on one line hides the loss on another: 1 test(s) fail
+           under_its_cost
+CAUGHT   the tax counts as earned: 4 test(s) fail
+           a_manager_is_warned_not_stopped
+           under_cost_every_way
+           under_its_cost
+           who_decides_reads_the_loss
+CAUGHT   goods nobody knows the cost of count as a loss: 1 test(s) fail
+           no_cost_says_nothing
+CAUGHT   a void gives nothing back: 1 test(s) fail
+           a_void_is_a_credit
+CAUGHT   an exchange is judged by the sale it takes back: 1 test(s) fail
+           under_cost_every_way
+CAUGHT   a refund has no bound: 4 test(s) fail
+           a_credit_is_judged_like_money_back
+           an_upgrade_from_1_3
+           the_words_say_the_whole
+           two_halves_are_one
+CAUGHT   an exchange has no bound: 2 test(s) fail
+           a_chain_of_exchanges_is_one_paper
+           two_halves_are_one
+CAUGHT   a void has no bound: 1 test(s) fail
+           a_void_is_a_credit
+CAUGHT   goods may stay away unasked: 1 test(s) fail
+           a_refund_that_keeps_the_goods
+CAUGHT   a refund may go another way: 5 test(s) fail
+           a_chain_of_exchanges_is_one_paper
+           an_exchange_does_not_wash_the_way
+           an_invoice_s_payments_are_its_ways
+           money_goes_back_the_way_it_came
+           undone_and_given_again
+CAUGHT   an exchange may go another way: 1 test(s) fail
+           an_exchange_does_not_wash_the_way
+CAUGHT   a sale under cost passes: 3 test(s) fail
+           a_clerk_learns_no_cost
+           under_its_cost
+           who_decides_reads_the_loss
+CAUGHT   an invoice under cost passes: 1 test(s) fail
+           under_cost_every_way
+CAUGHT   a quote under cost passes: 1 test(s) fail
+           under_cost_every_way
+CAUGHT   an exchange under cost passes: 1 test(s) fail
+           under_cost_every_way
+CAUGHT   an agent undoes trade alone: 1 test(s) fail
+           an_agent_undoes_no_sale
+CAUGHT   a person is stopped like an agent: 1 test(s) fail
+           an_agent_undoes_no_sale
+CAUGHT   the discount of an exchange is not judged: 1 test(s) fail
+           an_exchange_has_its_discount_judged
+CAUGHT   staff may do payment.reverse all day: 1 test(s) fail
+           undoing_has_a_number_a_day
+CAUGHT   staff may do invoice.void all day: 1 test(s) fail
+           voids_have_a_number_a_day
+CAUGHT   staff may do refund.reverse all day: 1 test(s) fail
+           undoing_has_a_number_a_day
+CAUGHT   staff may give back all day: 2 test(s) fail
+           a_clerk_and_their_agent_share_the_number
+           staff_have_a_number_a_day
+CAUGHT   the share of the discount on the whole is not counted, a sale: 1 test(s) fail
+           the_discounts_together
+CAUGHT   the number on the paper is not looked for: 1 test(s) fail
+           an_agent_undoes_no_sale
+CAUGHT   the number is taken as typed: 1 test(s) fail
+           an_agent_undoes_no_sale
+CAUGHT   a clerk is told the loss in a hold: 1 test(s) fail
+           a_clerk_learns_no_cost
+CAUGHT   the loss stays among the facts of the rules: 1 test(s) fail
+           a_clerk_learns_no_cost
+CAUGHT   the event of a request tells the loss: 1 test(s) fail
+           who_decides_reads_the_loss
+CAUGHT   who decides is told the loss, whoever they are: 1 test(s) fail
+           a_clerk_learns_no_cost
+CAUGHT   who decides is not told what it gives away: 1 test(s) fail
+           who_decides_reads_the_loss
+CAUGHT   a warning says the loss to a clerk: 1 test(s) fail
+           a_clerk_learns_no_cost
+CAUGHT   nobody is warned: 3 test(s) fail
+           a_clerk_learns_no_cost
+           a_manager_is_warned_not_stopped
+           money_goes_back_the_way_it_came
+CAUGHT   the rules are not given what the command knew: 16 test(s) fail
+           a_chain_of_exchanges_is_one_paper
+           a_clerk_learns_no_cost
+           a_credit_is_judged_like_money_back
+           an_agent_undoes_no_sale
+           an_exchange_does_not_wash_the_way
+           an_invoice_s_payments_are_its_ways
+           an_upgrade_from_1_3
+           a_refund_that_keeps_the_goods
+           a_void_is_a_credit
+           money_goes_back_the_way_it_came
+           the_words_say_the_whole
+           two_halves_are_one
+           under_cost_every_way
+           under_its_cost
+           undone_and_given_again
+           who_decides_reads_the_loss
+CAUGHT   describe says nothing of the facts: 1 test(s) fail
+           describe_lists_the_facts
+CAUGHT   a fact may have the name of an input: 1 test(s) fail
+           a_fact_is_named_once
+CAUGHT   the limit does not say who can go on: 1 test(s) fail
+           staff_have_a_number_a_day
+CAUGHT   a sale tells no fact: 26 test(s) fail
+           a_chain_of_exchanges_is_one_paper
+           a_clerk_and_their_agent_share_the_number
+           a_clerk_learns_no_cost
+           a_credit_is_judged_like_money_back
+           a_manager_is_warned_not_stopped
+           an_agent_undoes_no_sale
+           an_exchange_does_not_wash_the_way
+           an_exchange_has_its_discount_judged
+           an_invoice_s_payments_are_its_ways
+           an_upgrade_from_1_3
+           a_refund_that_keeps_the_goods
+           a_void_is_a_credit
+           describe_lists_the_facts
+           money_goes_back_the_way_it_came
+           no_cost_says_nothing
+           staff_have_a_number_a_day
+           the_discounts_together
+           the_words_say_the_whole
+           two_halves_are_one
+           under_cost_every_way
+           under_its_cost
+           undoing_has_a_number_a_day
+           undone_and_given_again
+           voids_have_a_number_a_day
+           what_a_sale_s_entry_holds
+           who_decides_reads_the_loss
+CAUGHT   the loss is of no class: 3 test(s) fail
+           a_clerk_learns_no_cost
+           describe_lists_the_facts
+           who_decides_reads_the_loss
+CAUGHT   staff may exchange all day: 1 test(s) fail
+           staff_have_a_number_a_day
+restored: the tests pass again on the code as it is
+breaks: 51 caught, 0 missed or not run
+# ----
+# exit code: 1

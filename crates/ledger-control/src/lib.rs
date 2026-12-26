@@ -486,12 +486,19 @@ pub async fn keep_limits(
                 .map(|row| row.get::<i64, _>(1))
                 .sum();
             if done >= most {
-                return Err(over(
+                let mut refused = over(
                     "access.limit-per-day",
                     &limit.holder,
                     format!("{done} today"),
                     most.to_string(),
-                ));
+                );
+                let what = limit.resource.split_once(':').map_or("", |(_, name)| name);
+                refused.message = format!(
+                    "over the limit of {}: {done} of {what} today, where the most is {most} a day. A manager, or another whose \
+                     limit is not reached, can do the next one",
+                    limit.holder
+                );
+                return Err(refused);
             }
         }
     }

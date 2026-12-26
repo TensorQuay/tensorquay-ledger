@@ -18,7 +18,7 @@ use std::collections::BTreeMap;
 
 pub use crate::classed::{COST, WITHOUT};
 pub use crate::dictionary::Target;
-pub use crate::handlers::{Boxed, Classed, Dates, Done, Handler, Moves, ReadHandler, Step};
+pub use crate::handlers::{Boxed, Classed, Dates, Done, Fact, Handler, Moves, ReadHandler, Step};
 pub use crate::{ReadSet, database, kernel_call};
 pub use ledger_api::{CommandInfo, InputKind, InputSpec};
 pub use ledger_control::imports::{ImportKind, Mapping as ImportMapping, Target as ImportTarget};
@@ -361,7 +361,19 @@ impl Modules {
             claimed.claim("module", owner.into(), owner)?;
             let mut groups: Vec<&'static str> = Vec::new();
             for handler in module.commands() {
-                claimed.claim("command", handler.info().name, owner)?;
+                let info = handler.info();
+                let mut taken: Vec<&str> = ledger_control::expressions::CORE_FACTS.to_vec();
+                taken.extend(info.inputs.iter().map(|input| input.name.as_str()));
+                for fact in handler.facts() {
+                    if taken.contains(&fact.name) {
+                        return Err(format!(
+                            "module {owner}: {} has the fact {}, and an input or a fact of that name already",
+                            info.name, fact.name
+                        ));
+                    }
+                    taken.push(fact.name);
+                }
+                claimed.claim("command", info.name.clone(), owner)?;
                 groups.push(handler.group());
             }
             for handler in module.reads() {

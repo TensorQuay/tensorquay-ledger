@@ -201,6 +201,17 @@ impl Gate {
         principal: &Principal,
         mut request: Value,
     ) -> Result<Value, ErrorBody> {
+        // what the command would do that its inputs don't say, as far as this reader may read it (M8)
+        let known = request
+            .as_object_mut()
+            .and_then(|request| request.remove(classed::KNOWN))
+            .unwrap_or_default();
+        if !known.is_null() {
+            let words = classed::known_to(&known, &self.classes_of(principal).await);
+            if !words.is_empty() {
+                request[classed::KNOWN] = json!(words);
+            }
+        }
         request["said"] = self.said(principal, &request["inputs"]).await?;
         for moment in ["expires_at", "decided_at"] {
             request[format!("{moment}_said")] = self.on_its_clock(&request[moment]).await?;

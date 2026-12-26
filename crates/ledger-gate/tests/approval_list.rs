@@ -318,10 +318,15 @@ async fn the_list_gives_no_input_away() {
     let g = shop(&db).await;
     let answer = listed(&g, &person("owner"), json!({})).await;
     assert_eq!(numbers(&answer).len(), 5, "{answer}");
+    // without the times: 8111 stood in the millionths of a second once, and the test failed for nothing
+    let mut text = answer.clone();
+    for request in text["requests"].as_array_mut().unwrap() {
+        request.as_object_mut().unwrap().remove("expires_at");
+    }
     for word in [
         "123456", "1,234.56", "60000", "CASH", "SALES", "P-ZOE", "Zoe", "8111", "inputs",
     ] {
-        assert!(!answer.to_string().contains(word), "{word}: {answer}");
+        assert!(!text.to_string().contains(word), "{word}: {answer}");
     }
     let of = |number: &str| {
         answer["requests"]

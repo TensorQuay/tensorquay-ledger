@@ -144,6 +144,41 @@ pub(super) fn event_reverse() -> Call {
     Call::new(info_event_reverse, GROUP, "select kernel.undo($1)")
         .moving(Moves::Written)
         .dating(Dates::Entry)
+        .knowing((UNDOES_TRADE, undoes_trade))
+}
+
+/// What a reversal undoes, when it is more than a journal: a sale, goods received, moved or counted (M8). Their papers have
+/// commands of their own with rules of their own, and `event.reverse` would go round them all.
+const UNDOES_TRADE: Fact = Fact {
+    name: "undoes_trade",
+    is: "1 where what is undone was made by another command than a journal's: a sale, goods received or counted; else 0",
+    says: "it undoes a paper of trade, not a journal",
+    warns: None,
+    class: None,
+};
+
+/// By the commands that wrote what is named: the event of that key and the paper of that number, as `kernel.undo` takes either.
+/// All of them must be a journal's. One this version doesn't know, or can't read, counts as trade: a person looks.
+fn undoes_trade<'a>(step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Value> {
+    Box::pin(async move {
+        let commands: Vec<String> = sqlx::query_scalar(
+            "select v.command from kernel.event v where v.business_id = $1::uuid and v.idempotency_key = $2 \
+             union all \
+             select v.command from kernel.document d \
+               join kernel.event v on v.business_id = d.business_id and v.id = d.created_event_id \
+              where d.business_id = $1::uuid and d.number = upper(btrim($2))",
+        )
+        .bind(step.business)
+        .bind(inputs["event"].as_str())
+        .fetch_all(&mut **step.tx)
+        .await
+        .map_err(database)?;
+        let journal = !commands.is_empty()
+            && commands
+                .iter()
+                .all(|command| step.modules.catalogue().group(command) == GROUP);
+        Ok(json!({UNDOES_TRADE.name: if journal { "0" } else { "1" }}))
+    })
 }
 
 fn info_journal_post() -> CommandInfo {
