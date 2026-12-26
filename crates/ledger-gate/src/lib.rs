@@ -3098,8 +3098,10 @@ impl Gate {
             && dated.is_none()
             && approval.asked.ago != 0
         {
-            warnings.push(json!({"rule": "recorded-for-another-day", "layer": "gate",
-                                 "message": rules::asked_earlier(&approval.asked)}));
+            warnings.push(
+                json!({"rule": ledger_control::rules::RECORDED_FOR_ANOTHER_DAY, "layer": "gate",
+                                 "message": rules::asked_earlier(&approval.asked)}),
+            );
         }
         // a reason or a key that names somebody stays for ever (M8): who writes one is told
         if ["person", "agent"].contains(&principal.kind.as_str()) {

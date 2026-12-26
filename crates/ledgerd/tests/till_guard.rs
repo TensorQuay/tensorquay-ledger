@@ -1466,7 +1466,10 @@ async fn describe_lists_the_facts() {
                 ("goods_not_back", None),
             ],
         ),
-        ("sale.record", vec![("under_cost", Some("cost"))]),
+        (
+            "sale.record",
+            vec![("under_cost", Some("cost")), ("tax_short", None)],
+        ),
         ("event.reverse", vec![("undoes_trade", None)]),
     ] {
         let said = s.g.describe(command).await.unwrap();

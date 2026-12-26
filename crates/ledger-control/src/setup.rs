@@ -584,6 +584,7 @@ pub struct Found {
 /// The settings of the sales pack that the answers settle: each with the account it names, if the set-up makes it.
 const SALES_SETTINGS: &[(&str, &str)] = &[
     ("sales.sales_account", "SALES"),
+    ("sales.shipping_account", "SALES"),
     ("sales.customers_boundary", "BND-CUSTOMERS"),
     ("sales.method.cash", "CASH"),
     ("sales.method.bank", "BANK"),

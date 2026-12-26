@@ -26,7 +26,7 @@ use std::sync::Arc;
 const STOCK_COUNTRY: &str = "reference/ref-stock-country-1.0.toml";
 const SALES_COUNTRY: &str = "reference/ref-sales-country-1.0.toml";
 const STOCK: &str = "domain/stock-1.1.toml";
-const SALES: &str = "domain/sales-1.2.toml";
+const SALES: &str = "domain/sales-1.5.toml";
 
 fn pack_text(path: &str) -> String {
     std::fs::read_to_string(format!("{}/../../packs/{path}", env!("CARGO_MANIFEST_DIR"))).unwrap()
@@ -659,10 +659,15 @@ async fn a_payout_twice() {
             "p3",
         )
         .await,
-        "payout.duplicate",
+        "document.outside-ref-undone",
     );
-    assert_eq!(e.facts["status"], json!("reversed"), "{e:?}");
+    assert_eq!(e.facts["document"], json!("PO-000001"), "{e:?}");
     assert_eq!(count_of(&s.db, "payout").await, 1);
+    // who means it names the one it takes the place of
+    let mut again = payout("PAY-1", "2024-03-02", the_rows(), "119.45");
+    again["again"] = json!("PO-000001");
+    let made = recorded(&s, again, "p4").await;
+    assert_eq!(made["document"], "PO-000002", "{made}");
 }
 
 /// The fee's GST at the rate of paid_on: 8 % on 2023-12-31, 9 % on 2024-01-01.

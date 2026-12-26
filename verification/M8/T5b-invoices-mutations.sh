@@ -34,7 +34,9 @@ M5=crates/ledger-mod-sales/migrations/0005_payouts.sql
 M=crates/ledger-mod-sales/migrations/0003_invoices.sql
 PACK=packs/domain/sales-1.2.toml
 G=crates/ledger-gate/src/lib.rs
-files="$K $K6 $K70 $M $M4 $M5 $PACK $G migrations/0071_reach_journal.sql migrations/0083_events_in_reach.sql"
+# task 9a restates these functions: their breaks are made where they are now
+OK=migrations/0090_orders.sql
+files="$K $K6 $K70 $M $M4 $M5 $PACK $G migrations/0071_reach_journal.sql migrations/0083_events_in_reach.sql $OK"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -119,16 +121,16 @@ breaks 'event.reverse'\''s link check removed' $L0083 \
 breaks 'event.reverse'\''s check of a type with no move to reversed removed' $L0083 \
   '    if not exists (select 1 from kernel.workflow_move m' \
   '    if false and not exists (select 1 from kernel.workflow_move m'
-breaks 'prices before tax worked out as inclusive (per line)' $K \
+breaks 'prices before tax worked out as inclusive (per line)' $OK \
   '            taxes[i] := pg_catalog.round(totals[i] * rates[i] / 100)::bigint;' \
   '            taxes[i] := pg_catalog.round(totals[i] * rates[i] / (100 + rates[i]))::bigint;'
-breaks 'prices before tax worked out as inclusive (per document)' $K \
+breaks 'prices before tax worked out as inclusive (per document)' $OK \
   '            group_tax := pg_catalog.round(group_tax * rates[group_idx[1]] / 100)::bigint;' \
   '            group_tax := pg_catalog.round(group_tax * rates[group_idx[1]] / (100 + rates[group_idx[1]]))::bigint;'
-breaks 'a line'\''s total before tax kept without its tax' $K \
+breaks 'a line'\''s total before tax kept without its tax' $OK \
   '      totals[i] := totals[i] + taxes[i];' \
   '      totals[i] := totals[i];'
-breaks 'the per-document tax before tax not spread back' $K \
+breaks 'the per-document tax before tax not spread back' $OK \
   '            taxes[group_idx[j]] := spread[j];' \
   '            taxes[group_idx[j]] := pg_catalog.round(group_totals[j] * rates[group_idx[j]] / 100)::bigint;'
 breaks 'prices_include_tax ignored (always inclusive)' $K \

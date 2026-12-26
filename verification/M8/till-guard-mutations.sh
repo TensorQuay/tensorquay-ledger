@@ -213,8 +213,8 @@ breaks 'the limit does not say who can go on' $N \
   'A manager, or another whose' \
   'Nobody, nor another whose'
 breaks 'a sale tells no fact' $A \
-  '"sale.record" | "invoice.issue" | "quote.accept" => vec![UNDER_COST]' \
-  '"invoice.issue" | "quote.accept" => vec![UNDER_COST]'
+  '"sale.record" => vec![UNDER_COST, TAX_SHORT],' \
+  '"sale.record" => vec![TAX_SHORT],'
 breaks 'the loss is of no class' $A \
   'class: Some(COST),' \
   'class: None,'

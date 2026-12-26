@@ -5,8 +5,8 @@ use crate::module::Modules;
 use crate::{Gate, Principal, database, dictionary};
 use ledger_api::{ErrorBody, ErrorCode, Registry};
 use ledger_control::imports::{
-    HeldAccount, ImportKind, Mapping, Planner, RowPlan, Situation, Target, kind_in, missing,
-    propose, row_key, spec_of, targets, value_of,
+    Group, GroupPlan, HeldAccount, ImportKind, Mapping, Planner, RowFault, RowPlan, Situation,
+    Target, key_of, kind_in, missing, propose, spec_of, targets, value_of,
 };
 use serde_json::{Map, Value, json};
 use sqlx::{Postgres, Row, Transaction};
@@ -20,6 +20,10 @@ const UNMAPPED: ImportKind = ImportKind {
     key_target: None,
     update: None,
     synonyms: &[],
+    group_by: None,
+    open: None,
+    keyed: false,
+    personal: true,
 };
 
 /// A batch as a step of the import reads it.
@@ -111,6 +115,21 @@ async fn import_targets(
         columns.targets(tx, business, &mut fields).await?;
     }
     Ok(fields)
+}
+
+/// The fields a header is matched to: not one that is a value of the whole file (M8, task 9a). A platform's own column `Source`
+/// or `Location` is not the mapping's.
+pub(crate) fn offered(
+    modules: &Modules,
+    kind: Option<&ImportKind>,
+    fields: &[Target],
+) -> Vec<Target> {
+    let columns = kind.and_then(|kind| modules.import_columns(kind));
+    fields
+        .iter()
+        .filter(|target| !columns.is_some_and(|columns| columns.file_only(&target.field)))
+        .cloned()
+        .collect()
 }
 
 /// Whether a text of a file is a value of a target, as the command itself judges the form of its inputs.
@@ -235,9 +254,10 @@ impl Gate {
             note = Some(format!("there is no kind of import {kind}"));
             Vec::new()
         };
-        let proposal = propose(known.unwrap_or(&UNMAPPED), &headers, &fields);
+        let offered = offered(self.modules(), known, &fields);
+        let proposal = propose(known.unwrap_or(&UNMAPPED), &headers, &offered);
         // A batch of a module no longer in the program may also contain personal values.
-        let personal = known.is_none_or(|known| known.record == "party");
+        let personal = known.is_none_or(|known| known.personal);
         let may_see = !personal || row.get::<bool, _>(8);
         let samples: Vec<Value> = if may_see {
             sqlx::query_scalar(
@@ -316,11 +336,42 @@ pub struct ImportPlan {
     pub from: i64,
     pub through: i64,
     pub more: bool,
-    /// The reasons of any file of parties are personal: given to who holds the class, and the read is logged.
+    /// The reasons of a file with people in it are personal: given to who holds the class, and the read is logged.
     pub reasons_shown: bool,
+    /// Who brought the file in and who mapped it: whoever says yes to it reads whose work it is (M8). None: out of the reader's reach.
+    pub uploaded_by: Option<String>,
+    pub mapped_by: Option<String>,
     /// Column warnings without cell values, once per preview page.
     pub warnings: BTreeSet<String>,
     pub rows: Vec<(i64, ledger_control::imports::RowPlan)>,
+    /// Of a kind whose rows make groups, what each group is beside its plan, by its first row (M8, task 9a).
+    pub groups: BTreeMap<i64, Grouped>,
+    known: ImportKind,
+}
+
+impl ImportPlan {
+    /// The key of a row's command, or of the group's whose first row it is.
+    pub fn key(&self, row: i64) -> String {
+        key_of(&self.known, &self.file_digest, &self.mapping_digest, row)
+    }
+}
+
+/// A group of rows as a page shows it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Grouped {
+    pub name: String,
+    pub rows: Vec<i64>,
+    pub note: Option<String>,
+    settle: Option<Value>,
+    /// Each row with its group's name and its record's word, as they stay when its cells go (M8).
+    kept: Vec<(i64, Value, Value)>,
+}
+
+impl Grouped {
+    /// The question a person is asked when the page is applied, if there is one.
+    pub fn would_ask(&self) -> Option<&str> {
+        self.settle.as_ref()?["ask"]["sentence"].as_str()
+    }
 }
 
 /// A read of a batch that gives personal values, logged: who, which batch, when (the class `personal`, M3 task 7).
@@ -439,7 +490,7 @@ async fn plan_rows(
         through,
     } = asked_page;
     let keys: Vec<String> = (after + 1..=through)
-        .map(|row| row_key(file_digest, mapping_digest, row))
+        .map(|row| key_of(kind, file_digest, mapping_digest, row))
         .collect();
     let mut asked = Map::from_iter([
         ("batch".to_string(), json!(code)),
@@ -511,18 +562,190 @@ async fn plan_rows(
         .collect())
 }
 
+/// The groups of a page as their cells read, and the first fault of each that has one. Apart from what waits for the database: what
+/// it asks a cell with can't be kept while waiting.
+fn groups_read(
+    page: &Page<'_>,
+    by: &str,
+    found: &[Value],
+) -> (Vec<Group>, BTreeMap<i64, RowFault>) {
+    let planner = Planner {
+        kind: page.kind,
+        mapping: page.mapping,
+        targets: page.fields,
+        update: page.update,
+        headers: page.headers,
+        fits: &fits,
+        accounts: page.accounts,
+    };
+    let column = page
+        .mapping
+        .columns
+        .iter()
+        .find(|(_, field)| *field == by)
+        .map(|(column, _)| *column);
+    let (mut groups, mut faults) = (Vec::new(), BTreeMap::new());
+    for one in found {
+        let row = one["row"].as_i64().unwrap_or_default();
+        let mut rows = Vec::new();
+        if one["name"].is_null() {
+            faults.insert(
+                row,
+                RowFault {
+                    column,
+                    header: column.and_then(|column| page.headers.get(column - 1).cloned()),
+                    field: Some(by.to_string()),
+                    why: format!("row {row}: no name says which rows it goes with"),
+                },
+            );
+        }
+        // the cells of a group that is done went when its page was recorded (M8, 0080): nothing of it is asked again. While the
+        // page is being recorded they are still there, and the module says what it writes beside the command
+        let gone = one["rows"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().all(|each| each["cells"].is_null()));
+        for each in one["rows"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|_| !gone)
+        {
+            let number = each["row"].as_i64().unwrap_or_default();
+            match planner.values(number, &texts(&each["cells"])) {
+                Ok(values) => rows.push((number, values)),
+                // the first fault of the group is the group's
+                Err(fault) => {
+                    faults.entry(row).or_insert(fault);
+                }
+            }
+        }
+        if !gone && !faults.contains_key(&row) {
+            groups.push(Group {
+                row,
+                name: one["name"].as_str().unwrap_or_default().to_string(),
+                rows,
+                done: !one["event"].is_null(),
+            });
+        }
+    }
+    (groups, faults)
+}
+
+/// The plan of a page of a kind whose rows make groups (M8, task 9a): the groups whose first row is in the page, each with
+/// its rows from anywhere in the file, planned by the module. Done, held and undone are the gate's to say, before any cell is
+/// read; the module hears of a done group all the same, for what it settles beside the command.
+async fn plan_groups(
+    reading: &mut Transaction<'static, Postgres>,
+    modules: &Modules,
+    page: Page<'_>,
+) -> Result<(Vec<Planned>, BTreeMap<i64, Grouped>), ErrorBody> {
+    let by = page.kind.group_by.unwrap_or_default();
+    let columns = modules.import_columns(page.kind).ok_or_else(|| {
+        invalid(format!(
+            "the import of {} has no module here",
+            page.kind.kind
+        ))
+    })?;
+    let keys: Vec<String> = (page.after + 1..=page.through)
+        .map(|row| key_of(page.kind, page.file_digest, page.mapping_digest, row))
+        .collect();
+    let mut asked = Map::from_iter([
+        ("batch".to_string(), json!(page.code)),
+        ("after".to_string(), json!(page.after)),
+        ("limit".to_string(), json!(page.limit)),
+        ("keys".to_string(), json!(keys)),
+    ]);
+    asked.extend(place(page.mapping, by, "group_column", "group_fixed"));
+    asked.extend(place(
+        page.mapping,
+        page.kind.key_target.unwrap_or("code"),
+        "item_column",
+        "item_fixed",
+    ));
+    let found: Value = sqlx::query_scalar("select control.import_groups($1)")
+        .bind(Value::Object(asked))
+        .fetch_one(&mut **reading)
+        .await
+        .map_err(database)?;
+    let found = found.as_array().cloned().unwrap_or_default();
+    let (groups, mut faults) = groups_read(&page, by, &found);
+    let planned = columns
+        .groups(reading, page.code, page.mapping, &groups)
+        .await?;
+    if planned.len() != groups.len() {
+        return Err(ErrorBody::new(
+            ErrorCode::Error,
+            "the module planned other groups than it was given",
+        ));
+    }
+    let mut planned: BTreeMap<i64, GroupPlan> =
+        groups.iter().map(|group| group.row).zip(planned).collect();
+    let (mut rows, mut shown) = (Vec::new(), BTreeMap::new());
+    for one in &found {
+        let row = one["row"].as_i64().unwrap_or_default();
+        let event = one["event"].as_str().map(str::to_string);
+        let mut what = match faults.remove(&row) {
+            Some(fault) => GroupPlan::of(RowPlan::Fault(fault)),
+            None => planned
+                .remove(&row)
+                .unwrap_or_else(|| GroupPlan::of(RowPlan::Skipped("not planned".into()))),
+        };
+        if let Some(request) = one["held"].as_str() {
+            what = GroupPlan::of(RowPlan::Held(request.to_string()));
+        } else if let Some(undone) = one["undone"].as_str() {
+            what = GroupPlan::of(RowPlan::Skipped(format!(
+                "{undone} was reversed since: not booked again"
+            )));
+        } else if event.is_some() {
+            what.plan = RowPlan::Done;
+        }
+        shown.insert(
+            row,
+            Grouped {
+                name: one["name"].as_str().unwrap_or_default().to_string(),
+                rows: one["rows"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|each| each["row"].as_i64())
+                    .collect(),
+                note: what.note,
+                settle: what.settle,
+                kept: one["rows"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|each| {
+                        let row = each["row"].as_i64().unwrap_or_default();
+                        (row, each["key"].clone(), each["item"].clone())
+                    })
+                    .collect(),
+            },
+        );
+        rows.push(Planned {
+            row,
+            what: what.plan,
+            event,
+            key: Value::Null,
+            item: Value::Null,
+        });
+    }
+    Ok((rows, shown))
+}
+
 /// The outcome of each row of a page, for the command that records an apply (task 6d), planned in its own
 /// transaction: a row done is `applied`, with its event; held, `held`; a duplicate, `skipped`; every other row,
 /// `failed`: a row whose command did not commit is not applied. What a row's command would be does not change its
 /// outcome, so the record plans with no targets. A batch with no mapping, or a page beyond it, has no rows here:
-/// `control.apply_import` refuses it, saying why.
+/// `control.apply_import` refuses it, saying why. `settling`: whether the module writes what it has to beside the commands (that an
+/// order was shipped, a question for a person): when a page is applied, not when the file is ended.
 pub(crate) async fn outcomes_in(
     tx: &mut Transaction<'static, Postgres>,
-    kinds: &[ImportKind],
+    modules: &Modules,
     business: &str,
     code: &str,
-    after: i64,
-    limit: i64,
+    (after, limit): (i64, i64),
+    settling: bool,
 ) -> Result<Vec<Value>, ErrorBody> {
     let row = sqlx::query(
         "select b.kind, b.total_rows, b.headers, b.mapping, b.mapping_digest, b.file_digest \
@@ -547,39 +770,68 @@ pub(crate) async fn outcomes_in(
     if after >= total {
         return Ok(Vec::new());
     }
-    let kind = kind_of(kinds, &row.get::<String, _>(0))?;
+    let kind = kind_of(modules.import_kinds(), &row.get::<String, _>(0))?;
     let headers = texts(&row.get::<Value, _>(2));
     let mapping_digest: String = row.get::<Option<String>, _>(4).unwrap_or_default();
     let file_digest: String = row.get(5);
-    let planned = plan_rows(
-        tx,
-        Page {
-            code,
-            kind,
-            headers: &headers,
-            mapping: &mapping,
-            mapping_digest: &mapping_digest,
-            file_digest: &file_digest,
-            fields: &[],
-            update: &[],
-            accounts: &BTreeMap::new(),
-            after,
-            limit,
-            through: (after + limit).min(total),
-        },
-    )
-    .await?;
+    // a kind with groups is planned with its fields: what is skipped is read in its cells
+    let fields = if kind.group_by.is_some() {
+        targets_in(tx, business, kind, modules).await?
+    } else {
+        Vec::new()
+    };
+    let page = Page {
+        code,
+        kind,
+        headers: &headers,
+        mapping: &mapping,
+        mapping_digest: &mapping_digest,
+        file_digest: &file_digest,
+        fields: &fields,
+        update: &[],
+        accounts: &BTreeMap::new(),
+        after,
+        limit,
+        through: (after + limit).min(total),
+    };
+    let (planned, groups) = if kind.group_by.is_some() {
+        let (planned, groups) = plan_groups(tx, modules, page).await?;
+        if let Some(columns) = modules.import_columns(kind).filter(|_| settling) {
+            // a group whose command did not commit leaves nothing: it is planned again with the next page
+            let settle = planned
+                .iter()
+                .filter(|one| !matches!(one.what, RowPlan::Command(_) | RowPlan::Held(_)))
+                .filter_map(|one| groups.get(&one.row)?.settle.clone())
+                .collect();
+            columns.settled(tx, &mapping, settle).await?;
+        }
+        (planned, groups)
+    } else {
+        (plan_rows(tx, page).await?, BTreeMap::new())
+    };
     Ok(planned
         .into_iter()
-        .map(|planned| {
+        .flat_map(|planned| {
             let outcome = match planned.what {
                 RowPlan::Done => "applied",
                 RowPlan::Held(_) => "held",
-                RowPlan::DuplicateOfRow(_) | RowPlan::DuplicateOfRecord(_) => "skipped",
+                RowPlan::DuplicateOfRow(_)
+                | RowPlan::DuplicateOfRecord(_)
+                | RowPlan::Skipped(_) => "skipped",
                 RowPlan::Fault(_) | RowPlan::Command(_) => "failed",
             };
-            json!({"row": planned.row, "outcome": outcome, "event": planned.event,
-                   "key": planned.key, "item": planned.item})
+            // the outcome of a group is each of its rows', each with the group's name and its own id: they stay when its cells
+            // go. The event is an applied row's alone
+            let event = planned.event.filter(|_| outcome == "applied");
+            let rows = match groups.get(&planned.row) {
+                Some(group) => group.kept.clone(),
+                None => vec![(planned.row, planned.key, planned.item)],
+            };
+            rows.into_iter()
+                .map(move |(row, key, item)| {
+                    json!({"row": row, "outcome": outcome, "event": event, "key": key, "item": item})
+                })
+                .collect::<Vec<_>>()
         })
         .collect())
 }
@@ -623,7 +875,10 @@ impl Gate {
         let row = sqlx::query(
             "select b.kind, b.state, b.total_rows, b.headers, b.mapping, b.mapping_digest, b.file_digest, \
                     foundation.holds_class('personal'), \
-                    to_char(b.uploaded_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') \
+                    to_char(b.uploaded_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), \
+                    (select a.code from foundation.actor a where a.business_id = b.business_id and a.id = b.uploaded_by), \
+                    (select a.code from kernel.event e join foundation.actor a on a.business_id = e.business_id and a.id = e.actor_id \
+                      where e.business_id = b.business_id and e.id = b.mapped_event_id) \
                from control.import_batch b where b.business_id = $1::uuid and b.code = $2",
         )
         .bind(&self.business)
@@ -702,29 +957,35 @@ impl Gate {
         } else {
             BTreeMap::new()
         };
-        let mut rows: Vec<(i64, RowPlan)> = plan_rows(
-            &mut reading,
-            Page {
-                code,
-                kind: known,
-                headers: &headers,
-                mapping: &mapping,
-                mapping_digest: &mapping_digest,
-                file_digest: &file_digest,
-                fields: &fields,
-                update: &update,
-                accounts: &accounts,
-                after,
-                limit,
-                through,
-            },
-        )
-        .await?
-        .into_iter()
-        .map(|planned| (planned.row, planned.what))
-        .collect();
+        let page = Page {
+            code,
+            kind: known,
+            headers: &headers,
+            mapping: &mapping,
+            mapping_digest: &mapping_digest,
+            file_digest: &file_digest,
+            fields: &fields,
+            update: &update,
+            accounts: &accounts,
+            after,
+            limit,
+            through,
+        };
+        let (planned, groups) = if known.group_by.is_some() {
+            plan_groups(&mut reading, self.modules(), page).await?
+        } else {
+            (plan_rows(&mut reading, page).await?, BTreeMap::new())
+        };
+        let mut rows: Vec<(i64, RowPlan)> = planned
+            .into_iter()
+            .map(|planned| (planned.row, planned.what))
+            .collect();
         let mut warnings = BTreeSet::new();
-        if let Some(columns) = self.modules().import_columns(known) {
+        if let Some(columns) = self
+            .modules()
+            .import_columns(known)
+            .filter(|_| known.group_by.is_none())
+        {
             let uploaded_at: String = row.get(8);
             for (_, what) in &mut rows {
                 if let RowPlan::Command(command) = what {
@@ -732,8 +993,8 @@ impl Gate {
                 }
             }
         }
-        let shown = known.record != "party" || row.get::<bool, _>(7);
-        if known.record == "party" && shown {
+        let shown = !known.personal || row.get::<bool, _>(7);
+        if known.personal && shown {
             // a plan whose reasons may quote personal values is logged as a read: who, which batch, when
             log_personal(&mut reading, code).await?;
             reading.commit().await.map_err(database)?;
@@ -751,8 +1012,12 @@ impl Gate {
             through,
             more: through < total,
             reasons_shown: shown,
+            uploaded_by: row.get(9),
+            mapped_by: row.get(10),
             warnings,
             rows,
+            groups,
+            known: *known,
         })
     }
 }

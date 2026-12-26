@@ -19,6 +19,10 @@ pub(crate) const KIND: ImportKind = ImportKind {
         ("sms.consent", &["SMS opt-in"]),
         ("consent.date", &["date"]),
     ],
+    group_by: None,
+    open: None,
+    keyed: false,
+    personal: true,
 };
 
 fn column(field: String, kind: InputKind) -> ImportTarget {

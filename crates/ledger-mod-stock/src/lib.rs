@@ -24,7 +24,7 @@ pub mod uncosted;
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "4";
+pub const VERSION: &str = "5";
 
 /// The groups a permission names: the day's stock work (staff, at their own location), what staff may only propose
 /// (the stock pack's rule `stock-needs-approval` holds it), the set-up of locations and reorder points, and the job's.
@@ -539,6 +539,12 @@ fn info_receive() -> CommandInfo {
                 InputKind::Text,
                 false,
                 "The supplier's delivery note, taken once per supplier",
+            ),
+            InputSpec::new(
+                "again",
+                InputKind::Text,
+                false,
+                "The receipt of that note that was reversed, to receive it once more",
             ),
         ],
     }

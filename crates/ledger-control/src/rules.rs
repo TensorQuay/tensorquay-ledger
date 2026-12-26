@@ -167,6 +167,9 @@ pub const PROPOSE_ONLY: &str = "propose-only";
 /// The code of the hold of an agent's command that names another day than the business's today (M8).
 pub const OTHER_DAY: &str = "agent-other-day";
 
+/// The warning beside whatever is recorded for another day than today.
+pub const RECORDED_FOR_ANOTHER_DAY: &str = "recorded-for-another-day";
+
 /// The gate's own holds: an agent's own person decides them. No rule of a business or of a pack may take their codes.
 pub const GATES_OWN: [&str; 2] = [PROPOSE_ONLY, OTHER_DAY];
 
@@ -224,7 +227,7 @@ impl Dated {
     /// What the reply says of a command recorded for another day than today; nothing for today.
     pub fn warning(&self) -> Option<Value> {
         (self.ago != 0).then(|| {
-            json!({"rule": "recorded-for-another-day", "layer": "gate", "day": self.day,
+            json!({"rule": RECORDED_FOR_ANOTHER_DAY, "layer": "gate", "day": self.day,
                    "message": format!("recorded for {}", self.said())})
         })
     }

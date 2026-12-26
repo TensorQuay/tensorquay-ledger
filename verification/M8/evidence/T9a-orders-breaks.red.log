@@ -1,0 +1,210 @@
+# evidence: T9a-orders-breaks (red)
+# command: verification/M8/T9a-orders-mutations.sh
+# when: 2026-12-26T05:28:41Z
+# commit: a2b360e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a reversed document keeps its reference: 2 test(s) fail
+           a_payout_and_a_delivery_again
+           a_reversed_order_stays_out_until_it_is_asked_for
+CAUGHT   a reversed reference comes back by itself: 2 test(s) fail
+           a_payout_and_a_delivery_again
+           a_reversed_order_stays_out_until_it_is_asked_for
+CAUGHT   again names any document: 1 test(s) fail
+           a_reversed_order_stays_out_until_it_is_asked_for
+CAUGHT   the look for the earlier one takes the undone first: 1 test(s) fail
+           a_reversed_order_stays_out_until_it_is_asked_for
+CAUGHT   a payout reversed is a duplicate for ever: 1 test(s) fail
+           a_payout_and_a_delivery_again
+CAUGHT   a delivery's again is dropped: 1 test(s) fail
+           a_payout_and_a_delivery_again
+CAUGHT   the order's discount is taken off its shipping: 1 test(s) fail
+           shipping_is_a_line_of_its_own_and_goes_back_whole
+CAUGHT   shipping on the sales' account: 1 test(s) fail
+           shipping_is_a_line_of_its_own_and_goes_back_whole
+CAUGHT   the stated tax ignored: 4 test(s) fail
+           a_file_warns_as_a_sale_by_hand_does
+           an_order_sent_abroad
+           a_tax_typed_too_low_waits
+           sgp_008_the_platform_s_tax_is_booked
+CAUGHT   the stated tax all on no line: 4 test(s) fail
+           a_file_warns_as_a_sale_by_hand_does
+           an_order_sent_abroad
+           a_tax_typed_too_low_waits
+           sgp_008_the_platform_s_tax_is_booked
+CAUGHT   a stated tax without a source: 1 test(s) fail
+           sgp_008_the_platform_s_tax_is_booked
+CAUGHT   a charge given back in part: 1 test(s) fail
+           shipping_is_a_line_of_its_own_and_goes_back_whole
+CAUGHT   a charge given back from the sales' account: 1 test(s) fail
+           shipping_is_a_line_of_its_own_and_goes_back_whole
+CAUGHT   a group is one row: 7 test(s) fail
+           a_file_ended_asks_nobody
+           a_file_partly_applied_is_applied_again
+           a_group_split_across_the_file
+           a_name_nobody_wrote_and_a_name_twice
+           an_order_s_key_names_its_kind
+           imp_015_an_order_of_three_rows
+           imp_018_a_fault_on_row_2
+CAUGHT   the same file says done of a reversed order: 1 test(s) fail
+           a_reversed_order_stays_out_until_it_is_asked_for
+CAUGHT   a name taken twice: 1 test(s) fail
+           the_name_finds_the_order
+CAUGHT   a name taken in every source: 1 test(s) fail
+           the_name_finds_the_order
+CAUGHT   an order found by its id alone: 1 test(s) fail
+           the_name_finds_the_order
+CAUGHT   the last look is the first: 1 test(s) fail
+           a_reversed_order_stays_out_until_it_is_asked_for
+CAUGHT   the sign is part of the name: 1 test(s) fail
+           the_name_finds_the_order
+CAUGHT   a cent asks a person: 1 test(s) fail
+           sgp_008_the_platform_s_tax_is_booked
+CAUGHT   more than a cent asks nobody: 2 test(s) fail
+           an_order_sent_abroad
+           sgp_008_the_platform_s_tax_is_booked
+CAUGHT   a question asked every day: 1 test(s) fail
+           sim_022_an_order_that_does_not_add_up_is_asked_about_once
+CAUGHT   other figures ask nobody: 1 test(s) fail
+           sim_022_an_order_that_does_not_add_up_is_asked_about_once
+CAUGHT   shipped is not kept: 1 test(s) fail
+           imp_017_cancelled_before_shipping_and_after
+CAUGHT   the tax on top is not seen: 1 test(s) fail
+           the_tax_is_in_the_total_or_the_file_is_refused
+CAUGHT   an order that doesn't add up is booked: 2 test(s) fail
+           an_order_without_tax_adds_up_too
+           sim_022_an_order_that_does_not_add_up_is_asked_about_once
+CAUGHT   the sum asked only of an order with tax: 1 test(s) fail
+           an_order_without_tax_adds_up_too
+CAUGHT   what was given back is not read: 1 test(s) fail
+           cancelled_is_not_given_back
+CAUGHT   cancelled with nothing given back asks nobody: 1 test(s) fail
+           cancelled_is_not_given_back
+CAUGHT   an order cancelled before it came in is booked: 1 test(s) fail
+           cancelled_before_it_came_in
+CAUGHT   the day it was made, not paid: 1 test(s) fail
+           the_day_it_was_paid
+CAUGHT   the order under another source not looked at: 1 test(s) fail
+           the_source_typed_differently
+CAUGHT   another platform's order is this one: 1 test(s) fail
+           the_source_typed_differently
+CAUGHT   a change is only shown: 1 test(s) fail
+           a_changed_order_is_asked_about_once
+CAUGHT   other goods at the same total are no change: 1 test(s) fail
+           a_changed_order_is_asked_about_once
+CAUGHT   an order sent abroad is taxed as at home: 1 test(s) fail
+           an_order_sent_abroad
+CAUGHT   the platform's own Source is the mapping's: 33 test(s) fail
+           a_changed_order_is_asked_about_once
+           a_file_ended_asks_nobody
+           a_file_partly_applied_is_applied_again
+           a_file_warns_as_a_sale_by_hand_does
+           a_group_split_across_the_file
+           a_line_not_taxable_needs_its_own_code
+           an_agent_s_daily_file_waits_for_a_person
+           a_name_nobody_wrote_and_a_name_twice
+           an_id_is_one_order_s
+           an_order_not_sold_yet_is_skipped
+           an_order_of_nothing
+           an_order_sent_abroad
+           an_order_s_key_names_its_kind
+           an_order_without_tax_adds_up_too
+           a_part_given_back_is_asked_about
+           a_payout_and_a_delivery_again
+           a_reversed_order_stays_out_until_it_is_asked_for
+           cancelled_before_it_came_in
+           cancelled_is_not_given_back
+           imp_015_an_order_of_three_rows
+           imp_016_the_same_file_twice_then_an_overlap
+           imp_017_cancelled_before_shipping_and_after
+           imp_018_a_fault_on_row_2
+           nothing_of_the_buyers_stays
+           sgp_008_the_platform_s_tax_is_booked
+           sim_022_an_order_that_does_not_add_up_is_asked_about_once
+           the_buyers_in_a_file_are_personal
+           the_day_it_was_paid
+           the_name_finds_the_order
+           the_source_typed_differently
+           the_tax_is_in_the_total_or_the_file_is_refused
+           till_sales_of_two_shops_are_two_files
+           what_the_file_can_t_say_is_a_fault
+CAUGHT   a command that failed leaves its question: 1 test(s) fail
+           a_file_partly_applied_is_applied_again
+CAUGHT   till sales of two shops leave one shelf: 1 test(s) fail
+           till_sales_of_two_shops_are_two_files
+CAUGHT   an order in another currency is booked: 1 test(s) fail
+           what_the_file_can_t_say_is_a_fault
+CAUGHT   two ways to pay booked as one: 1 test(s) fail
+           what_the_file_can_t_say_is_a_fault
+CAUGHT   an order not paid is booked: 1 test(s) fail
+           an_order_not_sold_yet_is_skipped
+CAUGHT   a status nobody knows is booked: 1 test(s) fail
+           an_order_not_sold_yet_is_skipped
+CAUGHT   a line not taxable is taxed: 1 test(s) fail
+           a_line_not_taxable_needs_its_own_code
+CAUGHT   a cancelled order is on the shelf again though shipped: 1 test(s) fail
+           imp_017_cancelled_before_shipping_and_after
+CAUGHT   two orders of one name are one: 1 test(s) fail
+           a_name_nobody_wrote_and_a_name_twice
+CAUGHT   skipped is recorded as failed: 2 test(s) fail
+           an_order_not_sold_yet_is_skipped
+           imp_016_the_same_file_twice_then_an_overlap
+CAUGHT   the record is planned without the fields: 11 test(s) fail
+           a_changed_order_is_asked_about_once
+           a_file_partly_applied_is_applied_again
+           an_order_not_sold_yet_is_skipped
+           an_order_of_nothing
+           an_order_without_tax_adds_up_too
+           a_part_given_back_is_asked_about
+           cancelled_before_it_came_in
+           cancelled_is_not_given_back
+           imp_016_the_same_file_twice_then_an_overlap
+           imp_017_cancelled_before_shipping_and_after
+           sim_022_an_order_that_does_not_add_up_is_asked_about_once
+CAUGHT   only the first row of a group is recorded: 4 test(s) fail
+           a_file_ended_asks_nobody
+           a_file_partly_applied_is_applied_again
+           a_group_split_across_the_file
+           imp_015_an_order_of_three_rows
+CAUGHT   an order that is done has no name when its cells are gone: 1 test(s) fail
+           a_file_partly_applied_is_applied_again
+CAUGHT   the key of a new kind without the kind: 1 test(s) fail
+           an_order_s_key_names_its_kind
+CAUGHT   the key of an old kind has its kind: 1 test(s) fail
+           an_order_s_key_names_its_kind
+CAUGHT   what an order warns of is lost in the preview: 1 test(s) fail
+           a_file_warns_as_a_sale_by_hand_does
+CAUGHT   what an order warned of is lost once it is applied: 1 test(s) fail
+           a_file_warns_as_a_sale_by_hand_does
+CAUGHT   the warnings are not counted: 1 test(s) fail
+           a_file_warns_as_a_sale_by_hand_does
+CAUGHT   whose file it is isn't said: 1 test(s) fail
+           a_file_warns_as_a_sale_by_hand_does
+CAUGHT   a file of orders holds nobody's name: 1 test(s) fail
+           the_buyers_in_a_file_are_personal
+CAUGHT   a preview of people's cells is not written down: 1 test(s) fail
+           the_buyers_in_a_file_are_personal
+CAUGHT   an id a spreadsheet rounded is taken: 1 test(s) fail
+           an_id_is_one_order_s
+CAUGHT   one id under two names in a file is two orders': 1 test(s) fail
+           an_id_is_one_order_s
+CAUGHT   one id under another name than the books' is that order: 1 test(s) fail
+           an_id_is_one_order_s
+CAUGHT   a new order given back in part asks nobody: 1 test(s) fail
+           a_part_given_back_is_asked_about
+CAUGHT   a known order given back in part asks nobody: 1 test(s) fail
+           a_part_given_back_is_asked_about
+CAUGHT   what the books gave back is asked about: 1 test(s) fail
+           a_part_given_back_is_asked_about
+CAUGHT   a file that can't say what was given back is taken: 2 test(s) fail
+           a_part_given_back_is_asked_about
+           cancelled_is_not_given_back
+CAUGHT   a tax typed too low is nobody's business: 1 test(s) fail
+           a_tax_typed_too_low_waits
+CAUGHT   a cent of tax is a difference: 1 test(s) fail
+           a_tax_typed_too_low_waits
+CAUGHT   every row says that it is of another day: 1 test(s) fail
+           a_file_warns_as_a_sale_by_hand_does
+breaks: 69 caught, 0 missed or not run
+# ----
+# exit code: 1

@@ -334,6 +334,10 @@ impl Module for Test {
                 key_target: None,
                 update: None,
                 synonyms: &[],
+                group_by: None,
+                open: None,
+                keyed: false,
+                personal: true,
             })
             .collect()
     }

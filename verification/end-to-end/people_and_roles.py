@@ -231,7 +231,8 @@ def who_gets_in(shop, sums):
             if not given.get("required"):
                 continue
             if given["kind"] == "records":
-                fields = [f for f in given["fields"] if f.get("required")]
+                # a line may be named by one of two fields, and then neither is required by itself
+                fields = [f for f in given["fields"] if f.get("required")] or given["fields"][:1]
                 record = ",".join(f"{field['name']}={example(field)}" for field in fields)
                 words += ["--" + SINGULAR.get(given["name"], given["name"]), record]
             else:

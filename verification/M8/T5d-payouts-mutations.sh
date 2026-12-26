@@ -21,7 +21,10 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 K=migrations/0067_payouts.sql
 M=crates/ledger-mod-sales/migrations/0005_payouts.sql
 PACK=packs/domain/sales-1.2.toml
-files="$K $M $PACK"
+# task 9a restates these functions: their breaks are made where they are now
+OK=migrations/0090_orders.sql
+OM=crates/ledger-mod-sales/migrations/0009_orders.sql
+files="$K $M $PACK $OK $OM"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -70,80 +73,78 @@ breaks() {
   fi
 }
 
-breaks 'the payout'\''s net check removed (SAL-012)' $K \
+breaks 'the payout'\''s net check removed (SAL-012)' $OK \
   '  if net <> rows_net then' \
   '  if false then'
-breaks 'the rows'\'' net check removed' $K \
+breaks 'the rows'\'' net check removed' $OK \
   '    if given_net is not null and given_net <> row_net then' \
   '    if false then'
-breaks 'a row'\''s net kept as given (not worked out) when absent' $K \
+breaks 'a row'\''s net kept as given (not worked out) when absent' $OK \
   '      '\''net_minor'\'', row_net));' \
   '      '\''net_minor'\'', given_net));'
-breaks 'the fee'\''s GST at the rate of the day recorded, not paid_on'\''s' $K \
+breaks 'the fee'\''s GST at the rate of the day recorded, not paid_on'\''s' $OK \
   '    rate := kernel.tax_rate_on(code, paid_on);' \
   '    rate := kernel.tax_rate_on(code, today);'
-breaks 'the fee'\''s GST rounded down' $K \
+breaks 'the fee'\''s GST rounded down' $OK \
   '    fee_tax := pg_catalog.round(fee_sum * rate / (100 + rate))::bigint;' \
   '    fee_tax := pg_catalog.floor(fee_sum * rate / (100 + rate))::bigint;'
-breaks 'GST claimed on a blocked code' $K \
+breaks 'GST claimed on a blocked code' $OK \
   '    if tc.claimable then' \
   '    if true then'
-breaks 'a sale code taken for the fee' $K \
+breaks 'a sale code taken for the fee' $OK \
   '    if tc.applies_to not in ('\''purchase'\'', '\''both'\'') then' \
   '    if false then'
-breaks 'the fee'\''s code read as of the day recorded' $K \
+breaks 'the fee'\''s code read as of the day recorded' $OK \
   '  code := kernel.sale_setting('\''sales.fee_tax_code'\'', paid_on);' \
   '  code := kernel.sale_setting('\''sales.fee_tax_code'\'', today);'
-breaks 'the answer does not name the day the fee'\''s code starts' $K \
+breaks 'the answer does not name the day the fee'\''s code starts' $OK \
   ''\''fee_tax_code_from'\'', code_from::text,' \
   ''\''fee_tax_code_from'\'', null,'
-breaks 'the answer does not name the fee'\''s code used' $K \
+breaks 'the answer does not name the fee'\''s code used' $OK \
   '|| pg_catalog.jsonb_build_object('\''fee_tax_code'\'', code);' \
   '|| pg_catalog.jsonb_build_object('\''fee_tax_code'\'', null);'
-breaks 'the clearing account credited by the net' $K \
+breaks 'the clearing account credited by the net' $OK \
   ''\''amount_minor'\'', -gross,' \
   ''\''amount_minor'\'', -net,'
-breaks 'the input-tax line kept at 0.00 (not left out)' $K \
+breaks 'the input-tax line kept at 0.00 (not left out)' $OK \
   '  if claimed <> 0 then' \
   '  if code is not null then'
-breaks 'the entry dated now, not the start of paid_on' $K \
+breaks 'the entry dated now, not the start of paid_on' $OK \
   '  effective := paid_on::timestamp at time zone zone;' \
   '  effective := pg_catalog.now();'
-breaks 'the duplicate check removed' $K \
-  '   where d.business_id = b and d.source = doc_source and d.outside_ref = reference;' \
-  '   where d.business_id = b and d.source = doc_source and d.outside_ref = reference and false;'
-breaks 'the fee line'\''s GST not on the document line' $K \
+breaks 'the duplicate check removed' $OK \
+  '   where d.business_id = b and d.source = doc_source and d.outside_ref = reference' \
+  '   where d.business_id = b and false and d.source = doc_source and d.outside_ref = reference'
+breaks 'the fee line'\''s GST not on the document line' $OK \
   ''\''tax_rate'\'', rate::text, '\''tax_minor'\'', fee_tax))));' \
   ''\''tax_rate'\'', rate::text, '\''tax_minor'\'', 0))));'
-breaks 'the PO-'\''s total the gross, not the fee' $K \
+breaks 'the PO-'\''s total the gross, not the fee' $OK \
   '    '\''total_minor'\'', fee_sum, '\''tax_minor'\'', fee_tax,' \
   '    '\''total_minor'\'', gross, '\''tax_minor'\'', fee_tax,'
-breaks 'the reference kept under payouts whatever the source' $K \
+breaks 'the reference kept under payouts whatever the source' $OK \
   '  doc_source := case when source is null then '\''payouts'\'' else source || '\''-payouts'\'' end;' \
   '  doc_source := '\''payouts'\'';'
-breaks 'the source'\''s length not checked' $K \
+breaks 'the source'\''s length not checked' $OK \
   '  if source is not null and source !~ '\''^[a-z][a-z0-9_-]{0,22}$'\'' then' \
   '  if false then'
-breaks 'another currency taken' $K \
+breaks 'another currency taken' $OK \
   '  if p ->> '\''currency'\'' is not null and p ->> '\''currency'\'' is distinct from clearing.currency then' \
   '  if false then'
-breaks 'paid_on in the future taken' $M \
+breaks 'paid_on in the future taken' $OM \
   'and (m ->> '\''paid_on'\'')::date > today then' \
   'and false then'
-breaks 'the rows not written' $M \
+breaks 'the rows not written' $OM \
   '    insert into mod_sales.payout_transaction (business_id, document_id, line_no, kind, order_ref, amount_minor,' \
   '    continue; insert into mod_sales.payout_transaction (business_id, document_id, line_no, kind, order_ref, amount_minor,'
-breaks 'an order not found refused instead of listed' $M \
+breaks 'an order not found refused instead of listed' $OM \
   '        unmatched := unmatched || (t ->> '\''order'\'');' \
   '        perform kernel.refuse('\''payout.order-not-found'\'', '\''{}'\'', '\''the order is not found'\'');'
-breaks 'orders not matched by number' $M \
-  '           and pg_catalog.upper(d.number) = pg_catalog.upper(t ->> '\''order'\'');' \
-  '           and false;'
-breaks 'orders without a source matched by outside reference' $M \
-  '      if m ->> '\''source'\'' is not null then' \
-  '      if true then' \
-  'and d.source = m ->> '\''source'\''' \
-  'and true'
+breaks 'orders not matched by number' $OM \
+  '   where d.business_id = b and d.number = pg_catalog.upper(pg_catalog.btrim(word)) and d.doc_type in ('\''sale'\'', '\''invoice'\'');' \
+  '   where false;'
+breaks 'orders without a source matched by outside reference' $OM \
+  '  if source is not null then' \
+  '  select d.id into made from kernel.document d where d.business_id = b and d.outside_ref = word limit 1; if found then return made; end if; if source is not null then'
 breaks 'the payout lands nowhere' $M \
   '  if command = '\''payout.record'\'' then' \
   '  if command = '\''payout.record'\'' then return '\''{}'\''; end if; if false then'

@@ -34,7 +34,10 @@ PACK=packs/domain/sales-1.2.toml
 X=crates/ledger-control/src/expressions.rs
 SIM=crates/ledger-sim/src/replay.rs
 W=crates/ledger-sim/src/world/shop_small.rs
-files="$K $K83 $K5 $K6 $V $L0076 $M $M4 $PACK $X $SIM $W"
+# task 9a restates these functions: their breaks are made where they are now
+OK=migrations/0090_orders.sql
+OM=crates/ledger-mod-sales/migrations/0009_orders.sql
+files="$K $K83 $K5 $K6 $V $L0076 $M $M4 $PACK $X $SIM $W $OK $OM"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -87,9 +90,9 @@ breaks() {
   fi
 }
 
-breaks 'the order discount all on the first line' $K5 \
-  '  shares := kernel.sale_spread(order_discount, nets);' \
-  '  shares := pg_catalog.array_fill(0::bigint, array[n]); shares[1] := order_discount;'
+breaks 'the order discount all on the first line' $OK \
+  '  shares := kernel.sale_spread(order_discount, nets[1:goods]);' \
+  '  shares := pg_catalog.array_fill(0::bigint, array[goods]); shares[1] := order_discount;'
 breaks 'the spread'\''s remainder on the first line, not the last' $K \
   '  for i in 1 .. k - 1 loop' \
   '  for i in 2 .. k loop' \
@@ -107,60 +110,60 @@ breaks 'the last line'\''s share left below zero' $K \
 breaks 'the last line'\''s share left above its value' $K \
   '  elsif shares[k] > weights[k] then' \
   '  elsif false then'
-breaks 'tax worked out exclusive (price x rate / 100)' $K5 \
+breaks 'tax worked out exclusive (price x rate / 100)' $OK \
   'taxes[i] := pg_catalog.round(totals[i] * rates[i] / (100 + rates[i]))::bigint;' \
   'taxes[i] := pg_catalog.round(totals[i] * rates[i] / 100)::bigint;'
-breaks 'tax per line where the setting says per document' $K5 \
+breaks 'tax per line where the setting says per document' $OK \
   '    if rounding = '\''document'\'' then' \
   '    if false then'
-breaks 'tax per document where the setting says per line' $K5 \
+breaks 'tax per document where the setting says per line' $OK \
   '    if rounding = '\''document'\'' then' \
   '    if true then'
-breaks 'the document'\''s tax not spread back to its lines' $K5 \
+breaks 'the document'\''s tax not spread back to its lines' $OK \
   '            taxes[group_idx[j]] := spread[j];' \
   '            taxes[group_idx[j]] := pg_catalog.round(group_totals[j] * rates[group_idx[j]] / (100 + rates[group_idx[j]]))::bigint;'
-breaks 'the rate read on the day recorded, not the sale'\''s own day' $K5 \
+breaks 'the rate read on the day recorded, not the sale'\''s own day' $OK \
   'kernel.tax_rate_on(t.code, day)' \
   'kernel.tax_rate_on(t.code, today)'
-breaks 'tax.rounding unset taken as per line' $K5 \
+breaks 'tax.rounding unset taken as per line' $OK \
   '    if rounding is null then' \
   '    if false then'
 breaks 'the agreement check'\''s body emptied' $K5 \
   '  if totals <> payments_minor or taxes <> tax_line_minor then' \
   '  if false then'
-breaks 'the payments'\'' total not checked' $K6 \
+breaks 'the payments'\'' total not checked' $OK \
   '  if paid <> total then' \
   '  if false then'
-breaks 'every payment on the first method'\''s account' $K6 \
+breaks 'every payment on the first method'\''s account' $OK \
   '    pay_acc := kernel.sale_account('\''sales.method.'\'' || method, today);' \
   '    pay_acc := kernel.sale_account('\''sales.method.'\'' || (s -> '\''payments'\'' -> 0 ->> '\''method'\''), today);'
-breaks 'an unknown method falls back to cash' $K6 \
+breaks 'an unknown method falls back to cash' $OK \
   '    if method is null or not exists (select 1 from control.setting_def d' \
   '    if method is null and not exists (select 1 from control.setting_def d' \
   '    pay_acc := kernel.sale_account('\''sales.method.'\'' || method, today);' \
   '    pay_acc := kernel.sale_account(coalesce((select d.code from control.setting_def d where d.business_id = b and d.code = '\''sales.method.'\'' || method), '\''sales.method.cash'\''), today);'
-breaks 'the tax code not checked against the business'\''s (an unknown one taken as exempt)' $K5 \
+breaks 'the tax code not checked against the business'\''s (an unknown one taken as exempt)' $OK \
   '    select * into t from kernel.tax_code x where x.business_id = b and x.code = line ->> '\''tax_code'\'';' \
   '    select * into t from kernel.tax_code x where x.business_id = b and x.code = coalesce((select y.code from kernel.tax_code y where y.business_id = b and y.code = line ->> '\''tax_code'\''), '\''ES'\'');'
-breaks 'a purchase code taken on a sale' $K5 \
+breaks 'a purchase code taken on a sale' $OK \
   '    if t.applies_to = '\''purchase'\'' then' \
   '    if false then'
-breaks 'a sale of 0.00 taken' $K6 \
+breaks 'a sale of 0.00 taken' $OK \
   '  if total = 0 then' \
   '  if false then'
-breaks 'a quantity of zero or below taken' $K5 \
-  '    if q is null or q <= 0 then' \
+breaks 'a quantity of zero or below taken' $OK \
+  '    if coalesce(q, 0) <= 0 then' \
   '    if q is null then'
-breaks 'the document'\''s party the duplicate, not the survivor' $K83 \
+breaks 'the document'\''s party the duplicate, not the survivor' $OK \
   '    select coalesce(p.merged_into_id, p.id) into party from kernel.party p' \
   '    select p.id into party from kernel.party p'
-breaks 'first_status ignored (posted always)' $K6 \
+breaks 'first_status ignored (posted always)' $OK \
   '    '\''doc_type'\'', '\''sale'\'', '\''status'\'', coalesce(status, '\''posted'\''),' \
   '    '\''doc_type'\'', '\''sale'\'', '\''status'\'', '\''posted'\'','
-breaks 'the sale'\''s document in the root unit, not the location'\''s' $K6 \
+breaks 'the sale'\''s document in the root unit, not the location'\''s' $OK \
   ''\''unit'\'', loc.org_unit_id, '\''party'\'', s ->> '\''party'\'','  \
   ''\''party'\'', s ->> '\''party'\'','
-breaks 'the money entry'\''s failure swallowed (two writes, not one event)' $K6 \
+breaks 'the money entry'\''s failure swallowed (two writes, not one event)' $OK \
   '  written := kernel.write_entry(pg_catalog.jsonb_build_object('\''kind'\'', '\''money'\'', '\''lines'\'', mlines, '\''document_id'\'', doc.id,' \
   '  begin written := kernel.write_entry(pg_catalog.jsonb_build_object('\''kind'\'', '\''money'\'', '\''lines'\'', mlines, '\''document_id'\'', doc.id,' \
   '  perform kernel.sale_lines_agree(costed, pay_written, tax_written);' \
@@ -174,7 +177,7 @@ breaks 'the location'\''s back-order flag ignored' $L0076 \
 breaks 'goods sold at the last receipt'\''s cost, not the average' $V \
   'average := pg_catalog.round(k.amount::numeric / k.on_hand)::bigint;' \
   'average := coalesce(k.last_receipt, 0);'
-breaks 'the outside order'\''s reference left out' $M4 \
+breaks 'the outside order'\''s reference left out' $OM \
   ''\''party'\'', m ->> '\''party'\'', '\''source'\'', m ->> '\''source'\'',' \
   ''\''party'\'', m ->> '\''party'\'',' \
   '    '\''outside_ref'\'', m ->> '\''outside_ref'\'', '\''effective_at'\'', mod_sales.not_future(' \

@@ -19,7 +19,7 @@ G=crates/ledger-gate/src/lib.rs
 D=crates/ledger-gate/src/module.rs
 L=crates/ledger-services/src/exports/printed.rs
 M=crates/ledger-mod-sales/migrations/0007_printed.sql
-S=packs/domain/sales-1.2.toml
+S=packs/domain/sales-1.5.toml
 files="$T $G $D $L $M $S"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi

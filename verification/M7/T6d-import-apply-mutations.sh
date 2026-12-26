@@ -68,7 +68,7 @@ breaks "a row done is recorded as failed" $G \
 breaks "a held row is recorded as failed" $G \
   "                RowPlan::Held(_) => \"held\"," "                RowPlan::Held(_) => \"failed\","
 breaks "a duplicate is recorded as failed" $G \
-  "                RowPlan::DuplicateOfRow(_) | RowPlan::DuplicateOfRecord(_) => \"skipped\"," "                RowPlan::DuplicateOfRow(_) | RowPlan::DuplicateOfRecord(_) => \"failed\","
+  "                | RowPlan::Skipped(_) => \"skipped\"," "                | RowPlan::Skipped(_) => \"failed\","
 breaks "a row whose command did not commit is recorded as applied" $G \
   "                RowPlan::Fault(_) | RowPlan::Command(_) => \"failed\"," "                RowPlan::Fault(_) | RowPlan::Command(_) => \"applied\","
 breaks "a batch cancelled is planned for apply" $G \
@@ -130,11 +130,11 @@ breaks "rows are run without a key, or as a dry run" $S \
 breaks "a dry run is refused as a request without a key" $S \
   "        let why = if dry_run {" "        let why = if false {"
 breaks "a row is run under another key" $S \
-  "                let own_key = row_key(&plan.file_digest, &plan.mapping_digest, *row);" "                let own_key = row_key(&plan.file_digest, \"\", *row);"
+  "                let own_key = plan.key(*row);" "                let own_key = plan.key(1);"
 breaks "a held row is said to fail" $S \
   "                    Some(error) if error.code == ErrorCode::NeedsApproval => {" "                    Some(error) if false => {"
 breaks "an applied row is called done" $S \
-  "                    None => json!({\"row\": row, \"outcome\": \"applied\", \"command\": command.command})," "                    None => json!({\"row\": row, \"outcome\": \"done\", \"command\": command.command}),"
+  "json!({\"row\": row, \"outcome\": \"applied\", \"command\": command.command});" "json!({\"row\": row, \"outcome\": \"done\", \"command\": command.command});"
 breaks "a failed row names no code" $S \
   "                                          \"code\": error.code.as_str(), \"reason\": error.message," "                                          \"code\": \"error\", \"reason\": error.message,"
 breaks "a failed row names no rule" $S \
@@ -142,7 +142,7 @@ breaks "a failed row names no rule" $S \
 breaks "the record is given another mapping" $S \
   "    asked.insert(\"mapping_digest\".into(), json!(plan.mapping_digest));" "    asked.insert(\"mapping_digest\".into(), json!(\"0\".repeat(128)));"
 breaks "the answer says the state before the record" $S \
-  "    let answer = json!({\"batch\": plan.batch, \"kind\": plan.kind, \"state\": result[\"state\"]," "    let answer = json!({\"batch\": plan.batch, \"kind\": plan.kind, \"state\": plan.state,"
+  "    let mut answer = json!({\"batch\": plan.batch, \"kind\": plan.kind, \"state\": result[\"state\"]," "    let mut answer = json!({\"batch\": plan.batch, \"kind\": plan.kind, \"state\": plan.state,"
 breaks "a replayed record is not said" $S \
   "    if recorded.is_replayed() {" "    if false {"
 breaks "a row's source is not its row" $S \

@@ -805,6 +805,8 @@ fn import_pages(url: &str, step: &str, arguments: &[String]) -> Result<(String, 
     let (mut after, mut pages) = (0_i64, 0_usize);
     let (mut counts, mut rows) = (serde_json::Map::new(), Vec::new());
     let mut warnings = std::collections::BTreeSet::new();
+    let mut warned = std::collections::BTreeMap::<String, i64>::new();
+    let mut groups = 0_i64;
     let mut first: Option<Value> = None;
     let last = loop {
         pages += 1;
@@ -872,6 +874,9 @@ fn import_pages(url: &str, step: &str, arguments: &[String]) -> Result<(String, 
                 .filter_map(Value::as_str)
                 .map(str::to_owned),
         );
+        for (of, lines) in result["warned"].as_object().into_iter().flatten() {
+            *warned.entry(of.clone()).or_default() += lines.as_i64().unwrap_or(0);
+        }
         for (outcome, count) in result["counts"].as_object().into_iter().flatten() {
             let so_far = counts.get(outcome).and_then(Value::as_i64).unwrap_or(0);
             counts.insert(
@@ -885,10 +890,17 @@ fn import_pages(url: &str, step: &str, arguments: &[String]) -> Result<(String, 
                 .into_iter()
                 .flatten()
                 .filter(
-                    |row| !matches!(row["outcome"].as_str(), Some(o) if o == quiet || o == "done"),
+                    // a group's note or question is said, whatever comes of it (M8, task 9a)
+                    |row| {
+                        row.get("note").is_some()
+                            || row.get("asks").is_some()
+                            || row.get("warnings").is_some()
+                            || !matches!(row["outcome"].as_str(), Some(o) if o == quiet || o == "done")
+                    },
                 )
                 .cloned(),
         );
+        groups += result["groups"].as_i64().unwrap_or(0);
         first.get_or_insert_with(|| result.clone());
         let through = result["through"].as_i64().unwrap_or(after);
         if result["more"] != Value::Bool(true) {
@@ -907,8 +919,19 @@ fn import_pages(url: &str, step: &str, arguments: &[String]) -> Result<(String, 
     let mut done = serde_json::json!({"batch": last["batch"], "kind": last["kind"], "state": last["state"],
                                   "mapping_digest": last["mapping_digest"], "total_rows": last["total_rows"],
                                   "counts": counts, "rows": rows, "note": last["note"], "pages": pages});
+    if groups > 0 {
+        done["groups"] = serde_json::json!(groups);
+    }
     if !warnings.is_empty() {
         done["warnings"] = serde_json::json!(warnings);
+    }
+    if !warned.is_empty() {
+        done["warned"] = serde_json::json!(warned);
+    }
+    for who in ["uploaded_by", "mapped_by"] {
+        if last[who].is_string() {
+            done[who] = last[who].clone();
+        }
     }
     let reply = if dry_run {
         Reply::preview(&local_id("import"), done)

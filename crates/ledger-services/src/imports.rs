@@ -4,9 +4,11 @@
 //! them in order, as the installer runs a pack's steps.
 
 use ledger_api::{CommandRequest, ErrorBody, ErrorCode, Reply, Source};
-use ledger_control::imports::{RowPlan, row_key};
-use ledger_gate::{Gate, Principal};
+use ledger_control::imports::RowPlan;
+use ledger_control::rules::RECORDED_FOR_ANOTHER_DAY;
+use ledger_gate::{Gate, ImportPlan, Principal};
 use serde_json::{Map, Value, json};
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// `import.map`, with the fields it brings.
@@ -111,6 +113,7 @@ pub async fn preview(
         let outcome = match what {
             RowPlan::Done => json!({"row": row, "outcome": "done"}),
             RowPlan::Held(request) => json!({"row": row, "outcome": "held", "request": request}),
+            RowPlan::Skipped(why) => json!({"row": row, "outcome": "skipped", "reason": why}),
             RowPlan::DuplicateOfRow(of) => {
                 json!({"row": row, "outcome": "duplicate_of_row", "of": of})
             }
@@ -140,6 +143,7 @@ pub async fn preview(
                         if let Some(of) = command.item_of_row {
                             one["item_of_row"] = json!(of);
                         }
+                        warned(&mut one, &would);
                         one
                     }
                     Some(error) => {
@@ -153,9 +157,10 @@ pub async fn preview(
                 }
             }
         };
-        rows.push(outcome);
+        rows.push(grouped(&plan, *row, outcome));
     }
     let counts = counted(&rows);
+    let warned = warned_of(&rows);
     let note = hidden(&mut rows, plan.reasons_shown, &plan.kind);
     // the last row looked at, and not a dry run: the batch is marked, with the mapping the rows were looked at with
     let (mut state, mut replayed) = (plan.state.clone(), false);
@@ -179,7 +184,14 @@ pub async fn preview(
     }
     let mut answer = json!({"batch": plan.batch, "kind": plan.kind, "state": state, "mapping_digest": plan.mapping_digest,
                         "total_rows": plan.total_rows, "from": plan.from, "through": plan.through, "more": plan.more,
-                        "counts": counts, "rows": rows, "note": note});
+                        "counts": counts, "rows": rows, "note": note,
+                        "uploaded_by": plan.uploaded_by, "mapped_by": plan.mapped_by});
+    if !plan.groups.is_empty() {
+        answer["groups"] = json!(plan.groups.len());
+    }
+    if !warned.is_empty() {
+        answer["warned"] = json!(warned);
+    }
     if !plan.warnings.is_empty() {
         answer["warnings"] = json!(plan.warnings);
     }
@@ -271,6 +283,7 @@ pub async fn apply(
         let outcome = match what {
             RowPlan::Done => json!({"row": row, "outcome": "done"}),
             RowPlan::Held(request) => json!({"row": row, "outcome": "held", "request": request}),
+            RowPlan::Skipped(why) => json!({"row": row, "outcome": "skipped", "reason": why}),
             RowPlan::DuplicateOfRow(of) => json!({"row": row, "outcome": "skipped", "of": of}),
             RowPlan::DuplicateOfRecord(of) => json!({"row": row, "outcome": "skipped", "of": of}),
             RowPlan::Fault(fault) => {
@@ -284,14 +297,19 @@ pub async fn apply(
                     source: Some(source_of(&plan.batch, *row)),
                     state_token: None,
                 };
-                let own_key = row_key(&plan.file_digest, &plan.mapping_digest, *row);
+                let own_key = plan.key(*row);
                 let ran = gate
                     .run_as(principal, &command.command, &step, Some(&own_key), false)
                     .await;
                 match ran.error_body() {
                     // the same row's command, committed by another apply at the same moment (task 6e)
                     None if ran.is_replayed() => json!({"row": row, "outcome": "done"}),
-                    None => json!({"row": row, "outcome": "applied", "command": command.command}),
+                    None => {
+                        let mut one =
+                            json!({"row": row, "outcome": "applied", "command": command.command});
+                        warned(&mut one, &ran);
+                        one
+                    }
                     Some(error) if error.code == ErrorCode::NeedsApproval => {
                         json!({"row": row, "outcome": "held", "command": command.command,
                                "request": error.facts.get("request")})
@@ -304,9 +322,10 @@ pub async fn apply(
                 }
             }
         };
-        rows.push(outcome);
+        rows.push(grouped(&plan, *row, outcome));
     }
     let counts = counted(&rows);
+    let warned = warned_of(&rows);
     let note = hidden(&mut rows, plan.reasons_shown, &plan.kind);
     // the page recorded as the database finds it, with the caller's key
     let mut asked = request.inputs.clone();
@@ -323,9 +342,15 @@ pub async fn apply(
     let Some(result) = recorded.result_value() else {
         return recorded;
     };
-    let answer = json!({"batch": plan.batch, "kind": plan.kind, "state": result["state"],
+    let mut answer = json!({"batch": plan.batch, "kind": plan.kind, "state": result["state"],
                         "mapping_digest": plan.mapping_digest, "total_rows": plan.total_rows, "from": plan.from,
                         "through": plan.through, "more": plan.more, "counts": counts, "rows": rows, "note": note});
+    if !plan.groups.is_empty() {
+        answer["groups"] = json!(plan.groups.len());
+    }
+    if !warned.is_empty() {
+        answer["warned"] = json!(warned);
+    }
     let reply = Reply::result(&correlation, answer).with_key(key);
     if recorded.is_replayed() {
         reply.replayed()
@@ -342,18 +367,70 @@ fn source_of(batch: &str, row: i64) -> Source {
     }
 }
 
-/// How many rows of each outcome.
+/// A group's line of a page: with its name, its rows, what is said beside it and the question applying it asks.
+fn grouped(plan: &ImportPlan, row: i64, mut outcome: Value) -> Value {
+    if let Some(group) = plan.groups.get(&row) {
+        outcome["name"] = json!(group.name);
+        outcome["rows"] = json!(group.rows);
+        if let Some(note) = &group.note {
+            outcome["note"] = json!(note);
+        }
+        if let Some(asks) = group.would_ask() {
+            outcome["asks"] = json!(asks);
+        }
+    }
+    outcome
+}
+
+/// How many rows of each outcome: a group's line counts each of its rows.
 fn counted(rows: &[Value]) -> Map<String, Value> {
     let mut counts = Map::new();
     for one in rows {
         let name = one["outcome"].as_str().unwrap_or_default().to_string();
         let so_far = counts.get(&name).and_then(Value::as_i64).unwrap_or(0);
-        counts.insert(name, json!(so_far + 1));
+        let rows = one["rows"].as_array().map_or(1, Vec::len) as i64;
+        counts.insert(name, json!(so_far + rows));
     }
     counts
 }
 
-/// The reasons of a parties file are given to who holds the class `personal`: to anyone else every reason is null,
+/// What a row's command warned of, beside its line: a person who may do what others ask for is warned and not stopped, and in a file
+/// they read it here, before they say yes to it. That a row is of another day is no news in a file: every one is, and would hide the rest.
+fn warned(one: &mut Value, reply: &Reply) {
+    let said: Vec<Value> = reply
+        .warnings()
+        .iter()
+        .filter(|warning| {
+            warning["message"].is_string() && warning["rule"] != RECORDED_FOR_ANOTHER_DAY
+        })
+        .map(|warning| {
+            let of = warning["warning"].as_str().or(warning["rule"].as_str());
+            json!({"of": of, "message": warning["message"]})
+        })
+        .collect();
+    if !said.is_empty() {
+        one["warnings"] = json!(said);
+    }
+}
+
+/// How many lines of a page warn of the same thing, by what it is of: a sale of four articles without a cost is one.
+fn warned_of(rows: &[Value]) -> BTreeMap<String, i64> {
+    let mut lines = BTreeMap::new();
+    for one in rows {
+        let of: BTreeSet<&str> = one["warnings"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|warning| warning["of"].as_str())
+            .collect();
+        for name in of {
+            *lines.entry(name.to_string()).or_insert(0) += 1;
+        }
+    }
+    lines
+}
+
+/// The reasons of a file with people in it are given to who holds the class `personal`: to anyone else every reason is null,
 /// and the note says why.
 fn hidden(rows: &mut [Value], shown: bool, kind: &str) -> Value {
     if shown {

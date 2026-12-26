@@ -130,21 +130,30 @@ impl Handler for CloseImport {
         Box::pin(async move {
             let code = inputs["batch"].as_str().unwrap_or_default();
             let mut rows = Vec::new();
-            loop {
-                let after = rows.len() as i64;
-                let page = crate::imports::outcomes_in(
-                    step.tx,
-                    step.modules.import_kinds(),
-                    step.business,
-                    code,
-                    after,
-                    1000,
-                )
-                .await?;
-                if page.is_empty() {
-                    break;
-                }
-                rows.extend(page);
+            let total: Option<i32> = sqlx::query_scalar(
+                "select b.total_rows from control.import_batch b where b.business_id = $1::uuid and b.code = $2",
+            )
+            .bind(step.business)
+            .bind(code)
+            .fetch_optional(&mut **step.tx)
+            .await
+            .map_err(database)?;
+            // page by page of the file: a group's rows come with its first, so what a page answers is no measure of how far it is.
+            // What is ended without having been booked asks nobody and marks nothing
+            let (total, mut after) = (i64::from(total.unwrap_or_default()), 0);
+            while after < total {
+                rows.extend(
+                    crate::imports::outcomes_in(
+                        step.tx,
+                        step.modules,
+                        step.business,
+                        code,
+                        (after, 1000),
+                        false,
+                    )
+                    .await?,
+                );
+                after += 1000;
             }
             kernel_call(
                 step.tx,
@@ -191,11 +200,11 @@ impl Handler for ApplyImport {
             let code = inputs["batch"].as_str().unwrap_or_default();
             let rows = crate::imports::outcomes_in(
                 step.tx,
-                step.modules.import_kinds(),
+                step.modules,
                 step.business,
                 code,
-                after,
-                limit,
+                (after, limit),
+                true,
             )
             .await?;
             let done = kernel_call(
@@ -283,7 +292,8 @@ impl Handler for MapImport {
                 }
                 added.push(name.to_string());
             }
-            let proposal = propose(kind, &batch.headers, &targets);
+            let offered = crate::imports::offered(step.modules, Some(kind), &targets);
+            let proposal = propose(kind, &batch.headers, &offered);
             let asked = inputs.as_object().cloned().unwrap_or_default();
             let mapping =
                 Mapping::parse(&asked, &proposal).map_err(|faults| invalid(faults.join("; ")))?;
@@ -304,6 +314,14 @@ impl Handler for MapImport {
                         "{field}: map a column for this field, a fixed value cannot supply it"
                     ));
                 }
+            }
+            if let Some(columns) = step.modules.import_columns(kind) {
+                for (column, field) in &mapping.columns {
+                    if columns.file_only(field) {
+                        faults.push(format!("column {column}: {field} is one value for the whole file, not a column's"));
+                    }
+                }
+                faults.extend(columns.mapped(&mapping));
             }
             // a column none of whose values fits its field; when some fit, the preview names the rows that do not
             for (column, field) in &mapping.columns {

@@ -21,7 +21,10 @@ pub use crate::dictionary::Target;
 pub use crate::handlers::{Boxed, Classed, Dates, Done, Fact, Handler, Moves, ReadHandler, Step};
 pub use crate::{ReadSet, database, kernel_call};
 pub use ledger_api::{CommandInfo, InputKind, InputSpec};
-pub use ledger_control::imports::{ImportKind, Mapping as ImportMapping, Target as ImportTarget};
+pub use ledger_control::imports::{
+    Group as ImportGroup, GroupPlan as ImportGroupPlan, ImportKind, Mapping as ImportMapping,
+    RowCommand, RowFault, RowPlan, Target as ImportTarget, plain as plain_word,
+};
 pub use ledger_kernel::ModuleMigrations;
 
 /// The core handler a module extends, with its input contract and event privacy policy.
@@ -143,6 +146,16 @@ pub trait ImportColumns: Send + Sync {
         false
     }
 
+    /// A field that is one value for the whole file: no column gives it (M8, task 9a).
+    fn file_only(&self, _field: &str) -> bool {
+        false
+    }
+
+    /// Why a mapping, whole by the usual checks, is refused all the same (M8, task 9a).
+    fn mapped(&self, _mapping: &ImportMapping) -> Option<String> {
+        None
+    }
+
     /// Assemble the mapped inputs in both preview and apply. A warning is per column and
     /// must name no value from the file, as the preview shows it to every importer.
     fn row(
@@ -152,6 +165,33 @@ pub trait ImportColumns: Send + Sync {
         inputs: &mut serde_json::Map<String, Value>,
         warnings: &mut std::collections::BTreeSet<String>,
     );
+
+    /// Plan the groups of a page, one plan a group, in their order (M8, task 9a): for a kind with `group_by`. In the reader's
+    /// transaction, or in the one that records the page: it reads, and writes nothing. An error refuses the whole file.
+    fn groups<'a>(
+        &'a self,
+        _tx: &'a mut sqlx::Transaction<'static, sqlx::Postgres>,
+        _batch: &'a str,
+        _mapping: &'a ImportMapping,
+        _groups: &'a [ImportGroup],
+    ) -> Boxed<'a, Vec<ImportGroupPlan>> {
+        Box::pin(async {
+            Err(ErrorBody::new(
+                ErrorCode::Error,
+                "this kind of import has no groups",
+            ))
+        })
+    }
+
+    /// Write what a recorded page leaves beside its commands (`settle` of its groups), in the event of `import.apply`.
+    fn settled<'a>(
+        &'a self,
+        _tx: &'a mut sqlx::Transaction<'static, sqlx::Postgres>,
+        _mapping: &'a ImportMapping,
+        _settle: Vec<Value>,
+    ) -> Boxed<'a, ()> {
+        Box::pin(async { Ok(()) })
+    }
 }
 
 /// A job: work nobody asks for by a command, done by the service as the actor `job`, one worker at a time.

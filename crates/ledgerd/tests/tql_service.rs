@@ -72,11 +72,13 @@ fn placeholder(spec: &InputSpec) -> Option<String> {
         InputKind::Choice => spec.choices.first().cloned().unwrap_or_else(|| "x".into()),
         InputKind::Flag => return None,
         InputKind::Pairs => "a:b".into(),
+        // of a record that asks for nothing by itself, its first field
         InputKind::Records => spec
             .fields
             .iter()
-            .filter(|f| f.required)
-            .map(|f| {
+            .enumerate()
+            .filter(|(n, f)| f.required || (*n == 0 && !spec.fields.iter().any(|f| f.required)))
+            .map(|(_, f)| {
                 format!(
                     "{}={}",
                     f.name,

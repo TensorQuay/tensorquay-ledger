@@ -14,7 +14,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0083_events_in_reach.sql
 G=crates/ledger-gate/src/lib.rs
-files="$K $G"
+# task 9a restates these functions: their breaks are made where they are now
+OK=migrations/0090_orders.sql
+files="$K $G $OK"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -74,11 +76,11 @@ breaks 'whoever sees everything does not see events of no unit' $K \
 breaks 'an entry'\''s unit not counted' $K \
   '    select e.org_unit_id as unit from ev join kernel.entry e on e.business_id = ev.business_id and e.event_id = ev.id' \
   '    select e.org_unit_id as unit from ev join kernel.entry e on false'
-breaks 'a reference'\''s document named to everyone' $K \
-  '       and kernel.in_reach(d);' \
-  '       and true;'
-breaks 'a reference'\''s document named to no one' $K \
-  '       and kernel.in_reach(d);' \
+breaks 'a reference'\''s document named to everyone' $OK \
+  '       and d.status not in ('\''reversed'\'', '\''voided'\'') and kernel.in_reach(d);' \
+  '       and d.status not in ('\''reversed'\'', '\''voided'\'');'
+breaks 'a reference'\''s document named to no one' $OK \
+  '       and d.status not in ('\''reversed'\'', '\''voided'\'') and kernel.in_reach(d);' \
   '       and false;'
 breaks 'a linked document named to everyone' $K \
   '    select l.kind, case when kernel.in_reach(o) then o.number end as other into link' \
