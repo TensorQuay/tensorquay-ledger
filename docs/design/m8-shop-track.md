@@ -4974,3 +4974,52 @@ About 4 to 4.5 days: payouts 1, refunds and their question 1 to 1.5, stock level
 - Whether `Fee` includes GST where a GST column stands beside it. Until then the fee's GST is worked out as in 24.2.2, the column is not read, and the preview says so.
 - Whether the inventory file carries the SKU for every shop. Without it the mapping is refused, saying so.
 - A founding shop's first files are read by a person before they are applied.
+
+## 31. Which article a line of an order is
+
+Many small shops give their articles no SKU, or one SKU to all sizes. As built in sections 27 and 30 a line without a SKU of ours was a fault of its order: 37
+orders of one shirt were 37 faults, and none of them said what to do.
+
+### 31.1 The changes
+
+- **Three columns may say what was sold,** at least one of them mapped: `sku`, `item_id` (the platform's id of the article) and `item_words` (its name and size as the
+  platform writes them; proposed from the header `Lineitem name`).
+- **What a person said goes before what the ledger finds by itself.** Looked for in turn:
+  1. the platform's id, as an outside id of the file's source;
+  2. their SKU, answered as one article whatever its words are (`<source>.sku`);
+  3. the line's words, with its SKU before them where it has one: `BAG-1 | Sized bag - M` (`<source>.words`);
+  4. our own article of that SKU, unless the SKU stands for several things;
+  5. the words alone of a line with a SKU, unless the words stand for several things.
+- **A word that stands for several things is remembered** (`mod_sales.word_of_many`, a digest), written with the first order booked by it. A row that is done has no cells
+  any more, and the next file may hold one size alone: without the memory the product's code would then sell as the article of that name.
+- **What nobody knows is asked once.** The preview has `unknown_items` over the whole file: each article once, the one in most orders first, with the orders and units that
+  wait, the prices it was sold at, and `item`, eight letters by which `tql import answer` takes it. Fifty are listed, all are counted. The orders that wait stay in the file, the
+  others are booked; answered, the file is applied again. `import.describe` has the same list between two applies.
+- **What the file was read by is said:** `answers_used`. A wrong answer is seen before it sells.
+- **A wrong answer can be put right:** `externalid.map` takes `replace` (core migration 0092), for the same kind of record. An agent's waits for a person (Sales 1.5). What was booked
+  stays; the same export again asks nobody about it, as nothing in it changed.
+
+### 31.2 What it must do (the tests)
+
+`crates/ledgerd/tests/orders.rs`.
+
+| Promise | Test |
+|---|---|
+| found by the id, the SKU, the words, their SKU | `a_line_finds_its_article_by_id_by_sku_and_by_words` |
+| one SKU for three sizes finds none, by words and by ids; one bag in two orders is one | `one_sku_for_three_sizes_is_no_article_s` |
+| also when one of them is booked, or comes alone the next day | `one_sku_for_all_sizes_stays_so` |
+| two products of one name are two, by SKU and by id; without either the prices are said | `two_products_of_one_name_are_two` |
+| a SKU can be said to be one article whatever its words | `one_sku_is_one_article_whatever_its_words` |
+| thirty orders, one question; the others are booked; answered, all are | `an_unknown_article_is_asked_once_and_answered_once` |
+| a wrong answer is put right for the orders to come | `a_wrong_answer_is_put_right` |
+| and asks nobody about the orders booked before | `an_answer_put_right_asks_nobody_again` |
+| an agent's change of an answer waits; no answer becomes another kind of record | `an_agent_replaces_no_answer_alone` |
+| who may not see the file's cells reads how many are asked, and no word; the list stands between two applies | `how_many_are_asked_is_no_secret` |
+| no word of the platform's is typed again | `an_answer_by_its_letters` |
+| a mapping without any of the three is refused; a source is one word | `a_mapping_says_what_was_sold`, `a_source_is_one_word` |
+
+### 31.3 Not in it
+
+- **A line that is no article** (gift wrapping, a tip, a donation): it asks like any other. Answering with a charge is later.
+- **A product renamed in the middle of a file** has two words under one SKU: it asks twice. Asking once too often sells no wrong size.
+- **Which sales went by a wrong answer** is not counted.

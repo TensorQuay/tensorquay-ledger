@@ -542,7 +542,15 @@ A file is brought in by steps: upload, map, preview, apply (M7, tasks 6a to 6d).
 - **The file holds your buyers' names and addresses.** Its samples and reasons are shown to who holds the class `personal`, and each look is
   logged. Its rows are deleted once all is booked; of a file with a fault they stay until it is put right, at most 30 days.
 - **One file a shop:** the goods of a file leave one location. A file with till sales of two shops is refused, naming them.
-- **Give your variants their SKUs first:** a line of an order without one can't be booked.
+- **An article without a SKU, or one SKU for all sizes:** the preview lists under `unknown_items` what nobody has named yet, each once, with
+  how many orders wait for it and what it was sold at. Say which article of yours it is, by the letters beside it:
+  `tql import answer --batch IMP-000003 --item 5f0c21ab --code SHIRT-S`. Then apply the file again. Later files know it.
+  - The article has to be in Ledger first: bring in your items, then answer.
+  - One SKU for several things is asked about by its words. If it is one article whatever its words are (a mug with a name on it), say so
+    once: add `--whatever-the-words`.
+  - `tql describe import IMP-000003` lists what a file still asks, also after some of its orders are booked.
+- **Look at `answers_used`** in the preview: which article each of the platform's words was read as. A wrong answer sells the wrong size in
+  every file. Put it right with the same command and `--replace`; what was booked stays, and an agent's change waits for your yes.
 - **Type the same `source` every time.** An order that is there under another one is refused, and says which.
 - **An order you reversed is not booked again** by a later file. If you mean it: `--fixed "reversed:again"`, or
   `--again S-000981` on the command.

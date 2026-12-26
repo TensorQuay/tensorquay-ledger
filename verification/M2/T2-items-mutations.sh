@@ -13,7 +13,7 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0072_lands_first.sql migrations/0005_items.sql crates/ledger-gate/src/lib.rs migrations/0034_versions_carried.sql"
+files="migrations/0092_external_id_again.sql migrations/0072_lands_first.sql migrations/0005_items.sql crates/ledger-gate/src/lib.rs migrations/0034_versions_carried.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -50,6 +50,7 @@ breaks() { # description, file, the text as it is, the text broken
 # A break must be written on one line: the check that it is there exactly once reads each line as its own pattern.
 
 M=migrations/0005_items.sql
+E=migrations/0092_external_id_again.sql
 V=migrations/0034_versions_carried.sql
 # M8, after fix-reach-2: kernel.close_variant is replaced in 0072
 L0072=migrations/0072_lands_first.sql
@@ -62,9 +63,9 @@ breaks "what the boundary holds blocks closing" $L0072 \
 # (the refusal spans two lines; the first becomes a call that does nothing, so the migration stays valid)
 breaks "a barcode used twice is not refused by a rule" $M \
   "perform kernel.refuse('record.code-unique', pg_catalog.jsonb_build_object('kind', 'variant', 'barcode', variant ->> 'barcode')," 'perform pg_catalog.concat('
-breaks "an outside id may map to another record" $M \
+breaks "an outside id may map to another record" $E \
   'if there.record_type = rtype and there.record_id = rid then' 'if true then'
-breaks "the same mapping again is a conflict" $M \
+breaks "the same mapping again is a conflict" $E \
   'if there.record_type = rtype and there.record_id = rid then' 'if false then'
 breaks "a conflict comes back as a refusal" $M \
   "raise exception using errcode = 'LG006', message = message," "raise exception using errcode = 'LG002', message = message,"

@@ -1,0 +1,12 @@
+# evidence: find-items-breaks-2 (red)
+# command: verification/M8/find-items-mutations.sh
+# when: 2026-12-26T14:58:29Z
+# commit: e3a819d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an unknown article keeps the file's SKU: 1 test(s) fail
+           an_unknown_article_is_asked_once_and_answered_once
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+# ----
+# exit code: 1

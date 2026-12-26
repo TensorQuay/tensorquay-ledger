@@ -81,6 +81,21 @@ pub(super) fn externalid_map() -> Call {
         GROUP,
         "select kernel.map_external_id($1)",
     )
+    .knowing((REPLACES, replaces))
+}
+
+/// Whether an answer that somebody gave gives way (M8): from then on every file is read by the new one.
+const REPLACES: Fact = Fact {
+    name: "replaces_answer",
+    is: "1 where what the id was mapped to gives way to another record, as asked with replace; else 0",
+    says: "it takes the place of an answer that is there already",
+    warns: None,
+    class: None,
+};
+
+fn replaces<'a>(_step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Value> {
+    let asked = inputs["replace"] == true;
+    Box::pin(async move { Ok(json!({REPLACES.name: if asked { "1" } else { "0" }})) })
 }
 
 pub(super) fn party_add() -> Call {
@@ -284,6 +299,12 @@ fn info_externalid_map() -> CommandInfo {
             InputSpec::new("type", InputKind::Choice, true, "The kind of record")
                 .choices(&["variant", "item", "party", "account"]),
             code("code", true, "The record's code or SKU"),
+            InputSpec::new(
+                "replace",
+                InputKind::Flag,
+                false,
+                "Whether it takes the place of what the id was mapped to: a wrong answer put right. What was booked stays",
+            ),
         ],
     }
 }
