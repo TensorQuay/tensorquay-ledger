@@ -169,6 +169,34 @@ fn most_off(goods: &Priced, currency: &str) -> Option<(usize, String)> {
     Some((n, format!("{off} off {value}, {share}")))
 }
 
+/// Lines that cost nothing, by their place: a price of 0.00 is no discount, so nothing else speaks of them.
+fn for_nothing(goods: &Priced, skus: &[&str]) -> Option<String> {
+    let free: Vec<String> = goods
+        .lines
+        .iter()
+        .enumerate()
+        .filter(|(_, (value, _))| *value == 0)
+        .map(|(n, _)| format!("line {}, {}", n + 1, skus.get(n).unwrap_or(&"")))
+        .collect();
+    match free.len() {
+        0 => None,
+        1..=3 => Some(format!("{}: for nothing", free.join("; "))),
+        n => Some(format!(
+            "{} and {} more: for nothing",
+            free[..3].join("; "),
+            n - 3
+        )),
+    }
+}
+
+/// Whether what it comes to may be another figure when it is approved: asked on an earlier day, with the tax and the prices of
+/// then; a quote's tax is that of the day it is accepted; and a refund that names no lines is of what is left.
+fn may_differ(command: &str, inputs: &Value, earlier: bool) -> bool {
+    earlier
+        || command == "quote.accept"
+        || (command == "refund.record" && inputs["lines"].is_null())
+}
+
 /// What the words need, read once for the whole request.
 struct Known {
     /// The one currency of the business's money, if it has one: an amount without its currency is said in no other case.
@@ -320,7 +348,7 @@ impl Gate {
     /// What a request comes to, in one sentence, for the top of the approval page (M8): "S$19.00 for goods of S$59.00: S$40.00
     /// off, 68 %". `moved` is what it would move, as kept when it was asked, where that is the amount of its paper and not what
     /// its goods cost. And beside a line's discount its share of the line.
-    pub(crate) fn at_a_glance(&self, shown: &mut Value, moved: &Value) {
+    pub(crate) fn at_a_glance(&self, shown: &mut Value, moved: &Value, earlier: bool) {
         let [only] = moved.as_array().map_or(&[][..], Vec::as_slice) else {
             return;
         };
@@ -354,6 +382,15 @@ impl Gate {
                     .unwrap_or_default();
                 shown["most_off"] = json!(format!("line {}, {sku}: {words}", n + 1));
             }
+            let lines = shown["inputs"]["lines"].as_array().cloned();
+            let skus: Vec<&str> = lines
+                .iter()
+                .flatten()
+                .map(|line| line["sku"].as_str().unwrap_or_default())
+                .collect();
+            if let Some(words) = for_nothing(goods, &skus) {
+                shown["for_nothing"] = json!(words);
+            }
             for (n, (value, off)) in goods.lines.iter().enumerate() {
                 if let Some(share) = share(*off, *value)
                     && shown["said"]["lines"][n]["discount"].is_object()
@@ -363,6 +400,10 @@ impl Gate {
             }
         }
         shown["glance"] = json!(said);
+        let command = shown["command"].as_str().unwrap_or_default();
+        if may_differ(command, &shown["inputs"], earlier) {
+            shown["glance_then"] = json!(true);
+        }
     }
 
     /// The names of the customers and suppliers a request names, for a person who may read personal data; reading one is
@@ -558,6 +599,44 @@ mod tests {
                 "{total}"
             );
         }
+    }
+
+    /// A coat at 0.00 has no discount, and is given away all the same.
+    #[test]
+    fn a_line_for_nothing_is_named() {
+        let line =
+            |sku: &str, price: &str| json!({"sku": sku, "quantity": "1", "unit_price": price});
+        let said = |prices: &[&str]| {
+            let lines: Vec<Value> = prices.iter().map(|price| line("CAP-1", price)).collect();
+            for_nothing(
+                &of(json!({"lines": lines})).unwrap(),
+                &vec!["CAP-1"; prices.len()],
+            )
+        };
+        assert_eq!(said(&["59.00", "0.01"]), None);
+        assert_eq!(
+            said(&["59.00", "0.00"]).unwrap(),
+            "line 2, CAP-1: for nothing"
+        );
+        assert_eq!(
+            said(&["0.00", "1.00", "0.00", "0.00", "0.00"]).unwrap(),
+            "line 1, CAP-1; line 3, CAP-1; line 4, CAP-1 and 1 more: for nothing"
+        );
+    }
+
+    /// The figure on top is the one of when it was asked: said so where the approval may book another.
+    #[test]
+    fn a_figure_that_may_be_another_today() {
+        let lines = json!({"lines": []});
+        assert!(!may_differ("sale.record", &lines, false));
+        assert!(may_differ("sale.record", &lines, true));
+        assert!(may_differ("quote.accept", &json!({}), false));
+        assert!(may_differ(
+            "refund.record",
+            &json!({"of": "S-000001"}),
+            false
+        ));
+        assert!(!may_differ("refund.record", &lines, false));
     }
 
     #[test]

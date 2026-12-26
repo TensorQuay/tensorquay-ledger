@@ -542,10 +542,19 @@ fn request_page(request: &Value, token: &str) -> String {
     let number = text("request");
     // what it comes to stands first, then what it is (M8)
     let mut body = request["glance"].as_str().map_or(String::new(), |glance| {
-        format!("<p class=\"lead\"><b>{}</b></p>", escaped(glance))
+        // what an approval books may be another sum: the prices, the tax, or what is left of a sale (M8)
+        let then = if request["glance_then"] == true {
+            "<p class=\"note\">As it was when it was asked. What is booked is worked out when it is approved.</p>"
+        } else {
+            ""
+        };
+        format!("<p class=\"lead\"><b>{}</b></p>{then}", escaped(glance))
     });
     if let Some(line) = request["most_off"].as_str() {
         body.push_str(&format!("<p>The most off one line: {}</p>", escaped(line)));
+    }
+    if let Some(lines) = request["for_nothing"].as_str() {
+        body.push_str(&format!("<p><b>{}</b></p>", escaped(&large(lines))));
     }
     // what it is, in its first words: what becomes of the books is for `describe`, and stands in what was sent
     let summary = text("summary");
@@ -684,14 +693,17 @@ fn request_page(request: &Value, token: &str) -> String {
             ("Reject", "A reason, for a rejection")
         };
         if may["approve"] == true || may["reject"] == true {
+            // Enter in a field presses a form's first button, and Approve stood there: the first is one that is off, so that Enter
+            // decides nothing (M8)
             body.push_str(&format!(
-            "<form method=\"post\" action=\"/approve/{number}/decision\"><input type=\"hidden\" name=\"form\" \
+            "<form method=\"post\" action=\"/approve/{number}/decision\"><button type=\"submit\" disabled hidden></button><input type=\"hidden\" name=\"form\" \
              value=\"{form}\"><input type=\"hidden\" name=\"rules\" value=\"{named}\"><label for=\"reason\">{reason}</label><input id=\"reason\" \
-             name=\"reason\" maxlength=\"500\"><br>\
+             name=\"reason\" maxlength=\"500\" value=\"{written}\"><br>\
              {approve}\
              <button type=\"submit\" name=\"decision\" value=\"reject\">{reject}</button></form>",
             number = escaped(&number),
             named = request["rules"].as_array().map_or(1, Vec::len),
+            written = escaped(request["reason_written"].as_str().unwrap_or_default()),
             form = page_form_of(token),
         ));
         }
@@ -875,14 +887,19 @@ pub(crate) async fn decision_post(
         )
         .await
     {
-        Ok(PageDecision::LookAgain) => shown_again(&service, request, &token).await,
+        Ok(PageDecision::LookAgain) => {
+            shown_again(&service, request, &token, ANOTHER_RULE, None).await
+        }
+        Ok(PageDecision::WhichIsIt) => {
+            shown_again(&service, request, &token, WHICH_IS_IT, reason.as_deref()).await
+        }
         Ok(PageDecision::Done(reply)) => {
             if approve
                 && reply
                     .error_body()
                     .is_some_and(|error| error.code == ledger_api::ErrorCode::NeedsApproval)
             {
-                shown_again(&service, request, &token).await
+                shown_again(&service, request, &token, ANOTHER_RULE, None).await
             } else if reply.is_ok() {
                 let what = if approve {
                     format!("{request} is approved, and its command is recorded.")
@@ -981,9 +998,20 @@ async fn closed(service: &Shared, request: &str, token: &str, why: &str) -> Opti
     ))
 }
 
-/// The request again, with every rule that holds it now, for the same session to decide: one held it that the page did not
-/// name (M8).
-async fn shown_again(service: &Shared, request: &str, token: &str) -> Response {
+const ANOTHER_RULE: &str =
+    "Not approved yet: another rule holds this now. Read the rules below, and decide again.";
+const WHICH_IS_IT: &str = "Nothing is decided yet. You wrote a reason and pressed Approve: which is it? A reason goes with a rejection. \
+                           To approve, empty the field and press Approve again.";
+
+/// The request again, for the same session to decide, and why: one more rule held it than the page named, or it can't be told what
+/// was meant; then with the reason that was written (M8).
+async fn shown_again(
+    service: &Shared,
+    request: &str,
+    token: &str,
+    why: &str,
+    written: Option<&str>,
+) -> Response {
     let session = match service.gate.page_session(token, request, None).await {
         Ok(Some(session)) => session,
         Ok(None) => {
@@ -1000,14 +1028,14 @@ async fn shown_again(service: &Shared, request: &str, token: &str) -> Response {
         .page_request(&session.principal.actor, request)
         .await
     {
-        Ok(PageView::Request(shown)) => page(
-            StatusCode::CONFLICT,
-            &format!("Request {request}"),
-            &format!(
-                "<p><b>Not approved yet: another rule holds this now. Read the rules below, and decide again.</b></p>{}",
-                request_page(&shown, token)
-            ),
-        ),
+        Ok(PageView::Request(mut shown)) => {
+            shown["reason_written"] = Value::from(written);
+            page(
+                StatusCode::CONFLICT,
+                &format!("Request {request}"),
+                &format!("<p><b>{why}</b></p>{}", request_page(&shown, token)),
+            )
+        }
         Ok(_) => words(
             StatusCode::NOT_FOUND,
             "No such request",
@@ -1654,6 +1682,13 @@ mod tests {
             Value::Null,
         );
         assert!(approver.contains(">Approve</button>") && approver.contains(">Reject</button>"));
+        // Enter in the reason presses the first button of the form: one that is off, never Approve
+        let form = &approver[approver.find("<form").unwrap()..];
+        let first = &form[form.find("<button").unwrap()..];
+        assert!(
+            first.starts_with("<button type=\"submit\" disabled hidden></button>"),
+            "{form}"
+        );
         let asker = page(
             json!({"approve": false, "reject": true, "asked_for_it": true}),
             json!(["owner", "mei"]),
@@ -1684,6 +1719,19 @@ mod tests {
         );
         assert!(!nobody.contains("<form"), "{nobody}");
         assert!(nobody.contains("Nobody can at this moment"), "{nobody}");
+    }
+
+    /// Beside the sum: that it is the one of when it was asked, where another may be booked; and what is given for nothing (M8).
+    #[test]
+    fn the_sum_says_when_it_is_from() {
+        let mut request = a_request();
+        request["glance"] = json!("S$19.00");
+        assert!(!request_page(&request, "token").contains("when it was asked"));
+        request["glance_then"] = json!(true);
+        request["for_nothing"] = json!("line 2, CAP-1: for nothing");
+        let page = request_page(&request, "token");
+        assert!(page.contains("As it was when it was asked."), "{page}");
+        assert!(page.contains("<b>Line 2, CAP-1: for nothing</b>"), "{page}");
     }
 
     /// The keys on the connect page: each value says what it is, so that on a phone nobody has to guess which of two dates is

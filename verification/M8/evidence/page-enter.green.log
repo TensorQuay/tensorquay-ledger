@@ -1,0 +1,141 @@
+# evidence: page-enter (green)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test approval_page || r=1; scripts/capped cargo test --no-fail-fast -p ledger-gate --lib || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --bin ledgerd || r=1; exit $r
+# when: 2026-12-26T21:29:01Z
+# commit: dbffa27 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 7.53s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/47cd23e62972b4eb/out/approval_page-47cd23e62972b4eb)
+
+running 49 tests
+test a_code_works_once ... ok
+test a_browsers_own_forms_are_taken ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test a_committed_approval_sent_again_with_its_key_gives_its_first_answer ... ok
+test a_dry_run_approval_through_tql_leaves_the_request_pending ... ok
+test a_dry_run_rejection_through_tql_leaves_the_request_pending ... ok
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test a_lost_key_is_taken_back_on_the_connect_page ... ok
+test a_new_enrolment_ends_the_old_one_s_sessions ... ok
+test a_new_rule_is_read_and_then_approved_in_the_same_session ... ok
+test a_page_that_is_printed_keeps_its_key ... ok
+test a_page_read_before_a_rule_was_added_does_not_approve_it ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test a_request_says_money_and_time_as_a_person_does ... ok
+test a_revoked_sign_in_ends_its_open_sessions ... ok
+test a_role_at_one_shop_does_not_list_everybody_s_sign_in ... ok
+test a_second_reject_press_says_rejected_again ... ok
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test after_a_new_rule_the_same_session_may_reject ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... ok
+test an_approval_with_a_reason_asks_which_it_is ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test every_decimal_input_is_money_or_goods ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test one_made_a_manager_since_decides_on_the_page ... ok
+test one_of_an_unknown_command_is_rejected_on_the_page ... ok
+test one_past_its_time_is_still_shown_to_its_approver ... ok
+test one_who_finds_the_request_and_may_not_decide_it_is_told_so ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test the_agents_person_withdraws_on_the_page ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test the_database_keeps_its_own_guards ... ok
+test the_page_names_every_rule_that_holds_it ... ok
+test the_page_says_the_day_and_the_agents_person_decides ... ok
+test the_page_says_the_rules_sentence ... ok
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+test which_agent_is_a_choice ... ok
+test the_page_says_what_a_sale_comes_to_and_who_can_approve_it ... ok
+test without_a_key_no_one_is_enrolled ... ok
+
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.50s
+
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 4.81s
+     Running unittests src/lib.rs (target/debug/build/ledger-gate/c9d9620cb18c51b1/out/ledger_gate-c9d9620cb18c51b1)
+
+running 17 tests
+test classed::tests::a_difference_in_pieces_keeps_its_figures ... ok
+test away::a_database_that_is_away_is_told_from_one_that_fails ... ok
+test classed::tests::a_part_goes_from_every_record_and_leaves_no_trace ... ok
+test classed::tests::a_rule_s_amount_goes_and_its_bound_stays ... ok
+test classed::tests::a_warning_is_told_in_the_words_for_its_reader ... ok
+test classed::tests::a_warning_alone_is_reason_enough_to_ask_what_its_reader_may_read ... ok
+test handlers::privacy::tests::a_contact_is_seen_and_a_number_of_something_else_is_not ... ok
+test dates::a_moment_is_written_whole_and_exists ... ok
+test principals::uses::a_use_is_written_once_an_hour_and_again_when_it_failed ... ok
+test handlers::privacy::tests::a_reason_and_a_key_are_warned_of_apart ... ok
+test said::tests::a_figure_that_may_be_another_today ... ok
+test said::tests::a_share_is_never_all_or_nothing_where_it_is_not ... ok
+test said::tests::a_line_for_nothing_is_named ... ok
+test said::tests::goods_come_to_their_price_less_what_is_off ... ok
+test said::tests::tax_on_top_is_said_where_the_figures_do_not_add_up ... ok
+test said::tests::shipping_is_named_beside_the_goods ... ok
+test said::tests::the_line_with_the_most_off_is_named_where_there_are_several ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 2.54s
+     Running unittests src/main.rs (target/debug/build/ledgerd/c7d6297df6fc12ff/out/ledgerd-c7d6297df6fc12ff)
+
+running 36 tests
+test guesses::tests::a_key_rests_after_thirty_within_five_minutes_and_no_other_does ... ok
+test guesses::tests::a_slow_client_never_rests ... ok
+test mcp::tests::a_calls_arguments_split_into_inputs_and_settings ... ok
+test mcp::tests::a_commands_tool_has_its_inputs_settings_rules_and_annotations ... ok
+test mcp::tests::a_list_of_records_has_its_fields_and_their_requirements ... ok
+test mcp::tests::a_reads_tool_has_no_settings_and_reads_only ... ok
+test mcp::tests::each_kind_has_its_schema ... ok
+test mcp::tests::initialize_names_the_version_asked_for_when_known ... ok
+test mcp::tests::no_input_of_the_registry_takes_a_settings_name ... ok
+test mcp::tests::tool_names_are_one_to_one_with_the_registry ... ok
+test modules::tests::two_modules_claiming_one_thing_stop_ledgerd ... ok
+test guesses::tests::the_same_one_again_is_one ... ok
+test page::tests::a_column_s_name_stays_within_its_attribute ... ok
+test page::tests::a_form_field_is_decoded ... ok
+test page::tests::a_form_from_another_site_is_known ... ok
+test page::tests::a_key_s_values_say_what_they_are ... ok
+test page::tests::a_button_is_there_only_for_who_may_press_it ... ok
+test page::tests::an_agent_s_words_are_marked_as_the_agent_s ... ok
+test page::tests::base64_is_rfc_4648s ... ok
+test page::tests::every_cell_of_a_line_names_its_column ... ok
+test page::tests::text_is_escaped ... ok
+test page::tests::one_asked_earlier_says_so_above_what_was_sent ... ok
+test page::tests::the_sum_says_when_it_is_from ... ok
+test page::tests::what_stops_is_said_before_a_key_ends ... ok
+test page::tests::what_it_comes_to_stands_first_and_each_amount_once ... ok
+test page::tests::why_it_waits_stands_before_what_was_sent ... ok
+test serve::tests::an_address_of_this_machine_is_taken_anywhere ... ok
+test serve::tests::other_addresses_another_machine_could_reach_are_refused_in_a_container_too ... ok
+test serve::tests::the_container_form_inside_a_container_is_every_address_on_its_port ... ok
+test serve::tests::the_container_form_needs_a_port ... ok
+test serve::tests::the_container_form_outside_a_container_is_refused ... ok
+test serve::tests::a_container_is_known_by_the_file_its_runtime_leaves ... ok
+test small_door::tests::both_ways_of_writing_a_name_are_taken ... ok
+test small_door::tests::every_command_has_an_area_and_no_word_two ... ok
+test small_door::tests::the_tools_are_short_and_fixed ... ok
+test small_door::tests::a_list_is_cut_and_says_so ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+# ----
+# exit code: 0

@@ -1091,7 +1091,14 @@ fn decide(service: &Service, request: &str, cookie: &str, form: &str, decision: 
         "POST",
         &format!("/approve/{request}/decision"),
         &[("Cookie", cookie)],
-        Some(&format!("form={form}&decision={decision}&reason=too+many")),
+        Some(&format!(
+            "form={form}&decision={decision}&reason={}",
+            if decision == "approve" {
+                ""
+            } else {
+                "too+many"
+            }
+        )),
     )
 }
 
@@ -1785,6 +1792,9 @@ async fn the_page_says_what_a_sale_comes_to_and_who_can_approve_it() {
     let (code, reply, text) = tql(&service, &kim, &words);
     assert_eq!(code, 3, "{text}");
     let lost = reply["error"]["facts"]["request"].as_str().unwrap();
+    // ivy can only since it was asked, and is named too
+    owner_does("actor add --code ivy --kind person --key i1");
+    owner_does("role grant --actor ivy --role manager --units ROOT --key i2");
     // zoe could decide it when it was asked, and can't any more: nobody is sent to them
     let noted = owner_does(&format!("approval get --request {lost}"));
     assert!(noted["approvers"].to_string().contains("zoe"), "{noted}");
@@ -1792,7 +1802,9 @@ async fn the_page_says_what_a_sale_comes_to_and_who_can_approve_it() {
     owner_does(&format!("role revoke --grant {grant} --key z3"));
     let (_, _, lost) = session(&service, lost, "kim", &next_code(&seeds["kim"]));
     assert!(
-        lost.text.contains("<b>mei</b>") && !lost.text.contains("zoe"),
+        lost.text.contains("<b>mei</b>")
+            && lost.text.contains("<b>ivy</b>")
+            && !lost.text.contains("zoe"),
         "{}",
         lost.text
     );
@@ -2035,6 +2047,47 @@ async fn one_made_a_manager_since_decides_on_the_page() {
     );
     assert!(!again.text.contains("not among"), "{}", again.text);
     assert!(again.text.contains("by kim"), "{}", again.text);
+}
+
+/// A reason says no. One that comes with an approval was pressed by Enter in its field, or by mistake: nothing is decided, and the
+/// page asks which it is, with the reason still there (M8).
+#[tokio::test]
+async fn an_approval_with_a_reason_asks_which_it_is() {
+    let (db, service, _owner, seeds, _folder) = shop_with_request().await;
+    let (cookie, form, _) = session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    let press = |words: &str| {
+        http_with(
+            &service,
+            "POST",
+            "/approve/APR-000001/decision",
+            &[("Cookie", &cookie)],
+            Some(&format!("form={form}&{words}")),
+        )
+    };
+    let status = || async {
+        sqlx::query_scalar::<_, String>(
+            "select status from control.pending_command where number = 'APR-000001'",
+        )
+        .fetch_one(&db.owner)
+        .await
+        .unwrap()
+    };
+    let asked = press("decision=approve&reason=too+much%2C+%22ask%22+Mei");
+    assert_eq!(status().await, "pending", "nothing is booked");
+    assert_eq!(asked.status, 409, "{}", asked.text);
+    for said in [
+        "which is it?",
+        "value=\"too much, &quot;ask&quot; Mei\"",
+        ">Approve</button>",
+        ">Reject</button>",
+    ] {
+        assert!(asked.text.contains(said), "{said}: {}", asked.text);
+    }
+    assert_eq!(status().await, "pending");
+    // blanks are no reason; and the session can decide still
+    let done = press("decision=approve&reason=+");
+    assert!(done.text.contains("is approved"), "{}", done.text);
+    assert_eq!(status().await, "committed");
 }
 
 /// A request whose command this version doesn't know: the page says so, offers no approval, and rejects it.

@@ -1,0 +1,93 @@
+# evidence: page-enter (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test approval_page || r=1; exit $r
+# when: 2026-12-26T21:11:52Z
+# commit: dbffa27 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 6.85s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/47cd23e62972b4eb/out/approval_page-47cd23e62972b4eb)
+
+running 49 tests
+test a_code_works_once ... ok
+test a_browsers_own_forms_are_taken ... ok
+test a_committed_approval_sent_again_with_its_key_gives_its_first_answer ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test a_dry_run_rejection_through_tql_leaves_the_request_pending ... ok
+test a_dry_run_approval_through_tql_leaves_the_request_pending ... ok
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test a_lost_key_is_taken_back_on_the_connect_page ... ok
+test a_new_enrolment_ends_the_old_one_s_sessions ... ok
+test a_new_rule_is_read_and_then_approved_in_the_same_session ... ok
+test a_page_that_is_printed_keeps_its_key ... ok
+test a_page_read_before_a_rule_was_added_does_not_approve_it ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test a_request_says_money_and_time_as_a_person_does ... ok
+test a_revoked_sign_in_ends_its_open_sessions ... ok
+test a_role_at_one_shop_does_not_list_everybody_s_sign_in ... ok
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... ok
+test a_second_reject_press_says_rejected_again ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test after_a_new_rule_the_same_session_may_reject ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test an_approval_with_a_reason_asks_which_it_is ... FAILED
+test every_decimal_input_is_money_or_goods ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test one_made_a_manager_since_decides_on_the_page ... ok
+test one_of_an_unknown_command_is_rejected_on_the_page ... ok
+test one_past_its_time_is_still_shown_to_its_approver ... ok
+test one_who_finds_the_request_and_may_not_decide_it_is_told_so ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test the_agents_person_withdraws_on_the_page ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test the_database_keeps_its_own_guards ... ok
+test the_page_names_every_rule_that_holds_it ... ok
+test the_page_says_the_day_and_the_agents_person_decides ... ok
+test the_page_says_the_rules_sentence ... ok
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+test which_agent_is_a_choice ... ok
+test the_page_says_what_a_sale_comes_to_and_who_can_approve_it ... FAILED
+test without_a_key_no_one_is_enrolled ... ok
+
+failures:
+
+---- an_approval_with_a_reason_asks_which_it_is stdout ----
+
+thread 'an_approval_with_a_reason_asks_which_it_is' (1231853) panicked at crates/ledgerd/tests/approval_page.rs:2076:5:
+assertion `left == right` failed: nothing is booked
+  left: "committed"
+ right: "pending"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_page_says_what_a_sale_comes_to_and_who_can_approve_it stdout ----
+
+thread 'the_page_says_what_a_sale_comes_to_and_who_can_approve_it' (1236004) panicked at crates/ledgerd/tests/approval_page.rs:1804:5:
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Request APR-000004 - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{overflow-wrap:anywhere;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}select{font-size:1.1rem;padding:.4rem;max-width:100%}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.lead{font-size:1.15rem;margin:.4rem 0}.note{color:#5a6372;font-size:.9rem;font-weight:400}form+details{margin-top:1.8rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}@media (max-width:40rem){table,tbody,tr,th,td{display:block}table{overflow:visible}th,td{border:0;padding:.2rem 0;overflow-wrap:anywhere}tr{border-top:1px solid #d5d9e0;padding:.3rem 0}.lines{margin:0}.lines .names,.lines td:empty{display:none}.lines tr:nth-child(2){border-top:0}.lines td{padding-left:7.5rem}.lines td::before{content:attr(data-name);float:left;width:7rem;margin-left:-7.5rem;color:#5a6372}.lines td::after{content:"";display:block;clear:both}}</style></head><body><h1>Request APR-000004</h1><p>Write stock off (damaged, lost) or back on (found), valued at the average, to stock losses</p><p>It waits, because of: <b>stock written off, or a count posted, by staff or an agent</b> <span class="note">(<code>stock-needs-approval</code>)</span></p><details><summary>The rule, word for word</summary><p>stock-needs-approval: always, so it needs approval</p></details><p>Asked by <b>kim</b>, in their words:</p><table><tr><th>Location<br><span class="note">Where</span></th><td>LOC-SHOP<br><span class="note">Shop</span></td></tr><tr><th>Reason<br><span class="note">Why</span></th><td>lost</td></tr><tr><th>Lines<br><span class="note">Each SKU and how many</span></th><td><table class="lines"><tr class="names"><th>Article</th><th>Quantity</th></tr><tr><td data-name="Article">SHIRT-S<br><span class="note">Linen-shirt</span></td><td data-name="Quantity">1</td></tr></table></td></tr></table><p>It waits until 3 January 2027, 05:11.</p><p>You asked for it, or it was asked for you, so another person approves it: <b>mei</b> or <b>owner</b> can.</p><form method="post" action="/approve/APR-000004/decision"><input type="hidden" name="form" value="a1faccb67291fbdfa79fed3f85480b94eda5a665ecf2629eb720f542f5879c07"><input type="hidden" name="rules" value="1"><label for="reason">Why you take it back</label><input id="reason" name="reason" maxlength="500"><br><button type="submit" name="decision" value="reject">Take it back</button></form><details><summary>As it was sent</summary><p>Write stock off (damaged, lost) or back on (found), valued at the average, to stock losses (<code>stock.adjust</code>)</p><table><tr><th>lines</th><td><table class="lines"><tr class="names"><th>quantity</th><th>sku</th></tr><tr><td data-name="quantity">1</td><td data-name="sku">SHIRT-S</td></tr></table></td></tr><tr><th>location</th><td>LOC-SHOP</td></tr><tr><th>reason</th><td>lost</td></tr></table></details></body></html>
+
+
+failures:
+    an_approval_with_a_reason_asks_which_it_is
+    the_page_says_what_a_sale_comes_to_and_who_can_approve_it
+
+test result: FAILED. 47 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.66s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+error: 1 target failed:
+    `-p ledgerd --test approval_page`
+# ----
+# exit code: 1
