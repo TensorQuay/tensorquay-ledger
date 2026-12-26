@@ -281,6 +281,24 @@ impl Gate {
             vec![Value::Null; headers.len()]
         };
         let state: String = row.get(2);
+        // at any time between its mapping and its end: also after an apply that left some rows waiting for an answer
+        let mapped = row
+            .get::<Option<Value>, _>(5)
+            .as_ref()
+            .and_then(Mapping::from_json);
+        let asks = match (known, mapped) {
+            (Some(known), Some(mapping))
+                if ["mapped", "previewed", "partly_applied"].contains(&state.as_str()) =>
+            {
+                match self.modules().import_columns(known) {
+                    Some(columns) => {
+                        told(columns.asks(&mut reading, code, &mapping).await?, may_see)
+                    }
+                    None => Vec::new(),
+                }
+            }
+            _ => Vec::new(),
+        };
         if ["applied", "cancelled", "closed"].contains(&state.as_str()) {
             note = Some(format!(
                 "the batch is {state}: the file's rows are deleted; its counts, and each row's outcome, stay"
@@ -312,14 +330,29 @@ impl Gate {
                 one
             })
             .collect();
-        Ok(json!({
+        let mut said = json!({
             "batch": code, "kind": kind, "file_name": row.get::<String, _>(1), "state": state,
             "total_rows": row.get::<i32, _>(3), "rows_held": row.get::<i64, _>(7), "columns": columns,
             "targets": listed, "missing": missing(&proposal, &fields),
             "mapping": row.get::<Option<Value>, _>(5), "mapping_digest": row.get::<Option<String>, _>(6),
             "note": note,
-        }))
+        });
+        for (name, asks) in asks {
+            said[name] = asks;
+        }
+        Ok(said)
     }
+}
+
+/// What a file asks, as it may be told: the words of a line are a product's, and may be a person's too (a mug with a name on it). Who
+/// may not see the file's cells reads how many things are asked, and who can answer does the rest.
+fn told(asks: Vec<(&'static str, Value)>, shown: bool) -> Vec<(&'static str, Value)> {
+    if shown {
+        return asks;
+    }
+    asks.into_iter()
+        .map(|(name, all)| (name, json!({"count": all["count"]})))
+        .collect()
 }
 
 /// A page of a batch as its preview looks at it (task 6c): what each row is, and whether the caller is given the
@@ -346,6 +379,8 @@ pub struct ImportPlan {
     pub rows: Vec<(i64, ledger_control::imports::RowPlan)>,
     /// Of a kind whose rows make groups, what each group is beside its plan, by its first row (M8, task 9a).
     pub groups: BTreeMap<i64, Grouped>,
+    /// What the whole file asks, and by which answers it is read, by the names a preview gives them (M8).
+    pub asks: Vec<(&'static str, Value)>,
     known: ImportKind,
 }
 
@@ -1029,6 +1064,12 @@ impl Gate {
             }
         }
         let shown = !known.personal || row.get::<bool, _>(7);
+        let asks = match self.modules().import_columns(known) {
+            Some(columns) if step == "import.preview" => {
+                told(columns.asks(&mut reading, code, &mapping).await?, shown)
+            }
+            _ => Vec::new(),
+        };
         if known.personal && shown {
             // a plan whose reasons may quote personal values is logged as a read: who, which batch, when
             log_personal(&mut reading, code).await?;
@@ -1052,6 +1093,7 @@ impl Gate {
             warnings,
             rows,
             groups,
+            asks,
             known: *known,
         })
     }

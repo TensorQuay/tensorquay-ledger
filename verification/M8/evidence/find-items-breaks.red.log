@@ -1,0 +1,90 @@
+# evidence: find-items-breaks (red)
+# command: verification/M8/find-items-mutations.sh
+# when: 2026-12-26T14:08:20Z
+# commit: e3a819d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the platform's id is not looked for: 3 test(s) fail
+           a_line_finds_its_article_by_id_by_sku_and_by_words
+           a_wrong_answer_is_put_right
+           two_products_of_one_name_are_two
+CAUGHT   a SKU of theirs is not looked for: 2 test(s) fail
+           a_line_finds_its_article_by_id_by_sku_and_by_words
+           one_sku_is_one_article_whatever_its_words
+CAUGHT   our SKU goes before what a person said: 1 test(s) fail
+           a_line_finds_its_article_by_id_by_sku_and_by_words
+CAUGHT   a SKU of several things is an article's: 3 test(s) fail
+           one_sku_for_all_sizes_stays_so
+           one_sku_for_three_sizes_is_no_article_s
+           one_sku_is_one_article_whatever_its_words
+CAUGHT   two ids under one SKU are not seen: 1 test(s) fail
+           one_sku_for_three_sizes_is_no_article_s
+CAUGHT   two words under one SKU are not seen: 3 test(s) fail
+           one_sku_for_all_sizes_stays_so
+           one_sku_for_three_sizes_is_no_article_s
+           one_sku_is_one_article_whatever_its_words
+CAUGHT   what stood for several is forgotten once it is booked: 2 test(s) fail
+           one_sku_for_all_sizes_stays_so
+           two_products_of_one_name_are_two
+CAUGHT   a SKU remembered as several's is taken again: 1 test(s) fail
+           one_sku_for_all_sizes_stays_so
+CAUGHT   words remembered as several's are taken again: 1 test(s) fail
+           two_products_of_one_name_are_two
+CAUGHT   an id nobody answered goes by words that two ids have: 1 test(s) fail
+           two_products_of_one_name_are_two
+CAUGHT   two products of one name are one by their words: 1 test(s) fail
+           one_sku_for_all_sizes_stays_so
+CAUGHT   a no-break space makes another article: 1 test(s) fail
+           an_answer_put_right_asks_nobody_again
+CAUGHT   the orders that wait are not counted: 4 test(s) fail
+           an_answer_by_its_letters
+           an_answer_put_right_asks_nobody_again
+           an_unknown_article_is_asked_once_and_answered_once
+           one_sku_for_three_sizes_is_no_article_s
+CAUGHT   the prices are not said: 1 test(s) fail
+           two_products_of_one_name_are_two
+CAUGHT   what waits in most orders is not first: 1 test(s) fail
+           one_sku_for_three_sizes_is_no_article_s
+CAUGHT   one SKU for one article can't be said: 1 test(s) fail
+           one_sku_is_one_article_whatever_its_words
+CAUGHT   the answers a file is read by are not said: 2 test(s) fail
+           an_answer_put_right_asks_nobody_again
+           one_sku_for_all_sizes_stays_so
+CAUGHT   an answer put right asks about each order booked before: 1 test(s) fail
+           an_answer_put_right_asks_nobody_again
+MISSED   an unknown article keeps the file's SKU: no test fails
+CAUGHT   the preview asks nothing: 8 test(s) fail
+           an_answer_by_its_letters
+           an_answer_put_right_asks_nobody_again
+           an_unknown_article_is_asked_once_and_answered_once
+           how_many_are_asked_is_no_secret
+           one_sku_for_all_sizes_stays_so
+           one_sku_for_three_sizes_is_no_article_s
+           one_sku_is_one_article_whatever_its_words
+           two_products_of_one_name_are_two
+CAUGHT   a mapping without any of the three is taken: 1 test(s) fail
+           a_mapping_says_what_was_sold
+CAUGHT   a source of two words is taken: 1 test(s) fail
+           a_source_is_one_word
+CAUGHT   the words are told to who may not see them: 1 test(s) fail
+           how_many_are_asked_is_no_secret
+CAUGHT   what a file asks is not said between two applies: 1 test(s) fail
+           how_many_are_asked_is_no_secret
+CAUGHT   tql doesn't show what the file asks: 1 test(s) fail
+           an_answer_by_its_letters
+CAUGHT   an agent replaces an answer alone: 1 test(s) fail
+           an_agent_replaces_no_answer_alone
+CAUGHT   a wrong answer stays for ever: 3 test(s) fail
+           an_agent_replaces_no_answer_alone
+           an_answer_put_right_asks_nobody_again
+           a_wrong_answer_is_put_right
+CAUGHT   an answer is replaced without a word: 1 test(s) fail
+           a_wrong_answer_is_put_right
+CAUGHT   an answer becomes another kind of thing: 1 test(s) fail
+           an_agent_replaces_no_answer_alone
+CAUGHT   what it was before is not said: 1 test(s) fail
+           a_wrong_answer_is_put_right
+restored: the tests pass again on the code as it is
+breaks: 29 caught, 1 missed or not run
+# ----
+# exit code: 2

@@ -195,6 +195,9 @@ pub async fn preview(
     if !plan.warnings.is_empty() {
         answer["warnings"] = json!(plan.warnings);
     }
+    for (name, asks) in &plan.asks {
+        answer[*name] = asks.clone();
+    }
     if !dry_run {
         let mut reply = Reply::result(&correlation, answer);
         if let Some(key) = key {

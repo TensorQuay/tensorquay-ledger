@@ -13,7 +13,7 @@
 # wait for a manager; an agent undoes nothing that was sold without a person; a line's discount and the order's count together;
 # staff have a number of refunds and exchanges a day.
 # Version 1.5 (M8, task 9a): the account of what customers pay for shipping; and a sale by staff or an agent that states less tax than its
-# tax codes give waits for a person.
+# tax codes give waits for a person; and so does an agent that puts another article in the place of an answer somebody gave.
 
 [pack]
 code = "sales"
@@ -440,6 +440,16 @@ applies_to = "command:sale.record"
 effect = "approval" # a stated tax
 condition = "tax_short > 0" # a stated tax
 roles = ["staff", "assistant-agent", "back-office-agent"] # a stated tax
+
+# Which article a platform's word is sells it from then on, in every file: a dear one answered with a cheap one is seen on the shelf, weeks
+# later. An agent may answer what nobody has; an answer that stands is changed by a person's yes.
+[[rules]]
+code = "answer-replaced"
+words = "an outside id that has its answer already"
+applies_to = "command:externalid.map"
+effect = "approval" # an answer replaced
+condition = "replaces_answer > 0" # an answer replaced
+roles = ["back-office-agent"] # an answer replaced
 
 [[rules]]
 code = "invoice-under-cost"

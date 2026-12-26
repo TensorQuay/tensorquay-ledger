@@ -17,6 +17,13 @@ use serde_json::{Value, json};
 use std::process::Command;
 use std::sync::Arc;
 
+/// `tql`, built beside `ledgerd`.
+fn program(name: &str) -> std::path::PathBuf {
+    let path = std::path::PathBuf::from(env!("CARGO_BIN_EXE_ledgerd")).with_file_name(name);
+    assert!(path.exists(), "{} is not built", path.display());
+    path
+}
+
 const STOCK_COUNTRY: &str = "reference/ref-stock-country-1.0.toml";
 const SALES_COUNTRY: &str = "reference/ref-sales-country-1.0.toml";
 const STOCK: &str = "domain/stock-1.1.toml";
@@ -690,6 +697,509 @@ async fn nothing_of_the_buyers_stays() {
     let done = answer(&step(&s, "owner", "import.apply", page, "a-ap").await);
     assert_eq!(done["state"], "applied", "{done}");
     assert_eq!(held().await, Vec::<String>::new());
+}
+
+/// Which article an order's line is (section 31): three sizes on the shelf, BAG-S, BAG-M and BAG-L, and a file that says it in its own
+/// ways. The columns given by hand, `Vendor` for the platform's id, as this platform's file has none.
+async fn sizes(s: &Shop) {
+    let bags = json!({"code": "SIZED", "name": "Sized bag", "kind": "good",
+                      "variants": [{"sku": "BAG-S"}, {"sku": "BAG-M"}, {"sku": "BAG-L"}]});
+    ok(&s.g, "owner", "item.add", bags, "sizes").await;
+    for sku in ["BAG-S", "BAG-M", "BAG-L"] {
+        let goods = json!({"location": "LOC-BUGIS", "supplier": "P-SUPPLY",
+                           "lines": [{"sku": sku, "quantity": "50", "unit_cost": "20.00"}]});
+        ok(&s.g, "owner", "stock.receive", goods, sku).await;
+    }
+}
+
+fn said(name: &str, sku: &str, words: &str, their_id: &str) -> Vec<Vec<String>> {
+    let with = [
+        ("Lineitem sku", sku),
+        ("Lineitem name", words),
+        ("Vendor", their_id),
+    ];
+    order(name, name.trim_start_matches('#'), &with, &[])
+}
+
+/// A file mapped with the platform's id, and its preview.
+async fn looked_at(s: &Shop, rows: &[Vec<String>], key: &str) -> (String, Value) {
+    let batch = uploaded(s, "orders", &HEADS, rows, key).await;
+    let columns = json!({(at("Vendor") + 1).to_string(): "item_id"});
+    let map = json!({"batch": batch, "proposed": true, "fixed": fixed(), "columns": columns});
+    answer(&step(s, "owner", "import.map", map, &format!("{key}-map")).await);
+    let page = json!({"batch": batch});
+    let seen = answer(&step(s, "owner", "import.preview", page, &format!("{key}-pv")).await);
+    (batch, seen)
+}
+
+async fn is(s: &Shop, source: &str, theirs: &str, ours: &str, key: &str) -> Value {
+    let map = json!({"source": source, "external_id": theirs, "type": "variant", "code": ours});
+    ok(&s.g, "owner", "externalid.map", map, key).await
+}
+
+async fn sold(s: &Shop) -> Vec<(String, i64)> {
+    sqlx::query_as(
+        "select v.sku, sum(l.quantity)::bigint from kernel.document_line l join kernel.document d on d.id = l.document_id \
+           join kernel.item_variant v on v.id = l.variant_id where d.doc_type = 'sale' group by v.sku order by v.sku",
+    )
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn a_line_finds_its_article_by_id_by_sku_and_by_words() {
+    let s = shop().await;
+    sizes(&s).await;
+    is(&s, "web", "V-77", "BAG-S", "m1").await;
+    is(&s, "web.words", "Sized bag - L", "BAG-L", "m2").await;
+    is(&s, "web.sku", "OLD-9", "BAG-M", "m3").await;
+    let rows = [
+        // the platform's id goes before the SKU, also one that is ours
+        said("#1", "BAG-M", "", "V-77"),
+        said("#2", "bag-m", "", ""),
+        said("#3", "", "  Sized bag - L ", ""),
+        said("#4", "old-9", "", ""),
+    ]
+    .concat();
+    let (batch, seen) = looked_at(&s, &rows, "a").await;
+    assert!(seen["unknown_items"].is_null(), "{seen}");
+    answer(&step(&s, "owner", "import.apply", json!({"batch": batch}), "a-ap").await);
+    let expected = [("BAG-L", 1), ("BAG-M", 2), ("BAG-S", 1)].map(|(sku, n)| (sku.to_string(), n));
+    assert_eq!(sold(&s).await, expected);
+}
+
+/// One SKU for all sizes is a product's code, not an article's: also where we hold an article of that very name.
+#[tokio::test]
+async fn one_sku_for_three_sizes_is_no_article_s() {
+    let s = shop().await;
+    sizes(&s).await;
+    let rows = [
+        said("#1", "BAG-1", "Sized bag - S", ""),
+        said("#2", "BAG-1", "Sized bag - M", ""),
+        said("#3", "BAG-1", "Sized bag - M", ""),
+    ]
+    .concat();
+    let (_, seen) = looked_at(&s, &rows, "a").await;
+    let unknown = &seen["unknown_items"];
+    assert_eq!(unknown["count"], 2, "{seen}");
+    let first = &unknown["items"][0];
+    assert_eq!(
+        (&first["words"], &first["orders"], &first["several"]),
+        (&json!("Sized bag - M"), &json!(2), &json!(true)),
+        "{first}"
+    );
+    assert!(
+        seen["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|row| row["outcome"] == "invalid"),
+        "{seen}"
+    );
+    // the platform's ids say the same, whatever the words
+    let rows = [
+        said("#4", "BAG-1", "Sized bag", "V-1"),
+        said("#5", "BAG-1", "Sized bag", "V-2"),
+    ]
+    .concat();
+    let (_, seen) = looked_at(&s, &rows, "b").await;
+    assert_eq!(seen["unknown_items"]["count"], 2, "{seen}");
+    // and one thing under two SKUs' worth of orders is one: the SKU is ours
+    let rows = [
+        said("#6", "BAG-1", "Bag", ""),
+        said("#7", "BAG-1", "Bag", ""),
+    ]
+    .concat();
+    let (_, seen) = looked_at(&s, &rows, "c").await;
+    assert!(seen["unknown_items"].is_null(), "{seen}");
+}
+
+/// Thirty orders of one bag nobody knows are one question; the others go on; answered once, the file is applied again.
+#[tokio::test]
+async fn an_unknown_article_is_asked_once_and_answered_once() {
+    let s = shop().await;
+    sizes(&s).await;
+    let mut rows: Vec<Vec<String>> = (1..=30)
+        .flat_map(|n| said(&format!("#{n}"), "", "Sized bag - S", ""))
+        .collect();
+    rows.extend(said("#31", "BAG-L", "", ""));
+    let (batch, seen) = looked_at(&s, &rows, "a").await;
+    let why = seen["rows"][0]["reason"].as_str().unwrap();
+    assert!(
+        why.contains("nobody has said yet which of your articles \"Sized bag - S\" is")
+            && why.contains("tql import answer"),
+        "{seen}"
+    );
+    let unknown = &seen["unknown_items"];
+    assert_eq!(unknown["count"], 1, "{seen}");
+    let one = &unknown["items"][0];
+    assert_eq!(
+        (&one["orders"], &one["units"]),
+        (&json!(30), &json!("30")),
+        "{one}"
+    );
+    assert_eq!(
+        one["answer"],
+        json!({"source": "web.words", "external_id": "Sized bag - S"})
+    );
+    let page = json!({"batch": batch});
+    let done = answer(&step(&s, "owner", "import.apply", page.clone(), "a-ap").await);
+    assert_eq!(
+        done["counts"],
+        json!({"failed": 30, "applied": 1}),
+        "{done}"
+    );
+    // the answer is what the preview gave, with the article
+    is(
+        &s,
+        one["answer"]["source"].as_str().unwrap(),
+        one["answer"]["external_id"].as_str().unwrap(),
+        "BAG-S",
+        "m",
+    )
+    .await;
+    let done = answer(&step(&s, "owner", "import.apply", page, "b-ap").await);
+    assert_eq!(done["counts"], json!({"applied": 30, "done": 1}), "{done}");
+    assert_eq!(
+        sold(&s).await,
+        [("BAG-L".to_string(), 1), ("BAG-S".to_string(), 30)]
+    );
+}
+
+/// A wrong answer sells the wrong size: it is put right by who says so, for the orders to come; what was booked stays.
+#[tokio::test]
+async fn a_wrong_answer_is_put_right() {
+    let s = shop().await;
+    sizes(&s).await;
+    is(&s, "web", "V-1", "BAG-S", "m1").await;
+    let mut map =
+        json!({"source": "web", "external_id": "V-1", "type": "variant", "code": "BAG-M"});
+    let refused = run(&s.g, "owner", "externalid.map", map.clone(), "m2").await;
+    assert!(error(&refused).message.contains("replace"), "{refused:?}");
+    let (first, _) = looked_at(&s, &said("#1", "", "", "V-1"), "a").await;
+    answer(&step(&s, "owner", "import.apply", json!({"batch": first}), "a-ap").await);
+    map["replace"] = json!(true);
+    let put_right = ok(&s.g, "owner", "externalid.map", map, "m3").await;
+    assert_eq!(
+        put_right["was"],
+        json!({"type": "variant", "code": "BAG-S"})
+    );
+    let (second, _) = looked_at(&s, &said("#2", "", "", "V-1"), "b").await;
+    answer(
+        &step(
+            &s,
+            "owner",
+            "import.apply",
+            json!({"batch": second}),
+            "b-ap",
+        )
+        .await,
+    );
+    assert_eq!(
+        sold(&s).await,
+        [("BAG-M".to_string(), 1), ("BAG-S".to_string(), 1)]
+    );
+}
+
+/// BAG-1 is ours, and the platform's word for three sizes. Once the first of them is booked its row has no cells any more, and the next file
+/// may hold one size alone: BAG-1 stays the word of several, and an answered size is found by its answer.
+#[tokio::test]
+async fn one_sku_for_all_sizes_stays_so() {
+    let s = shop().await;
+    sizes(&s).await;
+    is(&s, "web.words", "BAG-1 | Sized bag - S", "BAG-S", "m1").await;
+    let rows = [
+        said("#1", "BAG-1", "Sized bag - S", ""),
+        said("#2", "bag-1", "Sized bag - M", ""),
+    ]
+    .concat();
+    let (batch, seen) = looked_at(&s, &rows, "a").await;
+    let unknown = &seen["unknown_items"];
+    assert_eq!(
+        (&unknown["count"], &unknown["items"][0]["answer"]),
+        (
+            &json!(1),
+            &json!({"source": "web.words", "external_id": "BAG-1 | Sized bag - M"})
+        ),
+        "{seen}"
+    );
+    let page = json!({"batch": batch});
+    for key in ["a-1", "a-2"] {
+        let done = answer(&step(&s, "owner", "import.apply", page.clone(), key).await);
+        assert_eq!(done["counts"]["failed"], 1, "{key}: {done}");
+    }
+    assert_eq!(sold(&s).await, [("BAG-S".to_string(), 1)]);
+    // the next day only M was sold
+    let alone = said("#3", "BAG-1", "Sized bag - M", "");
+    let (_, seen) = looked_at(&s, &alone, "b").await;
+    assert_eq!(seen["unknown_items"]["count"], 1, "{seen}");
+    is(&s, "web.words", "BAG-1 | Sized bag - M", "BAG-M", "m2").await;
+    let (_, seen) = looked_at(&s, &alone, "c").await;
+    assert!(seen["unknown_items"].is_null(), "{seen}");
+    assert_eq!(seen["answers_used"]["items"][0]["ours"], "BAG-M", "{seen}");
+}
+
+/// Two products of one name have two SKUs, or two ids: an answer for one of them is none for the other, in this file and in the next.
+#[tokio::test]
+async fn two_products_of_one_name_are_two() {
+    let s = shop().await;
+    sizes(&s).await;
+    let rows = [
+        said("#1", "A-1", "Linen shirt", ""),
+        said("#2", "B-1", "Linen shirt", ""),
+    ]
+    .concat();
+    let (_, seen) = looked_at(&s, &rows, "a").await;
+    let ids: Vec<&Value> = seen["unknown_items"]["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| &item["answer"]["external_id"])
+        .collect();
+    assert_eq!(ids, [&json!("A-1"), &json!("B-1")], "{seen}");
+    // by ids: the first is answered and booked, and the second comes alone
+    is(&s, "web", "V-1", "BAG-S", "m1").await;
+    is(&s, "web.words", "Linen shirt", "BAG-S", "m2").await;
+    let rows = [
+        said("#3", "", "Linen shirt", "V-1"),
+        said("#4", "", "Linen shirt", "V-2"),
+    ]
+    .concat();
+    let (batch, seen) = looked_at(&s, &rows, "b").await;
+    assert_eq!(seen["unknown_items"]["count"], 1, "{seen}");
+    answer(&step(&s, "owner", "import.apply", json!({"batch": batch}), "b-ap").await);
+    let (_, seen) = looked_at(&s, &said("#5", "", "Linen shirt", "V-2"), "c").await;
+    assert_eq!(
+        seen["unknown_items"]["items"][0]["answer"],
+        json!({"source": "web", "external_id": "V-2"}),
+        "{seen}"
+    );
+    // nothing tells them apart: the prices they were sold at stand beside the question
+    let mut two = [
+        said("#6", "", "Scarf", ""),
+        order(
+            "#7",
+            "7",
+            &[
+                ("Lineitem sku", ""),
+                ("Lineitem name", "Scarf"),
+                ("Lineitem price", "39.00"),
+            ],
+            &[],
+        ),
+    ]
+    .concat();
+    two[1][at("Total")] = "39.00".into();
+    let (_, seen) = looked_at(&s, &two, "d").await;
+    assert_eq!(
+        seen["unknown_items"]["items"][0]["prices"],
+        json!(["109.00", "39.00"]),
+        "{seen}"
+    );
+}
+
+/// A mug with a name on it has one SKU and other words each time: said once that the SKU is one article, no wording asks any more.
+#[tokio::test]
+async fn one_sku_is_one_article_whatever_its_words() {
+    let s = shop().await;
+    sizes(&s).await;
+    let rows = [
+        said("#1", "BAG-L", "Bag for Anna", ""),
+        said("#2", "BAG-L", "Bag for Ben", ""),
+    ]
+    .concat();
+    let (_, seen) = looked_at(&s, &rows, "a").await;
+    let one = &seen["unknown_items"]["items"][0];
+    assert_eq!(
+        (&one["several"], &one["or"]),
+        (
+            &json!(true),
+            &json!({"source": "web.sku", "external_id": "BAG-L"})
+        ),
+        "{seen}"
+    );
+    is(&s, "web.sku", "BAG-L", "BAG-L", "m").await;
+    let more = [rows, said("#3", "bag-l", "Bag for Cy", "")].concat();
+    let (batch, seen) = looked_at(&s, &more, "b").await;
+    assert!(seen["unknown_items"].is_null(), "{seen}");
+    answer(&step(&s, "owner", "import.apply", json!({"batch": batch}), "b-ap").await);
+    assert_eq!(sold(&s).await, [("BAG-L".to_string(), 3)]);
+}
+
+/// The export of the same days comes again after an answer was put right: nothing in it changed, so nobody is asked about orders that were
+/// booked by the first answer. What was read by which answer stands beside the preview.
+#[tokio::test]
+async fn an_answer_put_right_asks_nobody_again() {
+    let s = shop().await;
+    sizes(&s).await;
+    is(&s, "web.words", "Sized bag - S", "BAG-S", "m1").await;
+    let rows = [
+        said("#1", "", "Sized bag - S", ""),
+        said("#2", "", "Sized\u{a0}bag  - S\t", ""),
+    ]
+    .concat();
+    let (batch, seen) = looked_at(&s, &rows, "a").await;
+    let used = &seen["answers_used"]["items"][0];
+    assert_eq!(
+        (&used["said"], &used["ours"], &used["orders"]),
+        (&json!("Sized bag - S"), &json!("BAG-S"), &json!(2)),
+        "{seen}"
+    );
+    answer(&step(&s, "owner", "import.apply", json!({"batch": batch}), "a-ap").await);
+    let right = json!({"source": "web.words", "external_id": "Sized bag - S", "type": "variant", "code": "BAG-M", "replace": true});
+    ok(&s.g, "owner", "externalid.map", right, "m2").await;
+    let more = [rows, said("#3", "", "Sized bag - S", "")].concat();
+    let (batch, seen) = looked_at(&s, &more, "b").await;
+    assert!(
+        seen["rows"][0]["note"]
+            .as_str()
+            .unwrap()
+            .contains("stays as it was booked"),
+        "{seen}"
+    );
+    answer(&step(&s, "owner", "import.apply", json!({"batch": batch}), "b-ap").await);
+    assert_eq!(asked(&s).await, 0);
+    assert_eq!(
+        sold(&s).await,
+        [("BAG-M".to_string(), 1), ("BAG-S".to_string(), 2)]
+    );
+}
+
+/// Which article a word is sells it from then on. An agent answers what nobody has; an answer that stands is changed by a person's yes,
+/// and never into another kind of thing.
+#[tokio::test]
+async fn an_agent_replaces_no_answer_alone() {
+    let s = shop().await;
+    sizes(&s).await;
+    let helper = json!({"code": "helper", "kind": "agent", "for": "max"});
+    ok(&s.g, "owner", "actor.add", helper, "ag").await;
+    let role = json!({"actor": "helper", "role": "back-office-agent", "units": ["ROOT"]});
+    ok(&s.g, "owner", "role.grant", role, "ag-role").await;
+    let agent = Principal {
+        actor: "helper".into(),
+        kind: "agent".into(),
+        on_behalf_of: Some("max".into()),
+    };
+    let map = async |code: &str, replace: bool, key: &str| {
+        let inputs = json!({"source": "web", "external_id": "V-9", "type": "variant", "code": code, "replace": replace});
+        s.g.run_as(&agent, "externalid.map", &request(inputs), Some(key), false)
+            .await
+    };
+    assert!(map("BAG-L", false, "h1").await.is_ok());
+    let waits = map("BAG-S", true, "h2").await;
+    assert_eq!(error(&waits).code, ErrorCode::NeedsApproval, "{waits:?}");
+    let party = json!({"source": "web", "external_id": "V-9", "type": "party", "code": "P-SUPPLY", "replace": true});
+    refused(
+        &run(&s.g, "max", "externalid.map", party, "h3").await,
+        "externalid.other-kind",
+    );
+}
+
+/// The words of a line may be a person's: who may not see the file's cells reads how many articles are asked about, and no word of them.
+#[tokio::test]
+async fn how_many_are_asked_is_no_secret() {
+    let s = shop().await;
+    for (n, (command, inputs)) in [
+        (
+            "role.add",
+            json!({"code": "importer", "name": "Brings files in"}),
+        ),
+        (
+            "permission.set",
+            json!({"role": "importer", "resource": "group:master-data"}),
+        ),
+        ("actor.add", json!({"code": "ida", "kind": "person"})),
+        (
+            "role.grant",
+            json!({"actor": "ida", "role": "importer", "units": ["ROOT"]}),
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        ok(&s.g, "owner", command, inputs, &format!("ida-{n}")).await;
+    }
+    let batch = mapped(&s, &said("#1", "", "Mug for Wei Ling", ""), fixed(), "a").await;
+    let page = json!({"batch": batch});
+    let seen = answer(&step(&s, "ida", "import.preview", page.clone(), "ida").await);
+    assert_eq!(seen["unknown_items"], json!({"count": 1}), "{seen}");
+    // whoever may see it finds the same list before the apply and after one that left the row waiting
+    answer(&step(&s, "owner", "import.preview", page.clone(), "own").await);
+    answer(&step(&s, "owner", "import.apply", page.clone(), "own-ap").await);
+    let read =
+        s.g.read_as(&who("owner"), "import.describe", page.as_object().unwrap())
+            .await;
+    let file = read.result_value().unwrap_or_else(|| panic!("{read:?}"));
+    assert_eq!(
+        file["unknown_items"]["items"][0]["words"], "Mug for Wei Ling",
+        "{file}"
+    );
+}
+
+/// The platform's words never meet a shell: an answer names the few letters the list shows.
+#[tokio::test]
+async fn an_answer_by_its_letters() {
+    let s = shop().await;
+    sizes(&s).await;
+    let mut service = support::Service::start(&s.db);
+    service.credential = s.db.credential("owner").await;
+    let words = "Shirt \"Kim\" $20\n- `S`";
+    let rows = [said("#1", "", words, ""), said("#2", "", words, "")].concat();
+    let batch = mapped(&s, &rows, fixed(), "a").await;
+    let tql = |arguments: &[&str]| -> Value {
+        let ran = Command::new(program("tql"))
+            .args(arguments)
+            .args(["--output", "json"])
+            .env_clear()
+            .env("LEDGER_URL", &service.url)
+            .env("LEDGER_CREDENTIAL", &service.credential)
+            .output()
+            .unwrap();
+        serde_json::from_slice(&ran.stdout).unwrap_or_else(|_| panic!("{ran:?}"))
+    };
+    let seen = tql(&["import", "preview", "--batch", &batch]);
+    let one = &seen["result"]["unknown_items"]["items"][0];
+    assert_eq!(one["orders"], 2, "{seen}");
+    let item = one["item"].as_str().unwrap();
+    let answered = tql(&[
+        "import", "answer", "--batch", &batch, "--item", item, "--code", "BAG-S",
+    ]);
+    assert_eq!(answered["result"]["code"], "BAG-S", "{answered}");
+    let done = tql(&["import", "apply", "--batch", &batch]);
+    assert_eq!(done["result"]["counts"], json!({"applied": 2}), "{done}");
+    // the same letters put it right; others are nobody's
+    let right = tql(&[
+        "import", "answer", "--batch", &batch, "--item", "nothing1", "--code", "BAG-M",
+    ]);
+    assert!(
+        right["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("no item nothing1"),
+        "{right}"
+    );
+}
+
+/// The source is a word of the ledger's: the answers are kept under it.
+#[tokio::test]
+async fn a_source_is_one_word() {
+    let s = shop().await;
+    let batch = uploaded(&s, "orders", &HEADS, &order("#1", "1", &[], &[]), "a").await;
+    let map = json!({"batch": batch, "proposed": true, "fixed": with(fixed(), json!({"source": "My shop"}))});
+    let refused = invalid(&step(&s, "owner", "import.map", map, "a-map").await);
+    assert!(refused.contains("one word"), "{refused}");
+}
+
+/// A mapping without any of the three says so before a row is read.
+#[tokio::test]
+async fn a_mapping_says_what_was_sold() {
+    let s = shop().await;
+    let batch = uploaded(&s, "orders", &HEADS, &order("#1", "1", &[], &[]), "a").await;
+    let without = json!({(at("Lineitem sku") + 1).to_string(): "-", (at("Lineitem name") + 1).to_string(): "-"});
+    let map = json!({"batch": batch, "proposed": true, "fixed": fixed(), "columns": without});
+    let refused = invalid(&step(&s, "owner", "import.map", map, "a-map").await);
+    assert!(refused.contains("item_words"), "{refused}");
 }
 
 /// A file ended with an order left undone: what was booked stays, counted by its rows, and ending it asks nobody and books nothing.

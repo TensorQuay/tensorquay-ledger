@@ -1,0 +1,166 @@
+# evidence: find-items (red)
+# command: scripts/capped cargo test -p ledgerd --test orders --no-fail-fast
+# when: 2026-12-26T13:38:02Z
+# commit: e3a819d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 7.46s
+     Running tests/orders.rs (target/debug/build/ledgerd/f91d522120fd416c/out/orders-f91d522120fd416c)
+
+running 52 tests
+test a_file_ended_asks_nobody ... ok
+test a_changed_order_is_asked_about_once ... ok
+test a_file_partly_applied_is_applied_again ... ok
+test a_file_warns_as_a_sale_by_hand_does ... ok
+test a_line_finds_its_article_by_id_by_sku_and_by_words ... FAILED
+test a_group_split_across_the_file ... ok
+test a_mapping_refused ... ok
+test a_line_not_taxable_needs_its_own_code ... ok
+test a_mapping_says_what_was_sold ... FAILED
+test a_name_nobody_wrote_and_a_name_twice ... ok
+test a_payout_and_a_delivery_again ... ok
+test a_part_given_back_is_asked_about ... ok
+test a_refund_the_books_don_t_have ... ok
+test a_reversed_order_stays_out_until_it_is_asked_for ... ok
+test a_source_is_one_word ... FAILED
+test a_tax_typed_too_low_waits ... ok
+test a_wrong_answer_is_put_right ... FAILED
+test an_agent_replaces_no_answer_alone ... FAILED
+test an_agent_s_daily_file_waits_for_a_person ... ok
+test an_answer_by_its_letters ... FAILED
+test an_answer_put_right_asks_nobody_again ... FAILED
+test an_id_is_one_order_s ... ok
+test an_order_not_sold_yet_is_skipped ... ok
+test an_order_of_another_shop_is_not_read_out ... ok
+test an_order_of_nothing ... ok
+test an_order_s_key_names_its_kind ... ok
+test an_order_sent_abroad ... ok
+test an_order_without_tax_adds_up_too ... ok
+test an_unknown_article_is_asked_once_and_answered_once ... FAILED
+test cancelled_before_it_came_in ... ok
+test how_many_are_asked_is_no_secret ... FAILED
+test cancelled_is_not_given_back ... ok
+test imp_015_an_order_of_three_rows ... ok
+test imp_016_the_same_file_twice_then_an_overlap ... ok
+test imp_017_cancelled_before_shipping_and_after ... ok
+test imp_018_a_fault_on_row_2 ... ok
+test one_sku_for_all_sizes_stays_so ... FAILED
+test nothing_of_the_buyers_stays ... ok
+test one_sku_for_three_sizes_is_no_article_s ... FAILED
+test one_sku_is_one_article_whatever_its_words ... FAILED
+test shipping_is_a_line_of_its_own_and_goes_back_whole ... ok
+test sgp_008_the_platform_s_tax_is_booked ... ok
+test shipping_is_no_way_round_the_goods ... ok
+test sim_022_an_order_that_does_not_add_up_is_asked_about_once ... ok
+test the_buyers_in_a_file_are_personal ... ok
+test the_day_it_was_paid ... ok
+test the_name_finds_the_order ... ok
+test the_source_typed_differently ... ok
+test the_tax_is_in_the_total_or_the_file_is_refused ... ok
+test till_sales_of_two_shops_are_two_files ... ok
+test two_products_of_one_name_are_two ... FAILED
+test what_the_file_can_t_say_is_a_fault ... ok
+
+failures:
+
+---- a_line_finds_its_article_by_id_by_sku_and_by_words stdout ----
+
+thread 'a_line_finds_its_article_by_id_by_sku_and_by_words' (3525132) panicked at crates/ledgerd/tests/orders.rs:425:5:
+Reply { kind: Error, correlation_id: "import.map-18f4d144b08db00e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "column 54 (Vendor): there is no field item_id on sale; the fields are order, order_id, created_at, paid_at, status, cancelled_at, refunded, fulfilment, fulfilled_at, currency, subtotal, shipping, taxes, total, paid_by, sku, quantity, unit_price, line_discount, taxable, party, source, location, tax_code, shipping_tax_code, untaxed_tax_code, export_tax_code, prices_include_tax, reversed", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_mapping_says_what_was_sold stdout ----
+
+thread 'a_mapping_says_what_was_sold' (3525989) panicked at crates/ledgerd/tests/orders.rs:1196:5:
+sku: required, and nothing fills it: map a column to it, or set it for every row
+
+---- a_source_is_one_word stdout ----
+
+thread 'a_source_is_one_word' (3527460) panicked at crates/ledgerd/tests/orders.rs:83:28:
+expected an error: Reply { kind: Result, correlation_id: "import.map-18f4d1468f188ddc", idempotency_key: Some("a-map"), replayed: false, state_token: None, result: Some(Object {"batch": String("IMP-000001"), "fields_added": Array [], "kind": String("orders"), "mapping": Object {"columns": Object {"1": String("order"), "10": String("subtotal"), "11": String("shipping"), "12": String("taxes"), "13": String("total"), "17": String("created_at"), "18": String("quantity"), "20": String("unit_price"), "22": String("sku"), "24": String("taxable"), "4": String("status"), "5": String("paid_at"), "50": String("cancelled_at"), "51": String("paid_by"), "53": String("refunded"), "59": String("order_id"), "6": String("fulfilment"), "63": String("line_discount"), "7": String("fulfilled_at"), "9": String("currency")}, "fixed": Object {"location": String("LOC-BUGIS"), "method.shop-payments": String("card"), "source": String("My shop"), "tax_code": String("SR")}, "on_duplicate": String("skip")}, "mapping_digest": String("13ec68ab4e79acc22e28c4a7cf2bb5ea68ca4f1e4ecd582b3dd6e148c6c9d6aebe62a55eaaae1e896c56a15c3e83fdd5b9d89bc0d8846bab0cb23ab4ba90d4a9"), "state": String("mapped")}), warnings: [], error: None }
+
+---- a_wrong_answer_is_put_right stdout ----
+
+thread 'a_wrong_answer_is_put_right' (3527844) panicked at crates/ledgerd/tests/orders.rs:873:5:
+Reply { kind: Error, correlation_id: "externalid.map-18f4d146ed6ac6b9", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Conflict, rule: Some(RuleRef { id: "externalid.map-once", layer: "kernel" }), message: "web V-1 already maps to the variant BAG-S", facts: {"external_id": String("V-1"), "mapped_to": String("BAG-S"), "source": String("web"), "type": String("variant")}, retry: false }) }
+
+---- an_agent_replaces_no_answer_alone stdout ----
+
+thread 'an_agent_replaces_no_answer_alone' (3527968) panicked at crates/ledgerd/tests/orders.rs:1083:5:
+assertion failed: map("BAG-L", false, "h1").await.is_ok()
+
+---- an_answer_by_its_letters stdout ----
+
+thread 'an_answer_by_its_letters' (3528529) panicked at crates/ledgerd/tests/orders.rs:1157:5:
+assertion `left == right` failed: {"correlation_id":"import-18f4d147680ce890-35d898","ok":true,"result":{"batch":"IMP-000001","counts":{"invalid":2},"groups":2,"kind":"orders","mapped_by":"owner","mapping_digest":"3d711a766518c15a7abee6f53e57774a11728e8dd67f3911d4683aa91bd2561a86eb79e2a28b244bfde175b5633d8df035fa07844af743133b3e47e4d76afa2a","note":null,"pages":1,"rows":[{"column":22,"field":"sku","header":"Lineitem sku","name":"#1","outcome":"invalid","reason":"row 1: required, and the cell is empty","row":1,"rows":[1]},{"column":22,"field":"sku","header":"Lineitem sku","name":"#2","outcome":"invalid","reason":"row 2: required, and the cell is empty","row":2,"rows":[2]}],"state":"previewed","total_rows":2,"uploaded_by":"owner"},"schema_version":1,"state_token":null,"type":"result","warnings":[]}
+  left: Null
+ right: 2
+
+---- an_answer_put_right_asks_nobody_again stdout ----
+
+thread 'an_answer_put_right_asks_nobody_again' (3528757) panicked at crates/ledgerd/tests/orders.rs:425:5:
+Reply { kind: Error, correlation_id: "import.map-18f4d147b00e33bf", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "column 54 (Vendor): there is no field item_id on sale; the fields are order, order_id, created_at, paid_at, status, cancelled_at, refunded, fulfilment, fulfilled_at, currency, subtotal, shipping, taxes, total, paid_by, sku, quantity, unit_price, line_discount, taxable, party, source, location, tax_code, shipping_tax_code, untaxed_tax_code, export_tax_code, prices_include_tax, reversed", facts: {}, retry: false }) }
+
+---- an_unknown_article_is_asked_once_and_answered_once stdout ----
+
+thread 'an_unknown_article_is_asked_once_and_answered_once' (3531243) panicked at crates/ledgerd/tests/orders.rs:425:5:
+Reply { kind: Error, correlation_id: "import.map-18f4d1496475ef07", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "column 54 (Vendor): there is no field item_id on sale; the fields are order, order_id, created_at, paid_at, status, cancelled_at, refunded, fulfilment, fulfilled_at, currency, subtotal, shipping, taxes, total, paid_by, sku, quantity, unit_price, line_discount, taxable, party, source, location, tax_code, shipping_tax_code, untaxed_tax_code, export_tax_code, prices_include_tax, reversed", facts: {}, retry: false }) }
+
+---- how_many_are_asked_is_no_secret stdout ----
+
+thread 'how_many_are_asked_is_no_secret' (3531985) panicked at crates/ledgerd/tests/orders.rs:1120:5:
+assertion `left == right` failed: {"batch":"IMP-000001","counts":{"invalid":1},"from":1,"groups":1,"kind":"orders","mapped_by":"owner","mapping_digest":"3d711a766518c15a7abee6f53e57774a11728e8dd67f3911d4683aa91bd2561a86eb79e2a28b244bfde175b5633d8df035fa07844af743133b3e47e4d76afa2a","more":false,"note":"the reasons of a orders file may quote personal values: they are given to who holds the class personal","rows":[{"column":22,"field":"sku","header":"Lineitem sku","name":"#1","outcome":"invalid","reason":null,"row":1,"rows":[1]}],"state":"previewed","through":1,"total_rows":1,"uploaded_by":"owner"}
+  left: Null
+ right: Object {"count": Number(1)}
+
+---- one_sku_for_all_sizes_stays_so stdout ----
+
+thread 'one_sku_for_all_sizes_stays_so' (3534010) panicked at crates/ledgerd/tests/orders.rs:425:5:
+Reply { kind: Error, correlation_id: "import.map-18f4d14ae3c577c7", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "column 54 (Vendor): there is no field item_id on sale; the fields are order, order_id, created_at, paid_at, status, cancelled_at, refunded, fulfilment, fulfilled_at, currency, subtotal, shipping, taxes, total, paid_by, sku, quantity, unit_price, line_discount, taxable, party, source, location, tax_code, shipping_tax_code, untaxed_tax_code, export_tax_code, prices_include_tax, reversed", facts: {}, retry: false }) }
+
+---- one_sku_for_three_sizes_is_no_article_s stdout ----
+
+thread 'one_sku_for_three_sizes_is_no_article_s' (3534299) panicked at crates/ledgerd/tests/orders.rs:425:5:
+Reply { kind: Error, correlation_id: "import.map-18f4d14b40dd3d55", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "column 54 (Vendor): there is no field item_id on sale; the fields are order, order_id, created_at, paid_at, status, cancelled_at, refunded, fulfilment, fulfilled_at, currency, subtotal, shipping, taxes, total, paid_by, sku, quantity, unit_price, line_discount, taxable, party, source, location, tax_code, shipping_tax_code, untaxed_tax_code, export_tax_code, prices_include_tax, reversed", facts: {}, retry: false }) }
+
+---- one_sku_is_one_article_whatever_its_words stdout ----
+
+thread 'one_sku_is_one_article_whatever_its_words' (3534311) panicked at crates/ledgerd/tests/orders.rs:425:5:
+Reply { kind: Error, correlation_id: "import.map-18f4d14b4468a6df", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "column 54 (Vendor): there is no field item_id on sale; the fields are order, order_id, created_at, paid_at, status, cancelled_at, refunded, fulfilment, fulfilled_at, currency, subtotal, shipping, taxes, total, paid_by, sku, quantity, unit_price, line_discount, taxable, party, source, location, tax_code, shipping_tax_code, untaxed_tax_code, export_tax_code, prices_include_tax, reversed", facts: {}, retry: false }) }
+
+---- two_products_of_one_name_are_two stdout ----
+
+thread 'two_products_of_one_name_are_two' (3537339) panicked at crates/ledgerd/tests/orders.rs:425:5:
+Reply { kind: Error, correlation_id: "import.map-18f4d14d8fa8014f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "column 54 (Vendor): there is no field item_id on sale; the fields are order, order_id, created_at, paid_at, status, cancelled_at, refunded, fulfilment, fulfilled_at, currency, subtotal, shipping, taxes, total, paid_by, sku, quantity, unit_price, line_discount, taxable, party, source, location, tax_code, shipping_tax_code, untaxed_tax_code, export_tax_code, prices_include_tax, reversed", facts: {}, retry: false }) }
+
+
+failures:
+    a_line_finds_its_article_by_id_by_sku_and_by_words
+    a_mapping_says_what_was_sold
+    a_source_is_one_word
+    a_wrong_answer_is_put_right
+    an_agent_replaces_no_answer_alone
+    an_answer_by_its_letters
+    an_answer_put_right_asks_nobody_again
+    an_unknown_article_is_asked_once_and_answered_once
+    how_many_are_asked_is_no_secret
+    one_sku_for_all_sizes_stays_so
+    one_sku_for_three_sizes_is_no_article_s
+    one_sku_is_one_article_whatever_its_words
+    two_products_of_one_name_are_two
+
+test result: FAILED. 39 passed; 13 failed; 0 ignored; 0 measured; 0 filtered out; finished in 43.69s
+
+error: test failed, to rerun pass `-p ledgerd --test orders`
+error: 1 target failed:
+    `-p ledgerd --test orders`
+# ----
+# exit code: 101

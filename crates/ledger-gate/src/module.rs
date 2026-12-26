@@ -195,6 +195,17 @@ pub trait ImportColumns: Send + Sync {
         })
     }
 
+    /// What the whole file asks a person, and by which answers it is read, each under the name a preview gives it (M8): what stands in many
+    /// rows is said once. Each has a `count`, which is all that is told to who may not see the file's cells. None by default.
+    fn asks<'a>(
+        &'a self,
+        _tx: &'a mut sqlx::Transaction<'static, sqlx::Postgres>,
+        _batch: &'a str,
+        _mapping: &'a ImportMapping,
+    ) -> Boxed<'a, Vec<(&'static str, Value)>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
     /// Write what a recorded page leaves beside its commands (`settle` of its groups), in the event of `import.apply`.
     fn settled<'a>(
         &'a self,

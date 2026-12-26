@@ -36,6 +36,8 @@ pub(crate) const KIND: ImportKind = ImportKind {
         ("total", &["total"]),
         ("paid_by", &["payment method"]),
         ("sku", &["lineitem sku"]),
+        ("item_id", &["lineitem variant id", "variant id"]),
+        ("item_words", &["lineitem name"]),
         ("quantity", &["lineitem quantity"]),
         ("unit_price", &["lineitem price"]),
         ("line_discount", &["lineitem discount"]),
@@ -58,6 +60,71 @@ fn as_name(word: &str) -> String {
         .map(str::to_ascii_lowercase)
         .collect();
     words.join("-")
+}
+
+/// Where a line keeps what the file calls an article nobody has named yet. No field has a blank in its name.
+const UNKNOWN: &str = "unknown article";
+/// Where it keeps that its article is an answer given after the order was booked: the books have what an earlier answer said.
+const LATER: &str = "answered later";
+/// Where it keeps which of its words stand for several things, to be remembered with the order.
+const MANY: &str = "words of many";
+
+/// What the database is asked about the articles of a file: its columns, numbered from 1; and of a page, its rows.
+fn items_asked(batch: &str, mapping: &ImportMapping, groups: Option<&[ImportGroup]>) -> Value {
+    let mut asked = json!({"batch": batch, "source": mapping.fixed.get("source")});
+    for (column, field) in &mapping.columns {
+        if [
+            "order",
+            "order_id",
+            "item_id",
+            "sku",
+            "item_words",
+            "quantity",
+            "unit_price",
+        ]
+        .contains(&field.as_str())
+        {
+            asked[field.as_str()] = json!(column);
+        }
+    }
+    if let Some(groups) = groups {
+        let rows: Vec<i64> = groups
+            .iter()
+            .flat_map(|group| group.rows.iter().map(|(row, _)| *row))
+            .collect();
+        asked["rows"] = json!(rows);
+    }
+    asked
+}
+
+/// The groups with each line's SKU the business's own: found by the platform's id, by the SKU or by the words; else what the file
+/// calls it, and no SKU.
+fn with_articles(groups: &[ImportGroup], found: &Map<String, Value>) -> Vec<ImportGroup> {
+    let mut groups = groups.to_vec();
+    for (row, values) in groups.iter_mut().flat_map(|group| group.rows.iter_mut()) {
+        let Some(article) = found.get(&row.to_string()) else {
+            continue;
+        };
+        if article["later"] == true {
+            values.insert(LATER.into(), String::new());
+        }
+        if article["many"].is_array() {
+            values.insert(MANY.into(), article["many"].to_string());
+        }
+        match article["ours"].as_str() {
+            Some(ours) => {
+                values.insert("sku".into(), ours.into());
+            }
+            None => {
+                values.remove("sku");
+                values.insert(
+                    UNKNOWN.into(),
+                    article["said"].as_str().unwrap_or_default().into(),
+                );
+            }
+        }
+    }
+    groups
 }
 
 /// Values of the whole file: a column can't give them.
@@ -101,7 +168,10 @@ fn fields() -> Vec<ImportTarget> {
         target("taxes", Decimal, true, &[]),
         target("total", Decimal, true, &[]),
         target("paid_by", Text, true, &[]),
-        target("sku", Code, true, &[]),
+        // what was sold, by the shop's own SKU, by the platform's id or by its words: one of the three (M8, section 31)
+        target("sku", Text, false, &[]),
+        target("item_id", Text, false, &[]),
+        target("item_words", Text, false, &[]),
         target("quantity", Decimal, true, &[]),
         target("unit_price", Decimal, true, &[]),
         target("line_discount", Decimal, false, &[]),
@@ -243,6 +313,14 @@ impl Order<'_> {
                     Stop::Fault(field, format!("row {row}: required, and the cell is empty"))
                 })
             };
+            if let Some(said) = values.get(UNKNOWN) {
+                return Err(Stop::Fault(
+                    "sku",
+                    format!(
+                        "row {row}: nobody has said yet which of your articles \"{said}\" is: see unknown_items, and answer with tql import answer"
+                    ),
+                ));
+            }
             let (sku, quantity, price) = (of("sku")?, of("quantity")?, of("unit_price")?);
             let amount = |field: &'static str, text: &str| {
                 cents(text).ok_or_else(|| {
@@ -422,7 +500,18 @@ impl Order<'_> {
             plan.settle = Some(json!({"would_ask": asks}));
             return Ok(plan);
         }
-        if let Some(ask) = self.changed(known, number, whole) {
+        // an answer put right since the order was booked: the export has not changed, and the books keep what was sold then
+        let answered = self
+            .group
+            .rows
+            .iter()
+            .any(|(_, values)| values.contains_key(LATER));
+        if answered && self.of("total").and_then(cents) == Some(whole) {
+            plan.note = Some(
+                "booked before an answer about its articles was given: it stays as it was booked"
+                    .into(),
+            );
+        } else if let Some(ask) = self.changed(known, number, whole) {
             plan.note = Some("changed in the export: not booked".into());
             plan.settle = Some(json!({"ask": ask}));
         } else if shipped && known["shipped_on"].is_null() {
@@ -549,6 +638,16 @@ impl Order<'_> {
                 ImportGroupPlan::of(fault(field, why))
             }
         };
+        let many: Vec<Value> = self
+            .group
+            .rows
+            .iter()
+            .filter_map(|(_, values)| serde_json::from_str::<Vec<Value>>(values.get(MANY)?).ok())
+            .flatten()
+            .collect();
+        if !many.is_empty() {
+            settle["many"] = json!(many);
+        }
         if settle.as_object().is_some_and(|said| said.len() > 2) {
             plan.settle = Some(settle);
         }
@@ -585,6 +684,23 @@ impl ImportColumns for Orders {
 
     fn mapped(&self, mapping: &ImportMapping) -> Option<String> {
         let has = |field: &str| mapping.columns.values().any(|mapped| mapped == field);
+        // it is the source of the answers too, as externalid.map takes one, with .words after it
+        let source = mapping
+            .fixed
+            .get("source")
+            .map(|source| source.trim())
+            .unwrap_or_default();
+        let shaped = source.len() <= 58
+            && source.starts_with(|c: char| c.is_ascii_alphanumeric())
+            && source
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
+        if !source.is_empty() && !shaped {
+            return Some("source: one word of letters, digits, dots and dashes, at most 58 of them, such as myshop: type the same one every time".into());
+        }
+        if !["sku", "item_id", "item_words"].into_iter().any(has) {
+            return Some("sku: a line says what was sold by its SKU, by the platform's id (item_id) or by its words (item_words): map one of them".into());
+        }
         if !has("refunded") && !mapping.fixed.contains_key("refunded") {
             return Some("refunded: an order says what was given back of it only there: map the refunded amount too (--fixed \"refunded:0\" if the \
                          file has none)".into());
@@ -641,6 +757,16 @@ impl ImportColumns for Orders {
                 .with_rule("import.tax-on-top", "sales")
                 .with_fact("order", name));
             }
+            let found: Map<String, Value> =
+                sqlx::query_scalar::<_, Value>("select mod_sales.items_found($1)")
+                    .bind(items_asked(batch, mapping, Some(groups)))
+                    .fetch_one(&mut **tx)
+                    .await
+                    .map_err(database)?
+                    .as_object()
+                    .cloned()
+                    .unwrap_or_default();
+            let groups = &with_articles(groups, &found);
             let orders: Vec<Order> = groups
                 .iter()
                 .map(|group| Order {
@@ -687,6 +813,28 @@ impl ImportColumns for Orders {
         })
     }
 
+    /// The articles nobody has named yet, over the whole file: each once, with how many orders wait for it; and the answers it is read by
+    /// (M8, section 31): a wrong one is seen there before it sells the wrong size.
+    fn asks<'a>(
+        &'a self,
+        tx: &'a mut sqlx::Transaction<'static, sqlx::Postgres>,
+        batch: &'a str,
+        mapping: &'a ImportMapping,
+    ) -> Boxed<'a, Vec<(&'static str, Value)>> {
+        Box::pin(async move {
+            let said: Value = sqlx::query_scalar("select mod_sales.items_asked($1)")
+                .bind(items_asked(batch, mapping, None))
+                .fetch_one(&mut **tx)
+                .await
+                .map_err(database)?;
+            Ok([("unknown_items", "unknown"), ("answers_used", "used")]
+                .into_iter()
+                .map(|(name, of)| (name, said[of].clone()))
+                .filter(|(_, all)| all["count"] != 0)
+                .collect())
+        })
+    }
+
     fn settled<'a>(
         &'a self,
         tx: &'a mut sqlx::Transaction<'static, sqlx::Postgres>,
@@ -696,6 +844,18 @@ impl ImportColumns for Orders {
         Box::pin(async move {
             if settle.is_empty() {
                 return Ok(());
+            }
+            let many: Vec<&Value> = settle
+                .iter()
+                .filter_map(|order| order["many"].as_array())
+                .flatten()
+                .collect();
+            if !many.is_empty() {
+                sqlx::query("select mod_sales.remember_many($1)")
+                    .bind(json!({"source": mapping.fixed.get("source"), "many": many}))
+                    .execute(&mut **tx)
+                    .await
+                    .map_err(database)?;
             }
             sqlx::query("select mod_sales.settle_orders($1)")
                 .bind(json!({"source": mapping.fixed.get("source"), "orders": settle}))

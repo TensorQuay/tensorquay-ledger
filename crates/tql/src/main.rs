@@ -29,6 +29,7 @@ const USAGE: &str = "usage: tql <words of a command or a read> [--<input> <value
                      | tql import upload <file> --kind parties|items|opening_balances [--key <key>] \
                      | tql import preview --batch <batch> [--key <key>] [--dry-run] \
                      | tql import apply --batch <batch> [--key <key>] \
+                     | tql import answer --batch <batch> --item <item> --code <your SKU> [--replace] [--key <key>] \
                      | tql profile export --file <path> | tql profile apply <file> [--key <key>] [--dry-run] \
                      | tql setup --answers <file> [--dry-run] | tql setup --ask [--save <file>] \
                      | tql export entries --from <day> --to <day> [--account <code>] [--unit <code>] --file <path>
@@ -297,6 +298,9 @@ fn run(url: &str, arguments: &[String]) -> Result<(String, u8, String), Stop> {
     }
     if let Some(step) = import_paged(arguments) {
         return import_pages(url, step, &arguments[2..]);
+    }
+    if arguments.len() >= 2 && arguments[0] == "import" && arguments[1] == "answer" {
+        return import_answer(url, &arguments[2..]);
     }
     // M7, task 7b: the guided set-up; `setup questions`, `setup answer` and `setup plan` are its reads
     if arguments.first().map(String::as_str) == Some("setup")
@@ -731,6 +735,98 @@ fn import_upload(url: &str, arguments: &[String]) -> Result<(String, u8, String)
     ))
 }
 
+/// `tql import answer --batch <batch> --item <item> --code <your SKU>` (M8, section 31): which article of yours one that a file asks about
+/// is. The item is named by the few letters the preview shows beside it, so that nobody types the platform's words again: quotes, a dollar
+/// sign or a line break in them never meet a shell. It is `externalid.map` with what the file's own list says.
+fn import_answer(url: &str, arguments: &[String]) -> Result<(String, u8, String), Stop> {
+    const WORDS: &str = "tql import answer --batch <batch> --item <item> --code <your SKU> [--whatever-the-words] [--replace] [--key <key>]";
+    let (mut batch, mut item, mut code, mut key) = (None, None, None, None);
+    let (mut replace, mut any_words) = (false, false);
+    let mut index = 0;
+    while index < arguments.len() {
+        let word = arguments[index].as_str();
+        match word {
+            "--batch" | "--item" | "--code" | "--key" => {
+                let value = arguments
+                    .get(index + 1)
+                    .ok_or_else(|| invalid(format!("{word} needs a value; {WORDS}")))?
+                    .clone();
+                match word {
+                    "--batch" => batch = Some(value),
+                    "--item" => item = Some(value),
+                    "--code" => code = Some(value),
+                    _ => key = Some(value),
+                }
+                index += 1;
+            }
+            "--replace" => replace = true,
+            "--whatever-the-words" => any_words = true,
+            _ => {
+                return Err(invalid(format!(
+                    "import answer does not take {word}; {WORDS}"
+                )));
+            }
+        }
+        index += 1;
+    }
+    let need = |value: Option<String>, name: &str| {
+        value.ok_or_else(|| invalid(format!("import answer needs {name}; {WORDS}")))
+    };
+    let (batch, item, code) = (
+        need(batch, "--batch")?,
+        need(item, "--item")?,
+        need(code, "--code")?,
+    );
+    let session = session(url)?;
+    let words = |all: &[&str]| -> Vec<String> { all.iter().map(ToString::to_string).collect() };
+    let (text, exit, name) = run_in(
+        &session,
+        url,
+        &words(&["import", "describe", "--batch", &batch]),
+    )?;
+    let reply = Reply::from_json(&text).map_err(|problem| failed(problem, false))?;
+    let Some(file) = reply.result_value().filter(|_| exit == 0) else {
+        return Ok((text, exit, name));
+    };
+    let entry = ["unknown_items", "answers_used"]
+        .iter()
+        .flat_map(|list| file[*list]["items"].as_array().into_iter().flatten())
+        .find(|entry| entry["item"].as_str() == Some(item.as_str()))
+        .ok_or_else(|| {
+            invalid(format!(
+                "{batch} asks about no item {item}: tql describe import {batch} lists them, each with its item"
+            ))
+        })?;
+    // one SKU for all: it is one article whatever its words are
+    let answer = if any_words {
+        entry.get("or").ok_or_else(|| {
+            invalid(format!(
+                "{item} is asked about by one word alone: leave --whatever-the-words out"
+            ))
+        })?
+    } else {
+        &entry["answer"]
+    };
+    let (Some(source), Some(id)) = (answer["source"].as_str(), answer["external_id"].as_str())
+    else {
+        return Err(failed("the service names no answer for this item", false));
+    };
+    let key = key.unwrap_or_else(|| local_id("answer"));
+    let inputs = serde_json::json!({"source": source, "external_id": id, "type": "variant", "code": code, "replace": replace});
+    run_in(
+        &session,
+        url,
+        &words(&[
+            "externalid",
+            "map",
+            "--json",
+            &inputs.to_string(),
+            "--key",
+            &key,
+        ]),
+    )
+}
+
 /// The inputs of the commands `import.preview` and `import.apply` that make each the command itself, one page.
 const OF_THE_PREVIEW_COMMAND: [&str; 4] = ["--after", "--limit", "--json", "--mapping-digest"];
 
@@ -927,6 +1023,12 @@ fn import_pages(url: &str, step: &str, arguments: &[String]) -> Result<(String, 
     }
     if !warned.is_empty() {
         done["warned"] = serde_json::json!(warned);
+    }
+    // of the whole file, whatever page: as the last look has them
+    for name in ["unknown_items", "answers_used"] {
+        if last.get(name).is_some() {
+            done[name] = last[name].clone();
+        }
     }
     for who in ["uploaded_by", "mapped_by"] {
         if last[who].is_string() {
