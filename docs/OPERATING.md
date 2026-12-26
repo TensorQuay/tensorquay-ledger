@@ -968,9 +968,20 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
     pack's rule.
   - **A stricter bound of your own** stands beside the pack's:
     `tql rule set --code broken-over-5 --applies-to command:refund.record --effect approval --condition 'goods_not_back > 5.00' --roles staff`.
-  - **It has a gap until Stock 1.3:** what goods cost is an average that `stock receive` moves, and staff may receive. Who receives many at 0.01
-    can then sell for next to nothing without being asked. Look at the receipts of `staff` until then.
   - A role you gave `group:sales` yourself has no number a day. `tql describe <command>` lists what a rule may read (`facts`).
+- **What goods cost is not moved unasked (Stock 1.3).** A sale under its cost waits, and every receipt moves that cost. An earlier install
+  gets this with `ledgerd pack upgrade`.
+  - By staff or the back-office agent: goods received at under half or over twice what they cost until now wait for a person. That is
+    the cost typed on the last receipt somebody else made, or another person approved; where nobody else ever received them, on one's own first.
+    What a clerk's agent receives is the clerk's.
+  - So does the first cost of goods that were counted without one and are sold out since. Where some are still there, `stock open` gives
+    them their cost, for everybody. Goods new to the ledger pass: whoever receives them first sets their cost. Look at it.
+  - A manager and the owner are warned, not stopped, at a receipt and at `stock open`. By any agent, `event reverse` of a receipt waits.
+  - Staff are told that a cost is far, not how far. By trying more and more (`--dry-run`) they can still find about what goods cost.
+  - **A yes is to every cost on the paper,** also to those the words don't name: read them all before you approve.
+  - **What it doesn't stop:** a clerk alone can bring a cost down to about half, with one large receipt; two who receive by turns can bring it further.
+  - **One key a person.** Where all share a till key, nobody is somebody else, and the first receipt stays the measure.
+  - Goods sold under another article's number no rule sees. Count: that is the guard for it.
 - **`group:audit` at one unit** gives the events of that unit only. Their numbers have no gaps in the whole business, so the
   reader can tell from them how much happens at the others, not what.
 - **A role can have a limit on an amount:** the most one command of it may move, and how many a day.

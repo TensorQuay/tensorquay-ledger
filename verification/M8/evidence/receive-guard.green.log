@@ -1,0 +1,192 @@
+# evidence: receive-guard (green)
+# command: bash -c scripts/capped cargo test -p ledgerd --no-fail-fast --test receive_guard --test till_guard --test pack_rule_words --test packs --test shipped_roles --test setup --test profiles && scripts/capped cargo test -p ledger-mod-stock -p ledger-mod-sales --no-fail-fast
+# when: 2026-12-26T10:58:06Z
+# commit: 9572f9e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 6.64s
+     Running tests/pack_rule_words.rs (target/debug/build/ledgerd/141dcab2f88e00d2/out/pack_rule_words-141dcab2f88e00d2)
+
+running 3 tests
+test a_version_with_the_sentences_changes_nothing_else ... ok
+test a_sentence_s_figures_are_its_condition_s ... ok
+test every_rule_of_our_packs_has_its_sentence ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/packs.rs (target/debug/build/ledgerd/312a4cf0c8fba7b0/out/packs-312a4cf0c8fba7b0)
+
+running 24 tests
+test a_pack_s_sections_hold_back_its_removal_while_used ... ok
+test a_pack_s_business_measures_install_upgrade_and_go_with_it ... ok
+test a_pack_s_variant_fields_check_variants_and_hold_back_its_removal ... ok
+test a_profile_leaves_out_what_names_a_retired_field ... ok
+test a_removal_leaves_nothing_that_names_what_is_gone ... ok
+test pck_003_the_dry_run_writes_nothing ... ok
+test pck_006_a_missing_requirement_is_refused ... ok
+test pck_004_and_005_a_pack_installs_as_ordinary_commands_and_again_changes_nothing ... ok
+test pck_008_the_service_cannot_install_a_pack ... ok
+test pck_007_a_trade_pack_cannot_loosen_a_country_rule ... ok
+test pck_009_an_upgrade_adds_and_never_rewrites ... ok
+test pck_010_an_upgrade_that_would_drop_a_field_in_use_is_refused ... ok
+test pck_011_removal_is_refused_while_used_or_required ... ok
+test pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again ... ok
+test pck_014_the_file_installed_is_the_file_as_it_is ... ok
+test pck_013_a_pack_s_version_cannot_step_back_and_a_higher_one_is_an_upgrade ... ok
+test pck_016_two_installs_of_one_file_at_once_make_each_object_once ... ok
+test pck_017_an_install_refused_part_way_stops_and_says_where ... ok
+test pck_019_an_upgrade_changes_a_rule_and_drops_one ... ok
+test pck_018_the_business_s_own_rules_do_not_judge_the_installer ... ok
+test pck_022_an_upgrade_in_place_is_refused_before_anything_is_written ... ok
+test pck_020_what_has_no_retiring_command_is_kept_and_said_so ... ok
+test rpt_006_a_pack_s_measure_over_a_cost_field_through_ledgerd_and_tql ... ok
+test rpt_012_saved_reports_through_tql_and_a_pack ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.53s
+
+     Running tests/profiles.rs (target/debug/build/ledgerd/775f04ac78a61903/out/profiles-775f04ac78a61903)
+
+running 2 tests
+test set_005_a_second_business_is_set_up_from_the_first_s_profile ... ok
+test set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_before_it_begins ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.45s
+
+     Running tests/receive_guard.rs (target/debug/build/ledgerd/5ca87e0232550136/out/receive_guard-5ca87e0232550136)
+
+running 22 tests
+test a_first_cost_undone_leaves_them_new ... ok
+test a_clerk_learns_no_cost_by_it ... ok
+test a_manager_is_warned_beyond_the_bound ... ok
+test a_receipt_undone_is_none ... ok
+test a_yes_moves_the_point ... ok
+test a_yes_to_one_s_own_agent_moves_nothing ... ok
+test an_agent_undoes_no_receipt ... ok
+test an_upgrade_from_1_2 ... ok
+test another_shop_s_receipt_counts_and_is_not_told ... ok
+test another_s_receipt_moves_the_point ... ok
+test cheap_goods_are_judged_like_dear_ones ... ok
+test halves_of_halves_wait ... ok
+test half_and_twice_pass_and_a_cent_beyond_waits ... ok
+test honest_receipts_between_are_no_steps ... ok
+test no_cost_comes_in_unjudged ... ok
+test lines_of_one_receipt_are_no_steps ... ok
+test one_who_receives_alone_is_measured_by_their_first ... ok
+test one_line_is_enough ... ok
+test sold_out_they_still_have_a_cost ... ok
+test opened_far_from_its_cost_is_warned_of ... ok
+test the_way_round_the_till_is_shut ... ok
+test the_first_cost_of_goods_that_moved_before_waits ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.90s
+
+     Running tests/setup.rs (target/debug/build/ledgerd/0fc933b13b75ed8a/out/setup-0fc933b13b75ed8a)
+
+running 6 tests
+test set_012_a_step_refused_stops_the_set_up ... ok
+test set_012_and_014_a_business_set_up_from_its_answers_and_again ... ok
+test set_015_and_017_a_dry_run_and_no_terminal ... ok
+test set_013_ready_for_the_first_sale ... ok
+test set_018_only_the_configuration_group_sets_up ... ok
+test set_016_and_023_the_questions_from_standard_input ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.72s
+
+     Running tests/shipped_roles.rs (target/debug/build/ledgerd/702a0bf435342db1/out/shipped_roles-702a0bf435342db1)
+
+running 1 test
+test no_role_we_ship_sees_past_its_permissions_on_documents ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running tests/till_guard.rs (target/debug/build/ledgerd/45b0f944142b246f/out/till_guard-45b0f944142b246f)
+
+running 27 tests
+test a_chain_of_exchanges_is_one_paper ... ok
+test a_clerk_and_their_agent_share_the_number ... ok
+test a_clerk_learns_no_cost ... ok
+test a_figure_in_a_time_is_none ... ok
+test a_credit_is_judged_like_money_back ... ok
+test a_manager_is_warned_not_stopped ... ok
+test a_refund_that_keeps_the_goods ... ok
+test a_void_is_a_credit ... ok
+test an_agent_undoes_no_sale ... ok
+test an_exchange_does_not_wash_the_way ... ok
+test an_exchange_has_its_discount_judged ... ok
+test an_invoice_s_payments_are_its_ways ... ok
+test an_upgrade_from_1_3 ... ok
+test describe_lists_the_facts ... ok
+test money_goes_back_the_way_it_came ... ok
+test no_cost_says_nothing ... ok
+test staff_have_a_number_a_day ... ok
+test the_discounts_together ... ok
+test the_words_say_the_whole ... ok
+test two_halves_are_one ... ok
+test under_cost_every_way ... ok
+test under_its_cost ... ok
+test undone_and_given_again ... ok
+test undoing_has_a_number_a_day ... ok
+test voids_have_a_number_a_day ... ok
+test what_a_sale_s_entry_holds ... ok
+test who_decides_reads_the_loss ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.75s
+
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+    Finished `test` profile [unoptimized] target(s) in 1.12s
+     Running unittests src/lib.rs (target/debug/build/ledger-mod-sales/d764745d4ee77055/out/ledger_mod_sales-d764745d4ee77055)
+
+running 3 tests
+test orders::tests::a_time_needs_its_offset ... ok
+test orders::tests::a_platform_s_word_as_a_name ... ok
+test orders::tests::an_amount_is_whole_cents ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-mod-sales/b72c921af2ffaff1/out/registry_version-b72c921af2ffaff1)
+
+running 1 test
+test the_module_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/ledger-mod-stock/2270eb94ff061166/out/ledger_mod_stock-2270eb94ff061166)
+
+running 2 tests
+test uncosted::tests::what_is_missing_is_said ... ok
+test uncosted::tests::a_task_for_what_was_sold_and_one_list_at_night ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/low.rs (target/debug/build/ledger-mod-stock/1a50ebef7bb28b4a/out/low-1a50ebef7bb28b4a)
+
+running 3 tests
+test at_the_minimum_is_not_below_it ... ok
+test stk_017_one_open_task_through_a_week ... ok
+test the_quantity_to_order_counts_what_is_on_its_way ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/registry_version.rs (target/debug/build/ledger-mod-stock/14bc85adf44ceaba/out/registry_version-14bc85adf44ceaba)
+
+running 1 test
+test the_module_s_version_changes_with_its_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ledger_mod_sales
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ledger_mod_stock
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# ----
+# exit code: 0
