@@ -21,7 +21,10 @@ W=crates/ledger-mod-stock/migrations/0007_again.sql
 S=crates/ledger-services/src/imports.rs
 L=crates/ledger-mod-sales/src/lib.rs
 P=packs/domain/sales-1.5.toml
-files="$K $M $O $G $C $W $S $L $P"
+# task 9b restates these functions: their breaks are made where they are now
+PK=migrations/0091_platform_files.sql
+PM=crates/ledger-mod-sales/migrations/0010_files.sql
+files="$K $M $O $G $C $W $S $L $P $PK $PM"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -100,10 +103,10 @@ breaks 'the stated tax all on no line' $K \
 breaks 'a stated tax without a source' $K \
   '    if s ->> '\''source'\'' is null then' \
   '    if false then'
-breaks 'a charge given back in part' $K \
+breaks 'a charge given back in part' $PK \
   '    if ol.variant_id is null and q <> ol.quantity then' \
   '    if false then'
-breaks 'a charge given back from the sales'\'' account' $K \
+breaks 'a charge given back from the sales'\'' account' $PK \
   '      '\''account'\'', ship_acc.code, '\''amount_minor'\'', gave_net, '\''currency'\'', ship_acc.currency));' \
   '      '\''account'\'', sales_acc.code, '\''amount_minor'\'', gave_net, '\''currency'\'', sales_acc.currency));'
 breaks 'a group is one row' $K \
@@ -112,10 +115,10 @@ breaks 'a group is one row' $K \
 breaks 'the same file says done of a reversed order' $K \
   '                         and d.status in ('\''reversed'\'', '\''voided'\'') and kernel.in_reach(d)))' \
   '                         and false))'
-breaks 'a name taken twice' $M \
+breaks 'a name taken twice' $PM \
   '       and d.status not in ('\''reversed'\'', '\''voided'\'') and d.outside_ref is distinct from m ->> '\''outside_ref'\'' limit 1;' \
   '       and false limit 1;'
-breaks 'a name taken in every source' $M \
+breaks 'a name taken in every source' $PM \
   '     where o.business_id = b and o.source = m ->> '\''source'\'' and o.name_key = mod_sales.order_key(m ->> '\''order_name'\'')' \
   '     where o.business_id = b and o.name_key = mod_sales.order_key(m ->> '\''order_name'\'')'
 breaks 'an order found by its id alone' $M \
@@ -127,19 +130,19 @@ breaks 'the last look is the first' $M \
 breaks 'the sign is part of the name' $M \
   '  select nullif(pg_catalog.upper(pg_catalog.btrim(pg_catalog.ltrim(pg_catalog.btrim(name), '\''#'\''))), '\'''\'')' \
   '  select nullif(pg_catalog.upper(pg_catalog.btrim(name)), '\'''\'')'
-breaks 'a cent asks a person' $M \
+breaks 'a cent asks a person' $PM \
   '  if pg_catalog.abs(differs) > 1 then' \
   '  if pg_catalog.abs(differs) > 0 then'
-breaks 'more than a cent asks nobody' $M \
+breaks 'more than a cent asks nobody' $PM \
   '  if pg_catalog.abs(differs) > 1 then' \
   '  if false then'
-breaks 'a question asked every day' $M \
+breaks 'a question asked every day' $PM \
   '                                                    and t.subject -> '\''figures'\'' = one -> '\''ask'\'' -> '\''figures'\'') then' \
   '                                                    and t.status = '\''open'\'') then'
-breaks 'other figures ask nobody' $M \
+breaks 'other figures ask nobody' $PM \
   '                                                    and t.subject -> '\''figures'\'' = one -> '\''ask'\'' -> '\''figures'\'') then' \
   '                                                    ) then'
-breaks 'shipped is not kept' $M \
+breaks 'shipped is not kept' $PM \
   '      update mod_sales.platform_order o set shipped_on = (one ->> '\''shipped_on'\'')::date, shipped_event_id = kernel.current_event_id()' \
   '      update mod_sales.platform_order o set shipped_on = null, shipped_event_id = null'
 breaks 'the tax on top is not seen' $M \
@@ -152,11 +155,11 @@ breaks 'the sum asked only of an order with tax' $O \
   '        if subtotal + shipping != total || discount < 0 || taxes > total {' \
   '        if taxes > 0 && subtotal + shipping != total || discount < 0 || taxes > total {'
 breaks 'what was given back is not read' $O \
-  '        if cancelled && left > 0 && (back == 0 || back != had) {' \
-  '        let back = whole; if cancelled && left > 0 {'
-breaks 'cancelled with nothing given back asks nobody' $O \
-  '        if cancelled && left > 0 && (back == 0 || back != had) {' \
-  '        if cancelled && left > 0 && back != had {'
+  '        if cancelled && left > 0 && back == whole && !self.group.done && !number.is_empty() {' \
+  '        if cancelled && left > 0 && !self.group.done && !number.is_empty() {'
+breaks 'cancelled with nothing given back asks nobody' $PM \
+  '                        or (platform.minor = 0 and (coalesce(was_cancelled, false) or coalesce(o.cancelled, false)) and kernel.refund_left(d.id) > 0)))' \
+  '                        or false))'
 breaks 'an order cancelled before it came in is booked' $O \
   '            if cancelled && back == total && !self.shipped() {' \
   '            if false {'
@@ -166,7 +169,7 @@ breaks 'the day it was made, not paid' $O \
 breaks 'the order under another source not looked at' $O \
   '            if let Some(other) = known["elsewhere"].as_str() {' \
   '            if let Some(other) = known["nowhere"].as_str() {'
-breaks 'another platform'\''s order is this one' $M \
+breaks 'another platform'\''s order is this one' $PM \
   '         and x.outside_ref = one ->> '\''id'\'' and x.total_minor = (one ->> '\''total_minor'\'')::bigint and x.status not in ('\''reversed'\'', '\''voided'\'')' \
   '         and x.outside_ref = one ->> '\''id'\'' and x.status not in ('\''reversed'\'', '\''voided'\'')'
 breaks 'a change is only shown' $O \
@@ -250,18 +253,18 @@ breaks 'an id a spreadsheet rounded is taken' $O \
 breaks 'one id under two names in a file is two orders'\''' $O \
   '.filter(|names| names.len() > 1)' \
   '.filter(|names| names.len() > 9)'
-breaks 'one id under another name than the books'\'' is that order' $M \
+breaks 'one id under another name than the books'\'' is that order' $PM \
   'and o.name_key <> mod_sales.order_key(one ->> '\''name'\'')' \
   'and false'
 breaks 'a new order given back in part asks nobody' $O \
   'if cancelled || back > 0 {' \
   'if cancelled {'
-breaks 'a known order given back in part asks nobody' $O \
-  'if !cancelled && back > had {' \
-  'if false {'
-breaks 'what the books gave back is asked about' $O \
-  'if !cancelled && back > had {' \
-  'if !cancelled && back > 0 {'
+breaks 'a known order given back in part asks nobody' $PM \
+  'platform.minor > books.minor' \
+  'false'
+breaks 'what the books gave back is asked about' $PM \
+  'platform.minor > books.minor' \
+  'platform.minor > 0'
 breaks 'a file that can'\''t say what was given back is taken' $O \
   'if !has("refunded") && !mapping.fixed.contains_key("refunded") {' \
   'if false {'

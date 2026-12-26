@@ -21,6 +21,7 @@ pub use crate::dictionary::Target;
 pub use crate::handlers::{Boxed, Classed, Dates, Done, Fact, Handler, Moves, ReadHandler, Step};
 pub use crate::{ReadSet, database, kernel_call};
 pub use ledger_api::{CommandInfo, InputKind, InputSpec};
+pub use ledger_control::cells;
 pub use ledger_control::imports::{
     Group as ImportGroup, GroupPlan as ImportGroupPlan, ImportKind, Mapping as ImportMapping,
     RowCommand, RowFault, RowPlan, Target as ImportTarget, plain as plain_word,
@@ -151,6 +152,11 @@ pub trait ImportColumns: Send + Sync {
         false
     }
 
+    /// What a preview says of the file's columns that no mapping has: one that would be missed (M8, task 9b).
+    fn unread(&self, _headers: &[String]) -> Vec<String> {
+        Vec::new()
+    }
+
     /// Why a mapping, whole by the usual checks, is refused all the same (M8, task 9a).
     fn mapped(&self, _mapping: &ImportMapping) -> Option<String> {
         None
@@ -165,6 +171,12 @@ pub trait ImportColumns: Send + Sync {
         inputs: &mut serde_json::Map<String, Value>,
         warnings: &mut std::collections::BTreeSet<String>,
     );
+
+    /// Why a row whose group has no name is nothing to book and nothing wrong (M8, task 9b): a payment not paid out yet, a
+    /// product's further picture. None: it is a fault.
+    fn nameless(&self, _kind: &str, _values: &BTreeMap<String, String>) -> Option<String> {
+        None
+    }
 
     /// Plan the groups of a page, one plan a group, in their order (M8, task 9a): for a kind with `group_by`. In the reader's
     /// transaction, or in the one that records the page: it reads, and writes nothing. An error refuses the whole file.

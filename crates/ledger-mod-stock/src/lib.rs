@@ -10,13 +10,14 @@
 
 use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
 use ledger_gate::module::{
-    Boxed, COST, Classed, Dates, Done, FeedJob, Handler, Job, Module, ModuleMigrations, Moves,
-    ReadHandler, ReadSet, Step, database, kernel_call,
+    Boxed, COST, Classed, Dates, Done, FeedJob, Handler, ImportColumns, ImportKind, Job, Module,
+    ModuleMigrations, Moves, ReadHandler, ReadSet, Step, database, kernel_call,
 };
 use ledger_gate::packs::{CORE_UNITS, Part, Reference, SectionDef};
 use ledger_gate::{Gate, Principal};
 use serde_json::{Map, Value, json};
 
+mod files;
 pub mod low;
 pub mod uncosted;
 
@@ -24,7 +25,7 @@ pub mod uncosted;
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "5";
+pub const VERSION: &str = "6";
 
 /// The groups a permission names: the day's stock work (staff, at their own location), what staff may only propose
 /// (the stock pack's rule `stock-needs-approval` holds it), the set-up of locations and reorder points, and the job's.
@@ -77,6 +78,18 @@ impl Module for Stock {
 
     fn domain_pack(&self) -> &'static str {
         include_str!("../../../packs/domain/stock-1.1.toml")
+    }
+
+    fn import_kinds(&self) -> Vec<ImportKind> {
+        vec![files::LEVELS, files::COSTS]
+    }
+
+    fn import_columns(&self, kind: &str) -> Option<&dyn ImportColumns> {
+        match kind {
+            "stock_levels" => Some(&files::Levels),
+            "stock_costs" => Some(&files::Costs),
+            _ => None,
+        }
     }
 
     fn task_kinds(&self) -> Vec<&'static str> {
@@ -505,8 +518,14 @@ fn info_open() -> CommandInfo {
                     code("location", true, "Where it is"),
                     code("sku", true, "The variant"),
                     decimal("quantity", true, "How many"),
-                    decimal("unit_cost", true, "What one cost, above zero"),
+                    decimal("unit_cost", false, "What one cost, above zero; none with cost_later"),
                 ],
+            ),
+            InputSpec::new(
+                "cost_later",
+                InputKind::Flag,
+                false,
+                "The cost is not known yet: the goods come in worth nothing, and are listed until they are given one",
             ),
             InputSpec::new(
                 "effective_at",

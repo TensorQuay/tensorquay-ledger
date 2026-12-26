@@ -1,0 +1,217 @@
+# evidence: T9b-files (red)
+# command: scripts/capped cargo test -p ledgerd --test platform_files --no-fail-fast
+# when: 2026-12-26T06:58:33Z
+# commit: 9572f9e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+warning: function `sales` is never used
+   --> crates/ledgerd/tests/platform_files.rs:307:10
+    |
+307 | async fn sales(s: &Shop) -> i64 {
+    |          ^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `asked` is never used
+   --> crates/ledgerd/tests/platform_files.rs:315:10
+    |
+315 | async fn asked(s: &Shop) -> i64 {
+    |          ^^^^^
+
+warning: `ledgerd` (test "platform_files") generated 2 warnings
+    Finished `test` profile [unoptimized] target(s) in 7.89s
+     Running tests/platform_files.rs (target/debug/build/ledgerd/770208830e73463b/out/platform_files-770208830e73463b)
+
+running 24 tests
+test a_file_of_two_payouts ... FAILED
+test a_chargeback_asks_a_person ... FAILED
+test a_payout_cut_short_then_whole ... FAILED
+test a_gst_column_is_said_to_be_unread ... FAILED
+test a_payout_the_file_can_t_vouch_for ... FAILED
+test a_payout_under_another_source ... FAILED
+test a_shelf_list_made_by_hand ... FAILED
+test an_exchange_hides_no_refund ... FAILED
+test an_order_recorded_again_keeps_its_payouts ... FAILED
+test costs_need_every_shop ... FAILED
+test imp_020_the_opening ... FAILED
+test nothing_is_opened_on_its_way ... FAILED
+test orders_the_books_don_t_have ... FAILED
+test refunds_by_file ... FAILED
+test rows_not_paid_out_yet ... FAILED
+test sal_012_by_file ... FAILED
+test sim_019_not_restocked_and_two_refunds_in_one ... FAILED
+test sim_021_a_payout_with_a_refunded_order ... FAILED
+test the_first_stock_once_more ... FAILED
+test the_question_is_not_asked_twice ... FAILED
+test the_refund_closes_the_question ... FAILED
+test two_files_as_exported ... FAILED
+test what_an_inventory_file_can_t_say ... FAILED
+test units_without_a_cost_are_said_to_be ... FAILED
+
+failures:
+
+---- a_file_of_two_payouts stdout ----
+
+thread 'a_file_of_two_payouts' (1761928) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7cf839b57e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"payout_transactions\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_chargeback_asks_a_person stdout ----
+
+thread 'a_chargeback_asks_a_person' (1761927) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7cf89aebd4", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"payout_transactions\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- a_payout_cut_short_then_whole stdout ----
+
+thread 'a_payout_cut_short_then_whole' (1762405) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7d51185682", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"payout_transactions\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- a_gst_column_is_said_to_be_unread stdout ----
+
+thread 'a_gst_column_is_said_to_be_unread' (1762401) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7d55a19e0b", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"payout_transactions\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- a_payout_the_file_can_t_vouch_for stdout ----
+
+thread 'a_payout_the_file_can_t_vouch_for' (1762613) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7da7f887ce", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"payout_transactions\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- a_payout_under_another_source stdout ----
+
+thread 'a_payout_under_another_source' (1762617) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7daa2a23c4", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"payout_transactions\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- a_shelf_list_made_by_hand stdout ----
+
+thread 'a_shelf_list_made_by_hand' (1762771) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7e0273d899", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"stock_levels\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- an_exchange_hides_no_refund stdout ----
+
+thread 'an_exchange_hides_no_refund' (1762774) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7e05d0d977", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"payout_transactions\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- an_order_recorded_again_keeps_its_payouts stdout ----
+
+thread 'an_order_recorded_again_keeps_its_payouts' (1762996) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7e5d23f1d8", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"payout_transactions\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- costs_need_every_shop stdout ----
+
+thread 'costs_need_every_shop' (1762999) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7e5e6d9601", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"stock_levels\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- imp_020_the_opening stdout ----
+
+thread 'imp_020_the_opening' (1763236) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7eb74bfc2c", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"stock_levels\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- nothing_is_opened_on_its_way stdout ----
+
+thread 'nothing_is_opened_on_its_way' (1763239) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7eb845868a", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"stock_levels\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- orders_the_books_don_t_have stdout ----
+
+thread 'orders_the_books_don_t_have' (1763429) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7f0ecff0a1", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"payout_transactions\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- refunds_by_file stdout ----
+
+thread 'refunds_by_file' (1763462) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7f12c44cd2", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"refunds\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- rows_not_paid_out_yet stdout ----
+
+thread 'rows_not_paid_out_yet' (1763586) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7f6847f4ce", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"payout_transactions\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- sal_012_by_file stdout ----
+
+thread 'sal_012_by_file' (1763590) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7f6bb2070e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"payout_transactions\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- sim_019_not_restocked_and_two_refunds_in_one stdout ----
+
+thread 'sim_019_not_restocked_and_two_refunds_in_one' (1764003) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7fc27f8fc8", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"refunds\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- sim_021_a_payout_with_a_refunded_order stdout ----
+
+thread 'sim_021_a_payout_with_a_refunded_order' (1764005) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb7fc32de39e", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"payout_transactions\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- the_first_stock_once_more stdout ----
+
+thread 'the_first_stock_once_more' (1764161) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb801bd07452", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"stock_levels\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- the_question_is_not_asked_twice stdout ----
+
+thread 'the_question_is_not_asked_twice' (1764164) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb801dbe0042", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"payout_transactions\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- the_refund_closes_the_question stdout ----
+
+thread 'the_refund_closes_the_question' (1764385) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb8078f11fee", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"payout_transactions\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- two_files_as_exported stdout ----
+
+thread 'two_files_as_exported' (1764390) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb807a0396eb", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"stock_levels\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- what_an_inventory_file_can_t_say stdout ----
+
+thread 'what_an_inventory_file_can_t_say' (1764815) panicked at crates/ledgerd/tests/platform_files.rs:276:5:
+Reply { kind: Error, correlation_id: "import.upload-18f4bb80d53b1040", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "kind: \"stock_levels\" is not one of parties, items, opening_balances, orders", facts: {}, retry: false }) }
+
+---- units_without_a_cost_are_said_to_be stdout ----
+
+thread 'units_without_a_cost_are_said_to_be' (1764807) panicked at crates/ledgerd/tests/platform_files.rs:81:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "stock.open-18f4bb80d49836ec", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].unit_cost: required", facts: {}, retry: false }) }
+  left: Invalid
+ right: Refused
+
+
+failures:
+    a_chargeback_asks_a_person
+    a_file_of_two_payouts
+    a_gst_column_is_said_to_be_unread
+    a_payout_cut_short_then_whole
+    a_payout_the_file_can_t_vouch_for
+    a_payout_under_another_source
+    a_shelf_list_made_by_hand
+    an_exchange_hides_no_refund
+    an_order_recorded_again_keeps_its_payouts
+    costs_need_every_shop
+    imp_020_the_opening
+    nothing_is_opened_on_its_way
+    orders_the_books_don_t_have
+    refunds_by_file
+    rows_not_paid_out_yet
+    sal_012_by_file
+    sim_019_not_restocked_and_two_refunds_in_one
+    sim_021_a_payout_with_a_refunded_order
+    the_first_stock_once_more
+    the_question_is_not_asked_twice
+    the_refund_closes_the_question
+    two_files_as_exported
+    units_without_a_cost_are_said_to_be
+    what_an_inventory_file_can_t_say
+
+test result: FAILED. 0 passed; 24 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.51s
+
+error: test failed, to rerun pass `-p ledgerd --test platform_files`
+error: 1 target failed:
+    `-p ledgerd --test platform_files`
+# ----
+# exit code: 101

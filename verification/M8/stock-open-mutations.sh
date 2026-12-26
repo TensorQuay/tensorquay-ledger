@@ -20,7 +20,10 @@ U=crates/ledger-mod-stock/src/uncosted.rs
 A=crates/ledger-mod-sales/src/lib.rs
 W=crates/ledger-mod-stock/src/low.rs
 J=migrations/0086_undo_by_number.sql
-files="$K $N $L $U $A $W $J"
+# task 9b restates these functions: their breaks are made where they are now
+PK=migrations/0091_platform_files.sql
+PS=crates/ledger-mod-stock/migrations/0008_files.sql
+files="$K $N $L $U $A $W $J $PK $PS"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -66,31 +69,31 @@ breaks() {
   fi
 }
 
-breaks 'stock is opened after it has moved' $K \
+breaks 'stock is opened after it has moved' $PK \
   '    elsif not never and exists (select 1 from kernel.entry_line l join kernel.entry e on e.business_id = l.business_id and e.id = l.entry_id' \
   '    elsif false and exists (select 1 from kernel.entry_line l join kernel.entry e on e.business_id = l.business_id and e.id = l.entry_id'
-breaks 'goods that are there come in once more' $K \
-  '    if have <> 0 and never then' \
+breaks 'goods that are there come in once more' $PK \
+  '    if have <> 0 and never and not later then' \
   '    if false then'
-breaks 'any quantity is taken for the shelf' $K \
+breaks 'any quantity is taken for the shelf' $PK \
   '      if have <> q then' \
   '      if false then'
-breaks 'a cost at one of two shelves' $K \
-  '     where not pg_catalog.upper(a.code || '\''/'\'' || v.sku) = any (codes)' \
+breaks 'a cost at one of two shelves' $PK \
+  '     where not later and not pg_catalog.upper(a.code || '\''/'\'' || v.sku) = any (codes)' \
   '     where false'
-breaks 'the cost of what is there adds units' $K \
+breaks 'the cost of what is there adds units' $PK \
   '      update pg_temp.valuation_book k set on_hand = k.on_hand - q, crossed_units = k.crossed_units + q' \
   '      update pg_temp.valuation_book k set crossed_units = k.crossed_units + q'
 breaks 'where opening stock lands is not asked' $N \
   '   where a.org_unit_id is not null' \
   '   where false'
-breaks 'goods without a cost' $K \
-  '    if cost is null or cost <= 0 then' \
-  '    if cost is null then'
-breaks 'a day to come' $K \
+breaks 'goods without a cost' $PK \
+  '    if not later and (cost is null or cost <= 0) then' \
+  '    if not later and cost is null then'
+breaks 'a day to come' $PK \
   '  if effective > pg_catalog.clock_timestamp() then' \
   '  if false then'
-breaks 'a line twice' $K \
+breaks 'a line twice' $PK \
   '    if pg_catalog.upper(loc.code || '\''/'\'' || (line ->> '\''sku'\'')) = any (codes) then' \
   '    if false then'
 breaks 'staff open stock' $L \
@@ -117,7 +120,7 @@ breaks 'the database refuses a line of 0' $K \
 breaks 'an opening is reversed and leaves the goods without a cost, in other words' $J \
   '  done := kernel.reverse_event(kernel.may_be_reversed(' \
   '  done := kernel.reverse_event(('
-breaks 'the opening does not say what is missing' $K \
+breaks 'the opening does not say what is missing' $PK \
   '   where x.units > 0;' \
   '   where false;'
 breaks 'a sale without a cost says nothing' $A \
@@ -129,7 +132,7 @@ breaks 'a sale without a cost opens no task' $U \
 breaks 'no list at night' $U \
   '    if night && seen["listed"] == false' \
   '    if false && seen["listed"] == false'
-breaks 'the opening closes no task' $N \
+breaks 'the opening closes no task' $PS \
   '     where x.business_id = b and x.kind = '\''no-cost'\'' and x.status = '\''open'\''' \
   '     where false and x.business_id = b'
 

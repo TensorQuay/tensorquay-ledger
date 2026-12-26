@@ -370,7 +370,10 @@ pub struct Grouped {
 impl Grouped {
     /// The question a person is asked when the page is applied, if there is one.
     pub fn would_ask(&self) -> Option<&str> {
-        self.settle.as_ref()?["ask"]["sentence"].as_str()
+        let settle = self.settle.as_ref()?;
+        settle["ask"]["sentence"]
+            .as_str()
+            .or(settle["would_ask"].as_str())
     }
 }
 
@@ -563,12 +566,13 @@ async fn plan_rows(
 }
 
 /// The groups of a page as their cells read, and the first fault of each that has one. Apart from what waits for the database: what
-/// it asks a cell with can't be kept while waiting.
+/// it asks a cell with can't be kept while waiting. Third, the rows without a name of which the module says why they are passed over.
 fn groups_read(
     page: &Page<'_>,
     by: &str,
     found: &[Value],
-) -> (Vec<Group>, BTreeMap<i64, RowFault>) {
+    columns: &dyn crate::module::ImportColumns,
+) -> (Vec<Group>, BTreeMap<i64, RowFault>, BTreeMap<i64, String>) {
     let planner = Planner {
         kind: page.kind,
         mapping: page.mapping,
@@ -585,20 +589,10 @@ fn groups_read(
         .find(|(_, field)| *field == by)
         .map(|(column, _)| *column);
     let (mut groups, mut faults) = (Vec::new(), BTreeMap::new());
+    let mut unnamed: BTreeMap<i64, String> = BTreeMap::new();
     for one in found {
         let row = one["row"].as_i64().unwrap_or_default();
         let mut rows = Vec::new();
-        if one["name"].is_null() {
-            faults.insert(
-                row,
-                RowFault {
-                    column,
-                    header: column.and_then(|column| page.headers.get(column - 1).cloned()),
-                    field: Some(by.to_string()),
-                    why: format!("row {row}: no name says which rows it goes with"),
-                },
-            );
-        }
         // the cells of a group that is done went when its page was recorded (M8, 0080): nothing of it is asked again. While the
         // page is being recorded they are still there, and the module says what it writes beside the command
         let gone = one["rows"]
@@ -619,7 +613,30 @@ fn groups_read(
                 }
             }
         }
-        if !gone && !faults.contains_key(&row) {
+        if one["name"].is_null() {
+            // a cell of such a row that can't be read is no news: the row says nothing without its name
+            let values = rows
+                .first()
+                .map(|(_, values)| values.clone())
+                .unwrap_or_default();
+            match columns.nameless(page.kind.kind, &values) {
+                Some(why) => {
+                    faults.remove(&row);
+                    unnamed.insert(row, why);
+                }
+                None => {
+                    faults.insert(
+                        row,
+                        RowFault {
+                            column,
+                            header: column.and_then(|column| page.headers.get(column - 1).cloned()),
+                            field: Some(by.to_string()),
+                            why: format!("row {row}: no name says which rows it goes with"),
+                        },
+                    );
+                }
+            }
+        } else if !gone && !faults.contains_key(&row) {
             groups.push(Group {
                 row,
                 name: one["name"].as_str().unwrap_or_default().to_string(),
@@ -628,7 +645,7 @@ fn groups_read(
             });
         }
     }
-    (groups, faults)
+    (groups, faults, unnamed)
 }
 
 /// The plan of a page of a kind whose rows make groups (M8, task 9a): the groups whose first row is in the page, each with
@@ -668,7 +685,7 @@ async fn plan_groups(
         .await
         .map_err(database)?;
     let found = found.as_array().cloned().unwrap_or_default();
-    let (groups, mut faults) = groups_read(&page, by, &found);
+    let (groups, mut faults, mut unnamed) = groups_read(&page, by, &found, columns);
     let planned = columns
         .groups(reading, page.code, page.mapping, &groups)
         .await?;
@@ -686,6 +703,9 @@ async fn plan_groups(
         let event = one["event"].as_str().map(str::to_string);
         let mut what = match faults.remove(&row) {
             Some(fault) => GroupPlan::of(RowPlan::Fault(fault)),
+            None if unnamed.contains_key(&row) => {
+                GroupPlan::of(RowPlan::Skipped(unnamed.remove(&row).unwrap_or_default()))
+            }
             None => planned
                 .remove(&row)
                 .unwrap_or_else(|| GroupPlan::of(RowPlan::Skipped("not planned".into()))),
@@ -698,6 +718,18 @@ async fn plan_groups(
             )));
         } else if event.is_some() {
             what.plan = RowPlan::Done;
+        }
+        // a module knows its fields, the owner the headers of their file
+        if let RowPlan::Fault(fault) = &mut what.plan
+            && fault.column.is_none()
+            && let Some((column, _)) = page
+                .mapping
+                .columns
+                .iter()
+                .find(|(_, field)| Some(*field) == fault.field.as_ref())
+        {
+            fault.column = Some(*column);
+            fault.header = page.headers.get(column.saturating_sub(1)).cloned();
         }
         shown.insert(
             row,
@@ -981,6 +1013,9 @@ impl Gate {
             .map(|planned| (planned.row, planned.what))
             .collect();
         let mut warnings = BTreeSet::new();
+        if let Some(columns) = self.modules().import_columns(known) {
+            warnings.extend(columns.unread(&headers));
+        }
         if let Some(columns) = self
             .modules()
             .import_columns(known)

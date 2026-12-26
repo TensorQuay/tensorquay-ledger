@@ -20,7 +20,9 @@ K=migrations/0070_reach.sql
 L0071=migrations/0071_reach_journal.sql
 S=crates/ledger-mod-stock/migrations/0003_reach.sql
 X=crates/ledger-mod-sales/migrations/0006_exchange_settings.sql
-files="$K $S $X migrations/0071_reach_journal.sql"
+# task 9b restates these functions: their breaks are made where they are now
+PM=crates/ledger-mod-sales/migrations/0010_files.sql
+files="$K $S $X migrations/0071_reach_journal.sql $PM"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -84,7 +86,7 @@ breaks 'the stock lookup: the reach check removed' $S \
 breaks 'out of reach worded differently from not found' $K \
   '      '\''there is no sale or invoice %s: name it by its number or by the key of the command that made it'\'',' \
   '      case when d.id is null then '\''there is no sale or invoice %s: name it by its number or by the key of the command that made it'\'' else '\''you may not see %s'\'' end,'
-breaks 'the reach checked after the exchange'\''s window and items' $X \
+breaks 'the reach checked after the exchange'\''s window and items' $PM \
   '  sale := kernel.refund_of_named(m ->> '\''of'\'');' \
   '  select * into sale from kernel.document x where x.business_id = foundation.current_business() and x.number = m ->> '\''of'\''; if not found then sale := kernel.refund_of_named(m ->> '\''of'\''); end if;'
 breaks 'the actor'\''s own documents not in reach' $L0071 \

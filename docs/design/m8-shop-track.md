@@ -4586,6 +4586,7 @@ Found when the platform's own help pages on its files were read again, and the c
 23. **A known order that changed is asked about, once:** another total, or other goods at the same total (a size swapped before it was shipped). The task has both lists and both totals; the books stay as they are.
 24. **An order without tax, with taxable lines,** is most often sent abroad: the fixed value `export_tax_code` is the code of its lines and its shipping. Without it the tax is a question, as in point 5 of 27.2.
 25. **The platform's file has columns of its own called `Source` (web, POS) and `Location`.** A header is never proposed for a field that is one value for the whole file.
+26. **Each look has its index:** an order by its name, by its id under its source, by our number, in turn, stopping at the first that finds. The plan of each on 100,000 documents is in the report.
 27. **One file a shop.** The mapping has one location, and the platform's column `Location` is the till that sold. Two places in it refuse the whole file, as a tax on top does: "this file has till sales of Bugis and
     Tampines: one file a shop" (`import.two-shops`). Empty cells, online orders, don't count. A map from their places to ours is later work. Test: `till_sales_of_two_shops_are_two_files`; a break lets them through.
 26. **Each look has its index:** an order by its name, by its id under its source, by our number, in turn, stopping at the first that finds. The plan of each on 100,000 documents is in the report.
@@ -4785,3 +4786,191 @@ carries that through every talk, and most of it is refused to it.
   agent by the way.
 - Both ways of writing a name are taken, `sale.record` and `sale_record`: an agent that knows the other door shouldn't stumble here.
 - `/mcp` stays: a client that can't fill free `inputs` needs a schema for each command.
+
+## 30. Task 9b in detail: refunds, payouts and the first day's stock, from the platform's files
+
+Section 5.6 named three more kinds; this section is what task 9b builds, after task 9a (section 27 with its corrections, 27.7). Cases: SAL-012 by file, IMP-020, SIM-019, SIM-021.
+
+### 30.1 What the files say, and what they don't
+
+Read on the platform's help pages on 23 December 2026. No real shop's file has been seen yet (30.7).
+
+| File | It has | It doesn't have |
+|---|---|---|
+| Orders | `Refunded Amount` of an order, a running sum | The refund's day, its goods, whether they came back |
+| Transaction history | Order, kind (`sale`, `refund`), amount, time, status | The goods |
+| Payout transactions | One row a transaction: type, order **number**, payout status, date and id, amount, fee, net, currency; for some regions a GST column | The payout's total. The help page lists it in the payouts file, which has no payout id among its columns |
+| Inventory ("all states") | Handle, title, location, on hand, committed, unavailable; SKU is optional | **Any cost** |
+| Products | SKU, `Cost per item` | Quantities by location |
+
+**So three things can't be read from a file, and Ledger must not pretend:**
+1. **Which goods a refund gave back.** Only a person knows. The file raises the question; a person or their agent answers it.
+2. **Whether a payout's rows are all there.** The file can be filtered before it is exported, and no total stands beside the rows.
+3. **What the opening stock cost,** unless the product file is read too.
+
+### 30.2 The changes
+
+**1. The kind `payout_transactions`** (Sales): command `payout.record`, record `payout`, `group_by` = the payout id, `key_target` =
+the same id under `<source>-payouts`.
+- **Inputs of a group:** `reference` = the id, `paid_on` = the payout date, one transaction a row, `net` = the bank's figure when it is
+  given, else the sum of the rows' net.
+- **The status words** of the help page: `Deposited`, and `Withdrawn` for a payout below zero, are money that moved; `Pending` and `Scheduled` are not yet; `Failed` never was.
+- **Rows not paid out yet** (no payout id, or the status pending, scheduled or in transit): shown as "not paid out yet", skipped, no
+  fault. The next export brings them.
+- **A payout that failed, or a status nobody knows:** a fault of that payout, naming the word. The money isn't in the bank.
+- **Two dates or two currencies in one payout, or a currency not the business's:** a fault, naming the rows.
+- **A file without a payout id column** (exports before 2026): `reference` may be a fixed value, only when every row has the same payout date.
+- **The types,** and what each becomes:
+
+| Type in the file | `kind` | A task for a person |
+|---|---|---|
+| `charge`, `shop_cash_credit` | charge | - |
+| `refund`, `refund_failure` | refund | When the books hold no such refund: point 2 |
+| `reserved_funds` | adjustment | - (still the shop's money: it stays in the clearing account until released) |
+| `chargeback`, `chargeback won`, `adjustment`, and any other word | adjustment | One `flag` task a payout, with its rows |
+
+  An adjustment moves the bank and the clearing account, and nothing else says what it was: a chargeback, a subscription, a loan's
+  repayment. Without the task the clearing account stays wrong in silence. The platform's own word is kept on the row
+  (`payout_transaction.platform_type`), as three kinds can't tell a chargeback from a subscription.
+- **Is the payout whole?** `net` may be given as a fixed value when the file holds one payout: what the bank received. Another sum is
+  refused, `payout.net-differs` (SAL-012). Without it, the preview says of each payout its date, rows, gross, fee and net, and
+  "compare 119.45 with your bank: this file can't show whether rows are missing".
+- **A row whose order the books don't have** is said in the preview, by its order and amount, and booked. The payout's one task names it beside the adjustments. When the order comes in later, the row takes it, the sale's
+  question is looked at, and the task closes once every row is placed. So the order of the files doesn't matter. A sale recorded once more (`again`) takes the rows of the one it stands for.
+- **The same payout under another source,** equal in rows, gross, fee and net: a fault, "PO-000003 is this payout already, from shop: use that source".
+- **The same payout again:** equal in rows, gross, fee and net: "duplicate of PO-000003", skipped. Different: a fault, "PO-000003 was
+  recorded with 12 rows and 119.45; this file has 15 and 160.20". Never skipped: one of the two files was cut. The way out is
+  27.7's point 3: reverse it, then record it again.
+
+**2. A refund the books don't have.** After an orders file or a payout, for each known order:
+- given back by the platform (`Refunded Amount`, or the sum of the payouts' refund rows) more than the posted refunds of its sale: one open `flag`
+  task a sale, "order #1042: S$60.00 was given back, the books have 0.00. Which goods, and did they come back?", with the command
+  ready to fill in. The larger of the two figures counts, never their sum: they are one refund seen twice.
+- **A cancelled order's question** (27.7, point 19) is this one: one open task a sale, whoever asked first. It is asked at 0.00 too, as its goods never left.
+- The refund that makes them equal closes the task, in its own transaction. A later file with a higher figure opens it again.
+- **Only money paid back counts in the books' figure:** a refund's payments, and an exchange's difference when the shop paid it. An exchange that paid nothing back must not hide a real refund.
+- `refund.reverse` opens the question again, as the books then give back less.
+- **The figure is remembered.** After a person closed the task, only a higher figure opens a new one.
+- **Money back without goods** (a late delivery, a price change) can't be recorded as a refund yet. The task says what to do then: the money journal to post, from the clearing account to the
+  shop's refunds account, its GST not lowered. Closed with a note alone, the clearing account would stay wrong. An amount-only refund line is later work.
+- `import.apply` opens these tasks for a known order (it runs no command of its own), in the transaction that records the page; the preview says it would ask.
+- Nothing is booked from the figure alone, not even for a full refund: whether shoes came back is not in the file.
+
+**3. The kind `refunds`** (Sales), our own documented shape, for a shop that keeps such a list and for the simulator: command
+`refund.record`, `group_by` = `refund`.
+
+| Column | Required | |
+|---|---|---|
+| `refund` | yes | The refund's own id; the group |
+| `order` | yes | Found as in 27.7's point 1: its name, its id, or our number |
+| `refunded_at` | yes | The refund's `effective_at` |
+| `sku`, `quantity` | yes | One row a line |
+| `restock` | yes | Yes or no; one answer a refund, else a fault: "two refunds" |
+| `method`, `amount` | yes | What was paid back; the rows' amounts must add up to what the lines give back (`refund.payments`) |
+
+- `refund.record` takes `source` and `outside_ref`, as `sale.record` does, kept as `<source>-refunds`: the same refund twice is a duplicate.
+- A sale with nothing left (a cancelled order's refund of 27.2, point 3) is shown as "given back already by R-000004", no fault.
+- The rule `refund-limit` holds a row as it holds a command.
+
+**4. The kind `stock_levels`** (Stock; moved here from section 27): `group_by` = the SKU, one command for all its locations.
+- **Quantity** = on hand − committed (5.6). 0, or "not stocked": nothing to open, skipped. Below 0: a fault with both figures (sold more
+  than there is); the other rows go on.
+- **The location** is found by its code or its name, case ignored; else a fault naming it. It may be a fixed value.
+- **With a cost** (a column or a fixed value): `stock.open`. **Without one:** `stock.open` with `cost_later: true`, said in the command and its event. The units
+  come in worth nothing, once per variant and location, and the preview says "no cost yet: bring in the product file as `stock_costs`". The list of goods without a cost names them at once.
+  A journal can't bring them in: units that cross into valued stock need the valuation lock, which only the record functions take, and next week's file would bring them in again.
+
+**5. The kind `stock_costs`** (Stock): the product file (its rows for further pictures have no SKU and no cost: skipped), `sku` and `unit_cost` ("cost per item"). For each SKU on hand without a cost: one
+`stock.open` of what is there, at every location. A SKU that has a cost, or isn't on hand: skipped, saying which. An empty cost: a fault.
+Who applies it must see every shop, as a cost is one for the whole business; the preview says so to who doesn't.
+**So a shop brings its two files as they are exported;** nobody joins them by hand in a spreadsheet.
+
+**Rows not booked and not wrong** (not paid out yet, not stocked, has a cost already) have the outcome `skipped`, with its reason (27.7, point 10). The kinds' row keys hold the kind (12): `stock_costs` reads the
+same product file as `items`.
+
+**Who applies them:** a manager; an agent prepares and previews (27.7, point 18).
+
+**The order of the files:** products, stock levels, stock costs (once); then each day orders, refunds, payouts.
+
+```mermaid
+sequenceDiagram
+  participant P as A person or their agent
+  participant I as Import
+  participant S as Sales
+  P->>I: orders file (order #1042, refunded 60.00)
+  I->>S: known order: the books gave back 0.00
+  S-->>P: task: which goods, did they come back?
+  P->>S: refund.record (of the order, SHOE-43, restock no)
+  S->>S: 60.00 = 60.00: the task closes
+  P->>I: payout file, net 119.45 from the bank
+  I->>S: payout.record: the rows' net = 119.45, else refused
+```
+
+### 30.3 What it must do (the task's tests)
+
+| Test | Expected |
+|---|---|
+| `sal_012_by_file` | Net 118.45 given, the rows 119.45: refused, naming 1.00; nothing booked |
+| `a_file_of_two_payouts` | Their rows mixed: two PO-, each with its own rows, date and fee |
+| `sim_021_a_payout_with_a_refunded_order` | Gross 125.00, net 119.45; the refund row finds its order by its name |
+| `a_payout_the_file_can_t_vouch_for` | Two dates, another currency, a day written another way, a deposited row without its payout: faults |
+| `rows_not_paid_out_yet` | No payout id: skipped; the next file books them once |
+| `a_failed_payout_and_an_unknown_word` | Both faults, naming the word |
+| `a_payout_cut_short_then_whole` | 12 rows, then 15 of the same id: a fault with both figures; reversed and recorded again: one stands |
+| `orders_the_books_don_t_have` | Named in the preview and in one task; each takes its order when it comes; the last closes the task |
+| `an_order_recorded_again_keeps_its_payouts` | Its rows and its question go with it |
+| `a_payout_under_another_source` | A fault naming PO- and source; another platform's payout of that number is booked |
+| `a_chargeback_asks_a_person` | Booked as an adjustment, its word kept; one task a payout; `reserved_funds` asks nobody |
+| `a_refund_the_books_don_t_have` | `Refunded Amount` 60.00: one task; the same file again: still one; the payout's refund row: still one |
+| `the_refund_closes_the_question` | 30.00 recorded: open, 30.00 left; the rest: closed |
+| `the_question_is_not_asked_twice` | Closed by a person: the same file asks nobody; a higher figure does |
+| `a_reversed_refund_asks_again` | 60.00 recorded and closed, then `refund.reverse`: open, 60.00 |
+| `an_exchange_hides_no_refund` | An even exchange of the order: the platform's 60.00 still asks |
+| `money_back_without_goods` | The task names the journal to post and its two accounts |
+| `refunds_by_file` | Two rows, one refund: one R- of two lines; the same file under another mapping: a duplicate |
+| `sim_019_not_restocked` | `restock` no: money back, stock unchanged |
+| `mixed_restock_in_one_refund` | A fault naming the rows |
+| `imp_020_the_opening` | On hand 10, committed 3: 7 opened at the given cost; a second opening refused |
+| `two_files_as_exported` | Inventory without a cost, then products: the same books as one file with a cost |
+| `units_without_a_cost_once` | `cost_later`: in, and listed; the next inventory file: refused, not doubled |
+| `costs_need_every_shop` | A shop's manager: the preview says who can apply it |
+| `one_sku_at_two_locations` | One command, both opened; the average is one |
+| `sold_more_than_there_is` | On hand 1, committed 3: a fault; the rest opened |
+| `a_location_by_its_name` | "Bugis Junction" finds LOC-BUGIS; an unknown one is a fault |
+
+Each kind also through `tql` on an install, with a file as the platform writes it: its header words, its time zone, its empty cells.
+
+### 30.4 Breaks
+
+The bank's net ignored; rows of two payouts in one; a pending row booked; a failed payout booked; a payout cut short taken as a duplicate; an adjustment
+without its task; the platform's word dropped; the two refund figures added up; the task left open after the refund, or closed by half of
+it; a refund booked from the figure alone; mixed restock taken as yes; committed units opened; a negative opened as 0 in silence; goods without a cost
+opened at 0 without a word; the cost given to one location of two; units without a cost taken twice; `cost_later` taken for a cost of 0 in silence; an even exchange counted as money
+back; a row without its order left out; an order that comes later takes no row; the other source not looked at; the figure not remembered; the question not opened again after a reversal.
+
+### 30.5 Size
+
+About 4 to 4.5 days: payouts 1, refunds and their question 1 to 1.5, stock levels, `cost_later` and costs 1.5, breaks and report 0.5. Task 9a loses the stock opening
+(built before it) and gains its corrections: about 5. Together 9 to 9.5, against 2.5 counted in section 5.8 before anyone had read the files.
+
+### 30.6 Decided
+
+1. **A figure without its goods is a question, never an entry.**
+2. **An adjustment is booked and asked about:** the bank moved, so the books must; what it was is a person's answer.
+3. **A payout seen twice with other figures is a fault,** not a duplicate.
+4. **Two files for the opening,** because the platform exports two.
+
+5. **After a second reader (26 December 2026):**
+   - The question about money given back is the books' for a new order too, asked once the sale is in; who doesn't see the order's shop hears that there is one, without its number and figures.
+   - Nothing is opened on its way between two shops, by a file or by hand (`stock.open-on-the-way`): no transfer stands behind it.
+   - An inventory file brought in once more is skipped, place by place, and says what it is now: a count. By hand "it is there already" is said before "it has a cost".
+   - `committed` is not required, and the preview says that nothing was taken off. An SKU nobody has is a fault that names the file to bring in first.
+   - A module's fault names the owner's own column.
+
+### 30.7 Not proven until a real shop's files are read
+
+- How `Payout Status` is written in the file for a payout that reached the bank: the help page lists the words (`Deposited`), and its example of the file shows only `pending`.
+- How `Payout Date` is written: the page shows no example. `2026-01-10` is read; another order of day and month is a fault, never guessed.
+- Whether `Fee` includes GST where a GST column stands beside it. Until then the fee's GST is worked out as in 24.2.2, the column is not read, and the preview says so.
+- Whether the inventory file carries the SKU for every shop. Without it the mapping is refused, saying so.
+- A founding shop's first files are read by a person before they are applied.

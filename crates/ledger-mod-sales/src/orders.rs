@@ -3,10 +3,12 @@
 //! books know is never booked twice: it is given back when it was cancelled since, marked when it was shipped, and any other
 //! change is shown and not booked.
 
+use crate::cells::{Cells, Stop, fault};
 use ledger_api::{ErrorBody, ErrorCode};
+use ledger_gate::module::cells::{cents, money, time, units_of, units_said, value_of_line};
 use ledger_gate::module::{
     Boxed, ImportColumns, ImportGroup, ImportGroupPlan, ImportKind, ImportMapping, ImportTarget,
-    InputKind, RowCommand, RowFault, RowPlan, database, plain_word,
+    InputKind, RowCommand, RowPlan, database, plain_word,
 };
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -116,55 +118,6 @@ fn fields() -> Vec<ImportTarget> {
     ]
 }
 
-/// An amount in whole cents. The platform writes two decimals, or more of zeros.
-fn cents(text: &str) -> Option<i64> {
-    let (sign, digits) = match text.trim().strip_prefix('-') {
-        Some(rest) => (-1, rest),
-        None => (1, text.trim()),
-    };
-    let (whole, part) = digits.split_once('.').unwrap_or((digits, ""));
-    let (part, rest) = part.split_at(part.len().min(2));
-    let digits_only = |text: &str| text.chars().all(|c| c.is_ascii_digit());
-    if whole.is_empty()
-        || !digits_only(whole)
-        || !digits_only(part)
-        || !rest.chars().all(|c| c == '0')
-    {
-        return None;
-    }
-    let cents: i64 = format!("{part:0<2}").parse().ok()?;
-    whole
-        .parse::<i64>()
-        .ok()?
-        .checked_mul(100)?
-        .checked_add(cents)
-        .map(|n| sign * n)
-}
-
-pub(crate) fn money(cents: i64) -> String {
-    let sign = if cents < 0 { "-" } else { "" };
-    format!("{sign}{}.{:02}", cents.abs() / 100, cents.abs() % 100)
-}
-
-/// A quantity in ten-thousandths: it may have four decimals.
-fn units_of(quantity: &str) -> Option<i128> {
-    let (whole, part) = quantity.split_once('.').unwrap_or((quantity, ""));
-    if part.len() > 4 || !part.chars().all(|c| c.is_ascii_digit()) {
-        return None;
-    }
-    format!("{whole}{part:0<4}").parse().ok()
-}
-
-fn units_said(units: i128) -> String {
-    let text = format!("{}.{:04}", units / 10_000, units % 10_000);
-    text.trim_end_matches('0').trim_end_matches('.').to_string()
-}
-
-/// What a line comes to before its discount, half a cent up.
-fn value_of_line(quantity: &str, price: i64) -> Option<i64> {
-    i64::try_from((units_of(quantity)? * i128::from(price) + 5_000).div_euclid(10_000)).ok()
-}
-
 /// Whether a spreadsheet rounded an order's id: `5.12E+12` for all that begin alike. The platform's are thirteen digits.
 fn rounded(id: &str) -> bool {
     id.split_once("E+").is_some_and(|(digits, power)| {
@@ -177,85 +130,23 @@ fn rounded(id: &str) -> bool {
     })
 }
 
-/// A time as the platform writes it, `2026-12-22 14:03:11 +0800`, as a command takes it. Without an offset it is no time: which
-/// day it was would be a guess.
-fn time(text: &str) -> Option<String> {
-    let mut parts = text.split_whitespace();
-    let (day, clock, offset) = (parts.next()?, parts.next()?, parts.next()?);
-    let shaped = |text: &str, shape: &str| {
-        text.len() == shape.len()
-            && text
-                .chars()
-                .zip(shape.chars())
-                .all(|(c, s)| if s == '0' { c.is_ascii_digit() } else { c == s })
-    };
-    let (sign, zone) = offset.split_at_checked(1)?;
-    let zone = zone.replace(':', "");
-    if parts.next().is_some()
-        || !shaped(day, "0000-00-00")
-        || !shaped(clock, "00:00:00")
-        || !matches!(sign, "+" | "-")
-        || !shaped(&zone, "0000")
-    {
-        return None;
-    }
-    Some(format!("{day}T{clock}{sign}{}:{}", &zone[..2], &zone[2..]))
-}
-
 /// One order of the file.
 struct Order<'a> {
+    cells: Cells<'a>,
     group: &'a ImportGroup,
     mapping: &'a ImportMapping,
 }
 
-/// Why an order is not booked: a fault of the file; or one a person is asked about too, with the figures it is asked by.
-enum Stop {
-    Fault(&'static str, String),
-    Ask(&'static str, String, Value),
-    Skip(String),
+impl<'a> std::ops::Deref for Order<'a> {
+    type Target = Cells<'a>;
+    fn deref(&self) -> &Cells<'a> {
+        &self.cells
+    }
 }
 
 impl Order<'_> {
-    /// The order's own value of a field: only its first row carries them, whatever row that is now.
-    fn of(&self, field: &str) -> Option<&str> {
-        self.group
-            .rows
-            .iter()
-            .find_map(|(_, values)| values.get(field))
-            .map(String::as_str)
-    }
-
-    fn whole(&self, field: &str) -> Option<&str> {
-        self.mapping.fixed.get(field).map(|value| value.trim())
-    }
-
-    fn need(&self, field: &'static str) -> Result<&str, Stop> {
-        self.of(field)
-            .ok_or_else(|| Stop::Fault(field, format!("{} has no {field}", self.group.name)))
-    }
-
-    fn amount(&self, field: &'static str) -> Result<i64, Stop> {
-        let text = self.need(field)?;
-        cents(text).ok_or_else(|| Stop::Fault(field, format!("{text} is not an amount in cents")))
-    }
-
-    /// An amount of the order that may be left empty: nothing.
-    fn amount_or_none(&self, field: &'static str) -> Result<i64, Stop> {
-        self.of(field).map_or(Ok(0), |_| self.amount(field))
-    }
-
     fn id(&self) -> &str {
         self.of("order_id").unwrap_or_default()
-    }
-
-    fn moment(&self, field: &'static str) -> Result<Option<String>, Stop> {
-        self.of(field)
-            .map(|text| {
-                time(text).ok_or_else(|| {
-                    Stop::Fault(field, format!("\"{text}\" is not a time with its offset, such as 2026-12-22 14:03:11 +0800"))
-                })
-            })
-            .transpose()
     }
 
     fn shipped(&self) -> bool {
@@ -500,7 +391,7 @@ impl Order<'_> {
             }
             let mut plan = command("sale.record", sale);
             if cancelled || back > 0 {
-                plan.settle = Some(json!({"ask": self.given(back, 0, total)}));
+                plan.settle = Some(json!({"would_ask": self.given(back, total)}));
             }
             return Ok(plan);
         }
@@ -521,18 +412,14 @@ impl Order<'_> {
         // cancelled is not given back: the platform lets a shop keep the money, or a part of it. What the file says was given
         // back decides, and what the books gave back already is no question
         let back = self.amount_or_none("refunded")?;
-        let had = whole - left;
-        if !cancelled && back > had {
-            plan.settle = Some(json!({"ask": self.given(back, had, whole)}));
-            return Ok(plan);
-        }
-        if cancelled && left > 0 && (back == 0 || back != had) {
-            if back != whole || self.group.done || number.is_empty() {
-                plan.settle = Some(json!({"ask": self.given(back, had, whole)}));
-                return Ok(plan);
-            }
+        if cancelled && left > 0 && back == whole && !self.group.done && !number.is_empty() {
             let mut plan = command("refund.record", self.given_back(known, number, shipped)?);
             plan.note = Some(format!("cancelled: refund of {}", money(left)));
+            return Ok(plan);
+        }
+        // anything else given back that the books don't have is a question; its words are the module's, as a payout may ask it too
+        if let Some(asks) = known["asks"].as_str() {
+            plan.settle = Some(json!({"would_ask": asks}));
             return Ok(plan);
         }
         if let Some(ask) = self.changed(known, number, whole) {
@@ -544,28 +431,19 @@ impl Order<'_> {
         Ok(plan)
     }
 
-    /// The question about money the platform says was given back and the books don't have: of an order cancelled and not given back
-    /// whole, or of a part given back. The file doesn't say which goods it was for.
-    fn given(&self, back: i64, had: i64, whole: i64) -> Value {
-        let cancelled = self.of("cancelled_at").is_some();
-        let what = if cancelled {
+    /// What the preview says will be asked of a new order of which money was given back already: the books ask it once the sale is in
+    /// (`mod_sales.refund_asks`), with its number.
+    fn given(&self, back: i64, whole: i64) -> String {
+        let (name, back, whole) = (&self.group.name, money(back), money(whole));
+        if self.of("cancelled_at").is_some() {
             format!(
-                "Order {} was cancelled, and {} of {} was given back",
-                self.group.name,
-                money(back),
-                money(whole)
+                "Order {name} was cancelled, and {back} of {whole} was given back: the sale is booked, and what came back is asked"
             )
         } else {
             format!(
-                "Of order {} {} of {} was given back, and the books have {}",
-                self.group.name,
-                money(back),
-                money(whole),
-                money(had)
+                "Of order {name} {back} of {whole} was given back, and the books have 0.00: which goods, and did they come back?"
             )
-        };
-        json!({"figures": {"cancelled": cancelled, "refunded": money(back), "total": money(whole)},
-               "sentence": format!("{what}. Record what was given back (tql refund record), or leave the sale as it is")})
+        }
     }
 
     /// The question about a known order with another total now, or other goods at the same total: a size swapped before it was
@@ -628,17 +506,17 @@ impl Order<'_> {
         currency: Option<&str>,
         same_id: Option<&BTreeSet<&str>>,
     ) -> ImportGroupPlan {
-        let fault = |field: &str, why: String| {
-            RowPlan::Fault(RowFault {
-                column: None,
-                header: None,
-                field: Some(field.into()),
-                why,
-            })
-        };
         let mut settle = json!({"id": self.id(), "name": self.group.name});
         if let Some(day) = self.shipped_on() {
             settle["shipped_on"] = json!(day);
+        }
+        // the books keep what the file says was given back, of an order they know and of one that comes in with it: the question is
+        // theirs, whichever file asks first
+        let back = self.of("refunded").and_then(cents).unwrap_or(0);
+        let cancelled = self.of("cancelled_at").is_some();
+        if known["undone"] != true && (known["known"] == true || back > 0 || cancelled) {
+            settle["refunded_minor"] = json!(back);
+            settle["cancelled"] = json!(cancelled);
         }
         let planned = match same_id {
             Some(names) => {
@@ -657,7 +535,9 @@ impl Order<'_> {
         let mut plan = match planned {
             Ok(mut plan) => {
                 if let Some(asked) = plan.settle.take() {
-                    settle["ask"] = asked["ask"].clone();
+                    for (word, value) in asked.as_object().into_iter().flatten() {
+                        settle[word] = value.clone();
+                    }
                 }
                 plan
             }
@@ -669,7 +549,7 @@ impl Order<'_> {
                 ImportGroupPlan::of(fault(field, why))
             }
         };
-        if settle.get("shipped_on").is_some() || settle.get("ask").is_some() {
+        if settle.as_object().is_some_and(|said| said.len() > 2) {
             plan.settle = Some(settle);
         }
         plan
@@ -763,7 +643,11 @@ impl ImportColumns for Orders {
             }
             let orders: Vec<Order> = groups
                 .iter()
-                .map(|group| Order { group, mapping })
+                .map(|group| Order {
+                    cells: Cells { group, mapping },
+                    group,
+                    mapping,
+                })
                 .collect();
             if let Some(order) = orders.iter().find(|order| rounded(order.id())) {
                 return Err(ErrorBody::new(
@@ -784,7 +668,8 @@ impl ImportColumns for Orders {
             }
             let named: Vec<Value> = orders
                 .iter()
-                .map(|order| json!({"id": order.id(), "name": order.group.name, "total_minor": order.of("total").and_then(cents)}))
+                .map(|order| json!({"id": order.id(), "name": order.group.name, "total_minor": order.of("total").and_then(cents),
+                    "refunded_minor": order.of("refunded").and_then(cents), "cancelled": order.of("cancelled_at").is_some()}))
                 .collect();
             let held: Value = sqlx::query_scalar("select mod_sales.orders_known($1)")
                 .bind(json!({"source": mapping.fixed.get("source"), "orders": named}))
@@ -827,25 +712,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_amount_is_whole_cents() {
-        assert_eq!(cents("109.00"), Some(10_900));
-        assert_eq!(cents("109"), Some(10_900));
-        assert_eq!(cents("9.5"), Some(950));
-        assert_eq!(cents("9.5000"), Some(950));
-        assert_eq!(cents("-0.05"), Some(-5));
-        for not in ["", "9.555", "1,000.00", "S$9", ".", "9.x"] {
-            assert_eq!(cents(not), None, "{not}");
-        }
-        assert_eq!(money(-5), "-0.05");
-        assert_eq!(value_of_line("0.5", 101), Some(51));
-        assert_eq!(value_of_line("3", 1_250), Some(3_750));
-        assert_eq!(
-            (units_said(10_000), units_said(5_000)),
-            ("1".to_string(), "0.5".to_string())
-        );
-    }
-
-    #[test]
     fn a_platform_s_word_as_a_name() {
         for (word, name) in [
             ("Shop Payments", "shop-payments"),
@@ -854,27 +720,6 @@ mod tests {
         ] {
             assert_eq!(as_name(word), name);
             assert_eq!(plain_word(name), plain_word(word), "found by it");
-        }
-    }
-
-    #[test]
-    fn a_time_needs_its_offset() {
-        assert_eq!(
-            time("2026-12-22 14:03:11 +0800").as_deref(),
-            Some("2026-12-22T14:03:11+08:00")
-        );
-        assert_eq!(
-            time("2026-12-22 14:03:11 -03:30").as_deref(),
-            Some("2026-12-22T14:03:11-03:30")
-        );
-        for not in [
-            "2026-12-22 14:03:11",
-            "2026-12-22",
-            "22/12/2026 14:03:11 +0800",
-            "2026-12-22 14:03:11 SGT",
-            "",
-        ] {
-            assert_eq!(time(not), None, "{not}");
         }
     }
 }
