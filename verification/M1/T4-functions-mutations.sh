@@ -17,7 +17,7 @@ for f in $files; do
 done
 restore() { git checkout -q -- $files; }
 trap restore EXIT
-run_tests() { touch crates/ledger-kernel/src/lib.rs; scripts/capped cargo test -p ledger-kernel --no-fail-fast 2>&1; }
+run_tests() { touch crates/ledger-kernel/src/lib.rs; scripts/capped cargo test -p ledger-kernel --test functions --no-fail-fast 2>&1; }
 
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken

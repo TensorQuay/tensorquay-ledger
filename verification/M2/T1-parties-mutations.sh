@@ -24,7 +24,7 @@ trap restore EXIT
 # The migrations are built into the kernel crate: touch it so that a broken migration is really the one tested.
 run_tests() {
   touch crates/ledger-kernel/src/lib.rs
-  scripts/capped cargo test -p ledger-gate -p ledgerd --no-fail-fast 2>&1
+  scripts/capped cargo test -p ledger-gate --test parties --no-fail-fast 2>&1
 }
 
 missed=0; caught=0

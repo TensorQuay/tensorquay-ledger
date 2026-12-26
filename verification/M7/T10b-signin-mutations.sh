@@ -28,11 +28,11 @@ restore() { git checkout -q -- $files; }
 trap restore EXIT
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
 run_pure() {
-  if ! scripts/capped cargo build -q --tests -p ledger-control >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo test -q -p ledger-control --lib --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledger-control --lib signin:: --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }
 run_page() {
-  if ! scripts/capped cargo build -q --tests -p ledgerd -p tql >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo test -q -p ledgerd --test approval_page --bin ledgerd --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   if ! scripts/capped cargo build -q -p tql >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledgerd --test approval_page --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
   scripts/capped cargo test -p ledgerd --bin ledgerd page:: --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'

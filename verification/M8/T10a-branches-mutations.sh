@@ -26,7 +26,7 @@ trap restore EXIT
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
 failed_of() { sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'; }
 run_world() {
-  if ! scripts/capped cargo build -q --tests -p ledger-sim >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo test -q -p ledger-sim --test shop_branches --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledger-sim --test shop_branches --no-fail-fast 2>&1 | failed_of
 }
 run_service() {

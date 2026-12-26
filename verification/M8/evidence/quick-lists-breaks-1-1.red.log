@@ -1,0 +1,24 @@
+# evidence: quick-lists-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/quick-lists-mutations.sh nobody asks what a script builds a build of every test program is taken a run of whole crates is taken words after two dashes count as names a script that names its programs is refused
+# when: 2026-12-26T18:28:18Z
+# commit: b8764d8 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/quick-lists-mutations.sh: 5 break(s), 0 with tests that saw them last time
+CAUGHT   nobody asks what a script builds (asked every test)
+           FAIL BLD-029 a break script that builds more than it runs is named (every-test) (it was accepted)
+           FAIL BLD-029 a break script that builds more than it runs is named (whole-crate) (it was accepted)
+           FAIL BLD-029 a break script that builds more than it runs is named (words-only) (it was accepted)
+CAUGHT   a build of every test program is taken (asked every test)
+           FAIL BLD-029 a break script that builds more than it runs is named (every-test) (it was accepted)
+CAUGHT   a run of whole crates is taken (asked every test)
+           FAIL BLD-029 a break script that builds more than it runs is named (whole-crate) (it was accepted)
+           FAIL BLD-029 a break script that builds more than it runs is named (words-only) (it was accepted)
+CAUGHT   words after two dashes count as names (asked every test)
+           FAIL BLD-029 a break script that builds more than it runs is named (words-only) (it was accepted)
+CAUGHT   a script that names its programs is refused (asked every test)
+           FAIL BLD-029 a break script that names its test programs is accepted (~/work/train/tmp-1/tmp.EN7ANfZ3fL/unbuilt/named-mutations.sh: it builds more test programs than it runs (name them: cargo test --test NAME): cargo test -p ledger-gate --test items --lib --no-fail-fast 2)
+restored: the checks pass again on the file as it is
+breaks: 5 caught (0 by the tests of last time, 5 by every test), 0 missed or not run
+# ----
+# exit code: 1

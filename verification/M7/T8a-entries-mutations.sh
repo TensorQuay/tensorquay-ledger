@@ -35,7 +35,7 @@ run_unit() {
   scripts/capped cargo test -p tql --bin tql --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }
 run_service() {
-  if ! scripts/capped cargo build -q --tests -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo test -q -p ledgerd --test exports --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   if ! scripts/capped cargo build -q -p tql >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledgerd --test exports --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }

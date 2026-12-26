@@ -25,7 +25,7 @@ trap restore EXIT
 # Not `cargo test -q` (it prints no "test <name> ... FAILED" line), and only behavioural tests are counted: BLD-012
 # fails on any break by its nature (found in M5, task 1).
 run_tests() {
-  if ! scripts/capped cargo build -q --tests -p ledger-gate >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo test -q -p ledger-gate --test crypto_agility --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledger-gate --test crypto_agility --no-fail-fast 2>&1 \
     | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }

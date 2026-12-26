@@ -23,7 +23,7 @@ for f in $files; do
 done
 restore() { git checkout -q -- $files; }
 trap restore EXIT
-run_tests() { scripts/capped cargo test -p ledger-gate --no-fail-fast 2>&1; }
+run_tests() { scripts/capped cargo test -p ledger-gate --test gate --no-fail-fast 2>&1; }
 
 missed=0; caught=0
 breaks() { # description, file, the text as it is, the text broken

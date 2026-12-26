@@ -29,7 +29,9 @@ done
 restore() { git checkout -q -- $files; }
 trap restore EXIT
 run_tests() {
-  if ! scripts/capped cargo build -q --tests -p ledger-expr -p ledger-gate -p ledgerd >/dev/null 2>&1 ||
+  if ! scripts/capped cargo test -q -p ledger-expr --test types --no-run >/dev/null 2>&1 \
+     || ! scripts/capped cargo test -q -p ledger-gate --test expression_rules --test rule_sentences --no-run >/dev/null 2>&1 \
+     || ! scripts/capped cargo test -q -p ledgerd --test pack_rule_words --test approval_page --no-run >/dev/null 2>&1 ||
      ! scripts/capped cargo build -q -p tql -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   { scripts/capped cargo test -p ledger-expr --test types --no-fail-fast
     scripts/capped cargo test -p ledger-gate --test rule_sentences --test expression_rules --no-fail-fast

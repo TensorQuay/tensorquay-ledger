@@ -21,7 +21,8 @@ trap restore EXIT
 # a break that does not build proves nothing: it is counted as missed
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
 run_page() {
-  if ! scripts/capped cargo build -q --tests -p ledgerd -p tql >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo build -q -p tql >/dev/null 2>&1 \
+     || ! scripts/capped cargo test -q -p ledgerd --test approval_page --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledgerd --test approval_page --no-fail-fast -- \
     an_approval_from_the_page_is_the_gates_own a_second_reject_press_says_rejected_again 2>&1 \
     | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'

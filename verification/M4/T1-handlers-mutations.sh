@@ -18,7 +18,7 @@ done
 restore() { git checkout -q -- $files; }
 trap restore EXIT
 run_tests() {
-  scripts/capped cargo test -p ledger-gate -p ledgerd --no-fail-fast 2>&1
+  scripts/capped cargo test -p ledger-gate --test actors --test dimensions --test handlers --test parties --test redact_merge --test registry_version --test roles --test scope --no-fail-fast 2>&1
 }
 
 

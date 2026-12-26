@@ -19,7 +19,7 @@ restore() { git checkout -q -- $files; }
 trap restore EXIT
 # the pack is read when a test runs, so the binaries are built once, before the breaks
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
-scripts/capped cargo build -q --bins --tests -p ledgerd -p tql >/dev/null 2>&1 || { echo "the tests do not build" >&2; exit 64; }
+{ scripts/capped cargo build -q -p ledgerd -p tql && scripts/capped cargo test -q -p ledgerd --test pack_online_seller --no-run; } >/dev/null 2>&1 || { echo "the tests do not build" >&2; exit 64; }
 run_tests() {
   scripts/capped cargo test -p ledgerd --test pack_online_seller --no-fail-fast 2>&1 \
     | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'

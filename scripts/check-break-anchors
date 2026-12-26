@@ -23,6 +23,10 @@ A break whose broken code does not build proves nothing (case BLD-020, M8: one h
 script that builds anything must say so and count such a break as not run; must look at every `cargo build` it does, else
 its tests run the program of the break before; and must not call the code restored when it does not build.
 
+And it builds the test programs it runs, no others (case BLD-029, M8: a hundred and twenty scripts built all of a crate's for each
+break, and ran two). So `cargo build --tests` is refused, `cargo test --test NAME --no-run` does it; and so is a `cargo test` that
+names no test program of crates that have more than five between them.
+
   scripts/check-break-anchors [SCRIPT...]
 
 With no script, every verification/*/*-mutations.sh is read. Files are named relative to the repository's root, or
@@ -134,6 +138,34 @@ LOOKED = re.compile(r"(?:\bif|\|\||&&)\s+!?\s*(?:\w+=\S+\s+)*(?:scripts/capped\s
 INSTALLS = re.compile(r"scripts/tests/(?:install|ledgerd)_test\.sh")
 FUNCTION = re.compile(r"^(\w+)\(\) (?:\{[^\n]*\}|\{.*?^\})[ \t]*(?:#[^\n]*)?$", re.M | re.S)
 LAST_LOOK = re.compile(r"\brun\w*\s*\|\s*grep -qE? ")
+
+
+CARGO = re.compile(r"\bcargo (build|test)\b((?:\"[^\"]*\"|\$\{[^}]*\}|[^;|&>])*)")
+MANY = 5
+
+
+def programs_of(root, packages):
+    """How many test programs these crates have in their folders."""
+    return sum(len(glob.glob(os.path.join(root, "crates", package, "tests", "*.rs"))) for package in packages)
+
+
+def too_much(script, root):
+    """Where a script builds test programs that it doesn't run."""
+    faults = []
+    for line in logical_lines(open(script, encoding="utf-8").read()):
+        if line.lstrip().startswith("#") or line.startswith("breaks "):
+            continue
+        for what, rest in CARGO.findall(line):
+            words = rest.split(" -- ")[0].split()
+            packages = [words[i + 1] for i, word in enumerate(words[:-1]) if word in ("-p", "--package")]
+            if what == "build":
+                wide = {"--tests", "--all-targets"} & set(words)
+            else:
+                named = {"--test", "--lib", "--bin", "--doc"} & set(words) or "$" in rest
+                wide = not named and ("--workspace" in words or programs_of(root, packages) > MANY)
+            if wide:
+                faults.append(f"it builds more test programs than it runs (name them: cargo test --test NAME): cargo {what}{rest.rstrip()[:80]}")
+    return faults
 
 
 def unbuilt(script):
@@ -298,7 +330,7 @@ def main(arguments):
     total, stale = 0, []
     for script in scripts:
         name = os.path.relpath(script, root) if script.startswith(root) else script
-        stale.extend(f"{name}: {fault}" for fault in unbuilt(script))
+        stale.extend(f"{name}: {fault}" for fault in unbuilt(script) + too_much(script, root))
         for description, path, text in breaks_of(script):
             total += 1
             if path is None:

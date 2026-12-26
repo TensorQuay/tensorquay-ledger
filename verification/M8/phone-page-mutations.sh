@@ -19,7 +19,7 @@ done
 restore() { git checkout -q -- $files; }
 trap restore EXIT
 run_tests() {
-  if ! scripts/capped cargo build -q --tests -p ledgerd >/dev/null 2>&1 || ! scripts/capped cargo build -q -p tql -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo test -q -p ledgerd --bin ledgerd --test approval_page --no-run >/dev/null 2>&1 || ! scripts/capped cargo build -q -p tql -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   { scripts/capped cargo test -p ledgerd --bin ledgerd page::
     scripts/capped cargo test -p ledgerd --test approval_page the_page_says_the_day_and_the_agents_person_decides
   } 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'

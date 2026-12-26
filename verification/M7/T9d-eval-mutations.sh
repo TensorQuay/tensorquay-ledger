@@ -24,7 +24,8 @@ trap restore EXIT
 # built ledger-sim, tql and ledgerd, so they are built first.
 run() {
   if ! scripts/capped cargo build -q -p ledger-sim -p tql -p ledgerd >/dev/null 2>&1 ||
-     ! scripts/capped cargo build -q --tests -p ledger-sim -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+     ! scripts/capped cargo test -q -p ledger-sim --lib --no-run >/dev/null 2>&1 \
+     || ! scripts/capped cargo test -q -p ledgerd --test agent_eval --test agent_path --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledger-sim --lib eval:: --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
   scripts/capped cargo test -p ledgerd --test agent_eval --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL agent_eval::\1/p'
   scripts/capped cargo test -p ledgerd --test agent_path the_feed --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL agent_path::\1/p'

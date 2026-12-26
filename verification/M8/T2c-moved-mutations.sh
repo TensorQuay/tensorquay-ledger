@@ -20,9 +20,11 @@ trap restore EXIT
 # the tests of one break: cargo test arguments, one run per ";"; a break that does not build is counted as not run
 run_tests() {
   local spec
-  if ! scripts/capped cargo build -q --tests --workspace --features ledgerd/fault-points >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   IFS=';' read -ra specs <<< "$1"
   for spec in "${specs[@]}"; do
+    # shellcheck disable=SC2086
+    if ! scripts/capped cargo test -q $spec --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
     # shellcheck disable=SC2086
     scripts/capped cargo test $spec --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
   done

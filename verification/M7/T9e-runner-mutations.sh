@@ -19,7 +19,7 @@ done
 restore() { git checkout -q -- $files; }
 trap restore EXIT
 # the runner is not built: its tests run it as it stands. The programs it drives are built once, here.
-scripts/capped cargo build -q --tests -p ledgerd -p ledger-sim -p tql >/dev/null 2>&1 || { echo "the build failed" >&2; exit 64; }
+{ scripts/capped cargo build -q -p ledger-sim -p tql && scripts/capped cargo test -q -p ledgerd --test agent_runner --no-run; } >/dev/null 2>&1 || { echo "the build failed" >&2; exit 64; }
 run_tests() {
   scripts/capped cargo test -p ledgerd --test agent_runner --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }

@@ -24,7 +24,8 @@ trap restore EXIT
 # built `tql`, so it is built first.
 run() {
   if ! scripts/capped cargo build -q -p tql >/dev/null 2>&1 ||
-     ! scripts/capped cargo build -q --tests -p tql -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+     ! scripts/capped cargo test -q -p ledgerd --test agent_path --no-run >/dev/null 2>&1 \
+     || ! scripts/capped cargo test -q -p tql --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p tql --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
   scripts/capped cargo test -p ledgerd --test agent_path --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL agent_path::\1/p'
 }

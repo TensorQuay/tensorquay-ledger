@@ -17,7 +17,7 @@ done
 restore() { git checkout -q -- $files; }
 trap restore EXIT
 run_tests() { # every failure as a line "FAIL <what>"
-  if ! scripts/capped cargo build -q --tests -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo test -q -p ledgerd --test serve --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   # Not `cargo test -q`: in quiet mode the test runner prints no "test <name> ... FAILED" line, so a failing serve
   # test would not be counted (found by the first run of 4 December).
   scripts/capped cargo test -p ledgerd --test serve --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL serve: \1/p'

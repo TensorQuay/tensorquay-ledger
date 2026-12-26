@@ -34,7 +34,7 @@ trap restore EXIT
 failed_of() { sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'; }
 run_kernel() {
   # the migrations are embedded in the crate: its build script rebuilds it when one changes
-  if ! scripts/capped cargo build -q --tests -p ledger-kernel >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  if ! scripts/capped cargo test -q -p ledger-kernel --test documents --test functions --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   scripts/capped cargo test -p ledger-kernel --test documents --test functions --no-fail-fast 2>&1 | failed_of
 }
 
