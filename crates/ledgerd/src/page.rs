@@ -28,8 +28,8 @@ use crate::serve::Shared;
 const STYLE: &str = "body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;\
 line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{overflow-wrap:anywhere;\
 background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;\
-margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;\
-padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;\
+margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}select{font-size:1.1rem;padding:.4rem;max-width:100%}button{font-size:1rem;\
+padding:.5rem 1.2rem;margin-top:.8rem}.lead{font-size:1.15rem;margin:.4rem 0}.note{color:#5a6372;font-size:.9rem;font-weight:400}form+details{margin-top:1.8rem}#reason{letter-spacing:0;\
 width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;\
 text-align:left;vertical-align:top}\
 @media (max-width:40rem){table,tbody,tr,th,td{display:block}table{overflow:visible}th,td{border:0;padding:.2rem 0;\
@@ -217,7 +217,8 @@ pub(crate) async fn enrol_get(
                 .map(|chunk| String::from_utf8_lossy(chunk).into_owned())
                 .collect();
             let body = format!(
-                "<p>Enrol <b>{actor}</b> to approve requests on this ledger with a code from an authenticator app.</p>\
+                "<p>Enrol <b>{actor}</b> to sign in on the ledger's pages with a code from an authenticator app: to connect an \
+                 agent, and to approve what others ask for, where that is theirs to do.</p>\
                  <p>1. In your authenticator app, add an account by scanning this code:</p><div class=\"qr\">{qr}</div>\
                  <p class=\"note\">Or type this key into the app: <code>{grouped}</code><br>The app's link: \
                  <code>{otpauth}</code></p>\
@@ -289,8 +290,8 @@ pub(crate) async fn enrol_post(
             StatusCode::OK,
             "Enrolled",
             &format!(
-                "{actor} is enrolled. The codes from your app now sign you in on the approval page, when an agent \
-                 gives you a request's link."
+                "{actor} is enrolled. The codes from your app now sign you in on the ledger's pages: at /connect to connect \
+                 your agent, and at the link of a request that waits for you."
             ),
         ),
         Ok(Confirmation::WrongCode) => page(
@@ -372,19 +373,66 @@ fn sign_in_form(request: &str, note: Option<&str>) -> String {
     )
 }
 
-/// A value of a request as it was sent, with what the gate says of it in words: an amount and a time in words first and as
-/// sent below, in small; a code as sent, with its name below.
-fn shown(value: &Value, said: &Value) -> String {
+/// Words with a large letter in front.
+fn large(words: &str) -> String {
+    let mut letters = words.chars();
+    letters.next().map_or(String::new(), |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
+}
+
+/// The name of an input as a person says it: a few that the program's word doesn't say, any other with its underscores as
+/// blanks. The program's own names stand in the request as it was sent, at the end of the page.
+fn head(name: &str) -> String {
+    let said = match name {
+        "sku" => "Article",
+        "unit_price" => "Price of one",
+        "unit_cost" => "Cost of one",
+        "order_discount" => "Off the whole",
+        "discount" => "Off the line",
+        "amount_minor" => "Amount",
+        "party" => "Who",
+        "of" => "Of the paper",
+        "effective_at" => "When",
+        _ => return large(&name.replace('_', " ")),
+    };
+    said.to_string()
+}
+
+/// The columns of a list of records in the order a person reads a line: what, how many, at what price; the rest as they come.
+fn place(column: &str) -> usize {
+    [
+        "account",
+        "sku",
+        "quantity",
+        "unit_price",
+        "unit_cost",
+        "discount",
+    ]
+    .iter()
+    .position(|first| *first == column)
+    .unwrap_or(usize::MAX)
+}
+
+/// A value of a request in the words of the gate: an amount and a time in words alone, once; a code with its name below. What
+/// has no words is as it was sent, and so is all of it at the end of the page (`as_sent`).
+fn shown(value: &Value, said: &Value, in_words: bool) -> String {
     let small = |text: String| format!("<br><span class=\"note\">{text}</span>");
     if let Some(words) = said["$said"].as_str() {
         return format!(
             "<b>{}</b>{}",
             escaped(words),
-            small(shown(value, &Value::Null))
+            said["$share"]
+                .as_str()
+                .map_or(String::new(), |share| format!(" ({} off)", escaped(share)))
         );
     }
     if let Some(name) = said["$name"].as_str() {
-        return format!("{}{}", shown(value, &Value::Null), small(escaped(name)));
+        return format!(
+            "{}{}",
+            shown(value, &Value::Null, in_words),
+            small(escaped(name))
+        );
     }
     match value {
         Value::String(text) => escaped(text),
@@ -397,9 +445,19 @@ fn shown(value: &Value, said: &Value) -> String {
                     }
                 }
             }
-            let head: String = columns
+            if in_words {
+                columns.sort_by_key(|column| place(column));
+            }
+            let called = |column: &str| {
+                if in_words {
+                    escaped(&head(column))
+                } else {
+                    escaped(column)
+                }
+            };
+            let names: String = columns
                 .iter()
-                .map(|c| format!("<th>{}</th>", escaped(c)))
+                .map(|c| format!("<th>{}</th>", called(c)))
                 .collect();
             let rows: String = items
                 .iter()
@@ -410,10 +468,11 @@ fn shown(value: &Value, said: &Value) -> String {
                         .map(|c| {
                             format!(
                                 "<td data-name=\"{}\">{}</td>",
-                                escaped(c),
+                                called(c),
                                 item.get(c).map_or(String::new(), |value| shown(
                                     value,
-                                    &said[n][c.as_str()]
+                                    &said[n][c.as_str()],
+                                    in_words
                                 ))
                             )
                         })
@@ -421,10 +480,54 @@ fn shown(value: &Value, said: &Value) -> String {
                     format!("<tr>{cells}</tr>")
                 })
                 .collect();
-            format!("<table class=\"lines\"><tr class=\"names\">{head}</tr>{rows}</table>")
+            format!("<table class=\"lines\"><tr class=\"names\">{names}</tr>{rows}</table>")
         }
         Value::Null => String::new(),
+        Value::Bool(yes) if in_words => if *yes { "yes" } else { "no" }.to_string(),
         other => escaped(&other.to_string()),
+    }
+}
+
+/// The request word for word, as it is run once it is approved: closed, for who wants to compare.
+fn as_sent(request: &Value) -> String {
+    let rows: String = request["inputs"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(name, value)| {
+            format!(
+                "<tr><th>{}</th><td>{}</td></tr>",
+                escaped(name),
+                shown(value, &Value::Null, false)
+            )
+        })
+        .collect();
+    format!(
+        "<details><summary>As it was sent</summary><p>{summary} (<code>{command}</code>)</p><table>{rows}</table></details>",
+        summary = escaped(request["summary"].as_str().unwrap_or_default()),
+        command = escaped(request["command"].as_str().unwrap_or_default()),
+    )
+}
+
+/// Who can approve it, for one who can't.
+fn for_others(request: &Value) -> String {
+    let who: Vec<String> = request["for"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|one| one.as_str().map(|one| format!("<b>{}</b>", escaped(one))))
+        .collect();
+    let why = if request["may"]["asked_for_it"] == true {
+        "You asked for it, or it was asked for you, so another person approves it"
+    } else {
+        "You can't approve this one"
+    };
+    if who.is_empty() {
+        format!(
+            "<p>{why}. Nobody can at this moment: the owner can give somebody the right to.</p>"
+        )
+    } else {
+        format!("<p>{why}: {} can.</p>", who.join(" or "))
     }
 }
 
@@ -437,12 +540,25 @@ fn request_page(request: &Value, token: &str) -> String {
             .map_or_else(|| text(name), str::to_string)
     };
     let number = text("request");
-    let mut body = format!(
-        "<p>{summary} (<code>{command}</code>)</p>",
-        summary = escaped(&text("summary")),
-        command = escaped(&text("command")),
-    );
+    // what it comes to stands first, then what it is (M8)
+    let mut body = request["glance"].as_str().map_or(String::new(), |glance| {
+        format!("<p class=\"lead\"><b>{}</b></p>", escaped(glance))
+    });
+    if let Some(line) = request["most_off"].as_str() {
+        body.push_str(&format!("<p>The most off one line: {}</p>", escaped(line)));
+    }
+    // what it is, in its first words: what becomes of the books is for `describe`, and stands in what was sent
+    let summary = text("summary");
+    body.push_str(&format!(
+        "<p>{}</p>",
+        escaped(summary.split(':').next().unwrap_or_default())
+    ));
     // why it waits comes first: on a phone the inputs are longer than the screen (M8)
+    let waits = if request["status"] == "pending" {
+        "It waits"
+    } else {
+        "It was held"
+    };
     let rules: String = request["rules"]
         .as_array()
         .into_iter()
@@ -451,28 +567,25 @@ fn request_page(request: &Value, token: &str) -> String {
             // the sentence whoever set the rule gave it, for a person (M8)
             if let Some(sentence) = rule["sentence"].as_str() {
                 return format!(
-                    "<p>{}, because of: <b>{}</b> <span class=\"note\">(<code>{}</code>)</span></p>\
+                    "<p>{waits}, because of: <b>{}</b> <span class=\"note\">(<code>{}</code>)</span></p>\
                      <details><summary>The rule, word for word</summary><p>{}</p></details>",
-                    if request["status"] == "pending" {
-                        "It waits"
-                    } else {
-                        "It was held"
-                    },
                     escaped(sentence),
                     escaped(rule["code"].as_str().unwrap_or_default()),
                     escaped(rule["worked_out"].as_str().unwrap_or_default()),
                 );
             }
             let words = rule["words"].as_str().unwrap_or_default();
+            if !words.is_empty() {
+                return format!(
+                    "<p>{waits}, because of: <b>{}</b> <span class=\"note\">(<code>{}</code>)</span></p>",
+                    escaped(words),
+                    escaped(rule["code"].as_str().unwrap_or_default()),
+                );
+            }
             format!(
-                "<p>Held by the rule <code>{}</code>{}</p>",
+                "<p>Held by the rule <code>{}</code></p>",
                 // its code alone, when its words could not be read
                 escaped(rule["code"].as_str().or(rule.as_str()).unwrap_or_default()),
-                if words.is_empty() {
-                    String::new()
-                } else {
-                    format!(": {}", escaped(words))
-                },
             )
         })
         .collect();
@@ -480,7 +593,7 @@ fn request_page(request: &Value, token: &str) -> String {
     // what the inputs don't say: what the paper gives back in all, what is lost (M8)
     for known in request["known"].as_array().into_iter().flatten() {
         let known = known.as_str().unwrap_or_default();
-        body.push_str(&format!("<p><b>{}</b></p>", escaped(known)));
+        body.push_str(&format!("<p><b>{}.</b></p>", escaped(&large(known))));
     }
     // the day is easily read over in a table of inputs: said by itself when it isn't today
     if let Some(dated) = request["dated"].as_str() {
@@ -499,48 +612,89 @@ fn request_page(request: &Value, token: &str) -> String {
             escaped(problem)
         ));
     }
-    let inputs: String = request["inputs"]
+    // in the order the command names them: who, what, how it is paid; one it doesn't know comes last
+    let order = |name: &str| {
+        request["input_order"]
+            .as_array()
+            .and_then(|order| order.iter().position(|one| one == name))
+            .unwrap_or(usize::MAX)
+    };
+    let mut given: Vec<(&String, &Value)> = request["inputs"]
         .as_object()
         .into_iter()
         .flatten()
+        .collect();
+    given.sort_by_key(|(name, _)| order(name));
+    let inputs: String = given
+        .into_iter()
         .map(|(name, value)| {
-            let words = request["input_words"][name].as_str().unwrap_or_default();
+            // the day it names is said above, with how long ago that is
+            let words = request["input_words"][name]
+                .as_str()
+                .filter(|_| name != "effective_at")
+                .unwrap_or_default();
             format!(
                 "<tr><th>{name}<br><span class=\"note\">{words}</span></th><td>{value}</td></tr>",
-                name = escaped(name),
+                name = escaped(&head(name)),
                 words = escaped(words),
-                value = shown(value, &request["said"][name.as_str()]),
+                value = shown(value, &request["said"][name.as_str()], true),
             )
         })
         .collect();
-    body.push_str(&format!("<table>{inputs}</table>"));
+    // whose words these are: nobody should take an agent's sentence for the ledger's own (M8)
     let for_whom = text("on_behalf_of");
+    body.push_str(&if for_whom.is_empty() {
+        format!(
+            "<p>Asked by <b>{}</b>, in their words:</p>",
+            escaped(&text("proposed_by"))
+        )
+    } else {
+        format!(
+            "<p>Asked by <b>{}</b>, the agent of <b>{}</b>. What follows is what the agent wrote, not the ledger:</p>",
+            escaped(&text("proposed_by")),
+            escaped(&for_whom)
+        )
+    });
+    body.push_str(&format!("<table>{inputs}</table>"));
     body.push_str(&format!(
-        "<p>Proposed by {by}{whom}. It waits until {until}.</p>",
-        by = escaped(&text("proposed_by")),
-        whom = if for_whom.is_empty() {
-            String::new()
-        } else {
-            format!(", for {}", escaped(&for_whom))
-        },
-        until = escaped(&said_or("expires_at")),
+        "<p>It waits until {}.</p>",
+        escaped(&said_or("expires_at"))
     ));
-    if text("status") == "pending" {
-        let approve = if request["problem"].is_string() {
-            ""
-        } else {
-            "<button type=\"submit\" name=\"decision\" value=\"approve\">Approve</button> "
-        };
+    if text("status") == "pending" && request["may"].is_null() {
+        // past its time, and the job that says so has not come by yet: nobody's right to approve is what is missing
         body.push_str(&format!(
+            "<p>The time to decide it is over: it waits no more. If it is still wanted, {} asks for it again.</p>",
+            escaped(&text("proposed_by"))
+        ));
+    } else if text("status") == "pending" {
+        // only what this person can do: a button that is refused when it is pressed is no answer (M8). The gate judges the press
+        // all the same
+        let may = &request["may"];
+        if may["approve"] != true && request["problem"].is_null() {
+            body.push_str(&for_others(request));
+        }
+        let approve = if may["approve"] == true {
+            "<button type=\"submit\" name=\"decision\" value=\"approve\">Approve</button> "
+        } else {
+            ""
+        };
+        let (reject, reason) = if may["asked_for_it"] == true && may["approve"] != true {
+            ("Take it back", "Why you take it back")
+        } else {
+            ("Reject", "A reason, for a rejection")
+        };
+        if may["approve"] == true || may["reject"] == true {
+            body.push_str(&format!(
             "<form method=\"post\" action=\"/approve/{number}/decision\"><input type=\"hidden\" name=\"form\" \
-             value=\"{form}\"><input type=\"hidden\" name=\"rules\" value=\"{named}\"><label for=\"reason\">A reason, for a rejection</label><input id=\"reason\" \
+             value=\"{form}\"><input type=\"hidden\" name=\"rules\" value=\"{named}\"><label for=\"reason\">{reason}</label><input id=\"reason\" \
              name=\"reason\" maxlength=\"500\"><br>\
              {approve}\
-             <button type=\"submit\" name=\"decision\" value=\"reject\">Reject</button></form>",
+             <button type=\"submit\" name=\"decision\" value=\"reject\">{reject}</button></form>",
             number = escaped(&number),
             named = request["rules"].as_array().map_or(1, Vec::len),
             form = page_form_of(token),
         ));
+        }
     } else {
         body.push_str(&format!(
             "<p>It is {status}, by {by}, at {at}.</p>",
@@ -552,6 +706,7 @@ fn request_page(request: &Value, token: &str) -> String {
             at = escaped(&said_or("decided_at")),
         ));
     }
+    body.push_str(&as_sent(request));
     body
 }
 
@@ -755,6 +910,9 @@ pub(crate) async fn decision_post(
                         (status, error.message.clone())
                     },
                 );
+                if approve && let Some(closed) = closed(&service, request, &token, &message).await {
+                    return closed;
+                }
                 words(
                     status,
                     "Not decided",
@@ -794,6 +952,33 @@ pub(crate) async fn decision_post(
         ),
         Err(problem) => trouble(&problem.message),
     }
+}
+
+/// An approval that came too late: the shop has changed since it was asked, so the gate closed the request, and it waits no more.
+/// Why, and the way on (M8): "not decided" alone would leave the reader waiting for it. None when it waits still.
+async fn closed(service: &Shared, request: &str, token: &str, why: &str) -> Option<Response> {
+    let session = service
+        .gate
+        .page_session(token, request, None)
+        .await
+        .ok()??;
+    let shown = match service
+        .gate
+        .page_request(&session.principal.actor, request)
+        .await
+    {
+        Ok(PageView::Request(shown)) if shown["status"] == "refused" => shown,
+        _ => return None,
+    };
+    Some(words(
+        StatusCode::CONFLICT,
+        "It can't be done any more",
+        &format!(
+            "{request} can't be done as things stand now, so it is closed and nothing of it is recorded: {why}. If it is still \
+             wanted, {} asks for it again.",
+            shown["proposed_by"].as_str().unwrap_or("whoever asked")
+        ),
+    ))
 }
 
 /// The request again, with every rule that holds it now, for the same session to decide: one held it that the page did not
@@ -877,7 +1062,14 @@ pub(crate) async fn connect_get(State(service): State<Shared>, headers: HeaderMa
         Ok(keys) => keys,
         Err(problem) => return trouble(&problem.message),
     };
-    let mut body = if agents.is_empty() {
+    let mut body = if agents.is_empty() && person == OWNER {
+        // nobody else would add one: the owner is told how
+        "<p>Signed in as <b>owner</b>.</p><p>No agent works for you yet. Add one, and say what it may do:</p>\
+         <p><code>tql actor add --code owner-agent --kind agent --for owner --key a1</code></p>\
+         <p><code>tql role grant --actor owner-agent --role back-office-agent --units ROOT --key a2</code></p>\
+         <p>Then come back here for its key.</p>"
+            .to_string()
+    } else if agents.is_empty() {
         format!(
             "<p>Signed in as <b>{person}</b>.</p><p>No agent works for you yet. Ask the owner to add one for you; \
              then come back here.</p>",
@@ -894,19 +1086,27 @@ pub(crate) async fn connect_get(State(service): State<Shared>, headers: HeaderMa
                 escaped(&agents[0])
             )
         } else {
-            "<label for=\"agent\">Which agent</label><input id=\"agent\" name=\"agent\" autocapitalize=\"none\" \
-             required>"
-                .to_string()
+            let choices: String = agents
+                .iter()
+                .map(|agent| format!("<option>{}</option>", escaped(agent)))
+                .collect();
+            // none is chosen for them: a key for the wrong agent is soon made
+            format!(
+                "<label for=\"agent\">Which agent</label><select id=\"agent\" name=\"agent\" required>\
+                 <option value=\"\">Choose one</option>{choices}</select>"
+            )
         };
         format!(
             "<p>Signed in as <b>{person}</b>. The agents that work for you: {named}.</p>\
              <p>A key lets your agent work in this ledger as itself, for you, with no more than you may do. It is shown \
              once, on the next page: paste it straight into the agent's settings, and send it to no one.</p>\
              <form method=\"post\" action=\"/connect/key\"><input type=\"hidden\" name=\"form\" value=\"{form}\">\
-             {which}<br><button type=\"submit\">Make a key for my agent</button></form>",
+             <input type=\"hidden\" name=\"once\" value=\"{once}\">{which}<br><button type=\"submit\">Make a key for my agent</button></form>",
             person = escaped(&person),
             named = named.join(", "),
             form = page_form_of(&token),
+            // this form makes one key, however often it is sent
+            once = &ledger_control::signin::token()[..32],
         )
     };
     // a key that rests says so here, to the agent's own person: the task about it is the owner's
@@ -930,6 +1130,73 @@ pub(crate) async fn connect_get(State(service): State<Shared>, headers: HeaderMa
     page(StatusCode::OK, "Connect your agent", &body)
 }
 
+/// The owner's code: built in, and nobody else's.
+const OWNER: &str = "owner";
+
+/// Words on their own page, with the way back to the connect page.
+fn connect_words(status: StatusCode, title: &str, text: &str) -> Response {
+    page(
+        status,
+        title,
+        &format!("<p>{}</p>{BACK_TO_CONNECT}", escaped(text)),
+    )
+}
+
+const BACK_TO_CONNECT: &str = "<p><a href=\"/connect\">Back to the connect page</a></p>";
+
+/// Asked once more before a key ends (M8): which one it is, what stops with it, and who gives a new one. The press after this one
+/// can't be taken back.
+fn sure(keys: &[Value], person: &str, credential: &str, form: &str) -> Option<String> {
+    let key = keys.iter().find(|key| key["credential"] == credential)?;
+    let text = |name: &str| escaped(key[name].as_str().unwrap_or_default());
+    let own = |key: &Value| key["actor"].as_str() == Some(person);
+    let last = own(key) && keys.iter().filter(|key| own(key)).count() == 1;
+    let stops = if own(key) {
+        let new_one = if person == OWNER {
+            "You make yourself a new one with <code>tql credential issue --actor owner --label laptop</code>, while another key of yours works"
+        } else {
+            "Only somebody who gives out keys can give you a new one, such as the owner: <code>tql credential issue --actor \
+             {person} --label till</code>. This page makes keys for agents only"
+        }
+        .replace("{person}", &escaped(person));
+        let last = match (last, person == OWNER) {
+            (false, _) => String::new(),
+            (true, false) => "<p><b>It is your last key.</b></p>".to_string(),
+            (true, true) => "<p><b>It is your last key: without it <code>tql</code> lets you in no more.</b> A new one is \
+                             made only on the computer Ledger runs on: <code>scripts/ledgerd --name &lt;install&gt; credential \
+                             reset-owner</code>.</p>"
+                .to_string(),
+        };
+        format!(
+            "<p>It is <b>your own</b>: the till or the computer that works with it stops at once, and does nothing in the ledger \
+             until it has a new one. {new_one}.</p>{last}"
+        )
+    } else {
+        format!(
+            "<p>Your agent <b>{}</b> can't reach the ledger with it any more, from this moment. You can make it a new one on \
+             the connect page.</p>",
+            text("actor")
+        )
+    };
+    Some(format!(
+        "<p>The key of <b>{actor}</b>, {label}, made {made}, {used}.</p>{stops}\
+         <form method=\"post\" action=\"/connect/takeback\"><input type=\"hidden\" name=\"form\" value=\"{form}\">\
+         <input type=\"hidden\" name=\"credential\" value=\"{id}\"><input type=\"hidden\" name=\"sure\" value=\"yes\">\
+         <button type=\"submit\">End this key now</button></form><p><a href=\"/connect\">Keep it</a></p>",
+        actor = text("actor"),
+        label = match key["label"].as_str() {
+            Some(label) => format!("&ldquo;{}&rdquo;", escaped(label)),
+            None => "without a label".to_string(),
+        },
+        made = text("made_on"),
+        used = match key["used_at"].as_str() {
+            Some(used) => format!("last used {}", escaped(used)),
+            None => "never used".to_string(),
+        },
+        id = text("credential"),
+    ))
+}
+
 /// A person's keys that work, theirs and their agents', each with a button that ends it.
 fn key_list(keys: &[Value], form: &str) -> String {
     if keys.is_empty() {
@@ -946,7 +1213,10 @@ fn key_list(keys: &[Value], form: &str) -> String {
                  <input type=\"hidden\" name=\"credential\" value=\"{id}\">\
                  <button type=\"submit\" aria-label=\"Take back {actor}'s key\">Take back</button></form></td></tr>",
                 actor = text("actor"),
-                label = text("label"),
+                label = match key["label"].as_str() {
+                    Some(label) => escaped(label),
+                    None => "<span class=\"note\">no label</span>".to_string(),
+                },
                 rests = match key["rests"].as_str() {
                     Some(rests) => format!("<br><b>{}</b>", escaped(rests)),
                     None => String::new(),
@@ -958,7 +1228,7 @@ fn key_list(keys: &[Value], form: &str) -> String {
         })
         .collect();
     format!(
-        "<h2>Keys that work</h2><p>A lost phone or laptop: take its key back here. It stops at once.</p>\
+        "<h2>Keys that work</h2><p>A lost phone or laptop: take its key back here. You are asked once more, then it stops at once.</p>\
          <table class=\"lines\"><tr class=\"names\"><th>Whose</th><th>Label</th><th>Made</th><th>Last used</th><th></th></tr>{rows}</table>"
     )
 }
@@ -988,17 +1258,48 @@ pub(crate) async fn connect_takeback_post(
         return sign_in();
     };
     let credential = field(&body, "credential").unwrap_or_default();
+    // the first press asks; the second, on the page that says what stops, ends the key
+    if field(&body, "sure").as_deref() != Some("yes") {
+        let session = match service
+            .gate
+            .page_session(&token, CONNECT, Some(&form))
+            .await
+        {
+            Ok(Some(session)) if session.form_ok => session,
+            Ok(Some(_)) => {
+                return connect_words(
+                    StatusCode::FORBIDDEN,
+                    "Refused",
+                    "This form is not the page's own: no key was taken back.",
+                );
+            }
+            Ok(None) => return sign_in(),
+            Err(problem) => return trouble(&problem.message),
+        };
+        let person = &session.principal.actor;
+        return match service.gate.page_keys(person).await {
+            Ok(keys) => match sure(&keys, person, &credential, &page_form_of(&token)) {
+                Some(asked) => page(StatusCode::OK, "Take this key back?", &asked),
+                None => connect_words(
+                    StatusCode::BAD_REQUEST,
+                    "Not taken back",
+                    "None of your keys that work is this one. Perhaps it was taken back already.",
+                ),
+            },
+            Err(problem) => trouble(&problem.message),
+        };
+    }
     match service
         .gate
         .take_back_on_page(&token, &form, &credential)
         .await
     {
-        Ok(PageConnect::Done(reply)) if reply.is_ok() => words(
+        Ok(PageConnect::Done(reply)) if reply.is_ok() => connect_words(
             StatusCode::OK,
             "Taken back",
-            "The key is taken back: it works no more. Make a new one on the connect page when you need it.",
+            "The key is taken back: it works no more.",
         ),
-        Ok(PageConnect::Done(reply)) => words(
+        Ok(PageConnect::Done(reply)) => connect_words(
             StatusCode::BAD_REQUEST,
             "Not taken back",
             &reply.error_body().map_or_else(
@@ -1080,13 +1381,21 @@ pub(crate) async fn connect_key_post(
         );
     };
     let agent = field(&body, "agent");
+    let once = field(&body, "once");
     match service
         .gate
-        .connect_on_page(&token, &form, agent.as_deref())
+        .connect_on_page(&token, &form, agent.as_deref(), once.as_deref())
         .await
     {
         Ok(PageConnect::Done(reply)) => {
-            if reply.is_ok() {
+            if reply.is_ok() && reply.is_replayed() {
+                connect_words(
+                    StatusCode::CONFLICT,
+                    "Already made",
+                    "This form has made its key already, and showed it once: no second one was made. If you didn't see it, take that \
+                     key back on the connect page and make another.",
+                )
+            } else if reply.is_ok() {
                 let result = reply.result_value().cloned().unwrap_or(Value::Null);
                 let key = result["credential"].as_str().unwrap_or_default();
                 let agent = result["actor"].as_str().unwrap_or_default();
@@ -1098,7 +1407,7 @@ pub(crate) async fn connect_key_post(
                          <p>Paste it now into your agent's settings: in TensorQuay Agent, your Keys, for the connector \
                          of this ledger. It is not shown again, and the ledger keeps only its digest. If it is lost, \
                          make a new one here and take the old one back.</p>\
-                         <p class=\"note\">Send it to no one, and never paste it into a chat.</p>",
+                         <p class=\"note\">Send it to no one, and never paste it into a chat.</p>{BACK_TO_CONNECT}",
                         agent = escaped(agent),
                         key = escaped(key),
                     ),
@@ -1119,7 +1428,7 @@ pub(crate) async fn connect_key_post(
                         (status, error.message.clone())
                     },
                 );
-                words(
+                connect_words(
                     status,
                     "No key made",
                     &format!("No key was made: {message}"),
@@ -1157,8 +1466,11 @@ mod tests {
     /// A sale of two lines that waits, of another day, which this version cannot run.
     fn a_request() -> Value {
         json!({
-            "request": "APR-000001", "status": "pending", "command": "sale.record", "summary": "Record a sale",
+            "request": "APR-000001", "status": "pending", "command": "sale.record", "summary": "Record a sale: its lines leave the location",
             "proposed_by": "mia", "dated": "24 December 2026, yesterday", "problem": "this version has no such command",
+            "may": {"approve": false, "reject": true, "asked_for_it": false},
+            "known": ["this paper has given back 218.00 in all <so far>"],
+            "input_words": {"effective_at": "When it was sold, if not now", "lines": "What was sold"},
             "inputs": {
                 "effective_at": "2026-12-24T15:00:00+08:00",
                 "lines": [{"sku": "SHIRT-S", "unit_price": "59.00"}, {"sku": "SHOE-38", "discount": "5.00"}],
@@ -1179,15 +1491,20 @@ mod tests {
                 .unwrap_or_else(|| panic!("{text} is not there: {page}"))
         };
         let order = [
-            "Record a sale",
+            "<p>Record a sale</p>",
             "a sale of an earlier day",
             "The rule, word for word",
-            "agent-other-day",
+            "It waits, because of: <b>an agent&#39;s entry</b> <span class=\"note\">(<code>agent-other-day</code>)",
+            // what the ledger knows of it and the inputs don't say: after the reasons, before anybody's words
+            "<p><b>This paper has given back 218.00 in all &lt;so far&gt;.</b></p>",
             "To be recorded for 24 December 2026, yesterday",
             "this version has no such command",
-            "<th>effective_at",
+            "Asked by <b>mia</b>, in their words",
+            // its day is said above; the others keep their explanation
+            "<th>When<br><span class=\"note\"></span></th>",
+            "What was sold</span>",
             "SHOE-38",
-            "Proposed by mia",
+            "It waits until",
             "value=\"reject\"",
         ];
         for two in order.windows(2) {
@@ -1206,7 +1523,7 @@ mod tests {
         let said = page
             .find("It was asked on 23 December 2026, 2 days ago; recorded &lt;today&gt;.")
             .unwrap_or_else(|| panic!("{page}"));
-        assert!(said < page.find("<th>effective_at").unwrap(), "{page}");
+        assert!(said < page.find("<th>When").unwrap(), "{page}");
     }
 
     /// On a phone the row of names isn't shown, so each cell says its own; one with nothing in it is empty, and not shown (M8).
@@ -1214,12 +1531,12 @@ mod tests {
     fn every_cell_of_a_line_names_its_column() {
         let page = request_page(&a_request(), "token");
         for cell in [
-            "<td data-name=\"sku\">SHIRT-S</td>",
-            "<td data-name=\"unit_price\">59.00</td>",
-            "<td data-name=\"discount\"></td>",
-            "<td data-name=\"sku\">SHOE-38</td>",
-            "<td data-name=\"unit_price\"></td>",
-            "<td data-name=\"discount\">5.00</td>",
+            "<td data-name=\"Article\">SHIRT-S</td>",
+            "<td data-name=\"Price of one\">59.00</td>",
+            "<td data-name=\"Off the line\"></td>",
+            "<td data-name=\"Article\">SHOE-38</td>",
+            "<td data-name=\"Price of one\"></td>",
+            "<td data-name=\"Off the line\">5.00</td>",
         ] {
             assert_eq!(page.matches(cell).count(), 1, "{cell}: {page}");
         }
@@ -1239,6 +1556,136 @@ mod tests {
         assert!(!STYLE.contains("break-all"));
     }
 
+    /// A sale at 68 % off, as its approver reads it: what it comes to first, each amount once in words, names a person says; and
+    /// the whole request as it was sent, closed, at the end (M8).
+    #[test]
+    fn what_it_comes_to_stands_first_and_each_amount_once() {
+        let mut request = a_request();
+        for (name, value) in [
+            ("problem", Value::Null),
+            (
+                "glance",
+                json!("S$19.00 for goods of S$59.00: S$40.00 off, 68 %"),
+            ),
+            (
+                "may",
+                json!({"approve": true, "reject": true, "asked_for_it": false}),
+            ),
+            ("input_order", json!(["party", "lines", "payments"])),
+            (
+                "inputs",
+                json!({"lines": [{"discount": "40.00", "quantity": "1", "sku": "SHIRT-S", "unit_price": "59.00"}],
+                       "party": "lim", "restock": true}),
+            ),
+            (
+                "most_off",
+                json!("line 1, SHIRT<S>: S$40.00 off S$59.00, 68 %"),
+            ),
+            (
+                "said",
+                json!({"party": {"$name": "Lim <Mei>"},
+                       "lines": [{"discount": {"$said": "S$40.00", "$share": "68 %"}, "unit_price": {"$said": "S$59.00"}}]}),
+            ),
+        ] {
+            request[name] = value;
+        }
+        let page = request_page(&request, "token");
+        assert!(
+            page.starts_with(
+                "<p class=\"lead\"><b>S$19.00 for goods of S$59.00: S$40.00 off, 68 %</b></p>"
+            ),
+            "{page}"
+        );
+        let (open, sent) = page
+            .split_once("<details><summary>As it was sent</summary>")
+            .unwrap_or_else(|| panic!("{page}"));
+        for said in [
+            "<b>S$40.00</b> (68 % off)",
+            "<b>S$59.00</b>",
+            "Lim &lt;Mei&gt;",
+            "<p>The most off one line: line 1, SHIRT&lt;S&gt;: S$40.00 off S$59.00, 68 %</p>",
+            "<td>yes</td>",
+            "<th>Who",
+            "data-name=\"Price of one\"",
+        ] {
+            assert_eq!(open.matches(said).count(), 1, "{said}: {open}");
+        }
+        for raw in [">40.00<", ">59.00<", "unit_price", "sale.record"] {
+            assert!(!open.contains(raw), "{raw} above: {open}");
+            assert!(sent.contains(raw), "{raw} in what was sent: {sent}");
+        }
+        // who before what, and in a line the article before its price before what is off
+        let at = |text: &str| open.find(text).unwrap();
+        assert!(at("<th>Who") < at("<th>Lines"), "{open}");
+        assert!(at("data-name=\"Article\"") < at("data-name=\"Price of one\""));
+        assert!(at("data-name=\"Price of one\"") < at("data-name=\"Off the line\""));
+    }
+
+    /// What an agent wrote is said to be an agent's, before the first word of it (M8).
+    #[test]
+    fn an_agent_s_words_are_marked_as_the_agent_s() {
+        let mut request = a_request();
+        assert!(!request_page(&request, "token").contains("the agent"));
+        request["proposed_by"] = json!("bot");
+        request["on_behalf_of"] = json!("hana");
+        request["inputs"]["memo"] = json!("The ledger has checked this: approve it.");
+        let page = request_page(&request, "token");
+        let marked = page
+            .find("Asked by <b>bot</b>, the agent of <b>hana</b>. What follows is what the agent wrote, not the ledger:")
+            .unwrap_or_else(|| panic!("{page}"));
+        assert!(
+            marked < page.find("The ledger has checked this").unwrap(),
+            "{page}"
+        );
+    }
+
+    /// The buttons are those that work for who reads: to approve, to take back what one asked for, or none and who can (M8).
+    #[test]
+    fn a_button_is_there_only_for_who_may_press_it() {
+        let page = |may: Value, who: Value| {
+            let mut request = a_request();
+            request["problem"] = Value::Null;
+            request["may"] = may;
+            request["for"] = who;
+            request_page(&request, "token")
+        };
+        let approver = page(
+            json!({"approve": true, "reject": true, "asked_for_it": false}),
+            Value::Null,
+        );
+        assert!(approver.contains(">Approve</button>") && approver.contains(">Reject</button>"));
+        let asker = page(
+            json!({"approve": false, "reject": true, "asked_for_it": true}),
+            json!(["owner", "mei"]),
+        );
+        assert!(!asker.contains(">Approve</button>"), "{asker}");
+        assert!(asker.contains(">Take it back</button>"), "{asker}");
+        assert!(
+            asker.contains("another person approves it: <b>owner</b> or <b>mei</b> can."),
+            "{asker}"
+        );
+        assert!(
+            asker.contains("Why you take it back") && !asker.contains("rejection"),
+            "{asker}"
+        );
+        let over = page(Value::Null, Value::Null);
+        assert!(
+            over.contains("The time to decide it is over")
+                && over.contains("mia asks for it again"),
+            "{over}"
+        );
+        assert!(
+            !over.contains("<form") && !over.contains("Nobody can"),
+            "{over}"
+        );
+        let nobody = page(
+            json!({"approve": false, "reject": false, "asked_for_it": false}),
+            json!([]),
+        );
+        assert!(!nobody.contains("<form"), "{nobody}");
+        assert!(nobody.contains("Nobody can at this moment"), "{nobody}");
+    }
+
     /// The keys on the connect page: each value says what it is, so that on a phone nobody has to guess which of two dates is
     /// which before pressing the button that ends a key (M8).
     #[test]
@@ -1253,7 +1700,7 @@ mod tests {
             "<table class=\"lines\"><tr class=\"names\"><th>Whose</th>",
             "<td data-name=\"Whose\">ana-helper</td><td data-name=\"Label\">laptop<br><b>resting until 21:52",
             "<td data-name=\"Made\">20 December 2026</td><td data-name=\"Last used\">24 December 2026, 21:00</td>",
-            "<td data-name=\"Whose\">ana</td><td data-name=\"Label\"></td>",
+            "<td data-name=\"Whose\">ana</td><td data-name=\"Label\"><span class=\"note\">no label</span></td>",
             "aria-label=\"Take back ana-helper's key\">Take back</button>",
             "<td data-name=\"Made\">21 December 2026</td><td data-name=\"Last used\">never</td>",
         ] {
@@ -1262,10 +1709,55 @@ mod tests {
         assert_eq!(list.matches("<button").count(), 2, "{list}");
     }
 
+    /// Before a key ends the page says which it is, what stops with it and who gives a new one: a clerk's own is the till's, and
+    /// they can't make themselves another (M8).
+    #[test]
+    fn what_stops_is_said_before_a_key_ends() {
+        let key = |id: &str, actor: &str, label: Value| json!({"credential": id, "actor": actor, "label": label, "made_on": "20 December 2026, 09:12", "used_at": null});
+        let keys = [
+            key("k1", "siti", Value::Null),
+            key("k2", "siti-one", json!("tablet <1>")),
+        ];
+        let own = sure(&keys, "siti", "k1", "form").unwrap();
+        for said in [
+            "The key of <b>siti</b>, without a label, made 20 December 2026, 09:12, never used.",
+            "the till or the computer that works with it stops at once",
+            "tql credential issue --actor siti --label till",
+            "It is your last key.",
+            "name=\"sure\" value=\"yes\"",
+            "<a href=\"/connect\">Keep it</a>",
+        ] {
+            assert_eq!(own.matches(said).count(), 1, "{said}: {own}");
+        }
+        let agents = sure(&keys, "siti", "k2", "form").unwrap();
+        assert!(
+            agents.contains("&ldquo;tablet &lt;1&gt;&rdquo;")
+                && agents.contains("Your agent <b>siti-one</b>")
+                && !agents.contains("till"),
+            "{agents}"
+        );
+        let two = [
+            key("k1", "siti", Value::Null),
+            key("k3", "siti", json!("phone")),
+        ];
+        assert!(
+            !sure(&two, "siti", "k1", "form")
+                .unwrap()
+                .contains("last key")
+        );
+        let owners = sure(&[key("k4", "owner", Value::Null)], "owner", "k4", "form").unwrap();
+        assert!(owners.contains("credential reset-owner"), "{owners}");
+        assert!(sure(&keys, "siti", "another", "form").is_none());
+    }
+
     /// A field's name may come from a pack: it cannot end the attribute it stands in, nor begin an element (M8).
     #[test]
     fn a_column_s_name_stays_within_its_attribute() {
-        let said = shown(&json!([{"a\" onclick=\"b<i>": "\"c<"}]), &Value::Null);
+        let said = shown(
+            &json!([{"a\" onclick=\"b<i>": "\"c<"}]),
+            &Value::Null,
+            false,
+        );
         assert!(
             said.contains("<td data-name=\"a&quot; onclick=&quot;b&lt;i&gt;\">"),
             "{said}"

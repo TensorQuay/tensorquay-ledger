@@ -192,6 +192,11 @@ What holds then:
 - **Every change it makes names it and its person** in the record.
 - **It cannot approve.** A command its rules hold waits for a person, who approves on the approval page (below) or in
   `tql` (`tql approval approve`).
+- **The page says first what a request comes to,** such as "S$19.00 for goods of S$59.00: S$40.00 off, 68 %", then why it
+  waits and what is in it, with the customer's name for who may read it. Under it stand the buttons that person can press, or
+  who can approve it. The request as it was sent is at the end, closed. What goods
+  lost cost isn't on it; how much less than its cost something is sold for stands there for who may read costs alone. Goods received show the
+  cost that was typed.
 - **With step 4, a key that reaches the ledger without the gateway** is only the stand-in the agent's run holds, and the
   ledger refuses it. With step 5 there is no gateway: the connector holds the real key.
 

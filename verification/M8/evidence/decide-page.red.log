@@ -1,0 +1,117 @@
+# evidence: decide-page (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 0; scripts/capped cargo test --no-fail-fast -p ledgerd --test approval_page
+# when: 2026-12-26T19:31:56Z
+# commit: 5b0ad2f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 8.37s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/47cd23e62972b4eb/out/approval_page-47cd23e62972b4eb)
+
+running 48 tests
+test a_code_works_once ... ok
+test a_browsers_own_forms_are_taken ... ok
+test a_committed_approval_sent_again_with_its_key_gives_its_first_answer ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test a_dry_run_rejection_through_tql_leaves_the_request_pending ... ok
+test a_dry_run_approval_through_tql_leaves_the_request_pending ... ok
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test a_lost_key_is_taken_back_on_the_connect_page ... FAILED
+test a_new_enrolment_ends_the_old_one_s_sessions ... ok
+test a_new_rule_is_read_and_then_approved_in_the_same_session ... ok
+test a_page_that_is_printed_keeps_its_key ... ok
+test a_page_read_before_a_rule_was_added_does_not_approve_it ... ok
+test a_person_makes_a_key_for_their_own_agent_shown_once ... FAILED
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test a_request_says_money_and_time_as_a_person_does ... ok
+test a_revoked_sign_in_ends_its_open_sessions ... ok
+test a_role_at_one_shop_does_not_list_everybody_s_sign_in ... ok
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... FAILED
+test a_second_reject_press_says_rejected_again ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test after_a_new_rule_the_same_session_may_reject ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test every_decimal_input_is_money_or_goods ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test one_made_a_manager_since_decides_on_the_page ... ok
+test one_of_an_unknown_command_is_rejected_on_the_page ... ok
+test one_past_its_time_is_still_shown_to_its_approver ... ok
+test one_who_finds_the_request_and_may_not_decide_it_is_told_so ... ok
+test the_agents_person_withdraws_on_the_page ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test the_database_keeps_its_own_guards ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test the_page_names_every_rule_that_holds_it ... ok
+test the_page_says_the_day_and_the_agents_person_decides ... FAILED
+test the_page_says_the_rules_sentence ... ok
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+test which_agent_is_a_choice ... FAILED
+test the_page_says_what_a_sale_comes_to_and_who_can_approve_it ... FAILED
+test without_a_key_no_one_is_enrolled ... ok
+
+failures:
+
+---- a_lost_key_is_taken_back_on_the_connect_page stdout ----
+
+thread 'a_lost_key_is_taken_back_on_the_connect_page' (2296284) panicked at crates/ledgerd/tests/approval_page.rs:3243:5:
+27 December 2026, after 03:00: <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect your agent - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{overflow-wrap:anywhere;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}@media (max-width:40rem){table,tbody,tr,th,td{display:block}table{overflow:visible}th,td{border:0;padding:.2rem 0;overflow-wrap:anywhere}tr{border-top:1px solid #d5d9e0;padding:.3rem 0}.lines{margin:0}.lines .names,.lines td:empty{display:none}.lines tr:nth-child(2){border-top:0}.lines td{padding-left:7.5rem}.lines td::before{content:attr(data-name);float:left;width:7rem;margin-left:-7.5rem;color:#5a6372}.lines td::after{content:"";display:block;clear:both}}</style></head><body><h1>Connect your agent</h1><p>Signed in as <b>mei</b>. The agents that work for you: <code>mei-agent</code>.</p><p>A key lets your agent work in this ledger as itself, for you, with no more than you may do. It is shown once, on the next page: paste it straight into the agent's settings, and send it to no one.</p><form method="post" action="/connect/key"><input type="hidden" name="form" value="c8b38c56c0f1f7dfab19853f842b33164d0b2a5dc76954e1fac04efef269e024"><input type="hidden" name="agent" value="mei-agent"><br><button type="submit">Make a key for my agent</button></form><h2>Keys that work</h2><p>A lost phone or laptop: take its key back here. It stops at once.</p><table class="lines"><tr class="names"><th>Whose</th><th>Label</th><th>Made</th><th>Last used</th><th></th></tr><tr><td data-name="Whose">mei-agent</td><td data-name="Label">test<br><b>resting until 03:46: it tried 30 different addresses or commands that are not there, or that it may not use</b></td><td data-name="Made">27 December 2026</td><td data-name="Last used">27 December 2026, 03:00</td><td data-name=""><form method="post" action="/connect/takeback"><input type="hidden" name="form" value="c8b38c56c0f1f7dfab19853f842b33164d0b2a5dc76954e1fac04efef269e024"><input type="hidden" name="credential" value="01a2b3d6428b7549b0ae01e5407646aa"><button type="submit" aria-label="Take back mei-agent's key">Take back</button></form></td></tr><tr><td data-name="Whose">mei-agent</td><td data-name="Label">test</td><td data-name="Made">27 December 2026</td><td data-name="Last used">27 December 2026, 03:00</td><td data-name=""><form method="post" action="/connect/takeback"><input type="hidden" name="form" value="c8b38c56c0f1f7dfab19853f842b33164d0b2a5dc76954e1fac04efef269e024"><input type="hidden" name="credential" value="01a2b3d641e87f57b7c9e0e143e02c10"><button type="submit" aria-label="Take back mei-agent's key">Take back</button></form></td></tr></table></body></html>
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_person_makes_a_key_for_their_own_agent_shown_once stdout ----
+
+thread 'a_person_makes_a_key_for_their_own_agent_shown_once' (2297039) panicked at crates/ledgerd/tests/approval_page.rs:2783:5:
+assertion `left == right` failed: <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your agent&#39;s key - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{overflow-wrap:anywhere;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}@media (max-width:40rem){table,tbody,tr,th,td{display:block}table{overflow:visible}th,td{border:0;padding:.2rem 0;overflow-wrap:anywhere}tr{border-top:1px solid #d5d9e0;padding:.3rem 0}.lines{margin:0}.lines .names,.lines td:empty{display:none}.lines tr:nth-child(2){border-top:0}.lines td{padding-left:7.5rem}.lines td::before{content:attr(data-name);float:left;width:7rem;margin-left:-7.5rem;color:#5a6372}.lines td::after{content:"";display:block;clear:both}}</style></head><body><h1>Your agent&#39;s key</h1><p>The key of <b>mei-agent</b>, shown this once:</p><p><code>(a key)</code></p><p>Paste it now into your agent's settings: in TensorQuay Agent, your Keys, for the connector of this ledger. It is not shown again, and the ledger keeps only its digest. If it is lost, make a new one here and take the old one back.</p><p class="note">Send it to no one, and never paste it into a chat.</p></body></html>
+  left: 200
+ right: 409
+
+---- a_second_press_after_a_refused_approval_gives_the_first_answer stdout ----
+
+thread 'a_second_press_after_a_refused_approval_gives_the_first_answer' (2298306) panicked at crates/ledgerd/tests/approval_page.rs:1417:5:
+the gate refused the approval: <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Not decided - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{overflow-wrap:anywhere;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}@media (max-width:40rem){table,tbody,tr,th,td{display:block}table{overflow:visible}th,td{border:0;padding:.2rem 0;overflow-wrap:anywhere}tr{border-top:1px solid #d5d9e0;padding:.3rem 0}.lines{margin:0}.lines .names,.lines td:empty{display:none}.lines tr:nth-child(2){border-top:0}.lines td{padding-left:7.5rem}.lines td::before{content:attr(data-name);float:left;width:7rem;margin-left:-7.5rem;color:#5a6372}.lines td::after{content:"";display:block;clear:both}}</style></head><body><h1>Not decided</h1><p>APR-000001 was not decided: LOC-BUGIS has 2.0000 of SHOE-38-BLK available; the entry takes 3.0000</p></body></html>
+
+---- the_page_says_the_day_and_the_agents_person_decides stdout ----
+
+thread 'the_page_says_the_day_and_the_agents_person_decides' (2301505) panicked at crates/ledgerd/tests/approval_page.rs:3121:43:
+called `Option::unwrap()` on a `None` value
+
+---- which_agent_is_a_choice stdout ----
+
+thread 'which_agent_is_a_choice' (2302329) panicked at crates/ledgerd/tests/approval_page.rs:2813:5:
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect your agent - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{overflow-wrap:anywhere;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}@media (max-width:40rem){table,tbody,tr,th,td{display:block}table{overflow:visible}th,td{border:0;padding:.2rem 0;overflow-wrap:anywhere}tr{border-top:1px solid #d5d9e0;padding:.3rem 0}.lines{margin:0}.lines .names,.lines td:empty{display:none}.lines tr:nth-child(2){border-top:0}.lines td{padding-left:7.5rem}.lines td::before{content:attr(data-name);float:left;width:7rem;margin-left:-7.5rem;color:#5a6372}.lines td::after{content:"";display:block;clear:both}}</style></head><body><h1>Connect your agent</h1><p>Signed in as <b>owner</b>.</p><p>No agent works for you yet. Ask the owner to add one for you; then come back here.</p><h2>Keys that work</h2><p>A lost phone or laptop: take its key back here. It stops at once.</p><table class="lines"><tr class="names"><th>Whose</th><th>Label</th><th>Made</th><th>Last used</th><th></th></tr><tr><td data-name="Whose">owner</td><td data-name="Label">test</td><td data-name="Made">27 December 2026</td><td data-name="Last used">27 December 2026, 03:00</td><td data-name=""><form method="post" action="/connect/takeback"><input type="hidden" name="form" value="3bceba260dd0d32a75b787605b0a44df1fa865d9719c6df222e55b1e96653b6b"><input type="hidden" name="credential" value="01a2b3d6960b78b4a6484ce30382de3e"><button type="submit" aria-label="Take back owner's key">Take back</button></form></td></tr></table></body></html>
+
+---- the_page_says_what_a_sale_comes_to_and_who_can_approve_it stdout ----
+
+thread 'the_page_says_what_a_sale_comes_to_and_who_can_approve_it' (2301807) panicked at crates/ledgerd/tests/approval_page.rs:1733:28:
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Request APR-000002 - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{overflow-wrap:anywhere;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.note{color:#5a6372;font-size:.9rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}@media (max-width:40rem){table,tbody,tr,th,td{display:block}table{overflow:visible}th,td{border:0;padding:.2rem 0;overflow-wrap:anywhere}tr{border-top:1px solid #d5d9e0;padding:.3rem 0}.lines{margin:0}.lines .names,.lines td:empty{display:none}.lines tr:nth-child(2){border-top:0}.lines td{padding-left:7.5rem}.lines td::before{content:attr(data-name);float:left;width:7rem;margin-left:-7.5rem;color:#5a6372}.lines td::after{content:"";display:block;clear:both}}</style></head><body><h1>Request APR-000002</h1><p>Record a sale paid at once: its lines leave the location, its payments, sales and tax are written (<code>sale.record</code>)</p><p>It waits, because of: <b>a discount of more than 20 % on a line or on the whole sale</b> <span class="note">(<code>sale-discount-limit</code>)</span></p><details><summary>The rule, word for word</summary><p>sale-discount-limit: for some line, the line&#39;s discount times 100 is over the line&#39;s quantity times the line&#39;s unit price times 20 or the order discount times 100 is over the sum over the lines of the line&#39;s quantity times the line&#39;s unit price minus the line&#39;s discount times 20, so it needs approval</p></details><p><b>sold for 5.00 less than it cost</b></p><table><tr><th>lines<br><span class="note">What was sold: each SKU, its quantity, its price with tax, its tax code and a discount</span></th><td><table class="lines"><tr class="names"><th>discount</th><th>quantity</th><th>sku</th><th>tax_code</th><th>unit_price</th></tr><tr><td data-name="discount"><b>S$40.00</b><br><span class="note">40.00</span></td><td data-name="quantity">1</td><td data-name="sku">SHIRT-S<br><span class="note">Linen-shirt</span></td><td data-name="tax_code">ES</td><td data-name="unit_price"><b>S$59.00</b><br><span class="note">59.00</span></td></tr></table></td></tr><tr><th>location<br><span class="note">Where the goods leave from</span></th><td>LOC-SHOP<br><span class="note">Shop</span></td></tr><tr><th>party<br><span class="note">The customer; none for a walk-in sale</span></th><td>lim</td></tr><tr><th>payments<br><span class="note">How it was paid: each method and its amount; together the sale&#39;s total</span></th><td><table class="lines"><tr class="names"><th>amount</th><th>method</th></tr><tr><td data-name="amount"><b>S$19.00</b><br><span class="note">19.00</span></td><td data-name="method">cash</td></tr></table></td></tr></table><p>Proposed by kim. It waits until 3 January 2027, 03:31.</p><form method="post" action="/approve/APR-000002/decision"><input type="hidden" name="form" value="c06df67f2c0e0772d9431b80fcaeec791295abf81ff391cee95124ad607f33bc"><input type="hidden" name="rules" value="1"><label for="reason">A reason, for a rejection</label><input id="reason" name="reason" maxlength="500"><br><button type="submit" name="decision" value="approve">Approve</button> <button type="submit" name="decision" value="reject">Reject</button></form></body></html>
+
+
+failures:
+    a_lost_key_is_taken_back_on_the_connect_page
+    a_person_makes_a_key_for_their_own_agent_shown_once
+    a_second_press_after_a_refused_approval_gives_the_first_answer
+    the_page_says_the_day_and_the_agents_person_decides
+    the_page_says_what_a_sale_comes_to_and_who_can_approve_it
+    which_agent_is_a_choice
+
+test result: FAILED. 42 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.16s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+error: 1 target failed:
+    `-p ledgerd --test approval_page`
+# ----
+# exit code: 101

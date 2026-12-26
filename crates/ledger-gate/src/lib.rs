@@ -1099,8 +1099,8 @@ impl Gate {
         // the moments as the shop's own clock and calendar say them, as the rest of the page does
         let rows: Value = sqlx::query_scalar(
             "select coalesce(jsonb_agg(k.key || jsonb_build_object( \
-                      'made_on', to_char((k.key ->> 'made')::timestamptz at time zone b.time_zone, 'FMDD FMMonth YYYY'), \
-                      'used_at', to_char((k.key ->> 'last_used_hour')::timestamptz at time zone b.time_zone, 'FMDD FMMonth YYYY, HH24:MI')) \
+                      'made_on', to_char((k.key ->> 'made')::timestamptz at time zone b.time_zone, 'FMDD FMMonth YYYY, HH24:MI'), \
+                      'used_at', to_char((k.key ->> 'last_used_hour')::timestamptz at time zone b.time_zone, 'FMDD FMMonth YYYY, \"after\" HH24:MI')) \
                     order by k.n), '[]'::jsonb) \
                from foundation.business b, jsonb_array_elements(control.credentials($1)) with ordinality as k (key, n) \
               where b.id = $2::uuid",
@@ -1485,8 +1485,9 @@ impl Gate {
         let theirs = ["proposed_by", "on_behalf_of", "decided_by"]
             .iter()
             .any(|whose| asked[*whose] == json!(actor));
+        let decides = self.decides(&person, number).await?;
         let named = theirs
-            || match self.decides(&person, number).await? {
+            || match decides {
                 Some(now) => now,
                 None => asked["approvers"]
                     .as_array()
@@ -1506,6 +1507,12 @@ impl Gate {
             .map(|handler| handler.info())
         {
             shown["summary"] = json!(info.summary);
+            shown["input_order"] = json!(
+                info.inputs
+                    .iter()
+                    .map(|spec| &spec.name)
+                    .collect::<Vec<_>>()
+            );
             shown["input_words"] = json!(
                 info.inputs
                     .iter()
@@ -1514,7 +1521,15 @@ impl Gate {
             );
         }
         // every rule that holds it, in its words (a rule retired since has none)
-        shown["rules"] = self.rules_told(&shown["rules"]).await;
+        let mut told = self.rules_told(&shown["rules"]).await;
+        // the gate's own holds as a business's rules: why in a few words, and the whole of it word for word
+        for rule in told.as_array_mut().into_iter().flatten() {
+            if let Some(reason) = rule["code"].as_str().and_then(rules::own_reason) {
+                rule["worked_out"] = rule["words"].clone();
+                rule["sentence"] = json!(reason);
+            }
+        }
+        shown["rules"] = told;
         // the day it would be recorded for, in words, when it isn't today
         let mut look = self.unsigned().await?;
         if let Some(handler) = self.catalogue().command(&command) {
@@ -1534,7 +1549,41 @@ impl Gate {
             // a command this version hasn't: the day it names is said all the same
             shown["dated"] = json!(dated.said());
         }
+        // what it comes to: the amount of its paper. What it writes has the goods' cost in it, which is not for everybody (M8)
+        if let Some(handler) = self.catalogue().command(&command)
+            && handler.moves() == handlers::Moves::Document
+        {
+            let moved: Option<Value> = sqlx::query_scalar("select control.moves_of_request($1)")
+                .bind(number)
+                .fetch_one(&mut *look)
+                .await
+                .map_err(database)?;
+            self.at_a_glance(&mut shown, &moved.unwrap_or(Value::Null));
+        }
         look.rollback().await.map_err(database)?;
+        self.parties_said(&person, &mut shown).await?;
+        // what this person can do with it, by the gate's own answer; and who can approve it, where they can't
+        if decides.is_some() {
+            let runs = shown["problem"].is_null();
+            let asked_for_it = self.made_request(&person, number).await?;
+            let approves = decides == Some(true) && runs;
+            shown["may"] = json!({"approve": approves, "reject": decides == Some(true) || asked_for_it,
+                                  "asked_for_it": asked_for_it});
+            if !approves && runs {
+                let mut who = Vec::new();
+                for noted in shown["approvers"].as_array().cloned().unwrap_or_default() {
+                    let one = Principal {
+                        actor: noted.as_str().unwrap_or_default().to_string(),
+                        kind: "person".to_string(),
+                        on_behalf_of: None,
+                    };
+                    if self.decides(&one, number).await? == Some(true) {
+                        who.push(noted);
+                    }
+                }
+                shown["for"] = Value::Array(who);
+            }
+        }
         Ok(PageView::Request(shown))
     }
 
@@ -1561,12 +1610,13 @@ impl Gate {
     }
 
     /// A key for the session's person's own agent, asked for on the connect page: `credential.connect` through the
-    /// gate, as that person, under a key of its own, so each press makes a new key (M8, task T14d).
+    /// gate, as that person, under a key of the form's own (`once`): each form makes one key (M8, task T14d).
     pub async fn connect_on_page(
         &self,
         token: &str,
         form: &str,
         agent: Option<&str>,
+        once: Option<&str>,
     ) -> Result<PageConnect, ErrorBody> {
         let session = match self.page_session(token, CONNECT, Some(form)).await? {
             Some(session) if session.form_ok => session,
@@ -1575,7 +1625,7 @@ impl Gate {
         };
         // the agent named, or the only one that works for the person, so that the record names it
         let agent = match agent.map(str::trim).filter(|agent| !agent.is_empty()) {
-            Some(agent) => Some(agent.to_string()),
+            Some(agent) => Some(agent.to_lowercase()),
             None => match self.page_agents(&session.principal.actor).await?.as_slice() {
                 [only] => Some(only.clone()),
                 _ => None,
@@ -1592,7 +1642,13 @@ impl Gate {
             source: None,
             state_token: None,
         };
-        let key = format!("connect-{}", &ledger_control::signin::token()[..32]);
+        // one form makes one key: sent again, by a page that is loaded anew or a second press, it is the same command, whose
+        // answer shows no key (M8)
+        let once = once.unwrap_or_default();
+        if once.len() != 32 || !once.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Ok(PageConnect::BadForm);
+        }
+        let key = format!("connect-{}-{once}", session.id);
         Ok(PageConnect::Done(Box::new(
             self.run_as(
                 &session.principal,
