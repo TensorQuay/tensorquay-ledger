@@ -19,8 +19,8 @@
 
 use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
 use ledger_gate::module::{
-    Boxed, COST, Classed, Dates, Done, Handler, Module, ModuleMigrations, Moves, Printed, ReadSet,
-    Step, database, kernel_call,
+    Boxed, COST, Classed, Dates, Done, Fact, Handler, Module, ModuleMigrations, Moves, Printed,
+    ReadSet, Step, database, kernel_call,
 };
 use serde_json::{Value, json};
 
@@ -169,6 +169,19 @@ impl Handler for Record {
         costs("sale.record")
     }
 
+    fn facts(&self) -> Vec<Fact> {
+        facts("sale.record")
+    }
+
+    fn known<'a>(
+        &'a self,
+        step: Step<'a>,
+        _inputs: &'a Value,
+        result: &'a Value,
+    ) -> Boxed<'a, Value> {
+        Box::pin(known(step, "sale.record", result))
+    }
+
     /// The location's balances of the variants sold. The customers' boundary is a setting, read in the transaction,
     /// and takes any quantity: what it holds never changes a sale.
     fn reads(&self, inputs: &Value) -> ReadSet {
@@ -203,6 +216,68 @@ impl Handler for Record {
     fn lands_first<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Vec<String>> {
         Box::pin(at_location(step, inputs))
     }
+}
+
+/// What the paper has given back in all, credited or paid.
+const GIVEN_BACK: Fact = Fact {
+    name: "given_back",
+    is: "What this sale or invoice has given back in all, with this one: credited or paid, its exchanges too",
+    says: "this paper has given back {} in all",
+    warns: None,
+    class: None,
+};
+
+/// Money given back by a way it did not come by.
+const OTHER_WAY: Fact = Fact {
+    name: "other_way",
+    is: "How much of what this sale or invoice gave back went by another way than it was paid",
+    says: "{} goes back by another way than it was paid",
+    warns: Some((
+        "{} goes back by another way than it was paid",
+        "money goes back by another way than it was paid",
+    )),
+    class: None,
+};
+
+/// Money or credit given for goods the customer keeps, or that were thrown away.
+const GOODS_NOT_BACK: Fact = Fact {
+    name: "goods_not_back",
+    is: "What this sale or invoice has given back in all for goods that did not return to the shelf",
+    says: "{} was given back in all for goods that did not return to the shelf",
+    warns: None,
+    class: None,
+};
+
+/// Goods sold for less than they cost.
+const UNDER_COST: Fact = Fact {
+    name: "under_cost",
+    is: "How much less than their cost the lines that lose were sold for, tax left out",
+    says: "sold for {} less than it cost",
+    warns: Some((
+        "sold for {} less than it cost",
+        "sold for less than it cost",
+    )),
+    class: Some(COST),
+};
+
+/// What a command knows once it has run (`mod_sales.known`, migration 0008).
+fn facts(command: &str) -> Vec<Fact> {
+    match command {
+        "refund.record" => vec![GIVEN_BACK, OTHER_WAY, GOODS_NOT_BACK],
+        "exchange.record" => vec![GIVEN_BACK, OTHER_WAY, UNDER_COST],
+        "invoice.void" => vec![GIVEN_BACK],
+        "sale.record" | "invoice.issue" | "quote.accept" => vec![UNDER_COST],
+        _ => Vec::new(),
+    }
+}
+
+async fn known(step: Step<'_>, command: &str, result: &Value) -> Result<Value, ErrorBody> {
+    sqlx::query_scalar("select mod_sales.known($1, $2)")
+        .bind(command)
+        .bind(result)
+        .fetch_one(&mut **step.tx)
+        .await
+        .map_err(database)
 }
 
 /// What a command's answer tells of what the goods cost: of each line sold or given back, and their value in stock.
@@ -301,6 +376,19 @@ impl Handler for Call {
 
     fn classed(&self) -> Vec<Classed> {
         costs(&(self.info)().name)
+    }
+
+    fn facts(&self) -> Vec<Fact> {
+        facts(&(self.info)().name)
+    }
+
+    fn known<'a>(
+        &'a self,
+        step: Step<'a>,
+        _inputs: &'a Value,
+        result: &'a Value,
+    ) -> Boxed<'a, Value> {
+        Box::pin(async move { known(step, &(self.info)().name, result).await })
     }
 
     /// An invoice's reads are a sale's (the location's balances of what it sells); a quote's acceptance names its

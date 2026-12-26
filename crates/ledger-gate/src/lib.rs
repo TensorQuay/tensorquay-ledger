@@ -614,6 +614,16 @@ impl Gate {
         for part in handler.map(|handler| handler.classed()).unwrap_or_default() {
             left_out.entry(part.class).or_default().push(part.path);
         }
+        // and what its rules may read beside its inputs
+        let facts: Vec<Value> = handler
+            .map(|handler| handler.facts())
+            .unwrap_or_default()
+            .iter()
+            .map(|fact| json!({"name": fact.name, "is": fact.is, "class": fact.class}))
+            .collect();
+        if !facts.is_empty() {
+            described["facts"] = json!(facts);
+        }
         if !left_out.is_empty() {
             described["left_out"] = json!(left_out);
         }
@@ -2933,6 +2943,56 @@ impl Gate {
             ledger_control::keep_money(&permit.limited, &moved)?;
             judged_lines.extend(moved.as_array().cloned().unwrap_or_default());
         }
+        // and what only the module can say of it now that it has run: for the rules, and for whoever is asked (M8)
+        let facts = handler.facts();
+        let (mut judged_inputs, mut known, mut told_of) = (inputs.clone(), Vec::new(), Vec::new());
+        if !facts.is_empty() {
+            let found = handler
+                .known(
+                    Step {
+                        tx: &mut tx,
+                        business: &self.business,
+                        modules: &self.modules,
+                        key,
+                        reason: request.reason.as_deref(),
+                        preview: dry_run,
+                        page: self.page.as_ref(),
+                        public: self.public.as_deref(),
+                    },
+                    inputs,
+                    &result,
+                )
+                .await?;
+            for fact in &facts {
+                let value = found[fact.name]
+                    .as_str()
+                    .filter(|value| is_decimal(value) && !value.starts_with('-'))
+                    .ok_or_else(|| {
+                        ErrorBody::new(
+                            ErrorCode::Error,
+                            format!(
+                                "{command}: {} can't be worked out, so no rule can judge it",
+                                fact.name
+                            ),
+                        )
+                    })?;
+                judged_inputs[fact.name] = json!(value);
+                let none = value.bytes().all(|b| matches!(b, b'0' | b'.'));
+                known.push(json!({
+                    "fact": fact.name, "value": value, "class": fact.class,
+                    "words": (!none).then(|| fact.says.replace("{}", value)),
+                }));
+                if let Some((with, without)) = fact.warns.filter(|_| !none) {
+                    let mut warning = json!({"warning": format!("{command}.{}", fact.name), fact.name: value,
+                                             "message": with.replace("{}", value)});
+                    if let Some(class) = fact.class {
+                        warning[classed::WITHOUT] =
+                            json!({"class": class, "message": without, "fields": [fact.name]});
+                    }
+                    told_of.push(warning);
+                }
+            }
+        }
         // the day it names, if it names one: the business's day, by its own clock
         let dated = the_day_of(&mut tx, &self.business, inputs).await?;
         // the rules: every live rule that applies, judged by the database; the strictest effect wins (M4, task 4).
@@ -2953,7 +3013,7 @@ impl Gate {
             .with_expressions(
                 &mut tx,
                 command,
-                inputs,
+                &judged_inputs,
                 principal,
                 &landed,
                 fields.as_ref().map(|(_, fields)| fields.as_ref()),
@@ -2998,7 +3058,7 @@ impl Gate {
             // in an approval, a rule that did not hold it when it was asked: the request waits still, now for that rule
             // too (`decide`)
             Verdict::Hold { rules, .. } if dry_run || approval.is_some() => {
-                return Err(rules::held(&rules));
+                return Err(rules::with_known(rules::held(&rules), &rules, &known));
             }
             Verdict::Hold { rules, .. } => {
                 tx.rollback().await.map_err(database)?;
@@ -3009,6 +3069,7 @@ impl Gate {
                         inputs,
                         &landed,
                         &moved,
+                        &known,
                         &rules,
                         key,
                         correlation,
@@ -3017,12 +3078,19 @@ impl Gate {
                     )
                     .await);
             }
-            Verdict::Refuse(refusing) => return Err(rules::refusal(&refusing)),
+            Verdict::Refuse(refusing) => {
+                return Err(rules::with_known(
+                    rules::refusal(&refusing),
+                    &refusing,
+                    &known,
+                ));
+            }
         };
         // the follow-ups the rules ask for, written with the command and run once by the job after it (M5, task 7)
         let mut warnings = warnings;
         // and what the command itself warns of
         warnings.extend(said);
+        warnings.extend(told_of);
         // and the day, when it isn't today: to whoever asks, in a preview too
         warnings.extend(dated.as_ref().and_then(rules::Dated::warning));
         // asked on an earlier day, and the command names none: it stands on today, and the approver is told so
@@ -3103,6 +3171,7 @@ impl Gate {
                         inputs,
                         &landed,
                         &moved,
+                        &known,
                         &rule,
                         key,
                         correlation,
@@ -3204,6 +3273,7 @@ impl Gate {
         inputs: &Value,
         landed: &[String],
         moved: &Value,
+        known: &[Value],
         holding: &[Value],
         key: &str,
         correlation: &str,
@@ -3238,6 +3308,16 @@ impl Gate {
             )
             .await?;
             let number = kept["request"].clone();
+            let mut asked_for = json!({"request": number, "command": command, "rule": first["code"], "layer": first["layer"],
+                                       "rules": codes, "approvers": approvers});
+            // what it would do that its inputs don't say: who decides reads it, as far as they may
+            let told: Vec<&Value> = known
+                .iter()
+                .filter(|fact| !fact["words"].is_null())
+                .collect();
+            if !told.is_empty() {
+                asked_for[classed::KNOWN] = json!(told);
+            }
             // what it would move: who decides on it may have a limit of their own (M8)
             sqlx::query("select control.request_moves($1, $2)")
                 .bind(number.as_str())
@@ -3250,9 +3330,7 @@ impl Gate {
                 "select kernel.append_event($1)",
                 json!({
                     "command": "approval.request", "inputs": handler.recorded(inputs, &json!({})),
-                    "result": {"request": number, "command": command, "rule": first["code"], "layer": first["layer"],
-                               "rules": codes,
-                               "approvers": approvers},
+                    "result": asked_for,
                     "on_behalf_of": principal.on_behalf_of, "actor": principal.actor,
                     "idempotency_key": key, "correlation_id": correlation, "inputs_digest": digest,
                 }),
@@ -3283,7 +3361,7 @@ impl Gate {
         match kept.await {
             Ok((number, approvers, day)) => {
                 let request = json!(number);
-                let mut held = rules::held(holding)
+                let mut held = rules::with_known(rules::held(holding), holding, known)
                     .with_fact("request", number)
                     .with_fact("approvers", approvers);
                 if let Some(day) = day {
@@ -3855,7 +3933,7 @@ impl Gate {
         let found: Option<Value> = sqlx::query_scalar(
             "select jsonb_build_object('request', p.number, 'status', p.status, 'command', p.command, \
                     'inputs', p.inputs, 'proposed_by', a.code, 'on_behalf_of', x.code, 'rule', p.rule_code, 'rules', p.rules, \
-                    'approvers', p.approvers, 'decided_by', d.code, 'reason', p.reason, \
+                    'approvers', p.approvers, 'known', q.result -> 'known', 'decided_by', d.code, 'reason', p.reason, \
                     'withdrawn_by', case when p.status = 'rejected' and p.decided_by in (p.proposed_by, p.on_behalf_of) then d.code end, \
                     'expires_at', p.expires_at, 'decided_at', p.decided_at, \
                     'event', case when v.id is not null then \
@@ -3865,6 +3943,7 @@ impl Gate {
                left join foundation.actor x on x.business_id = p.business_id and x.id = p.on_behalf_of \
                left join foundation.actor d on d.business_id = p.business_id and d.id = p.decided_by \
                left join kernel.event v on v.business_id = p.business_id and v.id = p.decided_event_id \
+               left join kernel.event q on q.business_id = p.business_id and q.id = p.request_event_id \
               where p.business_id = $1::uuid and p.number = $2",
         )
         .bind(&self.business)

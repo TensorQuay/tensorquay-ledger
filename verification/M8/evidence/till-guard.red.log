@@ -1,0 +1,195 @@
+# evidence: till-guard (red)
+# command: bash -c scripts/capped cargo build -q -p ledgerd -p tql && scripts/capped cargo test -p ledgerd --test till_guard --no-fail-fast
+# when: 2026-12-25T18:40:59Z
+# commit: 1aad648 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 14.09s
+     Running tests/till_guard.rs (target/debug/build/ledgerd/45b0f944142b246f/out/till_guard-45b0f944142b246f)
+
+running 26 tests
+test a_chain_of_exchanges_is_one_paper ... FAILED
+test a_clerk_and_their_agent_share_the_number ... FAILED
+test a_clerk_learns_no_cost ... FAILED
+test a_figure_in_a_time_is_none ... ok
+test a_credit_is_judged_like_money_back ... FAILED
+test a_manager_is_warned_not_stopped ... FAILED
+test a_refund_that_keeps_the_goods ... FAILED
+test a_void_is_a_credit ... FAILED
+test an_agent_undoes_no_sale ... FAILED
+test an_exchange_does_not_wash_the_way ... FAILED
+test an_exchange_has_its_discount_judged ... FAILED
+test an_invoice_s_payments_are_its_ways ... FAILED
+test an_upgrade_from_1_3 ... FAILED
+test describe_lists_the_facts ... FAILED
+test money_goes_back_the_way_it_came ... FAILED
+test no_cost_says_nothing ... ok
+test staff_have_a_number_a_day ... FAILED
+test the_discounts_together ... FAILED
+test the_words_say_the_whole ... FAILED
+test two_halves_are_one ... FAILED
+test under_cost_every_way ... FAILED
+test under_its_cost ... FAILED
+test undone_and_given_again ... FAILED
+test undoing_has_a_number_a_day ... FAILED
+test voids_have_a_number_a_day ... FAILED
+test who_decides_reads_the_loss ... FAILED
+
+failures:
+
+---- a_chain_of_exchanges_is_one_paper stdout ----
+
+thread 'a_chain_of_exchanges_is_one_paper' (4131200) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+sam exchange.record x2: not held: Reply { kind: Result, correlation_id: "exchange.record-18f4933b526abf06", idempotency_key: Some("x2"), replayed: false, state_token: None, result: Some(Object {"difference_minor": Number(-10000), "document": String("R-000002"), "left_minor": Number(0), "lines": Array [Object {"discount_minor": Number(0), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(826), "tax_rate": Number(9), "total_minor": Number(10000)}], "of": String("S-000002"), "refund": String("R-000002"), "returned_minor": Number(20000), "returns": Array [Object {"discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(1651), "total_minor": Number(20000)}], "sale": String("S-000003"), "sold_minor": Number(10000)}), warnings: [], error: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_clerk_and_their_agent_share_the_number stdout ----
+
+thread 'a_clerk_and_their_agent_share_the_number' (4131201) panicked at crates/ledgerd/tests/till_guard.rs:839:27:
+called `Option::unwrap()` on a `None` value
+
+---- a_clerk_learns_no_cost stdout ----
+
+thread 'a_clerk_learns_no_cost' (4132121) panicked at crates/ledgerd/tests/till_guard.rs:1162:32:
+sam: Reply { kind: Result, correlation_id: "sale.record-18f4933bd5544130", idempotency_key: Some("cheap-sam"), replayed: false, state_token: None, result: Some(Object {"document": String("S-000002"), "lines": Array [Object {"discount_minor": Number(0), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(8), "tax_rate": Number(9), "total_minor": Number(100)}], "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(100)}], "status": String("posted"), "tax_minor": Number(8), "total_minor": Number(100), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- a_credit_is_judged_like_money_back stdout ----
+
+thread 'a_credit_is_judged_like_money_back' (4132469) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+sam refund.record back-i-0-150.01: not held: Reply { kind: Result, correlation_id: "refund.record-18f4933bfc312111", idempotency_key: Some("back-i-0-150.01"), replayed: false, state_token: None, result: Some(Object {"credited_minor": Number(15001), "document": String("R-000002"), "invoice_status": String("credited"), "left_minor": Number(0), "lines": Array [Object {"discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(1239), "total_minor": Number(15001)}], "of": String("I-000002"), "owed_minor": Number(0), "paid_back_minor": Number(0), "payments": Array [], "status": String("posted"), "tax_minor": Number(1239), "total_minor": Number(15001), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- a_manager_is_warned_not_stopped stdout ----
+
+thread 'a_manager_is_warned_not_stopped' (4133138) panicked at crates/ledgerd/tests/till_guard.rs:766:9:
+mei: []
+
+---- a_refund_that_keeps_the_goods stdout ----
+
+thread 'a_refund_that_keeps_the_goods' (4133364) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+sam refund.record r-sam: not held: Reply { kind: Result, correlation_id: "refund.record-18f4933c70776044", idempotency_key: Some("r-sam"), replayed: false, state_token: None, result: Some(Object {"credited_minor": Number(0), "document": String("R-000002"), "left_minor": Number(0), "lines": Array [Object {"discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(165), "total_minor": Number(2001)}], "of": String("S-000002"), "paid_back_minor": Number(2001), "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(2001)}], "status": String("posted"), "tax_minor": Number(165), "total_minor": Number(2001), "valuations_locked": Number(0)}), warnings: [], error: None }
+
+---- a_void_is_a_credit stdout ----
+
+thread 'a_void_is_a_credit' (4133950) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+sam invoice.void v2: not held: Reply { kind: Result, correlation_id: "invoice.void-18f4933cc0842aa1", idempotency_key: Some("v2"), replayed: false, state_token: None, result: Some(Object {"document": String("I-000002"), "returned": Array [Object {"quantity": String("1.0000"), "sku": String("SHOE-38")}], "status": String("voided")}), warnings: [], error: None }
+
+---- an_agent_undoes_no_sale stdout ----
+
+thread 'an_agent_undoes_no_sale' (4134108) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+mei-office for mei event.reverse u1: not held: Reply { kind: Result, correlation_id: "event.reverse-18f4933ce3dd2970", idempotency_key: Some("u1"), replayed: false, state_token: None, result: Some(Object {"document": String("S-000001"), "effective_at": String("2026-12-25T18:40:40.968029+00:00"), "entry_id": String("01a2ae81-5409-738e-b781-42a96ca33bf0"), "first_effective_at": String("2026-12-25T18:40:40.884786+00:00"), "reversed": String("s1")}), warnings: [], error: None }
+
+---- an_exchange_does_not_wash_the_way stdout ----
+
+thread 'an_exchange_does_not_wash_the_way' (4134589) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+sam refund.record r1: not held: Reply { kind: Result, correlation_id: "refund.record-18f4933d34848fcb", idempotency_key: Some("r1"), replayed: false, state_token: None, result: Some(Object {"credited_minor": Number(0), "document": String("R-000003"), "left_minor": Number(0), "lines": Array [Object {"discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(941), "total_minor": Number(11400)}], "of": String("S-000003"), "paid_back_minor": Number(11400), "payments": Array [Object {"account": String("CARD-CLEARING"), "amount_minor": Number(10899)}, Object {"account": String("CASH"), "amount_minor": Number(501)}], "status": String("posted"), "tax_minor": Number(941), "total_minor": Number(11400), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- an_exchange_has_its_discount_judged stdout ----
+
+thread 'an_exchange_has_its_discount_judged' (4134689) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+sam exchange.record x-over: not held: Reply { kind: Result, correlation_id: "exchange.record-18f4933d5b66639b", idempotency_key: Some("x-over"), replayed: false, state_token: None, result: Some(Object {"difference_minor": Number(0), "document": String("R-000002"), "left_minor": Number(0), "lines": Array [Object {"discount_minor": Number(2001), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(660), "tax_rate": Number(9), "total_minor": Number(7999)}], "of": String("S-000003"), "refund": String("R-000002"), "returned_minor": Number(7999), "returns": Array [Object {"discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(660), "total_minor": Number(7999)}], "sale": String("S-000004"), "sold_minor": Number(7999)}), warnings: [], error: None }
+
+---- an_invoice_s_payments_are_its_ways stdout ----
+
+thread 'an_invoice_s_payments_are_its_ways' (4135226) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+sam refund.record r1: not held: Reply { kind: Result, correlation_id: "refund.record-18f4933da7042d2a", idempotency_key: Some("r1"), replayed: false, state_token: None, result: Some(Object {"credited_minor": Number(0), "document": String("R-000001"), "invoice_status": String("credited"), "left_minor": Number(0), "lines": Array [Object {"discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(826), "total_minor": Number(10000)}], "of": String("I-000001"), "owed_minor": Number(0), "paid_back_minor": Number(10000), "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(10000)}], "status": String("posted"), "tax_minor": Number(826), "total_minor": Number(10000), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- an_upgrade_from_1_3 stdout ----
+
+thread 'an_upgrade_from_1_3' (4135496) panicked at crates/ledgerd/tests/till_guard.rs:1044:5:
+AlreadyInstalled { pack: "sales", version: "1.3" }
+
+---- describe_lists_the_facts stdout ----
+
+thread 'describe_lists_the_facts' (4135996) panicked at crates/ledgerd/tests/till_guard.rs:1383:32:
+{"errors":[{"code":"ok","exit":0},{"code":"error","exit":1},{"code":"refused","exit":2},{"code":"needs_approval","exit":3},{"code":"invalid","exit":4},{"code":"forbidden","exit":5},{"code":"conflict","exit":6}],"example":"tql refund record --of <text> --line sku=<code>,quantity=<decimal> --restock","inputs":[{"kind":"text","name":"of","required":true,"summary":"The sale or invoice given back, by its number or by the key of the command that made it"},{"fields":[{"kind":"code","name":"sku","required":true,"summary":"The variant"},{"kind":"decimal","name":"quantity","required":true,"summary":"How many, above zero, at most what is left of the line"},{"kind":"decimal","name":"unit_price","required":false,"summary":"The line's price, as a check"},{"kind":"code","name":"tax_code","required":false,"summary":"The line's tax code, as a check"},{"kind":"integer","name":"line","required":false,"summary":"The line's number, when the document has the SKU twice"}],"kind":"records","name":"lines","required":true,"summary":"What is given back: each SKU and its units; its price and tax code, if given, must be the line's"},{"kind":"flag","name":"restock","required":true,"summary":"Whether the goods go back on the shelf at the cost they left at (false: kept or damaged)"},{"kind":"code","name":"location","required":false,"summary":"Where restocked goods go, if not where they left from"},{"fields":[{"kind":"code","name":"method","required":true,"summary":"A way to pay of the business: cash, card, ..."},{"kind":"decimal","name":"amount","required":true,"summary":"How much, in whole cents"}],"kind":"records","name":"payments","required":false,"summary":"How the money is paid back: each way and its amount; together what is paid back"},{"kind":"time","name":"effective_at","required":false,"summary":"When it was given back, if not now: never in the future"}],"kind":"command","left_out":{"cost":["lines.cost_minor"]},"name":"refund.record","owner":"sales","permission":{"all":"group:*","group":"group:sales","resource":"command:refund.record"},"reason":"optional","registry_version":"m8.17+customers.3+sales.6+stock.4","rules":[{"code":"refund-limit","effect":"approval","layer":"module","words":"\"a refund that pays out more than 150.00\", so it needs approval (refund-limit)"}],"summary":"Give back lines of a sale or an invoice at their own figures: the money paid back (an invoice's first settles what it owes), the goods restocked or not"}
+
+---- money_goes_back_the_way_it_came stdout ----
+
+thread 'money_goes_back_the_way_it_came' (4136288) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+sam refund.record r2: not held: Reply { kind: Result, correlation_id: "refund.record-18f4933e42d51d1c", idempotency_key: Some("r2"), replayed: false, state_token: None, result: Some(Object {"credited_minor": Number(0), "document": String("R-000002"), "left_minor": Number(0), "lines": Array [Object {"discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(900), "total_minor": Number(10900)}], "of": String("S-000002"), "paid_back_minor": Number(10900), "payments": Array [Object {"account": String("CARD-CLEARING"), "amount_minor": Number(4899)}, Object {"account": String("CASH"), "amount_minor": Number(6001)}], "status": String("posted"), "tax_minor": Number(900), "total_minor": Number(10900), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- staff_have_a_number_a_day stdout ----
+
+thread 'staff_have_a_number_a_day' (4137080) panicked at crates/ledgerd/tests/till_guard.rs:795:54:
+Reply { kind: Result, correlation_id: "refund.record-18f4933eddc30367", idempotency_key: Some("r20"), replayed: false, state_token: None, result: Some(Object {"credited_minor": Number(0), "document": String("R-000021"), "left_minor": Number(0), "lines": Array [Object {"discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(487), "total_minor": Number(5900)}], "of": String("S-000021"), "paid_back_minor": Number(5900), "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(5900)}], "status": String("posted"), "tax_minor": Number(487), "total_minor": Number(5900), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- the_discounts_together stdout ----
+
+thread 'the_discounts_together' (4137426) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+sam sale.record over-0: not held: Reply { kind: Result, correlation_id: "sale.record-18f4933efc649ffd", idempotency_key: Some("over-0"), replayed: false, state_token: None, result: Some(Object {"document": String("S-000004"), "lines": Array [Object {"discount_minor": Number(2000), "order_discount_minor": Number(1), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(660), "tax_rate": Number(9), "total_minor": Number(7999)}], "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(7999)}], "status": String("posted"), "tax_minor": Number(660), "total_minor": Number(7999), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- the_words_say_the_whole stdout ----
+
+thread 'the_words_say_the_whole' (4137791) panicked at crates/ledgerd/tests/till_guard.rs:1225:54:
+Reply { kind: Result, correlation_id: "refund.record-18f4933f4c91718c", idempotency_key: Some("r2"), replayed: false, state_token: None, result: Some(Object {"credited_minor": Number(10000), "document": String("R-000002"), "invoice_status": String("credited"), "left_minor": Number(0), "lines": Array [Object {"discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(825), "total_minor": Number(10000)}], "of": String("I-000001"), "owed_minor": Number(0), "paid_back_minor": Number(0), "payments": Array [], "status": String("posted"), "tax_minor": Number(825), "total_minor": Number(10000), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- two_halves_are_one stdout ----
+
+thread 'two_halves_are_one' (4137972) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+sam refund.record o2: not held: Reply { kind: Result, correlation_id: "refund.record-18f4933f6c23770a", idempotency_key: Some("o2"), replayed: false, state_token: None, result: Some(Object {"credited_minor": Number(0), "document": String("R-000004"), "invoice_status": String("credited"), "left_minor": Number(0), "lines": Array [Object {"discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(825), "total_minor": Number(10000)}], "of": String("I-000002"), "owed_minor": Number(0), "paid_back_minor": Number(10000), "payments": Array [Object {"account": String("BANK"), "amount_minor": Number(10000)}], "status": String("posted"), "tax_minor": Number(825), "total_minor": Number(10000), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- under_cost_every_way stdout ----
+
+thread 'under_cost_every_way' (4138328) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+sam invoice.issue i: not held: Reply { kind: Result, correlation_id: "invoice.issue-18f4933fcee9798f", idempotency_key: Some("i"), replayed: false, state_token: None, result: Some(Object {"document": String("I-000001"), "lines": Array [Object {"discount_minor": Number(0), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(234), "tax_rate": Number(9), "total_minor": Number(2833)}], "owed_minor": Number(2833), "party": String("P-AMY"), "prices_include_tax": Bool(true), "status": String("issued"), "tax_minor": Number(234), "total_minor": Number(2833), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- under_its_cost stdout ----
+
+thread 'under_its_cost' (4138519) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+sam sale.record under-0: not held: Reply { kind: Result, correlation_id: "sale.record-18f4933fe4de26e5", idempotency_key: Some("under-0"), replayed: false, state_token: None, result: Some(Object {"document": String("S-000002"), "lines": Array [Object {"discount_minor": Number(0), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(234), "tax_rate": Number(9), "total_minor": Number(2833)}], "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(2833)}], "status": String("posted"), "tax_minor": Number(234), "total_minor": Number(2833), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- undone_and_given_again stdout ----
+
+thread 'undone_and_given_again' (4138972) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+sam refund.record r2: not held: Reply { kind: Result, correlation_id: "refund.record-18f493406692f51f", idempotency_key: Some("r2"), replayed: false, state_token: None, result: Some(Object {"credited_minor": Number(0), "document": String("R-000002"), "left_minor": Number(0), "lines": Array [Object {"discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(826), "total_minor": Number(10000)}], "of": String("S-000001"), "paid_back_minor": Number(10000), "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(10000)}], "status": String("posted"), "tax_minor": Number(826), "total_minor": Number(10000), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- undoing_has_a_number_a_day stdout ----
+
+thread 'undoing_has_a_number_a_day' (4138904) panicked at crates/ledgerd/tests/till_guard.rs:910:35:
+called `Option::unwrap()` on a `None` value
+
+---- voids_have_a_number_a_day stdout ----
+
+thread 'voids_have_a_number_a_day' (4139596) panicked at crates/ledgerd/tests/till_guard.rs:864:27:
+called `Option::unwrap()` on a `None` value
+
+---- who_decides_reads_the_loss stdout ----
+
+thread 'who_decides_reads_the_loss' (4139933) panicked at crates/ledgerd/tests/till_guard.rs:91:28:
+sam sale.record s: not held: Reply { kind: Result, correlation_id: "sale.record-18f4934124d104db", idempotency_key: Some("s"), replayed: false, state_token: None, result: Some(Object {"document": String("S-000001"), "lines": Array [Object {"discount_minor": Number(0), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("SR"), "tax_minor": Number(8), "tax_rate": Number(9), "total_minor": Number(100)}], "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(100)}], "status": String("posted"), "tax_minor": Number(8), "total_minor": Number(100), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+
+failures:
+    a_chain_of_exchanges_is_one_paper
+    a_clerk_and_their_agent_share_the_number
+    a_clerk_learns_no_cost
+    a_credit_is_judged_like_money_back
+    a_manager_is_warned_not_stopped
+    a_refund_that_keeps_the_goods
+    a_void_is_a_credit
+    an_agent_undoes_no_sale
+    an_exchange_does_not_wash_the_way
+    an_exchange_has_its_discount_judged
+    an_invoice_s_payments_are_its_ways
+    an_upgrade_from_1_3
+    describe_lists_the_facts
+    money_goes_back_the_way_it_came
+    staff_have_a_number_a_day
+    the_discounts_together
+    the_words_say_the_whole
+    two_halves_are_one
+    under_cost_every_way
+    under_its_cost
+    undoing_has_a_number_a_day
+    undone_and_given_again
+    voids_have_a_number_a_day
+    who_decides_reads_the_loss
+
+test result: FAILED. 2 passed; 24 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.42s
+
+error: test failed, to rerun pass `-p ledgerd --test till_guard`
+error: 1 target failed:
+    `-p ledgerd --test till_guard`
+# ----
+# exit code: 101

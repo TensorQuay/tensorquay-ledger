@@ -13,8 +13,8 @@ use ledger_api::{CommandInfo, CommandRequest, ErrorCode, InputKind, InputSpec};
 use ledger_control::imports::ImportKind;
 use ledger_gate::jobs::{CORE_JOB_KINDS, JobRun};
 use ledger_gate::module::{
-    Boxed, Done, FeedConsumer, FeedJob, Handler, Job, Module, ModuleMigrations, Modules, Printed,
-    ReadHandler, Step,
+    Boxed, Done, Fact, FeedConsumer, FeedJob, Handler, Job, Module, ModuleMigrations, Modules,
+    Printed, ReadHandler, Step,
 };
 use ledger_gate::packs::{Reference, SectionDef};
 use ledger_gate::{Gate, Principal};
@@ -61,6 +61,41 @@ impl Handler for Ping {
 
     fn execute<'a>(&'a self, _step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
         Box::pin(async move { Ok(Done::of(json!({"pong": inputs["note"]}))) })
+    }
+
+    fn landing<'a>(&'a self, _step: Step<'a>, _inputs: &'a Value) -> Boxed<'a, Vec<String>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+}
+
+/// A command that knows something once it has run, under this name.
+struct Knowing(&'static str);
+
+impl Handler for Knowing {
+    fn info(&self) -> CommandInfo {
+        CommandInfo {
+            name: "alpha.know".into(),
+            summary: "A test module's command that knows".into(),
+            inputs: vec![InputSpec::new("note", InputKind::Text, false, "Anything")],
+        }
+    }
+
+    fn group(&self) -> &'static str {
+        "alpha"
+    }
+
+    fn facts(&self) -> Vec<Fact> {
+        vec![Fact {
+            name: self.0,
+            is: "A test's fact",
+            says: "{} known",
+            warns: None,
+            class: None,
+        }]
+    }
+
+    fn execute<'a>(&'a self, _step: Step<'a>, _inputs: &'a Value) -> Boxed<'a, Done> {
+        Box::pin(async { Ok(Done::of(json!({}))) })
     }
 
     fn landing<'a>(&'a self, _step: Step<'a>, _inputs: &'a Value) -> Boxed<'a, Vec<String>> {
@@ -224,6 +259,8 @@ struct Test {
     feed: Option<Arc<AtomicUsize>>,
     /// What the feed consumer saw, when the case keeps it.
     seen: Option<Arc<std::sync::Mutex<Vec<Value>>>>,
+    /// `alpha.know`, with the name of its fact.
+    knows: Option<&'static str>,
     /// `alpha.wait`, with its state.
     wait: Option<Arc<AtomicUsize>>,
     migrated: bool,
@@ -248,6 +285,11 @@ impl Module for Test {
                     job_only: *job_only,
                 }) as Box<dyn Handler>
             })
+            .chain(
+                self.knows
+                    .iter()
+                    .map(|fact| Box::new(Knowing(fact)) as Box<dyn Handler>),
+            )
             .chain(
                 self.wait
                     .iter()
@@ -391,6 +433,24 @@ fn a_module_prints_under_its_own_name() {
             format!(
                 "module alpha prints {}: a field of its own begins with alpha.",
                 fields[0].0
+            )
+        );
+    }
+}
+
+/// A rule reads a fact by its name: one that an input or the core has already would be judged for it.
+#[test]
+fn a_fact_is_named_once() {
+    let with = |fact: &'static str| Test {
+        knows: Some(fact),
+        ..named("alpha")
+    };
+    assert!(Modules::new(vec![Box::new(with("lost"))]).is_ok());
+    for taken in ["note", "amount", "date"] {
+        assert_eq!(
+            refused(vec![Box::new(with(taken))]),
+            format!(
+                "module alpha: alpha.know has the fact {taken}, and an input or a fact of that name already"
             )
         );
     }

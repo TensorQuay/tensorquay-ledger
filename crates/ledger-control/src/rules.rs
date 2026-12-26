@@ -133,6 +133,23 @@ pub fn held(rules: &[Value]) -> ErrorBody {
         .with_fact("rules", json!(rules.iter().map(named).collect::<Vec<_>>()))
 }
 
+/// The same error with what the command knew that these rules read (M8): each fact's amount, its class and its words. The gate
+/// says to each reader what they may read (`known`, in its `classed`).
+pub fn with_known(error: ErrorBody, rules: &[Value], known: &[Value]) -> ErrorBody {
+    let read: Vec<&Value> = known
+        .iter()
+        .filter(|fact| {
+            let name = fact["fact"].as_str().unwrap_or_default();
+            rules.iter().any(|rule| rule["facts"].get(name).is_some())
+        })
+        .collect();
+    if read.is_empty() {
+        error
+    } else {
+        error.with_fact("known", json!(read))
+    }
+}
+
 /// Whether what a rule applies to (`*`, `command:<name>`, `group:<name>`) takes in this command of this group.
 pub fn applies_to(applies: &str, command: &str, group: &str) -> bool {
     applies == "*"

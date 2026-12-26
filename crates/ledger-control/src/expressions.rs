@@ -103,6 +103,11 @@ fn input_value(spec: &InputSpec, value: &Value) -> Option<X> {
     })
 }
 
+/// The names the core gives facts of its own, of any command: a module's fact takes none of them.
+pub const CORE_FACTS: [&str; 9] = [
+    "command", "date", "today", "unit", "actor", "quantity", "lines", "amount", "changed",
+];
+
 /// The facts one command gives, with their types. `amount` only when the rule names its currency.
 fn facts_of(command: &RuleCommand, currency: Option<&str>) -> BTreeMap<String, Type> {
     let (group, command_name) = (command.group.as_str(), command.name.as_str());

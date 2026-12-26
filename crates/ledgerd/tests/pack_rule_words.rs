@@ -99,7 +99,10 @@ fn a_sentence_s_figures_are_its_condition_s() {
         ("domain/sales", "invoice-discount-limit", "* 20", "20 %"),
         ("domain/sales", "quote-discount-limit", "* 20", "20 %"),
         ("domain/sales", "refund-limit", "> 150.00", "150.00"),
-        ("domain/sales", "exchange-limit", "< -150.00", "150.00"),
+        ("domain/sales", "exchange-discount-limit", "* 20", "20 %"),
+        ("domain/sales", "exchange-limit", "> 150.00", "150.00"),
+        ("domain/sales", "void-limit", "> 150.00", "150.00"),
+        ("domain/sales", "refund-goods-not-back", "> 20.00", "20.00"),
         (
             "domain/sales",
             "sale-back-dated",

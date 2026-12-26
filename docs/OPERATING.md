@@ -227,8 +227,8 @@ What waits for its person waits for a manager or the owner where that person may
 When a rule holds a command an agent asked for, the agent gives the person the request's number and its link, such as
 `https://ledger.bugis.lan:7443/approve/APR-000001`. A person who may decide it opens the link, signs in with their
 sign-in name and the code their authenticator app shows, sees the command in plain words, and approves or rejects it.
-The page says first why it waits, in the rule's own sentence: "a discount of more than 20 % on a line or on the whole
-sale". Whoever set the rule wrote that sentence; "The rule, word for word" under it opens what the rule really does. The
+The page says first why it waits, in the rule's own sentence: "money given back by another way than it was
+paid". Whoever set the rule wrote that sentence; "The rule, word for word" under it opens what the rule really does. The
 shop's packs bring theirs from Sales 1.3 and Stock 1.2: an earlier install gets them with `ledgerd pack upgrade`.
 The decision is the same as `tql approval approve`, with the same checks: the person who asked, or the person an agent
 asked for, does not decide.
@@ -897,6 +897,24 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
   `tql document get` and on the page of goods received too. So can who reads the events of money journals.
   The answer to a command sent again leaves out the value of the stock (`valuation`) in the same way, and a task of the
   nightly comparison names the place of a difference without its amounts.
+- **What a shop gives away waits for a person (Sales 1.4).** An earlier install gets it with `ledgerd pack upgrade`.
+  - By staff or the back-office agent: a sale or an invoice that has given back more than 150.00 in all, credited or paid, over all
+    its refunds and exchanges; more than 20.00 of it for goods that didn't return to the shelf; money that goes back by another
+    way than it was paid; a discount of more than 20 % on a line, its
+    share of the order's counted in. By staff: an invoice of more than 150.00 taken back whole.
+  - An invoice whose payment you booked with `journal post` has no way it was paid by: each refund of it in money, by staff, waits. Record what
+    customers pay with `payment record`.
+  - By staff or any agent: goods sold for less than they cost. Who may read costs is told by how much; staff are not.
+  - By any agent: `event reverse` of a sale, or of goods received, moved or counted. Its own journal it takes back alone.
+  - A manager and the owner are warned, not stopped. `staff` record 20 refunds a day, and 20 exchanges, 20 voids, 20 payments
+    undone and 20 refunds undone; a manager does the next. What a clerk's agent does counts in the clerk's number.
+  - **In a clearance sale** a manager sells what goes for less than it cost, or approves each: a business can't switch off a
+    pack's rule.
+  - **A stricter bound of your own** stands beside the pack's:
+    `tql rule set --code broken-over-5 --applies-to command:refund.record --effect approval --condition 'goods_not_back > 5.00' --roles staff`.
+  - **It has a gap until Stock 1.3:** what goods cost is an average that `stock receive` moves, and staff may receive. Who receives many at 0.01
+    can then sell for next to nothing without being asked. Look at the receipts of `staff` until then.
+  - A role you gave `group:sales` yourself has no number a day. `tql describe <command>` lists what a rule may read (`facts`).
 - **`group:audit` at one unit** gives the events of that unit only. Their numbers have no gaps in the whole business, so the
   reader can tell from them how much happens at the others, not what.
 - **A role can have a limit on an amount:** the most one command of it may move, and how many a day.

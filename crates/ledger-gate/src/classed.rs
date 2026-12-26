@@ -82,6 +82,9 @@ pub(crate) fn has_some(catalogue: &Catalogue, command: &str, reply: &Reply) -> b
     reply
         .error_body()
         .is_some_and(|error| tells_a_cost(catalogue, command, error))
+        || reply
+            .error_body()
+            .is_some_and(|error| error.facts.contains_key(KNOWN))
         || reply.warnings().iter().any(|said| !said[WITHOUT].is_null())
         || reply.result_value().is_some_and(|result| {
             parts(catalogue, command)
@@ -103,6 +106,9 @@ pub(crate) fn for_reader(
                 leave_out(result, part.path);
             }
         }
+    }
+    if let Some(error) = reply.error_mut() {
+        say_known(error, classes);
     }
     for said in reply.warnings_mut() {
         reword(said, classes);
@@ -158,6 +164,10 @@ pub(crate) fn event_for(
             leave_out(&mut event["inputs"], part.path);
         }
     }
+    // what a held command knew, kept with its request
+    if let Some(known) = event["result"].get_mut(KNOWN).and_then(Value::as_array_mut) {
+        known.retain(|fact| may_read(fact, classes));
+    }
     event
 }
 
@@ -198,6 +208,46 @@ pub(crate) fn task_for(mut task: Value, classes: &BTreeSet<String>) -> Value {
         ));
     }
     task
+}
+
+/// Where an error and a request keep what the command knew: `[{"fact", "value", "class", "words"}]`.
+pub(crate) const KNOWN: &str = "known";
+
+/// The words of what a command knew that this reader may read.
+pub(crate) fn known_to(known: &Value, classes: &BTreeSet<String>) -> Vec<String> {
+    known
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|fact| may_read(fact, classes))
+        .filter_map(|fact| fact["words"].as_str().map(String::from))
+        .collect()
+}
+
+fn may_read(fact: &Value, classes: &BTreeSet<String>) -> bool {
+    fact["class"]
+        .as_str()
+        .is_none_or(|class| classes.contains(class))
+}
+
+/// A refusal or a hold says what its rules read of what the command knew; who may not read an amount is told none.
+fn say_known(error: &mut ErrorBody, classes: &BTreeSet<String>) {
+    let Some(known) = error.facts.remove(KNOWN) else {
+        return;
+    };
+    let words = known_to(&known, classes);
+    if !words.is_empty() {
+        error.message = format!("{}; {}", error.message, words.join("; "));
+        error.facts.insert(KNOWN.into(), words.into());
+    }
+    for fact in known.as_array().into_iter().flatten() {
+        if !may_read(fact, classes)
+            && let Some(name) = fact["fact"].as_str()
+            && let Some(rules) = error.facts.get_mut("rules")
+        {
+            leave_out(rules, &format!("facts.{name}"));
+        }
+    }
 }
 
 /// The name in a warning under which it says how it reads for who may not read a class: `{"class", "message", "fields"}`,

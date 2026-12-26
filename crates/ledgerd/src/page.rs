@@ -477,6 +477,11 @@ fn request_page(request: &Value, token: &str) -> String {
         })
         .collect();
     body.push_str(&rules);
+    // what the inputs don't say: what the paper gives back in all, what is lost (M8)
+    for known in request["known"].as_array().into_iter().flatten() {
+        let known = known.as_str().unwrap_or_default();
+        body.push_str(&format!("<p><b>{}</b></p>", escaped(known)));
+    }
     // the day is easily read over in a table of inputs: said by itself when it isn't today
     if let Some(dated) = request["dated"].as_str() {
         body.push_str(&format!(
