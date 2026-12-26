@@ -10,8 +10,8 @@
 
 use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
 use ledger_gate::module::{
-    Boxed, COST, Classed, Dates, Done, FeedJob, Handler, ImportColumns, ImportKind, Job, Module,
-    ModuleMigrations, Moves, ReadHandler, ReadSet, Step, database, kernel_call,
+    Boxed, COST, Classed, Dates, Done, Fact, FeedJob, Handler, ImportColumns, ImportKind, Job,
+    Module, ModuleMigrations, Moves, ReadHandler, ReadSet, Step, database, kernel_call,
 };
 use ledger_gate::packs::{CORE_UNITS, Part, Reference, SectionDef};
 use ledger_gate::{Gate, Principal};
@@ -171,6 +171,26 @@ impl Module for Stock {
 /// Opening stock names a location on each line, not one for the whole.
 const OPEN: &str = "stock.open";
 
+/// How far a cost somebody typed is from what the goods cost until now (`mod_stock.known`, migration 0007). Only a receipt and an
+/// opening bring one in: whatever else moves goods takes the cost they have. It warns by a pack's rule, so that
+/// the bound stands in one place. With the cost typed it tells the other: of the class `cost`.
+const COST_MOVED: Fact = Fact {
+    name: "cost_moved",
+    is: "How many times over or under what the goods cost until now the farthest line came in: 1 at the least, 0 for goods without a cost yet",
+    says: "received at {} times over or under what the goods cost until now",
+    warns: None,
+    class: Some(COST),
+};
+
+/// Goods whose first cost this receipt would give, though they moved before.
+const FIRST_COST: Fact = Fact {
+    name: "first_cost",
+    is: "How many of the goods moved before and never had a cost: this receipt gives them their first. Goods new to the ledger are none",
+    says: "{} of the goods moved before and never had a cost",
+    warns: None,
+    class: None,
+};
+
 /// Every unit whose location a line names.
 async fn lines_land(step: Step<'_>, inputs: &Value) -> Result<Vec<String>, ErrorBody> {
     sqlx::query_scalar("select unnest(mod_stock.lines_land($1))")
@@ -237,6 +257,30 @@ impl Handler for Command {
             .iter()
             .map(|path| Classed { class: COST, path })
             .collect()
+    }
+
+    fn facts(&self) -> Vec<Fact> {
+        match (self.info)().name.as_str() {
+            // an opening is there to give goods their first cost
+            OPEN => vec![COST_MOVED],
+            "stock.receive" => vec![COST_MOVED, FIRST_COST],
+            _ => Vec::new(),
+        }
+    }
+
+    fn known<'a>(
+        &'a self,
+        step: Step<'a>,
+        inputs: &'a Value,
+        _result: &'a Value,
+    ) -> Boxed<'a, Value> {
+        Box::pin(async move {
+            sqlx::query_scalar("select mod_stock.known($1)")
+                .bind(inputs)
+                .fetch_one(&mut **step.tx)
+                .await
+                .map_err(database)
+        })
     }
 
     fn job_only(&self) -> bool {
