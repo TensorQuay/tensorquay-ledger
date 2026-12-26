@@ -507,7 +507,7 @@ A file is brought in by steps: upload, map, preview, apply (M7, tasks 6a to 6d).
 - **Map it:**
   `tql import map --batch IMP-000001 --proposed --columns "6:grade" --fixed "roles:customer"`.
   `--proposed` takes the proposal; `--columns` names a column's number and its field (`-` leaves a column out);
-  `--fixed` sets a field for every row.
+  `--fixed` sets a field for every row; several with a semicolon between them (`"roles:customer;note:from the old till"`).
 - **A mapping is checked before it is kept.** A field that does not exist, a required field nothing fills, a field
   filled twice, and a column none of whose values fits its field (dates on a number field) are refused, each by its
   column and its field. The batch stays as it was.
@@ -519,6 +519,37 @@ A file is brought in by steps: upload, map, preview, apply (M7, tasks 6a to 6d).
   no record to update.
 - **An items file can only skip a SKU you already hold:** a variant has no update, so `--on-duplicate update` is
   refused for items.
+- **A platform's orders:** `tql import upload orders.csv --kind orders`, the file as the platform exports it. The rows of one
+  order make one sale, wherever they stand in the file. Beside the proposed columns the mapping says, for the whole file:
+  - `source` (the platform's name), `location` and `tax_code`; `shipping_tax_code` when shipping is taxed otherwise;
+    `untaxed_tax_code` for lines the file marks as not taxable; `export_tax_code` for orders without tax, sent abroad;
+  - which way to pay each of its words is: `method.card-payments:card` for "Card payments".
+
+  All of them in one `--fixed`, a semicolon between two:
+  `tql import map --batch IMP-000003 --proposed --fixed "source:myshop;location:LOC-HOME;tax_code:SR;method.shop-payments:card"`
+- **Bring in the platform's own file, never one saved again from a spreadsheet:** that rounds the orders' ids (`5.12E+12`) and makes many
+  orders one. Such a file is refused.
+- **What becomes of an order:** paid, it is booked with the platform's own total, tax and shipping. Not paid yet or voided, it
+  is `skipped`, with the reason. Its day is the day it was paid. Known already, it is a duplicate. Bring overlapping
+  exports in as you like.
+- **Cancelled and given back in full,** what is left of it is refunded, on the shelf again unless it was shipped. Cancelled
+  with less given back, or changed since (another total, other goods), nothing is booked: a task asks a person, once. So it does for a
+  part given back without a cancellation: the file doesn't say which goods it was for.
+- **Read the preview before you apply it, above all of a file somebody else prepared.** It names who brought it in and who mapped it. Beside
+  an order stands what you would be warned of if you recorded it by hand (sold for less than it cost, no cost yet, less tax than its codes
+  give), and `warned` counts them. What a clerk has to ask for, a manager is only warned of.
+- **An order with a tip,** or paid in two ways, can't be booked from the file: record it by hand.
+- **The file holds your buyers' names and addresses.** Its samples and reasons are shown to who holds the class `personal`, and each look is
+  logged. Its rows are deleted once all is booked; of a file with a fault they stay until it is put right, at most 30 days.
+- **One file a shop:** the goods of a file leave one location. A file with till sales of two shops is refused, naming them.
+- **Give your variants their SKUs first:** a line of an order without one can't be booked.
+- **Type the same `source` every time.** An order that is there under another one is refused, and says which.
+- **An order you reversed is not booked again** by a later file. If you mean it: `--fixed "reversed:again"`, or
+  `--again S-000981` on the command.
+- **An order that doesn't add up is not booked:** a task asks a person, once. A file whose tax was added on top of its totals
+  is refused whole: Ledger records prices with their tax in them.
+- **Shipping** goes to the account of `sales.shipping_account`: set it before the first sale with shipping.
+- **A manager applies the daily file.** Its orders are of other days, so an agent may prepare and preview it, not apply it.
 - **Preview it:** `tql import preview --batch IMP-000001`. Each row is run as the command it becomes, as a dry run, as
   you: nothing is written. The answer counts the outcomes and lists the rows that would not be done:
   - `invalid`: a required cell is empty or a value is not one its field takes, named by its column and field;
@@ -529,15 +560,16 @@ A file is brought in by steps: upload, map, preview, apply (M7, tasks 6a to 6d).
 - **The batch becomes `previewed`** once the last row has been looked at. Add `--dry-run` to look without marking it.
   A large file is asked a page at a time (1,000 rows); `tql` adds the pages up. If the mapping changes while it is
   previewed, `tql` stops: run it again. One page alone: `--after 1000 --limit 1000`.
-- **A parties file's reasons are personal:** they may quote a value, so they are given to who holds the class
-  `personal`, and the read is logged. Anyone else sees each row's outcome, column and field, and a note.
+- **The reasons of a file with people in it are personal** (parties, customers, a platform's orders): they may quote a value, so they are
+  given to who holds the class `personal`, and the read is logged. Anyone else sees each row's outcome, column and field, and a note.
 - **An item's rows:** the first row of an item code adds the item with that row's variant; the rows after it add
   their variants. The item is as its first row says. A later row is checked as the item with its own variant alone,
   so a refusal of the first row is not said again for the rows after it.
 - **Apply it:** `tql import apply --batch IMP-000001`, after a preview. Each row is its own command, as you, with
   the row's key and the import as its source; a row that fails does not stop the others. The answer counts:
   - `applied`: added or updated now; `done`: applied before (by this file and mapping, or by this batch);
-  - `skipped`: a duplicate of an earlier row, or of a record you hold when the mapping says `skip`;
+  - `skipped`: a duplicate of an earlier row, or of a record you hold when the mapping says `skip`; or nothing to book,
+    with the reason;
   - `held`: waiting for an approval, with the request's number;
   - `failed`: a fault of the row's own, or the command's refusal, with its code, rule and reason.
 - **The batch is `applied`** when every row is applied or skipped, else **`partly_applied`**. Fix what failed (the

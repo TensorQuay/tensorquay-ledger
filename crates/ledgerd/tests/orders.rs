@@ -1,0 +1,2056 @@
+//! A platform's orders by file (milestone M8, task 9a; design `m8-shop-track.md`, section 27, with its corrections): cases
+//! IMP-015 to IMP-019, SIM-022 and SGP-008, through the gate and the services, on the reference packs.
+//!
+//! A file is built from rows as the platform writes them: only an order's first row carries its id, its totals and its status.
+//! Prices have their tax in them, at 9%: 109.00 holds 9.00.
+#![cfg(all(feature = "mod-sales", feature = "mod-stock"))]
+
+mod support;
+
+use ledger_api::{CommandRequest, ErrorBody, ErrorCode, Reply};
+use ledger_gate::module::Modules;
+use ledger_gate::{Gate, Principal};
+use ledger_kernel::Role;
+use ledger_kernel::testing::TestDb;
+use ledger_services::packs::{Manifest, Outcome, install};
+use serde_json::{Value, json};
+use std::process::Command;
+use std::sync::Arc;
+
+const STOCK_COUNTRY: &str = "reference/ref-stock-country-1.0.toml";
+const SALES_COUNTRY: &str = "reference/ref-sales-country-1.0.toml";
+const STOCK: &str = "domain/stock-1.1.toml";
+const SALES: &str = "domain/sales-1.5.toml";
+
+fn pack_text(path: &str) -> String {
+    std::fs::read_to_string(format!("{}/../../packs/{path}", env!("CARGO_MANIFEST_DIR"))).unwrap()
+}
+
+fn modules() -> Arc<Modules> {
+    Arc::new(
+        Modules::new(vec![
+            Box::new(ledger_mod_stock::Stock),
+            Box::new(ledger_mod_sales::Sales),
+        ])
+        .unwrap(),
+    )
+}
+
+struct Shop {
+    db: TestDb,
+    g: Gate,
+}
+
+fn request(inputs: Value) -> CommandRequest {
+    CommandRequest {
+        inputs: inputs.as_object().cloned().unwrap_or_default(),
+        reason: None,
+        source: None,
+        state_token: None,
+    }
+}
+
+fn who(actor: &str) -> Principal {
+    Principal {
+        actor: actor.into(),
+        kind: "person".into(),
+        on_behalf_of: None,
+    }
+}
+
+async fn run(g: &Gate, actor: &str, command: &str, inputs: Value, key: &str) -> Reply {
+    g.run_as(&who(actor), command, &request(inputs), Some(key), false)
+        .await
+}
+
+async fn ok(g: &Gate, actor: &str, command: &str, inputs: Value, key: &str) -> Value {
+    let reply = run(g, actor, command, inputs, key).await;
+    assert!(reply.is_ok(), "{command} {key}: {reply:?}");
+    reply.result_value().unwrap().clone()
+}
+
+fn error(reply: &Reply) -> ErrorBody {
+    reply
+        .error_body()
+        .cloned()
+        .unwrap_or_else(|| panic!("expected an error: {reply:?}"))
+}
+
+/// Refused by this rule: exit 2. The error, for its facts and words.
+fn refused(reply: &Reply, rule: &str) -> ErrorBody {
+    let e = error(reply);
+    assert_eq!(e.code, ErrorCode::Refused, "{reply:?}");
+    assert_eq!(reply.exit_code(), 2);
+    assert_eq!(
+        e.rule.as_ref().map(|r| r.id.as_str()),
+        Some(rule),
+        "{reply:?}"
+    );
+    e
+}
+
+/// Invalid input: exit 4. Its words.
+fn invalid(reply: &Reply) -> String {
+    let e = error(reply);
+    assert_eq!(e.code, ErrorCode::Invalid, "{reply:?}");
+    assert_eq!(reply.exit_code(), 4);
+    e.message
+}
+
+async fn installed(gate: &Gate, path: &str) {
+    let manifest = Manifest::parse(&pack_text(path)).unwrap();
+    let outcome = install(gate, &manifest, false, None).await;
+    assert!(
+        matches!(outcome, Outcome::Installed { .. }),
+        "{path}: {outcome:?}"
+    );
+}
+
+async fn setting(g: &Gate, code: &str, value: &str) {
+    ok(
+        g,
+        "owner",
+        "setting.set",
+        json!({"code": code, "value": value}),
+        &format!("set-{code}-{value}"),
+    )
+    .await;
+}
+
+/// A setting that holds from a day (a past one too: these settings do not change from a date).
+async fn setting_from(g: &Gate, code: &str, value: &str, from: &str) {
+    ok(
+        g,
+        "owner",
+        "setting.set",
+        json!({"code": code, "value": value, "valid_from": from}),
+        &format!("set-{code}-{value}-{from}"),
+    )
+    .await;
+}
+
+/// The shop of tasks 5a to 5c (Bugis Shoes: two shops, a hundred BAG-1 at 20.00 at LOC-BUGIS), with `ana` staff and
+/// `mia` manager at SHOP-BUGIS and `max` manager at the root; the payout's accounts set, and the fee's code `TX` from
+/// 2023-01-01.
+async fn shop() -> Shop {
+    shop_with(&[], Some("2023-01-01")).await
+}
+
+/// The shop with some settings left unset, and the fee's code `TX` from a day, or never set.
+async fn shop_with(unset: &[&str], fee_code_from: Option<&str>) -> Shop {
+    let db = support::fresh().await;
+    let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
+        .args([
+            "init",
+            "--business",
+            "Bugis Shoes",
+            "--time-zone",
+            "Asia/Singapore",
+        ])
+        .env_clear()
+        .envs(db.env(Role::Owner))
+        .output()
+        .unwrap();
+    assert!(
+        init.status.success(),
+        "{}",
+        String::from_utf8_lossy(&init.stderr)
+    );
+    let inst = Gate::open_as_installer(db.owner.clone())
+        .await
+        .unwrap()
+        .with_modules(modules());
+    for path in [STOCK_COUNTRY, SALES_COUNTRY, STOCK, SALES] {
+        installed(&inst, path).await;
+    }
+    let g = Gate::open(db.app.clone())
+        .await
+        .unwrap()
+        .with_modules(modules());
+    for unit in ["SHOP-BUGIS", "SHOP-ORCHARD"] {
+        ok(
+            &g,
+            "owner",
+            "unit.add",
+            json!({"code": unit, "name": unit, "under": "ROOT"}),
+            &format!("u-{unit}"),
+        )
+        .await;
+    }
+    ok(
+        &g,
+        "owner",
+        "location.add",
+        json!({"code": "LOC-BUGIS", "name": "LOC-BUGIS", "kind": "shop", "unit": "SHOP-BUGIS"}),
+        "l-bugis",
+    )
+    .await;
+    ok(
+        &g,
+        "owner",
+        "item.add",
+        json!({"code": "BAG", "name": "Bag", "kind": "good", "variants": [{"sku": "BAG-1"}]}),
+        "i-bag",
+    )
+    .await;
+    ok(
+        &g,
+        "owner",
+        "party.add",
+        json!({"code": "P-SUPPLY", "kind": "organisation", "name": "Supply", "roles": ["supplier"]}),
+        "p-supply",
+    )
+    .await;
+    for (actor, role, unit) in [
+        ("ana", "staff", "SHOP-BUGIS"),
+        ("mia", "manager", "SHOP-BUGIS"),
+        ("max", "manager", "ROOT"),
+    ] {
+        ok(
+            &g,
+            "owner",
+            "actor.add",
+            json!({"code": actor, "kind": "person"}),
+            &format!("a-{actor}"),
+        )
+        .await;
+        ok(
+            &g,
+            "owner",
+            "role.grant",
+            json!({"actor": actor, "role": role, "units": [unit]}),
+            &format!("g-{actor}"),
+        )
+        .await;
+    }
+    for (code, value) in [
+        ("sales.sales_account", "SALES"),
+        ("sales.customers_boundary", "BND-CUSTOMERS"),
+        ("sales.method.cash", "CASH"),
+        ("sales.method.card", "PLATFORM-CLEARING"),
+        ("sales.shipping_account", "SALES"),
+        ("tax.rounding", "line"),
+        ("sales.payout_clearing_account", "PLATFORM-CLEARING"),
+        ("sales.payout_account", "BANK"),
+        ("sales.fee_account", "FEES"),
+        ("tax.input_account", "GST-INPUT"),
+    ] {
+        if !unset.contains(&code) {
+            setting(&g, code, value).await;
+        }
+    }
+    if let Some(from) = fee_code_from {
+        setting_from(&g, "sales.fee_tax_code", "TX", from).await;
+    }
+    ok(
+        &g,
+        "owner",
+        "stock.receive",
+        json!({"location": "LOC-BUGIS", "supplier": "P-SUPPLY",
+               "lines": [{"sku": "BAG-1", "quantity": "100", "unit_cost": "20.00"}]}),
+        "r-bag",
+    )
+    .await;
+    Shop { db, g }
+}
+
+/// The header line as the platform's help page lists its columns (read 23 December 2026), in its order: it has columns of its own
+/// called Source and Location, and Phone twice.
+const HEADS: [&str; 78] = [
+    "Name",
+    "Phone",
+    "Email",
+    "Financial Status",
+    "Paid at",
+    "Fulfillment Status",
+    "Fulfilled at",
+    "Accepts Marketing",
+    "Currency",
+    "Subtotal",
+    "Shipping",
+    "Taxes",
+    "Total",
+    "Discount Code",
+    "Discount Amount",
+    "Shipping Method",
+    "Created at",
+    "Lineitem quantity",
+    "Lineitem name",
+    "Lineitem price",
+    "Lineitem compare at price",
+    "Lineitem sku",
+    "Lineitem requires shipping",
+    "Lineitem taxable",
+    "Lineitem fulfillment status",
+    "Billing Name",
+    "Billing Street",
+    "Billing Address1",
+    "Billing Address2",
+    "Billing Company",
+    "Billing City",
+    "Billing Zip",
+    "Billing Province",
+    "Billing Province Name",
+    "Billing Country",
+    "Billing Phone",
+    "Shipping Name",
+    "Shipping Street",
+    "Shipping Address1",
+    "Shipping Address2",
+    "Shipping Company",
+    "Shipping City",
+    "Shipping Zip",
+    "Shipping Province",
+    "Shipping Province Name",
+    "Shipping Country",
+    "Shipping Phone",
+    "Notes",
+    "Note Attributes",
+    "Cancelled at",
+    "Payment Method",
+    "Payment References",
+    "Refunded Amount",
+    "Vendor",
+    "Outstanding Balance",
+    "Employee",
+    "Location",
+    "Device ID",
+    "Id",
+    "Tags",
+    "Risk Level",
+    "Source",
+    "Lineitem discount",
+    "Tax 1 Name",
+    "Tax 1 Value",
+    "Tax 2 Name",
+    "Tax 2 Value",
+    "Tax 3 Name",
+    "Tax 3 Value",
+    "Tax 4 Name",
+    "Tax 4 Value",
+    "Tax 5 Name",
+    "Tax 5 Value",
+    "Phone",
+    "Payment ID",
+    "Payment terms",
+    "Next payment due at",
+    "Checkout fees",
+];
+
+/// Where a column stands, from 0.
+fn at(head: &str) -> usize {
+    HEADS.iter().position(|known| *known == head).unwrap()
+}
+
+/// One order: its first row, changed by `with` (a header and its cell), then a row for each further line.
+fn order(name: &str, id: &str, with: &[(&str, &str)], more: &[(&str, &str)]) -> Vec<Vec<String>> {
+    let first = [
+        ("Name", name),
+        ("Id", id),
+        ("Created at", "2026-01-05 10:15:00 +0800"),
+        ("Financial Status", "paid"),
+        ("Currency", "SGD"),
+        ("Subtotal", "109.00"),
+        ("Shipping", "0.00"),
+        ("Taxes", "9.00"),
+        ("Total", "109.00"),
+        ("Payment Method", "Shop Payments"),
+        ("Lineitem sku", "BAG-1"),
+        ("Lineitem quantity", "1"),
+        ("Lineitem price", "109.00"),
+        ("Lineitem discount", "0.00"),
+        ("Lineitem taxable", "true"),
+        ("Refunded Amount", "0.00"),
+        ("Source", "web"),
+        ("Location", "Bugis Junction"),
+        ("Paid at", "2026-01-05 10:16:00 +0800"),
+    ];
+    let cell = |head: &str| {
+        let given = with
+            .iter()
+            .chain(first.iter())
+            .find(|(known, _)| *known == head);
+        given.map_or(String::new(), |(_, value)| (*value).to_string())
+    };
+    let mut rows = vec![HEADS.iter().map(|head| cell(head)).collect::<Vec<_>>()];
+    for (quantity, price) in more {
+        rows.push(
+            HEADS
+                .iter()
+                .map(|head| match *head {
+                    "Name" => name.to_string(),
+                    "Lineitem sku" => "BAG-1".into(),
+                    "Lineitem quantity" => (*quantity).into(),
+                    "Lineitem price" => (*price).into(),
+                    "Lineitem taxable" => "true".into(),
+                    _ => String::new(),
+                })
+                .collect(),
+        );
+    }
+    rows
+}
+
+fn fixed() -> Value {
+    json!({"source": "web", "location": "LOC-BUGIS", "tax_code": "SR", "method.shop-payments": "card"})
+}
+
+fn with(mut all: Value, more: Value) -> Value {
+    for (key, value) in more.as_object().unwrap() {
+        all[key] = value.clone();
+    }
+    all
+}
+
+async fn step(s: &Shop, actor: &str, command: &str, inputs: Value, key: &str) -> Reply {
+    ledger_services::run_as(
+        &s.g,
+        &who(actor),
+        command,
+        &request(inputs),
+        Some(key),
+        false,
+    )
+    .await
+}
+
+fn answer(reply: &Reply) -> Value {
+    assert!(reply.is_ok(), "{reply:?}");
+    reply.result_value().unwrap().clone()
+}
+
+/// A file uploaded as a kind; its digest is its rows'.
+async fn uploaded(s: &Shop, kind: &str, heads: &[&str], rows: &[Vec<String>], key: &str) -> String {
+    use sha2::{Digest, Sha512};
+    let digest: String = Sha512::digest(serde_json::to_vec(rows).unwrap())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let numbered: Vec<Value> = rows
+        .iter()
+        .enumerate()
+        .map(|(n, cells)| json!({"n": n + 1, "cells": cells}))
+        .collect();
+    let up = json!({"kind": kind, "file_name": "orders.csv", "file_digest": digest, "headers": heads,
+                    "total_rows": rows.len(), "rows": numbered});
+    answer(&step(s, "owner", "import.upload", up, &format!("{key}-up")).await)["batch"]
+        .as_str()
+        .unwrap()
+        .into()
+}
+
+async fn mapped(s: &Shop, rows: &[Vec<String>], fixed: Value, key: &str) -> String {
+    let batch = uploaded(s, "orders", &HEADS, rows, key).await;
+    answer(
+        &step(
+            s,
+            "owner",
+            "import.map",
+            json!({"batch": batch, "proposed": true, "fixed": fixed}),
+            &format!("{key}-map"),
+        )
+        .await,
+    );
+    batch
+}
+
+/// A file brought in: its preview and what applying it did.
+async fn brought(s: &Shop, rows: &[Vec<String>], fixed: Value, key: &str) -> (Value, Value) {
+    let batch = mapped(s, rows, fixed, key).await;
+    let seen = answer(
+        &step(
+            s,
+            "owner",
+            "import.preview",
+            json!({"batch": batch}),
+            &format!("{key}-pv"),
+        )
+        .await,
+    );
+    let done = answer(
+        &step(
+            s,
+            "owner",
+            "import.apply",
+            json!({"batch": batch}),
+            &format!("{key}-ap"),
+        )
+        .await,
+    );
+    (seen, done)
+}
+
+async fn count(s: &Shop, sql: &'static str) -> i64 {
+    sqlx::query_scalar(sql)
+        .fetch_one(&s.db.owner)
+        .await
+        .unwrap()
+}
+
+async fn sales(s: &Shop) -> i64 {
+    count(
+        s,
+        "select count(*) from kernel.document where doc_type = 'sale' and status = 'posted'",
+    )
+    .await
+}
+
+async fn asked(s: &Shop) -> i64 {
+    count(
+        s,
+        "select count(*) from control.task where kind = 'flag' and status = 'open'",
+    )
+    .await
+}
+
+async fn on_hand(s: &Shop) -> i64 {
+    count(s, "select sum(b.quantity_posted)::bigint from kernel.balance b join kernel.account a on a.business_id = b.business_id \
+              and a.id = b.account_id where a.code = 'LOC-BUGIS'").await
+}
+
+async fn minor(s: &Shop, account: &str) -> i64 {
+    sqlx::query_scalar("select coalesce(sum(b.amount_posted_minor), 0)::bigint from kernel.balance b join kernel.account a \
+                        on a.business_id = b.business_id and a.id = b.account_id where a.code = $1")
+        .bind(account).fetch_one(&s.db.owner).await.unwrap()
+}
+
+/// Three lines of 109.00.
+fn three(name: &str, id: &str) -> Vec<Vec<String>> {
+    order(
+        name,
+        id,
+        &[
+            ("Subtotal", "327.00"),
+            ("Taxes", "27.00"),
+            ("Total", "327.00"),
+        ],
+        &[("1", "109.00"), ("1", "109.00")],
+    )
+}
+
+#[tokio::test]
+async fn imp_015_an_order_of_three_rows() {
+    let s = shop().await;
+    let events = count(
+        &s,
+        "select count(*) from kernel.event where command = 'sale.record'",
+    )
+    .await;
+    let (seen, done) = brought(&s, &three("#1042", "900001"), fixed(), "a").await;
+    assert_eq!(seen["groups"], 1);
+    assert_eq!(seen["rows"][0]["rows"], json!([1, 2, 3]));
+    assert_eq!(seen["rows"][0]["outcome"], "would_be_done", "{seen}");
+    assert_eq!(
+        (&done["counts"]["applied"], &done["state"]),
+        (&json!(3), &json!("applied")),
+        "{done}"
+    );
+    assert_eq!(
+        count(
+            &s,
+            "select count(*) from kernel.event where command = 'sale.record'"
+        )
+        .await
+            - events,
+        1
+    );
+    assert_eq!(count(&s, "select count(*) from kernel.document_line l join kernel.document d on d.business_id = l.business_id \
+                          and d.id = l.document_id where d.doc_type = 'sale'").await, 3);
+    assert_eq!(minor(&s, "GST-OUTPUT").await, -2_700);
+}
+
+#[tokio::test]
+async fn imp_016_the_same_file_twice_then_an_overlap() {
+    let s = shop().await;
+    let monday = order("#1", "1", &[], &[]);
+    brought(&s, &monday, fixed(), "a").await;
+    let (_, again) = brought(&s, &monday, fixed(), "b").await;
+    assert_eq!(again["counts"], json!({"done": 1}));
+    let both = [monday, order("#2", "2", &[], &[])].concat();
+    let (seen, done) = brought(&s, &both, fixed(), "c").await;
+    assert_eq!(seen["rows"][0]["outcome"], "duplicate_of_record");
+    assert_eq!(done["counts"], json!({"skipped": 1, "applied": 1}));
+    assert_eq!(
+        (sales(&s).await, done["state"].as_str()),
+        (2, Some("applied"))
+    );
+}
+
+/// The usual case of a first file: one order can't be booked, the shop puts it right, and applies the file again. What is done has no
+/// cells any more (what stood in them went when it was booked), and is known by the name and the id it kept. The order that failed
+/// was cancelled with a part given back, which a person is asked about: not before it is booked.
+#[tokio::test]
+async fn a_file_partly_applied_is_applied_again() {
+    let s = shop().await;
+    let rows = [
+        three("#1", "1"),
+        order(
+            "#2",
+            "2",
+            &[
+                ("Lineitem sku", "BAG-2"),
+                ("Cancelled at", "2026-01-07 12:00:00 +0800"),
+                ("Refunded Amount", "60.00"),
+            ],
+            &[],
+        ),
+        order("#3", "3", &[], &[]),
+    ]
+    .concat();
+    let batch = mapped(&s, &rows, fixed(), "a").await;
+    let page = json!({"batch": batch});
+    answer(&step(&s, "owner", "import.preview", page.clone(), "a-pv").await);
+    let done = answer(&step(&s, "owner", "import.apply", page.clone(), "a-ap").await);
+    assert_eq!(done["counts"], json!({"applied": 4, "failed": 1}), "{done}");
+    assert_eq!(done["state"], "partly_applied");
+    let kept = "select count(*) from control.import_row where cells is not null";
+    assert_eq!(count(&s, kept).await, 1, "what is booked has no cells");
+    assert_eq!(
+        asked(&s).await,
+        0,
+        "nobody is asked about what isn't booked"
+    );
+    let more =
+        json!({"code": "BAG-B", "name": "Bag B", "kind": "good", "variants": [{"sku": "BAG-2"}]});
+    ok(&s.g, "owner", "item.add", more, "bag-2").await;
+    let goods = json!({"location": "LOC-BUGIS", "supplier": "P-SUPPLY",
+                       "lines": [{"sku": "BAG-2", "quantity": "3", "unit_cost": "20.00"}]});
+    ok(&s.g, "owner", "stock.receive", goods, "bag-2-in").await;
+    let done = answer(&step(&s, "owner", "import.apply", page, "b-ap").await);
+    assert_eq!(done["counts"], json!({"done": 4, "applied": 1}), "{done}");
+    assert_eq!(done["groups"], 3, "{done}");
+    let first = &done["rows"][0];
+    assert_eq!(
+        (&first["name"], &first["rows"]),
+        (&json!("#1"), &json!([1, 2, 3])),
+        "{done}"
+    );
+    assert_eq!(asked(&s).await, 1);
+    assert_eq!(
+        (sales(&s).await, done["state"].as_str()),
+        (3, Some("applied"))
+    );
+}
+
+/// The file has every buyer's name, address, phone and e-mail, and nobody asked for them. Once its orders are booked none of it is
+/// anywhere in the database: every column of every table is searched.
+#[tokio::test]
+async fn nothing_of_the_buyers_stays() {
+    let s = shop().await;
+    let buyer = [
+        ("Email", "wei.ling.buyer@example.test"),
+        ("Billing Name", "Buyer Wei Ling"),
+        ("Billing Street", "Blk 999 Nowhere Avenue 7"),
+        ("Billing Phone", "+65 0000 4711"),
+        ("Shipping Name", "Buyer Wei Ling"),
+        ("Phone", "+65 0000 4711"),
+        ("Notes", "leave it with the neighbour at 07-4711"),
+    ];
+    let rows = order("#1", "1", &buyer, &[]);
+    let batch = mapped(&s, &rows, fixed(), "a").await;
+    let tables: Vec<String> = sqlx::query_scalar(
+        "select format('%I.%I', n.nspname, c.relname) from pg_class c join pg_namespace n on n.oid = c.relnamespace \
+          where c.relkind in ('r', 'p') and n.nspname not in ('pg_catalog', 'information_schema') and n.nspname !~ '^pg_' order by 1",
+    )
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap();
+    assert!(tables.len() > 60, "{} tables", tables.len());
+    let held = async || {
+        let mut found = Vec::new();
+        for table in &tables {
+            // no word a digest could hold by chance: four digits stand in one sooner or later
+            for word in [
+                "wei.ling",
+                "Wei Ling",
+                "Nowhere Avenue",
+                "0000 4711",
+                "neighbour",
+            ] {
+                let sql = format!("select count(*) from {table} t where strpos(t::text, $1) > 0");
+                let rows: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+                    .bind(word)
+                    .fetch_one(&s.db.owner)
+                    .await
+                    .unwrap();
+                if rows > 0 {
+                    found.push(format!("{table}: {word}"));
+                }
+            }
+        }
+        found
+    };
+    assert_eq!(
+        held().await.len(),
+        5,
+        "while the file is open its rows are there, and only there"
+    );
+    let page = json!({"batch": batch});
+    answer(&step(&s, "owner", "import.preview", page.clone(), "a-pv").await);
+    let done = answer(&step(&s, "owner", "import.apply", page, "a-ap").await);
+    assert_eq!(done["state"], "applied", "{done}");
+    assert_eq!(held().await, Vec::<String>::new());
+}
+
+/// A file ended with an order left undone: what was booked stays, counted by its rows, and ending it asks nobody and books nothing.
+#[tokio::test]
+async fn a_file_ended_asks_nobody() {
+    let s = shop().await;
+    // the order of three rows has its last one after the order that can't be booked
+    let mut rows = three("#1", "1");
+    let last = rows.pop().unwrap();
+    rows.extend(order("#2", "2", &[("Lineitem sku", "BAG-2")], &[]));
+    rows.push(last);
+    let batch = mapped(&s, &rows, fixed(), "a").await;
+    let page = json!({"batch": batch});
+    answer(&step(&s, "owner", "import.preview", page.clone(), "a-pv").await);
+    answer(&step(&s, "owner", "import.apply", page.clone(), "a-ap").await);
+    let before = asked(&s).await;
+    let ended = answer(&step(&s, "owner", "import.close", page, "a-end").await);
+    assert_eq!(
+        ended["counts"],
+        json!({"applied": 3, "skipped": 0, "held": 0, "failed": 1}),
+        "{ended}"
+    );
+    assert_eq!((sales(&s).await, asked(&s).await), (1, before));
+    let kept = "select count(*) from control.import_row where cells is not null or outcome is null";
+    assert_eq!(count(&s, kept).await, 0);
+    let named = "select count(*) from control.import_row where outcome = 'applied' and key = '#1' and item is not distinct from '1'";
+    assert_eq!(
+        count(&s, named).await,
+        1,
+        "its id is on the order's first row"
+    );
+}
+
+#[tokio::test]
+async fn imp_017_cancelled_before_shipping_and_after() {
+    let s = shop().await;
+    let ship = [
+        ("Subtotal", "109.00"),
+        ("Shipping", "5.00"),
+        ("Taxes", "9.41"),
+        ("Total", "114.00"),
+    ];
+    let shipped = [
+        ship.as_slice(),
+        &[
+            ("Fulfillment Status", "fulfilled"),
+            ("Fulfilled at", "2026-01-06 09:00:00 +0800"),
+        ],
+    ]
+    .concat();
+    let first = [
+        order("#1", "1", &ship, &[]),
+        order("#2", "2", &shipped, &[]),
+    ]
+    .concat();
+    let before = on_hand(&s).await;
+    brought(&s, &first, fixed(), "a").await;
+    assert_eq!(on_hand(&s).await, before - 2);
+    assert_eq!(
+        count(
+            &s,
+            "select count(*) from mod_sales.platform_order where shipped_on = '2026-01-06'"
+        )
+        .await,
+        1
+    );
+    let cancelled = [
+        ("Cancelled at", "2026-01-07 12:00:00 +0800"),
+        ("Refunded Amount", "114.00"),
+    ];
+    let later = [
+        order("#1", "1", &[&ship[..], &cancelled[..]].concat(), &[]),
+        order("#2", "2", &[&shipped[..], &cancelled[..]].concat(), &[]),
+    ]
+    .concat();
+    let (seen, done) = brought(&s, &later, fixed(), "b").await;
+    assert_eq!(
+        seen["rows"][0]["note"], "cancelled: refund of 114.00",
+        "shipping goes back too: {seen}"
+    );
+    assert_eq!(done["counts"], json!({"applied": 2}), "{done}");
+    assert_eq!(
+        on_hand(&s).await,
+        before - 1,
+        "the one that was shipped is not on the shelf again"
+    );
+    for account in ["SALES", "GST-OUTPUT", "PLATFORM-CLEARING"] {
+        assert_eq!(minor(&s, account).await, 0, "{account}");
+    }
+}
+
+#[tokio::test]
+async fn imp_018_a_fault_on_row_2() {
+    let s = shop().await;
+    let mut rows = three("#1", "1");
+    rows[1][at("Lineitem quantity")] = "two".into();
+    rows.extend(order("#2", "2", &[], &[]));
+    let (seen, done) = brought(&s, &rows, fixed(), "a").await;
+    assert_eq!(seen["rows"][0]["outcome"], "invalid");
+    assert!(
+        seen["rows"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .starts_with("row 2: "),
+        "{seen}"
+    );
+    assert_eq!(done["counts"], json!({"failed": 3, "applied": 1}));
+    assert_eq!(
+        (sales(&s).await, done["state"].as_str()),
+        (1, Some("partly_applied"))
+    );
+}
+
+#[tokio::test]
+async fn a_mapping_refused() {
+    let s = shop().await;
+    let batch = uploaded(&s, "orders", &HEADS, &order("#1", "1", &[], &[]), "a").await;
+    let map = async |more: Value, key: &str| {
+        let reply = step(
+            &s,
+            "owner",
+            "import.map",
+            with(
+                json!({"batch": batch, "proposed": true, "fixed": fixed()}),
+                more,
+            ),
+            key,
+        )
+        .await;
+        invalid(&reply)
+    };
+    assert!(
+        map(json!({"on_duplicate": "update"}), "m1")
+            .await
+            .contains("takes skip"),
+        "IMP-019"
+    );
+    let without = with(fixed(), json!({"prices_include_tax": "no"}));
+    assert!(
+        map(json!({"fixed": without}), "m2")
+            .await
+            .contains("with their tax in them")
+    );
+    assert!(map(json!({"columns": {(at("Source") + 1).to_string(): "source"}, "fixed": {"location": "LOC-BUGIS", "tax_code": "SR"}}), "m3").await.contains("one value for the whole file"));
+    assert!(
+        map(
+            json!({"columns": {(at("Email") + 1).to_string(): "method.cash"}}),
+            "m4"
+        )
+        .await
+        .contains("one value for the whole file")
+    );
+}
+
+/// Rows 1, 2 and 4 are one order, whoever sorted the sheet; and a page holds whole orders.
+#[tokio::test]
+async fn a_group_split_across_the_file() {
+    let s = shop().await;
+    let mut rows = three("#1", "1");
+    rows.insert(2, order("#2", "2", &[], &[]).remove(0));
+    let batch = mapped(&s, &rows, fixed(), "a").await;
+    let page = async |after: i64, step_name: &str| {
+        answer(
+            &step(
+                &s,
+                "owner",
+                step_name,
+                json!({"batch": batch, "after": after, "limit": 2}),
+                &format!("{step_name}-{after}"),
+            )
+            .await,
+        )
+    };
+    let first = page(0, "import.preview").await;
+    assert_eq!(
+        (&first["rows"][0]["rows"], &first["groups"]),
+        (&json!([1, 2, 4]), &json!(1)),
+        "{first}"
+    );
+    let second = page(2, "import.preview").await;
+    assert_eq!(second["rows"][0]["rows"], json!([3]));
+    page(0, "import.apply").await;
+    let last = page(2, "import.apply").await;
+    assert_eq!(
+        (last["state"].as_str(), sales(&s).await),
+        (Some("applied"), 2)
+    );
+}
+
+#[tokio::test]
+async fn a_name_nobody_wrote_and_a_name_twice() {
+    let s = shop().await;
+    let two = [order("#1", "1", &[], &[]), order("#1", "2", &[], &[])].concat();
+    let (seen, _) = brought(&s, &two, fixed(), "a").await;
+    assert!(
+        seen["rows"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("two orders have the name #1"),
+        "{seen}"
+    );
+    let (seen, _) = brought(&s, &order("", "3", &[], &[]), fixed(), "b").await;
+    assert_eq!(
+        (&seen["rows"][0]["outcome"], &seen["rows"][0]["field"]),
+        (&json!("invalid"), &json!("order"))
+    );
+    assert_eq!(sales(&s).await, 0);
+}
+
+#[tokio::test]
+async fn sim_022_an_order_that_does_not_add_up_is_asked_about_once() {
+    let s = shop().await;
+    let wrong = order(
+        "#1",
+        "1",
+        &[("Total", "120.00"), ("Subtotal", "120.00")],
+        &[],
+    );
+    let (seen, done) = brought(&s, &wrong, fixed(), "a").await;
+    assert!(
+        seen["rows"][0]["asks"]
+            .as_str()
+            .unwrap()
+            .contains("doesn't add up"),
+        "{seen}"
+    );
+    assert_eq!(
+        (done["counts"].clone(), sales(&s).await, asked(&s).await),
+        (json!({"failed": 1}), 0, 1)
+    );
+    // tomorrow's file has it too: nobody is asked twice, open or closed
+    brought(
+        &s,
+        &[wrong.clone(), order("#2", "2", &[], &[])].concat(),
+        fixed(),
+        "b",
+    )
+    .await;
+    assert_eq!(asked(&s).await, 1);
+    let task: String = sqlx::query_scalar("select id::text from control.task where kind = 'flag'")
+        .fetch_one(&s.db.owner)
+        .await
+        .unwrap();
+    ok(
+        &s.g,
+        "owner",
+        "task.close",
+        json!({"task": task, "note": "by hand"}),
+        "close",
+    )
+    .await;
+    brought(
+        &s,
+        &[wrong, order("#3", "3", &[], &[])].concat(),
+        fixed(),
+        "c",
+    )
+    .await;
+    assert_eq!(asked(&s).await, 0);
+    brought(
+        &s,
+        &order(
+            "#1",
+            "1",
+            &[("Total", "130.00"), ("Subtotal", "130.00")],
+            &[],
+        ),
+        fixed(),
+        "d",
+    )
+    .await;
+    assert_eq!(asked(&s).await, 1, "other figures are another question");
+}
+
+#[tokio::test]
+async fn an_order_of_nothing() {
+    let s = shop().await;
+    let gift = order(
+        "#1",
+        "1",
+        &[
+            ("Subtotal", "0.00"),
+            ("Taxes", "0.00"),
+            ("Total", "0.00"),
+            ("Lineitem discount", "109.00"),
+        ],
+        &[],
+    );
+    let (seen, _) = brought(&s, &gift, fixed(), "a").await;
+    assert!(
+        seen["rows"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("a stock adjustment"),
+        "{seen}"
+    );
+    assert_eq!((sales(&s).await, asked(&s).await), (0, 1));
+}
+
+#[tokio::test]
+async fn the_tax_is_in_the_total_or_the_file_is_refused() {
+    let s = shop().await;
+    brought(&s, &order("#1", "1", &[], &[]), fixed(), "a").await;
+    assert_eq!(
+        (minor(&s, "SALES").await, minor(&s, "GST-OUTPUT").await),
+        (-10_000, -900),
+        "no discount is made of the tax"
+    );
+    let on_top = order(
+        "#3",
+        "3",
+        &[("Subtotal", "100.00"), ("Lineitem price", "100.00")],
+        &[],
+    );
+    let batch = mapped(
+        &s,
+        &[order("#2", "2", &[], &[]), on_top].concat(),
+        fixed(),
+        "b",
+    )
+    .await;
+    // on the first page already, though the order is on the second
+    let reply = step(
+        &s,
+        "owner",
+        "import.preview",
+        json!({"batch": batch, "limit": 1}),
+        "b-pv",
+    )
+    .await;
+    assert!(refused(&reply, "import.tax-on-top").message.contains("#3"));
+    let free = order(
+        "#4",
+        "4",
+        &[("Taxes", "0.00"), ("Lineitem taxable", "false")],
+        &[],
+    );
+    brought(
+        &s,
+        &free,
+        with(fixed(), json!({"untaxed_tax_code": "ES"})),
+        "c",
+    )
+    .await;
+    assert_eq!((sales(&s).await, minor(&s, "GST-OUTPUT").await), (2, -900));
+}
+
+#[tokio::test]
+async fn sgp_008_the_platform_s_tax_is_booked() {
+    let s = shop().await;
+    brought(
+        &s,
+        &order("#1", "1", &[("Taxes", "9.01")], &[]),
+        fixed(),
+        "a",
+    )
+    .await;
+    assert_eq!(
+        (minor(&s, "GST-OUTPUT").await, asked(&s).await),
+        (-901, 0),
+        "a cent is rounding"
+    );
+    brought(
+        &s,
+        &order("#2", "2", &[("Taxes", "9.03")], &[]),
+        fixed(),
+        "b",
+    )
+    .await;
+    assert_eq!(
+        (minor(&s, "GST-OUTPUT").await, asked(&s).await),
+        (-1_804, 1)
+    );
+    let line = json!([{"sku": "BAG-1", "quantity": "1", "unit_price": "109.00", "tax_code": "SR"}]);
+    let counter = json!({"location": "LOC-BUGIS", "lines": line, "payments": [{"method": "cash", "amount": "109.00"}], "tax_stated": "9.00"});
+    refused(
+        &run(&s.g, "owner", "sale.record", counter, "c").await,
+        "sale.tax-stated-needs-source",
+    );
+}
+
+#[tokio::test]
+async fn a_line_not_taxable_needs_its_own_code() {
+    let s = shop().await;
+    let rows = order(
+        "#1",
+        "1",
+        &[("Taxes", "0.00"), ("Lineitem taxable", "false")],
+        &[],
+    );
+    let (seen, _) = brought(&s, &rows, fixed(), "a").await;
+    assert!(
+        seen["rows"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("untaxed_tax_code"),
+        "{seen}"
+    );
+    assert_eq!(sales(&s).await, 0);
+}
+
+#[tokio::test]
+async fn an_order_not_sold_yet_is_skipped() {
+    let s = shop().await;
+    let mut rows = Vec::new();
+    for (n, word) in [
+        "pending",
+        "authorized",
+        "partially_paid",
+        "voided",
+        "expired",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        rows.extend(order(
+            &format!("#{n}"),
+            &format!("{n}"),
+            &[("Financial Status", word)],
+            &[],
+        ));
+    }
+    let (seen, done) = brought(&s, &rows, fixed(), "a").await;
+    assert_eq!(seen["rows"][0]["reason"], "not paid yet");
+    assert_eq!(
+        (&done["counts"], &done["state"]),
+        (&json!({"skipped": 5}), &json!("applied")),
+        "nothing is left to do: {done}"
+    );
+    let (seen, _) = brought(
+        &s,
+        &order("#0", "0", &[("Financial Status", "teapot")], &[]),
+        fixed(),
+        "b",
+    )
+    .await;
+    assert!(
+        seen["rows"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("teapot")
+    );
+    brought(&s, &order("#0", "0", &[], &[]), fixed(), "c").await;
+    assert_eq!(sales(&s).await, 1, "the export after the payment brings it");
+}
+
+#[tokio::test]
+async fn what_the_file_can_t_say_is_a_fault() {
+    let s = shop().await;
+    for (n, (head, value, words)) in [
+        ("Currency", "USD", "the order is in USD"),
+        (
+            "Payment Method",
+            "Shop Payments + gift_card",
+            "how much each",
+        ),
+        ("Payment Method", "Points", "no way to pay yet"),
+        ("Created at", "2026-01-05 10:15:00", "with its offset"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (seen, _) = brought(
+            &s,
+            &order("#1", "1", &[(head, value)], &[]),
+            fixed(),
+            &format!("f{n}"),
+        )
+        .await;
+        assert!(
+            seen["rows"][0]["reason"].as_str().unwrap().contains(words),
+            "{head} {value}: {seen}"
+        );
+    }
+    assert_eq!(sales(&s).await, 0);
+}
+
+/// Shipping is typed by whoever sells: a clerk who rings up most of a price as shipping gives it back alone, and no goods return. It
+/// waits like any money given back for nothing; an honest shipping is under that bound.
+#[tokio::test]
+async fn shipping_is_no_way_round_the_goods() {
+    let s = shop().await;
+    let sale = |shipping: &str, paid: &str| {
+        json!({"location": "LOC-BUGIS", "lines": [{"sku": "BAG-1", "quantity": "1", "unit_price": "30.00", "tax_code": "SR"}],
+               "shipping": shipping, "shipping_tax_code": "SR", "payments": [{"method": "cash", "amount": paid}]})
+    };
+    let back = |of: &Value, amount: &str| json!({"of": of["document"], "lines": [{"line": 2}], "restock": false, "payments": [{"method": "cash", "amount": amount}]});
+    let much = ok(&s.g, "ana", "sale.record", sale("79.00", "109.00"), "s1").await;
+    let waits = run(&s.g, "ana", "refund.record", back(&much, "79.00"), "r1").await;
+    assert_eq!(error(&waits).code, ErrorCode::NeedsApproval, "{waits:?}");
+    let little = ok(&s.g, "ana", "sale.record", sale("5.00", "35.00"), "s2").await;
+    ok(&s.g, "ana", "refund.record", back(&little, "5.00"), "r2").await;
+}
+
+/// The preview says of each order what the command would say to who records it by hand, and how many say so; the apply says it again.
+/// A manager is warned of what a clerk has to ask for: in a file somebody else prepared this is where they read it.
+#[tokio::test]
+async fn a_file_warns_as_a_sale_by_hand_does() {
+    let s = shop().await;
+    let cheap = [
+        ("Lineitem price", "10.90"),
+        ("Subtotal", "10.90"),
+        ("Taxes", "0.90"),
+        ("Total", "10.90"),
+    ];
+    let untaxed = [("Taxes", "0.00")];
+    let rows = [
+        order("#1", "1", &cheap, &[]),
+        order("#2", "2", &[], &[]),
+        order("#3", "3", &untaxed, &[]),
+        order("#4", "4", &cheap, &[]),
+    ]
+    .concat();
+    let (seen, done) = brought(&s, &rows, fixed(), "a").await;
+    let what = json!({"sale.record.under_cost": 2, "sale.record.tax_short": 1});
+    for said in [&seen, &done] {
+        assert_eq!(said["warned"], what, "{said}");
+        let of = |n: usize| said["rows"][n]["warnings"][0]["message"].as_str();
+        assert_eq!(of(0), Some("sold for 10.00 less than it cost"), "{said}");
+        assert_eq!(of(1), None, "{said}");
+        assert_eq!(
+            of(2),
+            Some("9.00 less tax is stated than its tax codes give"),
+            "{said}"
+        );
+    }
+    // whose work it is stands beside it
+    assert_eq!(
+        (&seen["uploaded_by"], &seen["mapped_by"]),
+        (&json!("owner"), &json!("owner"))
+    );
+}
+
+/// The file has each buyer's name, address, phone and e-mail, though it makes sales and no parties: who doesn't hold the class
+/// `personal` is given no cell of it, and who does is written down.
+#[tokio::test]
+async fn the_buyers_in_a_file_are_personal() {
+    let s = shop().await;
+    let importer = [
+        (
+            "role.add",
+            json!({"code": "importer", "name": "Brings files in"}),
+        ),
+        (
+            "permission.set",
+            json!({"role": "importer", "resource": "group:master-data"}),
+        ),
+        (
+            "permission.set",
+            json!({"role": "importer", "resource": "group:sales"}),
+        ),
+        ("actor.add", json!({"code": "ida", "kind": "person"})),
+        (
+            "role.grant",
+            json!({"actor": "ida", "role": "importer", "units": ["ROOT"]}),
+        ),
+    ];
+    for (n, (command, inputs)) in importer.into_iter().enumerate() {
+        ok(&s.g, "owner", command, inputs, &format!("ida-{n}")).await;
+    }
+    // a word where a status should be is said in the reason
+    let buyer = [
+        ("Billing Name", "Buyer Wei Ling"),
+        ("Financial Status", "Buyer Wei Ling"),
+    ];
+    let batch = mapped(&s, &order("#1", "1", &buyer, &[]), fixed(), "a").await;
+    let logged = "select count(*) from control.access_log where what = 'read-personal' and subject like 'import %'";
+    let before = count(&s, logged).await;
+    let batched = json!({"batch": batch});
+    let described = async |actor: &str| {
+        let read =
+            s.g.read_as(&who(actor), "import.describe", batched.as_object().unwrap())
+                .await;
+        read.result_value()
+            .unwrap_or_else(|| panic!("{read:?}"))
+            .clone()
+    };
+    let ida = described("ida").await;
+    let hers = step(&s, "ida", "import.preview", batched.clone(), "ida-pv").await;
+    assert!(
+        !format!("{ida} {hers:?}").contains("Wei Ling"),
+        "{ida} {hers:?}"
+    );
+    assert!(ida["note"].as_str().unwrap().contains("personal"), "{ida}");
+    assert_eq!(count(&s, logged).await, before);
+    let theirs = described("owner").await;
+    assert!(theirs.to_string().contains("Wei Ling"), "{theirs}");
+    let seen = answer(&step(&s, "owner", "import.preview", batched.clone(), "o-pv").await);
+    assert!(seen["rows"][0]["reason"].is_string(), "{seen}");
+    assert_eq!(count(&s, logged).await, before + 2);
+}
+
+/// A spreadsheet writes thirteen digits as `5.12E+12`, for every order alike: the first would be booked under that id, and the others
+/// taken for it. The file is refused; and one id is one order's, in the file and in the books.
+#[tokio::test]
+async fn an_id_is_one_order_s() {
+    let s = shop().await;
+    let rounded = [
+        order("#1", "5.12E+12", &[], &[]),
+        order("#2", "5.12E+12", &[], &[]),
+    ]
+    .concat();
+    let batch = mapped(&s, &rounded, fixed(), "a").await;
+    let page = json!({"batch": batch});
+    let refusal = refused(
+        &step(&s, "owner", "import.preview", page, "a-pv").await,
+        "import.rounded-ids",
+    );
+    assert!(
+        refusal.message.contains("as the platform gave it"),
+        "{refusal:?}"
+    );
+    let twice = [
+        order("#1", "5120000000001", &[], &[]),
+        order("#2", "5120000000001", &[], &[]),
+        order("#3", "5120000000003", &[], &[]),
+    ]
+    .concat();
+    let (seen, done) = brought(&s, &twice, fixed(), "b").await;
+    for n in [0, 1] {
+        assert!(
+            seen["rows"][n]["reason"]
+                .as_str()
+                .unwrap()
+                .contains("#1 and #2 have the id 5120000000001"),
+            "{seen}"
+        );
+    }
+    assert_eq!(done["counts"], json!({"failed": 2, "applied": 1}), "{done}");
+    // the next file has the third order's id under another name: it isn't that order
+    let (seen, done) = brought(&s, &order("#4", "5120000000003", &[], &[]), fixed(), "c").await;
+    assert!(
+        seen["rows"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("is order #3's in the books"),
+        "{seen}"
+    );
+    assert_eq!(
+        (done["counts"].clone(), sales(&s).await),
+        (json!({"failed": 1}), 1)
+    );
+}
+
+/// A part given back without a cancellation: the sale stands at its whole, and the books would say nothing. A person is asked, of a new
+/// order and of a known one, and not when the books have it.
+#[tokio::test]
+async fn a_part_given_back_is_asked_about() {
+    let s = shop().await;
+    let part = [
+        ("Financial Status", "partially_refunded"),
+        ("Refunded Amount", "30.00"),
+    ];
+    let (seen, done) = brought(&s, &order("#1", "1", &part, &[]), fixed(), "a").await;
+    assert_eq!(done["counts"], json!({"applied": 1}), "{done}");
+    let says = "Of order #1 30.00 of 109.00 was given back, and the books have 0.00";
+    assert!(
+        seen["rows"][0]["asks"].as_str().unwrap().contains(says),
+        "{seen}"
+    );
+    assert_eq!(asked(&s).await, 1);
+    // known without it, then given back
+    brought(&s, &order("#2", "2", &[], &[]), fixed(), "b").await;
+    assert_eq!(asked(&s).await, 1);
+    let both = [order("#1", "1", &part, &[]), order("#2", "2", &part, &[])].concat();
+    let (_, done) = brought(&s, &both, fixed(), "c").await;
+    assert_eq!(done["counts"], json!({"skipped": 2}), "{done}");
+    assert_eq!(asked(&s).await, 2, "the first is not asked about again");
+    // recorded by hand: the next file finds it in the books
+    let two = [("Lineitem quantity", "2"), ("Lineitem price", "54.50")];
+    brought(&s, &order("#3", "3", &two, &[]), fixed(), "d").await;
+    let number: String = sqlx::query_scalar(
+        "select d.number from kernel.document d where d.outside_ref = '3' and d.doc_type = 'sale'",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    let one = json!({"of": number, "lines": [{"sku": "BAG-1", "quantity": "1"}], "restock": true,
+                     "payments": [{"method": "card", "amount": "54.50"}]});
+    ok(&s.g, "owner", "refund.record", one, "by-hand").await;
+    let later = [&two[..], &[("Refunded Amount", "54.50")][..]].concat();
+    brought(&s, &order("#3", "3", &later, &[]), fixed(), "e").await;
+    assert_eq!(asked(&s).await, 2, "the books have it");
+    // a file that can't say it is refused, unless somebody says that there is none
+    let rows = order("#4", "4", &[], &[]);
+    let batch = uploaded(&s, "orders", &HEADS, &rows, "f").await;
+    let out = json!({(at("Refunded Amount") + 1).to_string(): "-", (at("Cancelled at") + 1).to_string(): "-"});
+    let without = json!({"batch": batch, "proposed": true, "fixed": fixed(), "columns": out});
+    assert!(
+        invalid(&step(&s, "owner", "import.map", without.clone(), "f-1").await)
+            .contains("refunded")
+    );
+    let said = with(
+        without,
+        json!({"fixed": with(fixed(), json!({"refunded": "0"}))}),
+    );
+    answer(&step(&s, "owner", "import.map", said, "f-2").await);
+}
+
+/// At the counter nobody's customer was told another tax: too little of it is a price without its tax, and waits.
+#[tokio::test]
+async fn a_tax_typed_too_low_waits() {
+    let s = shop().await;
+    let sale = |tax: &str, id: &str| {
+        json!({"location": "LOC-BUGIS", "source": "web", "outside_ref": id, "tax_stated": tax,
+               "lines": [{"sku": "BAG-1", "quantity": "1", "unit_price": "109.00", "tax_code": "SR"}],
+               "payments": [{"method": "cash", "amount": "109.00"}]})
+    };
+    // to the cent, and a cent under it
+    ok(&s.g, "ana", "sale.record", sale("9.00", "1"), "s1").await;
+    ok(&s.g, "ana", "sale.record", sale("8.99", "2"), "s2").await;
+    for (n, tax) in ["8.98", "0.00"].into_iter().enumerate() {
+        let waits = run(
+            &s.g,
+            "ana",
+            "sale.record",
+            sale(tax, &format!("x{n}")),
+            &format!("x{n}"),
+        )
+        .await;
+        assert_eq!(error(&waits).code, ErrorCode::NeedsApproval, "{waits:?}");
+    }
+    assert!(
+        error(&run(&s.g, "ana", "sale.record", sale("0.00", "y"), "y").await)
+            .message
+            .contains("9.00 less tax is stated than its tax codes give")
+    );
+    let manager = run(&s.g, "max", "sale.record", sale("0.00", "z"), "z").await;
+    assert!(
+        manager.is_ok() && !manager.warnings().is_empty(),
+        "{manager:?}"
+    );
+}
+
+#[tokio::test]
+async fn shipping_is_a_line_of_its_own_and_goes_back_whole() {
+    let s = shop().await;
+    ok(&s.g, "owner", "account.add", json!({"code": "SHIPPING", "name": "Shipping", "kind": "money", "currency": "SGD", "allow_negative": true}), "acc").await;
+    setting(&s.g, "sales.shipping_account", "SHIPPING").await;
+    let sale = json!({"location": "LOC-BUGIS", "lines": [{"sku": "BAG-1", "quantity": "2", "unit_price": "109.00", "tax_code": "SR"}],
+                      "shipping": "5.45", "shipping_tax_code": "SR", "order_discount": "10.00",
+                      "payments": [{"method": "cash", "amount": "213.45"}]});
+    let sold = ok(&s.g, "owner", "sale.record", sale, "s").await;
+    assert_eq!(
+        minor(&s, "SHIPPING").await,
+        -500,
+        "the discount takes nothing off it"
+    );
+    let back = |lines: Value, amount: &str| json!({"of": sold["document"], "lines": lines, "restock": true, "payments": [{"method": "cash", "amount": amount}]});
+    refused(
+        &run(
+            &s.g,
+            "owner",
+            "refund.record",
+            back(json!([{"line": 2, "quantity": "0.5"}]), "2.73"),
+            "r1",
+        )
+        .await,
+        "refund.charge-whole",
+    );
+    ok(
+        &s.g,
+        "owner",
+        "refund.record",
+        back(json!([{"line": 2}]), "5.45"),
+        "r2",
+    )
+    .await;
+    assert_eq!((minor(&s, "SHIPPING").await, on_hand(&s).await), (0, 98));
+    refused(
+        &run(
+            &s.g,
+            "owner",
+            "refund.record",
+            back(json!([{"line": 2}]), "5.45"),
+            "r3",
+        )
+        .await,
+        "refund.over",
+    );
+    let rest = ok(
+        &s.g,
+        "owner",
+        "refund.record",
+        back(json!([{"sku": "BAG-1", "quantity": "2"}]), "208.00"),
+        "r4",
+    )
+    .await;
+    assert_eq!(
+        (
+            rest["left_minor"].as_i64(),
+            minor(&s, "SALES").await,
+            minor(&s, "GST-OUTPUT").await
+        ),
+        (Some(0), 0, 0)
+    );
+}
+
+#[tokio::test]
+async fn a_reversed_order_stays_out_until_it_is_asked_for() {
+    let s = shop().await;
+    let monday = order("#1", "1", &[], &[]);
+    let (_, done) = brought(&s, &monday, fixed(), "a").await;
+    assert_eq!(done["counts"], json!({"applied": 1}));
+    let key: String = sqlx::query_scalar(
+        "select idempotency_key from kernel.event where command = 'sale.record'",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    ok(&s.g, "owner", "event.reverse", json!({"event": key}), "rev").await;
+    let (seen, _) = brought(&s, &monday, fixed(), "b").await;
+    assert!(
+        seen["rows"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("S-000001 was reversed"),
+        "the same file says so: {seen}"
+    );
+    let more = [monday, order("#2", "2", &[], &[])].concat();
+    let (_, done) = brought(&s, &more, fixed(), "c").await;
+    assert_eq!(
+        (done["counts"].clone(), sales(&s).await),
+        (json!({"skipped": 1, "applied": 1}), 1)
+    );
+    let sale = |again: Value| {
+        with(
+            json!({"location": "LOC-BUGIS", "source": "web", "outside_ref": "1", "order_name": "#1",
+        "lines": [{"sku": "BAG-1", "quantity": "1", "unit_price": "109.00", "tax_code": "SR"}],
+        "payments": [{"method": "card", "amount": "109.00"}]}),
+            again,
+        )
+    };
+    let e = refused(
+        &run(&s.g, "owner", "sale.record", sale(json!({})), "s1").await,
+        "document.outside-ref-undone",
+    );
+    assert!(e.message.contains("again S-000001"), "{}", e.message);
+    assert!(
+        invalid(
+            &run(
+                &s.g,
+                "owner",
+                "sale.record",
+                sale(json!({"again": "S-000002"})),
+                "s2"
+            )
+            .await
+        )
+        .contains("not the document")
+    );
+    let (_, done) = brought(&s, &more, with(fixed(), json!({"reversed": "again"})), "d").await;
+    assert_eq!(
+        (done["counts"].clone(), sales(&s).await),
+        (json!({"applied": 1, "skipped": 1}), 2),
+        "one stands"
+    );
+    refused(
+        &run(
+            &s.g,
+            "owner",
+            "sale.record",
+            sale(json!({"again": "S-000003"})),
+            "s3",
+        )
+        .await,
+        "document.outside-ref-taken",
+    );
+    // and its name finds the one that stands
+    let paid = ok(
+        &s.g,
+        "owner",
+        "payout.record",
+        json!({"reference": "P1", "paid_on": "2026-01-10", "source": "web", "net": "106.00",
+        "transactions": [{"kind": "charge", "order": "1", "amount": "109.00", "fee": "3.00"}]}),
+        "p1",
+    )
+    .await;
+    assert_eq!(paid["unmatched"], json!([]));
+    assert_eq!(count(&s, "select count(*) from mod_sales.payout_transaction t join kernel.document d on d.business_id = t.business_id \
+                          and d.id = t.order_document_id where d.number = 'S-000003'").await, 1);
+}
+
+/// A payout names an order by its name, with or without the sign; never by a long id it doesn't have.
+#[tokio::test]
+async fn the_name_finds_the_order() {
+    let s = shop().await;
+    brought(
+        &s,
+        &[
+            order("#1042", "900001", &[], &[]),
+            order("#1043", "900002", &[], &[]),
+        ]
+        .concat(),
+        fixed(),
+        "a",
+    )
+    .await;
+    let row =
+        |order: &str| json!({"kind": "charge", "order": order, "amount": "109.00", "fee": "0.00"});
+    let paid = ok(
+        &s.g,
+        "owner",
+        "payout.record",
+        json!({"reference": "P1", "paid_on": "2026-01-10", "source": "web", "net": "327.00",
+        "transactions": [row("#1042"), row("1043"), row("#77")]}),
+        "p",
+    )
+    .await;
+    assert_eq!(paid["unmatched"], json!(["#77"]));
+    let twice = json!({"location": "LOC-BUGIS", "source": "web", "outside_ref": "900003", "order_name": "1042",
+        "lines": [{"sku": "BAG-1", "quantity": "1", "unit_price": "109.00", "tax_code": "SR"}], "payments": [{"method": "card", "amount": "109.00"}]});
+    refused(
+        &run(&s.g, "owner", "sale.record", twice.clone(), "n1").await,
+        "sale.order-name-taken",
+    );
+    ok(
+        &s.g,
+        "owner",
+        "sale.record",
+        with(twice, json!({"source": "market"})),
+        "n2",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_payout_and_a_delivery_again() {
+    let s = shop().await;
+    brought(&s, &order("#1", "1", &[], &[]), fixed(), "a").await;
+    let payout = |more: Value| {
+        with(
+            json!({"reference": "P1", "paid_on": "2026-01-10", "source": "web", "net": "109.00",
+        "transactions": [{"kind": "charge", "order": "#1", "amount": "109.00", "fee": "0.00"}]}),
+            more,
+        )
+    };
+    ok(&s.g, "owner", "payout.record", payout(json!({})), "p1").await;
+    ok(
+        &s.g,
+        "owner",
+        "event.reverse",
+        json!({"event": "p1"}),
+        "p1-rev",
+    )
+    .await;
+    refused(
+        &run(&s.g, "owner", "payout.record", payout(json!({})), "p2").await,
+        "document.outside-ref-undone",
+    );
+    ok(
+        &s.g,
+        "owner",
+        "payout.record",
+        payout(json!({"again": "PO-000001"})),
+        "p3",
+    )
+    .await;
+    refused(
+        &run(
+            &s.g,
+            "owner",
+            "payout.record",
+            payout(json!({"again": "PO-000001"})),
+            "p4",
+        )
+        .await,
+        "payout.duplicate",
+    );
+    let note = |more: Value| {
+        with(
+            json!({"location": "LOC-BUGIS", "supplier": "P-SUPPLY", "delivery_ref": "DN-1",
+        "lines": [{"sku": "BAG-1", "quantity": "1", "unit_cost": "20.00"}]}),
+            more,
+        )
+    };
+    let first = ok(&s.g, "owner", "stock.receive", note(json!({})), "d1").await;
+    ok(
+        &s.g,
+        "owner",
+        "event.reverse",
+        json!({"event": "d1"}),
+        "d1-rev",
+    )
+    .await;
+    refused(
+        &run(&s.g, "owner", "stock.receive", note(json!({})), "d2").await,
+        "document.outside-ref-undone",
+    );
+    ok(
+        &s.g,
+        "owner",
+        "stock.receive",
+        note(json!({"again": first["document"]})),
+        "d3",
+    )
+    .await;
+}
+
+/// Another total, or other goods at the same total: a person is asked, once, and the books stay as they are.
+#[tokio::test]
+async fn a_changed_order_is_asked_about_once() {
+    let s = shop().await;
+    brought(
+        &s,
+        &[order("#1", "1", &[], &[]), order("#2", "2", &[], &[])].concat(),
+        fixed(),
+        "a",
+    )
+    .await;
+    let changed = order(
+        "#1",
+        "1",
+        &[("Subtotal", "99.00"), ("Total", "99.00"), ("Taxes", "8.17")],
+        &[],
+    );
+    let (seen, done) = brought(&s, &changed, fixed(), "b").await;
+    assert_eq!(seen["rows"][0]["note"], "changed in the export: not booked");
+    assert!(
+        seen["rows"][0]["asks"]
+            .as_str()
+            .unwrap()
+            .contains("at 109.00, the export has 1 BAG-1 at 99.00"),
+        "{seen}"
+    );
+    assert_eq!(
+        (
+            done["counts"].clone(),
+            minor(&s, "SALES").await,
+            asked(&s).await
+        ),
+        (json!({"skipped": 1}), -20_000, 1)
+    );
+    let swapped = order(
+        "#2",
+        "2",
+        &[("Lineitem quantity", "2"), ("Lineitem price", "54.50")],
+        &[],
+    );
+    let both = [changed, swapped].concat();
+    let (seen, _) = brought(&s, &both, fixed(), "c").await;
+    assert!(
+        seen["rows"][1]["asks"]
+            .as_str()
+            .unwrap()
+            .contains("has 1 BAG-1 at 109.00, the export has 2 BAG-1"),
+        "{seen}"
+    );
+    assert_eq!(asked(&s).await, 2, "the first is not asked about again");
+}
+
+/// A shop may cancel and keep the money, or a part of it: the file says what was given back, and only the whole is booked.
+#[tokio::test]
+async fn cancelled_is_not_given_back() {
+    let s = shop().await;
+    brought(
+        &s,
+        &[order("#1", "1", &[], &[]), order("#2", "2", &[], &[])].concat(),
+        fixed(),
+        "a",
+    )
+    .await;
+    let off = |back: &'static str| {
+        [
+            ("Cancelled at", "2026-01-07 12:00:00 +0800"),
+            ("Refunded Amount", back),
+        ]
+    };
+    let later = [
+        order("#1", "1", &off("0.00"), &[]),
+        order("#2", "2", &off("60.00"), &[]),
+    ]
+    .concat();
+    let (seen, done) = brought(&s, &later, fixed(), "b").await;
+    assert!(
+        seen["rows"][1]["asks"]
+            .as_str()
+            .unwrap()
+            .contains("60.00 of 109.00 was given back"),
+        "{seen}"
+    );
+    assert_eq!(
+        (
+            done["counts"].clone(),
+            minor(&s, "PLATFORM-CLEARING").await,
+            asked(&s).await
+        ),
+        (json!({"skipped": 2}), 21_800, 2)
+    );
+    let batch = uploaded(&s, "orders", &HEADS, &later, "c").await;
+    let without = json!({"batch": batch, "proposed": true, "fixed": fixed(), "columns": {(at("Refunded Amount") + 1).to_string(): "-"}});
+    assert!(invalid(&step(&s, "owner", "import.map", without, "c-map").await).contains("refunded"));
+}
+
+#[tokio::test]
+async fn cancelled_before_it_came_in() {
+    let s = shop().await;
+    let off = [
+        ("Cancelled at", "2026-01-07 12:00:00 +0800"),
+        ("Refunded Amount", "109.00"),
+        ("Financial Status", "refunded"),
+    ];
+    let sent = [&off[..], &[("Fulfillment Status", "fulfilled")]].concat();
+    let rows = [order("#1", "1", &off, &[]), order("#2", "2", &sent, &[])].concat();
+    let (seen, done) = brought(&s, &rows, fixed(), "a").await;
+    assert_eq!(
+        seen["rows"][0]["reason"],
+        "cancelled before it came in: nothing to book"
+    );
+    assert!(seen["rows"][1]["asks"].is_string(), "{seen}");
+    assert_eq!(
+        (done["counts"].clone(), sales(&s).await, asked(&s).await),
+        (json!({"skipped": 1, "applied": 1}), 1, 1)
+    );
+}
+
+/// A business that isn't registered has no tax to prove its totals by: they must add up all the same.
+#[tokio::test]
+async fn an_order_without_tax_adds_up_too() {
+    let s = shop().await;
+    let gap = order("#1", "1", &[("Taxes", "0.00"), ("Total", "100.00")], &[]);
+    let (_, done) = brought(&s, &gap, with(fixed(), json!({"tax_code": "ES"})), "a").await;
+    assert_eq!(
+        (done["counts"].clone(), sales(&s).await, asked(&s).await),
+        (json!({"failed": 1}), 0, 1)
+    );
+}
+
+#[tokio::test]
+async fn the_day_it_was_paid() {
+    let s = shop().await;
+    let late = order(
+        "#1",
+        "1",
+        &[
+            ("Created at", "2025-12-30 10:00:00 +0800"),
+            ("Paid at", "2026-01-03 10:00:00 +0800"),
+        ],
+        &[],
+    );
+    let never = order(
+        "#2",
+        "2",
+        &[("Created at", "2025-12-30 10:00:00 +0800"), ("Paid at", "")],
+        &[],
+    );
+    brought(&s, &[late, never].concat(), fixed(), "a").await;
+    let days: Vec<String> = sqlx::query_scalar(
+        "select (effective_at at time zone 'Asia/Singapore')::date::text from kernel.document \
+                                                where doc_type = 'sale' order by outside_ref",
+    )
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(days, ["2026-01-03", "2025-12-30"]);
+}
+
+/// Yesterday's source typed another way books nothing twice; another platform's order of the same number is another order.
+#[tokio::test]
+async fn the_source_typed_differently() {
+    let s = shop().await;
+    let rows = order("#1", "1", &[], &[]);
+    brought(&s, &rows, fixed(), "a").await;
+    let (seen, _) = brought(
+        &s,
+        &rows,
+        with(fixed(), json!({"source": "web-export"})),
+        "b",
+    )
+    .await;
+    assert!(
+        seen["rows"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("S-000001 is this order already, from web"),
+        "{seen}"
+    );
+    let other = order(
+        "#1",
+        "1",
+        &[
+            ("Subtotal", "218.00"),
+            ("Total", "218.00"),
+            ("Taxes", "18.00"),
+            ("Lineitem quantity", "2"),
+        ],
+        &[],
+    );
+    brought(&s, &other, with(fixed(), json!({"source": "market"})), "c").await;
+    assert_eq!(sales(&s).await, 2);
+}
+
+#[tokio::test]
+async fn an_order_sent_abroad() {
+    let s = shop().await;
+    let rows = order(
+        "#1",
+        "1",
+        &[
+            ("Taxes", "0.00"),
+            ("Subtotal", "109.00"),
+            ("Shipping", "20.00"),
+            ("Total", "129.00"),
+        ],
+        &[],
+    );
+    brought(
+        &s,
+        &rows,
+        with(fixed(), json!({"export_tax_code": "ZR"})),
+        "a",
+    )
+    .await;
+    assert_eq!(
+        (
+            minor(&s, "SALES").await,
+            minor(&s, "GST-OUTPUT").await,
+            asked(&s).await
+        ),
+        (-12_900, 0, 0)
+    );
+    brought(
+        &s,
+        &order("#2", "2", &[("Taxes", "0.00")], &[]),
+        fixed(),
+        "b",
+    )
+    .await;
+    assert_eq!(
+        asked(&s).await,
+        1,
+        "without that code its tax is a question"
+    );
+}
+
+/// The key of an order's command names its kind, so one file mapped alike under two kinds is not done under the second. The
+/// kinds there were before keep their keys: a file applied before an upgrade is still a replay after it.
+#[tokio::test]
+async fn an_order_s_key_names_its_kind() {
+    let s = shop().await;
+    brought(&s, &three("#1042", "900001"), fixed(), "a").await;
+    let heads = ["code", "name", "kind"];
+    let people = vec![vec![
+        "C-0001".to_owned(),
+        "Aisha".to_owned(),
+        "person".to_owned(),
+    ]];
+    let batch = uploaded(&s, "parties", &heads, &people, "p").await;
+    for (command, more) in [
+        (
+            "import.map",
+            json!({"proposed": true, "fixed": {"roles": "customer"}}),
+        ),
+        ("import.preview", json!({})),
+        ("import.apply", json!({})),
+    ] {
+        let inputs = with(json!({"batch": batch}), more);
+        answer(&step(&s, "owner", command, inputs, &format!("p-{command}")).await);
+    }
+    let named = |command: &str, form: &str| {
+        format!(
+            "select count(*) from kernel.event where command = '{command}' and idempotency_key ~ '{form}'"
+        )
+    };
+    for (command, form) in [
+        ("sale.record", "^import:orders:[0-9a-f]{32}:[0-9a-f]{32}:1$"),
+        ("party.add", "^import:[0-9a-f]{32}:[0-9a-f]{32}:1$"),
+    ] {
+        let found: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(named(command, form)))
+            .fetch_one(&s.db.owner)
+            .await
+            .unwrap();
+        assert_eq!(found, 1, "{command}");
+    }
+}
+
+/// Each order is of another day: an agent looks at the file, and a person applies it.
+#[tokio::test]
+async fn an_agent_s_daily_file_waits_for_a_person() {
+    let s = shop().await;
+    ok(
+        &s.g,
+        "owner",
+        "actor.add",
+        json!({"code": "helper", "kind": "agent", "for": "max"}),
+        "ag",
+    )
+    .await;
+    ok(
+        &s.g,
+        "owner",
+        "role.grant",
+        json!({"actor": "helper", "role": "back-office-agent", "units": ["ROOT"]}),
+        "ag-role",
+    )
+    .await;
+    let batch = mapped(&s, &order("#1", "1", &[], &[]), fixed(), "a").await;
+    let agent = Principal {
+        actor: "helper".into(),
+        kind: "agent".into(),
+        on_behalf_of: Some("max".into()),
+    };
+    let ask = async |command: &str| {
+        ledger_services::run_as(
+            &s.g,
+            &agent,
+            command,
+            &request(json!({"batch": batch})),
+            Some(&format!("ag-{command}")),
+            false,
+        )
+        .await
+    };
+    answer(&ask("import.preview").await);
+    refused(&ask("import.apply").await, "agent-other-day");
+    let done = answer(&step(&s, "max", "import.apply", json!({"batch": batch}), "max").await);
+    assert_eq!(
+        (done["counts"].clone(), sales(&s).await),
+        (json!({"applied": 1}), 1)
+    );
+}
+
+/// The mapping has one location: till sales of two shops are two files. An online order names no place, and is no shop.
+#[tokio::test]
+async fn till_sales_of_two_shops_are_two_files() {
+    let s = shop().await;
+    let at_till = |name: &str, id: &str, place: &str| {
+        order(name, id, &[("Source", "pos"), ("Location", place)], &[])
+    };
+    let online = order("#1", "1", &[("Location", "")], &[]);
+    let two = [
+        online.clone(),
+        at_till("#2", "2", "Bugis"),
+        at_till("#3", "3", "Tampines"),
+    ]
+    .concat();
+    let batch = mapped(&s, &two, fixed(), "a").await;
+    let reply = step(
+        &s,
+        "owner",
+        "import.preview",
+        json!({"batch": batch, "limit": 1}),
+        "a-pv",
+    )
+    .await;
+    assert!(
+        refused(&reply, "import.two-shops")
+            .message
+            .contains("till sales of Bugis and Tampines: one file a shop")
+    );
+    brought(
+        &s,
+        &[
+            online,
+            at_till("#2", "2", "Bugis"),
+            at_till("#4", "4", "bugis "),
+        ]
+        .concat(),
+        fixed(),
+        "b",
+    )
+    .await;
+    assert_eq!(sales(&s).await, 3);
+}

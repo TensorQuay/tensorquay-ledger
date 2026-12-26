@@ -1,0 +1,291 @@
+# evidence: T9a-orders (red)
+# command: scripts/capped cargo test -p ledgerd --test orders --no-fail-fast
+# when: 2026-12-26T04:11:13Z
+# commit: a2b360e with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 7.28s
+     Running tests/orders.rs (target/debug/build/ledgerd/f91d522120fd416c/out/orders-f91d522120fd416c)
+
+running 37 tests
+test a_file_ended_asks_nobody ... FAILED
+test a_changed_order_is_asked_about_once ... FAILED
+test a_file_partly_applied_is_applied_again ... FAILED
+test a_file_warns_as_a_sale_by_hand_does ... FAILED
+test a_line_not_taxable_needs_its_own_code ... FAILED
+test a_group_split_across_the_file ... FAILED
+test a_mapping_refused ... FAILED
+test a_name_nobody_wrote_and_a_name_twice ... FAILED
+test a_part_given_back_is_asked_about ... FAILED
+test a_payout_and_a_delivery_again ... FAILED
+test a_reversed_order_stays_out_until_it_is_asked_for ... FAILED
+test a_tax_typed_too_low_waits ... FAILED
+test an_id_is_one_order_s ... FAILED
+test an_agent_s_daily_file_waits_for_a_person ... FAILED
+test an_order_of_nothing ... FAILED
+test an_order_not_sold_yet_is_skipped ... FAILED
+test an_order_s_key_names_its_kind ... FAILED
+test an_order_sent_abroad ... FAILED
+test an_order_without_tax_adds_up_too ... FAILED
+test cancelled_before_it_came_in ... FAILED
+test cancelled_is_not_given_back ... FAILED
+test imp_015_an_order_of_three_rows ... FAILED
+test imp_017_cancelled_before_shipping_and_after ... FAILED
+test imp_016_the_same_file_twice_then_an_overlap ... FAILED
+test nothing_of_the_buyers_stays ... FAILED
+test imp_018_a_fault_on_row_2 ... FAILED
+test shipping_is_a_line_of_its_own_and_goes_back_whole ... FAILED
+test sgp_008_the_platform_s_tax_is_booked ... FAILED
+test sim_022_an_order_that_does_not_add_up_is_asked_about_once ... FAILED
+test shipping_is_no_way_round_the_goods ... FAILED
+test the_day_it_was_paid ... FAILED
+test the_buyers_in_a_file_are_personal ... FAILED
+test the_name_finds_the_order ... FAILED
+test the_source_typed_differently ... FAILED
+test till_sales_of_two_shops_are_two_files ... FAILED
+test the_tax_is_in_the_total_or_the_file_is_refused ... FAILED
+test what_the_file_can_t_say_is_a_fault ... FAILED
+
+failures:
+
+---- a_file_ended_asks_nobody stdout ----
+
+thread 'a_file_ended_asks_nobody' (2704068) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_changed_order_is_asked_about_once stdout ----
+
+thread 'a_changed_order_is_asked_about_once' (2704067) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- a_file_partly_applied_is_applied_again stdout ----
+
+thread 'a_file_partly_applied_is_applied_again' (2704361) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- a_file_warns_as_a_sale_by_hand_does stdout ----
+
+thread 'a_file_warns_as_a_sale_by_hand_does' (2704363) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- a_line_not_taxable_needs_its_own_code stdout ----
+
+thread 'a_line_not_taxable_needs_its_own_code' (2704545) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- a_group_split_across_the_file stdout ----
+
+thread 'a_group_split_across_the_file' (2704542) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- a_mapping_refused stdout ----
+
+thread 'a_mapping_refused' (2704657) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- a_name_nobody_wrote_and_a_name_twice stdout ----
+
+thread 'a_name_nobody_wrote_and_a_name_twice' (2704658) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- a_part_given_back_is_asked_about stdout ----
+
+thread 'a_part_given_back_is_asked_about' (2704777) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- a_payout_and_a_delivery_again stdout ----
+
+thread 'a_payout_and_a_delivery_again' (2704780) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- a_reversed_order_stays_out_until_it_is_asked_for stdout ----
+
+thread 'a_reversed_order_stays_out_until_it_is_asked_for' (2704933) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- a_tax_typed_too_low_waits stdout ----
+
+thread 'a_tax_typed_too_low_waits' (2704934) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- an_id_is_one_order_s stdout ----
+
+thread 'an_id_is_one_order_s' (2705043) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- an_agent_s_daily_file_waits_for_a_person stdout ----
+
+thread 'an_agent_s_daily_file_waits_for_a_person' (2705039) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- an_order_of_nothing stdout ----
+
+thread 'an_order_of_nothing' (2705221) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- an_order_not_sold_yet_is_skipped stdout ----
+
+thread 'an_order_not_sold_yet_is_skipped' (2705220) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- an_order_s_key_names_its_kind stdout ----
+
+thread 'an_order_s_key_names_its_kind' (2705332) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- an_order_sent_abroad stdout ----
+
+thread 'an_order_sent_abroad' (2705335) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- an_order_without_tax_adds_up_too stdout ----
+
+thread 'an_order_without_tax_adds_up_too' (2705476) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- cancelled_before_it_came_in stdout ----
+
+thread 'cancelled_before_it_came_in' (2705477) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- cancelled_is_not_given_back stdout ----
+
+thread 'cancelled_is_not_given_back' (2705660) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- imp_015_an_order_of_three_rows stdout ----
+
+thread 'imp_015_an_order_of_three_rows' (2705664) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- imp_017_cancelled_before_shipping_and_after stdout ----
+
+thread 'imp_017_cancelled_before_shipping_and_after' (2705841) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- imp_016_the_same_file_twice_then_an_overlap stdout ----
+
+thread 'imp_016_the_same_file_twice_then_an_overlap' (2705838) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- nothing_of_the_buyers_stays stdout ----
+
+thread 'nothing_of_the_buyers_stays' (2706192) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- imp_018_a_fault_on_row_2 stdout ----
+
+thread 'imp_018_a_fault_on_row_2' (2706157) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- shipping_is_a_line_of_its_own_and_goes_back_whole stdout ----
+
+thread 'shipping_is_a_line_of_its_own_and_goes_back_whole' (2706302) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- sgp_008_the_platform_s_tax_is_booked stdout ----
+
+thread 'sgp_008_the_platform_s_tax_is_booked' (2706301) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- sim_022_an_order_that_does_not_add_up_is_asked_about_once stdout ----
+
+thread 'sim_022_an_order_that_does_not_add_up_is_asked_about_once' (2706445) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- shipping_is_no_way_round_the_goods stdout ----
+
+thread 'shipping_is_no_way_round_the_goods' (2706444) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- the_day_it_was_paid stdout ----
+
+thread 'the_day_it_was_paid' (2706537) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- the_buyers_in_a_file_are_personal stdout ----
+
+thread 'the_buyers_in_a_file_are_personal' (2706536) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- the_name_finds_the_order stdout ----
+
+thread 'the_name_finds_the_order' (2706692) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- the_source_typed_differently stdout ----
+
+thread 'the_source_typed_differently' (2706693) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- till_sales_of_two_shops_are_two_files stdout ----
+
+thread 'till_sales_of_two_shops_are_two_files' (2707312) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- the_tax_is_in_the_total_or_the_file_is_refused stdout ----
+
+thread 'the_tax_is_in_the_total_or_the_file_is_refused' (2707310) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+---- what_the_file_can_t_say_is_a_fault stdout ----
+
+thread 'what_the_file_can_t_say_is_a_fault' (2707950) panicked at crates/ledgerd/tests/orders.rs:103:5:
+domain/sales-1.5.toml: Refused(["rule [sale-tax-short]: condition: line 1, column 1: `tax_short` is not a fact here; the facts are actor, command, date, effective_at, lines, location, order_discount, outside_ref, party, payments, source, today, under_cost, unit"])
+
+
+failures:
+    a_changed_order_is_asked_about_once
+    a_file_ended_asks_nobody
+    a_file_partly_applied_is_applied_again
+    a_file_warns_as_a_sale_by_hand_does
+    a_group_split_across_the_file
+    a_line_not_taxable_needs_its_own_code
+    a_mapping_refused
+    a_name_nobody_wrote_and_a_name_twice
+    a_part_given_back_is_asked_about
+    a_payout_and_a_delivery_again
+    a_reversed_order_stays_out_until_it_is_asked_for
+    a_tax_typed_too_low_waits
+    an_agent_s_daily_file_waits_for_a_person
+    an_id_is_one_order_s
+    an_order_not_sold_yet_is_skipped
+    an_order_of_nothing
+    an_order_s_key_names_its_kind
+    an_order_sent_abroad
+    an_order_without_tax_adds_up_too
+    cancelled_before_it_came_in
+    cancelled_is_not_given_back
+    imp_015_an_order_of_three_rows
+    imp_016_the_same_file_twice_then_an_overlap
+    imp_017_cancelled_before_shipping_and_after
+    imp_018_a_fault_on_row_2
+    nothing_of_the_buyers_stays
+    sgp_008_the_platform_s_tax_is_booked
+    shipping_is_a_line_of_its_own_and_goes_back_whole
+    shipping_is_no_way_round_the_goods
+    sim_022_an_order_that_does_not_add_up_is_asked_about_once
+    the_buyers_in_a_file_are_personal
+    the_day_it_was_paid
+    the_name_finds_the_order
+    the_source_typed_differently
+    the_tax_is_in_the_total_or_the_file_is_refused
+    till_sales_of_two_shops_are_two_files
+    what_the_file_can_t_say_is_a_fault
+
+test result: FAILED. 0 passed; 37 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.35s
+
+error: test failed, to rerun pass `-p ledgerd --test orders`
+error: 1 target failed:
+    `-p ledgerd --test orders`
+# ----
+# exit code: 101

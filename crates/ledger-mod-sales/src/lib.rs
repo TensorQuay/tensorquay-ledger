@@ -17,10 +17,12 @@
 //! Task 8b-4 (section 25.2.2): `exchange.record` checks the window and the same item (migration 0006), dated settings
 //! read on the exchange's day before the kernel is called, so a refusal writes nothing and takes no number.
 
+mod orders;
+
 use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
 use ledger_gate::module::{
-    Boxed, COST, Classed, Dates, Done, Fact, Handler, Module, ModuleMigrations, Moves, Printed,
-    ReadSet, Step, database, kernel_call,
+    Boxed, COST, Classed, Dates, Done, Fact, Handler, ImportColumns, ImportKind, Module,
+    ModuleMigrations, Moves, Printed, ReadSet, Step, database, kernel_call,
 };
 use serde_json::{Value, json};
 
@@ -28,7 +30,7 @@ use serde_json::{Value, json};
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "6";
+pub const VERSION: &str = "7";
 
 /// The group a permission names: selling, at one's own shop.
 pub const GROUP: &str = "sales";
@@ -131,6 +133,14 @@ impl Module for Sales {
         })
     }
 
+    fn import_kinds(&self) -> Vec<ImportKind> {
+        vec![orders::KIND]
+    }
+
+    fn import_columns(&self, kind: &str) -> Option<&dyn ImportColumns> {
+        (kind == orders::KIND.kind).then_some(&orders::Orders as &dyn ImportColumns)
+    }
+
     fn printed(&self) -> Option<Printed> {
         Some(Printed {
             fields: &[("sales.due_on", "Due")],
@@ -140,7 +150,7 @@ impl Module for Sales {
     }
 
     fn domain_pack(&self) -> &'static str {
-        include_str!("../../../packs/domain/sales-1.2.toml")
+        include_str!("../../../packs/domain/sales-1.5.toml")
     }
 }
 
@@ -260,24 +270,43 @@ const UNDER_COST: Fact = Fact {
     class: Some(COST),
 };
 
+/// Less tax than the tax codes give: what a platform states its customer was told, what a person types at the counter nobody was.
+const TAX_SHORT: Fact = Fact {
+    name: "tax_short",
+    is: "How much less tax was stated for an order than its tax codes give, where it is more than a cent",
+    says: "{} less tax is stated than its tax codes give",
+    warns: Some((
+        "{} less tax is stated than its tax codes give",
+        "less tax is stated than its tax codes give",
+    )),
+    class: None,
+};
+
 /// What a command knows once it has run (`mod_sales.known`, migration 0008).
 fn facts(command: &str) -> Vec<Fact> {
     match command {
         "refund.record" => vec![GIVEN_BACK, OTHER_WAY, GOODS_NOT_BACK],
         "exchange.record" => vec![GIVEN_BACK, OTHER_WAY, UNDER_COST],
         "invoice.void" => vec![GIVEN_BACK],
-        "sale.record" | "invoice.issue" | "quote.accept" => vec![UNDER_COST],
+        "sale.record" => vec![UNDER_COST, TAX_SHORT],
+        "invoice.issue" | "quote.accept" => vec![UNDER_COST],
         _ => Vec::new(),
     }
 }
 
 async fn known(step: Step<'_>, command: &str, result: &Value) -> Result<Value, ErrorBody> {
-    sqlx::query_scalar("select mod_sales.known($1, $2)")
+    let mut known: Value = sqlx::query_scalar("select mod_sales.known($1, $2)")
         .bind(command)
         .bind(result)
         .fetch_one(&mut **step.tx)
         .await
-        .map_err(database)
+        .map_err(database)?;
+    if command == "sale.record" {
+        // a cent is the platform's rounding
+        let short = result["tax_differs_minor"].as_i64().map_or(0, |by| -by);
+        known["tax_short"] = json!(orders::money(if short > 1 { short } else { 0 }));
+    }
+    Ok(known)
 }
 
 /// What a command's answer tells of what the goods cost: of each line sold or given back, and their value in stock.
@@ -359,6 +388,15 @@ impl Handler for Call {
 
     fn group(&self) -> &'static str {
         self.group
+    }
+
+    /// A line given back is goods, by their SKU, or a charge, by its number: neither is required by itself, and the example shows
+    /// the goods.
+    fn shown_too(&self) -> &'static [&'static str] {
+        match (self.info)().name.as_str() {
+            "refund.record" => &["lines.sku", "lines.quantity"],
+            _ => &[],
+        }
     }
 
     /// The two that take a day: given back, or exchanged, on it.
@@ -486,9 +524,19 @@ fn info_record() -> CommandInfo {
                 false,
                 "The order's reference there, recorded once",
             ),
+            InputSpec::new("order_name", InputKind::Text, false, "The name people call the order by there, such as #1042"),
+            again("The sale of that order that was reversed, to record it once more"),
+            decimal("shipping", false, "What the customer paid for shipping, its tax included"),
+            code("shipping_tax_code", false, "The tax code of the shipping"),
+            decimal("tax_stated", false, "The tax the platform states for the whole order: it is booked, and a difference of more than a cent asks a person"),
             effective_at("When it was sold, if not now: never in the future (staff's back-dated sale waits for approval)"),
         ],
     }
+}
+
+/// The document undone whose outside reference is taken once more.
+fn again(summary: &str) -> InputSpec {
+    InputSpec::new("again", InputKind::Text, false, summary)
 }
 
 fn effective_at(summary: &str) -> InputSpec {
@@ -562,6 +610,7 @@ fn info_payout_record() -> CommandInfo {
                 "The platform, as its sales name their source; at most 23 characters",
             ),
             code("currency", false, "The business's currency, as a check"),
+            again("The payout of that reference that was reversed, to record it once more"),
         ],
     }
 }
@@ -577,18 +626,18 @@ fn info_refund_record() -> CommandInfo {
                 "lines",
                 InputKind::Records,
                 true,
-                "What is given back: each SKU and its units; its price and tax code, if given, must be the line's",
+                "What is given back: each SKU and its units, or a charge such as shipping by its line alone; its price and tax code, if given, must be the line's",
             )
             .fields(vec![
-                code("sku", true, "The variant"),
-                decimal("quantity", true, "How many, above zero, at most what is left of the line"),
+                code("sku", false, "The variant; none for a charge"),
+                decimal("quantity", false, "How many, above zero, at most what is left of the line; a charge goes back whole"),
                 decimal("unit_price", false, "The line's price, as a check"),
                 code("tax_code", false, "The line's tax code, as a check"),
                 InputSpec::new(
                     "line",
                     InputKind::Integer,
                     false,
-                    "The line's number, when the document has the SKU twice",
+                    "The line's number: of a charge, or when the document has the SKU twice",
                 ),
             ]),
             InputSpec::new(

@@ -163,7 +163,7 @@ async fn shop_drawn_with(fonts: PathBuf) -> Shop {
         "packs/reference/ref-stock-country-1.0.toml",
         "packs/reference/ref-sales-country-1.0.toml",
         "packs/domain/stock-1.1.toml",
-        "packs/domain/sales-1.2.toml",
+        "packs/domain/sales-1.5.toml",
         "packs/domain/customers-1.1.toml",
         "packs/trade/fashion-retail-1.0.toml",
     ] {

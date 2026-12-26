@@ -568,6 +568,7 @@ async fn the_service_role_may_call_exactly_the_kernel_doors() {
             "control.grant_role",
             "control.hold_by_more",
             "control.hold_command",
+            "control.import_groups",
             "control.import_page",
             "control.job_begin",
             "control.job_end",

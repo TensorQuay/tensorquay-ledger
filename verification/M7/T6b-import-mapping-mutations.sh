@@ -106,7 +106,7 @@ breaks "a number is read a place off" $N \
 breaks "the samples of a parties file are shown to anyone" $G \
   "        let may_see = !personal || row.get::<bool, _>(8);" "        let may_see = true;"
 breaks "the samples of every file are personal" $G \
-  "        let personal = known.is_none_or(|known| known.record == \"party\");" "        let personal = true;"
+  "        let personal = known.is_none_or(|known| known.personal);" "        let personal = true;"
 breaks "a read of personal samples is not logged" $G \
   "    sqlx::query(\"select control.log_read(\$1, 'personal')\")" "    sqlx::query(\"select \$1::text, 'personal'\")"
 breaks "four sample values are given" $G \

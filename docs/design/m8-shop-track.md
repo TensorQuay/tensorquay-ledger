@@ -4521,6 +4521,92 @@ and the stated tax were not in that count.
 3. **`mod_sales.fulfilment` is built now:** whether an order was shipped decides whether a cancel puts its goods back.
 4. **The opening's counter account** is the core's opening balance account (M7's opening journals), so an accountant sees one opening.
 
+### 27.7 Corrections (23 December 2026)
+
+Found when the platform's own help pages on its files were read again, and the code. Where they differ from the text above, these hold.
+
+1. **An order has two names, and the books keep the wrong one for everything that follows.** The orders file has `Id` (a long number) and `Name` (`#1042`). 27 keeps
+   `Id` as `outside_ref`. The payout file names an order by its **number**, and `mod_sales.payout` looks for `outside_ref` (sales 0005:61): no row of
+   a real payout would ever find its order, and people say "#1042" too.
+   - `sale.record` takes `order_name` (text, only with a `source`), kept in `mod_sales.platform_order` (document, source, name, shipped on, event), which takes the place
+     of `mod_sales.fulfilment`. Found, in this order: by name, by `outside_ref`, by our number. `#1042` and `1042` are the same.
+   - `mod_sales.payout` is restated with that look-up. Test: the payout's row finds the order by its name. Break: the look-up by id only.
+2. **A group's rows may stand anywhere in the file** (27.2 point 1 and 27.6 point 1 said together, else a fault). Payout rows of two payouts can be mixed, and a person who
+   sorted the sheet did nothing wrong. A page is the groups whose FIRST row is in it, their rows fetched by the key, as `first_row` is found today.
+   `import.group-split` goes. New fault instead: two `Id`s under one `Name`. `a_group_split_across_the_file`: rows 2, 3 and 7 are one order, all named.
+3. **A document that was reversed keeps its reference for ever** (0055's unique index; 0067's `payout.duplicate`): 35 orders brought in with a wrong tax code
+   and reversed can never come in right. On a shop's first day that is the likely case.
+   - The index holds only for documents that stand (not `reversed`, not `voided`).
+   - **Never by itself:** an order reversed on purpose would come back with the next overlapping export. So a reference whose last holder is reversed is refused as today, with
+     words that name the way: `again`, naming that document (`--again S-000981`), on `sale.record`, `invoice.issue`, `payout.record`, `refund.record`.
+   - By file: shown as "S-000981 was reversed: not booked again", skipped; the mapping's `reversed: again` (off by default) books them.
+   - Tests: the reversed order in an overlapping export stays out; with `again` one stands; two at once: one. Breaks: the index without its condition; `again` taken for one that stands.
+4. **Unpaid orders are not sales** (27 lists the financial status and never says what it does). `paid`, `partially_refunded`, `refunded`: booked. `pending`, `authorized`,
+   `partially_paid`: "not paid yet", skipped, and the export after the payment brings them. `voided`, `expired`: skipped, saying so. Another word: a fault naming it.
+5. **An order paid two ways:** the file writes the methods joined by " + " and never how much each paid. A fault: "paid by card + gift_card, the file doesn't say how much each:
+   record it by hand". Never all on the first.
+6. **An order that was partly refunded before its first import** is booked whole; the question of 30.2 point 2 opens with it.
+7. **`stock.open` is built already** (stock-open, 0076), so 27.2 point 6 leaves T9a; the kind `stock_levels` and `imp_020` go to T9b.
+
+8. **A refund line may name a charge line** (27.2 points 3 and 4). `kernel.record_refund` finds its lines through the variant, so shipping could never be given back, and a cancelled order of
+   109.00 with 5.00 shipping gave back 104.00.
+   - `lines: [{line: 3}]` names the charge line by its number. It is given back whole or not at all: no quantity but 1, `refund.charge-whole`. It moves no goods and has no cost.
+   - What is left of a sale, an invoice's `credited` and a cancelled order's refund all count it. The last `record_refund` of the chain is restated.
+9. **A group and its page.** Two columns: `Name` makes the group, `Id` finds the record. Empty `Id` cells are ignored (only an order's first row carries it); an empty `Name` is a fault of its row.
+   The group's key is its first row's. The outcome is written to each of its rows. The answer counts both: `counts` rows, `groups` groups.
+10. **A seventh outcome, `skipped`, with its reason** ("not paid yet", "voided", "S-000981 was reversed: not booked again"). It counts as settled: a batch of done, duplicates and skipped is
+    `applied`. The step that records an apply plans with the mapping's fields for these kinds, else it could not see a status.
+11. **Four look-ups prefer the document that stands,** as a reference can now have two: `kernel.make_document`, `kernel.record_payout`, and `mod_sales.payout` by name and by `outside_ref`.
+    - A name taken by another standing sale of the same source: `sale.order-name-taken`, checked under the business's write lock. No index can say it: the name and the status are in two tables.
+    - `stock.receive` takes `again` too: a supplier's delivery note is kept under the same index.
+    - The same file after a reversal: a row that is done, and whose document is reversed, says so.
+12. **The kind is part of the row's key, for every kind that is new from here on.** One file mapped the same way under two kinds would else read "done" with nothing done. The kinds of today
+    (`parties`, `items`, `opening_balances`, `customers`) keep their keys: another key would let an old file in twice.
+13. **An order of 0.00** is a fault in `sale.record`'s own words, "a sale of 0.00 is not a sale: goods given away are a stock adjustment", and one `flag` task an order.
+14. **A question is asked once.** SIM-022's task and point 13's keep the figures they asked about. After a person closed one, only other figures open a new one: tomorrow's overlapping file asks
+    nobody twice. `import.apply` opens them, in the transaction that records the page, through a hook of the module; the preview says it would ask.
+15. **What a mapping must say, beside the columns** (its fixed values):
+    - `source`, `location`, `tax_code`, `shipping_tax_code`, `untaxed_tax_code`. A line the file marks as not taxable (`Lineitem taxable` false) takes the third; without it such a line
+      is a fault, never taxed in silence.
+    - `method.<word>`: which way to pay of the business the platform's word is, the word compared as headers are. A word without one is a fault naming it.
+    - `reversed`: `skip` (as it is) or `again`.
+16. **Currency:** an order in another currency than the business's is a fault. `sale.record` takes none, and USD 100.00 would be booked as S$100.00.
+17. **Time:** an order's `Created at` is read as the platform writes it, `2026-12-22 14:03:11 +0800`. Without its offset it is a fault: which day it was would be a guess.
+18. **Who applies a daily file: a manager.** Each order is of another day than today. An agent prepares and previews; its page is refused (`agent-other-day`). For `staff`, `sale-back-dated` holds
+    each order by itself. One request for a whole file is a task of its own after T9b (T9c).
+
+19. **Cancelled is not given back.** A shop may cancel an order and keep the money, or a part of it. `refunded` ("Refunded Amount") is required, as a part can be given back without a
+    cancellation: whatever the platform gave back and the books don't have is a question, asked once.
+    - Refunded = Total: the refund of what is left (IMP-017). Anything less, 0.00 too: nothing is booked, and one question with both figures. What the books gave back already is no question.
+    - Cancelled, given back in full and never shipped before it first came in: `skipped`, "cancelled before it came in: nothing to book". Shipped, or not all given back: booked, and the question opens with it.
+20. **Subtotal + Shipping = Total is asked of every order,** not only where Taxes are above 0. A business that isn't registered would have no check at all, and a gap would become a discount.
+21. **The day of a sale is the day it was paid** (`paid_at`), else the day it was made: an unpaid order is no sale (4).
+22. **The source is typed for each file and is half of the key.** An order whose id, name and total all stand under another source is a fault: "S-000981 is this order already, from shop: use that source". All three,
+    so that two platforms with short ids don't meet.
+23. **A known order that changed is asked about, once:** another total, or other goods at the same total (a size swapped before it was shipped). The task has both lists and both totals; the books stay as they are.
+24. **An order without tax, with taxable lines,** is most often sent abroad: the fixed value `export_tax_code` is the code of its lines and its shipping. Without it the tax is a question, as in point 5 of 27.2.
+25. **The platform's file has columns of its own called `Source` (web, POS) and `Location`.** A header is never proposed for a field that is one value for the whole file.
+27. **One file a shop.** The mapping has one location, and the platform's column `Location` is the till that sold. Two places in it refuse the whole file, as a tax on top does: "this file has till sales of Bugis and
+    Tampines: one file a shop" (`import.two-shops`). Empty cells, online orders, don't count. A map from their places to ours is later work. Test: `till_sales_of_two_shops_are_two_files`; a break lets them through.
+26. **Each look has its index:** an order by its name, by its id under its source, by our number, in turn, stopping at the first that finds. The plan of each on 100,000 documents is in the report.
+28. **After a second reader (26 December 2026).** A row's warnings are the command's own, beside its line, and `warned` counts the lines by what they warn of, in the preview and the apply: who may do a thing
+    without asking is told of it, and in a file somebody else prepared there is no other place to tell them. The answer names who brought the file in and who mapped it.
+    - **Personal is a word of the kind** (`personal: true`), no longer "it makes parties": the platform's file makes sales and has every buyer in it.
+    - **An id is one order's:** a file with ids a spreadsheet rounded (`5.12E+12`) is refused whole (`import.rounded-ids`); one id under two names is a fault, within a page and against the books.
+    - **`tax_short`,** a fact of `sale.record`: how much less tax is stated than the codes give, beyond a cent. In Sales 1.5 it waits for staff and agents.
+    - **Shipping given back alone counts as given for goods that stayed away,** as in 1.4: who types the shipping types what the bound sees.
+
+**Tests:** `cancelled_is_not_given_back`; `cancelled_before_it_came_in`; `an_order_without_tax_adds_up_too`; `the_day_it_was_paid`; `the_source_typed_differently`; `a_changed_order_is_asked_about_once`; `an_order_sent_abroad`.
+Every file of the tests has the platform's header line, all columns in its order.
+**Breaks:** what was given back not read; nothing given back asks nobody; the cancelled one booked; the sum asked only with tax; the last look first; the day it was made; the other source not looked at; another platform's order taken for this
+one; the change only shown; other goods no change; the order sent abroad taxed as at home; the platform's `Source` taken for the mapping's; a failed command that leaves its question.
+
+**More tests:** `shipping_goes_back_with_a_cancelled_order`; `a_charge_line_goes_back_whole`; `a_batch_of_done_and_skipped_is_applied`; `the_name_finds_the_sale_that_stands`; `a_name_taken_by_another_sale`;
+`a_delivery_note_again`; `one_file_under_two_kinds`; `an_order_of_nothing`; `a_question_is_asked_once`; `an_order_in_another_currency`; `a_word_for_a_payment_nobody_mapped`; `a_line_not_taxable`; `a_time_without_its_offset`;
+`an_agents_daily_file_waits_for_a_person`.
+**More breaks:** the charge line left out of what is left; a charge line given back in part; `skipped` counted as failed; the record planned without the fields; a look-up that takes the reversed one; the name's
+check without its source; the key without the kind; the key of an old kind changed; the figures not remembered; the currency unread; an unknown word booked as the first method; the untaxed line taxed; the offset dropped.
+
 ## 28. Task 7b in detail: the Singapore invoices, receipts and credit notes
 
 Section 7.5 is the intent; this section is what task 7b builds, on main after task 7a. Case: SGP-004. IRAS, "Invoicing customers", last updated 2 November 2026, read

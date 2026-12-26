@@ -131,7 +131,7 @@ breaks "a page after the last row is a page of nothing" $G \
 breaks "a plan is made with a mapping the caller did not see" $G \
   "            && seen != mapping_digest" "            && seen == \"never\""
 breaks "the keys of the rows are of no mapping" $G \
-  "        .map(|row| row_key(file_digest, mapping_digest, row))" "        .map(|row| row_key(file_digest, \"\", row))"
+  "        .map(|row| key_of(kind, file_digest, mapping_digest, row))" "        .map(|row| key_of(kind, file_digest, \"\", row))"
 breaks "a row is known by its name" $G \
   "        kind.key_target.unwrap_or(\"code\")," "        \"name\","
 breaks "an items file's item code is not looked for" $G \
@@ -139,7 +139,7 @@ breaks "an items file's item code is not looked for" $G \
 breaks "a value set for every row is no place" $G \
   "    } else if let Some(value) = mapping.fixed.get(field) {" "    } else if let Some(value) = None::<&String> {"
 breaks "an update takes nothing" $G \
-  "                update: &update," "                update: &[],"
+  "            update: &update," "            update: &[],"
 breaks "a row is never done" $G \
   "                done: one[\"done\"].as_bool().unwrap_or(false)," "                done: false,"
 breaks "a row is never a duplicate of an earlier one" $G \
@@ -149,9 +149,9 @@ breaks "a key the business holds is not said" $G \
 breaks "an item the business holds is not said" $G \
   "                item_held: one[\"item_held\"].as_str().map(str::to_string)," "                item_held: None,"
 breaks "the reasons of a parties file are given to anyone" $G \
-  "        let shown = known.record != \"party\" || row.get::<bool, _>(7);" "        let shown = true;"
+  "        let shown = !known.personal || row.get::<bool, _>(7);" "        let shown = true;"
 breaks "a plan that gives personal reasons is not logged" $G \
-  "        if known.record == \"party\" && shown {" "        if false {"
+  "        if known.personal && shown {" "        if false {"
 breaks "a page begins at its after" $G \
   "            from: after + 1," "            from: after,"
 breaks "a page never says more" $G \
@@ -217,7 +217,7 @@ breaks "a refused row names the rule's layer" $S \
 breaks "a variant does not say the row of its item" $S \
   "                            one[\"item_of_row\"] = json!(of);" "                            one[\"item_of_row\"] = json!(0);"
 breaks "each outcome is counted once" $S \
-  "        counts.insert(name, json!(so_far + 1));" "        counts.insert(name, json!(1));"
+  "        counts.insert(name, json!(so_far + rows));" "        counts.insert(name, json!(1));"
 breaks "the reasons of a parties file are given to anyone (service)" $S \
   "    if shown {" "    if true {"
 breaks "a page before the last asks for the mark" $S \
@@ -249,7 +249,7 @@ breaks "tql does not see the mapping change" $Q \
 breaks "tql keeps the last page's counts" $Q \
   "                Value::from(so_far + count.as_i64().unwrap_or(0))," "                Value::from(count.as_i64().unwrap_or(0)),"
 breaks "tql lists every row" $Q \
-  "                    |row| !matches!(row[\"outcome\"].as_str(), Some(o) if o == quiet || o == \"done\")," "                    |_| true,"
+  "                            || !matches!(row[\"outcome\"].as_str(), Some(o) if o == quiet || o == \"done\")" "                            || true"
 breaks "a page asked with --after is tql's own words" $Q \
   "        .any(|word| OF_THE_PREVIEW_COMMAND.contains(&word.as_str())))" "        .any(|_| false))"
 breaks "a service without the preview is asked all the same" $Q \

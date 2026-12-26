@@ -1,0 +1,510 @@
+# The sales module's domain pack (milestone M8, tasks 2c, 5a to 5d; design `m8-shop-track.md`, sections 17.2.4, 21.2.5,
+# 22.2.6, 23 and 24): installed, it is what makes the module installed in a business, so its commands run there. The
+# documents of selling (a sale, an invoice, a payment of one, a quote, a refund, a platform's payout) and their moves
+# and links, the settings that name the accounts they move, who may sell and who may record a payout, and the rules that
+# hold a large discount, a large refund and a back-dated sale for approval. The accounts themselves, the tax codes and
+# the country's ways to pay are the country pack's.
+# Version 1.1 (M8): the agent roles sell too, as phase 1's table has it (`phase-1-first-shop.md`, section 8), and the rules
+# that hold a large discount and a large refund name the back-office agent.
+# Version 1.2 (M8, task 7b): the papers a shop gives its customer, in any country: an invoice, a receipt and a refund.
+# Version 1.3 (M8): each rule says itself in a person's words (`words`). Nothing else changes.
+# Version 1.4 (M8): what the business gives away is judged, not what leaves the drawer. A credit and a void count like money paid
+# back, over the whole life of the paper; money that goes back by another way than it came, and goods under what they cost,
+# wait for a manager; an agent undoes nothing that was sold without a person; a line's discount and the order's count together;
+# staff have a number of refunds and exchanges a day.
+# Version 1.5 (M8, task 9a): the account of what customers pay for shipping; and a sale by staff or an agent that states less tax than its
+# tax codes give waits for a person.
+
+[pack]
+code = "sales"
+kind = "domain"
+version = "1.5"
+publisher = "TensorQuay"
+module = "sales"
+
+# A sale, numbered from S-000001, posted as it is recorded; reversed by the kernel only.
+[[numbering]]
+doc_type = "sale"
+prefix = "S-"
+first = "posted"
+moves = [{ from = "posted", to = "reversed", by_kernel = true }]
+
+# An invoice, issued as it is recorded; paid in part or whole, and back when a payment is undone; voided while nothing
+# is paid; credited when every line is given back by refunds, and back when one is undone. Every move is the kernel's
+# (its commands'): an invoice has no move to reversed, so event.reverse refuses it.
+[[numbering]]
+doc_type = "invoice"
+prefix = "I-"
+first = "issued"
+moves = [
+  { from = "issued", to = "part_paid", by_kernel = true },
+  { from = "issued", to = "paid", by_kernel = true },
+  { from = "part_paid", to = "paid", by_kernel = true },
+  { from = "paid", to = "part_paid", by_kernel = true },
+  { from = "paid", to = "issued", by_kernel = true },
+  { from = "part_paid", to = "issued", by_kernel = true },
+  { from = "issued", to = "voided", by_kernel = true },
+  { from = "issued", to = "credited", by_kernel = true },
+  { from = "part_paid", to = "credited", by_kernel = true },
+  { from = "paid", to = "credited", by_kernel = true },
+  { from = "credited", to = "issued", by_kernel = true },
+  { from = "credited", to = "part_paid", by_kernel = true },
+  { from = "credited", to = "paid", by_kernel = true },
+]
+
+# A payment of one invoice, posted as it is recorded; reversed by payment.reverse.
+[[numbering]]
+doc_type = "payment"
+prefix = "P-"
+first = "posted"
+moves = [{ from = "posted", to = "reversed", by_kernel = true }]
+
+# A quote, open until accepted. No entry; no job expires it (a read past its last day shows it expired).
+[[numbering]]
+doc_type = "quote"
+prefix = "Q-"
+first = "open"
+moves = [{ from = "open", to = "accepted", by_kernel = true }]
+
+# A refund of a sale or an invoice (a credit note), numbered from R-000001, posted as it is recorded; reversed by
+# refund.reverse.
+[[numbering]]
+doc_type = "refund"
+prefix = "R-"
+first = "posted"
+moves = [{ from = "posted", to = "reversed", by_kernel = true }]
+
+# A platform's payout, numbered from PO-000001, posted as it is recorded; reversed by the kernel only (event.reverse).
+[[numbering]]
+doc_type = "payout"
+prefix = "PO-"
+first = "posted"
+moves = [{ from = "posted", to = "reversed", by_kernel = true }] # a payout
+
+# A payment pays an invoice; a sale or an invoice comes from a quote; a refund gives back a sale or an invoice; an
+# exchange's sale is made of the sale it exchanges.
+[[link_kinds]]
+kind = "payment_for"
+from = "payment"
+to = "invoice"
+
+[[link_kinds]]
+kind = "from_quote"
+from = "sale"
+to = "quote"
+
+[[link_kinds]]
+kind = "from_quote"
+from = "invoice"
+to = "quote"
+
+[[link_kinds]]
+kind = "refund_of"
+from = "refund"
+to = "sale"
+
+[[link_kinds]]
+kind = "refund_of"
+from = "refund"
+to = "invoice"
+
+[[link_kinds]]
+kind = "exchange_of"
+from = "sale"
+to = "sale"
+
+# The accounts a sale moves: never an input. No defaults: the business sets them (or its country pack's set-up).
+[[settings]]
+code = "sales.sales_account"
+label = "Sales go to"
+shape = "account:money"
+
+[[settings]]
+code = "sales.customers_boundary"
+label = "Goods go to customers through"
+shape = "account:boundary"
+
+# What customers pay for shipping: an account of its own, or the sales' own. Read when a sale has shipping.
+[[settings]]
+code = "sales.shipping_account"
+label = "Shipping customers pay goes to"
+shape = "account:money"
+
+# What customers owe: a money account whose lines carry the party.
+[[settings]]
+code = "sales.receivable_account"
+label = "What customers owe is kept in"
+shape = "account:money"
+
+# An invoice's terms in days: its due day is its day plus these, unless one is given. No default: no due day.
+[[settings]]
+code = "sales.invoice_terms_days"
+label = "Invoices are due after (days)"
+shape = "amount"
+
+# One setting per way to pay: its account. A way with no setting is not one of the business's.
+[[settings]]
+code = "sales.method.cash"
+label = "Cash payments go to"
+shape = "account:money"
+
+[[settings]]
+code = "sales.method.card"
+label = "Card payments go to"
+shape = "account:money"
+
+[[settings]]
+code = "sales.method.bank"
+label = "Bank transfers go to"
+shape = "account:money"
+
+# A platform's payouts: the account its card and wallet payments wait in, the account it pays into, and its fees. No
+# defaults. The fees' tax code (a purchase code) is read on the day paid; unset, the whole fee is a cost and no GST is
+# claimed. It may be set from a past day: the day the business was registered for GST.
+[[settings]]
+code = "sales.payout_clearing_account"
+label = "A platform's payments wait in"
+shape = "account:money"
+
+[[settings]]
+code = "sales.payout_account"
+label = "Payouts are paid into"
+shape = "account:money"
+
+[[settings]]
+code = "sales.fee_account"
+label = "A platform's fees go to"
+shape = "account:money"
+
+[[settings]]
+code = "sales.fee_tax_code"
+label = "A platform's fees are taxed by the code"
+shape = "text"
+in_profile = true # a tax code, nothing of the business's own
+
+# Staff and managers sell at their own shop. The owner holds everything already. Staff hold each command by its name: a number a
+# day stands on a refund and on an exchange, and a group without a number would let them past it.
+[[permissions]]
+role = "staff"
+resource = "command:sale.record"
+scope = "unit"
+
+[[permissions]]
+role = "staff"
+resource = "command:invoice.issue"
+scope = "unit"
+
+[[permissions]]
+role = "staff"
+resource = "command:payment.record"
+scope = "unit"
+
+[[permissions]]
+role = "staff"
+resource = "command:payment.reverse"
+scope = "unit"
+limits = { per_day = "20" } # payment.reverse: many small ones are one large one
+
+[[permissions]]
+role = "staff"
+resource = "command:invoice.void"
+scope = "unit"
+limits = { per_day = "20" } # invoice.void: many small ones are one large one
+
+[[permissions]]
+role = "staff"
+resource = "command:quote.create"
+scope = "unit"
+
+[[permissions]]
+role = "staff"
+resource = "command:quote.accept"
+scope = "unit"
+
+[[permissions]]
+role = "staff"
+resource = "command:refund.record"
+scope = "unit"
+limits = { per_day = "20" } # refund.record: many small ones are one large one
+
+[[permissions]]
+role = "staff"
+resource = "command:exchange.record"
+scope = "unit"
+limits = { per_day = "20" } # exchange.record: many small ones are one large one
+
+[[permissions]]
+role = "staff"
+resource = "command:refund.reverse"
+scope = "unit"
+limits = { per_day = "20" } # refund.reverse: many small ones are one large one
+
+[[permissions]]
+role = "manager"
+resource = "group:sales"
+scope = "unit"
+
+# Managers record a platform's payouts: a payout lands in the root unit, so only a manager there may.
+[[permissions]]
+role = "manager" # payouts
+resource = "group:payouts"
+scope = "unit"
+
+# The assistant agent serves one person at the counter: sales and quotes as its person may. A refund or an exchange it only
+# proposes: it waits for a person. A quote it accepts becomes a sale, never an invoice. (Never more than its person may:
+# the gate takes both.) Commands, not the group: the group holds invoices, refunds and what undoes them.
+[[permissions]]
+role = "assistant-agent"
+resource = "command:sale.record" # the assistant sells
+scope = "unit"
+
+[[permissions]]
+role = "assistant-agent"
+resource = "command:quote.create"
+scope = "unit"
+
+[[permissions]]
+role = "assistant-agent"
+resource = "command:quote.accept"
+scope = "unit"
+allowed_inputs = { as = "sale" }
+
+[[permissions]]
+role = "assistant-agent"
+resource = "command:refund.record"
+scope = "unit"
+propose = true # a refund
+
+[[permissions]]
+role = "assistant-agent"
+resource = "command:exchange.record"
+scope = "unit"
+propose = true
+
+# The back-office agent: invoices and payments too, and refunds and exchanges within the limits below. What undoes an
+# invoice, a payment or a refund stays with people, and so do payouts.
+[[permissions]]
+role = "back-office-agent"
+resource = "command:sale.record"
+scope = "unit"
+
+[[permissions]]
+role = "back-office-agent"
+resource = "command:quote.create"
+scope = "unit"
+
+[[permissions]]
+role = "back-office-agent"
+resource = "command:quote.accept"
+scope = "unit"
+
+[[permissions]]
+role = "back-office-agent"
+resource = "command:invoice.issue"
+scope = "unit"
+
+[[permissions]]
+role = "back-office-agent"
+resource = "command:payment.record"
+scope = "unit"
+
+[[permissions]]
+role = "back-office-agent"
+resource = "command:refund.record"
+scope = "unit"
+limits = { per_day = "5" } # refunds: each stays under the rule's amount: many of them do not
+
+[[permissions]]
+role = "back-office-agent"
+resource = "command:exchange.record"
+scope = "unit"
+limits = { per_day = "5" } # each stays under the rule's amount: many of them do not
+
+# A discount of more than 20 % of a line, or of the order, by staff waits for a manager's or the owner's approval
+# (SAL-009). Discounts are amounts: the rule works out the percent of the price typed, of the line's own discount and its share of
+# the order's together (both sides times what the lines come to, so that nothing is divided). A rule, not code: a business may change the bound
+# or the roles. (A line's trailing comment names its rule, so the three rules' lines are told apart.)
+[[rules]]
+code = "sale-discount-limit"
+words = "a discount of more than 20 % on a line, its share of the whole sale's counted in"
+applies_to = "command:sale.record"
+effect = "approval" # a sale
+condition = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20 || (l.discount * lines.sum(k, k.quantity * k.unit_price - k.discount) + order_discount * (l.quantity * l.unit_price - l.discount)) * 100 > l.quantity * l.unit_price * lines.sum(k, k.quantity * k.unit_price - k.discount) * 20)" # a sale
+roles = ["staff", "back-office-agent"] # a sale
+
+# The same bound on an invoice and on a quote (22.2.1). A quote's acceptance is not judged again: its discount was
+# judged when it was made.
+[[rules]]
+code = "invoice-discount-limit"
+words = "a discount of more than 20 % on a line, its share of the whole invoice's counted in"
+applies_to = "command:invoice.issue"
+effect = "approval" # an invoice
+condition = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20 || (l.discount * lines.sum(k, k.quantity * k.unit_price - k.discount) + order_discount * (l.quantity * l.unit_price - l.discount)) * 100 > l.quantity * l.unit_price * lines.sum(k, k.quantity * k.unit_price - k.discount) * 20)" # an invoice
+roles = ["staff", "back-office-agent"]
+
+[[rules]]
+code = "quote-discount-limit"
+words = "a discount of more than 20 % on a line, its share of the whole quote's counted in"
+applies_to = "command:quote.create"
+effect = "approval" # a quote
+condition = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20 || (l.discount * lines.sum(k, k.quantity * k.unit_price - k.discount) + order_discount * (l.quantity * l.unit_price - l.discount)) * 100 > l.quantity * l.unit_price * lines.sum(k, k.quantity * k.unit_price - k.discount) * 20)" # a quote
+roles = ["staff", "back-office-agent"]
+
+# And on what an exchange sells. It has no discount on the whole.
+[[rules]]
+code = "exchange-discount-limit"
+words = "a discount of more than 20 % on a line"
+applies_to = "command:exchange.record"
+effect = "approval" # an exchange's discount
+condition = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20)" # an exchange's discount
+roles = ["staff", "back-office-agent"] # an exchange's discount
+
+# What a sale or an invoice has given back in all: over S$150.00 a manager or the owner is asked (SIM-013). Credited or paid, by
+# refunds and exchanges together, so that two halves are one; an exchange counts with what it pays back. A void gives the whole
+# invoice back: staff may do it up to the same bound, and the agents never.
+[[rules]]
+code = "refund-limit"
+words = "a sale or an invoice that has given back more than 150.00 in all"
+applies_to = "command:refund.record"
+effect = "approval" # a refund
+condition = "given_back > 150.00" # a refund
+roles = ["staff", "back-office-agent"] # a refund
+
+[[rules]]
+code = "exchange-limit"
+words = "a sale that has given back more than 150.00 in all"
+applies_to = "command:exchange.record"
+effect = "approval" # an exchange
+condition = "given_back > 150.00" # an exchange
+roles = ["staff", "back-office-agent"] # an exchange
+
+[[rules]]
+code = "void-limit"
+words = "an invoice of more than 150.00 taken back whole"
+applies_to = "command:invoice.void"
+effect = "approval" # a void
+condition = "given_back > 150.00" # a void
+roles = ["staff"] # a void
+
+# Money back for goods that stay with the customer is a gift. A cheap thing that broke is thrown away and paid back, honestly and
+# daily; a pair of shoes isn't. Over the whole paper, so that two halves are one.
+[[rules]]
+code = "refund-goods-not-back"
+words = "more than 20.00 given back in all for goods that did not return to the shelf"
+applies_to = "command:refund.record"
+effect = "approval" # goods not back
+condition = "goods_not_back > 20.00" # goods not back
+roles = ["staff", "back-office-agent"] # goods not back
+
+# Money goes back the way it came: a sale paid by card and given back in cash is how a till is emptied.
+[[rules]]
+code = "refund-other-way"
+words = "money given back by another way than it was paid"
+applies_to = "command:refund.record"
+effect = "approval" # a refund the other way
+condition = "other_way > 0" # a refund the other way
+roles = ["staff", "back-office-agent"] # a refund the other way
+
+[[rules]]
+code = "exchange-other-way"
+words = "money given back by another way than it was paid"
+applies_to = "command:exchange.record"
+effect = "approval" # an exchange the other way
+condition = "other_way > 0" # an exchange the other way
+roles = ["staff", "back-office-agent"] # an exchange the other way
+
+# What was sold, received or counted is undone by a person. An agent holds the journals' commands, and one of them,
+# `event reverse`, undoes a sale whole: goods, money and cost. Its own journal it still takes back alone.
+[[rules]]
+code = "agent-undoes-trade"
+words = "an agent undoing a sale, or goods received or counted"
+applies_to = "command:event.reverse"
+effect = "approval" # an agent's undoing
+condition = "actor.kind == \"agent\" && undoes_trade > 0" # an agent's undoing
+
+# Goods for less than they cost: a price typed wrong, or a gift. The words name no figure: what goods cost is told to who may read
+# costs, and so is the loss. In a clearance sale a manager sells, or says yes.
+[[rules]]
+code = "sale-under-cost"
+words = "goods sold for less than they cost"
+applies_to = "command:sale.record"
+effect = "approval" # a sale under cost
+condition = "under_cost > 0" # a sale under cost
+roles = ["staff", "assistant-agent", "back-office-agent"] # a sale under cost
+
+# The tax of an order is what its platform states, and any word is a platform: typed at the counter, too little is a price without its tax.
+[[rules]]
+code = "sale-tax-short"
+words = "less tax stated than its tax codes give"
+applies_to = "command:sale.record"
+effect = "approval" # a stated tax
+condition = "tax_short > 0" # a stated tax
+roles = ["staff", "assistant-agent", "back-office-agent"] # a stated tax
+
+[[rules]]
+code = "invoice-under-cost"
+words = "goods sold for less than they cost"
+applies_to = "command:invoice.issue"
+effect = "approval" # an invoice under cost
+condition = "under_cost > 0" # an invoice under cost
+roles = ["staff", "assistant-agent", "back-office-agent"] # an invoice under cost
+
+[[rules]]
+code = "quote-under-cost"
+words = "goods sold for less than they cost"
+applies_to = "command:quote.accept"
+effect = "approval" # a quote under cost
+condition = "under_cost > 0" # a quote under cost
+roles = ["staff", "assistant-agent", "back-office-agent"] # a quote under cost
+
+[[rules]]
+code = "exchange-under-cost"
+words = "goods sold for less than they cost"
+applies_to = "command:exchange.record"
+effect = "approval" # an exchange under cost
+condition = "under_cost > 0" # an exchange under cost
+roles = ["staff", "assistant-agent", "back-office-agent"] # an exchange under cost
+
+# A sale by staff, or by an agent for staff, dated before today waits for approval (SIM-011); approved, it is posted on
+# its own day. An agent's own back-dated sale needs no rule here: the gate holds it for its person, on every install.
+[[rules]]
+code = "sale-back-dated"
+words = "a sale of an earlier day"
+applies_to = "command:sale.record"
+effect = "approval" # a back-dated sale
+condition = "date < today" # a back-dated sale
+roles = ["staff"]
+
+# The papers a customer gets, plain: for a business of any country, and for one that charges no tax. They come last
+# (order 900): a country's pack whose template holds is taken first. They never say "tax invoice" and no registration
+# number: what a country asks of a registered business is its own pack's to say. The tax is named only where some was
+# charged. Whoever holds the paper can add it up: `discount` prints the subtotal and what was off the whole order.
+[[templates]]
+code = "invoice"
+doc_types = ["invoice"]
+condition = "true"
+order = 900 # an invoice
+title = "Invoice"
+header = ["business_name", "number", "date", "sales.due_on", "customer"]
+columns = ["description", "sku", "quantity", "unit_price", "line_total"]
+totals = ["discount", "total", "tax_included"]
+
+[[templates]]
+code = "receipt"
+doc_types = ["sale"]
+condition = "true"
+order = 900 # a sale
+title = "Receipt"
+header = ["business_name", "number", "date", "customer"]
+columns = ["description", "sku", "quantity", "unit_price", "line_total"]
+totals = ["discount", "total", "tax_included", "sales.paid"]
+
+[[templates]]
+code = "refund"
+doc_types = ["refund"]
+condition = "true"
+order = 900 # a refund
+title = "Refund"
+header = ["business_name", "number", "date", "credit_of", "customer"]
+columns = ["description", "sku", "quantity", "unit_price", "line_total"]
+totals = ["discount", "total", "tax_included"]

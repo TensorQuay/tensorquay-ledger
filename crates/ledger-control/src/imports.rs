@@ -59,6 +59,18 @@ pub struct ImportKind {
     /// What a header may be called instead of its field's name: (field, words). Plain data: a header is compared in
     /// lower case, with everything but letters and digits taken out.
     pub synonyms: &'static [(&'static str, &'static [&'static str])],
+    /// The field whose value makes one group of rows, wherever they stand in the file: an order's name. A group is one
+    /// command and one event. None: a row is one command (M8, task 9a).
+    pub group_by: Option<&'static str>,
+    /// A prefix whose fields any word may follow, always a value for every row: `method.` says which way to pay of the
+    /// business a platform's word is.
+    pub open: Option<&'static str>,
+    /// Whether the kind is part of its rows' keys: of every kind since task 9a. The older kinds keep the keys they had, else
+    /// a file applied before would be applied again.
+    pub keyed: bool,
+    /// Whether its file holds people's names, addresses or numbers, whatever record it makes: its samples, and the reasons that may
+    /// quote a cell, are given to who holds the class `personal`, and each such read is logged (M8, task 9a: a file of orders does).
+    pub personal: bool,
 }
 
 /// The core's kinds of import, in the order of migration 0060's backfill.
@@ -70,6 +82,10 @@ pub const CORE_IMPORT_KINDS: [ImportKind; 3] = [
         key_target: Some("code"),
         update: Some("party.update"),
         synonyms: PARTY_SYNONYMS,
+        group_by: None,
+        open: None,
+        keyed: false,
+        personal: true,
     },
     ImportKind {
         kind: "items",
@@ -78,6 +94,10 @@ pub const CORE_IMPORT_KINDS: [ImportKind; 3] = [
         key_target: Some("sku"),
         update: None,
         synonyms: ITEM_SYNONYMS,
+        group_by: None,
+        open: None,
+        keyed: false,
+        personal: false,
     },
     // a row is one posting of two lines, out of the set-up's opening accounts (M7, task 7b)
     ImportKind {
@@ -87,6 +107,10 @@ pub const CORE_IMPORT_KINDS: [ImportKind; 3] = [
         key_target: None,
         update: None,
         synonyms: OPENING_SYNONYMS,
+        group_by: None,
+        open: None,
+        keyed: false,
+        personal: false,
     },
 ];
 
@@ -197,7 +221,7 @@ fn opening_targets() -> Vec<Target> {
 }
 
 /// A header or a name as it is compared: lower case, letters and digits only.
-fn plain(text: &str) -> String {
+pub fn plain(text: &str) -> String {
     text.chars()
         .filter(|c| c.is_alphanumeric())
         .flat_map(char::to_lowercase)
@@ -254,6 +278,20 @@ pub fn targets(kind: &ImportKind, registry: &Registry) -> Result<Vec<Target>, St
 pub fn target_of(kind: &ImportKind, targets: &[Target], field: &str) -> Option<Target> {
     if let Some(found) = targets.iter().find(|target| target.field == field) {
         return Some(found.clone());
+    }
+    if let Some(prefix) = kind.open
+        && field
+            .strip_prefix(prefix)
+            .is_some_and(|word| !plain(word).is_empty())
+    {
+        return Some(Target {
+            field: field.to_string(),
+            kind: InputKind::Code,
+            required: false,
+            choices: Vec::new(),
+            custom: false,
+            within: None,
+        });
     }
     let name = field
         .strip_prefix("attribute.")
@@ -516,6 +554,16 @@ pub fn check(
             }
         }
     }
+    if let Some(prefix) = kind.open {
+        for (column, field) in &mapping.columns {
+            if field.starts_with(prefix) {
+                faults.push(format!(
+                    "{}: {field} is one value for the whole file, not a column's",
+                    named(*column)
+                ));
+            }
+        }
+    }
     for (field, value) in &mapping.fixed {
         let Some(target) = target_of(kind, targets, field) else {
             faults.push(format!(
@@ -618,6 +666,16 @@ pub fn row_key(file_digest: &str, mapping_digest: &str, row: i64) -> String {
     )
 }
 
+/// The key of a row's command, or of a group's, whose key is its first row's.
+pub fn key_of(kind: &ImportKind, file_digest: &str, mapping_digest: &str, row: i64) -> String {
+    let key = row_key(file_digest, mapping_digest, row);
+    if kind.keyed {
+        key.replacen("import:", &format!("import:{}:", kind.kind), 1)
+    } else {
+        key
+    }
+}
+
 /// What the gate found about a row, in the batch and in the record.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Situation {
@@ -665,6 +723,39 @@ pub enum RowPlan {
     DuplicateOfRecord(String),
     Fault(RowFault),
     Command(RowCommand),
+    /// Nothing to book, and nothing wrong: why (M8, task 9a). It is settled, as a duplicate is.
+    Skipped(String),
+}
+
+/// A group of rows as a module plans it: the values of its rows, each by its field, an empty cell left out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Group {
+    /// Its first row, whose key is the group's.
+    pub row: i64,
+    pub name: String,
+    pub rows: Vec<(i64, BTreeMap<String, String>)>,
+    /// Its command was committed before: the module says what is left to ask.
+    pub done: bool,
+}
+
+/// What came of a group.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GroupPlan {
+    pub plan: RowPlan,
+    /// Said beside its outcome: that a known order was shipped, or has another total now.
+    pub note: Option<String>,
+    /// What the module writes of it when the page is recorded: its own to read.
+    pub settle: Option<Value>,
+}
+
+impl GroupPlan {
+    pub fn of(plan: RowPlan) -> Self {
+        Self {
+            plan,
+            note: None,
+            settle: None,
+        }
+    }
 }
 
 /// An account as the business holds it: what it holds (`quantity`, `money`, `boundary`) and, for money, its currency.
@@ -753,6 +844,23 @@ impl Planner<'_> {
             }
         }
         given
+    }
+
+    /// The values of a row of a group, by field: its first value that doesn't fit is its fault, which names the row.
+    pub fn values(&self, row: i64, cells: &[String]) -> Result<BTreeMap<String, String>, RowFault> {
+        let given = self.given(cells);
+        if let Some(mut fault) = self.fault(&given, &|_| true, &|_| false) {
+            fault.why = format!("row {row}: {}", fault.why);
+            return Err(fault);
+        }
+        Ok(given
+            .into_iter()
+            .filter(|one| !one.empty())
+            .map(|one| {
+                let text = ledger_api::file::unguarded(one.text.trim()).to_string();
+                (one.target.field, text)
+            })
+            .collect())
     }
 
     /// The header of a column, counted from 1, as the file has it: what a row's fault names (task 6c), for any kind.

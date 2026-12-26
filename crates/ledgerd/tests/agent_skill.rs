@@ -197,7 +197,7 @@ async fn every_example_is_answered_by_the_service() {
         "reference/ref-stock-country-1.0.toml",
         "reference/ref-sales-country-1.0.toml",
         "domain/stock-1.1.toml",
-        "domain/sales-1.2.toml",
+        "domain/sales-1.5.toml",
     ] {
         ledgerd(&[
             "pack",
