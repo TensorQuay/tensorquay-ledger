@@ -1,0 +1,33 @@
+# evidence: page-enter-breaks (red)
+# command: env LC_ALL=C.UTF-8 verification/M8/page-enter-mutations.sh
+# when: 2026-12-26T21:59:31Z
+# commit: dbffa27 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   Enter in the reason presses Approve: 1 test(s) fail
+           page::tests::a_button_is_there_only_for_who_may_press_it
+CAUGHT   an approval with a reason goes through: 4 test(s) fail
+           a_browsers_own_forms_are_taken
+           a_new_rule_is_read_and_then_approved_in_the_same_session
+           a_page_read_before_a_rule_was_added_does_not_approve_it
+           an_approval_with_a_reason_asks_which_it_is
+CAUGHT   blanks pass for a reason: 1 test(s) fail
+           an_approval_with_a_reason_asks_which_it_is
+CAUGHT   the reason is gone from the field: 1 test(s) fail
+           an_approval_with_a_reason_asks_which_it_is
+CAUGHT   only who could decide it then is named: 1 test(s) fail
+           the_page_says_what_a_sale_comes_to_and_who_can_approve_it
+CAUGHT   a figure of another day passes for today: 1 test(s) fail
+           said::tests::a_figure_that_may_be_another_today
+CAUGHT   a refund of what is left passes for a fixed sum: 1 test(s) fail
+           said::tests::a_figure_that_may_be_another_today
+CAUGHT   the page keeps when the sum is from: 1 test(s) fail
+           page::tests::the_sum_says_when_it_is_from
+CAUGHT   a line at 0.00 is not named: 1 test(s) fail
+           said::tests::a_line_for_nothing_is_named
+CAUGHT   what is given for nothing is not on the page: 1 test(s) fail
+           page::tests::the_sum_says_when_it_is_from
+restored: the tests pass again on the code as it is
+breaks: 10 caught, 0 missed or not run
+# ----
+# exit code: 1

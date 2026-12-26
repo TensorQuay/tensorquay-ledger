@@ -64,8 +64,8 @@ breaks() {
 }
 
 breaks 'what it comes to is not said' $P \
-  '        format!("<p class=\"lead\"><b>{}</b></p>", escaped(glance))' \
-  '        format!("<!-- {} -->", escaped(glance).len())'
+  '        format!("<p class=\"lead\"><b>{}</b></p>{then}", escaped(glance))' \
+  '        format!("<!-- {} -->{then}", escaped(glance).len())'
 breaks 'the discount on the whole is left out of the share' $S \
   'sum::<i128>() + money(inputs.get("order_discount"))?;' \
   'sum::<i128>();'

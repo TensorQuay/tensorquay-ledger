@@ -397,6 +397,9 @@ pub enum PageDecision {
     /// More rules hold the request than the page showed: it is shown again, and what is decided then is decided knowing
     /// them (M8).
     LookAgain,
+    /// A reason was written, which only a rejection takes, and the button was Approve: nothing is decided, and the page asks which
+    /// it is (M8).
+    WhichIsIt,
     /// No live session for this request.
     NoSession,
     /// The form did not carry the session's own form token.
@@ -1532,10 +1535,12 @@ impl Gate {
         shown["rules"] = told;
         // the day it would be recorded for, in words, when it isn't today
         let mut look = self.unsigned().await?;
+        let mut earlier = false;
         if let Some(handler) = self.catalogue().command(&command) {
             let asked =
                 as_asked(&mut look, &self.business, handler, number, &shown["inputs"]).await?;
             let dated = the_day_of(&mut look, &self.business, &asked.inputs).await?;
+            earlier = asked.on.ago != 0;
             match dated {
                 Some(dated) if dated.ago != 0 => shown["dated"] = json!(dated.said()),
                 None if asked.on.ago != 0 && !asked.keeps => {
@@ -1558,7 +1563,7 @@ impl Gate {
                 .fetch_one(&mut *look)
                 .await
                 .map_err(database)?;
-            self.at_a_glance(&mut shown, &moved.unwrap_or(Value::Null));
+            self.at_a_glance(&mut shown, &moved.unwrap_or(Value::Null), earlier);
         }
         look.rollback().await.map_err(database)?;
         self.parties_said(&person, &mut shown).await?;
@@ -1571,7 +1576,8 @@ impl Gate {
                                   "asked_for_it": asked_for_it});
             if !approves && runs {
                 let mut who = Vec::new();
-                for noted in shown["approvers"].as_array().cloned().unwrap_or_default() {
+                // asked now: somebody may have become a manager since it was asked (M8)
+                for noted in self.approvers_now(number, &shown["rules"]).await? {
                     let one = Principal {
                         actor: noted.as_str().unwrap_or_default().to_string(),
                         kind: "person".to_string(),
@@ -1675,6 +1681,10 @@ impl Gate {
         };
         if !session.form_ok {
             return Ok(PageDecision::BadForm);
+        }
+        // a reason says no: one that came with an approval was pressed by Enter, or by mistake (M8)
+        if approve && reason.is_some_and(|written| !written.trim().is_empty()) {
+            return Ok(PageDecision::WhichIsIt);
         }
         // the request as it stands, if it is theirs to see; the gate answers for the rest
         let waits = match self.page_request(&session.principal.actor, request).await? {
@@ -3948,6 +3958,31 @@ impl Gate {
             person: row.get(1),
             units: row.get(2),
         }))
+    }
+
+    /// Who may decide a request as the roles are now, found as they were when it was asked.
+    async fn approvers_now(&self, number: &str, rules: &Value) -> Result<Vec<Value>, ErrorBody> {
+        let Some(whose) = self.whose(number).await? else {
+            return Ok(Vec::new());
+        };
+        let codes = rules
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|rule| &rule["code"]);
+        let person = whose
+            .person
+            .as_deref()
+            .filter(|_| !rules::own_person_decides(codes));
+        let mut look = self.unsigned().await?;
+        let found = kernel_call(
+            &mut look,
+            "select control.approvers($1)",
+            json!({"units": whose.units, "proposer": whose.proposer, "person": person}),
+        )
+        .await?;
+        look.rollback().await.map_err(database)?;
+        Ok(found.as_array().cloned().unwrap_or_default())
     }
 
     /// Whether a request is the principal's to find, by the command or read they use (M8): they made it, it was made for
