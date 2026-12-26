@@ -19,6 +19,7 @@ pub(crate) const KIND: ImportKind = ImportKind {
     update: None,
     synonyms: &[],
     group_by: Some("refund"),
+    outside_by: &[],
     open: None,
     keyed: true,
     personal: false,

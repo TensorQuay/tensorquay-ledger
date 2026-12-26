@@ -5,25 +5,42 @@
 use ledger_gate::module::cells::{cents, money, units_of, units_said};
 use ledger_gate::module::{
     Boxed, ImportColumns, ImportGroup, ImportGroupPlan, ImportKind, ImportMapping, ImportTarget,
-    InputKind, RowCommand, RowFault, RowPlan, database, plain_word,
+    InputKind, RowCommand, RowFault, RowPlan, database, outside_columns, plain_word,
 };
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
+
+/// What names an article in a platform's file, whether or not it has a SKU: its product's handle and its options' values.
+const NAMED_BY: &[&str] = &["handle", "option1", "option2", "option3"];
 
 pub(crate) const LEVELS: ImportKind = ImportKind {
     kind: "stock_levels",
     command: "stock.open",
     record: "stock",
-    key_target: None,
+    key_target: Some("sku"),
     update: None,
     synonyms: &[
         ("sku", &["sku", "variant sku"]),
+        ("handle", &["url handle"]),
+        ("option1", &["option1 value"]),
+        ("option2", &["option2 value"]),
+        ("option3", &["option3 value"]),
         ("location", &["location"]),
-        ("on_hand", &["on hand (current)", "on hand"]),
+        // the product file of a shop with one place has the quantity too
+        (
+            "on_hand",
+            &[
+                "on hand (current)",
+                "on hand",
+                "inventory quantity",
+                "variant inventory qty",
+            ],
+        ),
         ("committed", &["committed (not editable)", "committed"]),
         ("unit_cost", &["cost per item", "cost"]),
     ],
     group_by: Some("sku"),
+    outside_by: NAMED_BY,
     open: None,
     keyed: true,
     personal: false,
@@ -33,13 +50,18 @@ pub(crate) const COSTS: ImportKind = ImportKind {
     kind: "stock_costs",
     command: "stock.open",
     record: "cost",
-    key_target: None,
+    key_target: Some("sku"),
     update: None,
     synonyms: &[
         ("sku", &["sku", "variant sku"]),
+        ("handle", &["url handle"]),
+        ("option1", &["option1 value"]),
+        ("option2", &["option2 value"]),
+        ("option3", &["option3 value"]),
         ("unit_cost", &["cost per item", "cost"]),
     ],
     group_by: Some("sku"),
+    outside_by: NAMED_BY,
     open: None,
     keyed: true,
     personal: false,
@@ -54,6 +76,90 @@ fn target(field: &str, kind: InputKind, required: bool) -> ImportTarget {
         custom: false,
         within: None,
     }
+}
+
+/// The fields of a row that name its article, and of which platform those names are.
+fn naming() -> Vec<ImportTarget> {
+    let mut fields = vec![target("sku", InputKind::Text, false)];
+    fields.extend(
+        NAMED_BY
+            .iter()
+            .map(|field| target(field, InputKind::Text, false)),
+    );
+    fields.push(target("source", InputKind::Code, false));
+    fields
+}
+
+/// Why a mapping that names no article is refused.
+fn names_nothing(mapping: &ImportMapping) -> Option<String> {
+    let has = |field: &str| mapping.columns.values().any(|mapped| mapped == field);
+    if outside_columns(&LEVELS, mapping).is_some() || has("sku") {
+        return None;
+    }
+    Some(if has("handle") {
+        "source: the rows are named by the platform's handle: say which platform, as with its products (--fixed \"source:myshop\")".into()
+    } else {
+        "sku: a row says which article it is by its SKU, or by the platform's handle and options: map one of them".into()
+    })
+}
+
+/// A product's further picture: nothing in the row but its handle.
+fn picture(values: &BTreeMap<String, String>) -> bool {
+    ["sku", "on_hand", "committed", "unit_cost"]
+        .iter()
+        .chain(&NAMED_BY[1..])
+        .all(|field| !values.contains_key(*field))
+}
+
+const PICTURE: &str = "a further picture of a product";
+
+/// The groups with the articles' own SKUs for names, where the file names them as the platform does; none for what nobody knows.
+/// Without a `source` they are named by SKU already.
+async fn ours(
+    tx: &mut sqlx::Transaction<'static, sqlx::Postgres>,
+    batch: &str,
+    mapping: &ImportMapping,
+    groups: &[ImportGroup],
+) -> Result<Vec<Option<ImportGroup>>, ledger_api::ErrorBody> {
+    let Some(named_by) = outside_columns(&LEVELS, mapping) else {
+        return Ok(groups.iter().cloned().map(Some).collect());
+    };
+    let sku = mapping
+        .columns
+        .iter()
+        .find(|(_, field)| *field == "sku")
+        .map(|(column, _)| *column);
+    let names: Vec<&str> = groups.iter().map(|group| group.name.as_str()).collect();
+    let skus: Value = sqlx::query_scalar("select mod_stock.skus_of($1)")
+        .bind(json!({"source": mapping.fixed.get("source").map(|source| source.trim()), "batch": batch,
+                     "named_by": named_by, "sku": sku, "names": names}))
+        .fetch_one(&mut **tx)
+        .await
+        .map_err(database)?;
+    Ok(groups
+        .iter()
+        .enumerate()
+        .map(|(n, group)| {
+            let mut group = group.clone();
+            group.name = skus[n].as_str()?.to_string();
+            group.rows.retain(|(_, values)| !picture(values));
+            Some(group)
+        })
+        .collect())
+}
+
+/// What is said of a group nobody knows an article for: its picture rows alone are nothing.
+fn unknown(group: &ImportGroup) -> ImportGroupPlan {
+    if group.rows.iter().all(|(_, values)| picture(values)) {
+        return skipped(PICTURE);
+    }
+    fault(
+        "handle",
+        format!(
+            "{} is no article here yet: bring in the products first (--kind products), with the same source",
+            group.name
+        ),
+    )
 }
 
 fn fault(field: &str, why: String) -> ImportGroupPlan {
@@ -113,6 +219,22 @@ fn levels(
             format!(
                 "there is no SKU {} here: bring in the products first (--kind items)",
                 group.name
+            ),
+        );
+    }
+    // one SKU on several sizes: without the platform's names they would all become this one article
+    let sizes: BTreeSet<Vec<Option<&String>>> = group
+        .rows
+        .iter()
+        .map(|(_, values)| NAMED_BY.iter().map(|field| values.get(*field)).collect())
+        .collect();
+    if sizes.len() > 1 {
+        return fault(
+            "sku",
+            format!(
+                "{} stands on {} different sizes in this file: say whose file it is, and they are told apart (--fixed \"source:myshop\")",
+                group.name,
+                sizes.len()
             ),
         );
     }
@@ -305,18 +427,22 @@ impl ImportColumns for Levels {
         targets: &'a mut Vec<ImportTarget>,
     ) -> Boxed<'a, ()> {
         *targets = vec![
-            target("sku", InputKind::Code, true),
             target("location", InputKind::Text, true),
             target("on_hand", InputKind::Text, true),
             target("committed", InputKind::Text, false),
             target("unit_cost", InputKind::Decimal, false),
             target("effective_at", InputKind::Time, false),
         ];
+        targets.splice(0..0, naming());
         Box::pin(async { Ok(()) })
     }
 
     fn file_only(&self, field: &str) -> bool {
-        field == "effective_at"
+        field == "effective_at" || field == "source"
+    }
+
+    fn mapped(&self, mapping: &ImportMapping) -> Option<String> {
+        names_nothing(mapping)
     }
 
     fn row(
@@ -328,15 +454,25 @@ impl ImportColumns for Levels {
     ) {
     }
 
+    /// The product file of a shop with one place, brought in by its SKUs: a further picture has none, and no quantity.
+    fn nameless(&self, _kind: &str, values: &BTreeMap<String, String>) -> Option<String> {
+        picture(values).then(|| PICTURE.to_string())
+    }
+
     fn groups<'a>(
         &'a self,
         tx: &'a mut sqlx::Transaction<'static, sqlx::Postgres>,
-        _batch: &'a str,
+        batch: &'a str,
         mapping: &'a ImportMapping,
         groups: &'a [ImportGroup],
     ) -> Boxed<'a, Vec<ImportGroupPlan>> {
         Box::pin(async move {
-            let skus: Vec<&str> = groups.iter().map(|group| group.name.as_str()).collect();
+            let ours = ours(tx, batch, mapping, groups).await?;
+            // what nobody knows keeps its place in the question; no SKU of ours is empty
+            let skus: Vec<&str> = ours
+                .iter()
+                .map(|group| group.as_ref().map_or("", |group| group.name.as_str()))
+                .collect();
             let known: Value = sqlx::query_scalar("select mod_stock.levels_known($1)")
                 .bind(json!({"skus": skus}))
                 .fetch_one(&mut **tx)
@@ -346,7 +482,10 @@ impl ImportColumns for Levels {
             Ok(groups
                 .iter()
                 .enumerate()
-                .map(|(n, group)| levels(group, mapping, &places, &known[n]))
+                .map(|(n, group)| match &ours[n] {
+                    Some(ours) => levels(ours, mapping, &places, &known[n]),
+                    None => unknown(group),
+                })
                 .collect())
         })
     }
@@ -362,15 +501,19 @@ impl ImportColumns for Costs {
         targets: &'a mut Vec<ImportTarget>,
     ) -> Boxed<'a, ()> {
         *targets = vec![
-            target("sku", InputKind::Code, true),
             target("unit_cost", InputKind::Decimal, true),
             target("effective_at", InputKind::Time, false),
         ];
+        targets.splice(0..0, naming());
         Box::pin(async { Ok(()) })
     }
 
     fn file_only(&self, field: &str) -> bool {
-        field == "effective_at"
+        field == "effective_at" || field == "source"
+    }
+
+    fn mapped(&self, mapping: &ImportMapping) -> Option<String> {
+        names_nothing(mapping)
     }
 
     fn row(
@@ -391,12 +534,17 @@ impl ImportColumns for Costs {
     fn groups<'a>(
         &'a self,
         tx: &'a mut sqlx::Transaction<'static, sqlx::Postgres>,
-        _batch: &'a str,
+        batch: &'a str,
         mapping: &'a ImportMapping,
         groups: &'a [ImportGroup],
     ) -> Boxed<'a, Vec<ImportGroupPlan>> {
         Box::pin(async move {
-            let skus: Vec<&str> = groups.iter().map(|group| group.name.as_str()).collect();
+            let ours = ours(tx, batch, mapping, groups).await?;
+            // what nobody knows keeps its place in the question; no SKU of ours is empty
+            let skus: Vec<&str> = ours
+                .iter()
+                .map(|group| group.as_ref().map_or("", |group| group.name.as_str()))
+                .collect();
             let known: Value = sqlx::query_scalar("select mod_stock.costs_known($1)")
                 .bind(json!({"skus": skus}))
                 .fetch_one(&mut **tx)
@@ -406,7 +554,10 @@ impl ImportColumns for Costs {
             Ok(groups
                 .iter()
                 .enumerate()
-                .map(|(n, group)| costs(group, mapping, &known[n], all_seen))
+                .map(|(n, group)| match &ours[n] {
+                    Some(ours) => costs(ours, mapping, &known[n], all_seen),
+                    None => unknown(group),
+                })
                 .collect())
         })
     }

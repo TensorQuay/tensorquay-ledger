@@ -44,6 +44,7 @@ pub(crate) const KIND: ImportKind = ImportKind {
         ("taxable", &["lineitem taxable"]),
     ],
     group_by: Some("order"),
+    outside_by: &[],
     open: Some(METHOD),
     keyed: true,
     // each buyer's name, address, phone and e-mail stand in the platform's file
@@ -822,11 +823,30 @@ impl ImportColumns for Orders {
         mapping: &'a ImportMapping,
     ) -> Boxed<'a, Vec<(&'static str, Value)>> {
         Box::pin(async move {
-            let said: Value = sqlx::query_scalar("select mod_sales.items_asked($1)")
+            let mut said: Value = sqlx::query_scalar("select mod_sales.items_asked($1)")
                 .bind(items_asked(batch, mapping, None))
                 .fetch_one(&mut **tx)
                 .await
                 .map_err(database)?;
+            if said["unknown"]["count"] != 0 {
+                let known: Option<Value> =
+                    sqlx::query_scalar("select mod_sales.known_elsewhere($1)")
+                        .bind(items_asked(batch, mapping, None))
+                        .fetch_one(&mut **tx)
+                        .await
+                        .map_err(database)?;
+                if let Some(known) = known {
+                    said["unknown"]["note"] = json!(format!(
+                        "no article is known under the source {} yet; {} of these are known under {}: was the source typed differently?",
+                        mapping
+                            .fixed
+                            .get("source")
+                            .map_or("", |source| source.trim()),
+                        known["count"],
+                        known["source"].as_str().unwrap_or_default()
+                    ));
+                }
+            }
             Ok([("unknown_items", "unknown"), ("answers_used", "used")]
                 .into_iter()
                 .map(|(name, of)| (name, said[of].clone()))

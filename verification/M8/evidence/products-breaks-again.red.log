@@ -1,0 +1,24 @@
+# evidence: products-breaks-again (red)
+# command: bash -c #!/usr/bin/env bash
+# the three breaks of the series that proved nothing; exits 1 when all are caught, as the list does
+n=0; for w in "an agent's word is a person's" "another size on the shelf" "is said to know none"; do ONLY="$w" verification/M8/products-mutations.sh; [ $? = 1 ] && n=$((n+1)); done
+echo "$n of 3 caught"; [ $n = 3 ] && exit 1 || exit 2
+# when: 2026-12-26T19:38:30Z
+# commit: 5b0ad2f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   an agent's word is a person's: 1 test(s) fail
+           a_second_product_of_a_title_later
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+CAUGHT   a small letter makes another size on the shelf: 1 test(s) fail
+           sizes_renamed_are_no_new_goods
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+CAUGHT   a source that knows its articles is said to know none: 1 test(s) fail
+           another_source
+restored: the tests pass again on the code as it is
+breaks: 1 caught, 0 missed or not run
+3 of 3 caught
+# ----
+# exit code: 1

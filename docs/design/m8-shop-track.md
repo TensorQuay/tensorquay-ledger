@@ -5023,3 +5023,55 @@ orders of one shirt were 37 faults, and none of them said what to do.
 - **A line that is no article** (gift wrapping, a tip, a donation): it asks like any other. Answering with a charge is later.
 - **A product renamed in the middle of a file** has two words under one SKU: it asks twice. Asking once too often sells no wrong size.
 - **Which sales went by a wrong answer** is not counted.
+
+## 32. A platform's products, and a shop that never gave its goods a number
+
+"You don't need a SKU" held for orders only: the articles themselves had to be typed into a file of our shape, and the first day's stock was found by SKU alone. A small online shop could not begin.
+
+### 32.1 The changes
+
+- **The kind `products`** (Sales) reads the platform's own product file. The rows of one handle are one product: one `item.add`, each row with an option's value or a SKU a variant; the title and the
+  options' names are the first row's. A product that is here already, known by any of its sizes or by its handle, gets its new ones by one `variant.add`, which takes several `variants` now.
+- **A code is the file's SKU when it is one article's and a code;** else Ledger makes it from handle and values: `LINEN-SHIRT-S-BLUE`. A name that loses something in it (`42½`), or whose code is taken, gets eight
+  signs of its digest. It is never a fault: the owner can't help it.
+- **An article keeps up to three names of the platform's,** written with it, in its own event (`known_as` of `item.add` and `variant.add`): `<source>.variant`, handle and values, by which every later file finds it;
+  `<source>.words`, what an order's line says (31's `line_key`); `<source>.made`, when the code is ours. An order's SKU never finds a code we made.
+- **The core's contract is widened, not changed:** `variant.add` takes `sku` as before or `variants`, and one of the two must be there; each variant of `item.add` may have `known_as`. Core registry m8.19.
+- **What two articles share is neither's:** the words of two products of one title, one SKU or one barcode on all sizes. It is remembered in `word_of_many`. A name the file gave is no answer from
+  the day a second product has it; a person's answer is, also when it says the same (`kernel.answer_external_id`).
+- **What looks renamed is asked, not made twice:** a handle gone whose words are here again; sizes of a handle gone while others are new, unless each has a SKU of the platform's own. Else the shelf's file would open their stock a
+  second time. A person maps one size and a changed handle holds for all; `renamed:no` says of the whole file that these are other goods. Names are compared without regard to capitals.
+- **A line with a SKU nobody knows isn't found by a file's name for its words,** only by a person's answer, or when the SKU is the article's own code. A new product may have an old one's title.
+- **A person's answer** is one a person gave, or approved for an agent (`kernel.person_answered`).
+- **An option is the business's own field** of that name, whatever its case, and `Color` is `colour` where there is one; else it is kept under its name as a code.
+- **`stock_levels` and `stock_costs` take `source`** and then name a row by handle and values, as the platform itself does: the SKU isn't asked for. Without a `source` they go by SKU as before, and one SKU on several sizes is a fault.
+- **One place, one file:** the product file has the quantity and the cost too, so it is brought in twice, as `products` and as `stock_levels`.
+
+### 32.2 What it must do (the tests)
+
+`crates/ledgerd/tests/products.rs`.
+
+| Promise | Test |
+|---|---|
+| a product is one item and one event; the same file adds nothing | `a_product_with_sizes_is_one_item`, `a_product_without_options` |
+| whose SKU is taken, and what codes are made | `whose_sku_it_is`, `names_that_are_no_codes`, `a_code_we_made_is_no_sku_of_theirs` |
+| two products of one title sell nothing for each other, now or later | `two_products_of_one_title_are_neither`, `a_second_product_of_a_title_later` |
+| new sizes, a new title, a new handle | `a_new_size_later`, `a_handle_changed`, `a_changed_handle_is_answered_once` |
+| sizes renamed double no stock | `sizes_renamed_are_no_new_goods` |
+| a new SKU of an old title is asked about; a source typed differently is said | `a_new_sku_of_an_old_title_is_asked_about`, `another_source` |
+| a shop that had its articles before gets no doubles | `articles_that_were_here_before` |
+| vouchers, drafts, barcodes, one size twice | `a_voucher_is_skipped_and_the_file_counted`, `barcodes_of_a_list`, `one_size_twice_is_a_fault` |
+| the first day's stock and costs without a SKU | `a_shelf_without_skus`, `a_shelf_of_unknown_products` |
+| a shop without a SKU, from its products to its first payout, to the cent | `the_page_s_shop_to_the_cent` |
+| several variants at once, all or none | `several_variants_in_one_command` |
+
+### 32.3 Not in it
+
+- **Prices, pictures, descriptions, collections, bundles;** the marketplaces' product lists, which have forms of their own.
+- **What isn't shipped** (a course, a file to download) comes in and is counted in the preview; how it is sold is later work.
+- **A handle used again for new goods** (this season's under last season's address) is taken for the old ones; only the note on the title says so.
+- **A shop that typed its goods before, without the platform's SKUs,** answers for each size.
+- **A voucher called like a product** makes that product's words nobody's. An option named in another script is kept as `option-1`.
+- **A product gone from the file** is not closed; a changed title is said and not taken.
+- **Whether the product file's quantity has sold and unsent goods taken off** isn't said on the help page. A first real file must show it; the preview says that nothing is taken off.
+- **Not proven until a real shop's product file is read.**

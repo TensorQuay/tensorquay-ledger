@@ -29,6 +29,7 @@ pub(crate) const KIND: ImportKind = ImportKind {
         ("currency", &["currency"]),
     ],
     group_by: Some("payout"),
+    outside_by: &[],
     open: None,
     keyed: true,
     personal: false,

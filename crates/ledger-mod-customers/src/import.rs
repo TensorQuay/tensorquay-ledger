@@ -20,6 +20,7 @@ pub(crate) const KIND: ImportKind = ImportKind {
         ("consent.date", &["date"]),
     ],
     group_by: None,
+    outside_by: &[],
     open: None,
     keyed: false,
     personal: true,

@@ -1,0 +1,5 @@
+Name,Email,Financial Status,Paid at,Fulfillment Status,Fulfilled at,Currency,Subtotal,Shipping,Taxes,Total,Created at,Lineitem quantity,Lineitem name,Lineitem price,Lineitem sku,Lineitem taxable,Lineitem discount,Payment Method,Refunded Amount,Cancelled at,Id
+#1001,may@buyer.example,paid,2026-12-14 10:16:00 +0800,fulfilled,2026-12-14 17:00:00 +0800,SGD,59.00,5.00,0.00,64.00,2026-12-14 10:15:00 +0800,1,Linen shirt - S,59.00,,true,0.00,Shop Payments,0.00,,5120000001001
+#1002,ravi@buyer.example,paid,2026-12-14 11:02:00 +0800,fulfilled,2026-12-14 17:00:00 +0800,SGD,118.00,0.00,0.00,118.00,2026-12-14 11:00:00 +0800,2,Linen shirt - M,59.00,,true,0.00,Shop Payments,0.00,,5120000001002
+#1003,lena@buyer.example,paid,2026-12-14 15:31:00 +0800,,,SGD,29.00,5.00,0.00,34.00,2026-12-14 15:30:00 +0800,1,Tote bag,29.00,,true,0.00,Shop Payments,0.00,,5120000001003
+#1004,omar@buyer.example,pending,,,,SGD,59.00,5.00,0.00,64.00,2026-12-14 22:40:00 +0800,1,Linen shirt - L,59.00,,true,0.00,Shop Payments,0.00,,5120000001004

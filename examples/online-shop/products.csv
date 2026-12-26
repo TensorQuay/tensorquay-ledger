@@ -1,0 +1,6 @@
+Title,URL handle,Description,Vendor,Option1 name,Option1 value,SKU,Barcodes,Price,Cost per item,Inventory quantity,Product image URL,Image position,Gift card,Status
+Linen shirt,linen-shirt,Washed linen,Linen & Co,Size,S,,,59.00,18.00,6,https://shop.example/shirt-1.jpg,1,false,active
+,linen-shirt,,,,M,,,59.00,18.00,8,,,,
+,linen-shirt,,,,L,,,59.00,18.00,4,,,,
+,linen-shirt,,,,,,,,,,https://shop.example/shirt-2.jpg,2,,
+Tote bag,tote-bag,Heavy cotton,Linen & Co,Title,Default Title,,,29.00,9.00,10,https://shop.example/tote.jpg,1,false,active

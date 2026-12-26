@@ -21,6 +21,7 @@ const UNMAPPED: ImportKind = ImportKind {
     update: None,
     synonyms: &[],
     group_by: None,
+    outside_by: &[],
     open: None,
     keyed: false,
     personal: true,
@@ -441,6 +442,23 @@ pub(crate) fn page_of(inputs: &Map<String, Value>) -> Result<(i64, i64), String>
     Ok((after, limit))
 }
 
+/// The columns that name a row's article outside, numbered from 1, its handle's first: none when the mapping doesn't say whose names they
+/// are (`source`), or has no such column.
+pub fn outside_columns(kind: &ImportKind, mapping: &Mapping) -> Option<Vec<usize>> {
+    mapping.fixed.get("source")?;
+    let column = |field: &str| {
+        mapping
+            .columns
+            .iter()
+            .find(|(_, mapped)| *mapped == field)
+            .map(|(column, _)| *column)
+    };
+    let (first, rest) = kind.outside_by.split_first()?;
+    let mut columns = vec![column(first)?];
+    columns.extend(rest.iter().filter_map(|field| column(field)));
+    Some(columns)
+}
+
 /// A column of the mapping, or the value every row takes, for a field: as `control.import_page` takes it.
 fn place(mapping: &Mapping, field: &str, column: &str, fixed: &str) -> Map<String, Value> {
     let mut place = Map::new();
@@ -691,7 +709,11 @@ async fn plan_groups(
     modules: &Modules,
     page: Page<'_>,
 ) -> Result<(Vec<Planned>, BTreeMap<i64, Grouped>), ErrorBody> {
-    let by = page.kind.group_by.unwrap_or_default();
+    // a row's group has the name of its article outside, when the file says of which platform it is
+    let by = match outside_columns(page.kind, page.mapping) {
+        Some(_) => page.kind.outside_by[0],
+        None => page.kind.group_by.unwrap_or_default(),
+    };
     let columns = modules.import_columns(page.kind).ok_or_else(|| {
         invalid(format!(
             "the import of {} has no module here",
@@ -707,7 +729,11 @@ async fn plan_groups(
         ("limit".to_string(), json!(page.limit)),
         ("keys".to_string(), json!(keys)),
     ]);
-    asked.extend(place(page.mapping, by, "group_column", "group_fixed"));
+    if let Some(columns) = outside_columns(page.kind, page.mapping) {
+        asked.insert("outside_columns".into(), json!(columns));
+    } else {
+        asked.extend(place(page.mapping, by, "group_column", "group_fixed"));
+    }
     asked.extend(place(
         page.mapping,
         page.kind.key_target.unwrap_or("code"),

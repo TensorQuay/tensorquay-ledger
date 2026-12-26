@@ -49,8 +49,7 @@ fn values_stock_checked(request: &CommandRequest) -> Result<(), String> {
 }
 
 pub(super) fn item_add() -> Call {
-    Call::new(info_item_add, GROUP, "select kernel.add_record('item', $1)")
-        .dating(super::Dates::Record)
+    Call::new(info_item_add, GROUP, "select kernel.add_item($1)").dating(super::Dates::Record)
 }
 
 pub(super) fn item_update() -> Call {
@@ -64,7 +63,7 @@ pub(super) fn item_update() -> Call {
 }
 
 pub(super) fn variant_add() -> Call {
-    Call::new(info_variant_add, GROUP, "select kernel.add_variant($1)")
+    Call::new(info_variant_add, GROUP, "select kernel.add_variants($1)")
 }
 
 pub(super) fn variant_close() -> Call {
@@ -79,7 +78,7 @@ pub(super) fn externalid_map() -> Call {
     Call::new(
         info_externalid_map,
         GROUP,
-        "select kernel.map_external_id($1)",
+        "select kernel.answer_external_id($1)",
     )
     .knowing((REPLACES, replaces))
 }
@@ -206,6 +205,26 @@ fn info_account_add() -> CommandInfo {
     }
 }
 
+/// What is said of a variant, alone or in a list.
+fn variant_fields() -> Vec<InputSpec> {
+    vec![
+        code("sku", true, "The variant's SKU"),
+        code("barcode", false, "Its barcode, used once in the business"),
+        InputSpec::new(
+            "attributes",
+            InputKind::Pairs,
+            false,
+            "Such as size and colour",
+        ),
+        InputSpec::new(
+            "known_as",
+            InputKind::Pairs,
+            false,
+            "Its ids outside the business, by their source, as externalid.map maps them",
+        ),
+    ]
+}
+
 fn info_item_add() -> CommandInfo {
     CommandInfo {
         name: "item.add".into(),
@@ -224,16 +243,7 @@ fn info_item_add() -> CommandInfo {
                 true,
                 "The variants, at least one",
             )
-            .fields(vec![
-                code("sku", true, "The variant's SKU"),
-                code("barcode", false, "Its barcode, used once in the business"),
-                InputSpec::new(
-                    "attributes",
-                    InputKind::Pairs,
-                    false,
-                    "Such as size and colour",
-                ),
-            ]),
+            .fields(variant_fields()),
             code("unit", false, "The unit it is counted in, such as pair"),
             InputSpec::new(
                 "effective_at",
@@ -267,17 +277,23 @@ fn info_variant_add() -> CommandInfo {
     CommandInfo {
         name: "variant.add".into(),
         summary: "Add a variant to an item".into(),
-        inputs: vec![
-            code("item", true, "The item's code"),
-            code("sku", true, "The variant's SKU"),
-            code("barcode", false, "Its barcode, used once in the business"),
-            InputSpec::new(
-                "attributes",
-                InputKind::Pairs,
-                false,
-                "Such as size and colour",
-            ),
-        ],
+        inputs: {
+            let mut inputs = vec![code("item", true, "The item's code")];
+            inputs.extend(variant_fields().into_iter().map(|mut field| {
+                field.required = false;
+                field
+            }));
+            inputs.push(
+                InputSpec::new(
+                    "variants",
+                    InputKind::Records,
+                    false,
+                    "Several variants in place of one: all are added, or none",
+                )
+                .fields(variant_fields()),
+            );
+            inputs
+        },
     }
 }
 

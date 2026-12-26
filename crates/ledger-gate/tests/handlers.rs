@@ -75,6 +75,17 @@ fn the_contract_of_m3_is_kept() {
                         "What to undo: the number of its paper, such as S-000003, or the key of the command that posted it"
                     );
                 }
+                // each variant may say its ids outside (M8, section 32)
+                if (&b["name"], &input["name"]) == (&json!("item.add"), &json!("variants")) {
+                    input["fields"].as_array_mut().unwrap().push(json!({
+                        "kind": "pairs", "name": "known_as", "required": false,
+                        "summary": "Its ids outside the business, by their source, as externalid.map maps them"
+                    }));
+                }
+                // one variant by its sku as before, or a list in place of it: the kernel refuses neither and both
+                if (&b["name"], &input["name"]) == (&json!("variant.add"), &json!("sku")) {
+                    input["required"] = json!(false);
+                }
             }
             assert!(
                 n_inputs.len() >= b_inputs.len(),
