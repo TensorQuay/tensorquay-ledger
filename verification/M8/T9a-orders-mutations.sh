@@ -24,7 +24,8 @@ P=packs/domain/sales-1.5.toml
 # task 9b restates these functions: their breaks are made where they are now
 PK=migrations/0091_platform_files.sql
 PM=crates/ledger-mod-sales/migrations/0010_files.sql
-files="$K $M $O $G $C $W $S $L $P $PK $PM"
+Y=migrations/0093_products.sql
+files="$Y $K $M $O $G $C $W $S $L $P $PK $PM"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -109,10 +110,10 @@ breaks 'a charge given back in part' $PK \
 breaks 'a charge given back from the sales'\'' account' $PK \
   '      '\''account'\'', ship_acc.code, '\''amount_minor'\'', gave_net, '\''currency'\'', ship_acc.currency));' \
   '      '\''account'\'', sales_acc.code, '\''amount_minor'\'', gave_net, '\''currency'\'', sales_acc.currency));'
-breaks 'a group is one row' $K \
+breaks 'a group is one row' $Y \
   '                     else pg_catalog.min(e.row_no) over (partition by pg_catalog.upper(e.name)) end as first_row' \
   '                     else e.row_no end as first_row'
-breaks 'the same file says done of a reversed order' $K \
+breaks 'the same file says done of a reversed order' $Y \
   '                         and d.status in ('\''reversed'\'', '\''voided'\'') and kernel.in_reach(d)))' \
   '                         and false))'
 breaks 'a name taken twice' $PM \
@@ -220,7 +221,7 @@ breaks 'the record is planned without the fields' $G \
 breaks 'only the first row of a group is recorded' $G \
   '                Some(group) => group.kept.clone(),' \
   '                Some(group) => group.kept[..1].to_vec(),'
-breaks 'an order that is done has no name when its cells are gone' $K \
+breaks 'an order that is done has no name when its cells are gone' $Y \
   '           case when x.cells is null then x.key' \
   '           case when x.cells is null then null'
 breaks 'the key of a new kind without the kind' $C \

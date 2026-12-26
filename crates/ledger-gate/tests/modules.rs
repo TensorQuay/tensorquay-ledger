@@ -253,6 +253,8 @@ struct Test {
     reads: Vec<(&'static str, &'static str)>,
     task_kinds: Vec<&'static str>,
     import_kinds: Vec<&'static str>,
+    /// The command their rows become; party.add when it says none.
+    import_command: Option<&'static str>,
     /// Its sections: name, the kind an entry makes, and a kind it refers to.
     sections: Vec<(&'static str, &'static str, Option<&'static str>)>,
     tidy: Option<Arc<AtomicUsize>>,
@@ -329,12 +331,13 @@ impl Module for Test {
             .iter()
             .map(|kind| ImportKind {
                 kind,
-                command: "party.add",
+                command: self.import_command.unwrap_or("party.add"),
                 record: "party",
                 key_target: None,
                 update: None,
                 synonyms: &[],
                 group_by: None,
+                outside_by: &[],
                 open: None,
                 keyed: false,
                 personal: true,
@@ -522,6 +525,23 @@ fn mod_001_a_name_claimed_twice_is_refused_naming_both() {
     ] {
         assert_eq!(refused(vec![Box::new(module)]), words);
     }
+    // a module's import writes by its own commands and the core's, not by another module's
+    let words = refused(vec![
+        Box::new(Test {
+            commands: vec![("alpha.ping", "alpha", false)],
+            ..named("alpha")
+        }),
+        Box::new(Test {
+            import_kinds: vec!["pings"],
+            import_command: Some("alpha.ping"),
+            ..named("beta")
+        }),
+    ]);
+    assert_eq!(
+        words,
+        "module beta plans the import of pings by alpha.ping, a command of alpha: a kind's rows become commands of its own \
+         or the core's"
+    );
     // a module's section refers to the core's kinds and its own, not to another module's
     let words = refused(vec![
         Box::new(Test {

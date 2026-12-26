@@ -1,0 +1,152 @@
+# evidence: products-breaks (red)
+# command: verification/M8/products-mutations.sh
+# when: 2026-12-26T19:27:03Z
+# commit: 5b0ad2f with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a code we make takes a SKU of the file: 1 test(s) fail
+           a_code_we_made_is_no_sku_of_theirs
+CAUGHT   one SKU on all sizes is each one's own: 2 test(s) fail
+           a_shelf_without_skus
+           whose_sku_it_is
+CAUGHT   a SKU seen on several is forgotten: 2 test(s) fail
+           a_second_product_of_a_title_later
+           whose_sku_it_is
+CAUGHT   the words of two products are one's: 1 test(s) fail
+           two_products_of_one_title_are_neither
+CAUGHT   a barcode on all sizes is each one's: 1 test(s) fail
+           barcodes_of_a_list
+CAUGHT   a further picture is an article: 2 test(s) fail
+           a_product_without_options
+           a_product_with_sizes_is_one_item
+CAUGHT   a voucher is goods: 1 test(s) fail
+           a_voucher_is_skipped_and_the_file_counted
+CAUGHT   a changed handle makes a second article: 2 test(s) fail
+           a_changed_handle_is_answered_once
+           a_handle_changed
+CAUGHT   one size twice is not said: 1 test(s) fail
+           one_size_twice_is_a_fault
+CAUGHT   two names of one code: 2 test(s) fail
+           a_code_we_made_is_no_sku_of_theirs
+           names_that_are_no_codes
+CAUGHT   a name that lost its signs is a code: 1 test(s) fail
+           names_that_are_no_codes
+CAUGHT   an order's words are not kept: 1 test(s) fail
+           a_product_with_sizes_is_one_item
+CAUGHT   the platform's name is not kept: 1 test(s) fail
+           a_product_with_sizes_is_one_item
+CAUGHT   Color is not the field colour: 1 test(s) fail
+           a_product_with_sizes_is_one_item
+CAUGHT   a product that gets sizes later is another one: 3 test(s) fail
+           a_product_without_options
+           sizes_renamed_are_no_new_goods
+           whose_sku_it_is
+CAUGHT   a person who confirms a name is not heard: 1 test(s) fail
+           a_second_product_of_a_title_later
+CAUGHT   an item of that code is not asked about: 1 test(s) fail
+           articles_that_were_here_before
+CAUGHT   a new title is not said: 1 test(s) fail
+           a_new_size_later
+CAUGHT   an article that was here gets no name: 3 test(s) fail
+           a_changed_handle_is_answered_once
+           a_new_size_later
+           articles_that_were_here_before
+CAUGHT   variant.add takes nothing, or both: 1 test(s) fail
+           several_variants_in_one_command
+CAUGHT   item.add writes no names: 15 test(s) fail
+           a_changed_handle_is_answered_once
+           a_code_we_made_is_no_sku_of_theirs
+           a_handle_changed
+           a_new_size_later
+           a_new_sku_of_an_old_title_is_asked_about
+           another_source
+           a_product_without_options
+           a_product_with_sizes_is_one_item
+           a_second_product_of_a_title_later
+           a_shelf_without_skus
+           names_that_are_no_codes
+           several_variants_in_one_command
+           sizes_renamed_are_no_new_goods
+           the_page_s_shop_to_the_cent
+           whose_sku_it_is
+CAUGHT   Default Title is a size: 6 test(s) fail
+           a_code_we_made_is_no_sku_of_theirs
+           a_new_sku_of_an_old_title_is_asked_about
+           another_source
+           a_product_without_options
+           a_second_product_of_a_title_later
+           the_page_s_shop_to_the_cent
+CAUGHT   a shelf's rows are not named by handle: 7 test(s) fail
+           a_new_size_later
+           a_new_sku_of_an_old_title_is_asked_about
+           a_second_product_of_a_title_later
+           a_shelf_of_unknown_products
+           a_shelf_without_skus
+           sizes_renamed_are_no_new_goods
+           the_page_s_shop_to_the_cent
+CAUGHT   one SKU on two sizes finds an article: 1 test(s) fail
+           a_shelf_of_unknown_products
+CAUGHT   one SKU on several sizes is added up: 1 test(s) fail
+           a_shelf_without_skus
+CAUGHT   a picture on the shelf is a fault: 2 test(s) fail
+           a_shelf_without_skus
+           the_page_s_shop_to_the_cent
+CAUGHT   nobody says whose handles they are: 1 test(s) fail
+           a_shelf_of_unknown_products
+CAUGHT   a name of the file's stays an answer when a second product has it: 1 test(s) fail
+           a_second_product_of_a_title_later
+CAUGHT   a person's answer goes the same way: 1 test(s) fail
+           a_second_product_of_a_title_later
+CAUGHT   an agent's word is a person's: 21 test(s) fail
+           a_changed_handle_is_answered_once
+           a_code_we_made_is_no_sku_of_theirs
+           a_handle_changed
+           a_new_size_later
+           a_new_sku_of_an_old_title_is_asked_about
+           another_source
+           a_product_without_options
+           a_product_with_sizes_is_one_item
+           articles_that_were_here_before
+           a_second_product_of_a_title_later
+           a_shelf_of_unknown_products
+           a_shelf_without_skus
+           a_voucher_is_skipped_and_the_file_counted
+           barcodes_of_a_list
+           names_that_are_no_codes
+           one_size_twice_is_a_fault
+           several_variants_in_one_command
+           sizes_renamed_are_no_new_goods
+           the_page_s_shop_to_the_cent
+           two_products_of_one_title_are_neither
+           whose_sku_it_is
+CAUGHT   a new SKU of an old title sells the old article: 1 test(s) fail
+           a_new_sku_of_an_old_title_is_asked_about
+CAUGHT   our own code on the platform is asked about: 1 test(s) fail
+           a_new_sku_of_an_old_title_is_asked_about
+CAUGHT   a code of ours is a SKU of a platform's in an order: 2 test(s) fail
+           a_code_we_made_is_no_sku_of_theirs
+           another_source
+CAUGHT   a code of ours is a SKU of a platform's on the shelf: 1 test(s) fail
+           a_code_we_made_is_no_sku_of_theirs
+CAUGHT   a size renamed is new goods: 2 test(s) fail
+           a_product_without_options
+           sizes_renamed_are_no_new_goods
+CAUGHT   two SKUs of the platform's are asked about: 1 test(s) fail
+           sizes_renamed_are_no_new_goods
+CAUGHT   nobody can say no to a size: 2 test(s) fail
+           a_product_without_options
+           whose_sku_it_is
+CAUGHT   nobody can say no to a handle: 1 test(s) fail
+           a_changed_handle_is_answered_once
+CAUGHT   each size of a changed handle is asked: 1 test(s) fail
+           a_changed_handle_is_answered_once
+CAUGHT   a small letter makes another size: 1 test(s) fail
+           sizes_renamed_are_no_new_goods
+MISSED   a small letter makes another size on the shelf: no test fails
+CAUGHT   a source typed differently is not said: 1 test(s) fail
+           another_source
+MISSED   a source that knows its articles is said to know none: no test fails
+restored: the tests pass again on the code as it is
+breaks: 41 caught, 2 missed or not run
+# ----
+# exit code: 2

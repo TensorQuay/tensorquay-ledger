@@ -20,6 +20,7 @@
 mod cells;
 mod orders;
 mod payouts;
+mod products;
 mod refunds;
 
 use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
@@ -138,7 +139,7 @@ impl Module for Sales {
     }
 
     fn import_kinds(&self) -> Vec<ImportKind> {
-        vec![orders::KIND, payouts::KIND, refunds::KIND]
+        vec![orders::KIND, payouts::KIND, refunds::KIND, products::KIND]
     }
 
     fn import_columns(&self, kind: &str) -> Option<&dyn ImportColumns> {
@@ -146,6 +147,7 @@ impl Module for Sales {
             "orders" => Some(&orders::Orders),
             "payout_transactions" => Some(&payouts::Payouts),
             "refunds" => Some(&refunds::Refunds),
+            "products" => Some(&products::Products),
             _ => None,
         }
     }

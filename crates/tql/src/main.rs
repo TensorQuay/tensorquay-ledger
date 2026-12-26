@@ -1025,7 +1025,7 @@ fn import_pages(url: &str, step: &str, arguments: &[String]) -> Result<(String, 
         done["warned"] = serde_json::json!(warned);
     }
     // of the whole file, whatever page: as the last look has them
-    for name in ["unknown_items", "answers_used"] {
+    for name in ["unknown_items", "answers_used", "products"] {
         if last.get(name).is_some() {
             done[name] = last[name].clone();
         }

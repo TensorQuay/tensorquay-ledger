@@ -519,6 +519,17 @@ A file is brought in by steps: upload, map, preview, apply (M7, tasks 6a to 6d).
   no record to update.
 - **An items file can only skip a SKU you already hold:** a variant has no update, so `--on-duplicate update` is
   refused for items.
+- **A platform's products:** `tql import upload products.csv --kind products`, then `tql import map --batch IMP-000001 --proposed --fixed
+  "source:web"`. Each product becomes one item, each size a variant. Type the same `source` for every file of that platform.
+  - **No SKU, or one for all sizes?** Ledger makes the codes from the names (`LINEN-SHIRT-S`); the preview shows them. The orders and the inventory find each article by what the platform calls it.
+  - **Two products of one title** can't be told apart in an order without SKUs. The preview names both under `products`: give one another title on the platform, or give them SKUs. For orders of the past, say which is which by hand: one answer holds for all orders by that title.
+  - **Every time: products first, then orders.** Bring the product file in again whenever you have new products: new sizes are added. A changed title is said and not taken; a product gone from
+    the file stays. Export all products together, not a few chosen ones.
+  - **Bring in orders from the day you begin with Ledger, not older.** Old orders have the titles of their day, and another product may have that title now.
+  - **A changed handle or a renamed size** looks like new goods. Ledger asks rather than make them twice, and shows the command to answer with; said of one size, a changed handle holds for all.
+    Are they other goods after all? Map the file again with `--fixed "renamed:no"`: it holds for the whole file, so answer what was renamed first.
+  - **An agent's answer isn't yours:** where a title stands for two products, or a SKU is new, only what a person answered or approved counts.
+  - Vouchers are left out. A barcode that stands on several sizes is left out too.
 - **A platform's orders:** `tql import upload orders.csv --kind orders`, the file as the platform exports it. The rows of one
   order make one sale, wherever they stand in the file. Beside the proposed columns the mapping says, for the whole file:
   - `source` (the platform's name), `location` and `tax_code`; `shipping_tax_code` when shipping is taxed otherwise;
@@ -569,7 +580,9 @@ A file is brought in by steps: upload, map, preview, apply (M7, tasks 6a to 6d).
   written `2026-12-22 14:03:11 +0800`. An id is one refund's for good: a list that begins at R1 again each month needs R1-JAN, R1-FEB.
   A refund you recorded by hand before is found by its sale and its amount, and isn't booked twice.
 - **The stock of the first day,** once, in two files as the platform exports them: the inventory (`--kind stock_levels`, "all
-  states"), then the products (`--kind stock_costs`), for what each costs. The items themselves come first (`--kind items`). What is
+  states"), then the products (`--kind stock_costs`), for what each costs. The items themselves come first (`--kind products`, or `--kind items` for a list
+  of your own). With `--fixed "source:web"` the rows are found by the platform's names, without a SKU. **With one place only,** the product file has quantity and cost: bring it
+  in a second time, as `stock_levels`. What is
   sold already and not sent is left out; a list you made by hand needs no such column. Brought in again, what is there already is
   skipped: from then on it is a count. Until
   the second file the goods are worth nothing in the books and are listed: `tql stock uncosted`. Who applies the costs must

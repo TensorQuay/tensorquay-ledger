@@ -62,6 +62,9 @@ pub struct ImportKind {
     /// The field whose value makes one group of rows, wherever they stand in the file: an order's name. A group is one
     /// command and one event. None: a row is one command (M8, task 9a).
     pub group_by: Option<&'static str>,
+    /// The fields that name a row's article outside, its handle first (`linen-shirt - S / Blue`): when the file's `source` is given and the
+    /// first of them is a column, they make the group in place of `group_by`. Empty for most (M8, section 32).
+    pub outside_by: &'static [&'static str],
     /// A prefix whose fields any word may follow, always a value for every row: `method.` says which way to pay of the
     /// business a platform's word is.
     pub open: Option<&'static str>,
@@ -83,6 +86,7 @@ pub const CORE_IMPORT_KINDS: [ImportKind; 3] = [
         update: Some("party.update"),
         synonyms: PARTY_SYNONYMS,
         group_by: None,
+        outside_by: &[],
         open: None,
         keyed: false,
         personal: true,
@@ -95,6 +99,7 @@ pub const CORE_IMPORT_KINDS: [ImportKind; 3] = [
         update: None,
         synonyms: ITEM_SYNONYMS,
         group_by: None,
+        outside_by: &[],
         open: None,
         keyed: false,
         personal: false,
@@ -108,6 +113,7 @@ pub const CORE_IMPORT_KINDS: [ImportKind; 3] = [
         update: None,
         synonyms: OPENING_SYNONYMS,
         group_by: None,
+        outside_by: &[],
         open: None,
         keyed: false,
         personal: false,

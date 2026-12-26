@@ -19,6 +19,7 @@ use std::collections::BTreeMap;
 pub use crate::classed::{COST, WITHOUT};
 pub use crate::dictionary::Target;
 pub use crate::handlers::{Boxed, Classed, Dates, Done, Fact, Handler, Moves, ReadHandler, Step};
+pub use crate::imports::outside_columns;
 pub use crate::{ReadSet, database, kernel_call};
 pub use ledger_api::{CommandInfo, InputKind, InputSpec};
 pub use ledger_control::cells;
@@ -528,6 +529,20 @@ impl Modules {
             .chain(list.iter().flat_map(|module| module.import_kinds()))
             .collect();
         let catalogue = Catalogue::with_modules(&list, &import_kinds);
+        for module in &list {
+            for kind in module.import_kinds() {
+                if let Some(owner) = catalogue.owner(kind.command)
+                    && owner != module.name()
+                {
+                    return Err(format!(
+                        "module {} plans the import of {} by {}, a command of {owner}: a kind's rows become commands of its own or the core's",
+                        module.name(),
+                        kind.kind,
+                        kind.command
+                    ));
+                }
+            }
+        }
         Ok(Self {
             list,
             catalogue,
@@ -574,12 +589,16 @@ impl Modules {
         &self.import_kinds
     }
 
-    /// Only the module owning the row's command may adapt its inputs.
+    /// The module that declares the kind adapts its inputs: `new` refused a kind whose command is another module's.
     pub(crate) fn import_columns(&self, kind: &ImportKind) -> Option<&dyn ImportColumns> {
-        let owner = self.catalogue.owner(kind.command)?;
         self.list
             .iter()
-            .find(|module| module.name() == owner)?
+            .find(|module| {
+                module
+                    .import_kinds()
+                    .iter()
+                    .any(|own| own.kind == kind.kind)
+            })?
             .import_columns(kind.kind)
     }
 
