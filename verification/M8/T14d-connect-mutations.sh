@@ -58,7 +58,7 @@ breaks "the key is made for the person, not for their agent" $H \
 breaks "the page takes another session's form token" $G \
   '            Some(session) if session.form_ok => session,' '            Some(session) => session,'
 breaks "every press sends the same key, so the second makes no new key" $G \
-  '        let key = format!("connect-{}", &ledger_control::signin::token()[..32]);' \
+  '        let key = format!("connect-{}-{once}", session.id);' \
   '        let key = String::from("connect");'
 breaks "a connect sign-in opens a request's page" $P \
   '        .sign_in_on_page(actor.trim(), &code, CONNECT)' '        .sign_in_on_page(actor.trim(), &code, "APR-000001")'

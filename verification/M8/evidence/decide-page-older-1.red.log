@@ -1,0 +1,30 @@
+# evidence: decide-page-older-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/phone-page-mutations.sh
+# when: 2026-12-26T14:37:00Z
+# commit: e3a819d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/phone-page-mutations.sh: 6 break(s), 6 with tests that saw them last time
+CAUGHT   what was sent stands before why it waits: 5 test(s) fail (asked the tests of last time)
+           page::tests::an_agent_s_words_are_marked_as_the_agent_s
+           page::tests::one_asked_earlier_says_so_above_what_was_sent
+           page::tests::what_it_comes_to_stands_first_and_each_amount_once
+           page::tests::why_it_waits_stands_before_what_was_sent
+           the_page_says_the_day_and_the_agents_person_decides
+CAUGHT   a cell doesn't name its column: 3 test(s) fail (asked the tests of last time)
+           page::tests::a_column_s_name_stays_within_its_attribute
+           page::tests::every_cell_of_a_line_names_its_column
+           page::tests::what_it_comes_to_stands_first_and_each_amount_once
+CAUGHT   a column's name put into its attribute as it is: 1 test(s) fail (asked the tests of last time)
+           page::tests::a_column_s_name_stays_within_its_attribute
+CAUGHT   the row of names isn't marked for the style: 1 test(s) fail (asked the tests of last time)
+           page::tests::every_cell_of_a_line_names_its_column
+CAUGHT   an empty cell is shown: 1 test(s) fail (asked the tests of last time)
+           page::tests::every_cell_of_a_line_names_its_column
+CAUGHT   a code breaks inside a word: 1 test(s) fail (asked the tests of last time)
+           page::tests::every_cell_of_a_line_names_its_column
+
+restored: the tests pass again on the code as it is
+breaks: 6 caught (6 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

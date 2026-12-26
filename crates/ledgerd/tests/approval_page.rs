@@ -24,11 +24,49 @@ use support::{Service, service_command};
 
 const KEY: &str = "4f1c2a9d7e3b5c6a8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e";
 
+/// What a page says. A test that fails prints it, and its output is kept as evidence: a key on it is never printed.
+#[derive(Clone, PartialEq, Eq)]
+struct Said(String);
+
+impl std::ops::Deref for Said {
+    type Target = String;
+
+    fn deref(&self) -> &String {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for Said {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut parts = self.0.split("tqk1_");
+        f.write_str(parts.next().unwrap_or_default())?;
+        for part in parts {
+            let rest = part.trim_start_matches(|c: char| c.is_ascii_alphanumeric() || c == '_');
+            write!(f, "(a key){rest}")?;
+        }
+        Ok(())
+    }
+}
+
+impl std::fmt::Debug for Said {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{self}")
+    }
+}
+
 /// An answer of the service: its status, its headers (names in lower case) and its body.
 struct Answer {
     status: u16,
     headers: HashMap<String, String>,
-    text: String,
+    text: Said,
+}
+
+#[test]
+fn a_page_that_is_printed_keeps_its_key() {
+    let page = Said("Your key: <code>tqk1_0a1b_2c3d</code>, once".into());
+    assert_eq!(format!("{page}"), "Your key: <code>(a key)</code>, once");
+    assert_eq!(format!("{page:?}"), format!("{page}"));
+    assert!(page.contains("tqk1_0a1b"), "the test itself reads it");
 }
 
 fn http(service: &Service, method: &str, path: &str, form: Option<&str>) -> Answer {
@@ -62,7 +100,7 @@ fn http(service: &Service, method: &str, path: &str, form: Option<&str>) -> Answ
     Answer {
         status,
         headers,
-        text: text.to_string(),
+        text: Said(text.to_string()),
     }
 }
 
@@ -821,7 +859,7 @@ fn http_with(
     Answer {
         status,
         headers,
-        text: text.to_string(),
+        text: Said(text.to_string()),
     }
 }
 
@@ -1377,7 +1415,11 @@ async fn a_second_press_after_a_refused_approval_gives_the_first_answer() {
     sell_three_meanwhile(&service, &owner);
     let first = decide(&service, "APR-000001", &cookie, &form, "approve");
     assert!(
-        first.text.contains("APR-000001 was not decided: "),
+        first
+            .text
+            .contains("APR-000001 can&#39;t be done as things stand now, so it is closed")
+            && first.text.contains("mei-agent asks for it again")
+            && !first.text.contains("not decided"),
         "the gate refused the approval: {}",
         first.text
     );
@@ -1619,9 +1661,174 @@ async fn the_proposer_and_the_agents_person_are_refused_and_others_see_nothing()
     assert_eq!(theirs.status, 404, "{}", theirs.text);
     assert_eq!(theirs.status, made_up.status);
     assert_eq!(
-        theirs.text,
+        *theirs.text,
         made_up.text.replace("APR-999999", "APR-000001")
     );
+}
+
+/// A clerk's sale at 68 % off, on the page of who decides (M8): what it comes to and the share first, the customer by name, no
+/// amount twice; the clerk, and the manager of an agent that asked, read who can approve it, with no button that is refused.
+#[tokio::test]
+async fn the_page_says_what_a_sale_comes_to_and_who_can_approve_it() {
+    let (db, service, owner, seeds, _folder) = shop_with_request().await;
+    for pack in [
+        "reference/ref-stock-country-1.0",
+        "reference/ref-sales-country-1.0",
+        "domain/stock-1.2",
+        "domain/sales-1.3",
+        "domain/customers-1.1",
+    ] {
+        let done = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
+            .args([
+                "pack",
+                "install",
+                &format!("{}/../../packs/{pack}.toml", env!("CARGO_MANIFEST_DIR")),
+            ])
+            .env_clear()
+            .envs(db.env(Role::Owner))
+            .output()
+            .unwrap();
+        assert!(
+            done.status.success(),
+            "{pack}: {}{}",
+            String::from_utf8_lossy(&done.stdout),
+            String::from_utf8_lossy(&done.stderr)
+        );
+    }
+    for line in [
+        "setting set --code sales.sales_account --value SALES --key p1",
+        "setting set --code sales.customers_boundary --value BND-CUSTOMERS --key p2",
+        "setting set --code sales.method.cash --value CASH --key p3",
+        "setting set --code tax.rounding --value line --key p4",
+        "location add --code LOC-SHOP --name Shop --kind shop --unit ROOT --key p5",
+        "item add --code SHIRT --name Linen-shirt --kind good --variant sku=SHIRT-S --key p6",
+        "party add --code P-SUP --kind organisation --name Sup --roles supplier --key p7",
+        "stock receive --location LOC-SHOP --supplier P-SUP --line sku=SHIRT-S,quantity=5,unit_cost=24.00 --key p8",
+        "party add --code lim --kind person --name Lim-Mei --roles customer --key p9",
+        "role grant --actor kim --role staff --units ROOT --key p10",
+    ] {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let (code, _, text) = tql(&service, &owner, &words);
+        assert_eq!(code, 0, "{line}: {text}");
+    }
+    let held = |credential: &str, key: &str| {
+        let line = format!(
+            "sale record --location LOC-SHOP --party lim --line sku=SHIRT-S,quantity=1,unit_price=59.00,tax_code=ES,discount=40.00 \
+             --payment method=cash,amount=19.00 --key {key}"
+        );
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let (code, reply, text) = tql(&service, credential, &words);
+        assert_eq!(code, 3, "{text}");
+        reply["error"]["facts"]["request"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    let clerks = held(&db.credential("kim").await, "k1");
+    let agents = held(&db.credential("mei-agent").await, "k2");
+    let (_, _, page) = session(&service, &clerks, "owner", &next_code(&seeds["owner"]));
+    let (open, _) = page
+        .text
+        .split_once("<details><summary>As it was sent</summary>")
+        .unwrap_or_else(|| panic!("{}", page.text));
+    for said in [
+        "<b>S$19.00 for goods of S$59.00: S$40.00 off, 68 %</b>",
+        "Lim-Mei",
+        "<b>S$40.00</b> (68 % off)",
+        ">Approve</button>",
+        ">Reject</button>",
+    ] {
+        assert_eq!(open.matches(said).count(), 1, "{said}: {open}");
+    }
+    assert!(
+        !open.contains(">40.00<") && !open.contains("unit_price"),
+        "{open}"
+    );
+    // the name is personal data: that it was read is kept
+    let read: i64 = sqlx::query_scalar(
+        "select count(*) from control.access_log l join foundation.actor a on a.business_id = l.business_id and a.id = l.actor_id \
+          where l.what = 'read-personal' and l.subject = 'party:lim' and a.code = 'owner'",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    assert!(read > 0);
+    // `approval get` says no name: an agent may ask it
+    let (_, reply, _) = tql(&service, &owner, &["approval", "get", "--request", &clerks]);
+    assert!(
+        !reply.to_string().contains("Lim-Mei") && reply["result"]["glance"].is_null(),
+        "{reply}"
+    );
+    // the manager whose agent asked: who can, and only the button that works
+    let (cookie, form, page) = session(&service, &agents, "mei", &next_code(&seeds["mei"]));
+    assert!(!page.text.contains(">Approve</button>"), "{}", page.text);
+    assert!(
+        page.text
+            .contains("another person approves it: <b>owner</b> can.")
+            && page.text.contains(">Take it back</button>"),
+        "{}",
+        page.text
+    );
+    // goods lost: what it moves is what they cost, and who reads the page may not know that. No sentence, no figure
+    let kim = db.credential("kim").await;
+    let owner_does = |line: &str| {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let (code, reply, text) = tql(&service, &owner, &words);
+        assert_eq!(code, 0, "{line}: {text}");
+        reply["result"].clone()
+    };
+    owner_does("actor add --code zoe --kind person --key z1");
+    let grant = owner_does("role grant --actor zoe --role manager --units ROOT --key z2");
+    let words =
+        "stock adjust --location LOC-SHOP --reason lost --line sku=SHIRT-S,quantity=1 --key k3";
+    let words: Vec<&str> = words.split_whitespace().collect();
+    let (code, reply, text) = tql(&service, &kim, &words);
+    assert_eq!(code, 3, "{text}");
+    let lost = reply["error"]["facts"]["request"].as_str().unwrap();
+    // zoe could decide it when it was asked, and can't any more: nobody is sent to them
+    let noted = owner_does(&format!("approval get --request {lost}"));
+    assert!(noted["approvers"].to_string().contains("zoe"), "{noted}");
+    let grant = grant["grant"].as_str().unwrap();
+    owner_does(&format!("role revoke --grant {grant} --key z3"));
+    let (_, _, lost) = session(&service, lost, "kim", &next_code(&seeds["kim"]));
+    assert!(
+        lost.text.contains("<b>mei</b>") && !lost.text.contains("zoe"),
+        "{}",
+        lost.text
+    );
+    assert!(
+        lost.text.contains("SHIRT-S")
+            && !lost.text.contains("class=\"lead\"")
+            && !lost.text.contains("24.00"),
+        "{}",
+        lost.text
+    );
+    // money that goes out reads so, and a yes is a yes
+    let sold = owner_does(
+        "sale record --location LOC-SHOP --line sku=SHIRT-S,quantity=3,unit_price=59.00,tax_code=ES --payment method=cash,amount=177.00 --key z4",
+    );
+    let sold = sold["document"].as_str().unwrap();
+    let back = format!(
+        "refund record --of {sold} --line sku=SHIRT-S,quantity=3 --restock true --payment method=cash,amount=177.00 --key k4"
+    );
+    let words: Vec<&str> = back.split_whitespace().collect();
+    let (code, reply, text) = tql(&service, &kim, &words);
+    assert_eq!(code, 3, "{text}");
+    let back = reply["error"]["facts"]["request"].as_str().unwrap();
+    // a code works once, and kim has used this one: half a minute later
+    sqlx::query("update foundation.sign_in_code set last_step = last_step - 2")
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    let (_, _, back) = session(&service, back, "kim", &next_code(&seeds["kim"]));
+    assert!(
+        back.text.contains("<b>S$177.00 given back</b>") && back.text.contains("<td>yes</td>"),
+        "{}",
+        back.text
+    );
+    // pressed all the same, the gate judges it
+    let refused = decide(&service, &agents, &cookie, &form, "approve");
+    assert_eq!(refused.status, 403, "{}", refused.text);
 }
 
 /// The person an agent asked for takes its request back on the page (F3), where only another could end it before.
@@ -2486,16 +2693,25 @@ fn connect_session(service: &Service, actor: &str, code: &str) -> (String, Strin
     let page = http_with(service, "GET", "/connect", &[("Cookie", &cookie)], None);
     assert_eq!(page.status, 200, "{}", page.text);
     assert_a_page(&page, "the connect page, signed in");
-    let start = page
-        .text
-        .find("name=\"form\" value=\"")
-        .map(|i| i + 19)
-        .unwrap_or(0);
-    let form: String = page.text[start..]
-        .chars()
-        .take_while(|c| c.is_ascii_hexdigit())
-        .collect();
+    let form = connect_form(&page);
     (cookie, form, page)
+}
+
+/// What the form that makes a key sends of its own: the session's token, and the word that lets one form make one key. A page
+/// without that form has the token alone.
+fn connect_form(page: &Answer) -> String {
+    let hidden = |name: &str| -> String {
+        let field = format!("name=\"{name}\" value=\"");
+        page.text
+            .split_once(&field)
+            .map_or(String::new(), |(_, rest)| {
+                rest.chars().take_while(char::is_ascii_hexdigit).collect()
+            })
+    };
+    match hidden("once") {
+        once if once.is_empty() => hidden("form"),
+        once => format!("{}&once={once}", hidden("form")),
+    }
 }
 
 fn connect_key(service: &Service, cookie: &str, form: &str, agent: &str) -> Answer {
@@ -2562,14 +2778,69 @@ async fn a_person_makes_a_key_for_their_own_agent_shown_once() {
     let again = http_with(&service, "GET", "/connect", &[("Cookie", &cookie)], None);
     assert_eq!(again.status, 200, "{}", again.text);
     assert!(key_on(&again.text).is_none(), "{}", again.text);
-    // asked again, a new key, and the first still works until the owner revokes it
-    let second = connect_key(&service, &cookie, &form, "mei-agent");
+    // the same form sent again, by a page loaded anew or a second press, makes no second key, and says so (finding of M8)
+    let same = connect_key(&service, &cookie, &form, "");
+    assert_eq!(same.status, 409, "{}", same.text);
+    assert!(
+        same.text.contains("has made its key already")
+            && same.text.contains("<a href=\"/connect\">")
+            && key_on(&same.text).is_none(),
+        "{}",
+        same.text
+    );
+    assert_eq!(credentials(&db).await, before + 1, "one form, one key");
+    assert_eq!(
+        connect_key(&service, &cookie, form.split('&').next().unwrap(), "").status,
+        403,
+        "a form without its word makes none"
+    );
+    // asked again on the page as it is now, a new key, and the first still works until the owner revokes it. A name as a phone
+    // writes it, with a capital, is the same agent
+    let second = connect_key(&service, &cookie, &connect_form(&again), "Mei-agent");
     assert_eq!(second.status, 200, "{}", second.text);
     let key2 = key_on(&second.text).expect("a second key");
     assert_ne!(key, key2);
     assert_eq!(credentials(&db).await, before + 2);
     assert_eq!(tql(&service, &key, &["actor", "me"]).0, 0);
     assert_eq!(tql(&service, &key2, &["actor", "me"]).0, 0);
+}
+
+/// A person with two agents chooses one, and none is chosen for them; the owner without an agent is told how to add one (M8).
+#[tokio::test]
+async fn which_agent_is_a_choice() {
+    let (_db, service, owner, seeds, _folder) = shop_with_request().await;
+    let (_, _, page) = connect_session(&service, "owner", &next_code(&seeds["owner"]));
+    assert!(
+        page.text
+            .contains("tql actor add --code owner-agent --kind agent --for owner"),
+        "{}",
+        page.text
+    );
+    let second = [
+        "actor", "add", "--code", "mei-two", "--kind", "agent", "--for", "mei", "--key", "two",
+    ];
+    let (code, _, text) = tql(&service, &owner, &second);
+    assert_eq!(code, 0, "{text}");
+    let (cookie, form, page) = connect_session(&service, "mei", &next_code(&seeds["mei"]));
+    for choice in [
+        "<select id=\"agent\" name=\"agent\" required>",
+        "<option value=\"\">Choose one</option>",
+        "<option>mei-agent</option>",
+        "<option>mei-two</option>",
+    ] {
+        assert_eq!(
+            page.text.matches(choice).count(),
+            1,
+            "{choice}: {}",
+            page.text
+        );
+    }
+    let made = connect_key(&service, &cookie, &form, "mei-two");
+    assert!(
+        made.text.contains("The key of <b>mei-two</b>"),
+        "{}",
+        made.text
+    );
 }
 
 #[tokio::test]
@@ -2598,9 +2869,13 @@ async fn only_a_person_makes_a_key_and_only_for_their_own_agent() {
     assert_eq!(credentials(&db).await, before, "nothing made by the agent");
     // a person with no role makes no key: connecting is in the group `self`, which a role gives
     let (cookie, form, _) = connect_session(&service, "kim", &next_code(&seeds["kim"]));
-    // no agent works for kim, so the page offers no form; a post made by hand still carries the session's own token
+    // no agent works for kim, so the page offers no form; a post made by hand still carries the session's own token, and a word
     assert!(form.is_empty(), "a page with no agent has no form");
-    let form = ledger_gate::page_form_of(cookie.trim_start_matches("ledger_page="));
+    let form = format!(
+        "{}&once={}",
+        ledger_gate::page_form_of(cookie.trim_start_matches("ledger_page=")),
+        "0a".repeat(16)
+    );
     let no_role = connect_key(&service, &cookie, &form, "");
     assert_eq!(no_role.status, 403, "{}", no_role.text);
     assert!(
@@ -2728,7 +3003,9 @@ async fn a_connect_sign_in_serves_the_connect_page_only() {
         Some("agent="),
     );
     assert_eq!(no_form.status, 403, "{}", no_form.text);
-    let not_its_own = connect_key(&service, &cookie, &request_form, "");
+    // all else as it should be, so that nothing but the token refuses it
+    let borrowed = format!("{request_form}&once={}", "a".repeat(32));
+    let not_its_own = connect_key(&service, &cookie, &borrowed, "");
     assert_eq!(
         not_its_own.status, 403,
         "another session's form token: {}",
@@ -2841,8 +3118,11 @@ async fn the_page_says_the_day_and_the_agents_person_decides() {
         page.text
     );
     // on a phone the inputs are longer than the screen: the reason and the day stand above them
-    let sent = page.text.find("<th>effective_at").unwrap();
-    for first in ["agent-other-day", "To be recorded for 9 July 2026, "] {
+    let sent = page.text.find("<th>When").unwrap();
+    for first in [
+        "It waits, because of: <b>an agent&#39;s entry for another day than today</b>",
+        "To be recorded for 9 July 2026, ",
+    ] {
         assert!(
             page.text.find(first).unwrap() < sent,
             "{first}: {}",
@@ -2953,7 +3233,7 @@ async fn a_lost_key_is_taken_back_on_the_connect_page() {
     );
     // its last use stands there by the shop's own clock, eight hours ahead of UTC, as the rest of the page has its days
     let used: String = sqlx::query_scalar(
-        "select to_char(last_used_hour at time zone 'Asia/Singapore', 'FMDD FMMonth YYYY, HH24:MI') \
+        "select to_char(last_used_hour at time zone 'Asia/Singapore', 'FMDD FMMonth YYYY, \"after\" HH24:MI') \
            from foundation.credential where last_used_hour is not null and replace(id::text, '-', '') = $1",
     )
     .bind(id(&agent))
@@ -2983,13 +3263,32 @@ async fn a_lost_key_is_taken_back_on_the_connect_page() {
     let agent = db.credential("mei-agent").await;
     let (code, _, text) = tql(&service, &agent, &["actor", "me"]);
     assert_eq!(code, 0, "it works still: {text}");
-    let done = take(&form, &id(&agent));
+    // the first press asks once more, and says what stops: nothing has ended yet
+    let asked = take(&form, &id(&agent));
+    assert_eq!(asked.status, 200, "{}", asked.text);
+    assert_a_page(&asked, "asked once more");
+    assert!(
+        asked.text.contains("Your agent <b>mei-agent</b>") && asked.text.contains(">Keep it</a>"),
+        "{}",
+        asked.text
+    );
+    let (code, _, text) = tql(&service, &agent, &["actor", "me"]);
+    assert_eq!(code, 0, "asking ends nothing: {text}");
+    let sure = format!("{form}&sure=yes");
+    let done = take(&sure, &id(&agent));
     assert_eq!(done.status, 200, "{}", done.text);
     assert_a_page(&done, "taken back");
+    assert!(done.text.contains("<a href=\"/connect\">"), "{}", done.text);
     let (code, _, _) = tql(&service, &agent, &["actor", "me"]);
     assert_ne!(code, 0, "it works no more");
-    // the button pressed twice says the same
-    assert_eq!(take(&form, &id(&agent)).status, 200);
+    // the button pressed twice says the same; and to be asked about one that is gone is to be told so
+    assert_eq!(take(&sure, &id(&agent)).status, 200);
+    assert_eq!(take(&form, &id(&agent)).status, 400);
+    assert_eq!(
+        take(&sure, &id(&owners)).status,
+        400,
+        "another's key, whatever is sent"
+    );
 }
 
 /// Whether an answer is the sign-in and shows nothing of the request.

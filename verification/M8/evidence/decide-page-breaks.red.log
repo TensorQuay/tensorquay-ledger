@@ -1,0 +1,95 @@
+# evidence: decide-page-breaks (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/decide-page-mutations.sh
+# when: 2026-12-26T13:34:37Z
+# commit: e3a819d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/decide-page-mutations.sh: 36 break(s), 36 with tests that saw them last time
+CAUGHT   what it comes to is not said: 2 test(s) fail (asked the tests of last time)
+           page::tests::what_it_comes_to_stands_first_and_each_amount_once
+           the_page_says_what_a_sale_comes_to_and_who_can_approve_it
+CAUGHT   the discount on the whole is left out of the share: 1 test(s) fail (asked the tests of last time)
+           said::tests::goods_come_to_their_price_less_what_is_off
+CAUGHT   a share of all where something is left: 1 test(s) fail (asked the tests of last time)
+           said::tests::a_share_is_never_all_or_nothing_where_it_is_not
+CAUGHT   a figure though goods come back: 1 test(s) fail (asked the tests of last time)
+           said::tests::goods_come_to_their_price_less_what_is_off
+CAUGHT   what goods cost stands on the page of a loss: 1 test(s) fail (asked the tests of last time)
+           the_page_says_what_a_sale_comes_to_and_who_can_approve_it
+CAUGHT   the name of the customer is not read: 1 test(s) fail (asked the tests of last time)
+           the_page_says_what_a_sale_comes_to_and_who_can_approve_it
+CAUGHT   a name read and not kept as read: 1 test(s) fail (asked the tests of last time)
+           the_page_says_what_a_sale_comes_to_and_who_can_approve_it
+CAUGHT   each amount stands there twice: 1 test(s) fail (asked the tests of last time)
+           page::tests::what_it_comes_to_stands_first_and_each_amount_once
+CAUGHT   the names of a program over the lines: 3 test(s) fail (asked the tests of last time)
+           page::tests::every_cell_of_a_line_names_its_column
+           page::tests::what_it_comes_to_stands_first_and_each_amount_once
+           the_page_says_what_a_sale_comes_to_and_who_can_approve_it
+CAUGHT   what was sent is left out: 4 test(s) fail (asked the tests of last time)
+           a_code_works_once
+           a_new_enrolment_ends_the_old_one_s_sessions
+           a_request_says_money_and_time_as_a_person_does
+           page::tests::what_it_comes_to_stands_first_and_each_amount_once
+CAUGHT   a button that is refused: 3 test(s) fail (asked the tests of last time)
+           one_of_an_unknown_command_is_rejected_on_the_page
+           page::tests::a_button_is_there_only_for_who_may_press_it
+           the_page_says_what_a_sale_comes_to_and_who_can_approve_it
+CAUGHT   the one who asked is told to reject: 2 test(s) fail (asked the tests of last time)
+           page::tests::a_button_is_there_only_for_who_may_press_it
+           the_page_says_what_a_sale_comes_to_and_who_can_approve_it
+CAUGHT   somebody who can no longer approve is named: 1 test(s) fail (asked the tests of last time)
+           the_page_says_what_a_sale_comes_to_and_who_can_approve_it
+CAUGHT   an agent's words are not marked: 1 test(s) fail (asked the tests of last time)
+           page::tests::an_agent_s_words_are_marked_as_the_agent_s
+CAUGHT   one that is closed is said to wait still: 1 test(s) fail (asked the tests of last time)
+           a_second_press_after_a_refused_approval_gives_the_first_answer
+CAUGHT   the first press ends the key: 1 test(s) fail (asked the tests of last time)
+           a_lost_key_is_taken_back_on_the_connect_page
+CAUGHT   what stops with one's own key is not said: 1 test(s) fail (asked the tests of last time)
+           page::tests::what_stops_is_said_before_a_key_ends
+CAUGHT   one form makes a key each time it is sent: 1 test(s) fail (asked the tests of last time)
+           a_person_makes_a_key_for_their_own_agent_shown_once
+CAUGHT   the second answer of a form shows an empty key: 1 test(s) fail (asked the tests of last time)
+           a_person_makes_a_key_for_their_own_agent_shown_once
+CAUGHT   one of two agents is chosen for them: 1 test(s) fail (asked the tests of last time)
+           which_agent_is_a_choice
+CAUGHT   past its time a request says that nobody may approve it: 1 test(s) fail (asked the tests of last time)
+           page::tests::a_button_is_there_only_for_who_may_press_it
+CAUGHT   tax on top is not said: 2 test(s) fail (asked the tests of last time)
+           said::tests::shipping_is_named_beside_the_goods
+           said::tests::tax_on_top_is_said_where_the_figures_do_not_add_up
+CAUGHT   tax is said where none was added: 2 test(s) fail (asked the tests of last time)
+           said::tests::shipping_is_named_beside_the_goods
+           said::tests::tax_on_top_is_said_where_the_figures_do_not_add_up
+CAUGHT   the line with the most off is the one with the largest amount: 1 test(s) fail (asked the tests of last time)
+           said::tests::the_line_with_the_most_off_is_named_where_there_are_several
+CAUGHT   a line is named where all are alike: 1 test(s) fail (asked the tests of last time)
+           said::tests::the_line_with_the_most_off_is_named_where_there_are_several
+CAUGHT   the line with the most off is not shown: 1 test(s) fail (asked the tests of last time)
+           page::tests::what_it_comes_to_stands_first_and_each_amount_once
+CAUGHT   a yes is said as the program says it: 2 test(s) fail (asked the tests of last time)
+           page::tests::what_it_comes_to_stands_first_and_each_amount_once
+           the_page_says_what_a_sale_comes_to_and_who_can_approve_it
+CAUGHT   a refund reads as money that comes in: 1 test(s) fail (asked the tests of last time)
+           the_page_says_what_a_sale_comes_to_and_who_can_approve_it
+CAUGHT   what becomes of the books stands on the page again: 1 test(s) fail (asked the tests of last time)
+           page::tests::why_it_waits_stands_before_what_was_sent
+CAUGHT   the day is told twice: 1 test(s) fail (asked the tests of last time)
+           page::tests::why_it_waits_stands_before_what_was_sent
+CAUGHT   the gate's own hold is told in another form: 1 test(s) fail (asked the tests of last time)
+           the_page_says_the_day_and_the_agents_person_decides
+CAUGHT   a key that was never used was last used never: 1 test(s) fail (asked the tests of last time)
+           page::tests::what_stops_is_said_before_a_key_ends
+CAUGHT   the hour of the last use is told as its minute: 1 test(s) fail (asked the tests of last time)
+           a_lost_key_is_taken_back_on_the_connect_page
+CAUGHT   what the ledger knows beside the inputs is not told: 1 test(s) fail (asked the tests of last time)
+           page::tests::why_it_waits_stands_before_what_was_sent
+CAUGHT   shipping stands in the total and is not named: 1 test(s) fail (asked the tests of last time)
+           said::tests::shipping_is_named_beside_the_goods
+CAUGHT   shipping is taken for tax: 1 test(s) fail (asked the tests of last time)
+           said::tests::shipping_is_named_beside_the_goods
+restored: the tests pass again on the code as it is
+breaks: 36 caught (36 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

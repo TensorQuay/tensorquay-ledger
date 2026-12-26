@@ -50,11 +50,11 @@ breaks "a cell doesn't name its column" $P \
   '"<td data-name=\"{}\">{}</td>",' \
   '"<td title=\"{}\">{}</td>",'
 breaks "a column's name put into its attribute as it is" $P \
-  '                                escaped(c),' \
-  '                                c.clone(),'
+  '                    escaped(column)' \
+  '                    column.to_string()'
 breaks "the row of names isn't marked for the style" $P \
-  '"<table class=\"lines\"><tr class=\"names\">{head}</tr>{rows}</table>"' \
-  '"<table class=\"lines\"><tr>{head}</tr>{rows}</table>"'
+  '"<table class=\"lines\"><tr class=\"names\">{names}</tr>{rows}</table>"' \
+  '"<table class=\"lines\"><tr>{names}</tr>{rows}</table>"'
 breaks "an empty cell is shown" $P \
   '.lines .names,.lines td:empty{display:none}' \
   '.lines .names{display:none}'

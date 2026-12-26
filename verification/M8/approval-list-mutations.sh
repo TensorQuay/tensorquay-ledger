@@ -156,9 +156,9 @@ breaks 'the page hides one this version cannot run' $W \
 breaks 'the page does not say why it cannot be approved' $G \
   'shown["problem"] = json!(problem);' \
   'let _ = problem;'
-breaks 'the page offers to approve what cannot run' $P \
-  'let approve = if request["problem"].is_string() {' \
-  'let approve = if false {'
+breaks 'the page offers to approve what cannot run' $G \
+  'let approves = decides == Some(true) && runs;' \
+  'let approves = decides == Some(true);'
 
 breaks 'the status looks at every request' $W \
   'MOST_FOR_THE_STATUS: usize = 30;' \

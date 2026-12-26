@@ -194,6 +194,15 @@ pub fn own_words(code: &str) -> Option<&'static str> {
     }
 }
 
+/// Why the gate's own hold holds, as a person says it: to stand after "It waits, because of".
+pub fn own_reason(code: &str) -> Option<&'static str> {
+    match code {
+        PROPOSE_ONLY => Some("an agent that may only propose this"),
+        OTHER_DAY => Some("an agent's entry for another day than today"),
+        _ => None,
+    }
+}
+
 /// The inputs that say on which day a command is recorded. Any other date a command takes is of something else (the
 /// first day of a rule, the end of a key); a test over the registry asks of each new one which it is.
 pub const DAYS: [&str; 3] = ["effective_at", "as_of", "paid_on"];

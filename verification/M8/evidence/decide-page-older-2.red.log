@@ -1,0 +1,36 @@
+# evidence: decide-page-older-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T14d-connect-mutations.sh
+# when: 2026-12-26T15:27:10Z
+# commit: e3a819d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T14d-connect-mutations.sh: 9 break(s), 9 with tests that saw them last time
+CAUGHT   an agent makes a key (the asker's kind is not looked at): 1 test(s) fail (asked the tests of last time)
+           only_a_person_makes_a_key_and_only_for_their_own_agent
+CAUGHT   a person makes a key for any agent, another person's too: 1 test(s) fail (asked the tests of last time)
+           only_a_person_makes_a_key_and_only_for_their_own_agent
+CAUGHT   the key is made for the person, not for their agent: 2 test(s) fail (asked the tests of last time)
+           a_person_makes_a_key_for_their_own_agent_shown_once
+           only_a_person_makes_a_key_and_only_for_their_own_agent
+CAUGHT   the page takes another session's form token: 1 test(s) fail (asked the tests of last time)
+           a_connect_sign_in_serves_the_connect_page_only
+CAUGHT   every press sends the same key, so the second makes no new key: 1 test(s) fail (asked the tests of last time)
+           a_person_makes_a_key_for_their_own_agent_shown_once
+CAUGHT   a connect sign-in opens a request's page: 3 test(s) fail (asked the tests of last time)
+           a_connect_sign_in_serves_the_connect_page_only
+           a_person_makes_a_key_for_their_own_agent_shown_once
+           only_a_person_makes_a_key_and_only_for_their_own_agent
+CAUGHT   a request's session opens the connect page: 3 test(s) fail (asked the tests of last time)
+           a_connect_sign_in_serves_the_connect_page_only
+           a_person_makes_a_key_for_their_own_agent_shown_once
+           only_a_person_makes_a_key_and_only_for_their_own_agent
+CAUGHT   the connect cookie goes to every path of the ledger: 3 test(s) fail (asked the tests of last time)
+           a_connect_sign_in_serves_the_connect_page_only
+           a_person_makes_a_key_for_their_own_agent_shown_once
+           only_a_person_makes_a_key_and_only_for_their_own_agent
+CAUGHT   a key form from another site is taken: 1 test(s) fail (asked the tests of last time)
+           a_connect_sign_in_serves_the_connect_page_only
+caught 9, missed 0
+breaks: 9 caught (9 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1
