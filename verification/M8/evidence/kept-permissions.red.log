@@ -1,0 +1,189 @@
+# evidence: kept-permissions (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test kept_permissions || r=1; exit $r
+# when: 2026-12-27T17:17:40Z
+# commit: ca95fb9 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 6.23s
+     Running tests/kept_permissions.rs (target/debug/build/ledgerd/f7010f1a74e86232/out/kept_permissions-f7010f1a74e86232)
+
+running 20 tests
+test a_command_on_ones_own_runs_everywhere ... FAILED
+test a_command_swapped_for_its_group_is_asked_about_once ... FAILED
+test a_group_given_before_a_stop_is_told_after_it ... FAILED
+test a_group_made_narrower_is_not_widened_by_its_parts ... FAILED
+test a_lower_limit_stays ... FAILED
+test a_profile_leaves_what_stands ... ok
+test a_group_that_brings_a_command_back_is_told ... FAILED
+test a_group_taken_away_does_not_come_back_in_parts ... FAILED
+test a_question_that_is_no_longer_true_gives_way ... FAILED
+test a_right_taken_away_stays_away ... FAILED
+test a_raised_command_swapped_for_its_group_is_asked_about_once ... FAILED
+test a_profile_s_word_is_no_decision ... ok
+test a_right_the_pack_has_no_longer ... FAILED
+test a_wider_right_stays_and_is_asked_about ... FAILED
+test a_right_the_pack_brings_again_stays_away ... FAILED
+test an_upgrade_run_again_says_the_same ... FAILED
+test only_a_person_s_answer_ends_a_question ... FAILED
+test everything_taken_away_does_not_come_back_as_a_group ... FAILED
+test another_profile_does_not_give_it_back ... FAILED
+test what_a_person_approved_they_decided ... FAILED
+
+failures:
+
+---- a_command_on_ones_own_runs_everywhere stdout ----
+
+thread 'a_command_on_ones_own_runs_everywhere' (940156) panicked at crates/ledgerd/tests/kept_permissions.rs:616:13:
+index out of bounds: the len is 0 but the index is 0
+
+---- a_command_swapped_for_its_group_is_asked_about_once stdout ----
+
+thread 'a_command_swapped_for_its_group_is_asked_about_once' (940157) panicked at crates/ledgerd/tests/kept_permissions.rs:544:5:
+assertion `left == right` failed
+  left: None
+ right: Some("2")
+
+---- a_group_given_before_a_stop_is_told_after_it stdout ----
+
+thread 'a_group_given_before_a_stop_is_told_after_it' (940158) panicked at crates/ledgerd/tests/kept_permissions.rs:587:39:
+stopped here
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'a_group_given_before_a_stop_is_told_after_it' (940158) panicked at crates/ledgerd/tests/kept_permissions.rs:598:13:
+index out of bounds: the len is 0 but the index is 0
+
+---- a_group_made_narrower_is_not_widened_by_its_parts stdout ----
+
+thread 'a_group_made_narrower_is_not_widened_by_its_parts' (940159) panicked at crates/ledgerd/tests/kept_permissions.rs:470:5:
+assertion `left == right` failed: []
+  left: Some("30")
+ right: None
+
+---- a_lower_limit_stays stdout ----
+
+thread 'a_lower_limit_stays' (940350) panicked at crates/ledgerd/tests/kept_permissions.rs:167:28:
+hold.post: []
+
+---- a_group_that_brings_a_command_back_is_told stdout ----
+
+thread 'a_group_that_brings_a_command_back_is_told' (940346) panicked at crates/ledgerd/tests/kept_permissions.rs:505:21:
+index out of bounds: the len is 0 but the index is 0
+
+---- a_group_taken_away_does_not_come_back_in_parts stdout ----
+
+thread 'a_group_taken_away_does_not_come_back_in_parts' (940345) panicked at crates/ledgerd/tests/kept_permissions.rs:447:9:
+assertion `left == right` failed: hold.post: []
+  left: Some("30")
+ right: None
+
+---- a_question_that_is_no_longer_true_gives_way stdout ----
+
+thread 'a_question_that_is_no_longer_true_gives_way' (940457) panicked at crates/ledgerd/tests/kept_permissions.rs:333:28:
+index out of bounds: the len is 0 but the index is 0
+
+---- a_right_taken_away_stays_away stdout ----
+
+thread 'a_right_taken_away_stays_away' (940461) panicked at crates/ledgerd/tests/kept_permissions.rs:180:5:
+assertion `left == right` failed: []
+  left: Some("30")
+ right: None
+
+---- a_raised_command_swapped_for_its_group_is_asked_about_once stdout ----
+
+thread 'a_raised_command_swapped_for_its_group_is_asked_about_once' (940460) panicked at crates/ledgerd/tests/kept_permissions.rs:566:5:
+assertion `left == right` failed
+  left: None
+ right: Some("50")
+
+---- a_right_the_pack_has_no_longer stdout ----
+
+thread 'a_right_the_pack_has_no_longer' (940614) panicked at crates/ledgerd/tests/kept_permissions.rs:286:5:
+assertion `left == right` failed
+  left: None
+ right: Some("2")
+
+---- a_wider_right_stays_and_is_asked_about stdout ----
+
+thread 'a_wider_right_stays_and_is_asked_about' (940634) panicked at crates/ledgerd/tests/kept_permissions.rs:236:5:
+assertion `left == right` failed
+  left: Some("1")
+ right: Some("50")
+
+---- a_right_the_pack_brings_again_stays_away stdout ----
+
+thread 'a_right_the_pack_brings_again_stays_away' (940601) panicked at crates/ledgerd/tests/kept_permissions.rs:367:5:
+assertion `left == right` failed
+  left: Some("9")
+ right: None
+
+---- an_upgrade_run_again_says_the_same stdout ----
+
+thread 'an_upgrade_run_again_says_the_same' (940635) panicked at crates/ledgerd/tests/kept_permissions.rs:312:39:
+stopped here
+
+thread 'an_upgrade_run_again_says_the_same' (940635) panicked at crates/ledgerd/tests/kept_permissions.rs:317:5:
+assertion `left == right` failed
+  left: Some("30")
+ right: None
+
+---- only_a_person_s_answer_ends_a_question stdout ----
+
+thread 'only_a_person_s_answer_ends_a_question' (940780) panicked at crates/ledgerd/tests/kept_permissions.rs:663:9:
+assertion `left == right` failed: 1.1: []
+  left: 0
+ right: 1
+
+---- everything_taken_away_does_not_come_back_as_a_group stdout ----
+
+thread 'everything_taken_away_does_not_come_back_as_a_group' (940775) panicked at crates/ledgerd/tests/kept_permissions.rs:638:5:
+assertion `left == right` failed: []
+  left: Some("20")
+ right: None
+
+---- another_profile_does_not_give_it_back stdout ----
+
+thread 'another_profile_does_not_give_it_back' (940774) panicked at crates/ledgerd/tests/kept_permissions.rs:429:5:
+assertion `left == right` failed
+  left: Some("7")
+ right: None
+
+---- what_a_person_approved_they_decided stdout ----
+
+thread 'what_a_person_approved_they_decided' (940784) panicked at crates/ledgerd/tests/kept_permissions.rs:167:28:
+hold.void: []
+
+
+failures:
+    a_command_on_ones_own_runs_everywhere
+    a_command_swapped_for_its_group_is_asked_about_once
+    a_group_given_before_a_stop_is_told_after_it
+    a_group_made_narrower_is_not_widened_by_its_parts
+    a_group_taken_away_does_not_come_back_in_parts
+    a_group_that_brings_a_command_back_is_told
+    a_lower_limit_stays
+    a_question_that_is_no_longer_true_gives_way
+    a_raised_command_swapped_for_its_group_is_asked_about_once
+    a_right_taken_away_stays_away
+    a_right_the_pack_brings_again_stays_away
+    a_right_the_pack_has_no_longer
+    a_wider_right_stays_and_is_asked_about
+    an_upgrade_run_again_says_the_same
+    another_profile_does_not_give_it_back
+    everything_taken_away_does_not_come_back_as_a_group
+    only_a_person_s_answer_ends_a_question
+    what_a_person_approved_they_decided
+
+test result: FAILED. 2 passed; 18 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.87s
+
+error: test failed, to rerun pass `-p ledgerd --test kept_permissions`
+error: 1 target failed:
+    `-p ledgerd --test kept_permissions`
+# ----
+# exit code: 1

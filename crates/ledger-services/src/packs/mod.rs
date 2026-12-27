@@ -6,9 +6,11 @@
 mod installer;
 mod manifest;
 mod plan;
+mod rights;
 
 pub(crate) use installer::beside;
 pub use installer::{Outcome, install, installed, remove, upgrade};
 pub(crate) use manifest::digest;
 pub use manifest::{Fault, Header, Kind, Manifest, Requirement, Section, Version};
-pub use plan::{Installed, InstalledObject, InstalledPack, Plan, Step};
+pub use plan::{Installed, InstalledObject, InstalledPack, Laid, Plan, Step};
+pub use rights::Wider;

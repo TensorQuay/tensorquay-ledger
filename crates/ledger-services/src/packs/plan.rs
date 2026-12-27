@@ -6,6 +6,7 @@
 //! in a manifest under the module's name. This file names no module.
 
 use super::manifest::{Fault, Manifest, Version};
+use super::rights::{self, Stays};
 use ledger_api::{CommandInfo, InputKind, InputSpec, Registry};
 use ledger_gate::packs::{Part, Section, SectionDef, Sections};
 use serde_json::{Map, Value};
@@ -72,6 +73,20 @@ pub struct Plan {
     pub warnings: Vec<String>,
     /// What is there already and is taken as it is, one line each (M8). It stays the business's: no pack owns it.
     pub kept: Vec<String>,
+    /// Of what is kept, the permissions that give more than the pack's: a task each, opened as the pack is finished (M8).
+    pub wider: Vec<super::Wider>,
+    /// The permissions of an upgrade that are as the pack has them already: nothing to do, but a question about one may be open (M8).
+    pub same: Vec<Step>,
+    /// Of those, the ones that are still wider than the pack's: their question stays open.
+    pub still: Vec<String>,
+}
+
+/// What a plan is laid beside a business for: what is looked for first differs (M8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Laid {
+    Install,
+    Upgrade,
+    Profile,
 }
 
 /// How an object of a kind is retired when its pack is removed (task 4): the command the gate already has, with its
@@ -295,6 +310,9 @@ impl Plan {
             skipped,
             warnings: Vec::new(),
             kept: Vec::new(),
+            wider: Vec::new(),
+            same: Vec::new(),
+            still: Vec::new(),
         })
     }
 
@@ -329,6 +347,9 @@ impl Plan {
             skipped,
             warnings: Vec::new(),
             kept: Vec::new(),
+            wider: Vec::new(),
+            same: Vec::new(),
+            still: Vec::new(),
         })
     }
 }
@@ -622,16 +643,55 @@ fn steps_of(
     }
 }
 
-/// The kinds a plan looks for before its first step. A permission or a setting is looked for by a profile only: the
-/// business's own stays, where a pack sets its own in its place.
-fn looked_for(step: &Step, for_profile: bool) -> bool {
+/// The kinds a plan looks for before its first step. A setting is looked for by a profile only; a permission by an upgrade
+/// too, where what somebody decided stays. The first installation sets its own in its place.
+fn looked_for(step: &Step, laid: Laid) -> bool {
     match step.kind.as_str() {
         "account" | "unit" | "role" | "location" => true,
         // what a business saved or defined itself under a pack's code: its report stays, its measure stops the pack (M8)
-        "report" | "measure" => !for_profile,
-        "permission" | "setting_value" => for_profile,
+        "report" | "measure" => laid != Laid::Profile,
+        "permission" => laid != Laid::Install,
+        "setting_value" => laid == Laid::Profile,
         _ => false,
     }
+}
+
+/// The groups a plan gives, each with the permissions of its role that somebody decided on and that are of the group (M8).
+fn groups_given<'a>(
+    steps: impl Iterator<Item = &'a Step>,
+    there: &[Value],
+) -> Vec<(Step, Vec<String>)> {
+    steps
+        .filter(|step| step.kind == "permission")
+        .filter(|step| step.inputs.get("remove") != Some(&Value::Bool(true)))
+        .filter_map(|step| {
+            let (role, _) = step.code.split_once('/')?;
+            let found = there.iter().find(|found| {
+                found["kind"] == "permission" && found["code"] == step.code.as_str()
+            })?;
+            let parts = found["parts"].as_array()?.iter();
+            let codes =
+                parts.filter_map(|part| Some(format!("{role}/{}", part["resource"].as_str()?)));
+            Some((step.clone(), codes.collect()))
+        })
+        .collect()
+}
+
+/// The one of these groups that a step's permission is of.
+fn group_of<'a>(groups: &'a [(Step, Vec<String>)], step: &Step) -> Option<&'a Step> {
+    let of = |(_, codes): &&(Step, Vec<String>)| codes.contains(&step.code);
+    groups.iter().find(of).map(|(group, _)| group)
+}
+
+/// What is wider than somebody would have it stands before the rest of what is said (M8).
+fn said_first(
+    kept: &mut Vec<String>,
+    wider: &mut Vec<super::Wider>,
+    line: String,
+    one: super::Wider,
+) {
+    kept.insert(wider.len(), line);
+    wider.push(one);
 }
 
 /// A report the business saved itself under the pack's code stays (M8): said by its name, with the command that takes the pack's.
@@ -703,14 +763,20 @@ impl Plan {
     /// under its own key before.
     pub fn to_look_for(
         &self,
-        for_profile: bool,
+        laid: Laid,
         made: &std::collections::HashSet<String>,
     ) -> Vec<(String, String)> {
+        let same = self
+            .same
+            .iter()
+            .map(|step| (step.kind.clone(), step.code.clone()));
         self.steps
             .iter()
-            .filter(|step| !step.key.contains(":remove:") && !made.contains(&step.key))
-            .filter(|step| looked_for(step, for_profile))
+            .filter(|step| step.kind == "permission" || !step.key.contains(":remove:"))
+            .filter(|step| !made.contains(&step.key))
+            .filter(|step| looked_for(step, laid))
             .map(|step| (step.kind.clone(), step.code.clone()))
+            .chain(same)
             .collect()
     }
 
@@ -719,12 +785,18 @@ impl Plan {
     pub fn beside(
         mut self,
         there: &[Value],
-        for_profile: bool,
+        laid: Laid,
         made: &std::collections::HashSet<String>,
     ) -> Result<Self, Vec<Fault>> {
-        let asked = self.to_look_for(for_profile, made);
+        let asked = self.to_look_for(laid, made);
         let (mut faults, mut gone) = (Vec::new(), Vec::new());
         let mut steps = Vec::new();
+        let whose = if laid == Laid::Profile {
+            "profile"
+        } else {
+            "pack"
+        };
+        let groups = groups_given(self.steps.iter().chain(&self.same), there);
         for step in self.steps {
             let found = asked
                 .contains(&(step.kind.clone(), step.code.clone()))
@@ -742,6 +814,29 @@ impl Plan {
             };
             if let Some(why) = found["refuse"].as_str() {
                 faults.push(Fault::new(&step.kind, &step.code, why.to_string()));
+                continue;
+            }
+            if step.kind == "permission"
+                && found["decided"].is_null()
+                && (laid == Laid::Upgrade || found["own"].is_null())
+            {
+                // nobody decided on it; a group may still bring back a command of it that somebody did
+                if let Some((line, wider)) = rights::brings_back(&step, found, whose, false) {
+                    said_first(&mut self.kept, &mut self.wider, line, wider);
+                }
+                steps.push(step);
+                continue;
+            }
+            // what somebody decided stays; a profile says the rest of what is there below, as it always did
+            if !found["decided"].is_null() && (laid == Laid::Upgrade || found["own"].is_null()) {
+                match rights::beside(&step, found, whose, group_of(&groups, &step)) {
+                    Stays::Same => {}
+                    Stays::Kept(line) => self.kept.push(line),
+                    Stays::Wider(line, wider) => {
+                        said_first(&mut self.kept, &mut self.wider, line, wider);
+                    }
+                }
+                gone.push((step.kind, step.code));
                 continue;
             }
             if step.kind == "report" {
@@ -811,6 +906,27 @@ impl Plan {
                 }
             ));
             gone.push((step.kind.clone(), step.code.clone()));
+        }
+        // what is as the pack has it: a question about it stays while it is wider. A group given before this same upgrade was stopped is said
+        // and asked about now
+        for step in &self.same {
+            let Some(found) = there
+                .iter()
+                .find(|found| found["kind"] == "permission" && found["code"] == step.code.as_str())
+            else {
+                continue;
+            };
+            if !found["decided"].is_null() {
+                if matches!(rights::beside(step, found, whose, None), Stays::Wider(..)) {
+                    self.still.push(step.code.clone());
+                }
+            } else if let Some((line, wider)) = rights::brings_back(step, found, whose, true) {
+                if made.contains(&step.key) {
+                    said_first(&mut self.kept, &mut self.wider, line, wider);
+                } else {
+                    self.still.push(step.code.clone());
+                }
+            }
         }
         // an account that is a location is looked for as one: what needs a kept object needs nothing more
         for step in &mut steps {
@@ -902,6 +1018,9 @@ impl Plan {
                 skipped: Vec::new(),
                 warnings: Vec::new(),
                 kept: Vec::new(),
+                wider: Vec::new(),
+                same: Vec::new(),
+                still: Vec::new(),
             })
         } else {
             Err(faults)
@@ -992,14 +1111,18 @@ impl Plan {
             .iter()
             .map(|step| (step.kind.clone(), step.code.clone()))
             .collect();
-        let mut steps = Vec::new();
+        let (mut steps, mut same) = (Vec::new(), Vec::new());
         for step in fresh.steps {
             match own
                 .iter()
                 .find(|held| held.kind == step.kind && held.code == step.code)
             {
                 None => steps.push(step),
-                Some(held) if held.inputs.as_ref() == Some(&step.inputs) => {}
+                Some(held) if held.inputs.as_ref() == Some(&step.inputs) => {
+                    if step.kind == "permission" {
+                        same.push(step);
+                    }
+                }
                 Some(_)
                     if matches!(
                         step.kind.as_str(),
@@ -1084,6 +1207,9 @@ impl Plan {
                 skipped: fresh_skipped,
                 warnings: Vec::new(),
                 kept: Vec::new(),
+                wider: Vec::new(),
+                same,
+                still: Vec::new(),
             })
         } else {
             Err(faults)

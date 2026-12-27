@@ -51,7 +51,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.21";
+pub const REGISTRY_VERSION: &str = "m8.22";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -1830,6 +1830,7 @@ impl Gate {
         tx.rollback().await.map_err(database)?;
         let mut all = found.as_array().cloned().unwrap_or_default();
         all.extend(self.own_reports_and_measures(asked).await?);
+        self.who_decided(asked, &mut all).await?;
         let kinds: std::collections::BTreeSet<&String> =
             asked.iter().map(|(kind, _)| kind).collect();
         for kind in kinds {
@@ -1889,6 +1890,107 @@ impl Gate {
                 }
             })
             .collect())
+    }
+
+    /// Who decided last on each of these permissions, where a person or an agent of theirs did: `decided` on what is there, or an entry
+    /// of its own, without `own`, where it was taken away. Asked of the history once, for all of them. The installer's word is no
+    /// decision, and neither is a profile's or the set-up's: it is sent under a person's name, and its source says so. What an agent
+    /// asked and a person approved, the person decided.
+    ///
+    /// A right that is not there, and that nobody decided on, may be of a group somebody decided on: then `group` is that group and
+    /// `whole` what stands of it, or nothing. The other way round, a group nobody decided on may hold commands somebody did: they are
+    /// its `parts`, as rights add up and the group would let them through (M8).
+    async fn who_decided(
+        &self,
+        asked: &[(String, String)],
+        all: &mut Vec<Value>,
+    ) -> Result<(), ErrorBody> {
+        let codes: Vec<(&str, &str, &str)> = asked
+            .iter()
+            .filter(|(kind, _)| kind == "permission")
+            .filter_map(|(_, code)| {
+                let (role, resource) = code.split_once('/')?;
+                Some((code.as_str(), role, resource))
+            })
+            .collect();
+        if codes.is_empty() {
+            return Ok(());
+        }
+        // the group a command or a read is in; a group is in the one of everything
+        let group_of = |resource: &str| match resource.split_once(':') {
+            Some(("command" | "read", name)) => {
+                Some(format!("group:{}", self.catalogue().group(name)))
+            }
+            _ => None,
+        };
+        let roles: Vec<&str> = codes.iter().map(|(_, role, _)| *role).collect();
+        let mut look = self.unsigned().await?;
+        let found: Vec<(String, String, String, String, Option<Value>)> = sqlx::query_as(
+            "select l.role, l.resource, coalesce(y.code, a.code), \
+                    pg_catalog.to_char(l.recorded_at at time zone b.time_zone, 'FMDD FMMonth YYYY'), \
+                    case when p.role_code is not null then pg_catalog.jsonb_build_object('scope', p.scope_kind, 'propose', p.propose, \
+                      'limits', p.limits, 'allowed_inputs', p.allowed_inputs) end \
+               from (select distinct on (e.result ->> 'role', e.result ->> 'resource') \
+                            e.result ->> 'role' as role, e.result ->> 'resource' as resource, e.business_id, e.actor_id, \
+                            e.approved_by, e.source ->> 'kind' as source, e.recorded_at \
+                       from kernel.event e \
+                      where e.business_id = $1::uuid and e.command = 'permission.set' and e.result ->> 'role' = any ($2) \
+                      order by e.result ->> 'role', e.result ->> 'resource', e.seq desc) l \
+               join foundation.actor a on a.business_id = l.business_id and a.id = l.actor_id \
+               left join foundation.actor y on y.business_id = l.business_id and y.id = l.approved_by \
+               join foundation.business b on b.id = l.business_id \
+               left join control.permission p on p.business_id = l.business_id and p.role_code = l.role and p.resource = l.resource \
+              where a.kind <> 'installer' and l.source is distinct from 'profile' \
+              order by l.role, l.resource",
+        )
+        .bind(&self.business)
+        .bind(&roles)
+        .fetch_all(&mut *look)
+        .await
+        .map_err(database)?;
+        look.rollback().await.map_err(database)?;
+        for (code, role, resource) in codes {
+            let decision = |on: &str| found.iter().find(|one| one.0 == role && one.1 == on);
+            let there = all
+                .iter_mut()
+                .find(|there| there["kind"] == "permission" && there["code"] == code);
+            let said = |by: &str, on: &str| json!({"by": by, "on": on});
+            if let Some((_, _, by, on, _)) = decision(resource) {
+                match there {
+                    Some(there) => there["decided"] = said(by, on),
+                    None => all
+                        .push(json!({"kind": "permission", "code": code, "decided": said(by, on)})),
+                }
+                continue;
+            }
+            if there.is_none()
+                && let Some((_, group, by, on, whole)) = group_of(resource)
+                    .and_then(|group| decision(&group))
+                    .or_else(|| decision("group:*"))
+            {
+                all.push(json!({"kind": "permission", "code": code, "decided": said(by, on), "group": group, "whole": whole}));
+                continue;
+            }
+            if !resource.starts_with("group:") {
+                continue;
+            }
+            let parts: Vec<Value> = found
+                .iter()
+                .filter(|one| one.0 == role)
+                .filter(|one| {
+                    group_of(&one.1).is_some_and(|group| resource == "group:*" || group == resource)
+                })
+                .map(|(_, part, by, on, own)| {
+                    json!({"resource": part, "decided": said(by, on), "own": own})
+                })
+                .collect();
+            match there {
+                _ if parts.is_empty() => {}
+                Some(there) => there["parts"] = Value::Array(parts),
+                None => all.push(json!({"kind": "permission", "code": code, "parts": parts})),
+            }
+        }
+        Ok(())
     }
 
     /// Which of these keys a command was recorded under: a step sent again under its key is a replay (M8).

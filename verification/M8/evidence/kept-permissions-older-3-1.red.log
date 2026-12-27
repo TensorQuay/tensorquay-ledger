@@ -1,0 +1,13 @@
+# evidence: kept-permissions-older-3-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M7/T2-installer-mutations.sh a pack is finished with no install under way
+# when: 2026-12-27T18:14:34Z
+# commit: ca95fb9 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T2-installer-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   a pack is finished with no install under way: 1 test(s) fail (asked the tests of last time)
+           the_installer_s_gate_runs_every_command_and_records_what_a_pack_made
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -1,0 +1,80 @@
+# evidence: kept-permissions-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/kept-permissions-mutations.sh an upgrade asks nobody a profile writes over a permission that stands a profile gives back what was taken away a profile's word is a decision the installer's word is a decision who asked decided, not who approved the first word counts, not the last what the pack has no longer goes, whoever set it what is wider comes last nobody is asked about what is wider
+# when: 2026-12-27T17:47:00Z
+# commit: ca95fb9 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/kept-permissions-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   an upgrade asks nobody: 16 test(s) fail (asked every test)
+           a_command_on_ones_own_runs_everywhere
+           a_command_swapped_for_its_group_is_asked_about_once
+           a_group_made_narrower_is_not_widened_by_its_parts
+           a_group_taken_away_does_not_come_back_in_parts
+           a_group_that_brings_a_command_back_is_told
+           a_lower_limit_stays
+           a_question_that_is_no_longer_true_gives_way
+           a_raised_command_swapped_for_its_group_is_asked_about_once
+           a_right_taken_away_stays_away
+           a_right_the_pack_brings_again_stays_away
+           a_right_the_pack_has_no_longer
+           a_wider_right_stays_and_is_asked_about
+           an_upgrade_run_again_says_the_same
+           everything_taken_away_does_not_come_back_as_a_group
+           only_a_person_s_answer_ends_a_question
+           what_a_person_approved_they_decided
+CAUGHT   a profile writes over a permission that stands: 2 test(s) fail (asked every test)
+           a_profile_leaves_what_stands
+           another_profile_does_not_give_it_back
+CAUGHT   a profile gives back what was taken away: 1 test(s) fail (asked every test)
+           another_profile_does_not_give_it_back
+CAUGHT   a profile's word is a decision: 1 test(s) fail (asked every test)
+           a_profile_s_word_is_no_decision
+CAUGHT   the installer's word is a decision: 7 test(s) fail (asked every test)
+           a_group_given_before_a_stop_is_told_after_it
+           a_group_made_narrower_is_not_widened_by_its_parts
+           a_group_taken_away_does_not_come_back_in_parts
+           a_group_that_brings_a_command_back_is_told
+           a_right_taken_away_stays_away
+           a_right_the_pack_has_no_longer
+           an_upgrade_run_again_says_the_same
+CAUGHT   who asked decided, not who approved: 1 test(s) fail (asked every test)
+           what_a_person_approved_they_decided
+CAUGHT   the first word counts, not the last: 17 test(s) fail (asked every test)
+           a_command_on_ones_own_runs_everywhere
+           a_command_swapped_for_its_group_is_asked_about_once
+           a_group_given_before_a_stop_is_told_after_it
+           a_group_made_narrower_is_not_widened_by_its_parts
+           a_group_taken_away_does_not_come_back_in_parts
+           a_group_that_brings_a_command_back_is_told
+           a_lower_limit_stays
+           a_question_that_is_no_longer_true_gives_way
+           a_raised_command_swapped_for_its_group_is_asked_about_once
+           a_right_taken_away_stays_away
+           a_right_the_pack_brings_again_stays_away
+           a_right_the_pack_has_no_longer
+           a_wider_right_stays_and_is_asked_about
+           an_upgrade_run_again_says_the_same
+           another_profile_does_not_give_it_back
+           only_a_person_s_answer_ends_a_question
+           what_a_person_approved_they_decided
+CAUGHT   what the pack has no longer goes, whoever set it: 4 test(s) fail (asked every test)
+           a_command_swapped_for_its_group_is_asked_about_once
+           a_raised_command_swapped_for_its_group_is_asked_about_once
+           a_right_the_pack_brings_again_stays_away
+           a_right_the_pack_has_no_longer
+CAUGHT   what is wider comes last: 1 test(s) fail (asked every test)
+           a_wider_right_stays_and_is_asked_about
+CAUGHT   nobody is asked about what is wider: 9 test(s) fail (asked every test)
+           a_command_on_ones_own_runs_everywhere
+           a_command_swapped_for_its_group_is_asked_about_once
+           a_group_given_before_a_stop_is_told_after_it
+           a_group_that_brings_a_command_back_is_told
+           a_question_that_is_no_longer_true_gives_way
+           a_raised_command_swapped_for_its_group_is_asked_about_once
+           a_wider_right_stays_and_is_asked_about
+           an_upgrade_run_again_says_the_same
+           only_a_person_s_answer_ends_a_question
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

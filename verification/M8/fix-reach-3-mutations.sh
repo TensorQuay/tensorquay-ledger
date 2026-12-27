@@ -16,7 +16,7 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0072_lands_first.sql
-N=migrations/0084_keys.sql
+N=migrations/0099_kept_permissions.sql
 G=crates/ledger-gate/src/lib.rs
 H=crates/ledger-gate/src/handlers
 S=crates/ledger-mod-stock/src/lib.rs

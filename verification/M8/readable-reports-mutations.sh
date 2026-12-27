@@ -193,11 +193,11 @@ breaks 'a head over codes is the head of names' $X \
   '    if head["codes"] == true && !answer["names"][code].is_object() {' \
   '    if head["codes"] == 1 {'
 breaks 'an upgrade puts the business'\''s own report away' $L \
-  '        "report" | "measure" => !for_profile,' \
-  '        "measure" => !for_profile,'
+  '        "report" | "measure" => laid != Laid::Profile,' \
+  '        "measure" => laid != Laid::Profile,'
 breaks 'an upgrade stops half-way at a measure of the business'\''s own' $L \
-  '        "report" | "measure" => !for_profile,' \
-  '        "report" => !for_profile,'
+  '        "report" | "measure" => laid != Laid::Profile,' \
+  '        "report" => laid != Laid::Profile,'
 breaks 'a pack that goes takes the business'\''s own report with it' $M \
   "  if by_installer and (not found or held.origin = 'business') then" \
   '  if by_installer and held.code is null then'

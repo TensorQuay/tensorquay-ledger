@@ -1,0 +1,14 @@
+# evidence: kept-permissions-older-4-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M7/T4-remove-mutations.sh a removal ends installed
+# when: 2026-12-27T18:15:19Z
+# commit: ca95fb9 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T4-remove-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   a removal ends installed: 2 test(s) fail (asked the tests of last time)
+           pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not_installed_again
+           the_installer_s_gate_removes_a_pack_and_keeps_its_rules
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

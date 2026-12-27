@@ -172,7 +172,23 @@ fn info_pack_finish() -> CommandInfo {
     CommandInfo {
         name: "pack.finish".into(),
         summary: "Finish a pack's install (the installer's own command)".into(),
-        inputs: vec![code("code", true, "The pack's code")],
+        inputs: vec![
+            code("code", true, "The pack's code"),
+            InputSpec::new(
+                "wider",
+                InputKind::Records,
+                false,
+                "The permissions that stay wider than the pack's, as somebody here decided: a task each",
+            )
+            .fields(vec![
+                code("role", true, "The role"),
+                text("resource", true, "What it may use"),
+                text("stands", true, "What it has, in words"),
+                text("gives", true, "What the pack gives, in words"),
+                text("sentence", true, "What the task says"),
+            ]),
+            InputSpec::new("still", InputKind::Texts, false, "Those that are as they were, and wider still: their task stays open"),
+        ],
     }
 }
 
