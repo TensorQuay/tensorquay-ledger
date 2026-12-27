@@ -1,0 +1,25 @@
+# evidence: feed-reads-on-breaks (red)
+# command: verification/M8/feed-reads-on-mutations.sh
+# when: 2026-12-27T04:29:05Z
+# commit: bd25d08 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   one page for each run: 2 test(s) fail
+           a_feed_consumer_reads_on_while_there_is_more
+           module::tests::a_consumer_has_a_turn
+CAUGHT   a turn never ends: 1 test(s) fail
+           module::tests::a_consumer_has_a_turn
+CAUGHT   it goes on after a page that was not full: 2 test(s) fail
+           a_feed_consumer_acts_once_per_event
+           module::tests::a_consumer_has_a_turn
+CAUGHT   the next page begins where the first did: 1 test(s) fail
+           a_feed_consumer_reads_on_while_there_is_more
+CAUGHT   each page is read from the beginning: 2 test(s) fail
+           a_feed_consumer_acts_once_per_event
+           a_feed_consumer_reads_on_while_there_is_more
+CAUGHT   a failure loses what was done before it: 1 test(s) fail
+           a_feed_consumer_acts_once_per_event
+restored: the tests pass again on the code as it is
+breaks: 6 caught, 0 missed or not run
+# ----
+# exit code: 1

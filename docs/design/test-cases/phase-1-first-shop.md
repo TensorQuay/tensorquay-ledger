@@ -307,6 +307,7 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | DEP-003 | Each of `ledger-mod-stock`, `ledger-mod-sales`, `ledger-mod-customers` | Built and its cases run with the other two absent | It builds and its cases pass; Sales alone records a sale of a service, money only, nothing valued | 2 | P |
 | MOD-001 | Two modules that claim one command name | `ledgerd` starts | It stops at start-up, naming the command and both modules | 2 | N |
 | MOD-002 | A business with Sales and Customers, no Stock | The Singapore pack is installed | Only its Sales and Customers sections load; the pack's answer names the skipped section | 2 | P |
+| MOD-007 | More events than one page holds, as after an import | A module's consumer runs once | It reads on until nothing is left, once for each event; after ten seconds the other jobs have their turn, and it goes on at the next round | 2 | P |
 
 ## 13. Stock (P1-02, decision 0016)
 
@@ -331,6 +332,7 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | STK-017 | A reorder point of 5 | Stock falls below it twice in a week | One open task, not two | 2 | P |
 | STK-018 | Events written before the migration | The history is verified; a new valued event is read | All verify; the new event's result names its cost per variant | 1 | P |
 | STK-019 | Back-orders on; last cost S$20.00; nothing on hand | Sell 2, then receive 10 at S$26.00 | COGS S$40.00 and valuation −S$40.00; at the receipt COGS +S$12.00, valuation S$208.00 (8 × S$26.00), average S$26.00 | 2 | B |
+| STK-020 | A reorder point of 8, 10 on hand | 3 are sold; one comes back; one more goes out in an exchange. And one sale makes two articles low, with a crash between the two | The task opens, closes and opens at the next round each time, not in the night; after the crash the second is told of too, and nothing twice | 2 | P |
 
 ## 14. Sales and invoices (P1-03, decision 0015)
 

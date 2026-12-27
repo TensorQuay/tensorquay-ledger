@@ -2221,3 +2221,193 @@ async fn the_line_cost_backfilled() {
     );
     assert!(words.contains(&sale) && words.contains("cost"), "{words}");
 }
+
+/// The tasks to order more, open and done, by article.
+async fn to_order(s: &Shop) -> Vec<(String, String)> {
+    sqlx::query_as(
+        "select v.sku, t.status from control.task t join kernel.item_variant v on t.subject_key like v.id || '/%' \
+          where t.kind = 'reorder' order by t.id, v.sku",
+    )
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap()
+}
+
+/// The job that watches for low stock, round after round until it has read everything.
+async fn low_runs(s: &Shop) {
+    for _ in 0..20 {
+        match s.g.run_job("stock.low", "test").await.unwrap() {
+            ledger_gate::jobs::JobRun::Ran {
+                status, outcome, ..
+            } => {
+                assert_eq!(status, "done", "{outcome}");
+                if outcome["read"] == 0 {
+                    return;
+                }
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+    panic!("it reads on and on");
+}
+
+async fn watched(s: &Shop, sku: &str) {
+    ok(
+        &s.g,
+        "owner",
+        "reorder.set",
+        json!({"sku": sku, "location": "LOC-BUGIS", "min_qty": "8", "target_qty": "12"}),
+        &format!("rp-{sku}"),
+    )
+    .await;
+}
+
+/// STK-020: a shop runs low by what it sells. A sale, a refund whose goods come back, an exchange and a refund undone are read
+/// as a loss or a delivery is: the task opens and closes at the next round, not at three in the morning.
+#[tokio::test]
+async fn stk_020_a_sale_tells_at_once_what_runs_low() {
+    let s = shop().await;
+    // ten of each stand on the shelf
+    watched(&s, "SHOE-43").await;
+    // what came before the sale is read before it: a delivery read late would tell of today's shelf too
+    low_runs(&s).await;
+    assert!(to_order(&s).await.is_empty());
+    let task = |sku: &str, status: &str| (sku.to_string(), status.to_string());
+    let three = |sku: &str| {
+        (
+            vec![line(sku, "3", "60.00", "SR")],
+            vec![pay("cash", "180.00")],
+        )
+    };
+    let (lines, paid) = three("SHOE-43");
+    let first = sold(&s, lines, paid, "low-1").await;
+    low_runs(&s).await;
+    assert_eq!(to_order(&s).await, [task("SHOE-43", "open")], "sold to 7");
+    // one comes back to the shelf: 8, the minimum
+    refunded(
+        &s,
+        refunding(
+            &first,
+            vec![back("SHOE-43", "1")],
+            true,
+            vec![pay("cash", "60.00")],
+        ),
+        "low-2",
+    )
+    .await;
+    low_runs(&s).await;
+    assert_eq!(to_order(&s).await, [task("SHOE-43", "closed")], "8 again");
+    // a 44 is swapped for a 43: 7
+    let other = {
+        let (lines, paid) = three("SHOE-44");
+        sold(&s, lines, paid, "low-3").await
+    };
+    let swapped = exchange(
+        &s,
+        exchanging(
+            &other,
+            vec![back("SHOE-44", "1")],
+            vec![line("SHOE-43", "1", "60.00", "SR")],
+            pay("cash", "0.00"),
+        ),
+        "low-4",
+    )
+    .await;
+    assert!(swapped.is_ok(), "{swapped:?}");
+    low_runs(&s).await;
+    let now = to_order(&s).await;
+    assert_eq!(now, [task("SHOE-43", "closed"), task("SHOE-43", "open")]);
+    // the exchange undone: 8; and the first refund undone, whose pair goes off the shelf again: 7
+    let reply = unrefund(&s, "R-000002", "low-5").await;
+    assert!(reply.is_ok(), "{reply:?}");
+    low_runs(&s).await;
+    let now = to_order(&s).await;
+    assert_eq!(now, [task("SHOE-43", "closed"), task("SHOE-43", "closed")]);
+    let reply = unrefund(&s, "R-000001", "low-6").await;
+    assert!(reply.is_ok(), "{reply:?}");
+    low_runs(&s).await;
+    let now = to_order(&s).await;
+    assert_eq!(now.len(), 3, "{now:?}");
+    assert_eq!(now[2], task("SHOE-43", "open"));
+}
+
+/// One sale makes two articles low, and the consumer stops between the two: the second is told of at the next round. Numbered
+/// by its place among those still to do, it had the first one's key, and the consumer stood still at that sale (STK-020).
+#[tokio::test]
+async fn stk_020_what_was_done_first_does_not_stop_the_second() {
+    let s = shop().await;
+    // ten of each stand on the shelf
+    watched(&s, "SHOE-43").await;
+    watched(&s, "SHOE-44").await;
+    low_runs(&s).await;
+    sold(
+        &s,
+        vec![
+            line("SHOE-43", "3", "60.00", "SR"),
+            line("SHOE-44", "3", "60.00", "SR"),
+        ],
+        vec![pay("cash", "360.00")],
+        "low-1",
+    )
+    .await;
+    let seq: i64 =
+        sqlx::query_scalar("select seq from kernel.event where idempotency_key = 'low-1'")
+            .fetch_one(&s.db.owner)
+            .await
+            .unwrap();
+    // the first of the two was done, and then the machine went off
+    s.g.feed_command(
+        "stock.low",
+        seq,
+        0,
+        "reorder.flag",
+        json!({"sku": "SHOE-43", "location": "LOC-BUGIS"}),
+    )
+    .await
+    .unwrap();
+    low_runs(&s).await;
+    let mut now = to_order(&s).await;
+    now.sort();
+    let open = |sku: &str| (sku.to_string(), "open".to_string());
+    assert_eq!(now, [open("SHOE-43"), open("SHOE-44")]);
+    // the sale read once more, as after a crash before the cursor moved: nothing twice
+    let moved = sqlx::query(
+        "update control.feed_cursor set last_event_no = $1 where consumer = 'stock.low'",
+    )
+    .bind(seq - 1)
+    .execute(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(moved.rows_affected(), 1);
+    low_runs(&s).await;
+    assert_eq!(to_order(&s).await.len(), 2);
+    // one delivery ends both; and the night, which looks at every article, tells of both in one run
+    let line = |sku: &str| json!({"sku": sku, "quantity": "5", "unit_cost": "26.00"});
+    ok(
+        &s.g,
+        "owner",
+        "stock.receive",
+        json!({"location": "LOC-BUGIS", "supplier": "P-SUPPLY", "lines": [line("SHOE-43"), line("SHOE-44")]}),
+        "low-2",
+    )
+    .await;
+    low_runs(&s).await;
+    let now = to_order(&s).await;
+    assert!(now.iter().all(|(_, status)| status == "closed"), "{now:?}");
+    ok(
+        &s.g,
+        "owner",
+        "stock.adjust",
+        json!({"location": "LOC-BUGIS", "reason": "lost", "lines": [{"sku": "SHOE-43", "quantity": "6"}, {"sku": "SHOE-44", "quantity": "6"}]}),
+        "low-3",
+    )
+    .await;
+    let night = s.g.run_job("stock.reorder-night", "test").await.unwrap();
+    assert!(
+        matches!(night, ledger_gate::jobs::JobRun::Ran { ref status, .. } if status == "done"),
+        "{night:?}"
+    );
+    let now = to_order(&s).await;
+    let open = now.iter().filter(|(_, status)| status == "open").count();
+    assert_eq!(open, 2, "{now:?}");
+}

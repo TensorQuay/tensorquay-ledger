@@ -1,0 +1,49 @@
+# evidence: low-on-sales (red)
+# command: scripts/capped cargo test -p ledgerd --test refunds stk_020
+# when: 2026-12-27T04:59:43Z
+# commit: ec945c0 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 8.21s
+     Running tests/refunds.rs (target/debug/build/ledgerd/ceee9e01b88e52b3/out/refunds-ceee9e01b88e52b3)
+
+running 2 tests
+test stk_020_a_sale_tells_at_once_what_runs_low ... FAILED
+test stk_020_what_was_done_first_does_not_stop_the_second ... FAILED
+
+failures:
+
+---- stk_020_a_sale_tells_at_once_what_runs_low stdout ----
+
+thread 'stk_020_a_sale_tells_at_once_what_runs_low' (2938152) panicked at crates/ledgerd/tests/refunds.rs:2285:5:
+assertion `left == right` failed: sold to 7
+  left: []
+ right: [("SHOE-43", "open")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- stk_020_what_was_done_first_does_not_stop_the_second stdout ----
+
+thread 'stk_020_what_was_done_first_does_not_stop_the_second' (2938153) panicked at crates/ledgerd/tests/refunds.rs:2372:5:
+assertion `left == right` failed
+  left: [("SHOE-43", "open")]
+ right: [("SHOE-43", "open"), ("SHOE-44", "open")]
+
+
+failures:
+    stk_020_a_sale_tells_at_once_what_runs_low
+    stk_020_what_was_done_first_does_not_stop_the_second
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 35 filtered out; finished in 1.75s
+
+error: test failed, to rerun pass `-p ledgerd --test refunds`
+# ----
+# exit code: 101

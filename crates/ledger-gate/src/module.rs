@@ -246,15 +246,25 @@ pub trait FeedConsumer: Send + Sync {
     fn on_event<'a>(&'a self, gate: &'a Gate, event: &'a Value) -> Boxed<'a, ()>;
 }
 
-/// The events a feed consumer reads in one run, at most.
+/// The events a feed consumer reads at once, at most.
 pub const FEED_PAGE: i64 = 100;
+
+/// How long a consumer reads on in one run while there is more: the worker's other jobs wait for it.
+const FEED_TURN: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Whether a consumer reads another page: the last one was full, and its turn isn't over. Without this it took one page
+/// at each round of the worker, and stood sixty thousand events behind a shop that sold fast (M8).
+fn reads_on(read: usize, spent: std::time::Duration) -> bool {
+    i64::try_from(read).is_ok_and(|read| read >= FEED_PAGE) && spent < FEED_TURN
+}
 
 /// Why reading by `seq` misses nothing: `kernel.append_event` takes the business's advisory lock before it numbers an
 /// event and holds it until the transaction ends, so events commit in `seq` order, and no event of a lower `seq` can
 /// still commit after a reader has seen a higher one. The feed depends on that lock: it must not be taken away.
 ///
 /// A feed consumer run as a job (section 17.2.3): read the cursor; the events after it, up to a page; act on those
-/// whose command it names; move the cursor from where it was read to the last event done. A failure stops the run
+/// whose command it names; move the cursor from where it was read to the last event done; and again while there is
+/// more ([`reads_on`]). A failure stops the run
 /// with the cursor at the last event done before it, so the failed one is read again next time; a crash between an
 /// action and the cursor's move repeats the action, and its key makes it a replay.
 pub struct FeedJob<C>(pub C);
@@ -267,51 +277,58 @@ impl<C: FeedConsumer> Job for FeedJob<C> {
     fn run<'a>(&'a self, gate: &'a Gate, _run: &'a str) -> Boxed<'a, Value> {
         Box::pin(async move {
             let name = self.0.name();
-            let from = gate.feed_cursor(name).await?;
-            // through the ordinary read, as the actor `job`: what a consumer reads is what its grants allow (the
-            // module grants its job `read:event.list`)
-            let asked = json!({"after": from, "limit": FEED_PAGE});
-            let reader = Principal::built_in("job");
-            let reply = gate
-                .read_as(&reader, "event.list", asked.as_object().expect("an object"))
-                .await;
-            let page = match reply.result_value() {
-                Some(page) if reply.is_ok() => page.clone(),
-                _ => {
-                    // its own words, with the feed's: a refusal says only "not permitted"
-                    let mut error = reply
-                        .error_body()
-                        .cloned()
-                        .unwrap_or_else(|| ErrorBody::new(ErrorCode::Error, "no answer"));
-                    error.message = format!(
-                        "the feed consumer {name} cannot read event.list: {}",
-                        error.message
-                    );
-                    return Err(error);
-                }
-            };
-            let events = page["events"].as_array().cloned().unwrap_or_default();
-            let (mut at, mut acted) = (from, 0_i64);
-            for event in &events {
-                let seq = event["seq"].as_i64().unwrap_or(at);
-                let named = event["command"]
-                    .as_str()
-                    .is_some_and(|command| self.0.commands().contains(&command));
-                if named {
-                    if let Err(error) = self.0.on_event(gate, event).await {
-                        if at > from {
-                            gate.move_feed_cursor(name, from, at).await?;
-                        }
+            let began = std::time::Instant::now();
+            let mut from = gate.feed_cursor(name).await?;
+            let (mut read, mut acted) = (0_usize, 0_i64);
+            loop {
+                // through the ordinary read, as the actor `job`: what a consumer reads is what its grants allow (the
+                // module grants its job `read:event.list`)
+                let asked = json!({"after": from, "limit": FEED_PAGE});
+                let reader = Principal::built_in("job");
+                let reply = gate
+                    .read_as(&reader, "event.list", asked.as_object().expect("an object"))
+                    .await;
+                let page = match reply.result_value() {
+                    Some(page) if reply.is_ok() => page.clone(),
+                    _ => {
+                        // its own words, with the feed's: a refusal says only "not permitted"
+                        let mut error = reply
+                            .error_body()
+                            .cloned()
+                            .unwrap_or_else(|| ErrorBody::new(ErrorCode::Error, "no answer"));
+                        error.message = format!(
+                            "the feed consumer {name} cannot read event.list: {}",
+                            error.message
+                        );
                         return Err(error);
                     }
-                    acted += 1;
+                };
+                let events = page["events"].as_array().cloned().unwrap_or_default();
+                let mut at = from;
+                for event in &events {
+                    let seq = event["seq"].as_i64().unwrap_or(at);
+                    let named = event["command"]
+                        .as_str()
+                        .is_some_and(|command| self.0.commands().contains(&command));
+                    if named {
+                        if let Err(error) = self.0.on_event(gate, event).await {
+                            if at > from {
+                                gate.move_feed_cursor(name, from, at).await?;
+                            }
+                            return Err(error);
+                        }
+                        acted += 1;
+                    }
+                    at = seq;
                 }
-                at = seq;
+                if at > from {
+                    gate.move_feed_cursor(name, from, at).await?;
+                }
+                (read, from) = (read + events.len(), at);
+                if !reads_on(events.len(), began.elapsed()) {
+                    return Ok(json!({"read": read, "acted": acted, "cursor": at}));
+                }
             }
-            if at > from {
-                gate.move_feed_cursor(name, from, at).await?;
-            }
-            Ok(json!({"read": events.len(), "acted": acted, "cursor": at}))
         })
     }
 }
@@ -720,13 +737,15 @@ impl Gate {
         }
     }
 
-    /// A command a feed consumer runs for an event, as the actor `job`, keyed `<consumer>-<event number>-<n>`: run
-    /// again for the same event, it is a replay. Its result, or why it was not recorded.
+    /// A command a feed consumer runs for an event, as the actor `job`, keyed `<consumer>-<event number>-<what>`: run
+    /// again for the same event, it is a replay. `what` names the thing acted on, where an event may make several: not
+    /// its place among those still to do, which is another one after a crash between two of them. Its result, or why it
+    /// was not recorded.
     pub async fn feed_command(
         &self,
         consumer: &str,
         event_seq: i64,
-        n: u32,
+        what: impl std::fmt::Display,
         command: &str,
         inputs: Value,
     ) -> Result<Value, ErrorBody> {
@@ -738,7 +757,7 @@ impl Gate {
             source: None,
             state_token: None,
         };
-        let key = format!("{consumer}-{event_seq}-{n}");
+        let key = format!("{consumer}-{event_seq}-{what}");
         let reply = self
             .run_as(
                 &Principal::built_in("job"),
@@ -754,5 +773,22 @@ impl Gate {
                 ErrorBody::new(ErrorCode::Error, format!("{command} gave no answer"))
             })),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A consumer goes on after a full page, not after one that wasn't, and not past its turn: the other jobs wait for it.
+    #[test]
+    fn a_consumer_has_a_turn() {
+        let page = usize::try_from(FEED_PAGE).unwrap();
+        let soon = std::time::Duration::from_secs(1);
+        assert!(reads_on(page, soon));
+        assert!(!reads_on(page - 1, soon));
+        assert!(!reads_on(0, soon));
+        assert!(!reads_on(page, FEED_TURN));
+        assert!(FEED_TURN <= std::time::Duration::from_secs(30));
     }
 }
