@@ -23,7 +23,7 @@ trap restore EXIT
 run_tests() {
   touch crates/ledger-kernel/src/lib.rs
   # TESTS=<arguments>: a part of them, for a few breaks (what a part catches, all of them catch)
-  scripts/capped cargo test ${TESTS:--p ledger-kernel -p ledger-gate -p ledgerd} --no-fail-fast 2>&1
+  scripts/capped cargo test ${TESTS:--p ledger-gate --test documents} --no-fail-fast 2>&1
 }
 
 missed=0; caught=0; asked=0; all=0

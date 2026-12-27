@@ -25,7 +25,9 @@ its tests run the program of the break before; and must not call the code restor
 
 And it builds the test programs it runs, no others (case BLD-029, M8: a hundred and twenty scripts built all of a crate's for each
 break, and ran two). So `cargo build --tests` is refused, `cargo test --test NAME --no-run` does it; and so is a `cargo test` that
-names no test program of crates that have more than five between them.
+names no test program of crates that have more than five between them, or names them all: without a crate, with `--all`, with
+`--test '*'`. What stands behind `${X:-` runs when nobody sets X, and is read as if it stood there; any other variable is taken for
+names only in a script that has some.
 
   scripts/check-break-anchors [SCRIPT...]
 
@@ -140,6 +142,7 @@ FUNCTION = re.compile(r"^(\w+)\(\) (?:\{[^\n]*\}|\{.*?^\})[ \t]*(?:#[^\n]*)?$", 
 LAST_LOOK = re.compile(r"\brun\w*\s*\|\s*grep -qE? ")
 
 
+DEFAULT = re.compile(r"\$\{\w+:-([^}]*)\}")
 CARGO = re.compile(r"\bcargo (build|test)\b((?:\"[^\"]*\"|\$\{[^}]*\}|[^;|&>])*)")
 MANY = 5
 
@@ -152,17 +155,21 @@ def programs_of(root, packages):
 def too_much(script, root):
     """Where a script builds test programs that it doesn't run."""
     faults = []
-    for line in logical_lines(open(script, encoding="utf-8").read()):
+    text = open(script, encoding="utf-8").read()
+    names_some = re.search(r"--(?:test|lib|bin)\b", re.sub(r"\bcargo (?:build|test)\b.*", "", text))
+    for line in logical_lines(text):
         if line.lstrip().startswith("#") or line.startswith("breaks "):
             continue
-        for what, rest in CARGO.findall(line):
-            words = rest.split(" -- ")[0].split()
+        for what, rest in CARGO.findall(DEFAULT.sub(r"\1", line)):
+            words = rest.split(" -- ")[0].replace("--package=", "--package ").split()
             packages = [words[i + 1] for i, word in enumerate(words[:-1]) if word in ("-p", "--package")]
+            every = any(word == "--test" and "*" in words[i + 1] for i, word in enumerate(words[:-1]))
             if what == "build":
-                wide = {"--tests", "--all-targets"} & set(words)
+                wide = every or {"--tests", "--all-targets"} & set(words)
             else:
-                named = {"--test", "--lib", "--bin", "--doc"} & set(words) or "$" in rest
-                wide = not named and ("--workspace" in words or programs_of(root, packages) > MANY)
+                named = {"--test", "--lib", "--bin", "--doc"} & set(words) or ("$" in rest and names_some)
+                whole = not packages or {"--workspace", "--all"} & set(words) or programs_of(root, packages) > MANY
+                wide = every or (not named and whole)
             if wide:
                 faults.append(f"it builds more test programs than it runs (name them: cargo test --test NAME): cargo {what}{rest.rstrip()[:80]}")
     return faults

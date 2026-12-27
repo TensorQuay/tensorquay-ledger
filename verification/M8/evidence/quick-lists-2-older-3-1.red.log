@@ -1,0 +1,44 @@
+# evidence: quick-lists-2-older-3-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M4/T5-approvals-mutations.sh an agent may decide the proposer may decide its own request an approver need not reach where the command lands an approver's own limits are ignored the event forgets who approved the request stays pending after its approval the rule that held a command also judges its approval the chain leaves out who approved a decided request moves again nobody is listed to decide
+# when: 2026-12-27T00:03:22Z
+# commit: 7a1c41a clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M4/T5-approvals-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   an agent may decide: 1 test(s) fail (asked the tests of last time)
+           an_agent_cannot_decide_even_with_a_role_that_could
+CAUGHT   the proposer may decide its own request: 2 test(s) fail (asked the tests of last time)
+           gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot
+           one_s_own_request_is_withdrawn
+CAUGHT   an approver need not reach where the command lands: 1 test(s) fail (asked the tests of last time)
+           an_approver_must_reach_where_the_command_lands
+CAUGHT   an approver's own limits are ignored: 1 test(s) fail (asked the tests of last time)
+           acc_018_an_approver_within_their_own_limits
+again    the event forgets who approved: with every test
+again    the request stays pending after its approval: with every test
+CAUGHT   the rule that held a command also judges its approval: 1 test(s) fail (asked the tests of last time)
+           acc_018_an_approver_within_their_own_limits
+CAUGHT   the chain leaves out who approved: 1 test(s) fail (asked the tests of last time)
+           the_chain_covers_who_approved
+CAUGHT   a decided request moves again: 2 test(s) fail (asked the tests of last time)
+           a_decided_request_does_not_move_again_even_at_the_door
+           requests_of_before_keep_their_rule
+CAUGHT   nobody is listed to decide: 1 test(s) fail (asked the tests of last time)
+           gat_012_a_journal_over_the_limit_is_held_and_its_request_is_an_event
+restored: the tests pass again on the code as it is
+breaks caught: 8; missed: 2
+CAUGHT   the event forgets who approved: 2 test(s) fail (asked every test)
+           gat_017_a_committed_approval_sent_again_gives_its_first_answer
+           gat_017_the_owner_approves_and_it_commits_naming_both
+CAUGHT   the request stays pending after its approval: 6 test(s) fail (asked every test)
+           a_rule_that_holds_since_keeps_the_request_waiting
+           gat_017_a_committed_approval_sent_again_gives_its_first_answer
+           gat_017_the_owner_approves_and_it_commits_naming_both
+           gat_030_a_dry_run_approval_decides_nothing
+           two_approval_rules_one_approval
+           two_approvals_at_once_commit_once
+restored: the tests pass again on the code as it is
+breaks caught: 2; missed: 0
+breaks: 10 caught (8 by the tests of last time, 2 by every test), 0 missed or not run
+# ----
+# exit code: 1

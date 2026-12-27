@@ -27,13 +27,21 @@ breaks() { # description, file, the text as it is, the text broken
 breaks "nobody asks what a script builds" $A \
   'for fault in unbuilt(script) + too_much(script, root))' 'for fault in unbuilt(script))'
 breaks "a build of every test program is taken" $A \
-  '                wide = {"--tests", "--all-targets"} & set(words)' '                wide = {"--all-targets"} & set(words)'
+  '                wide = every or {"--tests", "--all-targets"} & set(words)' '                wide = every or {"--all-targets"} & set(words)'
 breaks "a run of whole crates is taken" $A \
   'MANY = 5' 'MANY = 500'
 breaks "words after two dashes count as names" $A \
-  '                named = {"--test", "--lib", "--bin", "--doc"} & set(words) or "$" in rest' '                named = " -- " in rest or {"--test", "--lib", "--bin", "--doc"} & set(words) or "$" in rest'
+  '                named = {"--test", "--lib", "--bin", "--doc"} & set(words) or ("$" in rest and names_some)' '                named = " -- " in rest or {"--test", "--lib", "--bin", "--doc"} & set(words) or ("$" in rest and names_some)'
 breaks "a script that names its programs is refused" $A \
-  '                wide = not named and (' '                wide = ('
+  '                wide = every or (not named and whole)' '                wide = every or whole'
+
+breaks "what a variable stands for by default is not read" $A \
+  '        for what, rest in CARGO.findall(DEFAULT.sub(r"\1", line)):' '        for what, rest in CARGO.findall(line):'
+breaks "a run without a crate is taken" $A \
+  '                whole = not packages or {"--workspace", "--all"} & set(words) or programs_of(root, packages) > MANY' \
+  '                whole = {"--workspace", "--all"} & set(words) or programs_of(root, packages) > MANY'
+breaks "a star is a name" $A \
+  '            every = any(word == "--test" and "*" in words[i + 1] for i, word in enumerate(words[:-1]))' '            every = False'
 
 if run_tests | grep -q '^FAIL'; then echo "NOT RESTORED: the checks fail on the file as it is"; exit 3; fi
 echo "restored: the checks pass again on the file as it is"

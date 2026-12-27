@@ -1,0 +1,38 @@
+# evidence: quick-lists-2-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/quick-lists-mutations.sh nobody asks what a script builds a build of every test program is taken a run of whole crates is taken words after two dashes count as names a script that names its programs is refused what a variable stands for by default is not read a run without a crate is taken a star is a name
+# when: 2026-12-26T23:57:10Z
+# commit: 7a1c41a clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/quick-lists-mutations.sh: 8 break(s), 0 with tests that saw them last time
+CAUGHT   nobody asks what a script builds (asked every test)
+           FAIL BLD-029 a break script that builds more than it runs is named (every-test) (it was accepted)
+           FAIL BLD-029 a break script that builds more than it runs is named (whole-crate) (it was accepted)
+           FAIL BLD-029 a break script that builds more than it runs is named (words-only) (it was accepted)
+           FAIL BLD-029 a break script that builds more than it runs is named (by-default) (it was accepted)
+           FAIL BLD-029 a break script that builds more than it runs is named (no-crate) (it was accepted)
+           FAIL BLD-029 a break script that builds more than it runs is named (all-crates) (it was accepted)
+           FAIL BLD-029 a break script that builds more than it runs is named (a-star) (it was accepted)
+           FAIL BLD-029 a break script that builds more than it runs is named (with-equals) (it was accepted)
+CAUGHT   a build of every test program is taken (asked every test)
+           FAIL BLD-029 a break script that builds more than it runs is named (every-test) (it was accepted)
+CAUGHT   a run of whole crates is taken (asked every test)
+           FAIL BLD-029 a break script that builds more than it runs is named (whole-crate) (it was accepted)
+           FAIL BLD-029 a break script that builds more than it runs is named (words-only) (it was accepted)
+           FAIL BLD-029 a break script that builds more than it runs is named (by-default) (it was accepted)
+           FAIL BLD-029 a break script that builds more than it runs is named (with-equals) (it was accepted)
+CAUGHT   words after two dashes count as names (asked every test)
+           FAIL BLD-029 a break script that builds more than it runs is named (words-only) (it was accepted)
+CAUGHT   a script that names its programs is refused (asked every test)
+           FAIL BLD-029 a break script that names its test programs is accepted (named) (<tmp>/tmp.Jl1cjf65Hk/unbuilt/named-mutations.sh: it builds more test programs than it runs (name them: cargo test --test NAME): cargo test -p ledger-gate --test items --lib --no-fail-fast 2)
+           FAIL BLD-029 a break script that names its test programs is accepted (default-named) (<tmp>/tmp.Jl1cjf65Hk/unbuilt/default-named-mutations.sh: it builds more test programs than it runs (name them: cargo test --test NAME): cargo test -p ledger-gate --test items --no-fail-fast 2)
+CAUGHT   what a variable stands for by default is not read (asked every test)
+           FAIL BLD-029 a break script that builds more than it runs is named (by-default) (it was accepted)
+CAUGHT   a run without a crate is taken (asked every test)
+           FAIL BLD-029 a break script that builds more than it runs is named (no-crate) (it was accepted)
+CAUGHT   a star is a name (asked every test)
+           FAIL BLD-029 a break script that builds more than it runs is named (a-star) (it was accepted)
+restored: the checks pass again on the file as it is
+breaks: 8 caught (0 by the tests of last time, 8 by every test), 0 missed or not run
+# ----
+# exit code: 1

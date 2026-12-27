@@ -20,6 +20,7 @@ restore() { git checkout -q -- $files; }
 trap restore EXIT
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
 run_skill() {
+  if ! scripts/capped cargo build -q -p tql >/dev/null 2>&1; then echo "error: could not compile the program its tests start"; return; fi
   scripts/capped cargo test -p ledgerd --test agent_skill --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
 }
 

@@ -31,7 +31,8 @@ trap restore EXIT
 # a break that does not build proves nothing: it is counted as missed
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
 run_tests() {
-  if ! scripts/capped cargo test -q -p ledger-gate --test variant_fields --no-run >/dev/null 2>&1 \
+  if ! scripts/capped cargo build -q -p tql >/dev/null 2>&1 \
+     || ! scripts/capped cargo test -q -p ledger-gate --test variant_fields --no-run >/dev/null 2>&1 \
      || ! scripts/capped cargo test -q -p ledger-services --test pack_plan --no-run >/dev/null 2>&1 \
      || ! scripts/capped cargo test -q -p ledgerd --test packs --no-run >/dev/null 2>&1; then
     echo "NOBUILD"; return
