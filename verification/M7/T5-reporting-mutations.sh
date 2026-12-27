@@ -19,7 +19,8 @@ V=migrations/0085_stock_by_place.sql
 N=migrations/0089_tax_lines.sql
 B=crates/ledger-control/src/reports.rs
 R=crates/ledger-gate/src/reports.rs
-files="$M $V $N $B $R"
+D0095=migrations/0095_reports_by_day.sql
+files="$M $V $N $B $R $D0095"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -54,19 +55,19 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "a hold is counted as posted" $V \
+breaks "a hold is counted as posted" $D0095 \
   "   where e.phase = 'posted'" "   where e.phase <> 'void'"
-breaks "a day is the server's, not the business's" $V \
+breaks "a day is the server's, not the business's" $D0095 \
   "         (l.effective_at at time zone b.time_zone)::date as day," "         (l.effective_at at time zone 'UTC')::date as day,"
-breaks "a session of one unit sees every unit's lines" $V \
+breaks "a session of one unit sees every unit's lines" $D0095 \
   "              or e.org_unit_id::text = any (" "              or true or e.org_unit_id::text = any ("
-breaks "a session sees the units it does not reach" $V \
+breaks "a session sees the units it does not reach" $D0095 \
   "              or e.org_unit_id::text = any ((select pg_catalog.string_to_array(coalesce(pg_catalog.current_setting('ledger.units', true), ''), ','))::text[])" "              or e.org_unit_id::text <> all ((select pg_catalog.string_to_array(coalesce(pg_catalog.current_setting('ledger.units', true), ''), ','))::text[])"
-breaks "a session that sees its own records sees none" $V \
+breaks "a session that sees its own records sees none" $D0095 \
   "                  and foundation.sees_own_event(e.business_id, e.event_id)))" "                  and false))"
-breaks "a session of another business sees these lines" $V \
+breaks "a session of another business sees these lines" $D0095 \
   "     and e.business_id::text = (select coalesce(pg_catalog.current_setting('ledger.business_id', true), ''))" "     and e.business_id::text <> ''"
-breaks "a unit's codes come from the unit up, not from the root down" $V \
+breaks "a unit's codes come from the unit up, not from the root down" $D0095 \
   "                  order by length(up.path)) as codes" "                  order by length(up.path) desc) as codes"
 breaks "a measure's column may be any text" $M \
   "  column_name       text check (column_name ~ '^[a-z][a-z0-9_]{0,62}\$')," "  column_name       text,"

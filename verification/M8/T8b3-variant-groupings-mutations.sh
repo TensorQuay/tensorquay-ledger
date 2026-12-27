@@ -26,7 +26,8 @@ B=crates/ledger-control/src/reports.rs
 G=crates/ledger-gate/src/reports.rs
 # these functions are replaced in 0079 (M8, the value of a setting taken back)
 L0079=migrations/0079_setting_unset.sql
-files="$K $V $B $G $L0077 $L0079"
+D0095=migrations/0095_reports_by_day.sql
+files="$K $V $B $G $L0077 $L0079 $D0095"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -96,10 +97,10 @@ breaks 'the model leaves out the variant fields' $G \
   "f.record_type in ('party', 'item', 'variant', 'line')" \
   "f.record_type in ('party', 'item', 'line')"
 # the migration
-breaks 'the journal'\''s view without its scope' $V \
+breaks 'the journal'\''s view without its scope' $D0095 \
   "or e.org_unit_id::text = any (" \
   "or true or e.org_unit_id::text = any ("
-breaks 'item_code read from the SKU' $V \
+breaks 'item_code read from the SKU' $D0095 \
   'i.code as item_code' \
   'v.sku as item_code'
 breaks 'a new business'\''s journal has no variant column' $K \

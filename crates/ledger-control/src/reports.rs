@@ -55,6 +55,8 @@ pub struct Subject {
     pub variant_column: Option<String>,
     /// The column holding a line's own fields by slot, as the session may see them, when the subject has one.
     pub line_fields_column: Option<String>,
+    /// The view's column of a row's moment, for a bound an index can use; none where a view gives only the day.
+    pub at_column: Option<String>,
     /// The base measures: what the statement sums.
     pub measures: Vec<Measure>,
     /// The business's own measures: arithmetic over the base measures (task 5b).
@@ -696,6 +698,11 @@ impl Model {
                     None
                 } else {
                     Some(named(subject, "line_fields_column", &of)?)
+                },
+                at_column: if subject["at_column"].is_null() {
+                    None
+                } else {
+                    Some(named(subject, "at_column", &of)?)
                 },
                 code,
                 measures,
@@ -1564,6 +1571,17 @@ impl Statement {
 /// The statement of a question on a model, for one business; or every fault at once.
 /// `today` is the day it is where the business is, as `YYYY-MM-DD`: a period that is running ends there, for what is read as
 /// of its last day.
+/// The moments some days lie in, for an index to find them beside a condition on the days themselves, which decide: two days
+/// wider at each end, more than any two time zones lie apart (26 hours). Each bound compares two `timestamptz`: a view that is a
+/// security barrier lets a condition through only where its operator is known to leak nothing, and `timestamptz >= date` is not
+/// (core migration 0095). `from` and `to` are the statement's own places, `$2`; none is set where there is no day, as a condition
+/// "no day or ..." is one no index serves.
+pub fn moments(at: &str, from: Option<&str>, to: Option<&str>) -> Vec<String> {
+    let first = from.map(|from| format!("{at} >= ({from}::date - 2)::timestamptz"));
+    let last = to.map(|to| format!("{at} < ({to}::date + 3)::timestamptz"));
+    first.into_iter().chain(last).collect()
+}
+
 pub fn build(
     model: &Model,
     question: &Question,
@@ -1821,6 +1839,7 @@ pub fn build(
         }
     }
     let day = format!("l.\"{}\"", subject.day_column);
+    let at = subject.at_column.as_ref().map(|at| format!("l.\"{at}\""));
     // what each base measure measures: its column, or a line's field by its slot, taken as a number. A field brings
     // the class its reader must hold.
     let mut values: Vec<Option<(String, String)>> = Vec::new();
@@ -2079,6 +2098,12 @@ pub fn build(
     if let Some(to) = to {
         conditions.push(format!("{day} <= {}::date", binds.add(to)));
     }
+    // and the moments they lie in, so that an index finds them
+    if let Some(at) = &at {
+        let first = first.as_ref().map(|from| binds.add(from));
+        let last = to.as_ref().map(|to| binds.add(to));
+        conditions.extend(moments(at, first.as_deref(), last.as_deref()));
+    }
     if !faults.is_empty() {
         return Err(faults);
     }
@@ -2135,8 +2160,12 @@ pub fn build(
         filters: question.filters.clone(),
         period: period.clone(),
         nothing_before: format!(
-            "select not exists (select 1 from reporting.\"{}\" l where l.\"business_id\" = $1::uuid and {day} < $2::date)",
-            subject.view
+            "select not exists (select 1 from reporting.\"{}\" l where l.\"business_id\" = $1::uuid and {day} < $2::date{})",
+            subject.view,
+            at.iter()
+                .flat_map(|at| moments(at, None, Some("$2")))
+                .map(|bound| format!(" and {bound}"))
+                .collect::<String>()
         ),
         period_asked,
         limit: question.limit,

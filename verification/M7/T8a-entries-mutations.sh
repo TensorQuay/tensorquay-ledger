@@ -126,8 +126,8 @@ breaks "quantity entries are in the file" $X \
   "              where e.business_id = \$1::uuid and e.kind = 'money' and e.phase = 'posted' \\" \
   "              where e.business_id = \$1::uuid and e.phase = 'posted' \\"
 breaks "the date is UTC's day, not the business's" $X \
-  '            "select (e.effective_at at time zone b.time_zone)::date::text, d.number, l.line_no, \' \
-  "            \"select (e.effective_at at time zone 'UTC')::date::text, d.number, l.line_no, \\"
+  '        "select (e.effective_at at time zone b.time_zone)::date::text, d.number, l.line_no, \' \
+  "        \"select (e.effective_at at time zone 'UTC')::date::text, d.number, l.line_no, \\"
 breaks "the last day is left out" $X \
   '                and ($3::date is null or (e.effective_at at time zone b.time_zone)::date <= $3::date) \' \
   '                and ($3::date is null or (e.effective_at at time zone b.time_zone)::date < $3::date) \'

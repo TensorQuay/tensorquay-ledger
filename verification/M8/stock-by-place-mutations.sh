@@ -13,7 +13,8 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 V=migrations/0085_stock_by_place.sql
-files="$V"
+D0095=migrations/0095_reports_by_day.sql
+files="$V $D0095"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -60,31 +61,31 @@ breaks() {
   fi
 }
 
-breaks 'who sees a place'\''s goods goes by the entry' $V \
+breaks 'who sees a place'\''s goods goes by the entry' $D0095 \
   '              or p.org_unit_id::text = any (' \
   '              or m.org_unit_id::text = any ('
-breaks 'the entry is enough to see another place'\''s goods' $V \
+breaks 'the entry is enough to see another place'\''s goods' $D0095 \
   '              or p.org_unit_id::text = any (' \
   '              or m.org_unit_id::text = any ((select pg_catalog.string_to_array(coalesce(pg_catalog.current_setting('\''ledger.units'\'', true), '\'''\''), '\'','\''))::text[]) or p.org_unit_id::text = any ('
-breaks 'everybody sees every place'\''s goods' $V \
+breaks 'everybody sees every place'\''s goods' $D0095 \
   '              or p.org_unit_id::text = any (' \
   '              or true or p.org_unit_id::text = any ('
-breaks 'money is nobody'\''s but the owner'\''s' $V \
+breaks 'money is nobody'\''s but the owner'\''s' $D0095 \
   '              or e.org_unit_id::text = any (' \
   '              or false and e.org_unit_id::text = any ('
-breaks 'a report by unit goes by the entry' $V \
+breaks 'a report by unit goes by the entry' $D0095 \
   'm.effective_at, m.document_id, p.code, p.kind, p.org_unit_id' \
   'm.effective_at, m.document_id, p.code, p.kind, m.org_unit_id'
-breaks 'who sees only their own sees no goods they moved' $V \
+breaks 'who sees only their own sees no goods they moved' $D0095 \
   '                  and foundation.sees_own_event(m.business_id, m.event_id))))' \
   '                  and false)))'
-breaks 'goods that are only held count as moved' $V \
+breaks 'goods that are only held count as moved' $D0095 \
   "         and m.phase = 'posted'" \
   "         and m.phase <> 'void'"
-breaks 'another business sees these goods' $V \
+breaks 'another business sees these goods' $D0095 \
   "         and p.business_id::text = (select coalesce(pg_catalog.current_setting('ledger.business_id', true), ''))" \
   "         and p.business_id::text <> ''"
-breaks 'a line of a place stands in both halves' $V \
+breaks 'a line of a place stands in both halves' $D0095 \
   ' and a.id = l.account_id and a.org_unit_id is null' \
   ' and a.id = l.account_id'
 

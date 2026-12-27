@@ -1219,3 +1219,150 @@ async fn a_place_s_line_is_the_place_s() {
     );
     db.drop().await;
 }
+
+/// RPT-023: the day decides, not the bound on the moments: a sale half an hour into the day, and one half an hour before its
+/// end, are of that day in the time zones farthest from Greenwich, with a session at the other end of the world.
+#[tokio::test]
+async fn rpt_023_the_edges_of_a_day_far_from_greenwich() {
+    let db = TestDb::fresh().await;
+    business(&db).await;
+    shop(&Gate::open(db.app.clone()).await.unwrap()).await;
+    let ends = [
+        ("Pacific/Kiritimati", "+14:00"),
+        ("Pacific/Pago_Pago", "-11:00"),
+    ];
+    for (n, (zone, offset)) in ends.into_iter().enumerate() {
+        // the service's own sessions are in UTC, as its driver asks for: here the farthest there is
+        let far = ends[1 - n].0;
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(2)
+            .after_connect(move |connection, _| {
+                Box::pin(async move {
+                    sqlx::query("select set_config('TimeZone', $1, false)")
+                        .bind(far)
+                        .execute(connection)
+                        .await
+                        .map(|_| ())
+                })
+            })
+            .connect_with((*db.app.connect_options()).clone())
+            .await
+            .unwrap();
+        let session: String = sqlx::query_scalar("select current_setting('TimeZone')")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(session, far);
+        let g = Gate::open(pool).await.unwrap();
+        sqlx::query("update foundation.business set time_zone = $1")
+            .bind(zone)
+            .execute(&db.owner)
+            .await
+            .unwrap();
+        let day = format!("2084-05-1{n}");
+        for (m, time) in ["00:30:00", "23:30:00"].into_iter().enumerate() {
+            let at = format!("{day}T{time}{offset}");
+            let sold = sale("SHOP-BUGIS", 700, None, &at);
+            ok(&g, "journal.post", sold, &format!("edge-{n}-{m}")).await;
+        }
+        let asked = answer(
+            &g,
+            "owner",
+            json!({"measures": ["line_count"], "group_by": ["day"], "period": day}),
+        )
+        .await;
+        assert_eq!(
+            by(&asked, "day", "line_count"),
+            [(json!(day), json!(4))],
+            "{zone}: {asked}"
+        );
+    }
+}
+
+/// RPT-023: a question for one day reads that day's entries by the index, through each view and for a reader of one shop too.
+/// The plan is asked for with whole tables made dear, as they are in a shop of some years: what a condition cannot reach below
+/// a view's barrier shows as a table read whole all the same.
+#[tokio::test]
+async fn rpt_023_a_day_is_read_by_its_moments() {
+    let db = TestDb::fresh().await;
+    business(&db).await;
+    let g = Gate::open(db.app.clone()).await.unwrap();
+    shop(&g).await;
+    let business: String = sqlx::query_scalar("select id::text from foundation.business")
+        .fetch_one(&db.owner)
+        .await
+        .unwrap();
+    for view in ["journal_line", "tax_line"] {
+        for scope in ["all", "unit"] {
+            let mut tx = db.app.begin().await.unwrap();
+            for (name, value) in [
+                ("ledger.business_id", business.as_str()),
+                ("ledger.scope", scope),
+                ("enable_seqscan", "off"),
+            ] {
+                sqlx::query("select set_config($1, $2, true)")
+                    .bind(name)
+                    .bind(value)
+                    .execute(&mut *tx)
+                    .await
+                    .unwrap();
+            }
+            let plan: Vec<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+                "explain (costs off) select count(*) from reporting.{view} l \
+                  where l.business_id = '{business}'::uuid and l.day >= '2083-01-31'::date and l.day <= '2083-01-31'::date \
+                    and l.at >= ('2083-01-31'::date - 2)::timestamptz and l.at < ('2083-01-31'::date + 3)::timestamptz"
+            )))
+            .fetch_all(&mut *tx)
+            .await
+            .unwrap();
+            let plan = plan.join("\n");
+            // found by its moments, not only filtered by them
+            assert!(
+                plan.contains("entry_effective_key")
+                    && plan.lines().any(
+                        |line| line.contains("Index Cond:") && line.contains("effective_at >=")
+                    ),
+                "{view} {scope}: {plan}"
+            );
+        }
+    }
+}
+
+/// RPT-023: the bound is set by the gate's own question, not only by the builder's tests: where the view gives every row a
+/// moment long ago, a question for a day finds none, and one without days finds them all.
+#[tokio::test]
+async fn rpt_023_the_gate_s_question_carries_the_bound() {
+    let db = TestDb::fresh().await;
+    business(&db).await;
+    let g = Gate::open(db.app.clone()).await.unwrap();
+    shop(&g).await;
+    let lines = |period: Option<&str>| {
+        let mut inputs = json!({"measures": ["line_count"], "group_by": ["account_kind"]});
+        if let Some(period) = period {
+            inputs["period"] = json!(period);
+        }
+        inputs
+    };
+    let january = answer(&g, "owner", lines(Some("2083-01"))).await;
+    assert_ne!(january["rows"], json!([]), "{january}");
+    let made: String =
+        sqlx::query_scalar("select pg_get_viewdef('reporting.journal_line'::regclass)")
+            .fetch_one(&db.owner)
+            .await
+            .unwrap();
+    let long_ago = made.replace(
+        "l.effective_at AS at",
+        "'1990-01-01 00:00:00+00'::timestamptz AS at",
+    );
+    assert_ne!(made, long_ago, "the view gives a row's moment as `at`");
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "create or replace view reporting.journal_line with (security_barrier) as {long_ago}"
+    )))
+    .execute(&db.owner)
+    .await
+    .unwrap();
+    let january = answer(&g, "owner", lines(Some("2083-01"))).await;
+    assert_eq!(january["rows"], json!([]), "{january}");
+    let ever = answer(&g, "owner", lines(None)).await;
+    assert_ne!(ever["rows"], json!([]), "{ever}");
+}

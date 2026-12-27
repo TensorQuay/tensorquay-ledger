@@ -331,6 +331,46 @@ fn a_period_is_a_year_a_month_a_day_or_two_of_them() {
     }
 }
 
+/// RPT-023: beside the days a question asks for stands a bound on the moments they lie in, in the one form that goes below the
+/// views' barrier, `timestamptz` with `timestamptz`; and none where a view gives only the day.
+#[test]
+fn rpt_023_a_period_bounds_the_moments_it_lies_in() {
+    let mut read = serde_json::to_value(json!({"subjects": [{
+        "code": "journal_line", "view": "journal_line", "day_column": "day", "unit_column": "units", "at_column": "at",
+        "measures": [{"code": "line_count", "version": 1, "aggregate": "count", "column": null, "sign": "any", "value_kind": "number"}],
+        "groupings": []}], "dimensions": []}))
+    .unwrap();
+    let ask = |read: &Value, period: &str| {
+        let model = Model::from_json(read).unwrap();
+        let asked = question(json!({"measures": ["line_count"], "period": period}));
+        build(&model, &asked, BUSINESS, "2027-06-30").unwrap()
+    };
+    let both = ask(&read, "2027-01");
+    for bound in [
+        "l.\"at\" >= ($4::date - 2)::timestamptz",
+        "l.\"at\" < ($5::date + 3)::timestamptz",
+    ] {
+        assert!(both.sql.contains(bound), "{bound}: {}", both.sql);
+    }
+    assert_eq!(
+        both.binds[1..],
+        ["2027-01-01", "2027-01-31", "2027-01-01", "2027-01-31"]
+    );
+    let open = ask(&read, "..2027-01-31");
+    assert!(!open.sql.contains("\"at\" >="), "{}", open.sql);
+    assert!(open.sql.contains("\"at\" <"), "{}", open.sql);
+    // the page's other question, whether anything stands before the first day, reads nothing after it either
+    let before = "l.\"day\" < $2::date and l.\"at\" < ($2::date + 3)::timestamptz";
+    assert!(
+        both.nothing_before.contains(before),
+        "{}",
+        both.nothing_before
+    );
+    read["subjects"][0]["at_column"] = Value::Null;
+    let plain = ask(&read, "2027-01");
+    assert!(!plain.sql.contains("timestamptz") && !plain.nothing_before.contains("timestamptz"));
+}
+
 #[test]
 fn units_roll_up_to_a_depth_and_a_unit_s_filter_takes_all_under_it() {
     // the view gives the codes from the root down to the line's unit: its own is the last, depth 1 the second

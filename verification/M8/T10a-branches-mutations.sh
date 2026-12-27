@@ -15,7 +15,8 @@ W=crates/ledger-sim/src/world/shop_branches.rs
 R=crates/ledger-sim/src/replay.rs
 V=crates/ledger-sim/src/world.rs
 S=migrations/0085_stock_by_place.sql
-files="$W $R $V $S"
+D0095=migrations/0095_reports_by_day.sql
+files="$W $R $V $S $D0095"
 for f in $files; do
   # restore is `git checkout`: a file git does not know would keep its break (found in task 1a)
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
@@ -92,7 +93,7 @@ breaks 'the supplier is not named in the books' $W \
 breaks 'a refusal of who asks passes for any refusal' $R \
   '                if *expected == rule && step.actor.is_some() => {}' \
   '                if *expected != rule && step.actor.is_some() => {}'
-breaks 'a line of a place goes by its entry again, as before 0085' $S \
+breaks 'a line of a place goes by its entry again, as before 0085' $D0095 \
   '       where p.org_unit_id is not null' \
   '       where p.org_unit_id is not null and p.org_unit_id = m.org_unit_id'
 

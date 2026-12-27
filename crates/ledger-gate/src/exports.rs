@@ -28,6 +28,45 @@ const NAMED: [(&str, &str, &str); 3] = [
 /// The most rows a file read gives, unless `ledgerd` sets another (`LEDGER_EXPORT_MAX_ROWS`).
 pub const DEFAULT_EXPORT_MAX_ROWS: usize = 100_000;
 
+/// The lines of the accountant's file. Beside the days stand the moments they lie in, only those that were asked for: one month of a
+/// shop of some years is found by an index (M8).
+fn lines_sql(from: bool, to: bool) -> String {
+    let moments = ledger_control::reports::moments(
+        "e.effective_at",
+        from.then_some("$2"),
+        to.then_some("$3"),
+    );
+    let moments: String = moments
+        .iter()
+        .map(|bound| format!("and {bound} "))
+        .collect();
+    format!(
+        "select (e.effective_at at time zone b.time_zone)::date::text, d.number, l.line_no, \
+                    a.code, a.name, ev.reason, l.amount_minor, l.currency, u.code, p.code, ev.seq \
+               from kernel.entry e \
+               join foundation.business b on b.id = e.business_id \
+               join kernel.entry_line l on l.business_id = e.business_id and l.entry_id = e.id \
+               join kernel.account a on a.business_id = l.business_id and a.id = l.account_id \
+               join foundation.org_unit u on u.business_id = l.business_id and u.id = l.org_unit_id \
+               join kernel.event ev on ev.business_id = e.business_id and ev.id = e.event_id \
+               left join kernel.document d on d.business_id = e.business_id and d.id = e.document_id \
+               left join kernel.party p on p.business_id = l.business_id and p.id = l.party_id \
+              where e.business_id = $1::uuid and e.kind = 'money' and e.phase = 'posted' \
+                and ($2::date is null or (e.effective_at at time zone b.time_zone)::date >= $2::date) \
+                and ($3::date is null or (e.effective_at at time zone b.time_zone)::date <= $3::date) \
+                {moments} \
+                and ($4::text is null or upper(a.code) = upper($4) or ($8 and exists ( \
+                     select 1 from kernel.entry_line ol \
+                       join kernel.account oa on oa.business_id = ol.business_id and oa.id = ol.account_id \
+                      where ol.business_id = e.business_id and ol.entry_id = e.id \
+                        and upper(oa.code) = upper($4)))) \
+                and ($5::text is null or upper(u.code) = upper($5)) \
+                and ($6::text is null or d.number = $6) \
+              order by e.effective_at, ev.seq, e.id, l.line_no \
+              limit $7"
+    )
+}
+
 impl Gate {
     /// The most rows a file read gives (M7, task 8a).
     pub fn with_export_max_rows(mut self, rows: usize) -> Self {
@@ -72,41 +111,18 @@ impl Gate {
             }
         }
         let limit = self.export_max_rows;
-        let rows = sqlx::query(
-            "select (e.effective_at at time zone b.time_zone)::date::text, d.number, l.line_no, \
-                    a.code, a.name, ev.reason, l.amount_minor, l.currency, u.code, p.code, ev.seq \
-               from kernel.entry e \
-               join foundation.business b on b.id = e.business_id \
-               join kernel.entry_line l on l.business_id = e.business_id and l.entry_id = e.id \
-               join kernel.account a on a.business_id = l.business_id and a.id = l.account_id \
-               join foundation.org_unit u on u.business_id = l.business_id and u.id = l.org_unit_id \
-               join kernel.event ev on ev.business_id = e.business_id and ev.id = e.event_id \
-               left join kernel.document d on d.business_id = e.business_id and d.id = e.document_id \
-               left join kernel.party p on p.business_id = l.business_id and p.id = l.party_id \
-              where e.business_id = $1::uuid and e.kind = 'money' and e.phase = 'posted' \
-                and ($2::date is null or (e.effective_at at time zone b.time_zone)::date >= $2::date) \
-                and ($3::date is null or (e.effective_at at time zone b.time_zone)::date <= $3::date) \
-                and ($4::text is null or upper(a.code) = upper($4) or ($8 and exists ( \
-                     select 1 from kernel.entry_line ol \
-                       join kernel.account oa on oa.business_id = ol.business_id and oa.id = ol.account_id \
-                      where ol.business_id = e.business_id and ol.entry_id = e.id \
-                        and upper(oa.code) = upper($4)))) \
-                and ($5::text is null or upper(u.code) = upper($5)) \
-                and ($6::text is null or d.number = $6) \
-              order by e.effective_at, ev.seq, e.id, l.line_no \
-              limit $7",
-        )
-        .bind(&self.business)
-        .bind(from)
-        .bind(to)
-        .bind(given("account"))
-        .bind(given("unit"))
-        .bind(given("document"))
-        .bind(i64::try_from(limit).unwrap_or(i64::MAX).saturating_add(1))
-        .bind(whole_entries)
-        .fetch_all(&mut **tx)
-        .await
-        .map_err(database)?;
+        let rows = sqlx::query(sqlx::AssertSqlSafe(lines_sql(from.is_some(), to.is_some())))
+            .bind(&self.business)
+            .bind(from)
+            .bind(to)
+            .bind(given("account"))
+            .bind(given("unit"))
+            .bind(given("document"))
+            .bind(i64::try_from(limit).unwrap_or(i64::MAX).saturating_add(1))
+            .bind(whole_entries)
+            .fetch_all(&mut **tx)
+            .await
+            .map_err(database)?;
         if rows.len() > limit {
             return Err(ErrorBody::new(
                 ErrorCode::Invalid,
@@ -134,5 +150,23 @@ impl Gate {
             })
             .collect();
         Ok(json!({"from": from, "to": to, "rows": rows}))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// RPT-023: one month of the accountant's file is found by its moments; a day that was not asked sets no bound.
+    #[test]
+    fn rpt_023_the_file_of_a_month_is_found_by_its_moments() {
+        let (from, to) = (
+            "e.effective_at >= ($2::date - 2)::timestamptz",
+            "e.effective_at < ($3::date + 3)::timestamptz",
+        );
+        for asked in [(true, true), (true, false), (false, true), (false, false)] {
+            let sql = lines_sql(asked.0, asked.1);
+            assert_eq!((sql.contains(from), sql.contains(to)), asked, "{sql}");
+        }
     }
 }

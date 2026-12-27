@@ -411,6 +411,7 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | RPT-018 | A person limited to one shop | Sell-through asked | That shop's only: the fixed filter never widens the scope | 2 | S |
 | RPT-019 | No lines before the period | A `before_period` measure | 0 | 2 | B |
 | RPT-020 | An exchange of sizes in the season | Units sold by size, then by item | One return and one sale per size; net zero for the item | 2 | P |
+| RPT-023 | Years of trading | A report of one day | It reads that day's entries by an index, not every entry since the beginning; and a sale half an hour into the day, or before its end, is of that day in any time zone | 2 | B |
 
 ## 19. The shop world (P1-13)
 
