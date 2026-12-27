@@ -247,7 +247,7 @@ async fn exd_008_a_saved_report_as_one_page_and_as_csv() {
     assert_eq!(text[..2], ["Bugis Shoes", "Sales by party"]);
     let head = text
         .iter()
-        .position(|r| r == "party currency amount_total line_count")
+        .position(|r| r == "Customer (code) Currency Amount Lines")
         .expect("the table's head");
     assert_eq!(
         text[head + 1..head + 5],
@@ -255,12 +255,14 @@ async fn exd_008_a_saved_report_as_one_page_and_as_csv() {
             "CHAN SGD -150.00 2",
             "LIM SGD -45.50 1",
             "TAN SGD -1,234.56 1",
-            "SGD -9.90 1"
+            "(no customer) SGD -9.90 1"
         ],
         "{text:?}"
     );
     assert!(
-        text.last().unwrap().starts_with("Sales by party · as of "),
+        text.last()
+            .unwrap()
+            .starts_with("Sales by party · made on "),
         "{text:?}"
     );
 
@@ -278,7 +280,7 @@ async fn exd_008_a_saved_report_as_one_page_and_as_csv() {
     );
     assert_eq!(
         String::from_utf8(csv.expect("the file is written")).unwrap(),
-        "party,currency,amount_total,line_count\r\nCHAN,SGD,-150.00,2\r\nLIM,SGD,-45.50,1\r\nTAN,SGD,-1234.56,1\r\n,SGD,-9.90,1\r\n"
+        "Customer (code),Currency,Amount,Lines\r\nCHAN,SGD,-150.00,2\r\nLIM,SGD,-45.50,1\r\nTAN,SGD,-1234.56,1\r\n,SGD,-9.90,1\r\n"
     );
 }
 
@@ -294,7 +296,7 @@ async fn a_question_renders_as_a_saved_report_does() {
     assert_eq!(code, 0, "{said}");
     let csv = String::from_utf8(csv.expect("the file is written")).unwrap();
     assert!(
-        csv.starts_with("party,currency,amount_total,line_count\r\n"),
+        csv.starts_with("Customer (code),Currency,Amount,Lines\r\n"),
         "{csv}"
     );
     assert!(csv.contains("\r\nCHAN,SGD,-150.00,2\r\n"), "{csv}");
@@ -305,7 +307,7 @@ async fn a_question_renders_as_a_saved_report_does() {
     assert_eq!(code, 0, "{said}");
     let text = read_back::text_of(&page.expect("the page is written"));
     assert_eq!(text[1], "journal_line");
-    assert!(text.iter().any(|r| r == "Period: every day"), "{text:?}");
+    assert!(text.iter().any(|r| r == "All days"), "{text:?}");
 }
 
 #[tokio::test]

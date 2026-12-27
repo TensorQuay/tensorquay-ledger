@@ -236,8 +236,13 @@ async fn ran(g: &Gate, who: &str, inputs: Value) -> Value {
 }
 
 /// The answer without what differs between two askings of the same question: when it was answered, and the report.
+/// Without `all_days`, which is asked for a page or a file only.
 fn rows_and_shape(answer: &Value) -> Value {
-    json!({"columns": answer["columns"], "rows": answer["rows"], "row_count": answer["row_count"], "period": answer["period"],
+    let mut period = answer["period"].clone();
+    if let Some(period) = period.as_object_mut() {
+        period.remove("all_days");
+    }
+    json!({"columns": answer["columns"], "rows": answer["rows"], "row_count": answer["row_count"], "period": period,
            "filters": answer["filters"], "measures": answer["measures"], "more": answer["more"]})
 }
 

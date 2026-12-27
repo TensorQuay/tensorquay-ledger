@@ -1,0 +1,35 @@
+# evidence: readable-reports-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/readable-reports-mutations.sh an item's name looked up as if it were an article the names for who may not read the list the name of a place out of reach a share times 100, times 100 again, and no word all of the books, whatever day they begin 100 % where something is left a share without its hundred a share rounded in the file thousands apart in the file the code printed over the name
+# when: 2026-12-27T02:47:27Z
+# commit: 80b187a clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/readable-reports-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   an item's name looked up as if it were an article: 1 test(s) fail (asked every test)
+           an_item_has_its_name_in_the_journal_and_in_the_purchases
+CAUGHT   the names for who may not read the list: 1 test(s) fail (asked every test)
+           names_are_for_who_may_read_the_list
+CAUGHT   the name of a place out of reach: 1 test(s) fail (asked every test)
+           a_place_out_of_reach_has_no_name
+CAUGHT   a share times 100, times 100 again, and no word: 1 test(s) fail (asked every test)
+           a_percentage_of_a_percentage_is_warned_of
+CAUGHT   all of the books, whatever day they begin: 1 test(s) fail (asked every test)
+           exports::said::tests::the_first_day_of_the_books
+CAUGHT   100 % where something is left: 1 test(s) fail (asked every test)
+           exports::said::tests::a_share_is_exact_in_the_file_and_true_on_the_page
+CAUGHT   a share without its hundred: 2 test(s) fail (asked every test)
+           exports::page::tests::a_page_says_names_and_shares_as_a_person_does
+           exports::said::tests::a_share_is_exact_in_the_file_and_true_on_the_page
+CAUGHT   a share rounded in the file: 1 test(s) fail (asked every test)
+           exports::page::tests::a_page_says_names_and_shares_as_a_person_does
+CAUGHT   thousands apart in the file: 3 test(s) fail (asked every test)
+           exports::page::tests::a_page_says_names_and_shares_as_a_person_does
+           exports::tests::a_quantity_and_a_business_measure_are_numbers_as_answered
+           exports::tests::exd_008_the_csv_holds_the_answer_s_rows_in_its_columns
+CAUGHT   the code printed over the name: 2 test(s) fail (asked every test)
+           exports::page::tests::a_name_never_refuses_a_page
+           exports::page::tests::a_page_says_names_and_shares_as_a_person_does
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -1,0 +1,39 @@
+# evidence: readable-reports-breaks-1-4 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/readable-reports-mutations.sh a size the name has already is said again a formula of plus and minus is not added up a share is added up a period without a last day ends today all days go to today, whatever day was asked a period that is not over reads as if it were a long name sets the whole page smaller a line break in a name refuses the page a head over codes is the head of names an upgrade puts the business's own report away
+# when: 2026-12-27T03:41:24Z
+# commit: f5cb07e clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/readable-reports-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   a size the name has already is said again: 1 test(s) fail (asked every test)
+           stock_on_hand_names_the_size_and_adds_up
+CAUGHT   a formula of plus and minus is not added up: 3 test(s) fail (asked every test)
+           half_a_metre_is_not_rounded_away
+           stock_on_hand_names_the_size_and_adds_up
+           the_rows_are_added_up_where_they_may_be
+CAUGHT   a share is added up: 1 test(s) fail (asked every test)
+           the_rows_are_added_up_where_they_may_be
+CAUGHT   a period without a last day ends today: 3 test(s) fail (asked every test)
+           exports::page::tests::a_period_open_at_either_end_says_so
+           exports::said::tests::days_are_said_as_a_person_says_them
+           exports::said::tests::the_first_day_of_the_books
+CAUGHT   all days go to today, whatever day was asked: 3 test(s) fail (asked every test)
+           a_page_says_the_last_day_it_counts
+           exports::page::tests::a_period_open_at_either_end_says_so
+           exports::said::tests::days_are_said_as_a_person_says_them
+CAUGHT   a period that is not over reads as if it were: 3 test(s) fail (asked every test)
+           exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says
+           exports::said::tests::a_period_that_isnt_over_says_so
+           exports::said::tests::days_are_said_as_a_person_says_them
+CAUGHT   a long name sets the whole page smaller: 1 test(s) fail (asked every test)
+           exports::page::tests::a_name_never_refuses_a_page
+CAUGHT   a line break in a name refuses the page: 1 test(s) fail (asked every test)
+           exports::page::tests::a_name_never_refuses_a_page
+CAUGHT   a head over codes is the head of names: 1 test(s) fail (asked every test)
+           exports::page::tests::a_head_over_codes_says_so
+CAUGHT   an upgrade puts the business's own report away: 1 test(s) fail (asked every test)
+           an_upgrade_keeps_a_report_of_the_business_s_own
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

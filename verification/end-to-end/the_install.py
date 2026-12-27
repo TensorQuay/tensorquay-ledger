@@ -2,7 +2,6 @@
 import json
 import os
 import subprocess
-import time
 import urllib.error
 import urllib.request
 
@@ -143,22 +142,9 @@ def a_key_that_rests(shop):
     if ended:
         raise RuntimeError(f"no second key for the owner: {answer.get('error')}")
     issued = answer["result"]
-    for number in range(30):
-        asked = urllib.request.Request(
-            f"{shop.url}/nothing-here-{number}", headers={"Authorization": "Bearer " + issued["credential"]}
-        )
-        try:
-            urllib.request.urlopen(asked, timeout=10).close()
-        except urllib.error.HTTPError:
-            pass  # not there, as it should be
-    # the owner is told a moment later, by an event: it mustn't fall into a command that counts its own
-    for _ in range(50):
-        if "tried 30 different" in json.dumps(shop.read("task list")):
-            break
-        time.sleep(0.2)
-    else:
+    if not shop.guesses(issued["credential"]):
         shop.broke("the owner is told of a key that guesses", "no task within ten seconds")
-    return issued.get("id") or issued.get("credential_id") or issued.get("prefix")
+    return issued["credential_id"]
 
 
 def opened(shop, install):

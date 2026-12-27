@@ -6,6 +6,7 @@ import re
 import shlex
 import subprocess
 import time
+import urllib.error
 import urllib.request
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -195,6 +196,28 @@ class Shop:
             test=lambda x: x["credential"],
         )
         self.credentials[code] = issued.pop("credential")
+
+    def guesses(self, credential):
+        """Thirty addresses that aren't there, asked by one key: whether the owner is given one more task about it. The
+        task is an event a moment later, and mustn't fall into a command that counts its own."""
+
+        def tasks():
+            return json.dumps(self.raw(["task", "list"])[1]).count("tried 30 different")
+
+        before = tasks()
+        for number in range(30):
+            asked = urllib.request.Request(
+                f"{self.url}/nothing-here-{number}", headers={"Authorization": "Bearer " + credential}
+            )
+            try:
+                urllib.request.urlopen(asked, timeout=10).close()
+            except urllib.error.HTTPError:
+                pass  # not there, as it should be
+        for _ in range(50):
+            if tasks() > before:
+                return True
+            time.sleep(0.2)
+        return False
 
     def registry(self):
         """Every command and read of the service, as it describes them itself."""

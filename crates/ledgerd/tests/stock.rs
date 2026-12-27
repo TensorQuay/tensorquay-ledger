@@ -1775,10 +1775,14 @@ async fn the_stock_pack_stays_while_the_business_holds_stock_work() {
     );
 }
 
-/// As the database's administrator, with every check off for one transaction: every entry so far moved back one day,
-/// so a test has two days of movements (a stock command posts at now, and takes no date: a receipt dated back would
-/// pass the running average by).
+/// As the database's administrator, with every check off for one transaction: every entry so far moved back some days,
+/// so a test has more than one day of movements (a stock command posts at now, and takes no date: a receipt dated back
+/// would pass the running average by).
 async fn back_a_day(db: &TestDb) {
+    back_days(db, 1).await;
+}
+
+async fn back_days(db: &TestDb, days: i32) {
     let values = db.env(Role::Admin);
     let settings = ledger_kernel::Settings::from_lookup(Role::Admin, |name| {
         values
@@ -1793,7 +1797,8 @@ async fn back_a_day(db: &TestDb) {
         .execute(&mut *tx)
         .await
         .unwrap();
-    sqlx::query("update kernel.entry set effective_at = effective_at - interval '1 day'")
+    sqlx::query("update kernel.entry set effective_at = effective_at - $1 * interval '1 day'")
+        .bind(days)
         .execute(&mut *tx)
         .await
         .unwrap();
@@ -1801,9 +1806,8 @@ async fn back_a_day(db: &TestDb) {
     admin.close().await;
 }
 
-/// The stock pack's saved report `stock-on-hand` for a period: each row's `on_hand_end` by location and SKU. A row
-/// with nothing on hand in a location (a boundary's, whose lines the measures leave out) is kept apart: it must be
-/// empty.
+/// The stock pack's saved report `stock-on-hand` for a period: each row's `on_hand_end` by location and SKU. Every row is a
+/// place of the shop: a boundary's, whose lines the measures leave out, stands in no row (M8).
 async fn on_hand_report(
     s: &Shop,
     period: &str,
@@ -1823,16 +1827,14 @@ async fn on_hand_report(
             row["account"].as_str().unwrap_or_default().to_string(),
             row["item"].as_str().unwrap_or_default().to_string(),
         );
-        match &row["on_hand_end"] {
-            Value::Null => assert!(
-                !key.0.starts_with("LOC-"),
-                "{period}: a location's row is empty: {answer}"
-            ),
-            Value::String(n) if n == "0" && !key.0.starts_with("LOC-") => {}
-            value => {
-                rows.insert(key, value.as_str().unwrap_or("not a string").to_string());
-            }
-        }
+        assert!(
+            key.0.starts_with("LOC-"),
+            "{period}: a row that is no place of the shop: {answer}"
+        );
+        let there = row["on_hand_end"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{period}: a place's row is empty: {answer}"));
+        rows.insert(key, there.to_string());
     }
     rows
 }
@@ -2180,4 +2182,123 @@ async fn what_opening_stock_refuses() {
         ),
         (0, 0)
     );
+}
+
+/// Which lines stand on "Stock on hand" (M8). A size that is sold out is a line with 0, the most useful one there is; what
+/// sold out before the asked days is a line no more, and a place no measure counts never was one:
+///
+/// | SKU     | 100 days ago | today      | the last 90 days | the last 120 days |
+/// |---------|--------------|------------|------------------|-------------------|
+/// | SHOE-44 | came, and went |          | no line          | 0                 |
+/// | BAG-1   | 2 came       |            | 2                | 2                 |
+/// | SHOE-43 |              | came, and went | 0            | 0                 |
+#[tokio::test]
+async fn a_sold_out_size_stands_there_and_a_boundary_has_no_line() {
+    let s = shop().await;
+    let gone = async |sku: &str, key: &str| {
+        ok(
+            &s.g,
+            "owner",
+            "stock.adjust",
+            json!({"location": "LOC-BUGIS", "reason": "damaged", "lines": [{"sku": sku, "quantity": "1"}]}),
+            key,
+        )
+        .await;
+    };
+    receive(&s, "SHOE-44", 1, "30.00", "old-44").await;
+    gone("SHOE-44", "old-44-gone").await;
+    receive(&s, "BAG-1", 2, "30.00", "old-bag").await;
+    back_days(&s.db, 100).await;
+    receive(&s, "SHOE-43", 1, "30.00", "new-43").await;
+    gone("SHOE-43", "new-43-gone").await;
+    let answer = async |read: &str, inputs: Value| {
+        let reply =
+            s.g.read_as(&who("owner"), read, inputs.as_object().unwrap())
+                .await;
+        assert!(reply.is_ok(), "{inputs}: {reply:?}");
+        reply.result_value().unwrap().clone()
+    };
+    for (period, lines) in [
+        ("last:90d", vec!["LOC-BUGIS BAG-1 2", "LOC-BUGIS SHOE-43 0"]),
+        (
+            "last:120d",
+            vec![
+                "LOC-BUGIS BAG-1 2",
+                "LOC-BUGIS SHOE-43 0",
+                "LOC-BUGIS SHOE-44 0",
+            ],
+        ),
+    ] {
+        let said = answer(
+            "report.run",
+            json!({"code": "stock-on-hand", "period": period}),
+        )
+        .await;
+        // every line there is, a boundary's too
+        let mut found: Vec<String> = said["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| {
+                format!(
+                    "{} {} {}",
+                    text(&row["account"]),
+                    text(&row["item"]),
+                    text(&row["on_hand_end"])
+                )
+            })
+            .collect();
+        found.sort();
+        assert_eq!(found, lines, "{period}: {said}");
+        assert_eq!(said["row_count"], lines.len(), "{said}");
+        assert_eq!(said["period"]["asked"], period, "{said}");
+        assert!(
+            said["period"]["from"].is_string() && said["period"]["to"].is_string(),
+            "{said}"
+        );
+    }
+    // a question without a grouping has its one answer, also when it is 0
+    let nought = answer(
+        "report.query",
+        json!({"measures": ["on_hand_end"], "where": "account = LOC-ORCHARD", "period": "this-month"}),
+    )
+    .await;
+    assert_eq!(nought["rows"].as_array().unwrap().len(), 1, "{nought}");
+    assert_eq!(text(&nought["rows"][0]["on_hand_end"]), "0", "{nought}");
+}
+
+/// The report an owner opens first (M8): the places where goods stand and no other account; beside the number the item's name and
+/// its size, once where the name has it already; and what it all comes to.
+#[tokio::test]
+async fn stock_on_hand_names_the_size_and_adds_up() {
+    let s = shop().await;
+    let shirts = json!({"code": "SHIRT", "name": "Women's shirt", "kind": "good",
+                        "variants": [{"sku": "SHIRT-1", "attributes": {"size": "S", "colour": "blue"}}, {"sku": "SHIRT-2"}]});
+    ok(&s.g, "owner", "item.add", shirts, "shirts").await;
+    let belt = json!({"code": "BELT", "name": "Belt 90", "kind": "good", "variants": [{"sku": "BELT-1", "attributes": {"size": "90"}}]});
+    ok(&s.g, "owner", "item.add", belt, "belt").await;
+    let goods = json!({"location": "LOC-BUGIS", "supplier": "P-SUPPLY",
+                       "lines": [{"sku": "SHIRT-1", "quantity": "3", "unit_cost": "20.00"}, {"sku": "SHIRT-2", "quantity": "2", "unit_cost": "20.00"},
+                                 {"sku": "BELT-1", "quantity": "4", "unit_cost": "9.00"}]});
+    ok(&s.g, "owner", "stock.receive", goods, "goods").await;
+    let mut inputs = Map::new();
+    inputs.insert("code".into(), json!("stock-on-hand"));
+    let reply = s.g.read_as(&who("owner"), "report.run", &inputs).await;
+    let answer = reply.result_value().unwrap_or_else(|| panic!("{reply:?}"));
+    let names = &answer["names"]["item"];
+    assert_eq!(names["SHIRT-1"], "Women's shirt, blue, S", "{answer}");
+    assert_eq!(names["SHIRT-2"], "Women's shirt");
+    assert_eq!(names["BELT-1"], "Belt 90", "its size is in its name");
+    let rows = answer["rows"].as_array().unwrap();
+    assert!(
+        rows.iter()
+            .all(|row| row["account"].as_str().unwrap().starts_with("LOC-")),
+        "{answer}"
+    );
+    let total: f64 = rows
+        .iter()
+        .map(|row| row["on_hand_end"].as_str().unwrap().parse::<f64>().unwrap())
+        .sum();
+    let sum = answer["sums"][0]["values"]["on_hand_end"].as_str().unwrap();
+    assert_eq!(sum.parse::<f64>().unwrap(), total, "{answer}");
 }

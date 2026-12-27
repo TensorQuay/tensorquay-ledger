@@ -340,7 +340,8 @@ async fn rpt_007_a_business_measure_combines_measures() {
     assert_eq!(
         core,
         &json!({"code": "amount_out", "version": 1, "kind": "base",
-                "definition": "the sum of amount_minor below zero, given above zero", "value": "money", "origin": "core"})
+                "definition": "the sum of amount_minor below zero, given above zero", "value": "money", "origin": "core",
+                "label": "Money out"})
     );
     assert_eq!(subject["groupings"].as_array().unwrap().len(), 11);
     assert_eq!(listed["dimensions"], json!(["channel"]));

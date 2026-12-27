@@ -28,12 +28,15 @@
 
 mod support;
 
+#[path = "../../ledger-services/src/exports/read_back.rs"]
+mod read_back;
+
 use ledger_api::{CommandRequest, ErrorBody, ErrorCode, Reply};
 use ledger_gate::module::Modules;
 use ledger_gate::{Gate, Principal};
 use ledger_kernel::Role;
 use ledger_kernel::testing::TestDb;
-use ledger_services::packs::{Manifest, Outcome, install, remove};
+use ledger_services::packs::{Manifest, Outcome, install, remove, upgrade};
 use serde_json::{Map, Value, json};
 use std::process::Command;
 use std::sync::Arc;
@@ -1598,4 +1601,777 @@ async fn the_pack_installs_and_goes() {
         matches!(&outcome, Outcome::Refused(lines) if lines.iter().any(|l| l.contains("sales"))),
         "{outcome:?}"
     );
+}
+
+/// The newest version of a pack there is, so that this reads what a shop is given today.
+fn newest(pack: &str) -> String {
+    let (kind, code) = pack.split_once('/').unwrap();
+    let folder = format!("{}/../../packs/{kind}", env!("CARGO_MANIFEST_DIR"));
+    let version = std::fs::read_dir(folder)
+        .unwrap()
+        .filter_map(|file| {
+            let name = file.unwrap().file_name().into_string().unwrap();
+            let version = name
+                .strip_prefix(&format!("{code}-"))?
+                .strip_suffix(".toml")?
+                .to_string();
+            let mut parts = version.split('.').map(|part| part.parse::<u32>().ok());
+            Some((parts.next()??, parts.next()??))
+        })
+        .max()
+        .unwrap_or_else(|| panic!("there is no pack {pack}"));
+    format!("{pack}-{}.{}.toml", version.0, version.1)
+}
+
+/// The shop with the newest of our own packs, and a day's work in it: two pairs of 38 sold, and every bag of one shop.
+async fn a_shop_of_today() -> Shop {
+    let packs: Vec<String> = [
+        "domain/stock",
+        "domain/sales",
+        "domain/customers",
+        "trade/fashion-retail",
+        "trade/online-seller",
+    ]
+    .into_iter()
+    .map(newest)
+    .collect();
+    let mut all = PACKS[..2].to_vec();
+    all.extend(packs.iter().map(String::as_str));
+    let s = shop_with(&all).await;
+    sale(
+        &s,
+        "LOC-BUGIS",
+        vec![line("SHOE-38", "2", "59.00")],
+        "118.00",
+        None,
+        "today-shoe",
+    )
+    .await;
+    sale(
+        &s,
+        "LOC-BUGIS",
+        vec![line("BAG-1", "10", "59.00")],
+        "590.00",
+        None,
+        "today-bag",
+    )
+    .await;
+    s
+}
+
+async fn read_by(s: &Shop, actor: &str, read: &str, inputs: Value) -> Reply {
+    s.g.read_as(&who(actor), read, inputs.as_object().unwrap())
+        .await
+}
+
+async fn answered(s: &Shop, read: &str, inputs: Value) -> Value {
+    let reply = read_by(s, "owner", read, inputs.clone()).await;
+    assert!(reply.is_ok(), "{read} {inputs}: {reply:?}");
+    reply.result_value().unwrap().clone()
+}
+
+/// The fonts of the tests' pages.
+fn fonts() -> ledger_services::exports::pdf::Fonts {
+    ledger_services::exports::pdf::Fonts::new(
+        ["LedgerTestSans-Regular.ttf", "LedgerTestCJK-Regular.otf"]
+            .into_iter()
+            .map(|file| {
+                let path = format!(
+                    "{}/../ledger-services/tests/fixtures/fonts/{file}",
+                    env!("CARGO_MANIFEST_DIR")
+                );
+                (file.to_string(), std::fs::read(path).unwrap())
+            })
+            .collect(),
+    )
+    .unwrap()
+}
+
+/// Every report of every pack of ours is a page for a person (M8): no program's name over a column or in the lines above, no
+/// place that is none, no zeros after a whole number. Red on main for each of them.
+#[tokio::test]
+async fn every_report_of_every_pack_is_a_page_for_a_person() {
+    let s = a_shop_of_today().await;
+    let fonts = fonts();
+    let status = answered(&s, "status.get", json!({})).await;
+    let reports = answered(&s, "report.list", json!({})).await;
+    let codes: Vec<String> = reports["reports"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|report| report["code"].as_str().unwrap().to_string())
+        .collect();
+    assert!(codes.len() >= 5, "the packs' reports are there: {codes:?}");
+    let mut faults = Vec::new();
+    for code in &codes {
+        let answer = answered(&s, "report.render", json!({"code": code, "format": "pdf"})).await;
+        assert!(
+            answer["row_count"].as_u64().unwrap() > 0,
+            "{code} has rows: {answer}"
+        );
+        if code == "stock-on-hand" {
+            // what sold out long ago is no line of it
+            assert_eq!(answer["period"]["asked"], "last:90d", "{answer}");
+        }
+        let page = ledger_services::exports::page::page(&fonts, &status, &answer).unwrap();
+        let file =
+            String::from_utf8(ledger_services::exports::report_csv(&answer).unwrap()).unwrap();
+        let mut said = read_back::text_of(&page);
+        said.push(file.lines().next().unwrap().to_string());
+        for text in said {
+            for program in [
+                "_",
+                ".0000",
+                "BND-",
+                "variant.",
+                "item.",
+                "party.",
+                "2000-01-01",
+                "+08:00",
+            ] {
+                if text.contains(program) {
+                    faults.push(format!("{code}: {program:?} in {text:?}"));
+                }
+            }
+        }
+    }
+    assert!(faults.is_empty(), "{}", faults.join("\n"));
+}
+
+/// What a new shop begins with (`stock open`) is there to sell (M8): 3 on the first day, 2 sold, none received. Counted neither
+/// as received nor as there before, it left the whole first season without a sell-through.
+#[tokio::test]
+async fn the_stock_of_the_first_day_is_there_to_sell() {
+    let s = a_shop_of_today().await;
+    for (code, inputs) in [
+        (
+            "BND-OPENING",
+            json!({"code": "BND-OPENING", "name": "Before the ledger", "kind": "boundary", "allow_negative": true}),
+        ),
+        (
+            "OPENING",
+            json!({"code": "OPENING", "name": "Opening balance", "kind": "money", "currency": "SGD",
+                   "allow_negative": true}),
+        ),
+    ] {
+        ok(&s.g, "account.add", inputs, &format!("open-{code}")).await;
+    }
+    ok(
+        &s.g,
+        "item.add",
+        json!({"code": "BOOT", "name": "Boot", "kind": "good", "season": "SS27",
+               "variants": [{"sku": "BOOT-37", "attributes": {"size": "37", "colour": "black"}}]}),
+        "open-boot",
+    )
+    .await;
+    ok(
+        &s.g,
+        "stock.open",
+        json!({"lines": [{"location": "LOC-BUGIS", "sku": "BOOT-37", "quantity": "3", "unit_cost": "46.00"}]}),
+        "open-stock",
+    )
+    .await;
+    sale(
+        &s,
+        "LOC-BUGIS",
+        vec![line("BOOT-37", "2", "109.00")],
+        "218.00",
+        None,
+        "open-sale",
+    )
+    .await;
+    let number = |value: &Value| value.as_str().and_then(|text| text.parse::<f64>().ok());
+    for (code, by, whose) in [
+        ("sell-through-by-size", "item_code", "BOOT"),
+        ("sell-through-by-season", "item.season", "SS27"),
+    ] {
+        let answer = answered(&s, "report.run", json!({"code": code})).await;
+        let row = answer["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row[by] == whose)
+            .unwrap_or_else(|| panic!("{code}: no row of {whose}: {answer}"));
+        assert_eq!(
+            (
+                number(&row["units_sold"]),
+                number(&row["units_there"]),
+                number(&row["sell_through"])
+            ),
+            (Some(2.0), Some(3.0), Some(0.6667)),
+            "{code}: {answer}"
+        );
+    }
+    // what a supplier brought counts as well: 20 pairs of 38 received, 2 sold
+    let answer = answered(&s, "report.run", json!({"code": "sell-through-by-size"})).await;
+    let shoe = answer["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["item_code"] == "SHOE" && row["variant.size"] == "38")
+        .unwrap_or_else(|| panic!("{answer}"));
+    assert_eq!(
+        (number(&shoe["units_there"]), number(&shoe["sell_through"])),
+        (Some(20.0), Some(0.1)),
+        "{answer}"
+    );
+}
+
+/// A customer's name is personal data: a report has the code, whoever asks and whatever they may see (M8).
+#[tokio::test]
+async fn a_customers_name_is_never_on_a_report() {
+    let s = a_shop_of_today().await;
+    ok(
+        &s.g,
+        "party.add",
+        json!({"code": "P-NAMED", "kind": "person", "name": "Amelia Tan", "roles": ["customer"]}),
+        "named",
+    )
+    .await;
+    for subject in ["amount_total", "bought_qty"] {
+        let answer = answered(
+            &s,
+            "report.query",
+            json!({"measures": [subject], "group_by": ["party"], "where": "party = P-NAMED"}),
+        )
+        .await;
+        assert!(!answer.to_string().contains("Amelia"), "{answer}");
+        assert!(answer["names"]["party"].is_null(), "{answer}");
+        assert_eq!(
+            answer["heads"]["party"]["label"], "Customer (code)",
+            "{answer}"
+        );
+    }
+}
+
+/// A report is read with `journal-read`, the lists of accounts, items and units with `master-data-read` (M8): who holds the first
+/// alone has the codes, of the rows and of the filters, and the names once they may read the lists.
+#[tokio::test]
+async fn names_are_for_who_may_read_the_list() {
+    let s = a_shop_of_today().await;
+    let question = json!({"measures": ["quantity_total"], "group_by": ["item", "item_code", "unit"],
+                          "where": "account = LOC-BUGIS"});
+    let clerk = async || {
+        let reply = read_by(&s, "clerk", "report.query", question.clone()).await;
+        assert!(reply.is_ok(), "{reply:?}");
+        reply.result_value().unwrap().clone()
+    };
+    let list = async || {
+        read_by(&s, "clerk", "record.list", json!({"type": "item"}))
+            .await
+            .is_ok()
+    };
+    assert!(!list().await, "the clerk may not read the list");
+    let without = clerk().await;
+    assert!(without["row_count"].as_u64().unwrap() > 0, "{without}");
+    assert_eq!(without["names"], json!({}), "{without}");
+    ok(
+        &s.g,
+        "permission.set",
+        json!({"role": "clerk", "resource": "read:record.list", "scope": "all"}),
+        "clerk-items",
+    )
+    .await;
+    assert!(list().await);
+    let items = clerk().await;
+    assert_eq!(
+        items["names"]["item"]["SHOE-38"], "Shoe, black, slim, 38",
+        "{items}"
+    );
+    assert_eq!(items["names"]["item_code"]["SHOE"], "Shoe", "{items}");
+    for other in ["account", "unit"] {
+        assert!(items["names"][other].is_null(), "{other}: {items}");
+    }
+    ok(
+        &s.g,
+        "permission.set",
+        json!({"role": "clerk", "resource": "group:master-data-read", "scope": "all"}),
+        "clerk-lists",
+    )
+    .await;
+    let with = clerk().await;
+    assert_eq!(with["names"]["unit"]["SHOP-BUGIS"], "SHOP-BUGIS", "{with}");
+    assert_eq!(with["names"]["account"]["LOC-BUGIS"], "LOC-BUGIS", "{with}");
+}
+
+/// Who sees one shop is not told what a place of another is called, as the list of accounts doesn't tell them (M8).
+#[tokio::test]
+async fn a_place_out_of_reach_has_no_name() {
+    let s = a_shop_of_today().await;
+    ok(
+        &s.g,
+        "role.add",
+        json!({"code": "one-shop", "name": "One shop", "for_kind": "person"}),
+        "r-one",
+    )
+    .await;
+    for resource in ["group:journal-read", "group:master-data-read"] {
+        ok(
+            &s.g,
+            "permission.set",
+            json!({"role": "one-shop", "resource": resource, "scope": "unit"}),
+            &format!("one-{resource}"),
+        )
+        .await;
+    }
+    ok(
+        &s.g,
+        "actor.add",
+        json!({"code": "bea", "kind": "person"}),
+        "a-bea",
+    )
+    .await;
+    ok(
+        &s.g,
+        "role.grant",
+        json!({"actor": "bea", "role": "one-shop", "units": ["SHOP-BUGIS"]}),
+        "g-bea",
+    )
+    .await;
+    let reply = read_by(
+        &s,
+        "bea",
+        "report.query",
+        json!({"measures": ["quantity_total"], "where": "account in LOC-BUGIS, LOC-ORCHARD"}),
+    )
+    .await;
+    assert!(reply.is_ok(), "{reply:?}");
+    let answer = reply.result_value().unwrap();
+    assert_eq!(
+        answer["names"]["account"],
+        json!({"LOC-BUGIS": "LOC-BUGIS"}),
+        "{answer}"
+    );
+}
+
+/// The name is the one the item has now (M8), as the list of items has it.
+#[tokio::test]
+async fn an_item_named_anew_has_its_new_name() {
+    let s = a_shop_of_today().await;
+    ok(
+        &s.g,
+        "item.update",
+        json!({"code": "SHOE", "name": "City shoe"}),
+        "renamed",
+    )
+    .await;
+    let answer = answered(
+        &s,
+        "report.query",
+        json!({"measures": ["quantity_total"], "group_by": ["item", "item_code"]}),
+    )
+    .await;
+    assert_eq!(
+        answer["names"]["item"]["SHOE-38"], "City shoe, black, slim, 38",
+        "{answer}"
+    );
+    assert_eq!(
+        answer["names"]["item_code"]["SHOE"], "City shoe",
+        "{answer}"
+    );
+}
+
+/// The core's words are the core's (M8): no command of a business gives one of its measures another.
+#[tokio::test]
+async fn a_business_does_not_change_the_core_s_words() {
+    let s = a_shop_of_today().await;
+    let refused =
+        s.g.run_as(
+            &who("owner"),
+            "measure.define",
+            &request(json!({"code": "amount_total", "expression": "amount_in", "label": "Mine"})),
+            Some("core-word"),
+            false,
+        )
+        .await;
+    assert!(!refused.is_ok(), "{refused:?}");
+    let answer = answered(&s, "report.query", json!({"measures": ["amount_total"]})).await;
+    assert_eq!(
+        answer["heads"]["amount_total"]["label"], "Amount",
+        "{answer}"
+    );
+}
+
+/// A share worked out in percent already would stand on the page a hundredfold (M8): it is said when it is defined.
+#[tokio::test]
+async fn a_percentage_of_a_percentage_is_warned_of() {
+    let s = a_shop_of_today().await;
+    for (n, (expression, warned)) in [
+        ("100 * units_sold / on_hand_start", true),
+        ("units_sold / on_hand_start*100", true),
+        ("units_sold / on_hand_start", false),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let reply = s
+            .g
+            .run_as(
+                &who("owner"),
+                "measure.define",
+                &request(json!({"code": format!("share_{n}"), "expression": expression, "unit": "percent"})),
+                Some(&format!("share-{n}")),
+                false,
+            )
+            .await;
+        assert!(reply.is_ok(), "{reply:?}");
+        assert_eq!(
+            format!("{reply:?}").contains("measure.percent-of-a-share"),
+            warned,
+            "{expression}: {reply:?}"
+        );
+    }
+}
+
+/// What a code is of is the subject's: in the journal `item` is an article, in a customer's purchases a style (M8).
+#[tokio::test]
+async fn an_item_has_its_name_in_the_journal_and_in_the_purchases() {
+    let s = a_shop_of_today().await;
+    let journal = answered(
+        &s,
+        "report.query",
+        json!({"measures": ["quantity_total"], "group_by": ["item", "item_code"]}),
+    )
+    .await;
+    assert_eq!(
+        journal["names"]["item"]["SHOE-38"], "Shoe, black, slim, 38",
+        "{journal}"
+    );
+    assert_eq!(journal["names"]["item_code"]["SHOE"], "Shoe", "{journal}");
+    let bought = answered(
+        &s,
+        "report.query",
+        json!({"measures": ["bought_qty"], "group_by": ["item", "sku"]}),
+    )
+    .await;
+    assert_eq!(bought["names"]["item"]["SHOE"], "Shoe", "{bought}");
+    assert_eq!(
+        bought["names"]["sku"]["SHOE-38"], "Shoe, black, slim, 38",
+        "{bought}"
+    );
+}
+
+/// A measure the business defined itself (M8): a head from its code, its own label once it has one, and no new version for a
+/// word alone. A label is one line, and no two measures of a subject have the same.
+#[tokio::test]
+async fn a_measure_of_the_business_with_and_without_a_label() {
+    let s = a_shop_of_today().await;
+    let define = async |more: Value, key: &str| {
+        let mut inputs =
+            json!({"code": "sold_share", "expression": "units_sold / on_hand_start", "places": 4});
+        inputs
+            .as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        s.g.run_as(
+            &who("owner"),
+            "measure.define",
+            &request(inputs),
+            Some(key),
+            false,
+        )
+        .await
+    };
+    let head = async || {
+        let answer = answered(
+            &s,
+            "report.query",
+            json!({"measures": ["sold_share"], "period": "this-month"}),
+        )
+        .await;
+        (
+            answer["heads"]["sold_share"].clone(),
+            answer["measures"][0]["version"].clone(),
+        )
+    };
+    assert!(define(json!({}), "m1").await.is_ok());
+    assert_eq!(
+        head().await,
+        (json!({"label": "Sold share", "unit": null}), json!(1))
+    );
+    let named = define(json!({"label": "Share sold", "unit": "percent"}), "m2").await;
+    assert!(named.is_ok(), "{named:?}");
+    assert_eq!(
+        head().await,
+        (json!({"label": "Share sold", "unit": "percent"}), json!(1))
+    );
+    // another definition is another version, and keeps the words it had
+    let other = define(json!({"places": 3}), "m3").await;
+    assert!(other.is_ok(), "{other:?}");
+    assert_eq!(
+        head().await,
+        (json!({"label": "Share sold", "unit": "percent"}), json!(2))
+    );
+    for (more, why, key) in [
+        (json!({"label": "in STOCK"}), "is called", "m4"),
+        (json!({"label": "Two\nlines"}), "one line", "m5"),
+        (json!({"label": "x".repeat(41)}), "at most 40", "m6"),
+    ] {
+        let refused = define(more.clone(), key).await;
+        let message = refused
+            .error_body()
+            .map(|e| e.message.clone())
+            .unwrap_or_default();
+        assert!(
+            !refused.is_ok() && message.contains(why),
+            "{more}: {refused:?}"
+        );
+    }
+    assert_eq!(head().await.0["label"], "Share sold");
+}
+
+/// "Today" is the business's own day (M8): for a shop on the other side of the date line `last:1d` is another day than the
+/// server's. One of these two zones is on another day than UTC at every hour, so the test says the same whenever it runs.
+#[tokio::test]
+async fn today_is_the_business_s_own_day() {
+    let s = a_shop_of_today().await;
+    for zone in ["Pacific/Kiritimati", "Pacific/Pago_Pago"] {
+        sqlx::query("update foundation.business set time_zone = $1")
+            .bind(zone)
+            .execute(&s.db.owner)
+            .await
+            .unwrap();
+        let day = async || -> String {
+            sqlx::query_scalar("select ((now() at time zone $1)::date)::text")
+                .bind(zone)
+                .fetch_one(&s.db.owner)
+                .await
+                .unwrap()
+        };
+        // asked on both sides, as midnight may fall between them
+        let before = day().await;
+        let answer = answered(
+            &s,
+            "report.query",
+            json!({"measures": ["quantity_total"], "period": "last:1d"}),
+        )
+        .await;
+        let after = day().await;
+        let said = &answer["period"];
+        assert_eq!(said["from"], said["to"], "{said}");
+        assert!(
+            said["to"] == before.as_str() || said["to"] == after.as_str(),
+            "{zone}: {before}, {after}: {said}"
+        );
+    }
+}
+
+/// What is booked for a day to come counts up to the last day that is asked (M8): so a page never says that it goes to today. Rent
+/// dated three days ahead is in a period that runs a day longer, and not in one that ends before it.
+#[tokio::test]
+async fn a_page_says_the_last_day_it_counts() {
+    let s = a_shop_of_today().await;
+    let fonts = fonts();
+    let status = answered(&s, "status.get", json!({})).await;
+    let day = async |ahead: i32| -> String {
+        sqlx::query_scalar("select ((now() at time zone 'Asia/Singapore')::date + $1)::text")
+            .bind(ahead)
+            .fetch_one(&s.db.owner)
+            .await
+            .unwrap()
+    };
+    for (code, kind) in [("RENT", "money"), ("TILL-2", "money")] {
+        let account = json!({"code": code, "name": code, "kind": kind, "currency": "SGD", "allow_negative": true});
+        ok(&s.g, "account.add", account, code).await;
+    }
+    let ahead = day(3).await;
+    let rent = json!({"kind": "money", "effective_at": format!("{ahead}T10:00:00+08:00"),
+                      "lines": [{"account": "TILL-2", "amount_minor": -90000, "currency": "SGD"}, {"account": "RENT", "amount_minor": 90000, "currency": "SGD"}]});
+    ok(&s.g, "journal.post", rent, "rent").await;
+    let asked = async |from: String, to: String| {
+        let question = json!({"measures": ["amount_total"], "group_by": ["account"], "where": "account = RENT",
+                              "period": format!("{from}..{to}"), "format": "pdf"});
+        let answer = answered(&s, "report.render", question).await;
+        // the books begin today, so its first day says nothing: the last one is the day that was asked
+        let page = ledger_services::exports::page::page(&fonts, &status, &answer).unwrap();
+        let text = read_back::text_of(&page);
+        let last: String = sqlx::query_scalar("select to_char($1::date, 'FMDD FMMonth YYYY')")
+            .bind(&to)
+            .fetch_one(&s.db.owner)
+            .await
+            .unwrap();
+        assert!(text.contains(&format!("All days up to {last}")), "{text:?}");
+        answer["row_count"].as_u64().unwrap()
+    };
+    let until = day(4).await;
+    assert_eq!(
+        asked(day(-1).await, until).await,
+        1,
+        "the rent of three days from now is in it"
+    );
+    let until = day(2).await;
+    assert_eq!(
+        asked(day(-1).await, until).await,
+        0,
+        "behind the last day asked it isn't"
+    );
+}
+
+/// A report the business saved itself under a pack's code is its own (M8): an upgrade that brings a new one keeps it, says so by its
+/// name, and says how to take the pack's. What it says is the command that does it. A pack that goes leaves it too.
+#[tokio::test]
+async fn an_upgrade_keeps_a_report_of_the_business_s_own() {
+    let db = business(&[PACKS[0], PACKS[1], "domain/stock-1.3.toml"]).await;
+    let g = Gate::open(db.app.clone())
+        .await
+        .unwrap()
+        .with_modules(modules());
+    let mine = json!({"code": "stock-on-hand", "name": "The Bugis shelf", "measures": ["on_hand_end"], "group_by": ["item"],
+                      "where": "account = LOC-BUGIS", "period": "last-month"});
+    ok(&g, "report.save", mine, "mine").await;
+    let live = async || -> (Option<String>, String, Value) {
+        sqlx::query_as(
+            "select name, origin, question from control.saved_report where code = 'stock-on-hand' and retired_event_id is null",
+        )
+        .fetch_one(&db.owner)
+        .await
+        .unwrap()
+    };
+    let was = live().await;
+    let newer = Manifest::parse(&pack_text(&newest("domain/stock"))).unwrap();
+    let inst = installer(&db).await;
+    let outcome = upgrade(&inst, &newer, false, None).await;
+    let Outcome::Upgraded { kept, .. } = &outcome else {
+        panic!("{outcome:?}")
+    };
+    let said = kept
+        .iter()
+        .find(|line| line.contains("stock-on-hand"))
+        .unwrap_or_else(|| panic!("{kept:?}"));
+    assert!(
+        said.contains("your own \"The Bugis shelf\" is kept")
+            && said.contains("the pack's new one is not installed"),
+        "{said}"
+    );
+    assert_eq!(live().await, was);
+    // the command it gives is the pack's report, whole
+    let command = said.split_once("tql report save ").unwrap().1;
+    for part in [
+        "--code stock-on-hand",
+        "--measures on_hand_end",
+        "--group-by account,item",
+        "--period last:90d",
+        "--heads 'account = Place'",
+    ] {
+        assert!(command.contains(part), "{part}: {command}");
+    }
+    let outcome = remove(&inst, "stock", None).await;
+    assert!(matches!(outcome, Outcome::Removed { .. }), "{outcome:?}");
+    assert_eq!(live().await, was, "it was never the pack's");
+}
+
+/// A measure the business defined under a name the pack brings (M8): the pack's others are worked out with it, so the upgrade stops
+/// before its first step, and says what to do.
+#[tokio::test]
+async fn an_upgrade_stops_at_a_measure_of_the_business_s_own_before_it_begins() {
+    let mut packs = PACKS[..5].to_vec();
+    packs.push("trade/fashion-retail-1.0.toml");
+    let db = business(&packs).await;
+    let g = Gate::open(db.app.clone())
+        .await
+        .unwrap()
+        .with_modules(modules());
+    let mine = json!({"code": "units_there", "expression": "quantity_total + 1"});
+    ok(&g, "measure.define", mine, "mine").await;
+    let events = async || -> i64 {
+        sqlx::query_scalar("select count(*) from kernel.event")
+            .fetch_one(&db.owner)
+            .await
+            .unwrap()
+    };
+    let before = events().await;
+    let newer = Manifest::parse(&pack_text(&newest("trade/fashion-retail"))).unwrap();
+    let inst = installer(&db).await;
+    let outcome = upgrade(&inst, &newer, false, None).await;
+    let Outcome::Refused(lines) = &outcome else {
+        panic!("{outcome:?}")
+    };
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.contains("units_there") && line.contains("tql measure retire")),
+        "{lines:?}"
+    );
+    assert_eq!(events().await, before, "nothing was begun");
+    ok(&g, "measure.retire", json!({"code": "units_there"}), "gone").await;
+    let outcome = upgrade(&inst, &newer, false, None).await;
+    assert!(matches!(outcome, Outcome::Upgraded { .. }), "{outcome:?}");
+}
+
+/// The words of a measure go with what it means (M8): a share has four places unless it is given others, or 99.6 % would be kept as
+/// 1.00; and one that means something else has no unit until it is given one, or 5 pieces would read as 500 %.
+#[tokio::test]
+async fn a_unit_goes_with_the_meaning() {
+    let s = a_shop_of_today().await;
+    let define = async |inputs: Value, key: &str| {
+        ok(&s.g, "measure.define", inputs, key).await;
+        let live: (i16, Option<String>) = sqlx::query_as(
+            "select places::smallint, unit from control.report_measure where code = 'mine' and retired_event_id is null",
+        )
+        .fetch_one(&s.db.owner)
+        .await
+        .unwrap();
+        live
+    };
+    let share = "quantity_in / (quantity_in + quantity_out)";
+    let percent = Some("percent".to_string());
+    assert_eq!(
+        define(
+            json!({"code": "mine", "expression": share, "unit": "percent"}),
+            "1"
+        )
+        .await,
+        (4, percent.clone())
+    );
+    assert_eq!(
+        define(
+            json!({"code": "mine", "expression": share, "label": "In"}),
+            "2"
+        )
+        .await,
+        (4, percent.clone()),
+        "another label alone changes neither"
+    );
+    assert_eq!(
+        define(
+            json!({"code": "mine", "expression": "quantity_in - quantity_out"}),
+            "3"
+        )
+        .await,
+        (2, None),
+        "another meaning, and no unit was given"
+    );
+    assert_eq!(
+        define(
+            json!({"code": "mine", "expression": share, "unit": "percent", "places": 1}),
+            "4"
+        )
+        .await,
+        (1, percent)
+    );
+}
+
+/// Goods by the metre (M8): three shelves with half a metre each are a metre and a half, line by line and together.
+#[tokio::test]
+async fn half_a_metre_is_not_rounded_away() {
+    let s = a_shop_of_today().await;
+    let cloth = json!({"code": "CLOTH", "name": "Linen", "kind": "good", "variants": [{"sku": "CLOTH-1"}, {"sku": "CLOTH-2"}, {"sku": "CLOTH-3"}]});
+    ok(&s.g, "item.add", cloth, "cloth").await;
+    let lines: Vec<Value> = ["CLOTH-1", "CLOTH-2", "CLOTH-3"]
+        .iter()
+        .map(|sku| json!({"sku": sku, "quantity": "0.5", "unit_cost": "8.00"}))
+        .collect();
+    let goods = json!({"location": "LOC-BUGIS", "supplier": "P-SUPPLY", "lines": lines});
+    ok(&s.g, "stock.receive", goods, "metres").await;
+    let answer = answered(&s, "report.run", json!({"code": "stock-on-hand"})).await;
+    let there: Vec<&str> = answer["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["item"].as_str().unwrap().starts_with("CLOTH"))
+        .map(|row| row["on_hand_end"].as_str().unwrap())
+        .collect();
+    assert_eq!(there, ["0.5000"; 3], "{answer}");
+    let sum = answer["sums"][0]["values"]["on_hand_end"].as_str().unwrap();
+    assert!(sum.ends_with(".5000"), "{sum}");
 }

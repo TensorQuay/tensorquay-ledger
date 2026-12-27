@@ -5,7 +5,7 @@
 
 use super::layout::{Fit, Template, cell, fit, id_of, shown, text, wrap};
 use super::pdf::{Fonts, Line, PAGE_HEIGHT, PAGE_WIDTH, write};
-use super::{measure_kinds, money_in};
+use super::{is_share, label_of, measure_kinds, money_in, name_in, said};
 use ledger_api::{ErrorBody, ErrorCode};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -109,14 +109,74 @@ fn name_of(answer: &Value) -> String {
         .to_string()
 }
 
-/// A cell as a person reads it: money in its row's currency's decimals, anything else as the answer gives it.
-fn shown_cell(code: &str, kinds: &BTreeMap<&str, &str>, row: &Value) -> Result<String, ErrorBody> {
+/// How much smaller the code stands beside a name, and the space between them.
+const SMALL: f32 = 0.8;
+const BESIDE: f32 = 4.0;
+
+/// The widest a name stands on a page, in points: its code beside it is never cut.
+const NAME_MOST: f32 = 190.0;
+
+/// A name of a list as a page can take it (M8): somebody typed it, or a platform's file had it, and it never refuses the page. A line
+/// break or a tab is a blank; what is wider than its share is cut; one with a letter no font has is left out, and its code stands alone.
+fn page_name(fonts: &Fonts, name: &str, size: f32) -> Option<String> {
+    let blanks: String = name
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect();
+    let name = blanks.split_whitespace().collect::<Vec<_>>().join(" ");
+    if name.is_empty() || fonts.width(&name, size).ok()? <= NAME_MOST {
+        return Some(name).filter(|name| !name.is_empty());
+    }
+    let mut cut = name;
+    while cut.pop().is_some() {
+        let shown = format!("{}...", cut.trim_end());
+        if fonts.width(&shown, size).ok()? <= NAME_MOST {
+            return Some(shown);
+        }
+    }
+    None
+}
+
+/// A cell as a person reads it, and the code beside a name: money in its row's currency's decimals, a share as percent, a
+/// quantity without empty decimals; "(no size)" where a line has none, and "-" where a measure wasn't worked out.
+fn shown_cell(
+    (fonts, size): (&Fonts, f32),
+    answer: &Value,
+    code: &str,
+    kinds: &BTreeMap<&str, &str>,
+    row: &Value,
+) -> Result<(String, String), ErrorBody> {
+    let value = &row[code];
+    let alone = |text: String| Ok((text, String::new()));
+    if !kinds.contains_key(code) {
+        // a line of pieces has no currency, and that says itself
+        if value.is_null() && code == "currency" {
+            return alone(String::new());
+        }
+        if value.is_null() {
+            let label = label_of(answer, code);
+            // "Customer (code)" is no customer; of a person's own "Colour (EU)" the bracket goes too
+            let what = label.split(" (").next().unwrap_or(&label).to_lowercase();
+            return alone(format!("(no {what})"));
+        }
+        return match name_in(answer, code, value).and_then(|name| page_name(fonts, &name, size)) {
+            Some(name) => Ok((name, text(value))),
+            None => alone(text(value)),
+        };
+    }
     if kinds.get(code) == Some(&"money")
         && let Some((minor, currency)) = money_in(code, row)?
     {
-        return Ok(shown(minor, &currency));
+        return alone(shown(minor, &currency));
     }
-    Ok(text(&row[code]))
+    if value.is_null() {
+        return alone("-".to_string());
+    }
+    alone(if is_share(answer, code) {
+        said::percent(&text(value))
+    } else {
+        said::apart(&said::plain(&text(value)))
+    })
 }
 
 /// Where each text of the page goes: `status` is `status.get`'s answer (the business's name and clock), `answer` is
@@ -149,13 +209,31 @@ pub fn layout(
         .flatten()
         .filter_map(Value::as_str)
         .collect();
-    let mut rows: Vec<Vec<String>> = Vec::new();
+    let mut rows: Vec<Vec<(String, String)>> = Vec::new();
     for row in answer["rows"].as_array().into_iter().flatten() {
-        let cells: Result<Vec<String>, ErrorBody> = columns
+        let cells: Result<Vec<(String, String)>, ErrorBody> = columns
             .iter()
-            .map(|code| shown_cell(code, &kinds, row))
+            .map(|code| shown_cell((fonts, size), answer, code, &kinds, row))
             .collect();
         rows.push(cells?);
+    }
+    // under them what they come to; a share, or a highest, has no sum
+    let of_the_report = rows.len();
+    for sum in answer["sums"].as_array().into_iter().flatten() {
+        let mut row = sum["values"].clone();
+        row["currency"] = sum["currency"].clone();
+        let mut cells = Vec::with_capacity(columns.len());
+        for (i, code) in columns.iter().enumerate() {
+            let words = match (*code, i) {
+                ("currency", 0) => format!("Together {}", text(&sum["currency"])),
+                ("currency", _) => text(&sum["currency"]),
+                (_, 0) => "Together".to_string(),
+                _ if sum["values"][code].is_null() => String::new(),
+                _ => shown_cell((fonts, size), answer, code, &kinds, &row)?.0,
+            };
+            cells.push((words, String::new()));
+        }
+        rows.push(cells);
     }
 
     // the columns: groupings left, measures flush right; each as wide as its widest text, all set smaller together
@@ -170,11 +248,18 @@ pub fn layout(
             }
         })
         .collect();
+    let heads: Vec<String> = columns.iter().map(|code| label_of(answer, code)).collect();
     let mut natural = Vec::with_capacity(columns.len());
-    for (i, head) in columns.iter().enumerate() {
+    for (i, head) in heads.iter().enumerate() {
         let mut widest = fonts.width(head, size)?;
         for row in &rows {
-            widest = widest.max(fonts.width(&row[i], size)?);
+            let (words, code) = &row[i];
+            let beside = if code.is_empty() {
+                0.0
+            } else {
+                BESIDE + fonts.width(code, size * SMALL)?
+            };
+            widest = widest.max(fonts.width(words, size)? + beside);
         }
         natural.push(widest);
     }
@@ -212,40 +297,44 @@ pub fn layout(
     y -= leading * 1.6;
     lines.push(line(m, y, 12.0, fit(fonts, &name, 12.0, right - m)?));
     y -= leading * 1.4;
-    // a question without a period covers every day; one open at an end says so
-    let period = match (
-        answer["period"]["from"].as_str(),
-        answer["period"]["to"].as_str(),
-    ) {
-        (Some(from), Some(to)) => format!("Period: {from} to {to}"),
-        (Some(from), None) => format!("Period: from {from}"),
-        (None, Some(to)) => format!("Period: up to {to}"),
-        (None, None) => "Period: every day".to_string(),
-    };
-    lines.push(line(m, y, size, period));
+    // the business's own day the answer was made on, `2026-12-25` of `2026-12-25 12:33 (+08:00)`
+    let today = when.get(..10).unwrap_or_default();
+    lines.push(line(m, y, size, said::period(&answer["period"], today)));
     let filters: Vec<String> = answer["filters"]
         .as_array()
         .into_iter()
         .flatten()
         .map(|f| {
+            let code = text(&f["grouping"]);
             let values: Vec<String> = f["values"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .map(text)
+                .map(|value| {
+                    name_in(answer, &code, value)
+                        .and_then(|name| page_name(fonts, &name, size))
+                        .unwrap_or_else(|| text(value))
+                })
                 .collect();
-            format!(
-                "{} {} {}",
-                text(&f["grouping"]),
-                text(&f["operator"]),
+            let values = if f["operator"] == "between" {
+                values.join(" to ")
+            } else {
                 values.join(", ")
-            )
+            };
+            // a place or a thing says itself; of anything else it says what it is
+            if answer["names"][&code].is_object() {
+                values
+            } else {
+                let label = label_of(answer, &code);
+                let what = label.split(" (").next().unwrap_or(&label);
+                format!("{} {values}", what.to_lowercase())
+            }
         })
         .collect();
     if !filters.is_empty() {
         for part in wrap(
             fonts,
-            &format!("Filters: {}", filters.join("; ")),
+            &format!("Only: {}", filters.join("; ")),
             size,
             right - m,
         )? {
@@ -257,12 +346,21 @@ pub fn layout(
         y -= leading;
         lines.push(line(m, y, size, format!("Counted over: {words}")));
     }
-    if let Some(day) = answer["fields_as_of"].as_str() {
+    if let Some(day) = answer["fields_as_of"].as_str().filter(|day| *day != today) {
         y -= leading;
-        lines.push(line(m, y, size, format!("Fields as of: {day}")));
+        lines.push(line(
+            m,
+            y,
+            size,
+            format!("What each thing is, as it was on {}", said::day(day)),
+        ));
     }
+    let made = match when.get(11..16) {
+        Some(clock) => format!("Made on {}, {clock}", said::day(today)),
+        None => format!("Made on {when}"),
+    };
     y -= leading;
-    lines.push(line(m, y, size, format!("As of: {when}")));
+    lines.push(line(m, y, size, made.clone()));
     y -= leading * 1.6;
 
     // the table and the notes fit above the footer, or the report is refused
@@ -275,7 +373,7 @@ pub fn layout(
             let rows = if count == 1 { "row" } else { "rows" };
             format!(
                 "Note: {} was not worked out for {count} {rows}: {}",
-                text(&note["measure"]),
+                label_of(answer, &text(&note["measure"])),
                 text(&note["why"])
             )
         })
@@ -286,22 +384,40 @@ pub fn layout(
         leading * (0.6 + notes.len() as f32)
     };
     let bottom = m + leading;
-    if y - leading * rows.len() as f32 - notes_room < bottom {
+    let sums_room = if rows.len() > of_the_report {
+        leading * 0.4
+    } else {
+        0.0
+    };
+    if y - leading * rows.len() as f32 - sums_room - notes_room < bottom {
         return Err(too_big(&format!(
             "the report's {} rows are more than a page holds",
-            rows.len()
+            of_the_report
         )));
     }
-    let head: Vec<String> = columns.iter().map(|c| c.to_string()).collect();
-    for row in std::iter::once(&head).chain(rows.iter()) {
-        for (i, cell_text) in row.iter().enumerate() {
+    let head: Vec<(String, String)> = heads
+        .iter()
+        .map(|head| (head.clone(), String::new()))
+        .collect();
+    for (at, row) in std::iter::once(&head).chain(rows.iter()).enumerate() {
+        if at == of_the_report + 1 {
+            y -= sums_room;
+        }
+        for (i, (cell_text, code)) in row.iter().enumerate() {
             if cell_text.is_empty() {
                 continue;
             }
             let width = natural[i] * scale;
-            lines.push(cell(
-                fonts, xs[i], width, fits[i], y, size, width, cell_text,
-            )?);
+            if code.is_empty() {
+                lines.push(cell(
+                    fonts, xs[i], width, fits[i], y, size, width, cell_text,
+                )?);
+                continue;
+            }
+            // a name and its code shrink with their column, or the one would run into the other
+            let beside = xs[i] + (fonts.width(cell_text, size)? + BESIDE) * scale;
+            lines.push(line(xs[i], y, size * scale, cell_text.clone()));
+            lines.push(line(beside, y, size * SMALL * scale, code.clone()));
         }
         y -= leading;
     }
@@ -312,7 +428,12 @@ pub fn layout(
             y -= leading;
         }
     }
-    lines.push(line(m, m / 2.0, 8.0, format!("{name} · as of {when}")));
+    lines.push(line(
+        m,
+        m / 2.0,
+        8.0,
+        format!("{name} · {}", made.replacen("Made", "made", 1)),
+    ));
     Ok(lines)
 }
 
@@ -390,13 +511,13 @@ mod tests {
             vec![
                 "Bugis Shoes",
                 "journal_line",
-                "Period: 2026-12-01 to 2026-12-31",
-                "As of: 2026-12-12 21:57 (+08:00)",
-                "party currency amount_total line_count",
+                "December 2026, not over yet",
+                "Made on 12 December 2026, 21:57",
+                "party currency amount total line count",
                 "CHAN SGD 120.00 2",
-                "LIM SGD 1,234,567.89 1234",
-                "SGD -3.50 1",
-                "journal_line · as of 2026-12-12 21:57 (+08:00)",
+                "LIM SGD 1,234,567.89 1,234",
+                "(no party) SGD -3.50 1",
+                "journal_line · made on 12 December 2026, 21:57",
             ]
         );
     }
@@ -431,8 +552,8 @@ mod tests {
             ],
         );
         let text = text_of(&page(&both(), &status(), &worked).unwrap());
-        assert!(text.iter().any(|r| r == "SHOES 12.5000"), "{text:?}");
-        assert!(text.iter().any(|r| r == "CASH SGD 5625.0"), "{text:?}");
+        assert!(text.iter().any(|r| r == "SHOES 12.5 -"), "{text:?}");
+        assert!(text.iter().any(|r| r == "CASH SGD - 5,625"), "{text:?}");
     }
 
     #[test]
@@ -477,7 +598,10 @@ mod tests {
         assert_eq!(pages.len(), 1);
         assert!(pages[0].iter().any(|r| r == "P039 SGD 39.00"), "{pages:?}");
         assert!(
-            pages[0].last().unwrap().starts_with("journal_line · as of"),
+            pages[0]
+                .last()
+                .unwrap()
+                .starts_with("journal_line · made on"),
             "{pages:?}"
         );
     }
@@ -502,7 +626,7 @@ mod tests {
         let lines = layout(&Template::default(), &both(), &status(), &wide(6)).unwrap();
         let sizes: Vec<f32> = lines
             .iter()
-            .filter(|l| l.text.starts_with("measure_number_"))
+            .filter(|l| l.text.starts_with("measure number "))
             .map(|l| l.size)
             .collect();
         assert_eq!(sizes.len(), 6, "{lines:?}");
@@ -513,7 +637,7 @@ mod tests {
         let text = text_of(&page(&both(), &status(), &wide(6)).unwrap());
         assert!(
             text.iter()
-                .any(|r| r.split(' ').filter(|w| *w == "123456").count() == 6),
+                .any(|r| r.split(' ').filter(|w| *w == "123,456").count() == 6),
             "{text:?}"
         );
     }
@@ -554,13 +678,171 @@ mod tests {
         asked["notes"] = json!([{"measure": "avg_line", "rows": 2, "why": "division by zero"}]);
         let text = text_of(&page(&both(), &status(), &asked).unwrap());
         for row in [
-            "Filters: account = CASH; channel in WEB, SHOP",
+            "Only: account CASH; channel WEB, SHOP",
             "Counted over: 4 weeks to 24 December 2026",
-            "Fields as of: 2026-12-31",
-            "Note: avg_line was not worked out for 2 rows: division by zero",
+            "What each thing is, as it was on 31 December 2026",
+            "Note: avg line was not worked out for 2 rows: division by zero",
         ] {
             assert!(text.iter().any(|r| r == row), "{row}: {text:?}");
         }
+    }
+
+    /// A page an owner reads (M8): no program's name over a column, a place by its name with the code small beside it, a
+    /// share as percent, and what isn't there said in words.
+    #[test]
+    fn a_page_says_names_and_shares_as_a_person_does() {
+        let mut said = answer(
+            &["account", "variant.size", "on_hand_end", "sell_through"],
+            json!([
+                base("on_hand_end", "quantity"),
+                base("sell_through", "number")
+            ]),
+            vec![
+                json!({"account": "LOC-BUGIS", "variant.size": "38", "on_hand_end": "1452.0000", "sell_through": "0.6667"}),
+                json!({"account": "LOC-FAR", "variant.size": null, "on_hand_end": "0.0000", "sell_through": null}),
+            ],
+        );
+        said["heads"] = json!({"account": {"label": "Place"}, "variant.size": {"label": "Size"},
+            "on_hand_end": {"label": "In stock", "unit": "pieces"}, "sell_through": {"label": "Sold", "unit": "percent"}});
+        said["names"] = json!({"account": {"LOC-BUGIS": "Bugis shop"}});
+        said["filters"] =
+            json!([{"grouping": "account", "operator": "=", "values": ["LOC-BUGIS"]}]);
+        let text = text_of(&page(&both(), &status(), &said).unwrap());
+        for row in [
+            "Place Size In stock Sold",
+            "Bugis shop LOC-BUGIS 38 1,452 67 %",
+            "LOC-FAR (no size) 0 -",
+            "Only: Bugis shop",
+        ] {
+            assert!(text.iter().any(|r| r == row), "{row}: {text:?}");
+        }
+        // a head with a bracket: what isn't there is said without it
+        let mut bracket = said.clone();
+        bracket["heads"]["variant.size"]["label"] = json!("Size (EU)");
+        let text = text_of(&page(&both(), &status(), &bracket).unwrap());
+        assert!(
+            text.iter().any(|r| r == "LOC-FAR (no size) 0 -"),
+            "{text:?}"
+        );
+        // a reader who may not see the places' names has the codes alone, and the filter says what the code is of
+        let mut without = said.clone();
+        without["names"] = json!({});
+        let text = text_of(&page(&both(), &status(), &without).unwrap());
+        for row in ["LOC-BUGIS 38 1,452 67 %", "Only: place LOC-BUGIS"] {
+            assert!(text.iter().any(|r| r == row), "{row}: {text:?}");
+        }
+        // the code never runs into the name
+        let lines = layout(&Template::default(), &both(), &status(), &said).unwrap();
+        let at = |words: &str| lines.iter().rfind(|line| line.text == words).unwrap();
+        let (name, code) = (at("Bugis shop"), at("LOC-BUGIS"));
+        assert!(
+            code.x > name.x + both().width(&name.text, name.size).unwrap(),
+            "{name:?} {code:?}"
+        );
+        assert!(code.size < name.size);
+        // the file keeps the code in a column of its own, and rounds nothing
+        let file = String::from_utf8(crate::exports::report_csv(&said).unwrap()).unwrap();
+        assert_eq!(
+            file,
+            "Place (code),Place,Size,In stock,Sold (%)\r\nLOC-BUGIS,Bugis shop,38,1452,66.67\r\nLOC-FAR,,,0,\r\n"
+        );
+    }
+
+    /// Under the rows stands what they come to; a share has none, and the file has no such line: whoever adds up its column would
+    /// count everything twice.
+    #[test]
+    fn the_sum_stands_under_the_rows() {
+        let mut said = answer(
+            &["account", "on_hand_end", "sell_through"],
+            json!([
+                base("on_hand_end", "quantity"),
+                base("sell_through", "number")
+            ]),
+            vec![
+                json!({"account": "LOC-A", "on_hand_end": "1000.0000", "sell_through": "0.5000"}),
+                json!({"account": "LOC-B", "on_hand_end": "7.5000", "sell_through": "0.5000"}),
+            ],
+        );
+        said["sums"] = json!([{"rows": 2, "values": {"on_hand_end": "1007.5000"}}]);
+        let text = text_of(&page(&both(), &status(), &said).unwrap());
+        let at = |row: &str| {
+            text.iter()
+                .position(|r| r == row)
+                .unwrap_or_else(|| panic!("{row}: {text:?}"))
+        };
+        assert!(at("Together 1,007.5") > at("LOC-B 7.5 0.5"));
+        let file = String::from_utf8(crate::exports::report_csv(&said).unwrap()).unwrap();
+        assert_eq!(file.lines().count(), 3, "{file}");
+        let mut money = by_party();
+        money["sums"] = json!([{"currency": "SGD", "rows": 3, "values": {"amount_total": 123468439, "line_count": 1237}}]);
+        let text = text_of(&page(&both(), &status(), &money).unwrap());
+        assert!(
+            text.iter()
+                .any(|r| r.starts_with("Together SGD 1,234,684.39")),
+            "{text:?}"
+        );
+    }
+
+    /// A name came from a person's hand or a platform's file: however long, on however many lines, in whatever script, it refuses no
+    /// page. The code beside it is whole.
+    #[test]
+    fn a_name_never_refuses_a_page() {
+        let long = "Linen shirt with long sleeves ".repeat(12);
+        let mut said = answer(
+            &["item", "on_hand_end"],
+            json!([base("on_hand_end", "quantity")]),
+            vec![
+                json!({"item": "SHIRT-1", "on_hand_end": "3.0000"}),
+                json!({"item": "SHIRT-2", "on_hand_end": "4.0000"}),
+                json!({"item": "SHIRT-3", "on_hand_end": "5.0000"}),
+            ],
+        );
+        said["names"] = json!({"item": {"SHIRT-1": long, "SHIRT-2": "Linen\n\tshirt", "SHIRT-3": "shirt \u{1F455}"}});
+        said["filters"] =
+            json!([{"grouping": "item", "operator": "in", "values": ["SHIRT-1", "SHIRT-3"]}]);
+        let text = text_of(&page(&both(), &status(), &said).unwrap());
+        for row in ["Linen shirt SHIRT-2 4", "SHIRT-3 5"] {
+            assert!(text.iter().any(|r| r == row), "{row}: {text:?}");
+        }
+        let cut = text.iter().find(|r| r.contains("SHIRT-1 3")).unwrap();
+        assert!(
+            cut.starts_with("Linen shirt with long") && cut.contains("... SHIRT-1"),
+            "{cut}"
+        );
+        // nothing is set smaller for it
+        let lines = layout(&Template::default(), &both(), &status(), &said).unwrap();
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.text == "3" && line.size == 9.5),
+            "{lines:?}"
+        );
+    }
+
+    /// Codes where names could stand: the head says so, on the page and in the file, or the same head had two contents.
+    #[test]
+    fn a_head_over_codes_says_so() {
+        let mut said = answer(
+            &["account", "on_hand_end"],
+            json!([base("on_hand_end", "quantity")]),
+            vec![json!({"account": "LOC-A", "on_hand_end": "3.0000"})],
+        );
+        said["heads"] = json!({"account": {"label": "Place", "codes": true}, "on_hand_end": {"label": "In stock"}});
+        said["filters"] = json!([{"grouping": "account", "operator": "=", "values": ["LOC-A"]}]);
+        let text = text_of(&page(&both(), &status(), &said).unwrap());
+        for row in ["Place (code) In stock", "Only: place LOC-A"] {
+            assert!(text.iter().any(|r| r == row), "{row}: {text:?}");
+        }
+        let file =
+            |said: &Value| String::from_utf8(crate::exports::report_csv(said).unwrap()).unwrap();
+        assert!(file(&said).starts_with("Place (code),In stock\r\n"));
+        said["names"] = json!({"account": {"LOC-A": "Shop A"}});
+        assert!(file(&said).starts_with("Place (code),Place,In stock\r\n"));
+        assert!(
+            text_of(&page(&both(), &status(), &said).unwrap())
+                .iter()
+                .any(|r| r == "Place In stock")
+        );
     }
 
     #[test]
@@ -571,7 +853,7 @@ mod tests {
         assert_eq!(text[1], "Sales by party");
         assert_eq!(
             text.last().unwrap(),
-            "Sales by party · as of 2026-12-12 21:57 (+08:00)"
+            "Sales by party · made on 12 December 2026, 21:57"
         );
         saved["report"]["name"] = Value::Null;
         let text = text_of(&page(&both(), &status(), &saved).unwrap());
@@ -590,14 +872,14 @@ mod tests {
     #[test]
     fn a_period_open_at_either_end_says_so() {
         for (period, said) in [
-            (json!({"from": null, "to": null}), "Period: every day"),
+            (json!({"from": null, "to": null}), "All days"),
             (
                 json!({"from": "2026-12-01", "to": null}),
-                "Period: from 2026-12-01",
+                "From 1 December 2026 on",
             ),
             (
                 json!({"from": null, "to": "2026-12-31"}),
-                "Period: up to 2026-12-31",
+                "All days up to 31 December 2026",
             ),
         ] {
             let mut asked = by_party();

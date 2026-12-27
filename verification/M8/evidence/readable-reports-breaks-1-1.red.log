@@ -1,0 +1,45 @@
+# evidence: readable-reports-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/readable-reports-mutations.sh the last month is this one today is the server's day the last 90 days are 91 a line with nothing in it stands there again a size that sold out goes too what lies there and did not move goes what sold out long ago stands there for ever the head from the code though there is a label two heads that read the same a customer's name on a report
+# when: 2026-12-27T02:34:34Z
+# commit: 80b187a clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/readable-reports-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   the last month is this one: 2 test(s) fail (asked every test)
+           a_year_that_ends
+           on_the_first_of_a_month
+CAUGHT   today is the server's day: 1 test(s) fail (asked every test)
+           today_is_the_business_s_own_day
+CAUGHT   the last 90 days are 91: 4 test(s) fail (asked every test)
+           a_year_that_ends
+           on_the_first_of_a_month
+           the_last_90_days_end_today
+           today_is_the_business_s_own_day
+CAUGHT   a line with nothing in it stands there again: 5 test(s) fail (asked every test)
+           a_row_that_says_nothing_is_left_out
+           a_sold_out_size_stands_there_and_a_boundary_has_no_line
+           every_report_of_every_pack_is_a_page_for_a_person
+           half_a_metre_is_not_rounded_away
+           stock_on_hand_names_the_size_and_adds_up
+CAUGHT   a size that sold out goes too: 2 test(s) fail (asked every test)
+           a_row_that_says_nothing_is_left_out
+           a_sold_out_size_stands_there_and_a_boundary_has_no_line
+CAUGHT   what lies there and did not move goes: 2 test(s) fail (asked every test)
+           a_row_that_says_nothing_is_left_out
+           a_sold_out_size_stands_there_and_a_boundary_has_no_line
+CAUGHT   what sold out long ago stands there for ever: 2 test(s) fail (asked every test)
+           a_row_that_says_nothing_is_left_out
+           a_sold_out_size_stands_there_and_a_boundary_has_no_line
+CAUGHT   the head from the code though there is a label: 4 test(s) fail (asked every test)
+           a_business_does_not_change_the_core_s_words
+           a_customers_name_is_never_on_a_report
+           a_measure_of_the_business_with_and_without_a_label
+           every_column_has_a_head_a_person_reads
+CAUGHT   two heads that read the same: 1 test(s) fail (asked every test)
+           every_column_has_a_head_a_person_reads
+CAUGHT   a customer's name on a report: 1 test(s) fail (asked every test)
+           a_customers_name_is_never_on_a_report
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

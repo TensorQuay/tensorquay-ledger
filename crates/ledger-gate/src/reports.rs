@@ -23,7 +23,7 @@ const MODEL: &str = "select jsonb_build_object( \
             'code', m.code, 'version', m.version, 'kind', m.kind, 'aggregate', m.aggregate, \
             'column', m.column_name, 'sign', m.sign, 'value_kind', m.value_kind, 'expression', m.expression, \
             'places', m.places, 'origin', m.origin, 'filter', m.filter, 'window', m.window_words, \
-            'empty_note', m.empty_note, \
+            'empty_note', m.empty_note, 'label', m.label, 'unit', m.unit, \
             'field', (select jsonb_build_object('record_type', f.record_type, 'name', f.name, 'slot', f.slot, \
                                                 'class', f.field_class) \
                         from foundation.field_def f \
@@ -37,14 +37,14 @@ const MODEL: &str = "select jsonb_build_object( \
                    where f.business_id = m.business_id and f.record_type = m.field_record_type \
                      and f.name = m.field_name and f.status = 'active' and f.slot is not null))), '[]'::jsonb), \
         'groupings', coalesce((select jsonb_agg(jsonb_build_object( \
-            'code', g.code, 'kind', g.kind, 'column', g.column_name, 'origin', g.origin) order by g.code) \
+            'code', g.code, 'kind', g.kind, 'column', g.column_name, 'origin', g.origin, 'label', g.label) order by g.code) \
           from control.report_grouping g \
          where g.business_id = s.business_id and g.subject_code = s.code), '[]'::jsonb)) order by s.code) \
       from control.report_subject s where s.business_id = $1::uuid), '[]'::jsonb), \
     'dimensions', coalesce((select jsonb_agg(d.code order by d.code) from foundation.dimension d \
                              where d.business_id = $1::uuid), '[]'::jsonb), \
     'fields', coalesce((select jsonb_agg(jsonb_build_object( \
-        'record_type', f.record_type, 'name', f.name, 'class', f.field_class, 'slot', f.slot) \
+        'record_type', f.record_type, 'name', f.name, 'class', f.field_class, 'slot', f.slot, 'label', f.label) \
         order by f.record_type, f.name) \
       from foundation.field_def f \
      where f.business_id = $1::uuid and f.record_type in ('party', 'item', 'variant', 'line') and f.origin <> 'core' \
@@ -54,6 +54,25 @@ const MODEL: &str = "select jsonb_build_object( \
 /// Whether the database stopped a statement at its time limit.
 fn stopped_by_the_limit(error: &sqlx::Error) -> bool {
     matches!(error, sqlx::Error::Database(db) if db.code().as_deref() == Some("57014"))
+}
+
+async fn named(
+    tx: &mut Transaction<'_, Postgres>,
+    asks: &'static str,
+    business: &str,
+    codes: &[String],
+) -> Result<Value, ErrorBody> {
+    let rows: Vec<(String, String)> = sqlx::query_as(asks)
+        .bind(business)
+        .bind(codes)
+        .fetch_all(&mut **tx)
+        .await
+        .map_err(database)?;
+    Ok(Value::Object(
+        rows.into_iter()
+            .map(|(code, name)| (code, Value::String(name)))
+            .collect(),
+    ))
 }
 
 /// The day it is where the business is, as `YYYY-MM-DD`: a period that is running ends there.
@@ -88,6 +107,60 @@ pub(crate) async fn model(
     Ok((model, read))
 }
 
+/// The lists a name on a report comes from. A report is read with `journal-read` and a list with `master-data-read`: a name
+/// is given only to who may read the list it is in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum List {
+    Accounts,
+    Items,
+    Units,
+}
+
+impl List {
+    /// The read that gives it, and what that is asked with.
+    fn read(self) -> (&'static str, Map<String, Value>) {
+        match self {
+            List::Accounts => ("account.list", Map::new()),
+            List::Items => (
+                "record.list",
+                Map::from_iter([("type".to_string(), json!("item"))]),
+            ),
+            List::Units => ("unit.list", Map::new()),
+        }
+    }
+}
+
+/// What the codes of a column are called, for a page (M8), and the list that says so: asked in the reader's own session, for
+/// the codes its rows show, and within what the list itself shows. Which record a code is of is the subject's: `item` is an
+/// article in the journal, and a style in a customer's purchases. Never for `party`: a customer's name is personal data, and
+/// the code stands there alone.
+fn names_of(subject: &str, column: &str) -> Option<(List, &'static str)> {
+    const ACCOUNTS: &str = "select a.code, a.name from kernel.account a \
+          where a.business_id = $1::uuid and a.code = any($2) \
+            and (a.org_unit_id is null or foundation.sees_unit(a.org_unit_id))";
+    // with its size and colour, unless a word of the name says it already: "Court shoe, black, 38"
+    const ARTICLES: &str = "select x.sku, v.name || coalesce((select string_agg(', ' || a.value, '' order by a.key) \
+             from jsonb_each_text(x.attributes) a \
+            where a.value <> '' and not (lower(a.value) = any (regexp_split_to_array(lower(v.name), '[[:space:],/()-]+')))), '') \
+            from kernel.item_variant x \
+           join kernel.item_version v on v.business_id = x.business_id and v.item_id = x.item_id \
+            and v.superseded_by_event_id is null \
+          where x.business_id = $1::uuid and x.sku = any($2)";
+    const STYLES: &str = "select i.code, v.name from kernel.item i \
+           join kernel.item_version v on v.business_id = i.business_id and v.item_id = i.id \
+            and v.superseded_by_event_id is null \
+          where i.business_id = $1::uuid and i.code = any($2)";
+    const UNITS: &str = "select u.code, u.name from foundation.org_unit u \
+          where u.business_id = $1::uuid and u.code = any($2)";
+    match (subject, column) {
+        ("journal_line", "account") => Some((List::Accounts, ACCOUNTS)),
+        ("journal_line", "item") | ("purchase", "sku") => Some((List::Items, ARTICLES)),
+        ("journal_line", "item_code") | ("purchase", "item") => Some((List::Items, STYLES)),
+        ("journal_line" | "purchase", "unit") => Some((List::Units, UNITS)),
+        _ => None,
+    }
+}
+
 impl Gate {
     /// `measure.list`: what can be asked. Each subject with its measures (a base measure's definition in words, a
     /// business measure's expression) and its groupings; and the business's dimensions.
@@ -109,6 +182,11 @@ impl Gate {
                         let mut shown = json!({"code": measure["code"], "version": measure["version"],
                                                "kind": measure["kind"], "value": measure["value_kind"],
                                                "origin": measure["origin"]});
+                        for word in ["label", "unit"] {
+                            if !measure[word].is_null() {
+                                shown[word] = measure[word].clone();
+                            }
+                        }
                         if measure["kind"] == "business" {
                             shown["definition"] = measure["expression"].clone();
                             shown["places"] = measure["places"].clone();
@@ -140,6 +218,15 @@ impl Gate {
         principal: &Principal,
         inputs: &Map<String, Value>,
     ) -> Result<Value, ErrorBody> {
+        self.saved_answered(principal, inputs, false).await
+    }
+
+    async fn saved_answered(
+        &self,
+        principal: &Principal,
+        inputs: &Map<String, Value>,
+        for_a_page: bool,
+    ) -> Result<Value, ErrorBody> {
         let code = inputs
             .get("code")
             .and_then(Value::as_str)
@@ -169,7 +256,7 @@ impl Gate {
         if let Some(period) = inputs.get("period") {
             question.insert("period".into(), period.clone());
         }
-        let mut answer = self.report(principal, &question).await?;
+        let mut answer = self.answered(principal, &question, for_a_page).await?;
         answer["report"] = json!({"code": code, "version": saved.get::<i32, _>(0), "name": saved.get::<Option<String>, _>(1)});
         Ok(answer)
     }
@@ -205,9 +292,9 @@ impl Gate {
                          question's"
                     )));
                 }
-                self.run_report(principal, &asked).await?
+                self.saved_answered(principal, &asked, true).await?
             }
-            (false, true) => self.report(principal, &asked).await?,
+            (false, true) => self.answered(principal, &asked, true).await?,
             _ => {
                 return Err(invalid(
                     "give a saved report's code, or a question's measures: one of the two"
@@ -248,8 +335,34 @@ impl Gate {
         principal: &Principal,
         inputs: &Map<String, Value>,
     ) -> Result<Value, ErrorBody> {
+        self.answered(principal, inputs, false).await
+    }
+
+    /// The lists this reader may read, asked as the gate asks before it gives one.
+    async fn lists_open_to(&self, principal: &Principal) -> Result<Vec<List>, ErrorBody> {
+        let (holdings, now) = self.holdings(principal).await?;
+        let open = |list: &List| {
+            let (read, inputs) = list.read();
+            let group = self.catalogue().group(read);
+            ledger_control::authorize_on(&holdings, now, principal, read, group, &inputs).is_ok()
+        };
+        Ok([List::Accounts, List::Items, List::Units]
+            .into_iter()
+            .filter(open)
+            .collect())
+    }
+
+    /// The same; for a page or a file it says too whether the period begins where the reader's books do.
+    async fn answered(
+        &self,
+        principal: &Principal,
+        inputs: &Map<String, Value>,
+        for_a_page: bool,
+    ) -> Result<Value, ErrorBody> {
         let invalid = |faults: Vec<String>| ErrorBody::new(ErrorCode::Invalid, faults.join("; "));
         let question = Question::parse(inputs).map_err(invalid)?;
+        // before the transaction, which holds a connection of its own
+        let lists = self.lists_open_to(principal).await?;
         let mut tx = self.session(principal).await?;
         // read only before anything is read: whatever a statement of this transaction tries, it writes nothing. A day
         // is written year first, whatever the server's own style.
@@ -315,6 +428,60 @@ impl Gate {
             .window_to
             .as_deref()
             .and_then(|to| ledger_control::reports::window_words(&statement.window_days, to));
+        // a column whose list the reader may not read has no names: its codes stand alone
+        let names_for = |column: &str| {
+            names_of(&statement.subject, column)
+                .filter(|(list, _)| lists.contains(list))
+                .map(|(_, asks)| asks)
+        };
+        let mut names = Map::new();
+        for (at, column) in statement.columns.iter().enumerate() {
+            let Some(asks) = names_for(&column.code).filter(|_| column.measure.is_none()) else {
+                continue;
+            };
+            let mut codes: Vec<String> = found
+                .iter()
+                .take(statement.limit)
+                .filter_map(|row| row.get::<Option<String>, _>(at))
+                .collect();
+            // a filter's too: "Only: Bugis shop"
+            codes.extend(
+                statement
+                    .filters
+                    .iter()
+                    .filter(|f| f.grouping == column.code)
+                    .flat_map(|f| f.values.iter().cloned()),
+            );
+            codes.sort_unstable();
+            codes.dedup();
+            names.insert(
+                column.code.clone(),
+                named(&mut tx, asks, &self.business, &codes).await?,
+            );
+        }
+        for filter in &statement.filters {
+            if let (Some(asks), false) = (
+                names_for(&filter.grouping),
+                names.contains_key(&filter.grouping),
+            ) {
+                let known = named(&mut tx, asks, &self.business, &filter.values).await?;
+                names.insert(filter.grouping.clone(), known);
+            }
+        }
+        // whether the period begins where this reader's books do: then a page says "All days"
+        let all_days = match (&statement.period.0, for_a_page) {
+            (Some(from), true) => Some(
+                sqlx::query_scalar::<_, bool>(sqlx::AssertSqlSafe(
+                    statement.nothing_before.clone(),
+                ))
+                .bind(&self.business)
+                .bind(from)
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(database)?,
+            ),
+            _ => None,
+        };
         tx.rollback().await.map_err(database)?;
 
         let more = found.len() > statement.limit;
@@ -368,13 +535,39 @@ impl Gate {
             .map(|f| json!({"grouping": f.grouping, "operator": f.operator, "values": f.values}))
             .collect();
         let columns: Vec<&str> = statement.columns.iter().map(|c| c.code.as_str()).collect();
+        // the days that were counted, so that a figure can always be asked for again; and the words, when it was words
+        let mut period = json!({"from": statement.period.0, "to": statement.period.1});
+        if let Some(asked) = &statement.period_asked {
+            period["asked"] = json!(asked);
+        }
+        if let Some(all_days) = all_days {
+            period["all_days"] = json!(all_days);
+        }
+        // what a page writes over each column, and what its values are; programs go on by the codes
+        let heads: Map<String, Value> = statement
+            .heads()
+            .into_iter()
+            .map(|(code, head)| {
+                // whether its values are codes of a list that has names, which who may not read it doesn't get
+                let codes = names_of(&statement.subject, &code).is_some();
+                let mut said = json!({"label": head.label, "unit": head.unit});
+                if codes {
+                    said["codes"] = json!(true);
+                }
+                (code, said)
+            })
+            .collect();
         Ok(json!({
             "subject": statement.subject,
             "as_of": as_of,
-            "period": {"from": statement.period.0, "to": statement.period.1},
+            "period": period,
             "filters": filters,
             "columns": columns,
+            "heads": heads,
+            "names": names,
             "row_count": rows.len(),
+            // what the rows come to, when all of them are here
+            "sums": if more { Vec::new() } else { statement.sums(&rows) },
             "rows": rows,
             "more": more,
             "measures": measures,

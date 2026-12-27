@@ -9,6 +9,26 @@ use ledger_api::ErrorCode;
 
 const GROUP: &str = "configuration";
 
+/// What a page writes over its column (M8).
+fn label() -> InputSpec {
+    text(
+        "label",
+        false,
+        "What a page calls it, such as In stock: at most 40 characters; made from its code when not given",
+    )
+}
+
+/// How a page writes its values (M8). Money needs none: it has its currency.
+fn unit() -> InputSpec {
+    InputSpec::new(
+        "unit",
+        InputKind::Choice,
+        false,
+        "What its values are: percent writes a share of 0.67 as 67 %; none unless given",
+    )
+    .choices(&["pieces", "percent", "none"])
+}
+
 /// `measure.define`: version 1 of a business measure, or its next version.
 pub(super) struct DefineMeasure;
 
@@ -36,9 +56,20 @@ impl Handler for DefineMeasure {
                 .map_err(|why| invalid(format!("measure {code}: {why}")))?;
             let mut defined = inputs.clone();
             defined["subject"] = json!(checked.subject);
-            kernel_call(step.tx, "select control.define_measure($1)", defined)
+            let mut done = kernel_call(step.tx, "select control.define_named_measure($1)", defined)
                 .await
-                .map(Done::of)
+                .map(Done::of)?;
+            // a share worked out times 100 already, and times 100 again on the page
+            let plain: String = expression.split_whitespace().collect();
+            if inputs["unit"] == "percent" && (plain.contains("100*") || plain.contains("*100")) {
+                done.warnings.push(json!({
+                    "warning": "measure.percent-of-a-share",
+                    "message": format!(
+                        "{code} is worked out times 100, and percent writes a share times 100 again: leave out the 100"
+                    ),
+                }));
+            }
+            Ok(done)
         })
     }
 }
@@ -84,7 +115,7 @@ impl Handler for InstallMeasure {
             }
             kernel_call(
                 step.tx,
-                "select control.install_measure($1)",
+                "select control.install_named_measure($1)",
                 inputs.clone(),
             )
             .await
@@ -140,6 +171,8 @@ fn info_measure_install() -> CommandInfo {
                 false,
                 "Its own days: period (unless given), before_period (the days before the period's first), or trailing:<n>d (the n days to the period's last, or to today while it is running)",
             ),
+            label(),
+            unit(),
         ],
     }
 }
@@ -152,7 +185,7 @@ pub(super) fn subject_install() -> Call {
     Call::new(
         info_subject_install,
         GROUP,
-        "select control.install_subject($1)",
+        "select control.install_named_subject($1)",
     )
 }
 
@@ -190,6 +223,7 @@ fn info_subject_install() -> CommandInfo {
                 InputSpec::new("kind", InputKind::Choice, true, "What the column is")
                     .choices(&["column", "unit", "day", "month", "year"]),
                 code("column", true, "The view's column"),
+                label(),
             ]),
         ],
     }
@@ -305,6 +339,8 @@ fn info_measure_define() -> CommandInfo {
                 false,
                 "The words shown beside an empty value, when it divides by zero, such as No stock in the period",
             ),
+            label(),
+            unit(),
         ],
     }
 }

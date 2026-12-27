@@ -627,9 +627,50 @@ fn steps_of(
 fn looked_for(step: &Step, for_profile: bool) -> bool {
     match step.kind.as_str() {
         "account" | "unit" | "role" | "location" => true,
+        // what a business saved or defined itself under a pack's code: its report stays, its measure stops the pack (M8)
+        "report" | "measure" => !for_profile,
         "permission" | "setting_value" => for_profile,
         _ => false,
     }
+}
+
+/// A report the business saved itself under the pack's code stays (M8): said by its name, with the command that takes the pack's.
+fn own_report(step: &Step, own: &Value) -> String {
+    let name = own["name"]
+        .as_str()
+        .filter(|name| !name.is_empty())
+        .unwrap_or(&step.code);
+    let given: Vec<String> = step
+        .inputs
+        .iter()
+        .filter(|(input, _)| input.as_str() != "code")
+        .map(|(input, value)| {
+            let said = match value {
+                Value::Array(codes) => codes
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .collect::<Vec<_>>()
+                    .join(","),
+                value => shown(value),
+            };
+            // in quotes a shell takes nothing out of
+            let said = if said
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_.,:".contains(c))
+            {
+                said
+            } else {
+                format!("'{}'", said.replace('\'', "'\\''"))
+            };
+            format!("--{} {said}", input.replace('_', "-"))
+        })
+        .collect();
+    format!(
+        "report {code}: your own \"{name}\" is kept, the pack's new one is not installed. To take the pack's: tql report save --code \
+         {code} {}",
+        given.join(" "),
+        code = step.code,
+    )
 }
 
 /// What a step would make, as `there` names what must agree.
@@ -699,6 +740,15 @@ impl Plan {
                 steps.push(step);
                 continue;
             };
+            if let Some(why) = found["refuse"].as_str() {
+                faults.push(Fault::new(&step.kind, &step.code, why.to_string()));
+                continue;
+            }
+            if step.kind == "report" {
+                self.kept.push(own_report(&step, &found["own"]));
+                gone.push((step.kind, step.code));
+                continue;
+            }
             let differs: Vec<String> = found["must"]
                 .as_object()
                 .into_iter()

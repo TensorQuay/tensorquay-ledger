@@ -9,6 +9,7 @@ pub mod pdf;
 pub mod printed;
 #[cfg(test)]
 pub(crate) mod read_back;
+pub mod said;
 pub mod voucher;
 
 use csv::Cell;
@@ -137,8 +138,10 @@ pub async fn report(gate: &Gate, principal: &Principal, inputs: &Map<String, Val
     }
 }
 
-/// A report's answer as CSV (M7, task 8d): `columns` as the header, a row per answer row; money a decimal number in
-/// its row's currency, a count, a quantity and a business measure numbers, never guarded; a grouping text, guarded.
+/// A report's answer as CSV (M7, task 8d): a row per answer row; money a decimal number in its row's currency, a count, a
+/// quantity and a business measure numbers, never guarded; a grouping text, guarded. Its heads are the page's, a share's with
+/// `(%)` and its values times 100; a place or a thing has its code in one column and its name in the next, so that a program
+/// keeps its key (M8). Nothing is rounded, and no thousands are set apart.
 /// Refused when only part of the rows came back.
 pub fn report_csv(answer: &Value) -> Result<Vec<u8>, ErrorBody> {
     if answer["more"] == true {
@@ -158,11 +161,28 @@ pub fn report_csv(answer: &Value) -> Result<Vec<u8>, ErrorBody> {
         .flatten()
         .filter_map(Value::as_str)
         .collect();
+    let mut heads: Vec<String> = Vec::new();
+    for code in &columns {
+        let label = label_of(answer, code);
+        if answer["names"][code].is_object() {
+            heads.push(format!("{label} (code)"));
+        }
+        heads.push(if is_share(answer, code) {
+            format!("{label} (%)")
+        } else {
+            label
+        });
+    }
     let mut cells = Vec::new();
     for row in answer["rows"].as_array().into_iter().flatten() {
-        let mut line = Vec::with_capacity(columns.len());
+        let mut line = Vec::with_capacity(heads.len());
         for code in &columns {
             let value = &row[*code];
+            if answer["names"][code].is_object() {
+                line.push(Cell::text(layout::text(value)));
+                line.push(Cell::text(name_in(answer, code, value).unwrap_or_default()));
+                continue;
+            }
             line.push(match kinds.get(code) {
                 None => Cell::text(layout::text(value)),
                 Some(&"money") => match money_in(code, row)? {
@@ -173,12 +193,42 @@ pub fn report_csv(answer: &Value) -> Result<Vec<u8>, ErrorBody> {
                     }
                     None => Cell::number(layout::text(value)),
                 },
-                Some(_) => Cell::number(layout::text(value)),
+                Some(_) if is_share(answer, code) => {
+                    Cell::number(said::hundredfold(&layout::text(value)))
+                }
+                Some(_) => Cell::number(said::plain(&layout::text(value))),
             });
         }
         cells.push(line);
     }
-    Ok(csv::write(&columns, &cells))
+    let heads: Vec<&str> = heads.iter().map(String::as_str).collect();
+    Ok(csv::write(&heads, &cells))
+}
+
+/// What a page and a file write over a column: the answer's own word for it.
+pub(crate) fn label_of(answer: &Value, code: &str) -> String {
+    let head = &answer["heads"][code];
+    let label = head["label"]
+        .as_str()
+        // a filter of what is no column has no head: its code in words, "account kind"
+        .map_or_else(|| code.replace(['_', '.'], " "), str::to_string);
+    // codes stand under it where names could, had the reader the right to them: said, or one head had two contents (M8)
+    if head["codes"] == true && !answer["names"][code].is_object() {
+        format!("{label} (code)")
+    } else {
+        label
+    }
+}
+
+pub(crate) fn is_share(answer: &Value, code: &str) -> bool {
+    answer["heads"][code]["unit"] == "percent"
+}
+
+/// The name of a place or a thing in this row, when the reader may see it.
+pub(crate) fn name_in(answer: &Value, code: &str, value: &Value) -> Option<String> {
+    answer["names"][code][value.as_str()?]
+        .as_str()
+        .map(str::to_string)
 }
 
 /// Each measure of a report's answer, by code, with what kind of value it is (`money`, `quantity`, `number`).
@@ -744,7 +794,7 @@ mod tests {
         );
         assert_eq!(
             csv_of(&answer),
-            "party,currency,amount_total,line_count\r\n\
+            "party,currency,amount total,line count\r\n\
              CHAN,SGD,120.00,2\r\n\
              LIM,SGD,1234567.89,1234\r\n\
              ,SGD,-3.50,1\r\n"
@@ -763,7 +813,7 @@ mod tests {
         );
         assert_eq!(
             csv_of(&answer),
-            "currency,amount_total\r\nJPY,-1500\r\nBHD,-1.500\r\n"
+            "currency,amount total\r\nJPY,-1500\r\nBHD,-1.500\r\n"
         );
     }
 
@@ -795,7 +845,7 @@ mod tests {
         );
         assert_eq!(
             csv_of(&answer),
-            "account,currency,quantity_total,avg_line\r\nSHOES,,-12.5000,\r\nCASH,SGD,,-5625.0\r\n"
+            "account,currency,quantity total,avg line\r\nSHOES,,-12.5,\r\nCASH,SGD,,-5625\r\n"
         );
     }
 

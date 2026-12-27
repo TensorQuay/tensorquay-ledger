@@ -1,0 +1,27 @@
+# evidence: readable-reports-older-2-4 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M7/T8d-report-page-mutations.sh report.render sent to the gate the format swapped tql takes no code tql saves no file
+# when: 2026-12-27T03:24:18Z
+# commit: 80b187a clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T8d-report-page-mutations.sh: 4 break(s), 4 with tests that saw them last time
+CAUGHT   report.render sent to the gate: 3 test(s) fail (asked the tests of last time)
+           a_question_renders_as_a_saved_report_does
+           a_report_too_long_for_a_page_or_a_saved_report_not_there_writes_no_file
+           exd_008_a_saved_report_as_one_page_and_as_csv
+CAUGHT   the format swapped: 3 test(s) fail (asked the tests of last time)
+           a_question_renders_as_a_saved_report_does
+           a_report_too_long_for_a_page_or_a_saved_report_not_there_writes_no_file
+           exd_008_a_saved_report_as_one_page_and_as_csv
+CAUGHT   tql takes no code: 2 test(s) fail (asked the tests of last time)
+           a_report_too_long_for_a_page_or_a_saved_report_not_there_writes_no_file
+           exd_008_a_saved_report_as_one_page_and_as_csv
+CAUGHT   tql saves no file: 3 test(s) fail (asked the tests of last time)
+           a_question_renders_as_a_saved_report_does
+           a_report_too_long_for_a_page_or_a_saved_report_not_there_writes_no_file
+           exd_008_a_saved_report_as_one_page_and_as_csv
+
+4 caught, 0 missed or not run
+breaks: 4 caught (4 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1
