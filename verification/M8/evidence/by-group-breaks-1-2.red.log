@@ -1,0 +1,35 @@
+# evidence: by-group-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/by-group-mutations.sh a limit in money stands where no money moves the way from everything forgets the classes the way from everything forgets the rest of the group the way writes over what the role has by itself what the role has by itself is not named the way warns of its own last command nothing taken away is not said another role is not named another role is named for what it doesn't give a terminal shows no commands
+# when: 2026-12-27T19:51:24Z
+# commit: 583b9f9 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/by-group-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   a limit in money stands where no money moves: 1 test(s) fail (asked every test)
+           the_way_out_of_a_group_with_a_limit_in_money_can_be_run
+CAUGHT   the way from everything forgets the classes: 1 test(s) fail (asked every test)
+           a_group_held_by_everything_is_not_taken_away_in_silence
+CAUGHT   the way from everything forgets the rest of the group: 1 test(s) fail (asked every test)
+           a_group_held_by_everything_is_not_taken_away_in_silence
+CAUGHT   the way writes over what the role has by itself: 1 test(s) fail (asked every test)
+           a_permission_beside_its_group_goes_and_the_group_is_named
+CAUGHT   what the role has by itself is not named: 1 test(s) fail (asked every test)
+           a_permission_beside_its_group_goes_and_the_group_is_named
+CAUGHT   the way warns of its own last command: 5 test(s) fail (asked every test)
+           a_command_held_by_its_group_is_not_taken_away_in_silence
+           a_group_held_by_everything_is_not_taken_away_in_silence
+           a_permission_beside_its_group_goes_and_the_group_is_named
+           taking_away_what_is_not_there_says_so
+           the_way_out_of_a_group_with_a_limit_in_money_can_be_run
+CAUGHT   nothing taken away is not said: 1 test(s) fail (asked every test)
+           taking_away_what_is_not_there_says_so
+CAUGHT   another role is not named: 1 test(s) fail (asked every test)
+           who_still_may_by_another_role_is_named
+CAUGHT   another role is named for what it doesn't give: 1 test(s) fail (asked every test)
+           who_still_may_by_another_role_is_named
+CAUGHT   a terminal shows no commands: 1 test(s) fail (asked every test)
+           the_commands_to_run_instead_stand_in_the_table
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

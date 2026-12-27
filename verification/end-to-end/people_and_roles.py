@@ -160,6 +160,27 @@ def units_people_and_reach(shop, sums):
     sums.book(TILL_B=200000, SALES_B=-200000)
 
 
+def what_a_group_holds(shop, sums):
+    shop.section("a command taken away from a role that has it by its group")
+    adjust = "stock adjust --location LOC-BUGIS --reason damaged --line sku=SHOE-38-BLK,quantity=1"
+    told = shop.do(
+        "permission set --role staff --resource command:stock.adjust --remove true",
+        code=2,
+        rule="permission.by-group",
+        what="the staff would still write off goods, by their group: refused, with the way",
+        test=lambda x: x["facts"]["group"] == "group:stock-losses" and len(x["facts"]["instead"]) == 3,
+    )
+    way = (told.get("facts") or {}).get("instead") or []
+    failed = []
+    for number, line in enumerate(way):
+        ended, answer = shop.raw([*shop.split(line.removeprefix("tql ")), "--key", f"by-group-{shop.tag}-{number}"])
+        failed += [f"{line}: {answer.get('error')}"] if ended else []
+    shop.check("the way it names, each command as it stands there", way and not failed, failed)
+    shop.do(adjust, who="bugis", code=5, what="now they may not")
+    ended, answer = shop.raw(shop.split("stockcount post --count SC-999999 --key by-group-count"), "bugis")
+    shop.check("and what else the group held, posting a count, is theirs still", ended not in (0, 5), answer)
+
+
 def a_limit_in_money(shop, sums):
     shop.section("a limit in money holds for every command that moves money")
     shop.do(

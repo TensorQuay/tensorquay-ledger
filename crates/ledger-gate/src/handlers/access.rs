@@ -488,6 +488,285 @@ fn limit_holds_for(
     Ok(Some(moving))
 }
 
+/// A pack's own step: an upgrade may drop a command and give its group instead.
+async fn asked_by_installer(tx: &mut Transaction<'static, Postgres>) -> Result<bool, ErrorBody> {
+    sqlx::query_scalar(
+        "select exists (select 1 from foundation.actor a \
+                         where a.kind = 'installer' and a.id::text = current_setting('ledger.actor_id', true))",
+    )
+        .fetch_one(&mut **tx)
+        .await
+        .map_err(database)
+}
+
+/// The group a permission is of, and the permission of the role that holds all of it: its group's, or that of everything.
+fn held_by<'a>(
+    catalogue: &Catalogue,
+    resource: &'a str,
+    held: &'a [ledger_control::Scoped],
+) -> Option<(&'a str, &'a str)> {
+    let group = match resource.split_once(':') {
+        Some(("command" | "read", name)) => catalogue.group(name),
+        Some(("group", group)) if group != "*" => group,
+        _ => return None,
+    };
+    held.iter()
+        .map(|(held, _)| held.as_str())
+        .find(|held| {
+            *held != resource && (held.strip_prefix("group:") == Some(group) || *held == "group:*")
+        })
+        .map(|by| (group, by))
+}
+
+/// A permission as it stands: its scope, and its limits, inputs and proposing where it has any.
+async fn as_it_stands(step: &mut Step<'_>, role: &str, resource: &str) -> Result<Value, ErrorBody> {
+    sqlx::query_scalar(
+        "select jsonb_strip_nulls(jsonb_build_object('scope', scope_kind, 'limits', limits, 'allowed_inputs', allowed_inputs, \
+                                                     'propose', nullif(propose, false))) \
+           from control.permission where business_id = $1::uuid and role_code = $2 and resource = $3",
+    )
+    .bind(step.business)
+    .bind(role)
+    .bind(resource)
+    .fetch_one(&mut **step.tx)
+    .await
+    .map_err(database)
+}
+
+/// The way to take a permission from a role that holds it by a wider one.
+struct Way {
+    /// The commands, in their order: what the role is to keep is given first, then the wider permission goes, and last the one that was
+    /// asked about, by its name. So a stop half-way leaves the role no less than it had, a permission of its own beside the group goes
+    /// too, and the history says what was taken away.
+    instead: Vec<String>,
+    /// What the role has of its own there: it stays as it stands, and isn't among the commands.
+    stays: Vec<String>,
+}
+
+/// Every class a permission may name; `public` is everybody's.
+const CLASSES: [&str; 4] = ["bank", "cost", "internal", "personal"];
+
+async fn way(
+    step: &mut Step<'_>,
+    role: &str,
+    resource: &str,
+    (group, by): (&str, &str),
+    held: &[ledger_control::Scoped],
+) -> Result<Way, ErrorBody> {
+    let whole = as_it_stands(step, role, by).await?;
+    let catalogue = step.modules.catalogue();
+    let has = |resource: &str| held.iter().any(|(held, _)| held == resource);
+    let registry = catalogue.registry();
+    let all: Vec<(String, &str)> = (registry.commands.iter().map(|one| ("command", &one.name)))
+        .chain(registry.reads.iter().map(|one| ("read", &one.name)))
+        .map(|(kind, name)| (format!("{kind}:{name}"), catalogue.group(name)))
+        .collect();
+    let mut others = std::collections::BTreeSet::new();
+    if by == "group:*" {
+        others.extend(
+            all.iter()
+                .filter(|(_, of)| *of != group)
+                .map(|(_, of)| format!("group:{of}")),
+        );
+        others.extend(CLASSES.map(|class| format!("class:{class}")));
+    }
+    // the rest of its group one by one, unless it was the group that was asked about, or the role has that beside everything
+    let its_group = format!("group:{group}");
+    if resource != its_group && (by == its_group || !has(&its_group)) {
+        others.extend(
+            all.iter()
+                .filter(|(one, of)| *of == group && one != resource)
+                .map(|(one, _)| one.clone()),
+        );
+    }
+    let (stays, give): (Vec<String>, Vec<String>) = others.into_iter().partition(|one| has(one));
+    let mut instead: Vec<String> = give
+        .iter()
+        .map(|one| {
+            let mut right = whole.as_object().cloned().unwrap_or_default();
+            if one.starts_with("class:") {
+                right.retain(|name, _| name == "scope");
+            }
+            // a limit on an amount is refused where no money moves
+            let moving = catalogue.moving(|name, group| ledger_control::names(one, name, group));
+            if moving.is_empty()
+                && let Some(limits) = right.get_mut("limits").and_then(Value::as_object_mut)
+            {
+                limits.retain(|name, _| name != "amount_minor" && name != "currency");
+            }
+            ledger_control::permissions::line(role, one, Some(&right))
+        })
+        .collect();
+    for gone in [by, resource] {
+        instead.push(ledger_control::permissions::line(role, gone, None));
+    }
+    Ok(Way { instead, stays })
+}
+
+/// A role's rights add up: a command taken away from a role that holds its group is still the role's. Where that was all it had, nothing
+/// would change: refused, naming the group, with the way. Where the command `had_its_own` permission beside the group, that one goes, as it
+/// may have given more, and the same is said as a warning (M8).
+async fn still_by_group(
+    step: &mut Step<'_>,
+    inputs: &Value,
+    held: &[ledger_control::Scoped],
+    had_its_own: bool,
+) -> Result<Option<Value>, ErrorBody> {
+    let role = inputs["role"].as_str().unwrap_or_default();
+    let resource = inputs["resource"].as_str().unwrap_or_default();
+    let Some((group, by)) = held_by(step.modules.catalogue(), resource, held) else {
+        return Ok(None);
+    };
+    let Way { instead, stays } = way(step, role, resource, (group, by), held).await?;
+    let named = resource.split_once(':').map_or(resource, |(_, name)| name);
+    let own = if stays.is_empty() {
+        String::new()
+    } else {
+        format!(
+            " What {role} has by itself stays as it is: {}.",
+            stays.join(", ")
+        )
+    };
+    let how = format!(
+        "nothing can be taken out of a group. Give the rest of it one by one, then take the group away: the commands stand under \
+         `instead`, to be run in their order.{own} What a later version adds to the group, {role} won't get by itself"
+    );
+    if had_its_own {
+        return Ok(Some(json!({
+            "warning": "permission.still-by-group",
+            "message": format!(
+                "{role}'s own permission {named} is gone, and {role} still has {named} as {by} gives it: {how}"
+            ),
+            "group": by,
+            "instead": instead,
+            "stays": stays,
+        })));
+    }
+    Err(ErrorBody::new(
+        ledger_api::ErrorCode::Refused,
+        format!("{role} would still have {named}: it holds {by}, and {how}"),
+    )
+    .with_rule("permission.by-group", "access")
+    .with_fact("group", by)
+    .with_fact("instead", instead)
+    .with_fact("stays", stays))
+}
+
+/// Whether somebody took away the group that the permission is of, or everything, from this role: then one that isn't there by its own
+/// name was the role's, and taking it away by name says so in the history. Asked only where the role holds neither.
+async fn gone_with_its_group(
+    step: &mut Step<'_>,
+    role: &str,
+    resource: &str,
+) -> Result<bool, ErrorBody> {
+    let catalogue = step.modules.catalogue();
+    let name = resource.split_once(':').map_or("", |(_, name)| name);
+    let known = catalogue.command(name).is_some() || catalogue.read(name).is_some();
+    if !known && !resource.starts_with("group:") {
+        return Ok(false);
+    }
+    let wider = [
+        "group:*".to_string(),
+        format!("group:{}", catalogue.group(name)),
+    ];
+    sqlx::query_scalar(
+        "select exists (select 1 from kernel.event e \
+          where e.business_id = $1::uuid and e.command = 'permission.set' and e.result ->> 'role' = $2 \
+            and e.result ->> 'resource' = any ($3) and e.result ->> 'resource' <> $4)",
+    )
+    .bind(step.business)
+    .bind(role)
+    .bind(&wider[..])
+    .bind(resource)
+    .fetch_one(&mut **step.tx)
+    .await
+    .map_err(database)
+}
+
+/// A person's roles add up too: who holds this role, and still may by another one. Said, not refused (M8).
+async fn still_by_another_role(
+    step: &mut Step<'_>,
+    role: &str,
+    resource: &str,
+) -> Result<Option<Value>, ErrorBody> {
+    let found: Vec<(String, String, String)> = sqlx::query_as(
+        "select distinct a.code, g.role_code, p.resource \
+           from control.role_grant mine \
+           join control.role_grant g on g.business_id = mine.business_id and g.actor_id = mine.actor_id \
+                and g.role_code <> mine.role_code and g.revoked_at is null \
+                and coalesce(g.valid_to > pg_catalog.clock_timestamp(), true) \
+           join control.permission p on p.business_id = g.business_id and p.role_code = g.role_code \
+           join foundation.actor a on a.business_id = g.business_id and a.id = g.actor_id \
+          where mine.business_id = $1::uuid and mine.role_code = $2 and mine.revoked_at is null \
+            and coalesce(mine.valid_to > pg_catalog.clock_timestamp(), true) \
+          order by a.code, g.role_code",
+    )
+    .bind(step.business)
+    .bind(role)
+    .fetch_all(&mut **step.tx)
+    .await
+    .map_err(database)?;
+    let catalogue = step.modules.catalogue();
+    let (kind, named) = resource.split_once(':').unwrap_or(("", resource));
+    let gives = |held: &str| {
+        held == resource
+            || held == "group:*"
+            || (matches!(kind, "command" | "read")
+                && ledger_control::names(held, named, catalogue.group(named)))
+    };
+    let mut who: Vec<Value> = found
+        .iter()
+        .filter(|(_, _, held)| gives(held))
+        .map(|(actor, other, _)| json!({"actor": actor, "role": other}))
+        .collect();
+    who.dedup();
+    if who.is_empty() {
+        return Ok(None);
+    }
+    let said: Vec<String> = who
+        .iter()
+        .map(|one| {
+            let word = |name: &str| one[name].as_str().unwrap_or_default();
+            format!("{} as {}", word("actor"), word("role"))
+        })
+        .collect();
+    Ok(Some(json!({
+        "warning": "permission.by-another-role",
+        "message": format!("who holds another role too may still have {resource} by it: {}", said.join(", ")),
+        "who": who,
+    })))
+}
+
+/// The other side of it: a limit set on a command does nothing while the role holds its group without one. Said, not refused: the group
+/// may be the next to go (M8).
+async fn lifted_by_group(
+    step: &mut Step<'_>,
+    inputs: &Value,
+    held: &[ledger_control::Scoped],
+) -> Result<Option<Value>, ErrorBody> {
+    let role = inputs["role"].as_str().unwrap_or_default();
+    let resource = inputs["resource"].as_str().unwrap_or_default();
+    let Some((_, by)) = held_by(step.modules.catalogue(), resource, held) else {
+        return Ok(None);
+    };
+    let whole = as_it_stands(step, role, by).await?;
+    let narrows = |name: &str| {
+        !matches!(&inputs[name], Value::Null | Value::Bool(false)) && whole[name].is_null()
+    };
+    Ok(["limits", "allowed_inputs", "propose"]
+        .into_iter()
+        .any(narrows)
+        .then(|| {
+            json!({
+                "warning": "permission.lifted-by-group",
+                "message": format!(
+                    "{role} holds {by} too, without that, and permissions add up: it does nothing while the group is there. To take the \
+                     group away: tql permission set --role {role} --resource '{by}' --remove true",
+                ),
+            })
+        }))
+}
+
 /// `permission.set`: the permission set or taken away; the reply warns when the role then sees more documents than its
 /// permissions on documents say (M8).
 pub(super) struct SetPermission;
@@ -501,9 +780,19 @@ impl Handler for SetPermission {
         GROUP
     }
 
-    fn execute<'a>(&'a self, step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
+    fn execute<'a>(&'a self, mut step: Step<'a>, inputs: &'a Value) -> Boxed<'a, Done> {
         Box::pin(async move {
             let holds_for = limit_holds_for(inputs, step.modules.catalogue())?;
+            let there: bool = sqlx::query_scalar(
+                "select exists (select 1 from control.permission \
+                  where business_id = $1::uuid and role_code = $2 and resource = $3)",
+            )
+            .bind(step.business)
+            .bind(inputs["role"].as_str())
+            .bind(inputs["resource"].as_str())
+            .fetch_one(&mut **step.tx)
+            .await
+            .map_err(database)?;
             let mut result =
                 kernel_call(step.tx, "select control.set_permission($1)", inputs.clone()).await?;
             if let Some(holds_for) = holds_for {
@@ -518,7 +807,27 @@ impl Handler for SetPermission {
             .fetch_all(&mut **step.tx)
             .await
             .map_err(database)?;
+            let removed = inputs["remove"] == json!(true);
+            let role = inputs["role"].as_str().unwrap_or_default();
+            let resource = inputs["resource"].as_str().unwrap_or_default();
             let mut done = Done::of(result);
+            if removed && !asked_by_installer(step.tx).await? {
+                done.warnings
+                    .extend(still_by_group(&mut step, inputs, &held, there).await?);
+                done.warnings
+                    .extend(still_by_another_role(&mut step, role, resource).await?);
+            }
+            if !removed && let Some(warning) = lifted_by_group(&mut step, inputs, &held).await? {
+                done.warnings.push(warning);
+            }
+            if removed && !there && !gone_with_its_group(&mut step, role, resource).await? {
+                done.warnings.push(json!({
+                    "warning": "permission.not-there",
+                    "message": format!(
+                        "{role} had no permission {resource}: nothing was taken away"
+                    ),
+                }));
+            }
             let group_of = |command: &str| step.modules.catalogue().group(command);
             if let Some((wide, narrow)) = ledger_control::widened_sight(&held, &group_of) {
                 done.warnings.push(json!({

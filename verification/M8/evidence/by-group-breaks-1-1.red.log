@@ -1,0 +1,38 @@
+# evidence: by-group-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/by-group-mutations.sh a command held by its group goes in silence a permission beside its group is refused what the group still gives is not said a pack's own step is refused everything is not looked at a group is not looked at the way gives the command again the way loses the limits the way widens the scope the way ends with the group, not with the command
+# when: 2026-12-27T19:50:02Z
+# commit: 583b9f9 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/by-group-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   a command held by its group goes in silence: 6 test(s) fail (asked every test)
+           a_command_held_by_its_group_is_not_taken_away_in_silence
+           a_group_held_by_everything_is_not_taken_away_in_silence
+           a_permission_beside_its_group_goes_and_the_group_is_named
+           the_way_out_of_a_group_with_a_limit_in_money_can_be_run
+           the_way_takes_the_command_s_own_permission_too
+           who_still_may_by_another_role_is_named
+CAUGHT   a permission beside its group is refused: 1 test(s) fail (asked every test)
+           a_permission_beside_its_group_goes_and_the_group_is_named
+CAUGHT   what the group still gives is not said: 1 test(s) fail (asked every test)
+           a_permission_beside_its_group_goes_and_the_group_is_named
+CAUGHT   a pack's own step is refused: 1 test(s) fail (asked every test)
+           a_pack_s_step_takes_a_command_away_beside_its_group
+CAUGHT   everything is not looked at: 1 test(s) fail (asked every test)
+           a_group_held_by_everything_is_not_taken_away_in_silence
+CAUGHT   a group is not looked at: 1 test(s) fail (asked every test)
+           a_group_held_by_everything_is_not_taken_away_in_silence
+CAUGHT   the way gives the command again: 1 test(s) fail (asked every test)
+           a_command_held_by_its_group_is_not_taken_away_in_silence
+CAUGHT   the way loses the limits: 2 test(s) fail (asked every test)
+           a_command_held_by_its_group_is_not_taken_away_in_silence
+           the_way_out_of_a_group_with_a_limit_in_money_can_be_run
+CAUGHT   the way widens the scope: 1 test(s) fail (asked every test)
+           a_command_held_by_its_group_is_not_taken_away_in_silence
+CAUGHT   the way ends with the group, not with the command: 2 test(s) fail (asked every test)
+           a_command_held_by_its_group_is_not_taken_away_in_silence
+           the_way_takes_the_command_s_own_permission_too
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

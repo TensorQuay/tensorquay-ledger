@@ -1038,6 +1038,47 @@ fn a_command_as_a_table_is_one_line_and_its_exit_code_stays() {
     assert!(shown.contains("may not go below zero"), "{shown}");
 }
 
+/// A refusal, or a warning, that names commands to run instead: a person at a terminal sees them too, a line each, as they are typed.
+#[test]
+fn the_commands_to_run_instead_stand_in_the_table() {
+    let lines = [
+        "tql permission set --role staff --resource group:stock-losses --remove true",
+        "tql permission set --role staff --resource 'group:*' --remove true",
+    ];
+    let shown_of = |fake: Fake, code: i32| {
+        // any command will do: the table prints what an answer names, and this service knows `account add`
+        let asked = "account add --code X --name X --kind quantity --output table";
+        let words: Vec<&str> = asked.split(' ').collect();
+        let (out, _) = tql(&fake.url(), &words);
+        assert_eq!(out.status.code(), Some(code));
+        text(&out)
+    };
+    let refused = shown_of(
+        Fake::start(move |_| {
+            let body = ErrorBody::new(ErrorCode::Refused, "staff would still have stock.adjust")
+                .with_rule("permission.by-group", "access")
+                .with_fact("instead", lines.map(String::from).to_vec());
+            (422, Reply::error("c", body).to_json())
+        }),
+        2,
+    );
+    let warned = shown_of(
+        Fake::start(move |asked| {
+            let (status, body) = done(asked);
+            let mut reply: serde_json::Value = serde_json::from_str(&body).unwrap();
+            reply["warnings"] = json!([{"warning": "permission.still-by-group", "message": "still by its group", "instead": lines}]);
+            (status, reply.to_string())
+        }),
+        0,
+    );
+    assert!(warned.contains("warning: still by its group\n"), "{warned}");
+    for shown in [refused, warned] {
+        for line in lines {
+            assert!(shown.contains(&format!("\n  {line}\n")), "{shown}");
+        }
+    }
+}
+
 #[test]
 fn an_output_that_is_neither_is_named() {
     let fake = Fake::start(balances);

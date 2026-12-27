@@ -1,0 +1,156 @@
+# evidence: by-group (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledger-gate --test roles --test installer || r=1; scripts/capped cargo test --no-fail-fast -p tql --test tql instead || r=1; exit $r
+# when: 2026-12-27T19:30:57Z
+# commit: 583b9f9 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 4.52s
+     Running tests/installer.rs (target/debug/build/ledger-gate/3e8febe015099d5d/out/installer-3e8febe015099d5d)
+
+running 5 tests
+test a_pack_s_step_takes_a_command_away_beside_its_group ... ok
+test the_installer_s_gate_upgrades_a_pack_to_a_higher_version ... ok
+test the_installer_s_gate_runs_every_command_and_records_what_a_pack_made ... ok
+test the_installer_s_gate_removes_a_pack_and_keeps_its_rules ... ok
+test the_service_s_gate_refuses_the_installer_and_its_commands ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running tests/roles.rs (target/debug/build/ledger-gate/eb22fd55a4150142/out/roles-eb22fd55a4150142)
+
+running 21 tests
+test a_limit_that_the_group_lifts_is_warned_of ... FAILED
+test a_group_held_by_everything_is_not_taken_away_in_silence ... FAILED
+test a_command_held_by_its_group_is_not_taken_away_in_silence ... FAILED
+test a_permission_beside_its_group_goes_and_the_group_is_named ... FAILED
+test a_permission_that_widens_what_a_role_sees_is_set_with_a_warning ... ok
+test a_role_for_people_is_not_granted_to_an_agent_nor_the_reverse_and_the_owner_keeps_owner ... ok
+test acc_006_an_agent_has_no_more_than_its_person ... ok
+test acc_016_a_role_of_the_business_own_is_granted_used_revoked ... ok
+test an_employee_is_added_with_a_warning ... ok
+test acc_020_a_grant_has_dates ... ok
+test acc_017_who_may_change_access ... ok
+test every_change_to_roles_and_grants_raises_the_access_epoch ... ok
+test reads_are_permitted_too ... ok
+test taking_away_what_is_not_there_says_so ... FAILED
+test gat_021_a_key_belongs_to_its_actor ... ok
+test the_starter_roles_ship_with_every_business_and_the_owner_holds_owner ... ok
+test the_way_out_of_a_group_with_a_limit_in_money_can_be_run ... FAILED
+test the_chain_covers_the_person_an_agent_acted_for ... ok
+test the_owner_sees_who_holds_which_role_and_takes_one_away ... ok
+test who_still_may_by_another_role_is_named ... FAILED
+test the_way_takes_the_command_s_own_permission_too ... FAILED
+
+failures:
+
+---- a_limit_that_the_group_lifts_is_warned_of stdout ----
+
+thread 'a_limit_that_the_group_lifts_is_warned_of' (182978) panicked at crates/ledger-gate/tests/roles.rs:1274:13:
+index out of bounds: the len is 0 but the index is 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_group_held_by_everything_is_not_taken_away_in_silence stdout ----
+
+thread 'a_group_held_by_everything_is_not_taken_away_in_silence' (182977) panicked at crates/ledger-gate/tests/roles.rs:1157:32:
+group:journal: Reply { kind: Result, correlation_id: "permission.set-18f53322fc857137", idempotency_key: Some("t1"), replayed: false, state_token: None, result: Some(Object {"kind": String("permission"), "propose": Bool(false), "resource": String("group:journal"), "role": String("till")}), warnings: [], error: None }
+
+---- a_command_held_by_its_group_is_not_taken_away_in_silence stdout ----
+
+thread 'a_command_held_by_its_group_is_not_taken_away_in_silence' (182976) panicked at crates/ledger-gate/tests/roles.rs:1006:28:
+Reply { kind: Result, correlation_id: "permission.set-18f53322fc153752", idempotency_key: Some("t1"), replayed: false, state_token: None, result: Some(Object {"kind": String("permission"), "propose": Bool(false), "resource": String("command:hold.void"), "role": String("till")}), warnings: [], error: None }
+
+---- a_permission_beside_its_group_goes_and_the_group_is_named stdout ----
+
+thread 'a_permission_beside_its_group_goes_and_the_group_is_named' (182979) panicked at crates/ledger-gate/tests/roles.rs:1090:16:
+index out of bounds: the len is 0 but the index is 0
+
+---- taking_away_what_is_not_there_says_so stdout ----
+
+thread 'taking_away_what_is_not_there_says_so' (183320) panicked at crates/ledger-gate/tests/roles.rs:1217:9:
+index out of bounds: the len is 0 but the index is 0
+
+---- the_way_out_of_a_group_with_a_limit_in_money_can_be_run stdout ----
+
+thread 'the_way_out_of_a_group_with_a_limit_in_money_can_be_run' (183432) panicked at crates/ledger-gate/tests/roles.rs:1050:40:
+called `Option::unwrap()` on a `None` value
+
+---- who_still_may_by_another_role_is_named stdout ----
+
+thread 'who_still_may_by_another_role_is_named' (183587) panicked at crates/ledger-gate/tests/roles.rs:1192:17:
+index out of bounds: the len is 0 but the index is 0
+
+---- the_way_takes_the_command_s_own_permission_too stdout ----
+
+thread 'the_way_takes_the_command_s_own_permission_too' (183583) panicked at crates/ledger-gate/tests/roles.rs:1125:40:
+called `Option::unwrap()` on a `None` value
+
+
+failures:
+    a_command_held_by_its_group_is_not_taken_away_in_silence
+    a_group_held_by_everything_is_not_taken_away_in_silence
+    a_limit_that_the_group_lifts_is_warned_of
+    a_permission_beside_its_group_goes_and_the_group_is_named
+    taking_away_what_is_not_there_says_so
+    the_way_out_of_a_group_with_a_limit_in_money_can_be_run
+    the_way_takes_the_command_s_own_permission_too
+    who_still_may_by_another_role_is_named
+
+test result: FAILED. 13 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.96s
+
+error: test failed, to rerun pass `-p ledger-gate --test roles`
+error: 1 target failed:
+    `-p ledger-gate --test roles`
+   Compiling serde_core v1.0.229
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling httparse v1.10.1
+   Compiling serde v1.0.229
+   Compiling once_cell v1.21.4
+   Compiling serde_json v1.0.154
+   Compiling http v1.5.0
+   Compiling rustls v0.23.48
+   Compiling syn v3.0.10
+   Compiling digest v0.11.3
+   Compiling memchr v2.8.3
+   Compiling sha2 v0.11.1
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling ureq-proto v0.7.1
+   Compiling serde_derive v1.0.229
+   Compiling base64 v0.22.1
+   Compiling toml v1.2.2+spec-1.1.0
+   Compiling pem v3.0.6
+   Compiling rcgen v0.13.2
+   Compiling rustls-platform-verifier v0.7.1
+   Compiling ureq v3.5.2
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `test` profile [unoptimized] target(s) in 4.00s
+     Running tests/tql.rs (target/debug/build/tql/e3744a1046d30543/out/tql-e3744a1046d30543)
+
+running 1 test
+test the_commands_to_run_instead_stand_in_the_table ... FAILED
+
+failures:
+
+---- the_commands_to_run_instead_stand_in_the_table stdout ----
+
+thread 'the_commands_to_run_instead_stand_in_the_table' (185915) panicked at crates/tql/tests/tql.rs:1074:5:
+done: account.add
+warning: {"instead":["tql permission set --role staff --resource group:stock-losses --remove true","tql permission set --role staff --resource 'group:*' --remove true"],"message":"still by its group","warning":"permission.still-by-group"}
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_commands_to_run_instead_stand_in_the_table
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p tql --test tql`
+error: 1 target failed:
+    `-p tql --test tql`
+# ----
+# exit code: 1

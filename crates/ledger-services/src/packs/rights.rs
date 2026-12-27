@@ -2,6 +2,7 @@
 //! two gives more, and both in a person's words. What a person set or took away last stays, whatever an upgrade brings.
 
 use super::plan::Step;
+use ledger_control::permissions::{line, list, words};
 use serde_json::{Map, Value};
 
 /// A permission that stays wider than the pack's: a question for the owner until somebody answers it.
@@ -239,23 +240,6 @@ fn pairs(right: &Map<String, Value>, name: &str) -> Map<String, Value> {
         .unwrap_or_default()
 }
 
-/// The words an input may be, however they were given: a list, or separated by commas.
-fn list(value: &Value) -> Vec<String> {
-    words(value)
-        .split(',')
-        .map(|word| word.trim().to_string())
-        .filter(|word| !word.is_empty())
-        .collect()
-}
-
-fn words(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        Value::Array(all) => all.iter().map(words).collect::<Vec<_>>().join(","),
-        other => other.to_string(),
-    }
-}
-
 /// Whether one number, as it is written, is above another; the gate takes digits with at most four places.
 fn above(one: &str, other: &str) -> bool {
     let read = |text: &str| -> Option<i128> {
@@ -317,39 +301,7 @@ fn said(resource: &str, right: &Map<String, Value>) -> String {
 
 /// The command that sets the permission so, or takes it away.
 fn command(role: &str, right: Right<'_>) -> String {
-    let start = format!(
-        "tql permission set --role {role} --resource {}",
-        quoted(right.resource)
-    );
-    let Some(right) = right.word else {
-        return format!("{start} --remove true");
-    };
-    let mut line = format!("{start} --scope {}", scope(right));
-    for (option, name) in [("limits", "limits"), ("allowed-inputs", "allowed_inputs")] {
-        let given: Vec<String> = pairs(right, name)
-            .iter()
-            .map(|(name, value)| format!("{name}:{}", list(value).join(",")))
-            .collect();
-        if !given.is_empty() {
-            line = format!("{line} --{option} {}", quoted(&given.join(";")));
-        }
-    }
-    if right.get("propose") == Some(&Value::Bool(true)) {
-        line.push_str(" --propose true");
-    }
-    line
-}
-
-/// In quotes a shell takes nothing out of, where it would.
-fn quoted(text: &str) -> String {
-    if text
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || "-_.,:".contains(c))
-    {
-        text.to_string()
-    } else {
-        format!("'{}'", text.replace('\'', "'\\''"))
-    }
+    line(role, right.resource, right.word)
 }
 
 #[cfg(test)]

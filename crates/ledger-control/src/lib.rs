@@ -15,6 +15,7 @@ pub mod currencies;
 pub mod expressions;
 pub mod files;
 pub mod imports;
+pub mod permissions;
 pub mod reports;
 pub mod rules;
 pub mod setup;

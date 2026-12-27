@@ -572,6 +572,26 @@ async fn a_raised_command_swapped_for_its_group_is_asked_about_once() {
     assert_eq!(b.asked().await.len(), 1);
 }
 
+/// The owner had raised a command that a version now gives by its group only. The command the upgrade names to take the pack's is not
+/// refused for the group: what the owner had given goes, and what the group gives stays.
+#[tokio::test]
+async fn the_way_to_the_pack_s_is_open_beside_a_group() {
+    let b = business().await;
+    b.sets("hold.post", 50).await;
+    let kept = b
+        .upgraded(&pack("1.1", &[("journal.post", 20), ("group:journal", 20)]))
+        .await;
+    assert!(
+        about(&kept, "hold.post 50 a day")
+            .ends_with("--role staff --resource command:hold.post --remove true"),
+        "{kept:?}"
+    );
+    assert_eq!(b.may("hold.post").await.as_deref(), Some("50"));
+    b.takes("hold.post").await;
+    assert_eq!(b.may("hold.post").await, None);
+    assert_eq!(b.may("group:journal").await.as_deref(), Some("20"));
+}
+
 /// A stop after the group was given: the upgrade run again still says what the group brought back.
 #[tokio::test]
 async fn a_group_given_before_a_stop_is_told_after_it() {
