@@ -862,3 +862,445 @@ async fn an_employee_is_added_with_a_warning() {
             .contains(warned)
     );
 }
+
+/// A role of its own at the till, with these permissions.
+async fn role_with(g: &Gate, permissions: &[Value]) {
+    ok(
+        g,
+        "role.add",
+        json!({"code": "till", "name": "Till", "for_kind": "person"}),
+        "till",
+    )
+    .await;
+    for (n, permission) in permissions.iter().enumerate() {
+        ok(
+            g,
+            "permission.set",
+            permission.clone(),
+            &format!("till-{n}"),
+        )
+        .await;
+    }
+}
+
+async fn taken(g: &Gate, resource: &str, key: &str) -> Reply {
+    let inputs = json!({"role": "till", "resource": resource, "remove": true});
+    g.run("permission.set", &request(inputs), Some(key), false)
+        .await
+}
+
+async fn holds(db: &TestDb) -> Vec<String> {
+    sqlx::query_scalar(
+        "select resource from control.permission where role_code = 'till' order by resource",
+    )
+    .fetch_all(&db.owner)
+    .await
+    .unwrap()
+}
+
+/// Mei, at the till: what she may run and read, and the classes she sees.
+async fn may(db: &TestDb, g: &Gate) -> std::collections::BTreeSet<String> {
+    let business: String = sqlx::query_scalar("select id::text from foundation.business")
+        .fetch_one(&db.owner)
+        .await
+        .unwrap();
+    let (mei, registry) = (person("mei"), g.catalogue().registry());
+    let mut found = std::collections::BTreeSet::new();
+    for one in registry.commands.iter().chain(&registry.reads) {
+        let group = g.catalogue().group(&one.name);
+        if ledger_control::authorize(&db.app, &business, &mei, &one.name, group, &Map::new())
+            .await
+            .is_ok()
+        {
+            found.insert(one.name.clone());
+        }
+    }
+    let sight = ledger_control::sight(&db.app, &business, &mei).await;
+    found.extend(
+        sight
+            .unwrap()
+            .classes
+            .iter()
+            .map(|one| format!("class {one}")),
+    );
+    found
+}
+
+async fn mei_at_the_till(g: &Gate) {
+    ok(
+        g,
+        "actor.add",
+        json!({"code": "mei", "kind": "person"}),
+        "mei",
+    )
+    .await;
+    ok(
+        g,
+        "role.grant",
+        json!({"actor": "mei", "role": "till", "units": ["ROOT"]}),
+        "mei-till",
+    )
+    .await;
+}
+
+/// The way an answer prints, run as it stands: each command is taken, and none has a warning about what isn't there.
+async fn run_the_way(g: &Gate, instead: &Value) {
+    let pairs = |text: &str| -> Value {
+        let one = |pair: &str| {
+            pair.split_once(':')
+                .map(|(name, value)| (name.to_string(), json!(value)))
+        };
+        Value::Object(text.split(';').filter_map(one).collect())
+    };
+    for (n, line) in instead.as_array().unwrap().iter().enumerate() {
+        let line = line.as_str().unwrap();
+        let words: Vec<&str> = line
+            .strip_prefix("tql permission set ")
+            .unwrap()
+            .split(' ')
+            .collect();
+        let mut inputs = Map::new();
+        for option in words.chunks(2) {
+            let (name, value) = (
+                option[0].trim_start_matches("--"),
+                option[1].trim_matches('\''),
+            );
+            let value = match name {
+                "limits" | "allowed-inputs" => pairs(value),
+                "remove" | "propose" => json!(value == "true"),
+                _ => json!(value),
+            };
+            inputs.insert(name.replace('-', "_"), value);
+        }
+        let reply = g
+            .run(
+                "permission.set",
+                &request(Value::Object(inputs)),
+                Some(&format!("way-{n}")),
+                false,
+            )
+            .await;
+        assert!(reply.is_ok(), "{line}: {reply:?}");
+        for warning in reply.warnings() {
+            assert_eq!(
+                warning["warning"], "permission.widens-sight",
+                "{line}: {warning}"
+            );
+        }
+    }
+}
+
+/// A command taken away from a role that holds its whole group would still be the role's: refused, with the group and the way. The
+/// way, run as it is printed, leaves the role everything but that command.
+#[tokio::test]
+async fn a_command_held_by_its_group_is_not_taken_away_in_silence() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    let group = json!({"role": "till", "resource": "group:journal", "scope": "unit", "limits": {"per_day": "20"}});
+    role_with(&g, &[group]).await;
+    mei_at_the_till(&g).await;
+    let mut before = may(&db, &g).await;
+    let refused = taken(&g, "command:hold.void", "t1").await;
+    let error = refused
+        .error_body()
+        .unwrap_or_else(|| panic!("{refused:?}"));
+    assert_eq!(error.rule.as_ref().unwrap().id, "permission.by-group");
+    for said in [
+        "till would still have hold.void: it holds group:journal",
+        "What a later version adds to the group, till won't get by itself",
+    ] {
+        assert!(error.message.contains(said), "{}", error.message);
+    }
+    assert_eq!(error.facts["group"], "group:journal");
+    assert_eq!(holds(&db).await, ["group:journal"], "nothing changed");
+    // what stays is given first, as the group was; then the group goes, and last the command, by its name
+    let instead: Vec<String> = serde_json::from_value(error.facts["instead"].clone()).unwrap();
+    let post = "tql permission set --role till --resource command:hold.post --scope unit --limits per_day:20";
+    assert!(instead.iter().any(|line| line == post), "{instead:#?}");
+    assert_eq!(
+        instead[instead.len() - 2..],
+        [
+            "tql permission set --role till --resource group:journal --remove true",
+            "tql permission set --role till --resource command:hold.void --remove true"
+        ]
+    );
+    let named = instead.iter().filter(|line| line.contains("hold.void"));
+    assert_eq!(named.count(), 1, "not given first: {instead:#?}");
+    run_the_way(&g, &error.facts["instead"]).await;
+    assert!(before.remove("hold.void"), "{before:?}");
+    assert_eq!(may(&db, &g).await, before);
+}
+
+/// The group has a limit in money, which is refused where no money moves: the way has it only where it holds.
+#[tokio::test]
+async fn the_way_out_of_a_group_with_a_limit_in_money_can_be_run() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    role_with(
+        &g,
+        &[
+            json!({"role": "till", "resource": "group:journal", "scope": "unit",
+                 "limits": {"amount_minor": "20000", "currency": "SGD", "per_day": "20"}}),
+        ],
+    )
+    .await;
+    mei_at_the_till(&g).await;
+    let mut before = may(&db, &g).await;
+    let refused = taken(&g, "command:hold.post", "t1").await;
+    let instead = refused.error_body().unwrap().facts["instead"].clone();
+    run_the_way(&g, &instead).await;
+    assert!(before.remove("hold.post"), "{before:?}");
+    assert_eq!(may(&db, &g).await, before);
+    let limits: Vec<(String, Value)> = sqlx::query_as(
+        "select resource, limits from control.permission where role_code = 'till' \
+          and resource in ('command:hold.void', 'command:journal.post') order by resource",
+    )
+    .fetch_all(&db.owner)
+    .await
+    .unwrap();
+    assert_eq!(limits[0].1, json!({"per_day": "20"}), "it moves no money");
+    assert_eq!(
+        limits[1].1,
+        json!({"amount_minor": "20000", "currency": "SGD", "per_day": "20"})
+    );
+}
+
+/// A command with a permission of its own beside its group: that one may give more than the group, so it goes. The answer says that the
+/// role still has the command, by the group, and the way. What else the role has by itself stays, isn't written over, and is named.
+#[tokio::test]
+async fn a_permission_beside_its_group_goes_and_the_group_is_named() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    let a_day = |resource: &str, most: &str| json!({"role": "till", "resource": resource, "scope": "unit", "limits": {"per_day": most}});
+    role_with(
+        &g,
+        &[
+            a_day("group:journal", "20"),
+            a_day("command:hold.void", "50"),
+            a_day("command:hold.post", "3"),
+        ],
+    )
+    .await;
+    mei_at_the_till(&g).await;
+    let mut before = may(&db, &g).await;
+    let gone = taken(&g, "command:hold.void", "t1").await;
+    assert!(gone.is_ok(), "{gone:?}");
+    assert_eq!(holds(&db).await, ["command:hold.post", "group:journal"]);
+    assert_eq!(may(&db, &g).await, before, "by the group");
+    let said = gone.warnings()[0].clone();
+    assert_eq!(said["warning"], "permission.still-by-group", "{said}");
+    let message = said["message"].as_str().unwrap();
+    assert!(
+        message.contains("till still has hold.void as group:journal gives it")
+            && message.contains("What till has by itself stays as it is: command:hold.post."),
+        "{message}"
+    );
+    assert_eq!(said["group"], "group:journal");
+    assert_eq!(said["stays"], json!(["command:hold.post"]));
+    run_the_way(&g, &said["instead"]).await;
+    assert!(before.remove("hold.void"));
+    assert_eq!(may(&db, &g).await, before);
+    let own: Value = sqlx::query_scalar(
+        "select limits from control.permission where role_code = 'till' and resource = 'command:hold.post'",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    assert_eq!(own, json!({"per_day": "3"}), "the owner's own");
+}
+
+/// Refused with a permission of its own there, the last command of the way takes that one too: the owner had tried a limit first.
+#[tokio::test]
+async fn the_way_takes_the_command_s_own_permission_too() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    role_with(
+        &g,
+        &[json!({"role": "till", "resource": "group:journal", "scope": "unit"})],
+    )
+    .await;
+    mei_at_the_till(&g).await;
+    let mut before = may(&db, &g).await;
+    let refused = taken(&g, "command:hold.void", "t1").await;
+    let instead = refused.error_body().unwrap().facts["instead"].clone();
+    // between the answer and its commands somebody sets a limit on it
+    let limit = json!({"role": "till", "resource": "command:hold.void", "scope": "unit", "limits": {"per_day": "2"}});
+    ok(&g, "permission.set", limit, "limit").await;
+    run_the_way(&g, &instead).await;
+    assert!(before.remove("hold.void"));
+    assert_eq!(may(&db, &g).await, before);
+}
+
+/// A group, or a command, is held by everything (`group:*`): the way gives the other groups, the classes and the rest of its group.
+#[tokio::test]
+async fn a_group_held_by_everything_is_not_taken_away_in_silence() {
+    for (resource, named) in [
+        ("group:journal", None),
+        ("command:hold.void", Some("hold.void")),
+    ] {
+        let db = TestDb::fresh().await;
+        let g = gate(&db).await;
+        role_with(
+            &g,
+            &[json!({"role": "till", "resource": "group:*", "scope": "unit"})],
+        )
+        .await;
+        mei_at_the_till(&g).await;
+        let mut before = may(&db, &g).await;
+        assert!(
+            before.contains("class cost") && before.contains("class bank"),
+            "{before:?}"
+        );
+        let refused = taken(&g, resource, "t1").await;
+        let error = refused
+            .error_body()
+            .unwrap_or_else(|| panic!("{resource}: {refused:?}"));
+        assert_eq!(error.facts["group"], "group:*");
+        run_the_way(&g, &error.facts["instead"]).await;
+        before.retain(|name| match named {
+            Some(gone) => name != gone,
+            None => name.starts_with("class ") || g.catalogue().group(name) != "journal",
+        });
+        assert_eq!(may(&db, &g).await, before, "{resource}");
+        assert!(!holds(&db).await.contains(&"group:*".to_string()));
+    }
+}
+
+/// A person's roles add up: the answer names who holds this role and still may by another one.
+#[tokio::test]
+async fn who_still_may_by_another_role_is_named() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    role_with(
+        &g,
+        &[
+            json!({"role": "till", "resource": "command:hold.void", "scope": "unit"}),
+            json!({"role": "till", "resource": "command:party.redact", "scope": "unit"}),
+        ],
+    )
+    .await;
+    mei_at_the_till(&g).await;
+    ok(
+        &g,
+        "role.grant",
+        json!({"actor": "mei", "role": "manager", "units": ["ROOT"]}),
+        "mei-manager",
+    )
+    .await;
+    let gone = taken(&g, "command:hold.void", "t1").await;
+    assert!(gone.is_ok(), "{gone:?}");
+    let said = &gone.warnings()[0];
+    assert_eq!(said["warning"], "permission.by-another-role", "{said}");
+    assert_eq!(said["who"], json!([{"actor": "mei", "role": "manager"}]));
+    assert!(
+        said["message"].as_str().unwrap().contains("mei as manager"),
+        "{said}"
+    );
+    // the managers may not erase anybody: nothing to say
+    let other = taken(&g, "command:party.redact", "t2").await;
+    assert!(other.is_ok() && other.warnings().is_empty(), "{other:?}");
+}
+
+/// Nothing was there: the answer is good, as the role hasn't got it, and says that nothing was taken away.
+#[tokio::test]
+async fn taking_away_what_is_not_there_says_so() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    role_with(
+        &g,
+        &[json!({"role": "till", "resource": "command:hold.post"})],
+    )
+    .await;
+    let nothing = taken(&g, "command:hold.viod", "t1").await;
+    assert!(nothing.is_ok(), "{nothing:?}");
+    assert_eq!(
+        nothing.warnings()[0]["warning"],
+        "permission.not-there",
+        "{nothing:?}"
+    );
+    assert!(
+        taken(&g, "command:hold.post", "t2")
+            .await
+            .warnings()
+            .is_empty()
+    );
+    // a command that went with everything is taken away by its name in the end; a name nobody knows went with nothing
+    let everything = json!({"role": "till", "resource": "group:*", "scope": "unit"});
+    ok(&g, "permission.set", everything, "all").await;
+    assert!(taken(&g, "group:*", "t3").await.is_ok());
+    let quiet = taken(&g, "command:hold.void", "t4").await;
+    assert!(quiet.is_ok() && quiet.warnings().is_empty(), "{quiet:?}");
+    let typed = taken(&g, "command:hold.viod", "t5").await;
+    assert_eq!(
+        typed.warnings()[0]["warning"],
+        "permission.not-there",
+        "{typed:?}"
+    );
+}
+
+/// The other side: a limit on a command does nothing beside its group without one, and the answer warns. With a limit on the group
+/// too, or on a command of another group, there is nothing to say.
+#[tokio::test]
+async fn a_limit_that_the_group_lifts_is_warned_of() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    role_with(
+        &g,
+        &[json!({"role": "till", "resource": "group:journal", "scope": "unit"})],
+    )
+    .await;
+    let set = async |resource: &str, more: Value, key: &str| -> Vec<Value> {
+        let mut inputs = json!({"role": "till", "resource": resource, "scope": "unit"});
+        inputs
+            .as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        let reply = g
+            .run("permission.set", &request(inputs), Some(key), false)
+            .await;
+        assert!(reply.is_ok(), "{key}: {reply:?}");
+        let warnings = serde_json::to_value(reply.warnings()).unwrap();
+        warnings
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|one| one["warning"] == "permission.lifted-by-group")
+            .cloned()
+            .collect()
+    };
+    let limit = json!({"limits": {"per_day": "2"}});
+    let said = set("command:hold.void", limit.clone(), "w1").await;
+    assert!(
+        said[0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("till holds group:journal too"),
+        "{said:?}"
+    );
+    assert_eq!(
+        set("command:hold.void", json!({"propose": true}), "w2")
+            .await
+            .len(),
+        1
+    );
+    assert_eq!(
+        set("command:hold.void", json!({}), "w3").await.len(),
+        0,
+        "it narrows nothing"
+    );
+    assert_eq!(
+        set("command:party.add", limit.clone(), "w4").await.len(),
+        0,
+        "of another group"
+    );
+    assert_eq!(
+        set("group:journal", limit.clone(), "w5").await.len(),
+        0,
+        "the group itself"
+    );
+    assert_eq!(
+        set("command:hold.void", limit, "w6").await.len(),
+        0,
+        "the group has a limit too"
+    );
+}

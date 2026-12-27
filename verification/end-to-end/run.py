@@ -35,6 +35,7 @@ STEPS = [
     (packs_and_files.packs_files_and_reports, EVERYWHERE),
     (the_shop.a_shops_work, EVERYWHERE),
     (the_agents.agents_sell, EVERYWHERE),
+    (people_and_roles.what_a_group_holds, EVERYWHERE),
     (people_and_roles.a_limit_in_money, EVERYWHERE),
     (people_and_roles.whose_events, EVERYWHERE),
     (approvals_and_rules.two_rules_and_a_stopped_agent, EVERYWHERE),
@@ -67,7 +68,7 @@ UPGRADE = [
 
 # How many checks a whole run has. A step that ends early, or a loop over nothing, has fewer, and every one of them
 # holds: so the number is known here. Whoever adds a check raises it.
-EXPECTED = {"practice": 640, "install": 675, "upgrade": 57}
+EXPECTED = {"practice": 644, "install": 679, "upgrade": 57}
 
 
 def every_step_is_listed():

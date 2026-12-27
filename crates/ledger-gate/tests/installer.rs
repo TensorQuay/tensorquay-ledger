@@ -591,3 +591,44 @@ async fn the_installer_s_gate_upgrades_a_pack_to_a_higher_version() {
     );
     db.drop().await;
 }
+
+/// A pack may drop a command and give its group instead: its own steps are not held up as a person's would be (M8).
+#[tokio::test]
+async fn a_pack_s_step_takes_a_command_away_beside_its_group() {
+    let db = TestDb::fresh().await;
+    business(&db).await;
+    let g = Gate::open_as_installer(db.owner.clone()).await.unwrap();
+    let mut newer = begin();
+    newer["version"] = json!("1.1");
+    for (version, command, inputs, key) in [
+        ("1.0", "pack.begin", begin(), "begin"),
+        (
+            "1.0",
+            "permission.set",
+            json!({"role": "staff", "resource": "command:hold.void", "scope": "unit"}),
+            "permission:staff/command:hold.void",
+        ),
+        ("1.0", "pack.finish", json!({"code": "ref-x"}), "finish"),
+        ("1.1", "pack.begin", newer, "begin"),
+        (
+            "1.1",
+            "permission.set",
+            json!({"role": "staff", "resource": "group:journal", "scope": "unit"}),
+            "permission:staff/group:journal",
+        ),
+        (
+            "1.1",
+            "permission.set",
+            json!({"role": "staff", "resource": "command:hold.void", "remove": true}),
+            "remove:permission:staff/command:hold.void",
+        ),
+    ] {
+        let source = format!("ref-x@{version}");
+        let key = format!("pack:{source}:{key}");
+        let reply = as_installer(&g, command, inputs, Some(&source), &key).await;
+        assert!(reply.is_ok(), "{key}: {reply:?}");
+        // nobody reads a way out of the group there, and the pack gives the group on purpose
+        let warned = |one: &Value| one["warning"] == "permission.still-by-group";
+        assert!(!reply.warnings().iter().any(warned), "{key}: {reply:?}");
+    }
+}

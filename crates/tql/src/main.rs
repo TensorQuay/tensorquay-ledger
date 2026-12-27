@@ -1874,6 +1874,9 @@ fn table(text: &str, name: &str) -> String {
                 Some(rule) => shown.push_str(&format!("{code}: {}: {}\n", rule.id, body.message)),
                 None => shown.push_str(&format!("{code}: {}\n", body.message)),
             }
+            if let Some(instead) = body.facts.get("instead") {
+                shown.push_str(&to_run(instead));
+            }
         }
     } else if let Some(result) = reply.result_value() {
         // a command's answer carries its key, or is a preview; a read's never does (M4, task 10: the shape of the
@@ -1915,9 +1918,20 @@ fn table(text: &str, name: &str) -> String {
         }
     }
     for warning in reply.warnings() {
-        shown.push_str(&format!("warning: {}\n", cell(warning)));
+        match (warning["message"].as_str(), warning.get("instead")) {
+            (Some(message), Some(instead)) => {
+                shown.push_str(&format!("warning: {message}\n{}", to_run(instead)));
+            }
+            _ => shown.push_str(&format!("warning: {}\n", cell(warning))),
+        }
     }
     shown
+}
+
+/// The commands an answer says to run instead, a line each, as they are typed (M8).
+fn to_run(instead: &Value) -> String {
+    let lines = instead.as_array().into_iter().flatten();
+    lines.map(|line| format!("  {}\n", cell(line))).collect()
 }
 
 /// A request as who decides on it reads it: its inputs in the words the service gives beside them, and as they were sent.

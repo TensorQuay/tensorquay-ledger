@@ -1035,6 +1035,14 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
   **The same holds for a role of your own:** a session sees as far as the widest of its read permissions.
   `group:master-data-read` at a location already reads every item, party and setting, so give it the scope you give
   `group:journal-read`; `permission set` warns when the two differ.
+- **Take one command away from a role:** `tql permission set --role staff --resource command:stock.adjust --remove true`.
+  - **Where the role has it by its group** (here `group:stock-losses`), that is refused: the role would still have it. Under `instead` stand the commands
+    that do it; run them in their order: every other command of the group first, given as the group was, then the group away, and last the command
+    itself, so that the history says what was taken away. What the role has by itself stays as it is, and is named. **A number a day** held for the
+    group together; now each command has that number of its own. What a later version adds to the group, the role doesn't get by itself any more.
+  - **Where the role has the command by itself as well,** that permission goes, and the answer warns that the group still gives the command.
+  - **Who has another role as well** may still have the command by that one: the answer names them.
+  - Taking away what the role hasn't got changes nothing, and the answer warns: look for a mistyped name.
 - **What goods cost is told to who holds `class:cost`:** the owner, a manager, the accountant and their back-office agents. Staff
   and the assistant agent get the same answers without it; `tql describe <command>` lists such parts under `left_out`.
   Events (`tql event list`) are shown without it too; what is stored, and its hash, are whole. **Whoever reads the journal
