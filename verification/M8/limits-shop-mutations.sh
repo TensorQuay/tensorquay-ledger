@@ -70,7 +70,7 @@ breaks() {
 }
 
 breaks 'a limit is kept on journals only' $G \
-  '            ledger_control::keep_money(&permit.limited, &moved)?;' \
+  '            kept.money(&moved);' \
   ''
 breaks 'another currency passes a limit' $C \
   '    if amount > 0 && (of != currency || amount > most) {' \
@@ -79,8 +79,8 @@ breaks 'the limit itself is over' $C \
   '    if amount > 0 && (of != currency || amount > most) {' \
   '    if amount > 0 && (of != currency || amount >= most) {'
 breaks 'an approver'\''s limit is not kept' $G \
-  '            _ => ledger_control::keep_money(&permit.limited, &moves),' \
-  '            _ => Ok(()),'
+  '                kept.money(&moves);' \
+  '                let _ = &moves;'
 breaks 'a request does not keep what it would move' $K \
   '   where p.business_id = foundation.current_business() and p.number = $1 and p.status = '\''pending'\'' and p.moves is null' \
   '   where false'

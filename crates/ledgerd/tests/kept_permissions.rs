@@ -489,13 +489,14 @@ async fn a_profile_leaves_what_stands() {
     );
 }
 
-/// The other way round: a version gives a whole group, and with it the command the owner took away and the one they made narrower. The
+/// The other way round: a version gives a whole group, and with it the command the owner took away and the one they let the staff only propose. The
 /// group is given, as the staff need it; what it brings back is said first, and asked about. Once the group is gone, so is the question.
 #[tokio::test]
 async fn a_group_that_brings_a_command_back_is_told() {
     let b = business().await;
     b.takes("hold.void").await;
-    b.sets("hold.post", 2).await;
+    let proposed = json!({"role": "staff", "resource": "command:hold.post", "scope": "unit", "propose": true, "limits": {"per_day": "20"}});
+    b.owner("permission.set", proposed, "proposed").await;
     let rights = [
         ("journal.post", 20),
         ("hold.post", 20),
@@ -506,7 +507,7 @@ async fn a_group_that_brings_a_command_back_is_told() {
     for part in [
         "the pack gives staff the whole group journal 20 a day",
         "hold.void, which owner took away on",
-        "hold.post, which owner set to 2 a day",
+        "hold.post, which owner set to 20 a day, at their units, as a proposal only",
         "No command can be taken out of a group",
         "--resource group:journal --remove true",
     ] {
@@ -529,8 +530,8 @@ async fn a_group_that_brings_a_command_back_is_told() {
     assert_eq!(b.asked().await, Vec::<String>::new());
 }
 
-/// A version drops a command and gives its whole group instead. The owner had made it narrower: the group's line says that it comes back,
-/// and no second question says the opposite.
+/// A version drops a command and gives its whole group instead. The owner had given it a lower limit: that holds beside the group, and is
+/// said, with no question. Nothing comes back.
 #[tokio::test]
 async fn a_command_swapped_for_its_group_is_asked_about_once() {
     let b = business().await;
@@ -544,12 +545,11 @@ async fn a_command_swapped_for_its_group_is_asked_about_once() {
     assert_eq!(b.may("hold.void").await.as_deref(), Some("2"));
     assert_eq!(kept.len(), 1, "{kept:?}");
     assert!(
-        kept[0].contains("hold.void, which owner set to 2 a day"),
+        kept[0].starts_with("staff may run hold.void 2 a day")
+            && kept[0].contains("The pack gives it by the whole group journal, 20 a day"),
         "{kept:?}"
     );
-    let asked = b.asked().await;
-    assert_eq!(asked.len(), 1, "{asked:?}");
-    assert!(asked[0].contains("the whole group journal"), "{asked:?}");
+    assert_eq!(b.asked().await, Vec::<String>::new());
 }
 
 /// The same with a command the owner had raised: the group gives less, so the question is about the owner's, and says what the pack gives.

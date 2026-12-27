@@ -737,34 +737,65 @@ async fn still_by_another_role(
     })))
 }
 
-/// The other side of it: a limit set on a command does nothing while the role holds its group without one. Said, not refused: the group
-/// may be the next to go (M8).
-async fn lifted_by_group(
+/// The other side of it, a permission beside its group's, each said and not refused, as the group may be the next to go (M8):
+/// - inputs narrowed on a command, or that it is only proposed, do nothing while the role holds its group without;
+/// - a limit does hold, as far as the command's own permission reaches; where only the group reaches, the group's counts;
+/// - one that reaches further than its group gives the command in every shop: mostly a `--scope` that was left out.
+async fn beside_its_group(
     step: &mut Step<'_>,
     inputs: &Value,
     held: &[ledger_control::Scoped],
-) -> Result<Option<Value>, ErrorBody> {
+) -> Result<Vec<Value>, ErrorBody> {
     let role = inputs["role"].as_str().unwrap_or_default();
     let resource = inputs["resource"].as_str().unwrap_or_default();
     let Some((_, by)) = held_by(step.modules.catalogue(), resource, held) else {
-        return Ok(None);
+        return Ok(Vec::new());
     };
     let whole = as_it_stands(step, role, by).await?;
     let narrows = |name: &str| {
         !matches!(&inputs[name], Value::Null | Value::Bool(false)) && whole[name].is_null()
     };
-    Ok(["limits", "allowed_inputs", "propose"]
-        .into_iter()
-        .any(narrows)
-        .then(|| {
-            json!({
-                "warning": "permission.lifted-by-group",
-                "message": format!(
-                    "{role} holds {by} too, without that, and permissions add up: it does nothing while the group is there. To take the \
-                     group away: tql permission set --role {role} --resource '{by}' --remove true",
-                ),
-            })
-        }))
+    // `own` limits what is read; a command runs everywhere with it
+    let everywhere = |scope: &Value| match scope.as_str() {
+        None | Some("all") => true,
+        Some("own") => !resource.starts_with("read:"),
+        _ => false,
+    };
+    let (its, ours) = (everywhere(&whole["scope"]), everywhere(&inputs["scope"]));
+    let mut found = Vec::new();
+    if narrows("allowed_inputs") || narrows("propose") {
+        found.push(json!({
+            "warning": "permission.lifted-by-group",
+            "message": format!(
+                "{role} holds {by} too, without that, and permissions add up: which inputs, and proposing only, do nothing while the group is \
+                 there. First give {role} the rest of the group one by one, then take the group away: tql permission set --role {role} \
+                 --resource '{by}' --remove true"
+            ),
+        }));
+    }
+    if narrows("limits") && its && !ours {
+        found.push(json!({
+            "warning": "permission.limit-reaches-less",
+            "message": format!(
+                "the limit holds in the shops of who has the role {role}; elsewhere {by} counts, without it. For every shop: the same \
+                 with --scope all"
+            ),
+        }));
+    }
+    if ours && !its {
+        let scope = whole["scope"].as_str().unwrap_or("unit");
+        let mut right = inputs.as_object().cloned().unwrap_or_default();
+        right.insert("scope".into(), json!(scope));
+        found.push(json!({
+            "warning": "permission.wider-than-its-group",
+            "message": format!(
+                "{role} has {} in every shop by this, while {by} reaches their own only. If that isn't meant, give it as the group is",
+                resource.split_once(':').map_or(resource, |(_, name)| name)
+            ),
+            "instead": [ledger_control::permissions::line(role, resource, Some(&right))],
+        }));
+    }
+    Ok(found)
 }
 
 /// `permission.set`: the permission set or taken away; the reply warns when the role then sees more documents than its
@@ -817,8 +848,9 @@ impl Handler for SetPermission {
                 done.warnings
                     .extend(still_by_another_role(&mut step, role, resource).await?);
             }
-            if !removed && let Some(warning) = lifted_by_group(&mut step, inputs, &held).await? {
-                done.warnings.push(warning);
+            if !removed && !asked_by_installer(step.tx).await? {
+                done.warnings
+                    .extend(beside_its_group(&mut step, inputs, &held).await?);
             }
             if removed && !there && !gone_with_its_group(&mut step, role, resource).await? {
                 done.warnings.push(json!({

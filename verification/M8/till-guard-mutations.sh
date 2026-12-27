@@ -210,8 +210,8 @@ breaks 'a fact may have the name of an input' $M \
   'if taken.contains(&fact.name) {' \
   'if false && taken.contains(&fact.name) {'
 breaks 'the limit does not say who can go on' $N \
-  'A manager, or another whose' \
-  'Nobody, nor another whose'
+  'such as a manager there' \
+  'such as nobody there'
 breaks 'a sale tells no fact' $A \
   '"sale.record" => vec![UNDER_COST, TAX_SHORT],' \
   '"sale.record" => vec![TAX_SHORT],'

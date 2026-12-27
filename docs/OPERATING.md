@@ -467,8 +467,8 @@ On an install, each goes through `scripts/ledgerd --name bugis`, with the pack f
 - **What you decided on a permission stays.** If somebody here was the last to change what a role may do, or to take it away, an upgrade leaves it so
   and says it under `kept`: who decided, when, what the pack would give, and the `tql permission set` that takes the pack's.
   - **A whole group you took away** (`group:sales`) doesn't come back as single commands of it.
-  - **The other way round it can:** where a new version gives a whole group, a single command of it that you took away or limited is let through
-    by the group. The upgrade says so first and opens a task. No command can be taken out of a group: take the group away and give its commands
+  - **The other way round it can:** where a new version gives a whole group, a single command of it that you took away, or let only be proposed, is let
+    through by the group. A lower limit of yours on the command holds. The upgrade says so first and opens a task. No command can be taken out of a group: take the group away and give its commands
     one by one.
   - **What stays wider than the pack's** comes first, and is a task: `tql task list`. Take the pack's with the command it names, or close the
     task and say why. Once you have closed it, the same question isn't asked again. The next upgrade closes it by itself where the
@@ -1082,7 +1082,9 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
 - **`group:audit` at one unit** gives the events of that unit only. Their numbers have no gaps in the whole business, so the
   reader can tell from them how much happens at the others, not what.
 - **A role can have a limit on an amount:** the most one command of it may move, and how many a day.
-  `tql permission set --role till --resource command:sale.record --limits 'amount_minor:10000;currency:SGD;per_day:50'`.
+  `tql permission set --role till --resource command:sale.record --scope unit --limits 'amount_minor:10000;currency:SGD;per_day:50'`.
+  - **Say `--scope unit`:** without it the role gets the command in every shop. Where the role has the command's group in its own shops only, the
+    answer warns, with the right line.
   - A sale, an invoice, a quote, a payment and a refund count with their total, tax in it and discounts off; an exchange with
     the goods given back, whatever is paid on top: 100.00 stops a swap of shoes at 120.00 for others at 120.00; a payout with its gross; goods received or lost with their cost; a journal with its lines.
   - A command in another currency is over the limit, whatever its amount.
@@ -1092,6 +1094,10 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
     one costs: give staff no limit in money on what is lost, but a number a day.
   - On a command that moves no money such a limit is refused. On a group the answer says for which commands it holds.
   - Who approves a held command keeps to their own limit too.
+  - **Which limit counts:** within a role, a limit on a command goes before one on its group. Who has two roles may do what either of them allows,
+    each in its own shops: a manager in one shop who is staff in another has the staff's limits there. A number a day counts what was done in the
+    shops where that role holds. Goods moved straight from one shop to another count at both; an amount that lands in two shops counts whole at each.
+  - Which inputs a command may have, and that it is only proposed, do not go before the group: take the group away for that (above, "Take one command away from a role").
 
 ## Who may do what, and somebody leaves
 

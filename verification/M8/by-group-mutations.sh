@@ -124,10 +124,16 @@ breaks 'a terminal shows no commands' $T \
 breaks 'a terminal shows a warning'\''s commands as data' $T \
   '(Some(message), Some(instead)) => {' \
   '(Some(message), Some(instead)) if message.is_empty() => {'
-breaks 'a limit the group lifts is not said' $A \
+breaks 'a limit that reaches less than its group is not said' $A \
+  'if narrows("limits") && its && !ours {' \
+  'if narrows("limits") && its && ours {'
+breaks 'one that reaches every shop is not said' $A \
+  'if ours && !its {' \
+  'if ours && its {'
+breaks 'what the group lifts is not said' $A \
   'let narrows = |name: &str| {' \
   'let narrows = |name: &str| name.is_empty() && {'
-breaks 'a limit on both is warned of' $A \
+breaks 'what the group has too is warned of' $A \
   '&& whole[name].is_null()' \
   '&& !whole["scope"].is_null()'
 

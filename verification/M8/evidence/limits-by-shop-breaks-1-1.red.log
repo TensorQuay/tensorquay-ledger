@@ -1,0 +1,50 @@
+# evidence: limits-by-shop-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/limits-by-shop-mutations.sh the group goes before its command two roles are taken for one a limit is asked in every shop alike what only proposes frees what runs a role granted twice reaches one shop only the order of the rows is the database's one shop is enough for both the agent's person is not asked nobody asks where it landed the refusal doesn't say whose limit
+# when: 2026-12-27T22:10:54Z
+# commit: 36104cf7 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/limits-by-shop-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   the group goes before its command: 4 test(s) fail (asked every test)
+           a_limit_on_a_command_holds_beside_its_group_s
+           a_transfer_between_two_shops_goes_on_working
+           tests::a_command_s_word_goes_as_far_as_it_reaches
+           tests::what_is_said_of_a_command_goes_before_its_group
+CAUGHT   two roles are taken for one: 1 test(s) fail (asked every test)
+           tests::two_roles_add_up_each_in_its_own_shops
+CAUGHT   a limit is asked in every shop alike: 9 test(s) fail (asked every test)
+           a_refund_of_another_shop_s_sale_asks_both
+           a_transfer_between_two_shops_goes_on_working
+           an_agent_keeps_to_its_person_s_limit_shop_by_shop
+           an_amount_is_asked_where_it_lands
+           each_shop_asks_its_own_limit
+           tests::a_command_s_word_goes_as_far_as_it_reaches
+           tests::a_right_that_only_proposes_frees_none_that_runs
+           tests::two_roles_add_up_each_in_its_own_shops
+           who_decides_is_asked_where_the_held_one_lands
+CAUGHT   what only proposes frees what runs: 1 test(s) fail (asked every test)
+           tests::a_right_that_only_proposes_frees_none_that_runs
+CAUGHT   a role granted twice reaches one shop only: 3 test(s) fail (asked every test)
+           one_role_in_two_shops_has_one_number_a_day
+           tests::one_permission_by_two_grants_is_one_way
+           who_decides_is_asked_where_the_held_one_lands
+CAUGHT   the order of the rows is the database's: 1 test(s) fail (asked every test)
+           tests::two_roles_add_up_each_in_its_own_shops
+CAUGHT   one shop is enough for both: 1 test(s) fail (asked every test)
+           a_refund_of_another_shop_s_sale_asks_both
+CAUGHT   the agent's person is not asked: 2 test(s) fail (asked every test)
+           an_agent_keeps_to_its_person_s_limit_shop_by_shop
+           an_agents_commands_count_against_its_persons_limit
+CAUGHT   nobody asks where it landed: 6 test(s) fail (asked every test)
+           a_limit_on_a_command_holds_beside_its_group_s
+           a_refund_of_another_shop_s_sale_asks_both
+           a_transfer_between_two_shops_goes_on_working
+           an_agent_keeps_to_its_person_s_limit_shop_by_shop
+           an_amount_is_asked_where_it_lands
+           each_shop_asks_its_own_limit
+CAUGHT   the refusal doesn't say whose limit: 1 test(s) fail (asked every test)
+           each_shop_asks_its_own_limit
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

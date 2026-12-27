@@ -1,0 +1,17 @@
+# evidence: limits-by-shop-older-12-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/kept-permissions-mutations.sh a lower limit that holds beside the group is not said a lower limit that holds beside the group is asked about a lower limit that holds beside the group is passed over
+# when: 2026-12-27T22:20:05Z
+# commit: 36104cf7 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/kept-permissions-mutations.sh: 3 break(s), 0 with tests that saw them last time
+CAUGHT   a lower limit that holds beside the group is not said: 1 test(s) fail (asked every test)
+           a_command_swapped_for_its_group_is_asked_about_once
+CAUGHT   a lower limit that holds beside the group is asked about: 1 test(s) fail (asked every test)
+           a_command_swapped_for_its_group_is_asked_about_once
+CAUGHT   a lower limit that holds beside the group is passed over: 1 test(s) fail (asked every test)
+           a_command_swapped_for_its_group_is_asked_about_once
+restored: the tests pass again on the code as it is
+breaks: 3 caught (0 by the tests of last time, 3 by every test), 0 missed or not run
+# ----
+# exit code: 1

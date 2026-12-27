@@ -150,6 +150,8 @@ pub struct Holdings {
 #[derive(Debug, Clone)]
 struct Granted {
     actor: String,
+    /// The role it is of: within one role the most exact permission counts, between two they add up (M8).
+    role: String,
     resource: String,
     allowed_inputs: Option<serde_json::Value>,
     scope_kind: String,
@@ -192,6 +194,7 @@ impl Holdings {
                 .collect(),
             granted: vec![Granted {
                 actor: "installer".into(),
+                role: "installer".into(),
                 resource: "group:*".into(),
                 allowed_inputs: None,
                 scope_kind: "all".into(),
@@ -216,7 +219,7 @@ impl Holdings {
             "select a.code, a.id::text, p.resource, p.allowed_inputs, p.scope_kind, \
                     coalesce(array_agg(distinct s.id::text) filter (where s.id is not null), '{}'), p.limits, \
                     (extract(epoch from g.valid_from) * 1000000)::bigint, \
-                    (extract(epoch from g.valid_to) * 1000000)::bigint, coalesce(p.propose, false) \
+                    (extract(epoch from g.valid_to) * 1000000)::bigint, coalesce(p.propose, false), g.role_code \
                from foundation.actor a \
                left join control.role_grant g on g.business_id = a.business_id and g.actor_id = a.id \
                     and g.revoked_at is null \
@@ -226,7 +229,8 @@ impl Holdings {
                left join foundation.org_unit s on s.business_id = a.business_id and starts_with(s.path, gun.path) \
               where a.business_id = $1::uuid and a.code = any($2) \
               group by a.code, a.id, g.id, g.valid_from, g.valid_to, p.resource, p.allowed_inputs, p.scope_kind, \
-                       p.limits, p.propose",
+                       p.limits, p.propose, g.role_code \
+              order by a.code, g.role_code, p.resource, g.id",
         )
         .bind(business)
         .bind(&who)
@@ -240,6 +244,7 @@ impl Holdings {
             if let Some(resource) = row.get::<Option<String>, _>(2) {
                 holdings.granted.push(Granted {
                     actor,
+                    role: row.get(10),
                     resource,
                     allowed_inputs: row.get(3),
                     scope_kind: row.get(4),
@@ -301,14 +306,7 @@ pub fn authorize_on(
             .live(now)
             .filter(|g| g.actor == actor && matches(g) && !(running && g.propose))
         {
-            let this = match granted.scope_kind.as_str() {
-                // what an actor makes is its own: "own" limits what it reads, not where it may write
-                "all" | "own" => Reach::everywhere(),
-                _ => Reach {
-                    all: false,
-                    units: granted.units.iter().cloned().collect(),
-                },
-            };
+            let this = reach_of_scope(granted);
             reach = Some(reach.map_or(this.clone(), |so_far| so_far.union(&this)));
         }
         reach
@@ -327,38 +325,45 @@ pub fn authorize_on(
         let running = both(true);
         let may_run = running.is_some();
         let runs = running.unwrap_or_default();
-        // the limits that apply, for the actor and, for an agent, its person too: a holder with any matching
-        // permission without limits is not limited; otherwise its first matching permission's limits apply
-        let mut limited = Vec::new();
-        for holder in who.iter() {
-            let matching: Vec<&Granted> = holdings
+        // every permission that matches, for the actor and, for an agent, its person too, each with where it reaches and its limits
+        let mut ways = Vec::new();
+        for holder in &who {
+            let mut theirs: Vec<Way> = Vec::new();
+            for granted in holdings
                 .live(now)
                 .filter(|g| g.actor == *holder && matches(g))
-                .collect();
-            let limits: Vec<(String, serde_json::Value)> = matching
-                .iter()
-                .filter_map(|granted| {
-                    granted
-                        .limits
-                        .clone()
-                        .filter(|l| l.as_object().is_some_and(|o| !o.is_empty()))
-                        .map(|l| (granted.resource.clone(), l))
-                })
-                .collect();
-            if !matching.is_empty() && limits.len() == matching.len() {
-                let (resource, limits) = limits[0].clone();
-                limited.push(Limited {
+            {
+                let reach = reach_of_scope(granted);
+                // one role granted twice, a shop each time, is one permission: its number a day is one for both
+                if let Some(way) = theirs
+                    .iter_mut()
+                    .find(|way| way.role == granted.role && way.resource == granted.resource)
+                {
+                    way.reach = way.reach.union(&reach);
+                    continue;
+                }
+                theirs.push(Way {
                     holder: holder.clone(),
-                    resource,
-                    limits,
+                    role: granted.role.clone(),
+                    resource: granted.resource.clone(),
+                    reach,
+                    runs: !granted.propose,
+                    limits: granted.limits.clone().filter(|limits| {
+                        limits.as_object().is_some_and(|limits| !limits.is_empty())
+                    }),
                 });
             }
+            // always in one order: the locks of a day's count, and the words of a refusal
+            theirs.sort_by(|one, other| {
+                (&one.role, &one.resource).cmp(&(&other.role, &other.resource))
+            });
+            ways.extend(theirs);
         }
         return Ok(Permit {
             reach,
             runs,
             may_run,
-            limited,
+            ways,
         });
     }
     let asker = match &principal.on_behalf_of {
@@ -371,6 +376,18 @@ pub fn authorize_on(
     )
 }
 
+/// Where one permission of a grant reaches.
+fn reach_of_scope(granted: &Granted) -> Reach {
+    match granted.scope_kind.as_str() {
+        // what an actor makes is its own: "own" limits what it reads, not where it may write
+        "all" | "own" => Reach::everywhere(),
+        _ => Reach {
+            all: false,
+            units: granted.units.iter().cloned().collect(),
+        },
+    }
+}
+
 /// What `authorize` allows: where the command may land, and the limits it must keep.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Permit {
@@ -380,7 +397,8 @@ pub struct Permit {
     pub runs: Reach,
     /// Whether any permission that runs matches: what a command landing on no unit needs to run.
     pub may_run: bool,
-    pub limited: Vec<Limited>,
+    /// The permissions that let it, each with its limits: which of them count is asked where it lands (M8). None: nothing is limited.
+    pub ways: Vec<Way>,
 }
 
 impl Permit {
@@ -391,120 +409,284 @@ impl Permit {
     }
 }
 
-/// A limit that applies: whose (the actor, or an agent's person), from which permission, and what it says.
+/// One permission of one role that lets somebody (the actor, or an agent's person) run a command: where it reaches, whether it runs or
+/// only proposes, and its limits, or none (M8).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Limited {
+pub struct Way {
     pub holder: String,
+    pub role: String,
     pub resource: String,
-    pub limits: serde_json::Value,
+    pub reach: Reach,
+    pub runs: bool,
+    pub limits: Option<serde_json::Value>,
 }
 
-/// Keep the limits of a permit, inside the command's own transaction (M3, task 6). The amount and the quantity are
-/// the sums of a journal's positive lines; the count is of the holder's committed commands of that permission in the
-/// business's day, reversed ones included, an agent's for its person counted too. The count first takes a lock per
-/// holder and permission, so two commands at once cannot both be the last one allowed. `groups` names the group of a
-/// command, as the gate's registry does.
-pub async fn keep_limits(
-    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
-    business: &str,
-    limited: &[Limited],
-    inputs: &serde_json::Value,
-    groups: &(dyn Fn(&str) -> &'static str + Sync),
-) -> Result<(), ErrorBody> {
-    for limit in limited {
-        let number = |key: &str| {
-            limit.limits.get(key).and_then(|v| {
-                v.as_str()
-                    .map(str::to_string)
-                    .or_else(|| v.as_i64().map(|n| n.to_string()))
-            })
+impl Way {
+    /// A command before its group, and that before everything.
+    fn exactness(&self) -> u8 {
+        match self.resource.split_once(':') {
+            Some(("group", "*")) => 0,
+            Some(("group", _)) => 1,
+            _ => 2,
+        }
+    }
+}
+
+/// The holder's ways that count at a unit, by their place in `ways`; of a command that lands in none, wherever they reach. Where one
+/// of them runs, those that only propose say nothing. Of each role the most exact counts; between roles they add up (M8).
+fn counting_at(ways: &[Way], holder: &str, unit: Option<&str>) -> Vec<usize> {
+    let there: Vec<usize> = (0..ways.len())
+        .filter(|n| ways[*n].holder == holder)
+        .filter(|n| unit.is_none_or(|unit| ways[*n].reach.covers(unit)))
+        .collect();
+    let runs = there.iter().any(|n| ways[*n].runs);
+    let asked: Vec<usize> = there
+        .into_iter()
+        .filter(|n| ways[*n].runs || !runs)
+        .collect();
+    let more_exact = |n: usize| {
+        asked.iter().any(|other| {
+            ways[*other].role == ways[n].role && ways[*other].exactness() > ways[n].exactness()
+        })
+    };
+    asked.iter().copied().filter(|n| !more_exact(*n)).collect()
+}
+
+/// What the limits of a permit say of one command: which ways it is over the limit of. Each unit it lands in needs one that stands (M8).
+#[derive(Debug)]
+pub struct Kept<'a> {
+    ways: &'a [Way],
+    refused: Vec<Option<ErrorBody>>,
+}
+
+impl<'a> Kept<'a> {
+    fn of(ways: &'a [Way]) -> Self {
+        Self {
+            ways,
+            refused: vec![None; ways.len()],
+        }
+    }
+
+    fn holders(&self) -> Vec<&'a str> {
+        let mut holders: Vec<&str> = self.ways.iter().map(|way| way.holder.as_str()).collect();
+        holders.dedup();
+        holders
+    }
+
+    /// One of these stands, or the first of them says why not.
+    fn one_stands(&self, of: &[usize]) -> Result<(), ErrorBody> {
+        if of.iter().any(|n| self.refused[*n].is_none()) {
+            return Ok(());
+        }
+        // none is there at all: where the reach was asked first, nobody comes here
+        let Some((way, mut error)) = of
+            .first()
+            .and_then(|n| Some((&self.ways[*n], self.refused[*n].clone()?)))
+        else {
+            return Err(not_permitted());
         };
-        let lines = inputs
-            .get("lines")
-            .and_then(serde_json::Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        if let (Some(most), Some(currency)) = (number("amount_minor"), number("currency")) {
-            let most: i64 = most.parse().unwrap_or(0);
-            // each currency's own sum: one that is not the limit's is over it, not passed over (M8)
-            let mut moved: std::collections::BTreeMap<String, i64> = Default::default();
-            for line in &lines {
-                if let (Some(of), Some(amount)) = (
-                    line.get("currency").and_then(serde_json::Value::as_str),
-                    line.get("amount_minor").and_then(serde_json::Value::as_i64),
-                ) && amount > 0
-                {
-                    *moved.entry(of.to_string()).or_default() += amount;
-                }
-            }
-            for (of, amount) in moved {
-                within_amount(&limit.holder, most, &currency, amount, &of)?;
+        // whose limit it is: somebody with two roles has two
+        let holder = format!("over the limit of {}", way.holder);
+        error.message = error
+            .message
+            .replacen(&holder, &format!("{holder} as {}", way.role), 1);
+        Err(error.with_fact("role", way.role.as_str()))
+    }
+
+    /// Before it is known where it lands: a command that no way lets through anywhere needn't be tried.
+    fn anywhere(&self) -> Result<(), ErrorBody> {
+        for holder in self.holders() {
+            let theirs: Vec<usize> = (0..self.ways.len())
+                .filter(|n| self.ways[*n].holder == holder)
+                .collect();
+            self.one_stands(&theirs)?;
+        }
+        Ok(())
+    }
+
+    /// Every unit it lands in has, for the actor and for an agent's person, a way of its own that stands.
+    pub fn at(&self, units: &[String]) -> Result<(), ErrorBody> {
+        let mut places: Vec<Option<&str>> = units.iter().map(|unit| Some(unit.as_str())).collect();
+        if places.is_empty() {
+            places.push(None);
+        }
+        for unit in places {
+            for holder in self.holders() {
+                self.one_stands(&counting_at(self.ways, holder, unit))
+                    .map_err(|error| match unit {
+                        // the gate says it by its code
+                        Some(unit) => error.with_fact("unit", unit),
+                        None => error,
+                    })?;
             }
         }
-        if let Some(most) = number("quantity") {
-            // decimals are summed and compared by the database, which counts exactly
-            let (asked, beyond): (String, bool) = sqlx::query_as(
-                "select coalesce(sum(q) filter (where q > 0), 0)::text, coalesce(sum(q) filter (where q > 0), 0) > $2::numeric \
-                   from (select (l ->> 'quantity')::numeric as q from jsonb_array_elements($1::jsonb) l where l ? 'quantity') x",
-            )
-            .bind(serde_json::Value::Array(lines.clone()))
-            .bind(&most)
-            .fetch_one(&mut **tx)
-            .await
-            .map_err(away)?;
-            if beyond {
-                return Err(over("access.limit-quantity", &limit.holder, asked, most));
-            }
-        }
-        if let Some(most) = number("per_day") {
-            let most: i64 = most.parse().unwrap_or(0);
-            sqlx::query("select pg_advisory_xact_lock(hashtextextended($1 || '|' || $2 || '|' || $3, 4207))")
-                .bind(business)
-                .bind(&limit.holder)
-                .bind(&limit.resource)
-                .execute(&mut **tx)
-                .await
-                .map_err(away)?;
-            let today = sqlx::query(
-                "select e.command, count(*) from kernel.event e \
-                   join foundation.business b on b.id = e.business_id \
-                   join foundation.actor a on a.business_id = e.business_id and a.id = e.actor_id \
-                   left join foundation.actor o on o.business_id = e.business_id and o.id = e.on_behalf_of \
-                  where e.business_id = $1::uuid and (a.code = $2 or o.code = $2) \
-                    and e.recorded_at >= (date_trunc('day', clock_timestamp() at time zone b.time_zone) at time zone b.time_zone) \
-                  group by e.command",
-            )
-            .bind(business)
-            .bind(&limit.holder)
-            .fetch_all(&mut **tx)
-            .await
-            .map_err(away)?;
-            let done: i64 = today
-                .iter()
-                .filter(|row| {
-                    let command: String = row.get(0);
-                    names(&limit.resource, &command, groups(&command))
-                })
-                .map(|row| row.get::<i64, _>(1))
-                .sum();
-            if done >= most {
-                let mut refused = over(
-                    "access.limit-per-day",
-                    &limit.holder,
-                    format!("{done} today"),
-                    most.to_string(),
-                );
-                let what = limit.resource.split_once(':').map_or("", |(_, name)| name);
-                refused.message = format!(
-                    "over the limit of {}: {done} of {what} today, where the most is {most} a day. A manager, or another whose \
-                     limit is not reached, can do the next one",
-                    limit.holder
-                );
-                return Err(refused);
+        Ok(())
+    }
+
+    /// The limits on an amount of a command that is no journal, on what it moved: `[{currency, amount_minor}]`, all of it, wherever it
+    /// lands. A request of before does not say what it would move (null): who has such a limit does not decide on it.
+    pub fn money(&mut self, moved: &serde_json::Value) {
+        for (way, refused) in self.ways.iter().zip(&mut self.refused) {
+            if refused.is_none()
+                && let Some(limits) = &way.limits
+            {
+                *refused = money_over(&way.holder, limits, moved);
             }
         }
     }
-    Ok(())
+}
+
+impl Permit {
+    /// Whether any of its ways has a limit.
+    pub fn is_limited(&self) -> bool {
+        self.ways.iter().any(|way| way.limits.is_some())
+    }
+}
+
+/// Ask the limits of a permit, inside the command's own transaction (M3, task 6). The amount and the quantity are
+/// the sums of a journal's positive lines; the count is of the holder's committed commands of that permission in the
+/// business's day, reversed ones included, an agent's for its person counted too, that touched a unit where the permission
+/// reaches, or none (M8). The count first takes a lock per holder, role and permission, so two commands at once cannot both be the
+/// last one allowed. `groups` names the group of a command, as the gate's registry does. Refused here only where no way is
+/// left anywhere; `Kept::at` says it of the units it landed in.
+pub async fn keep_limits<'a>(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    business: &str,
+    ways: &'a [Way],
+    inputs: &serde_json::Value,
+    groups: &(dyn Fn(&str) -> &'static str + Sync),
+) -> Result<Kept<'a>, ErrorBody> {
+    let mut kept = Kept::of(ways);
+    for (n, way) in ways.iter().enumerate() {
+        if let Some(limits) = &way.limits {
+            kept.refused[n] = over_a_limit(tx, business, way, limits, inputs, groups).await?;
+        }
+    }
+    kept.anywhere()?;
+    Ok(kept)
+}
+
+/// What one way's limits say against it, or nothing. An error is the database's.
+async fn over_a_limit(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    business: &str,
+    way: &Way,
+    limits: &serde_json::Value,
+    inputs: &serde_json::Value,
+    groups: &(dyn Fn(&str) -> &'static str + Sync),
+) -> Result<Option<ErrorBody>, ErrorBody> {
+    let number = |key: &str| {
+        limits.get(key).and_then(|v| {
+            v.as_str()
+                .map(str::to_string)
+                .or_else(|| v.as_i64().map(|n| n.to_string()))
+        })
+    };
+    let lines = inputs
+        .get("lines")
+        .and_then(serde_json::Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if let (Some(most), Some(currency)) = (number("amount_minor"), number("currency")) {
+        let most: i64 = most.parse().unwrap_or(0);
+        // each currency's own sum: one that is not the limit's is over it, not passed over (M8)
+        let mut moved: std::collections::BTreeMap<String, i64> = Default::default();
+        for line in &lines {
+            if let (Some(of), Some(amount)) = (
+                line.get("currency").and_then(serde_json::Value::as_str),
+                line.get("amount_minor").and_then(serde_json::Value::as_i64),
+            ) && amount > 0
+            {
+                *moved.entry(of.to_string()).or_default() += amount;
+            }
+        }
+        for (of, amount) in moved {
+            if let Err(over) = within_amount(&way.holder, most, &currency, amount, &of) {
+                return Ok(Some(over));
+            }
+        }
+    }
+    if let Some(most) = number("quantity") {
+        // decimals are summed and compared by the database, which counts exactly
+        let (asked, beyond): (String, bool) = sqlx::query_as(
+            "select coalesce(sum(q) filter (where q > 0), 0)::text, coalesce(sum(q) filter (where q > 0), 0) > $2::numeric \
+               from (select (l ->> 'quantity')::numeric as q from jsonb_array_elements($1::jsonb) l where l ? 'quantity') x",
+        )
+        .bind(serde_json::Value::Array(lines.clone()))
+        .bind(&most)
+        .fetch_one(&mut **tx)
+        .await
+        .map_err(away)?;
+        if beyond {
+            return Ok(Some(over(
+                "access.limit-quantity",
+                &way.holder,
+                asked,
+                most,
+            )));
+        }
+    }
+    if let Some(most) = number("per_day") {
+        let most: i64 = most.parse().unwrap_or(0);
+        sqlx::query(
+            "select pg_advisory_xact_lock(hashtextextended($1 || '|' || $2 || '|' || $3, 4207))",
+        )
+        .bind(business)
+        .bind(&way.holder)
+        // a lock for each way, taken in the ways' order: two commands of one person never wait for each other
+        .bind(format!("{}|{}", way.role, way.resource))
+        .execute(&mut **tx)
+        .await
+        .map_err(away)?;
+        let today = sqlx::query(
+            "select e.command, count(*) from kernel.event e \
+               join foundation.business b on b.id = e.business_id \
+               join foundation.actor a on a.business_id = e.business_id and a.id = e.actor_id \
+               left join foundation.actor o on o.business_id = e.business_id and o.id = e.on_behalf_of \
+              where e.business_id = $1::uuid and (a.code = $2 or o.code = $2) \
+                and e.recorded_at >= (date_trunc('day', clock_timestamp() at time zone b.time_zone) at time zone b.time_zone) \
+              group by e.command",
+        )
+        .bind(business)
+        .bind(&way.holder)
+        .fetch_all(&mut **tx)
+        .await
+        .map_err(away)?;
+        let of_it: Vec<(String, i64)> = today
+            .iter()
+            .map(|row| (row.get(0), row.get(1)))
+            .filter(|(command, _): &(String, i64)| names(&way.resource, command, groups(command)))
+            .collect();
+        let mut done: i64 = of_it.iter().map(|(_, times)| times).sum();
+        // where they were done can only make it fewer: asked when it counts, as each event's units are looked up (M8)
+        if done >= most && !way.reach.all {
+            let commands: Vec<&str> = of_it.iter().map(|(command, _)| command.as_str()).collect();
+            let units: Vec<&str> = way.reach.units.iter().map(String::as_str).collect();
+            done = sqlx::query_scalar("select kernel.done_today_at($1, $2, $3)")
+                .bind(&way.holder)
+                .bind(&commands)
+                .bind(&units)
+                .fetch_one(&mut **tx)
+                .await
+                .map_err(away)?;
+        }
+        if done >= most {
+            let mut refused = over(
+                "access.limit-per-day",
+                &way.holder,
+                format!("{done} today"),
+                most.to_string(),
+            );
+            let what = way.resource.split_once(':').map_or("", |(_, name)| name);
+            refused.message = format!(
+                "over the limit of {}: {done} of {what} today, where the most is {most} a day. Somebody whose \
+                 limit is not reached, such as a manager there, can do the next one",
+                way.holder
+            );
+            return Ok(Some(refused));
+        }
+    }
+    Ok(None)
 }
 
 /// One amount against one limit of money. An amount in another currency has no figure to compare: it is over.
@@ -531,42 +713,36 @@ fn within_amount(
     Ok(())
 }
 
-/// Keep the limits on an amount of a command that is no journal, on what it moved: `[{currency, amount_minor}]` (M8). A
-/// request of before does not say what it would move (null): who has such a limit does not decide on it.
-pub fn keep_money(limited: &[Limited], moved: &serde_json::Value) -> Result<(), ErrorBody> {
-    for limit in limited {
-        let (Some(most), Some(currency)) = (
-            limit.limits.get("amount_minor"),
-            limit
-                .limits
-                .get("currency")
-                .and_then(serde_json::Value::as_str),
-        ) else {
-            continue;
-        };
-        let most = most
-            .as_i64()
-            .or_else(|| most.as_str().and_then(|text| text.parse().ok()))
-            .unwrap_or(0);
-        let Some(moved) = moved.as_array() else {
-            return Err(over(
-                LIMIT_AMOUNT,
-                &limit.holder,
-                "an amount that was not kept when it was asked".to_string(),
-                format!("{most} {currency}"),
-            ));
-        };
-        for one in moved {
-            within_amount(
-                &limit.holder,
-                most,
-                currency,
-                one["amount_minor"].as_i64().unwrap_or(i64::MAX),
-                one["currency"].as_str().unwrap_or_default(),
-            )?;
-        }
-    }
-    Ok(())
+/// What a limit on an amount says against what a command moved, or nothing.
+fn money_over(
+    holder: &str,
+    limits: &serde_json::Value,
+    moved: &serde_json::Value,
+) -> Option<ErrorBody> {
+    let most = limits.get("amount_minor")?;
+    let currency = limits.get("currency").and_then(serde_json::Value::as_str)?;
+    let most = most
+        .as_i64()
+        .or_else(|| most.as_str().and_then(|text| text.parse().ok()))
+        .unwrap_or(0);
+    let Some(moved) = moved.as_array() else {
+        return Some(over(
+            LIMIT_AMOUNT,
+            holder,
+            "an amount that was not kept when it was asked".to_string(),
+            format!("{most} {currency}"),
+        ));
+    };
+    moved.iter().find_map(|one| {
+        within_amount(
+            holder,
+            most,
+            currency,
+            one["amount_minor"].as_i64().unwrap_or(i64::MAX),
+            one["currency"].as_str().unwrap_or_default(),
+        )
+        .err()
+    })
 }
 
 /// The rule a refusal over a limit on an amount names.
@@ -583,8 +759,12 @@ pub fn without_the_amount(error: &ErrorBody) -> ErrorBody {
             .to_string()
     };
     let (holder, most) = (named("holder"), named("most"));
+    let role = match error.facts.get("role").and_then(|role| role.as_str()) {
+        Some(role) => format!(" as {role}"),
+        None => String::new(),
+    };
     let mut told = error.clone();
-    told.message = format!("over the limit of {holder}, where the most is {most}");
+    told.message = format!("over the limit of {holder}{role}, where the most is {most}");
     told.facts.remove("asked");
     told
 }
@@ -969,25 +1149,33 @@ mod tests {
 
     #[test]
     fn a_limit_of_money_is_kept_in_its_own_currency() {
-        let limit = [Limited {
+        let limited = [Way {
             holder: "kim".into(),
+            role: "till".into(),
             resource: "command:sale.record".into(),
-            limits: serde_json::json!({"amount_minor": "10000", "currency": "SGD"}),
+            reach: Reach::everywhere(),
+            runs: true,
+            limits: Some(serde_json::json!({"amount_minor": "10000", "currency": "SGD"})),
         }];
+        let kept = |ways: &[Way], moved: &serde_json::Value| {
+            let mut kept = Kept::of(ways);
+            kept.money(moved);
+            kept.at(&[])
+        };
         let moved = |amount: i64, currency: &str| serde_json::json!([{"amount_minor": amount, "currency": currency}]);
-        assert!(keep_money(&limit, &moved(10_000, "SGD")).is_ok());
-        assert!(keep_money(&limit, &moved(10_001, "SGD")).is_err());
-        let other = keep_money(&limit, &moved(1, "USD")).unwrap_err();
+        assert!(kept(&limited, &moved(10_000, "SGD")).is_ok());
+        assert!(kept(&limited, &moved(10_001, "SGD")).is_err());
+        let other = kept(&limited, &moved(1, "USD")).unwrap_err();
         assert!(other.message.contains("nothing in USD"), "{other:?}");
         assert!(
-            keep_money(&limit, &serde_json::json!([])).is_ok(),
+            kept(&limited, &serde_json::json!([])).is_ok(),
             "nothing moved"
         );
         assert!(
-            keep_money(&limit, &serde_json::Value::Null).is_err(),
+            kept(&limited, &serde_json::Value::Null).is_err(),
             "not known"
         );
-        assert!(keep_money(&[], &moved(1, "USD")).is_ok());
+        assert!(kept(&[], &moved(1, "USD")).is_ok());
     }
 
     /// One permission of a grant everywhere, for `actor`.
@@ -999,6 +1187,7 @@ mod tests {
     ) -> Granted {
         Granted {
             actor: actor.into(),
+            role: "role".into(),
             resource: resource.into(),
             allowed_inputs: allowed,
             scope_kind: "all".into(),
@@ -1252,5 +1441,165 @@ mod tests {
         ] {
             assert_eq!(parse(not_one), None, "{not_one}");
         }
+    }
+
+    /// A permission of a role; at these units, or everywhere when none is named.
+    fn in_role(
+        role: &str,
+        resource: &str,
+        limits: Option<serde_json::Value>,
+        units: &[&str],
+    ) -> Granted {
+        Granted {
+            role: role.into(),
+            limits,
+            scope_kind: if units.is_empty() { "all" } else { "unit" }.into(),
+            units: units.iter().map(|unit| unit.to_string()).collect(),
+            ..granted("sam", resource, None, false)
+        }
+    }
+
+    fn proposing(right: Granted) -> Granted {
+        Granted {
+            propose: true,
+            ..right
+        }
+    }
+
+    fn a_day(most: &str) -> Option<serde_json::Value> {
+        Some(serde_json::json!({"per_day": most}))
+    }
+
+    /// The ways that count for hold.void at a unit: "<role> <resource> <number a day, or free>". Asked with the rights in the order given
+    /// and in every turn of it, forwards and backwards: all must say the same.
+    fn count_at(rights: &[Granted], unit: Option<&str>) -> Vec<String> {
+        let ask = |rights: Vec<Granted>| -> Vec<String> {
+            let permit = authorize_on(
+                &holding(rights),
+                0,
+                &person("sam"),
+                "hold.void",
+                "journal",
+                &Default::default(),
+            )
+            .unwrap();
+            counting_at(&permit.ways, "sam", unit)
+                .into_iter()
+                .map(|n| {
+                    let way = &permit.ways[n];
+                    let most = way
+                        .limits
+                        .as_ref()
+                        .and_then(|l| l["per_day"].as_str())
+                        .unwrap_or("free");
+                    format!("{} {} {most}", way.role, way.resource)
+                })
+                .collect()
+        };
+        let first = ask(rights.to_vec());
+        let mut turned = rights.to_vec();
+        for _ in rights {
+            turned.rotate_left(1);
+            assert_eq!(
+                ask(turned.clone()),
+                first,
+                "the order of the rows changes it"
+            );
+            assert_eq!(
+                ask(turned.iter().rev().cloned().collect()),
+                first,
+                "backwards too"
+            );
+        }
+        first
+    }
+
+    #[test]
+    fn what_is_said_of_a_command_goes_before_its_group() {
+        for most in ["2", "50"] {
+            let found = count_at(
+                &[
+                    in_role("staff", "command:hold.void", a_day(most), &["A"]),
+                    in_role("staff", "group:journal", a_day("20"), &["A"]),
+                    in_role("staff", "group:*", None, &["A"]),
+                ],
+                Some("A"),
+            );
+            assert_eq!(found, [format!("staff command:hold.void {most}")]);
+        }
+        let group = [
+            in_role("staff", "group:journal", a_day("20"), &[]),
+            in_role("staff", "group:*", a_day("90"), &[]),
+        ];
+        assert_eq!(count_at(&group, Some("A")), ["staff group:journal 20"]);
+        let free = [
+            in_role("staff", "command:hold.void", None, &[]),
+            in_role("staff", "group:journal", a_day("20"), &[]),
+        ];
+        assert_eq!(
+            count_at(&free, Some("A")),
+            ["staff command:hold.void free"],
+            "its word is that it has none"
+        );
+    }
+
+    /// The command's own permission reaches one shop, the group's two: where the first doesn't reach, the group's counts.
+    #[test]
+    fn a_command_s_word_goes_as_far_as_it_reaches() {
+        let rights = [
+            in_role("staff", "command:hold.void", a_day("2"), &["A"]),
+            in_role("staff", "group:journal", a_day("20"), &["A", "B"]),
+        ];
+        assert_eq!(count_at(&rights, Some("A")), ["staff command:hold.void 2"]);
+        assert_eq!(count_at(&rights, Some("B")), ["staff group:journal 20"]);
+        assert_eq!(count_at(&rights, Some("C")), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_right_that_only_proposes_frees_none_that_runs() {
+        let rights = [
+            proposing(in_role("staff", "command:hold.void", None, &["A", "B"])),
+            in_role("staff", "group:journal", a_day("20"), &["A"]),
+        ];
+        assert_eq!(count_at(&rights, Some("A")), ["staff group:journal 20"]);
+        assert_eq!(
+            count_at(&rights, Some("B")),
+            ["staff command:hold.void free"],
+            "there it is only proposed"
+        );
+    }
+
+    #[test]
+    fn two_roles_add_up_each_in_its_own_shops() {
+        // staff and manager in one shop, as Sales gives them: a manager has no limit, also one who is staff too
+        let staff = |unit| in_role("staff", "command:hold.void", a_day("20"), &[unit]);
+        let manager = in_role("manager", "group:journal", None, &["A"]);
+        assert_eq!(
+            count_at(&[staff("A"), manager.clone()], Some("A")),
+            ["manager group:journal free", "staff command:hold.void 20"]
+        );
+        // manager in one, staff in the other: the way without a limit isn't there
+        let apart = [staff("B"), manager];
+        assert_eq!(count_at(&apart, Some("A")), ["manager group:journal free"]);
+        assert_eq!(count_at(&apart, Some("B")), ["staff command:hold.void 20"]);
+        // it lands nowhere: each is asked
+        assert_eq!(count_at(&apart, None).len(), 2);
+    }
+
+    /// One role granted twice, a shop each time, is one way: its number a day is one for both.
+    #[test]
+    fn one_permission_by_two_grants_is_one_way() {
+        let staff = |unit| in_role("staff", "command:hold.void", a_day("20"), &[unit]);
+        let permit = authorize_on(
+            &holding(vec![staff("A"), staff("B")]),
+            0,
+            &person("sam"),
+            "hold.void",
+            "journal",
+            &Default::default(),
+        )
+        .unwrap();
+        assert_eq!(permit.ways.len(), 1, "{:?}", permit.ways);
+        assert!(permit.ways[0].reach.covers("A") && permit.ways[0].reach.covers("B"));
     }
 }

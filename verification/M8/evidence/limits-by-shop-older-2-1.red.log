@@ -1,0 +1,36 @@
+# evidence: limits-by-shop-older-2-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M3/T6-limits-mutations.sh no amount is too much no quantity is too much no day is too busy the last allowed is one more two at once are counted apart an agent's commands are not its person's a reversed command no longer counts a word narrows nothing a limit may name anything
+# when: 2026-12-27T22:13:56Z
+# commit: 36104cf7 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M3/T6-limits-mutations.sh: 9 break(s), 9 with tests that saw them last time
+CAUGHT   no amount is too much: 3 test(s) fail (asked the tests of last time)
+           a_limit_in_one_currency_does_not_pass_another
+           acc_002_limits_per_command_and_per_day_reversed_ones_included
+           an_agents_commands_count_against_its_persons_limit
+CAUGHT   no quantity is too much: 1 test(s) fail (asked the tests of last time)
+           a_quantity_limit_and_what_a_limit_may_name
+CAUGHT   no day is too busy: 3 test(s) fail (asked the tests of last time)
+           acc_002_limits_per_command_and_per_day_reversed_ones_included
+           an_agents_commands_count_against_its_persons_limit
+           two_at_once_cannot_both_be_the_last_one_allowed
+CAUGHT   the last allowed is one more: 3 test(s) fail (asked the tests of last time)
+           acc_002_limits_per_command_and_per_day_reversed_ones_included
+           an_agents_commands_count_against_its_persons_limit
+           two_at_once_cannot_both_be_the_last_one_allowed
+CAUGHT   two at once are counted apart: 1 test(s) fail (asked the tests of last time)
+           two_at_once_cannot_both_be_the_last_one_allowed
+CAUGHT   an agent's commands are not its person's: 1 test(s) fail (asked the tests of last time)
+           an_agents_commands_count_against_its_persons_limit
+CAUGHT   a reversed command no longer counts: 1 test(s) fail (asked the tests of last time)
+           acc_002_limits_per_command_and_per_day_reversed_ones_included
+CAUGHT   a word narrows nothing: 1 test(s) fail (asked the tests of last time)
+           an_input_narrowed_by_command_is_a_word_or_words
+CAUGHT   a limit may name anything: 1 test(s) fail (asked the tests of last time)
+           a_quantity_limit_and_what_a_limit_may_name
+restored: the tests pass again on the code as it is
+breaks caught: 9; missed: 0
+breaks: 9 caught (9 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

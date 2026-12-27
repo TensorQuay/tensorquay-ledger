@@ -54,20 +54,20 @@ L0021=migrations/0021_expiry_propose.sql
 breaks "no amount is too much" $C \
   '    if amount > 0 && (of != currency || amount > most) {' '    if false {'
 breaks "no quantity is too much" $C \
-  '            if beyond {' '            if false {'
+  '        if beyond {' '        if false {'
 breaks "no day is too busy" $C \
-  '            if done >= most {' '            if false {'
+  '        if done >= most {' '        if false {'
 breaks "the last allowed is one more" $C \
-  '            if done >= most {' '            if done > most {'
+  '        if done >= most {' '        if done > most {'
 # since M6 (task 3) the gate takes the business's write lock before anything is counted: either lock alone keeps two at once in turn
 ALSO_FROM='select pg_advisory_xact_lock(hashtextextended($1, 726500118))' ALSO_TO='select $1::text'
 breaks "two at once are counted apart" $C \
-  "            sqlx::query(\"select pg_advisory_xact_lock(hashtextextended(\$1 || '|' || \$2 || '|' || \$3, 4207))\")" '            sqlx::query("select $1::text, $2::text, $3::text")'
+  "            \"select pg_advisory_xact_lock(hashtextextended(\$1 || '|' || \$2 || '|' || \$3, 4207))\"," '            "select $1::text, $2::text, $3::text",'
 unset ALSO_FROM ALSO_TO
 breaks "an agent's commands are not its person's" $C \
-  '                  where e.business_id = $1::uuid and (a.code = $2 or o.code = $2) \' '                  where e.business_id = $1::uuid and (a.code = $2) \'
+  '              where e.business_id = $1::uuid and (a.code = $2 or o.code = $2) \' '              where e.business_id = $1::uuid and (a.code = $2) \'
 breaks "a reversed command no longer counts" $C \
-  '                  group by e.command",' '                    and not exists (select 1 from kernel.event r where r.business_id = e.business_id and r.reverses_event_id = e.id) group by e.command",'
+  '              group by e.command",' '                and not exists (select 1 from kernel.event r where r.business_id = e.business_id and r.reverses_event_id = e.id) group by e.command",'
 breaks "a word narrows nothing" $C \
   '            serde_json::Value::String(text) => text' '            serde_json::Value::String(text) => text.get(..0).unwrap_or_default()'
 breaks "a limit may name anything" $L0021 \

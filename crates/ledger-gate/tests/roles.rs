@@ -1238,10 +1238,10 @@ async fn taking_away_what_is_not_there_says_so() {
     );
 }
 
-/// The other side: a limit on a command does nothing beside its group without one, and the answer warns. With a limit on the group
-/// too, or on a command of another group, there is nothing to say.
+/// A command's own permission beside its group's, each said: inputs, and proposing only, do nothing there; a limit holds as far as it
+/// reaches; and one that reaches further than its group, as without `--scope`, gives the command in every shop.
 #[tokio::test]
-async fn a_limit_that_the_group_lifts_is_warned_of() {
+async fn a_permission_beside_its_group_is_warned_of() {
     let db = TestDb::fresh().await;
     let g = gate(&db).await;
     role_with(
@@ -1251,56 +1251,62 @@ async fn a_limit_that_the_group_lifts_is_warned_of() {
     .await;
     let set = async |resource: &str, more: Value, key: &str| -> Vec<Value> {
         let mut inputs = json!({"role": "till", "resource": resource, "scope": "unit"});
-        inputs
-            .as_object_mut()
-            .unwrap()
-            .extend(more.as_object().unwrap().clone());
+        for (name, value) in more.as_object().unwrap() {
+            match value {
+                Value::Null => inputs.as_object_mut().unwrap().remove(name),
+                value => inputs
+                    .as_object_mut()
+                    .unwrap()
+                    .insert(name.clone(), value.clone()),
+            };
+        }
         let reply = g
             .run("permission.set", &request(inputs), Some(key), false)
             .await;
         assert!(reply.is_ok(), "{key}: {reply:?}");
-        let warnings = serde_json::to_value(reply.warnings()).unwrap();
-        warnings
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(|one| one["warning"] == "permission.lifted-by-group")
-            .cloned()
-            .collect()
+        let ours = |one: &&Value| one["warning"] != "permission.widens-sight";
+        reply.warnings().iter().filter(ours).cloned().collect()
     };
-    let limit = json!({"limits": {"per_day": "2"}});
-    let said = set("command:hold.void", limit.clone(), "w1").await;
-    assert!(
-        said[0]["message"]
-            .as_str()
-            .unwrap()
-            .contains("till holds group:journal too"),
-        "{said:?}"
+    let (void, group) = ("command:hold.void", "group:journal");
+    let (lifted, less, wider) = (
+        "permission.lifted-by-group",
+        "permission.limit-reaches-less",
+        "permission.wider-than-its-group",
     );
-    assert_eq!(
-        set("command:hold.void", json!({"propose": true}), "w2")
-            .await
-            .len(),
-        1
-    );
-    assert_eq!(
-        set("command:hold.void", json!({}), "w3").await.len(),
-        0,
-        "it narrows nothing"
-    );
-    assert_eq!(
-        set("command:party.add", limit.clone(), "w4").await.len(),
-        0,
-        "of another group"
-    );
-    assert_eq!(
-        set("group:journal", limit.clone(), "w5").await.len(),
-        0,
-        "the group itself"
-    );
-    assert_eq!(
-        set("command:hold.void", limit, "w6").await.len(),
-        0,
-        "the group has a limit too"
-    );
+    let two = json!({"per_day": "2"});
+    for (key, resource, more, warned) in [
+        ("w1", void, json!({"propose": true}), vec![lifted]),
+        ("w2", void, json!({"limits": two}), vec![]),
+        ("w3", void, json!({}), vec![]),
+        ("w4", "command:party.add", json!({"propose": true}), vec![]),
+        (
+            "w5",
+            void,
+            json!({"limits": two, "scope": null}),
+            vec![wider],
+        ),
+        (
+            "w6",
+            void,
+            json!({"limits": two, "scope": "own"}),
+            vec![wider],
+        ),
+        ("w7", group, json!({"propose": true}), vec![]),
+        ("w8", void, json!({"propose": true}), vec![]),
+        ("w9", group, json!({"scope": "all"}), vec![]),
+        ("w10", void, json!({"limits": two}), vec![less]),
+        ("w11", void, json!({"limits": two, "scope": "all"}), vec![]),
+    ] {
+        let said = set(resource, more, key).await;
+        let names: Vec<&str> = said
+            .iter()
+            .map(|one| one["warning"].as_str().unwrap())
+            .collect();
+        assert_eq!(names, warned, "{key}: {said:?}");
+        if warned == [wider] {
+            // the same, at the role's own units
+            let line = "tql permission set --role till --resource command:hold.void --scope unit --limits per_day:2";
+            assert_eq!(said[0]["instead"], json!([line]), "{key}");
+        }
+    }
 }
