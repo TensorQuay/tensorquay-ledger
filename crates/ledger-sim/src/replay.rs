@@ -63,7 +63,7 @@ pub fn decimal(ten_thousandths: i64) -> String {
 }
 
 /// A decimal as the service writes it ("-5.0000"), in ten-thousandths.
-fn ten_thousandths(text: &str) -> Result<i64, String> {
+pub(crate) fn ten_thousandths(text: &str) -> Result<i64, String> {
     let (negative, digits) = match text.strip_prefix('-') {
         Some(rest) => (true, rest),
         None => (false, text),
@@ -806,7 +806,7 @@ fn digest_map(digest: &str) -> BTreeMap<String, i64> {
 }
 
 /// The balances of a `balance list` envelope, in the same form; zeros left out, as the answer key leaves them out.
-fn record_map(envelope: &Value) -> Result<BTreeMap<String, i64>, String> {
+pub(crate) fn record_map(envelope: &Value) -> Result<BTreeMap<String, i64>, String> {
     let rows = envelope["result"]["balances"]
         .as_array()
         .ok_or("the answer has no balances")?;

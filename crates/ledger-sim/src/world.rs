@@ -23,6 +23,8 @@ use std::fmt;
 mod shop_small;
 // M8, task 10a: two shops and a warehouse
 mod shop_branches;
+// M8, task 10a: years of a busy one, a day at a time
+pub mod shop_busy;
 
 /// The kernel's rule that an entry balances for each item and each currency.
 pub const RULE_BALANCES: &str = "entry.balances";

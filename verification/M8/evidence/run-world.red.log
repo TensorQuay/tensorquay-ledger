@@ -1,0 +1,83 @@
+# evidence: run-world (red)
+# command: scripts/capped cargo test -p ledgerd --test busy_world
+# when: 2026-12-27T06:53:44Z
+# commit: e523b82 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.95s
+     Running tests/busy_world.rs (target/debug/build/ledgerd/310e733fa52957fe/out/busy_world-310e733fa52957fe)
+
+running 4 tests
+test sim_032_stopped_and_gone_on_with_is_one_run ... FAILED
+test sim_024_every_day_of_a_busy_shop_agrees ... FAILED
+test sim_034_what_nets_to_nothing_is_seen ... FAILED
+test sim_033_what_is_booked_beside_it_is_named ... FAILED
+
+failures:
+
+---- sim_032_stopped_and_gone_on_with_is_one_run stdout ----
+
+thread 'sim_032_stopped_and_gone_on_with_is_one_run' (2007947) panicked at crates/ledgerd/tests/busy_world.rs:90:73:
+the first word must be run-cases, world, tql-file, replay, property, bench or eval
+usage: ledger-sim run-cases --program <path> [--state-hash "<arguments>"] [--time-limit-ms <n>] <directory of cases>
+       ledger-sim world --profile <shop-tiny|office-tiny|shop-small|shop-branches> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases | --figures]
+       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)
+       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)
+       ledger-sim eval --list-plays|--list-packs --task <file>
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- sim_024_every_day_of_a_busy_shop_agrees stdout ----
+
+thread 'sim_024_every_day_of_a_busy_shop_agrees' (2007946) panicked at crates/ledgerd/tests/busy_world.rs:90:73:
+the first word must be run-cases, world, tql-file, replay, property, bench or eval
+usage: ledger-sim run-cases --program <path> [--state-hash "<arguments>"] [--time-limit-ms <n>] <directory of cases>
+       ledger-sim world --profile <shop-tiny|office-tiny|shop-small|shop-branches> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases | --figures]
+       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)
+       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)
+       ledger-sim eval --list-plays|--list-packs --task <file>
+
+
+---- sim_034_what_nets_to_nothing_is_seen stdout ----
+
+thread 'sim_034_what_nets_to_nothing_is_seen' (2009699) panicked at crates/ledgerd/tests/busy_world.rs:90:73:
+the first word must be run-cases, world, tql-file, replay, property, bench or eval
+usage: ledger-sim run-cases --program <path> [--state-hash "<arguments>"] [--time-limit-ms <n>] <directory of cases>
+       ledger-sim world --profile <shop-tiny|office-tiny|shop-small|shop-branches> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases | --figures]
+       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)
+       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)
+       ledger-sim eval --list-plays|--list-packs --task <file>
+
+
+---- sim_033_what_is_booked_beside_it_is_named stdout ----
+
+thread 'sim_033_what_is_booked_beside_it_is_named' (2009698) panicked at crates/ledgerd/tests/busy_world.rs:90:73:
+the first word must be run-cases, world, tql-file, replay, property, bench or eval
+usage: ledger-sim run-cases --program <path> [--state-hash "<arguments>"] [--time-limit-ms <n>] <directory of cases>
+       ledger-sim world --profile <shop-tiny|office-tiny|shop-small|shop-branches> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases | --figures]
+       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)
+       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)
+       ledger-sim eval --list-plays|--list-packs --task <file>
+
+
+
+failures:
+    sim_024_every_day_of_a_busy_shop_agrees
+    sim_032_stopped_and_gone_on_with_is_one_run
+    sim_033_what_is_booked_beside_it_is_named
+    sim_034_what_nets_to_nothing_is_seen
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.11s
+
+error: test failed, to rerun pass `-p ledgerd --test busy_world`
+# ----
+# exit code: 101

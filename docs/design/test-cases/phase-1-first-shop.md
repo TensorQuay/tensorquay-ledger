@@ -431,6 +431,9 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | SIM-022 | `shop-online` | An order whose Total doesn't add up | Flagged for a person, not booked | 2 | N |
 | SIM-023 | `shop-online` | The same orders twice, and an overlapping export | Each order once | 2 | P |
 | SIM-024 | `shop-busy` | 730 days through `run-world` | Every day's figures equal the key; the time is reported | 2 | P |
+| SIM-032 | `shop-busy` | The run is stopped after some days and gone on with | It ends as a run in one go does; nothing is recorded twice | 2 | P |
+| SIM-033 | `shop-busy` | A journal of S$5.00 is posted beside the world on its third day | The run ends on that day, naming the accounts with both amounts; it doesn't go on until the day agrees | 2 | N |
+| SIM-034 | `shop-busy` | A sale is booked beside the world and taken back on one day; and S$5.00 in and out are booked on a day that agreed before | Both are seen, each under its own date, though every balance is right | 2 | N |
 
 ## 20. A contributed pack: the online seller (the worked example of docs/PACKS.md)
 

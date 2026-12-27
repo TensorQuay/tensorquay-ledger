@@ -11,6 +11,7 @@ pub mod eval;
 pub mod property;
 pub mod replay;
 pub mod rng;
+pub mod run_world;
 pub mod runner;
 pub mod valuation;
 pub mod world;
