@@ -962,6 +962,32 @@ async fn a_feed_consumer_acts_once_per_event() {
     );
 }
 
+/// MOD-007: more events than one page holds, as after an import. One run reads on until nothing is left, and acts once on
+/// each. A page for each round of the worker left a consumer sixty thousand events behind (M8).
+#[tokio::test]
+async fn a_feed_consumer_reads_on_while_there_is_more() {
+    let db = TestDb::fresh_with(&alpha_db()).await;
+    let (g, b, _, _) = with_alpha(&db).await;
+    install_alpha(&db, &b).await;
+    let mut last = 0;
+    for n in 0..130 {
+        last = party(&g, &db, &format!("C{n}")).await;
+    }
+    let JobRun::Ran {
+        status, outcome, ..
+    } = g.run_job("alpha.feed", "test").await.unwrap()
+    else {
+        panic!("busy")
+    };
+    assert_eq!(status, "done", "{outcome}");
+    assert_eq!(outcome["acted"], 130, "{outcome}");
+    assert!(cursor(&db).await >= last, "{outcome}");
+    let mut all = notes(&db).await;
+    all.sort();
+    all.dedup();
+    assert_eq!(all.len(), 130, "once each");
+}
+
 /// Begin a pack's removal as the installer does (`control.retire_pack`, the pack's row taken `for update`), in `tx`.
 async fn retire_in(tx: &mut sqlx::PgConnection, business: &str) -> String {
     sqlx::query("select set_config('ledger.business_id', $1, true)")

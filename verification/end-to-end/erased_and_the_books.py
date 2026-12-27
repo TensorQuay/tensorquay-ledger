@@ -1,5 +1,6 @@
 """A person erased for good, from every table; and at the very end every shelf and account against the sums by hand."""
 import json
+import re
 
 from packs_and_files import upload
 
@@ -183,4 +184,20 @@ def the_books(shop, sums):
         "at cost",
         on_hand == sums.money["INVENTORY"],
         on_hand,
+    )
+    # whatever moved goods at a place is read by the job that watches for low stock: a shop runs low by what it sells
+    with open(f"{shop.repo}/crates/ledger-mod-stock/src/low.rs") as file:
+        watched = set(re.findall(r'"([a-z.]+)"', re.search(r"MOVES_STOCK.*?= \[(.*?)\];", file.read(), re.S)[1]))
+    moved = set(
+        shop.rows(
+            "select distinct e.command from kernel.event e "
+            "join kernel.entry n on n.business_id = e.business_id and n.event_id = e.id "
+            "join kernel.entry_line l on l.business_id = n.business_id and l.entry_id = n.id "
+            "join kernel.account a on a.business_id = l.business_id and a.id = l.account_id "
+            "where a.kind = 'quantity' and a.org_unit_id is not null"
+        )
+    )
+    shop.check(
+        f"all {len(moved)} commands that moved goods at a place are read for low stock", moved and moved <= watched,
+        sorted(moved - watched),
     )

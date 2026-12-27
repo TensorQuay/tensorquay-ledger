@@ -1,0 +1,37 @@
+# evidence: feed-reads-on (red)
+# command: scripts/capped cargo test -p ledger-gate --test modules feed
+# when: 2026-12-27T04:26:15Z
+# commit: bd25d08 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 4.86s
+     Running tests/modules.rs (target/debug/build/ledger-gate/c4a7053de0bbd7e8/out/modules-c4a7053de0bbd7e8)
+
+running 4 tests
+test a_feed_consumer_acts_once_per_event ... ok
+test a_feed_consumer_reads_with_its_grant ... ok
+test mod_005_the_feed_carries_no_personal_value ... ok
+test a_feed_consumer_reads_on_while_there_is_more ... FAILED
+
+failures:
+
+---- a_feed_consumer_reads_on_while_there_is_more stdout ----
+
+thread 'a_feed_consumer_reads_on_while_there_is_more' (1853537) panicked at crates/ledger-gate/tests/modules.rs:983:5:
+assertion `left == right` failed: {"acted":100,"cursor":100,"read":100}
+  left: Number(100)
+ right: 130
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_feed_consumer_reads_on_while_there_is_more
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.59s
+
+error: test failed, to rerun pass `-p ledger-gate --test modules`
+# ----
+# exit code: 101

@@ -79,8 +79,9 @@ impl FeedConsumer for Consumer {
             let seen = gate
                 .feed_read(self.name(), "stock.uncosted", json!({"event": seq}))
                 .await?;
-            for (n, (command, inputs)) in actions(&seen, false).into_iter().enumerate() {
-                gate.feed_command(self.name(), seq, n as u32, command, inputs)
+            for (command, inputs) in actions(&seen, false) {
+                let what = crate::low::about(command, &inputs);
+                gate.feed_command(self.name(), seq, what, command, inputs)
                     .await?;
             }
             Ok(())

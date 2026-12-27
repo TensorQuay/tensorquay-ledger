@@ -79,13 +79,37 @@ fn actions(rows: &Value, note: &str) -> Vec<(&'static str, Value)> {
 /// The feed consumer `stock.low`: for each event that moved stock, the pairs it moved that have a reorder point.
 pub struct Consumer;
 
-/// The commands whose events move stock, by name. A sale, a refund and an exchange are added here by tasks 5a and 5c.
-pub const MOVES_STOCK: [&str; 4] = [
+/// The commands whose events move goods at a place, by name; the sales module's among them, as a shop runs low by what it
+/// sells. The end-to-end run looks through all its events for one that is missing here.
+pub const MOVES_STOCK: [&str; 17] = [
     "stock.receive",
     "stock.move",
     "stock.adjust",
+    "stock.open",
     "stockcount.post",
+    "sale.record",
+    "invoice.issue",
+    "invoice.void",
+    "quote.accept",
+    "refund.record",
+    "refund.reverse",
+    "exchange.record",
+    "event.reverse",
+    "journal.post",
+    "hold.post",
+    "calculation.post",
+    "calculation.recheck",
 ];
+
+/// What an action is about, for its key: the task it closes, or the goods and the place it opens one for. One event may
+/// make several, and after a crash between two only the second is left to do.
+pub(crate) fn about(command: &str, inputs: &Value) -> String {
+    let of = |name: &str| inputs[name].as_str().unwrap_or_default();
+    match command {
+        "task.close" => format!("close-{}", of("task")),
+        _ => format!("{command}-{}@{}", of("sku"), of("location")),
+    }
+}
 
 impl FeedConsumer for Consumer {
     fn name(&self) -> &'static str {
@@ -102,11 +126,9 @@ impl FeedConsumer for Consumer {
             let rows = gate
                 .feed_read(self.name(), "stock.low", json!({"all": true, "event": seq}))
                 .await?;
-            for (n, (command, inputs)) in actions(&rows, &format!("event {seq}"))
-                .into_iter()
-                .enumerate()
-            {
-                gate.feed_command(self.name(), seq, n as u32, command, inputs)
+            for (command, inputs) in actions(&rows, &format!("event {seq}")) {
+                let what = about(command, &inputs);
+                gate.feed_command(self.name(), seq, what, command, inputs)
                     .await?;
             }
             Ok(())
@@ -140,14 +162,15 @@ impl Job for Nightly {
                 .await?;
             let mut due = actions(&rows, "the nightly check");
             due.extend(crate::uncosted::actions(&uncosted, true));
-            for (n, (command, inputs)) in due.into_iter().enumerate() {
+            for (command, inputs) in due {
+                let what = about(command, &inputs);
                 let request = CommandRequest {
                     inputs: inputs.as_object().cloned().unwrap_or_default(),
                     reason: Some(format!("the nightly check of stock, run {run}")),
                     source: None,
                     state_token: None,
                 };
-                let key = format!("{}-{run}-{n}", self.kind());
+                let key = format!("{}-{run}-{what}", self.kind());
                 let reply = gate
                     .run_as(&job, command, &request, Some(&key), false)
                     .await;
@@ -160,5 +183,20 @@ impl Job for Nightly {
             }
             Ok(json!({"acted": acted}))
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A key holds 200 signs: the longest action of the night, of the longest SKU at the longest place, still fits.
+    #[test]
+    fn the_longest_key_fits() {
+        let (sku, location) = ("S".repeat(64), "L".repeat(64));
+        let what = about("reorder.flag", &json!({"sku": sku, "location": location}));
+        let run = "01a2b5a4-f0a2-729e-ba63-3c6c19713578";
+        assert!(format!("{}-{run}-{what}", Nightly.kind()).len() <= 200);
+        assert_eq!(what, format!("reorder.flag-{sku}@{location}"));
     }
 }
