@@ -190,11 +190,10 @@ async fn rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced()
         json!({"measures": ["cost_total", "amount_out"], "group_by": ["account"]}),
     )
     .await;
-    // (the CASH lines have money and no cost: the cost of nothing is a decimal zero, as text)
+    // (the CASH lines have no money out and no cost: nothing of what is asked, so no line since M8)
     assert_eq!(
         cost["rows"],
-        json!([{"account": "CASH", "currency": "SGD", "cost_total": "0", "amount_out": 0},
-               {"account": "SALES", "currency": "SGD", "cost_total": "71.00", "amount_out": 12500}])
+        json!([{"account": "SALES", "currency": "SGD", "cost_total": "71.00", "amount_out": 12500}])
     );
     assert_eq!(
         cost["measures"][0],

@@ -1,0 +1,21 @@
+# evidence: readable-reports-breaks-1-5 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/readable-reports-mutations.sh an upgrade stops half-way at a measure of the business's own a pack that goes takes the business's own report with it a share is kept to two places the unit stays when the meaning goes half a metre is rounded away
+# when: 2026-12-27T03:21:49Z
+# commit: 80b187a clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/readable-reports-mutations.sh: 5 break(s), 0 with tests that saw them last time
+CAUGHT   an upgrade stops half-way at a measure of the business's own: 1 test(s) fail (asked every test)
+           an_upgrade_stops_at_a_measure_of_the_business_s_own_before_it_begins
+CAUGHT   a pack that goes takes the business's own report with it: 1 test(s) fail (asked every test)
+           an_upgrade_keeps_a_report_of_the_business_s_own
+CAUGHT   a share is kept to two places: 1 test(s) fail (asked every test)
+           a_unit_goes_with_the_meaning
+CAUGHT   the unit stays when the meaning goes: 1 test(s) fail (asked every test)
+           a_unit_goes_with_the_meaning
+CAUGHT   half a metre is rounded away: 1 test(s) fail (asked every test)
+           half_a_metre_is_not_rounded_away
+restored: the tests pass again on the code as it is
+breaks: 5 caught (0 by the tests of last time, 5 by every test), 0 missed or not run
+# ----
+# exit code: 1

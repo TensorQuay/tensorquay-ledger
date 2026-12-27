@@ -267,7 +267,8 @@ async fn rpt_001_the_shop_s_four_weeks_as_of_every_day_end_equal_the_answer_key(
             "where",
             "period",
             "unit_level",
-            "limit"
+            "limit",
+            "heads"
         ],
         "{described}"
     );

@@ -459,6 +459,11 @@ tql describe report query                                                       
   `quantity_out`, `line_count`. Money is in minor units, with its currency.
 - **Groupings:** `account`, `account_kind`, `item`, `party`, `currency`, `document`, `unit`, `day`, `month`, `year`, and
   each of the business's dimensions by its own code.
+- **A period in words** is worked out each time it is asked, with the business's own today: `this-month`, `last-month`, or
+  `last:90d`, the 90 days that end today. A saved report keeps the words; the answer has the days they became.
+- **Which lines an answer has:** those where something of what you ask moved within the asked days, and those with a value that
+  isn't 0. A sum of 0 alone leaves no line out: a day on which two went out and two came back has its line, and so has a size
+  that sold out in the period. A day on which goods only came in has none when you ask what went out.
 - **A filter** is `account = CASH`, `channel in web, shop` or `day between 2027-01-05 and 2027-01-09`; several are
   joined by `;`. A value with a space, a comma or a semicolon is written in double quotes.
 - **A posting says when it takes effect.** `tql journal post`, `tql hold post` and `tql event reverse` take
@@ -480,6 +485,10 @@ tql describe report query                                                       
   row's currency (S$56.25, not 5,625 cents; a currency without decimals as it is), so a margin is
   `amount_out - cost_total`, with no hundred written into it.
   `tql measure list` shows every measure and grouping; `tql measure retire --code avg_line` retires one.
+- **What a page calls it:** `--label "Average line"` with `measure define` or `field add`, at most 40 characters; without one
+  the page makes it from the code. `--unit percent` writes a share, 0.67, as 67 %, with four places
+  unless you give others: leave the `100 *` out of its expression. Another label alone makes no new version; another expression
+  has no unit until you give it one.
 - **A question can be saved and run again:**
   `tql report save --code cash-by-month --measures amount_in --group-by month --where "account = CASH"`, then
   `tql report run --code cash-by-month --period 2027-02`. It runs as whoever asks: their scope, their field classes.
@@ -716,24 +725,27 @@ tql export entries --from 2026-11-01 --to 2026-11-30 --unit BUGIS --file bugis.c
 ## Reports as a page or a file
 
 - **`tql report render cash-by-month --format pdf --file cash.pdf`:** a saved report as one A4 page: the business's
-  name, the report's name (its code when it has none), the period, the filters, the day the fields were read as of
-  when it was asked so, and when it was answered, on the business's clock ("2027-02-01 09:30 (+08:00)"). Its table
-  has the groupings on the left and the measures flush right; money is in its row's currency's decimals, with
-  thousands apart (JPY 1,500, SGD -1,234.56, BHD -1.500). A measure not worked out for some rows is said under the
-  table, with why. `--period 2027-03` asks it for another period, as `tql report run` does.
+  name, the report's name (its code when it has none), the days ("December 2026, not over yet": it counts what is booked until its last day), what it is only of, and when
+  it was made, on the business's clock. Its table has the groupings on the left and the measures flush right; money is in its row's
+  currency's decimals, with thousands apart (JPY 1,500, SGD -1,234.56, BHD -1.500), and a share is a percentage: "over 99 %" where
+  100 would not be true. A place and an item stand there by name, the code small beside it; a customer by the code only. A
+  name is there only for who may read its list too (`master-data-read`: `tql account list`, `tql record list --type item`, `tql unit list`);
+  anyone else has the codes alone, and a file without the names' columns.
+  A measure not worked out for some rows is said under the table, with why. `--period 2027-03` asks it for another period, as `tql report run` does.
 - **A question renders the same way:** `tql report render --measures amount_total,line_count --group-by party
   --where "account = SALES" --period 2027-02 --format pdf --file sales.pdf`. Its page is titled by its subject
-  (`journal_line`); without a period it says "every day". Give a saved report's code or a question's measures, not
+  (`journal_line`); without a period it says "All days", those to come too. Give a saved report's code or a question's measures, not
   both; a saved report takes only `--period` beside its code.
 - **One page, or it is refused:** a page holds about 43 rows, and its columns are set smaller to fit, down to 6
   points. A report that does not fit is refused, "ask for it with --format csv", and no file is written. A report
   whose answer came back in part (more rows than its `--limit`, 1000 unless given, 10000 at most) is refused as a page
   and as a file: a file never holds part of the rows.
-- **`--format csv`:** the same rows as CSV, the columns as `tql report run` names them. Money is a plain number in its
+- **`--format csv`:** the same rows as CSV, under the page's own heads. A place or an item has two columns, its code and its
+  name; a share is times 100 under a head with `(%)`, and nothing is rounded. Money is a plain number in its
   currency's decimals, signed, with no thousands separator (`-1234.56`), so a spreadsheet adds it up; a count is a
   whole number. Text that would start a spreadsheet formula (`=`, `+`, `-`, `@`) is written after a `'`, as in every
   file of the ledger's. More rows than `LEDGER_EXPORT_MAX_ROWS` are refused, never cut.
-- **The same answer gives the same bytes;** a page asked again later says its later "as of". Reading a report as a
+- **The same answer gives the same bytes;** a page asked again later says when it was made. Reading a report as a
   page or a file needs `journal-read`, and it holds what its asker may see: their scope, their field classes. A page
   is drawn with the fonts of the fonts folder, as a document is.
 
@@ -948,6 +960,14 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
   and of files that are cancelled or applied whole; the batch, its counts and what became of each row stay. In the first night
   after it the job `clear-imports` ends every file nobody has touched for 30 days. Finish what you still need before you
   upgrade; the backup taken before it has the rows.
+- **A report you saved under a pack's code stays yours** (core migration 0094). `ledgerd pack upgrade` keeps it, says so under `kept`,
+  and gives the command that takes the pack's in its place. A measure of yours under a name the pack brings stops the upgrade
+  before its first step, and says what to do.
+- **Reports say less and say it better** (core migration 0094). A line whose values are all 0 because nothing in the period
+  belongs to it is gone, for programs that read the answer too: `row_count` is smaller. The CSV file of a report has the page's
+  heads instead of codes, and a column more for each place or item: a program that reads the file by its heads needs the new
+  ones, or asks `tql report run`, whose names stay. The packs' labels come with `ledgerd pack upgrade`. With the fashion pack's
+  1.1 a sell-through is what was sold of what was sold and is left, so that the stock a shop began with counts.
 - **Limits and rules on an amount set before begin to hold.** Until M8 they did nothing on sales, invoices, refunds and
   payouts, though they were accepted. See them before you upgrade: `tql rule list` for the rules with the fact
   `amount_minor`, and `tql profile export --file now.toml`, where a permission with a limit has a line `limits`.

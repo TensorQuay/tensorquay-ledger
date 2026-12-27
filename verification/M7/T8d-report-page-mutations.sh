@@ -19,7 +19,8 @@ L=crates/ledger-services/src/lib.rs
 K=crates/ledger-control/src/reports.rs
 R=crates/ledger-gate/src/reports.rs
 T=crates/tql/src/main.rs
-files="$P $X $L $K $R $T"
+W=crates/ledger-services/src/exports/said.rs
+files="$P $X $L $K $R $T $W"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -67,23 +68,23 @@ breaks "a page of a part" $P \
   '    if answer["more"] == true {' \
   '    if answer["more"] == "never" {'
 breaks "rows past the page's bottom" $P \
-  '    if y - leading * rows.len() as f32 - notes_room < bottom {' \
+  '    if y - leading * rows.len() as f32 - sums_room - notes_room < bottom {' \
   '    if false {'
 breaks "columns past the floor drawn" $P \
   '    if size * scale < FLOOR {' \
   '    if false {'
 breaks "money in minor units on the page" $P \
-  '        return Ok(shown(minor, &currency));' \
-  '        return Ok(minor.to_string());'
+  '        return alone(shown(minor, &currency));' \
+  '        return alone(minor.to_string());'
 breaks "money in another currency's decimals on the page" $P \
-  '        return Ok(shown(minor, &currency));' \
-  '        return Ok(shown(minor, "SGD"));'
+  '        return alone(shown(minor, &currency));' \
+  '        return alone(shown(minor, "SGD"));'
 breaks "money without thousands apart on the page" $P \
-  '        return Ok(shown(minor, &currency));' \
-  '        return Ok(shown(minor, &currency).replace(",", ""));'
+  '        return alone(shown(minor, &currency));' \
+  '        return alone(shown(minor, &currency).replace(",", ""));'
 breaks "the heads out of the columns' order" $P \
-  '    let head: Vec<String> = columns.iter().map(|c| c.to_string()).collect();' \
-  '    let head: Vec<String> = columns.iter().rev().map(|c| c.to_string()).collect();'
+  '    let heads: Vec<String> = columns.iter().map(|code| label_of(answer, code)).collect();' \
+  '    let heads: Vec<String> = columns.iter().rev().map(|code| label_of(answer, code)).collect();'
 breaks "measures not flush right" $P \
   '                Fit::Right' \
   '                Fit::Smaller'
@@ -97,17 +98,17 @@ breaks "the filters dropped" $P \
   '    if !filters.is_empty() {' \
   '    if false {'
 breaks "the fields' day dropped" $P \
-  '    if let Some(day) = answer["fields_as_of"].as_str() {' \
-  '    if let Some(day) = answer["fields_day"].as_str() {'
+  '    if let Some(day) = answer["fields_as_of"].as_str().filter(|day| *day != today) {' \
+  '    if let Some(day) = answer["fields_day"].as_str().filter(|day| *day != today) {'
 breaks "the footer without when" $P \
-  '    lines.push(line(m, m / 2.0, 8.0, format!("{name} · as of {when}")));' \
-  '    lines.push(line(m, m / 2.0, 8.0, name.to_string()));'
+  '        format!("{name} · {}", made.replacen("Made", "made", 1)),' \
+  '        name.to_string(),'
 breaks "a saved report without a name titled by its subject" $P \
   '        .or(report["code"].as_str())' \
   '        .or(None)'
-breaks "a period open at both ends printed empty" $P \
-  '        (None, None) => "Period: every day".to_string(),' \
-  '        (None, None) => "Period:  to ".to_string(),'
+breaks "a period open at both ends printed empty" $W \
+  '        (None, None) => return "All days".to_string(),' \
+  '        (None, None) => return " to ".to_string(),'
 
 # --- the CSV (ledger-services' unit tests) ----------------------------------------------------------------------------
 breaks "a file of a part" $X \
@@ -150,8 +151,8 @@ breaks "a format neither pdf nor csv taken" $R \
   '        if !matches!(format, "pdf" | "csv") {' \
   '        if !matches!(format, "pdf" | "csv" | "xls") {'
 breaks "both code and measures taken" $R \
-  '            (false, true) => self.report(principal, &asked).await?,' \
-  '            (_, true) => self.report(principal, &asked).await?,'
+  '            (false, true) => self.answered(principal, &asked, true).await?,' \
+  '            (_, true) => self.answered(principal, &asked, true).await?,'
 breaks "a question's input beside a saved report taken" $R \
   '                    .find(|name| !matches!(name.as_str(), "code" | "period"))' \
   '                    .find(|name| !matches!(name.as_str(), "code" | "period" | "group_by"))'

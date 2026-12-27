@@ -27,6 +27,7 @@ fn model_of(extra: Vec<Value>) -> Result<Model, String> {
                 {"code": "account", "kind": "column", "column": "account"},
                 {"code": "account_kind", "kind": "column", "column": "account_kind"},
                 {"code": "item", "kind": "column", "column": "item"},
+                {"code": "currency", "kind": "column", "column": "currency"},
                 {"code": "unit", "kind": "unit", "column": "units"},
                 {"code": "day", "kind": "day", "column": "day"},
                 {"code": "month", "kind": "month", "column": "day"},
@@ -470,4 +471,252 @@ fn a_filter_the_model_does_not_hold_is_a_fault_not_a_wider_sum() {
             "{grouping} {operator} {values:?}: {found:?}"
         );
     }
+}
+
+/// The days a period in words becomes on a day, and the words the answer says it was asked in.
+fn days(words: &str, today: &str) -> (Option<String>, Option<String>) {
+    let inputs = json!({"measures": ["quantity_total"], "period": words});
+    let made = build(&windowed(), &question(inputs), BUSINESS, today)
+        .unwrap_or_else(|faults| panic!("{words} on {today}: {faults:?}"));
+    assert_eq!(made.period_asked.as_deref(), Some(words));
+    // the statement counts the days it says
+    for day in [&made.period.0, &made.period.1] {
+        assert!(
+            made.binds.contains(day.as_ref().unwrap()),
+            "{:?}",
+            made.binds
+        );
+    }
+    made.period
+}
+
+fn from_to(from: &str, to: &str) -> (Option<String>, Option<String>) {
+    (Some(from.into()), Some(to.into()))
+}
+
+/// A saved report says `this-month` and is asked for years (M8): the words become days when it is asked, never when it is saved.
+#[test]
+fn on_the_first_of_a_month() {
+    assert_eq!(
+        days("this-month", "2026-12-01"),
+        from_to("2026-12-01", "2026-12-31")
+    );
+    assert_eq!(
+        days("last-month", "2026-12-01"),
+        from_to("2026-11-01", "2026-11-30")
+    );
+    assert_eq!(
+        days("last:1d", "2026-12-01"),
+        from_to("2026-12-01", "2026-12-01")
+    );
+    // what counts back in a month that is one day old ends today
+    let inputs = json!({"measures": ["sold_4w"], "period": "this-month"});
+    let made = build(&windowed(), &question(inputs), BUSINESS, "2026-12-01").unwrap();
+    assert_eq!(made.window_to.as_deref(), Some("2026-12-01"));
+}
+
+#[test]
+fn a_year_that_ends() {
+    assert_eq!(
+        days("last-month", "2027-01-01"),
+        from_to("2026-12-01", "2026-12-31")
+    );
+    assert_eq!(
+        days("this-month", "2026-12-31"),
+        from_to("2026-12-01", "2026-12-31")
+    );
+    assert_eq!(
+        days("last:2d", "2027-01-01"),
+        from_to("2026-12-31", "2027-01-01")
+    );
+    // a leap February, and the day after it
+    assert_eq!(
+        days("this-month", "2028-02-10"),
+        from_to("2028-02-01", "2028-02-29")
+    );
+    assert_eq!(
+        days("last-month", "2028-03-31"),
+        from_to("2028-02-01", "2028-02-29")
+    );
+}
+
+#[test]
+fn the_last_90_days_end_today() {
+    assert_eq!(
+        days("last:90d", "2026-12-25"),
+        from_to("2026-09-27", "2026-12-25")
+    );
+    assert_eq!(
+        days("last:3660d", "2026-12-25").1.as_deref(),
+        Some("2026-12-25")
+    );
+}
+
+#[test]
+fn a_period_in_other_words_is_refused_with_the_words_there_are() {
+    for words in [
+        "last:0d",
+        "last:3661d",
+        "last:90",
+        "last:d",
+        "last:+9d",
+        "last:-9d",
+        "this-year",
+        "this-month..",
+        "yesterday",
+    ] {
+        let inputs = json!({"measures": ["quantity_total"], "period": words});
+        let faults = Question::parse(inputs.as_object().unwrap())
+            .unwrap_err()
+            .join("; ");
+        assert!(
+            faults.contains(&format!("the period {words} is not one"))
+                && faults.contains("this-month, last-month, or last:<n>d"),
+            "{words}: {faults}"
+        );
+    }
+    // days written out carry no words
+    let made = built(
+        &windowed(),
+        json!({"measures": ["quantity_total"], "period": "2027-01"}),
+    );
+    assert_eq!(made.period_asked, None);
+}
+
+fn having(inputs: Value) -> Option<String> {
+    let sql = built(&windowed(), inputs).sql;
+    let (_, after) = sql.split_once(" having ")?;
+    Some(after.split_once(" order by ").unwrap().0.to_string())
+}
+
+/// A row stays when a line of the asked days belongs to one of its measures, or when one of its values isn't 0 (M8). What was
+/// there before the period keeps a row by its value alone: else what sold out years ago would stand there for ever.
+#[test]
+fn a_row_that_says_nothing_is_left_out() {
+    let kept = having(json!({"measures": ["units_sold", "on_hand_start"], "group_by": ["account"], "period": "2027-01"})).unwrap();
+    let (fell_in, values) = kept.split_once(" > 0").unwrap();
+    assert_eq!(fell_in.matches("filter (where").count(), 1, "{kept}");
+    assert!(
+        fell_in.contains("is not null") && !fell_in.contains("l.\"day\" < $"),
+        "{kept}"
+    );
+    assert_eq!(values.matches(" <> 0").count(), 2, "{kept}");
+    // only what was there before: by its value
+    let before = having(
+        json!({"measures": ["on_hand_start"], "group_by": ["account"], "period": "2027-01"}),
+    )
+    .unwrap();
+    assert!(
+        !before.contains("count(*)") && before.contains(" <> 0"),
+        "{before}"
+    );
+    // what counts back keeps a row by the asked days, not by all of its own
+    let back =
+        having(json!({"measures": ["sold_4w"], "group_by": ["account"], "period": "last:3d"}))
+            .unwrap();
+    let (fell_in, _) = back.split_once(" > 0").unwrap();
+    assert_eq!(fell_in.matches("l.\"day\" >= $").count(), 2, "{back}");
+}
+
+/// "How many pieces were sold on 3 March?" has an answer, also when it is 0; and measures without conditions are as they were.
+#[test]
+fn a_question_without_a_grouping_answers_nought() {
+    assert_eq!(
+        having(json!({"measures": ["units_sold"], "period": "2027-03-03"})),
+        None
+    );
+    assert_eq!(
+        having(json!({"measures": ["quantity_total", "line_count"], "group_by": ["account"]})),
+        None
+    );
+}
+
+fn heads(inputs: Value, extra: Vec<Value>) -> Vec<String> {
+    let model = model_of(extra).unwrap();
+    let made = build(&model, &question(inputs), BUSINESS, TODAY)
+        .unwrap_or_else(|faults| panic!("{faults:?}"));
+    made.heads()
+        .into_iter()
+        .map(|(_, head)| head.label)
+        .collect()
+}
+
+fn measure(code: &str, label: Option<&str>) -> Value {
+    json!({"code": code, "version": 1, "aggregate": "sum", "column": "quantity", "sign": "any", "value_kind": "quantity",
+           "label": label})
+}
+
+/// No page shows a program's name (M8): a label where there is one, else one made from the code; and no two heads alike.
+#[test]
+fn every_column_has_a_head_a_person_reads() {
+    let asked = |measures: &[&str]| json!({"measures": measures, "group_by": ["account_kind"]});
+    let extra = || {
+        vec![
+            measure("on_hand_end", None),
+            measure("sold", Some("Sold")),
+            measure("sold_here", Some("sold")),
+        ]
+    };
+    assert_eq!(
+        heads(asked(&["on_hand_end", "sold"]), extra()),
+        ["Account kind", "On hand end", "Sold"]
+    );
+    assert_eq!(
+        heads(asked(&["sold", "sold_here"]), extra()),
+        ["Account kind", "Sold", "sold (2)"]
+    );
+    // a report's own head goes before the measure's
+    let mut own = asked(&["sold"]);
+    own["heads"] = json!("account_kind = Place; sold = Gone");
+    assert_eq!(heads(own, extra()), ["Place", "Gone"]);
+    for wrong in ["party = Who", "sold", "sold = ", "sold = a\nb"] {
+        let mut inputs = asked(&["sold"]);
+        inputs["heads"] = json!(wrong);
+        assert!(
+            Question::parse(inputs.as_object().unwrap()).is_err(),
+            "{wrong:?}"
+        );
+    }
+}
+
+/// What stands under a column (M8): the sum of what may be added up, exactly, one for each currency; none under a share, and none
+/// where one row would be said twice.
+#[test]
+fn the_rows_are_added_up_where_they_may_be() {
+    let share = json!({"code": "share", "version": 1, "kind": "business", "expression": "sold / on_hand_end", "places": 4});
+    let model = model_of(vec![
+        measure("on_hand_end", None),
+        measure("sold", None),
+        json!({"code": "amount_total", "version": 1, "aggregate": "sum", "column": "amount_minor", "sign": "any", "value_kind": "money"}),
+        json!({"code": "there", "version": 1, "kind": "business", "expression": "on_hand_end + sold", "places": 0}),
+        share,
+    ])
+    .unwrap();
+    let asked =
+        json!({"measures": ["on_hand_end", "sold", "there", "share"], "group_by": ["account"]});
+    let made = build(&model, &question(asked), BUSINESS, TODAY).unwrap_or_else(|f| panic!("{f:?}"));
+    let row = |place: &str, there: Value, sold: Value| json!({"account": place, "on_hand_end": there, "sold": sold, "there": "2", "share": "0.5000"});
+    let rows = [
+        row("A", json!("0.1000"), json!("2.0000")),
+        row("B", json!("0.2000"), Value::Null),
+        row("C", json!("-1.05"), json!("1")),
+    ];
+    assert_eq!(
+        made.sums(&rows),
+        [json!({"rows": 3, "values": {"on_hand_end": "-0.7500", "sold": "3.0000", "there": "6"}})]
+    );
+    assert!(made.sums(&rows[..1]).is_empty(), "one row is its own sum");
+    let money = json!({"measures": ["amount_total"], "group_by": ["account"]});
+    let made = build(&model, &question(money), BUSINESS, TODAY).unwrap_or_else(|f| panic!("{f:?}"));
+    let row = |place: &str, currency: &str, amount: i64| json!({"account": place, "currency": currency, "amount_total": amount});
+    let rows = [
+        row("A", "SGD", 1050),
+        row("B", "SGD", -50),
+        row("A", "JPY", 700),
+    ];
+    assert_eq!(
+        made.sums(&rows),
+        [json!({"currency": "SGD", "rows": 2, "values": {"amount_total": 1000}})],
+        "two currencies are never one sum, and one row of yen is its own"
+    );
 }

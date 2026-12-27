@@ -109,8 +109,22 @@ def packs_files_and_reports(shop, sums):
     )
     packs = ("domain/stock", "domain/sales", "domain/customers", "trade/fashion-retail", "trade/online-seller")
     todays = [newest(shop, f) for f in packs]
+    # the business has a stock report of its own by then
+    shop.do(
+        "report save --code stock-on-hand --name 'My shelf' --measures on_hand_end --group-by item --period 2000-01-01..",
+        what="a report of one's own, under the code of the pack's",
+    )
+    kept = []
     for file in todays:
-        shop.ledgerd("pack", "upgrade", file, what=f"brought up to today's: {os.path.basename(file)[:-9]}")
+        said = shop.ledgerd("pack", "upgrade", file, what=f"brought up to today's: {os.path.basename(file)[:-9]}")
+        kept += [line for one in said.splitlines() if one.startswith("{") for line in json.loads(one).get("kept", [])]
+    told = next((line for line in kept if "stock-on-hand" in line), "")
+    shop.read(
+        "report run --code stock-on-hand",
+        what="the upgrade keeps it, and says so by its name",
+        test=lambda x: x["report"]["name"] == "My shelf" and 'your own "My shelf" is kept' in told,
+    )
+    shop.do(told.split("the pack's: tql ")[-1], what="and the command it gives takes the pack's")
     shop.read(
         "pack list",
         what="and each is the newest there is: the rest of the run is on these",
@@ -353,7 +367,7 @@ def sign_in_links_and_packs_that_go(shop, sums):
         test=lambda x: x["rows"] == [],
     )
     shop.do("signin revoke --actor mgr", what="and ended", events=None)
-    shop.do(
+    connected = shop.do(
         "credential connect --agent mgr-agent",
         who="mgr",
         what="the manager connects their own agent",
@@ -362,6 +376,27 @@ def sign_in_links_and_packs_that_go(shop, sums):
         test=lambda x: "credential" in json.dumps(x),
     )
     shop.do("credential connect --agent bugis-agent", who="mgr", code=5, what="and nobody else's")
+    shop.read(
+        "credential list --actor mgr",
+        what="the owner sees the keys of the manager and of the manager's agents, nobody else's, and never a key",
+        test=lambda x: {"mgr", "mgr-agent"} <= {key["actor"] for key in x["credentials"]}
+        and all("mgr" in (key["actor"], key["for"]) for key in x["credentials"])
+        and "tqk1_" not in json.dumps(x),
+    )
+    told = shop.guesses(connected["credential"])
+    ended, answer = shop.raw(["actor", "me"], cred=connected["credential"])
+    shop.check(
+        "a key that tries thirty addresses that aren't there rests, and the owner is told",
+        told and ended != 0 and "it is answered again in" in answer["error"]["message"],
+        (told, ended, answer),
+    )
+    shop.do(
+        f"credential takeback --credential {connected['credential_id']}",
+        who="mgr",
+        what="the manager takes that key back",
+    )
+    ended, answer = shop.raw(["actor", "me"], cred=connected["credential"])
+    shop.check("and it works no more, resting or not", ended == 5, (ended, answer))
     with open(f"{shop.work}/e2e-pack.toml", "w") as pack:
         pack.write(ONE_OF_EACH)
     shop.ledgerd(

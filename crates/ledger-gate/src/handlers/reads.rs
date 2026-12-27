@@ -266,7 +266,8 @@ pub(super) fn question_inputs() -> Vec<InputSpec> {
             "period",
             InputKind::Text,
             false,
-            "A year, a month, a day, or two joined by .. such as 2027-01..2027-03; ..2027-01-31 is everything up to that day",
+            "A year, a month, a day, or two joined by .. such as 2027-01..2027-03; ..2027-01-31 is everything up to that day; \
+             or this-month, last-month, last:90d (the 90 days that end today)",
         ),
         InputSpec::new(
             "unit_level",
@@ -279,6 +280,12 @@ pub(super) fn question_inputs() -> Vec<InputSpec> {
             InputKind::Integer,
             false,
             "The most rows: 1000 unless given, 10000 at most",
+        ),
+        InputSpec::new(
+            "heads",
+            InputKind::Text,
+            false,
+            "Heads of its own for a page, joined by ; such as: account = Place; on_hand_end = In stock",
         ),
     ]
 }
@@ -310,7 +317,7 @@ fn info_report_run() -> CommandInfo {
                 "period",
                 InputKind::Text,
                 false,
-                "A period that takes the place of the saved one, such as 2027-02",
+                "A period that takes the place of the saved one, such as 2027-02 or last-month",
             ),
         ],
     }

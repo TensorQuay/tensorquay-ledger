@@ -1,6 +1,8 @@
 """The shop: stock, sales, GST, invoices, quotes, refunds, a payout, counts, customers."""
 import json
 
+from harness import fresh
+
 
 def a_shops_work(shop, sums):
     shop.section("the shop: stock, sales, GST, invoices, refunds, payouts, customers")
@@ -406,7 +408,29 @@ def a_shops_work(shop, sums):
         test=lambda x: (float(x["totals"]["bought_qty"]), x["totals"]["bought_net"]) == (2, 5413 + 9083),
     )
     shop.read("report run --code units-sold-by-size", what="the fashion pack's report runs")
-    shop.read("report run --code stock-on-hand", what="the stock pack's report too")
+    # a size sold out on purpose: one came, one went
+    shop.do("variant add --item SHOE --sku SHOE-40-BLK", what="size 40, for one pair")
+    recv("LOC-BUGIS", [("SHOE-40-BLK", 1, 2600)])
+    shop.do(
+        "sale record --location LOC-BUGIS --line sku=SHOE-40-BLK,quantity=1,unit_price=59.00,tax_code=SR "
+        "--payment method=cash,amount=59.00",
+        who="mgr",
+        what="and it is sold: size 40 is sold out",
+    )
+    sums.sold("LOC-BUGIS", "SHOE-40-BLK", price=5900, cost=2600)
+    shop.read(
+        "report run --code stock-on-hand",
+        what="the stock pack's report has the size that sold out, with 0, and no line for a place that is none",
+        test=lambda x: [float(row["on_hand_end"]) for row in x["rows"] if row["item"] == "SHOE-40-BLK"] == [0.0]
+        and all(row["account"].startswith("LOC-") for row in x["rows"]),
+    )
+    out = fresh(f"{shop.work}/stock.csv")
+    ended, answer = shop.raw(["report", "render", "stock-on-hand", "--format", "csv", "--file", out])
+    head = open(out, encoding="utf-8").readline().strip() if ended == 0 else ""
+    shop.check(
+        "its file has heads a person reads", head == "Place (code),Place,Item (code),Item,In stock",
+        (ended, answer, head),
+    )
 
     # a manager of one shop: their goods came from the stockroom, by an entry of the unit above both
     shop.person("bugis-lead", role="manager", units="SHOP-BUGIS")

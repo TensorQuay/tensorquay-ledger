@@ -1,0 +1,37 @@
+# evidence: readable-reports-older-2-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M7/T8d-report-page-mutations.sh a page of a part rows past the page's bottom columns past the floor drawn money in minor units on the page money in another currency's decimals on the page money without thousands apart on the page the heads out of the columns' order measures not flush right as of in UTC a note dropped
+# when: 2026-12-27T03:22:17Z
+# commit: 80b187a clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T8d-report-page-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   a page of a part: 1 test(s) fail (asked the tests of last time)
+           exports::page::tests::a_page_of_part_of_the_rows_is_refused
+CAUGHT   rows past the page's bottom: 1 test(s) fail (asked the tests of last time)
+           exports::page::tests::more_rows_than_a_page_holds_are_refused_and_a_full_page_is_drawn
+CAUGHT   columns past the floor drawn: 1 test(s) fail (asked the tests of last time)
+           exports::page::tests::columns_wider_than_the_page_are_refused_and_a_wide_answer_set_smaller
+CAUGHT   money in minor units on the page: 3 test(s) fail (asked the tests of last time)
+           exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says
+           exports::page::tests::groupings_stand_left_and_measures_flush_right
+           exports::page::tests::money_is_shown_in_its_row_s_currency
+CAUGHT   money in another currency's decimals on the page: 1 test(s) fail (asked the tests of last time)
+           exports::page::tests::money_is_shown_in_its_row_s_currency
+CAUGHT   money without thousands apart on the page: 3 test(s) fail (asked the tests of last time)
+           exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says
+           exports::page::tests::groupings_stand_left_and_measures_flush_right
+           exports::page::tests::money_is_shown_in_its_row_s_currency
+CAUGHT   the heads out of the columns' order: 1 test(s) fail (asked the tests of last time)
+           exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says
+CAUGHT   measures not flush right: 1 test(s) fail (asked the tests of last time)
+           exports::page::tests::groupings_stand_left_and_measures_flush_right
+CAUGHT   as of in UTC: 2 test(s) fail (asked the tests of last time)
+           exports::page::tests::a_saved_report_is_named_by_its_name_else_its_code
+           exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says
+CAUGHT   a note dropped: 1 test(s) fail (asked the tests of last time)
+           exports::page::tests::the_filters_the_fields_day_and_the_notes_are_on_the_page
+
+10 caught, 0 missed or not run
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

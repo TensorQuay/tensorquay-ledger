@@ -51,7 +51,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.19";
+pub const REGISTRY_VERSION: &str = "m8.20";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -1826,6 +1826,7 @@ impl Gate {
             .map_err(database)?;
         tx.rollback().await.map_err(database)?;
         let mut all = found.as_array().cloned().unwrap_or_default();
+        all.extend(self.own_reports_and_measures(asked).await?);
         let kinds: std::collections::BTreeSet<&String> =
             asked.iter().map(|(kind, _)| kind).collect();
         for kind in kinds {
@@ -1839,6 +1840,52 @@ impl Gate {
             }
         }
         Ok(all)
+    }
+
+    /// The business's own live reports and measures among these: a pack may bring one of the same code. A report stays as it is; a
+    /// measure is worked with by the pack's others, so the pack stops before its first step, and says so (M8).
+    async fn own_reports_and_measures(
+        &self,
+        asked: &[(String, String)],
+    ) -> Result<Vec<Value>, ErrorBody> {
+        let codes = |kind: &str| -> Vec<&str> {
+            asked
+                .iter()
+                .filter(|(of, _)| of == kind)
+                .map(|(_, code)| code.as_str())
+                .collect()
+        };
+        let (reports, measures) = (codes("report"), codes("measure"));
+        if reports.is_empty() && measures.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut look = self.unsigned().await?;
+        let found: Vec<(String, String, Option<String>)> = sqlx::query_as(
+            "select 'report', s.code, s.name from control.saved_report s \
+              where s.business_id = $1::uuid and s.retired_event_id is null and s.origin = 'business' and s.code = any ($2) \
+             union all \
+             select 'measure', m.code, null from control.report_measure m \
+              where m.business_id = $1::uuid and m.retired_event_id is null and m.origin = 'business' and m.code = any ($3)",
+        )
+        .bind(&self.business)
+        .bind(&reports)
+        .bind(&measures)
+        .fetch_all(&mut *look)
+        .await
+        .map_err(database)?;
+        look.rollback().await.map_err(database)?;
+        Ok(found
+            .into_iter()
+            .map(|(kind, code, name)| {
+                if kind == "measure" {
+                    json!({"kind": kind, "code": code, "refuse": format!(
+                        "the business has a measure {code} of its own, and the pack brings one of that name: define yours under another \
+                         code, retire this one (tql measure retire --code {code}), then run this again")})
+                } else {
+                    json!({"kind": kind, "code": code, "own": {"name": name}})
+                }
+            })
+            .collect())
     }
 
     /// Which of these keys a command was recorded under: a step sent again under its key is a replay (M8).

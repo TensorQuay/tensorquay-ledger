@@ -6,7 +6,11 @@ use super::*;
 const GROUP: &str = "configuration";
 
 pub(super) fn field_add() -> Call {
-    Call::new(info_field_add, GROUP, "select kernel.define_field($1)")
+    Call::new(
+        info_field_add,
+        GROUP,
+        "select control.define_named_field($1, true)",
+    )
 }
 
 pub(super) fn field_rename() -> Call {
@@ -22,7 +26,11 @@ pub(super) fn field_restore() -> Call {
 }
 
 pub(super) fn field_update() -> Call {
-    Call::new(info_field_update, GROUP, "select kernel.change_field($1)")
+    Call::new(
+        info_field_update,
+        GROUP,
+        "select control.define_named_field($1, false)",
+    )
 }
 
 pub(super) fn field_list() -> reads::Read {
@@ -104,6 +112,11 @@ fn shape(required: bool) -> Vec<InputSpec> {
             "For a calculation: effective (a value from a date, such as a grade; the default) or fact (true of every day, such as a join date)",
         )
         .choices(&["effective", "fact"]),
+        text(
+            "label",
+            false,
+            "What a page calls it, such as Colour: at most 40 characters; made from its name when not given",
+        ),
     ]
 }
 

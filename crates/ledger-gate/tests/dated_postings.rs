@@ -154,13 +154,11 @@ async fn ker_033_a_posted_hold_says_when_it_takes_effect() {
     ok(&g, "journal.post", held(2), "h3").await;
     ok(&g, "hold.post", json!({"hold": "h3"}), "p3").await;
     assert_eq!(day_of(&db, "p3").await, today);
-    // a report by day tells it so (the receipt of 4 January took nothing off the shelf: a quantity of nothing keeps
-    // its four places)
+    // a report by day tells it so. On 4 January goods only came in: nothing that was asked moved, so that day has no line (M8)
     assert_eq!(
         left_the_shelf_by_day(&g).await,
         json!([
             {"day": today, "quantity_out": "2.0000"},
-            {"day": "2083-01-04", "quantity_out": "0.0000"},
             {"day": "2083-03-15", "quantity_out": "3.0000"},
             {"day": "2083-04-01", "quantity_out": "1.0000"}
         ])
@@ -289,4 +287,36 @@ async fn ker_034_a_reversal_says_when_it_takes_effect() {
     .unwrap();
     assert_eq!(points, 1);
     db.drop().await;
+}
+
+/// A line of a report is left out where nothing of what is asked moved, never because the sum is 0 (M8): a day on which two pairs
+/// went out and came back has its line.
+#[tokio::test]
+async fn a_day_that_comes_to_nothing_is_not_a_day_of_nothing() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    let there = shoes("LOC", "BND", 2, Some("2083-05-02T09:00:00+08:00"));
+    ok(&g, "journal.post", there, "out").await;
+    let back = shoes("BND", "LOC", 2, Some("2083-05-02T15:00:00+08:00"));
+    ok(&g, "journal.post", back, "back").await;
+    let net = json!({"code": "net", "expression": "quantity_in - quantity_out", "places": 0});
+    ok(&g, "measure.define", net, "net").await;
+    let asked = |measure: &str| {
+        let inputs = json!({"measures": [measure], "group_by": ["day"], "where": "account = LOC", "period": "2083-01-01..2083-12-31"});
+        inputs.as_object().unwrap().clone()
+    };
+    let days = async |measure: &str| {
+        let reply = g.read("report.query", &asked(measure)).await;
+        assert!(reply.is_ok(), "{reply:?}");
+        reply.result_value().unwrap()["rows"].clone()
+    };
+    assert_eq!(
+        days("net").await,
+        json!([{"day": "2083-01-04", "net": "20"}, {"day": "2083-05-02", "net": "0"}])
+    );
+    assert_eq!(
+        days("quantity_out").await,
+        json!([{"day": "2083-05-02", "quantity_out": "2.0000"}]),
+        "on 4 January nothing went out"
+    );
 }

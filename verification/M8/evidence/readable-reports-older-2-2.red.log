@@ -1,0 +1,38 @@
+# evidence: readable-reports-older-2-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M7/T8d-report-page-mutations.sh the filters dropped the fields' day dropped the footer without when a saved report without a name titled by its subject a period open at both ends printed empty a file of a part a grouping not guarded money in minor units in the file a money cell guarded money in another currency's decimals in the file
+# when: 2026-12-27T03:22:43Z
+# commit: 80b187a clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T8d-report-page-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   the filters dropped: 1 test(s) fail (asked the tests of last time)
+           exports::page::tests::the_filters_the_fields_day_and_the_notes_are_on_the_page
+CAUGHT   the fields' day dropped: 1 test(s) fail (asked the tests of last time)
+           exports::page::tests::the_filters_the_fields_day_and_the_notes_are_on_the_page
+CAUGHT   the footer without when: 3 test(s) fail (asked the tests of last time)
+           exports::page::tests::a_saved_report_is_named_by_its_name_else_its_code
+           exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says
+           exports::page::tests::more_rows_than_a_page_holds_are_refused_and_a_full_page_is_drawn
+CAUGHT   a saved report without a name titled by its subject: 1 test(s) fail (asked the tests of last time)
+           exports::page::tests::a_saved_report_is_named_by_its_name_else_its_code
+CAUGHT   a period open at both ends printed empty: 1 test(s) fail (asked the tests of last time)
+           exports::page::tests::a_period_open_at_either_end_says_so
+CAUGHT   a file of a part: 1 test(s) fail (asked the tests of last time)
+           exports::tests::a_file_of_part_of_the_rows_is_refused
+CAUGHT   a grouping not guarded: 1 test(s) fail (asked the tests of last time)
+           exports::tests::a_grouping_that_starts_as_a_formula_is_guarded
+CAUGHT   money in minor units in the file: 3 test(s) fail (asked the tests of last time)
+           exports::tests::a_grouping_that_starts_as_a_formula_is_guarded
+           exports::tests::exd_008_the_csv_holds_the_answer_s_rows_in_its_columns
+           exports::tests::money_is_a_number_in_its_currency_s_decimals_never_guarded
+CAUGHT   a money cell guarded: 3 test(s) fail (asked the tests of last time)
+           exports::tests::a_grouping_that_starts_as_a_formula_is_guarded
+           exports::tests::exd_008_the_csv_holds_the_answer_s_rows_in_its_columns
+           exports::tests::money_is_a_number_in_its_currency_s_decimals_never_guarded
+CAUGHT   money in another currency's decimals in the file: 1 test(s) fail (asked the tests of last time)
+           exports::tests::money_is_a_number_in_its_currency_s_decimals_never_guarded
+
+10 caught, 0 missed or not run
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -9,7 +9,7 @@
 use ledger_expr::{
     Checked, Decimal, EvalErrorKind, Facts, Limits, Rows, Schema, Type, Value as X, check,
 };
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
 /// The most rows a question may ask for, and how many it gets when it does not say.
@@ -34,6 +34,8 @@ pub struct Field {
     pub class: String,
     /// For a field of a line: the slot its values are kept under (`f3`). A line's fields are read by slot (task 5e).
     pub slot: Option<String>,
+    /// What a page calls it (M8).
+    pub label: Option<String>,
 }
 
 /// A subject: a view of the schema `reporting`, and the columns the builder needs by name.
@@ -69,6 +71,8 @@ pub struct BusinessMeasure {
     pub places: u8,
     /// The words beside an empty value, when the measure divides by zero (M8, task 8a): "No stock in the period".
     pub empty_note: Option<String>,
+    pub label: Option<String>,
+    pub unit: Option<String>,
 }
 
 /// A base measure: an aggregate, a column and a sign. Words, never SQL (decision 0013).
@@ -87,6 +91,9 @@ pub struct Measure {
     pub filter: Option<OwnFilter>,
     /// Its own days: the period's, unless it says otherwise (decision 0017).
     pub window: Window,
+    /// What a page calls it, and what its values are: `pieces` or `percent` (M8). No figure hangs on them.
+    pub label: Option<String>,
+    pub unit: Option<String>,
 }
 
 /// A base measure's own filter, on one of its subject's own groupings (a column's or a unit's): as written, and as
@@ -244,6 +251,7 @@ pub struct Grouping {
     pub code: String,
     pub kind: GroupingKind,
     pub column: String,
+    pub label: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -258,16 +266,62 @@ pub enum GroupingKind {
     Year,
 }
 
+/// The days a question asks for. Words are kept as words, in a saved report too, and become days when it is asked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Period {
+    /// The first and the last day, each or both left out.
+    Days(Option<String>, Option<String>),
+    /// `this-month`: the whole month it is, also the days to come, as the month written out is.
+    ThisMonth,
+    /// `last-month`: the whole month before it.
+    LastMonth,
+    /// `last:<n>d`: the n days that end today.
+    Last(u32),
+}
+
+impl Period {
+    /// The first and the last day, on this day; and the words that were asked, when it was words.
+    fn days(&self, today: &str) -> (Option<String>, Option<String>, Option<String>) {
+        let month = |day: Option<Day>| {
+            let days = day.and_then(|(year, month, _)| days_of(&format!("{year:04}-{month:02}")));
+            (
+                days.map(|(first, _)| written(first)),
+                days.map(|(_, last)| written(last)),
+            )
+        };
+        let now = days_of(today).map(|(day, _)| day);
+        match self {
+            Self::Days(from, to) => (from.clone(), to.clone(), None),
+            Self::ThisMonth => {
+                let (from, to) = month(now);
+                (from, to, Some("this-month".into()))
+            }
+            Self::LastMonth => {
+                let before =
+                    now.map(|(year, month, _)| day_of_number(day_number((year, month, 1)) - 1));
+                let (from, to) = month(before);
+                (from, to, Some("last-month".into()))
+            }
+            Self::Last(days) => (
+                days_before(today, days - 1),
+                Some(today.to_string()),
+                Some(format!("last:{days}d")),
+            ),
+        }
+    }
+}
+
 /// A question, read from the inputs of `report.query`.
 #[derive(Debug, Clone)]
 pub struct Question {
     pub measures: Vec<String>,
     pub group_by: Vec<String>,
     pub filters: Vec<Filter>,
-    /// The first and the last day, each or both left out.
-    pub period: (Option<String>, Option<String>),
+    pub period: Period,
     pub unit_level: Option<u32>,
     pub limit: usize,
+    /// Heads of the report's own, by the code of a column: `account = Place`, where a bookkeeper's page says "Account".
+    pub heads: Vec<(String, String)>,
 }
 
 /// One filter: a grouping, an operator (`=`, `in`, `between`) and its values.
@@ -288,7 +342,12 @@ pub struct Statement {
     /// The columns of each row, in order: the groupings, then the measures.
     pub columns: Vec<Column>,
     pub filters: Vec<Filter>,
+    /// The days it was asked for; words have become days.
     pub period: (Option<String>, Option<String>),
+    /// Whether the reader's books hold nothing before a day: the business is its first bind, the day its second.
+    pub nothing_before: String,
+    /// The words the period was asked in, when it was words: `last:90d`.
+    pub period_asked: Option<String>,
     /// The most rows of the answer. The statement asks for one more, to say whether there are more.
     pub limit: usize,
     /// The day the windows that count back end on, when a measure of the question has one (`last_day_there_is`).
@@ -324,6 +383,31 @@ pub struct Column {
     /// What a measure's value is; `None` for a grouping.
     pub value_kind: Option<ValueKind>,
     pub measure: Option<Used>,
+    /// The label it was given, by the report itself or by who defined it; and a measure's unit.
+    pub label: Option<String>,
+    pub unit: Option<String>,
+    /// Whether its rows may be added up: a sum and a count may, a share, an average or a highest may not.
+    pub adds: bool,
+}
+
+/// What a page writes over a column, and what its values are.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Head {
+    pub label: String,
+    pub unit: Option<String>,
+}
+
+/// A head made from a code, where nobody gave a label: `on_hand_end` is "On hand end", `variant.size` is "Size".
+fn made_label(code: &str) -> String {
+    let words = code
+        .rsplit('.')
+        .next()
+        .unwrap_or(code)
+        .replace(['_', '-'], " ");
+    let mut letters = words.chars();
+    letters.next().map_or(words.clone(), |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
 }
 
 /// A measure as it was used: its version, and its definition in words (a business measure's is its expression).
@@ -335,6 +419,55 @@ pub struct Used {
     pub uses: Vec<(String, i64)>,
     /// The places a business measure is rounded to; none for a base measure.
     pub places: Option<u8>,
+}
+
+/// Whether a measure is made of others by plus and minus alone, "on_hand_start + on_hand_change": then its rows may be added up as
+/// theirs may. A product or a share may not.
+fn plus_and_minus(expression: &str) -> bool {
+    let terms: Vec<&str> = expression.split(['+', '-']).map(str::trim).collect();
+    let (first, others) = terms.split_first().unwrap_or((&"", &[]));
+    // "0 - received" and "-received" turn a sign, and add nothing
+    (plain(first) || ["", "0"].contains(first)) && others.iter().all(|term| plain(term))
+}
+
+/// The sum of a column's values, whole numbers or decimals written as text, with as many places as the longest has; what is not there
+/// adds nothing. None when no row has a value, or one isn't a number: then no sum is said.
+fn added<'a>(values: impl Iterator<Item = &'a Value>) -> Option<Value> {
+    let (mut sum, mut places, mut texts, mut any) = (0_i128, 0_u32, false, false);
+    for value in values.filter(|value| !value.is_null()) {
+        any = true;
+        let (digits, of) = match value.as_str() {
+            None => (i128::from(value.as_i64()?), 0),
+            Some(text) => {
+                texts = true;
+                let (whole, part) = text.split_once('.').unwrap_or((text, ""));
+                (
+                    format!("{whole}{part}").parse().ok()?,
+                    u32::try_from(part.len()).ok()?,
+                )
+            }
+        };
+        let most = places.max(of);
+        let raised =
+            |number: i128, from: u32| number.checked_mul(10_i128.checked_pow(most - from)?);
+        sum = raised(sum, places)?.checked_add(raised(digits, of)?)?;
+        places = most;
+    }
+    if !any {
+        return None;
+    }
+    if !texts {
+        return i64::try_from(sum).ok().map(Value::from);
+    }
+    let (sign, digits) = (
+        if sum < 0 { "-" } else { "" },
+        sum.unsigned_abs().to_string(),
+    );
+    let places = places as usize;
+    let digits = format!("{digits:0>width$}", width = places + 1);
+    let (whole, part) = digits.split_at(digits.len() - places);
+    let point = if part.is_empty() { "" } else { "." };
+    Some(Value::String(format!("{sign}{whole}{point}{part}")))
 }
 
 /// Whether a name may stand in a statement: a plain lower-case word.
@@ -390,7 +523,12 @@ fn field_of(value: &Value) -> Result<Field, String> {
         class: word(value, "class", "a field")?,
         record_type,
         slot,
+        label: said(value, "label"),
     })
+}
+
+fn said(value: &Value, word: &str) -> Option<String> {
+    value[word].as_str().map(str::to_string)
 }
 
 fn word(value: &Value, field: &str, of: &str) -> Result<String, String> {
@@ -428,6 +566,7 @@ impl Model {
                     code: grouping_code,
                     kind,
                     column: named(grouping, "column", &of)?,
+                    label: said(grouping, "label"),
                 });
             }
             let (mut measures, mut business) = (Vec::new(), Vec::new());
@@ -447,7 +586,9 @@ impl Model {
                         version: measure["version"].as_i64().unwrap_or(1),
                         expression,
                         places: places as u8,
-                        empty_note: measure["empty_note"].as_str().map(str::to_string),
+                        empty_note: said(measure, "empty_note"),
+                        label: said(measure, "label"),
+                        unit: said(measure, "unit"),
                     });
                     continue;
                 }
@@ -523,6 +664,8 @@ impl Model {
                     value_kind,
                     filter,
                     window,
+                    label: said(measure, "label"),
+                    unit: said(measure, "unit"),
                 });
             }
             subjects.push(Subject {
@@ -632,8 +775,31 @@ impl Measure {
     /// Its aggregate as SQL, over the value it reads; with its own conditions (its filter and its days, decision
     /// 0017), when it has any, beside its sign's.
     fn sql(&self, value: Option<&str>, own: &[String]) -> String {
-        let column = value.map(str::to_string);
-        let over = column.clone().unwrap_or_else(|| "*".to_string());
+        let amount = self.amount(value, own);
+        match (self.aggregate, self.value_kind) {
+            // a quantity keeps its four places, also when there is nothing to sum (found in task 5d: "0" beside "3.0000")
+            (Aggregate::Sum, ValueKind::Quantity) => {
+                format!("coalesce({amount}, 0)::numeric(28, 4)::text")
+            }
+            (Aggregate::Sum | Aggregate::Count, _) => format!("coalesce({amount}, 0)::text"),
+            _ => format!("({amount})::text"),
+        }
+    }
+
+    /// What a line must be to count for it: its sign's condition, and its own.
+    fn counts(&self, value: Option<&str>, own: &[String]) -> Vec<String> {
+        let mut conditions: Vec<String> = match (self.sign, value) {
+            (Sign::Positive, Some(c)) => vec![format!("{c} > 0")],
+            (Sign::Negative, Some(c)) => vec![format!("{c} < 0")],
+            _ => Vec::new(),
+        };
+        conditions.extend(own.iter().cloned());
+        conditions
+    }
+
+    /// The aggregate itself, a number, empty where nothing counted.
+    fn amount(&self, value: Option<&str>, own: &[String]) -> String {
+        let over = value.unwrap_or("*");
         let function = match self.aggregate {
             Aggregate::Sum => "sum",
             Aggregate::Count => "count",
@@ -641,12 +807,7 @@ impl Measure {
             Aggregate::Max => "max",
             Aggregate::Avg => "avg",
         };
-        let mut conditions: Vec<String> = match (self.sign, &column) {
-            (Sign::Positive, Some(c)) => vec![format!("{c} > 0")],
-            (Sign::Negative, Some(c)) => vec![format!("{c} < 0")],
-            _ => Vec::new(),
-        };
-        conditions.extend(own.iter().cloned());
+        let conditions = self.counts(value, own);
         let aggregate = if conditions.is_empty() {
             format!("{function}({over})")
         } else {
@@ -656,25 +817,18 @@ impl Measure {
             )
         };
         // a sum below zero is given above zero; a sum or a count of nothing is zero, not empty
-        let signed = match (self.sign, self.aggregate) {
+        match (self.sign, self.aggregate) {
             (Sign::Negative, Aggregate::Sum | Aggregate::Min | Aggregate::Max | Aggregate::Avg) => {
                 format!("-{aggregate}")
             }
             _ => aggregate,
-        };
-        match (self.aggregate, self.value_kind) {
-            // a quantity keeps its four places, also when there is nothing to sum (found in task 5d: "0" beside "3.0000")
-            (Aggregate::Sum, ValueKind::Quantity) => {
-                format!("coalesce({signed}, 0)::numeric(28, 4)::text")
-            }
-            (Aggregate::Sum | Aggregate::Count, _) => format!("coalesce({signed}, 0)::text"),
-            _ => format!("({signed})::text"),
         }
     }
 }
 
 const FILTER_FORM: &str = "a filter is <grouping> = <value>, <grouping> in <value>, <value>, or <grouping> between <a> and <b>";
-const PERIOD_FORM: &str = "write a year (2027), a month (2027-01), a day (2027-01-15), or two of them joined by .. (2027-01..2027-03)";
+const PERIOD_FORM: &str = "write a year (2027), a month (2027-01), a day (2027-01-15), or two of them joined by .. (2027-01..2027-03), \
+                           this-month, last-month, or last:<n>d (the n days that end today, 1 to 3660)";
 
 /// The parts of a text between a separator, outside double quotes. `None` when a quote is not closed.
 fn parts(text: &str, separator: &str) -> Option<Vec<String>> {
@@ -897,9 +1051,27 @@ fn days_of(text: &str) -> Option<(Day, Day)> {
     }
 }
 
-fn period_of(text: &str) -> Result<(Option<String>, Option<String>), String> {
+fn written((year, month, day): Day) -> String {
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
+fn period_of(text: &str) -> Result<Period, String> {
     let not_one = || format!("the period {text} is not one: {PERIOD_FORM}");
-    let written = |(year, month, day): Day| format!("{year:04}-{month:02}-{day:02}");
+    match text.trim() {
+        "this-month" => return Ok(Period::ThisMonth),
+        "last-month" => return Ok(Period::LastMonth),
+        words if words.starts_with("last:") => {
+            let days = &words["last:".len()..];
+            return days
+                .strip_suffix('d')
+                .filter(|n| !n.is_empty() && n.len() <= 4 && n.chars().all(|c| c.is_ascii_digit()))
+                .and_then(|n| n.parse().ok())
+                .filter(|n| (1..=MOST_TRAILING_DAYS).contains(n))
+                .map(Period::Last)
+                .ok_or_else(not_one);
+        }
+        _ => {}
+    }
     let (from, to) = match text.split_once("..") {
         None => {
             let (first, last) = days_of(text.trim()).ok_or_else(not_one)?;
@@ -921,7 +1093,7 @@ fn period_of(text: &str) -> Result<(Option<String>, Option<String>), String> {
         (Some(from), Some(to)) if from > to => {
             Err(format!("the period {text} ends before it begins"))
         }
-        _ => Ok((from.map(written), to.map(written))),
+        _ => Ok(Period::Days(from.map(written), to.map(written))),
     }
 }
 
@@ -971,10 +1143,10 @@ impl Question {
             }
         }
         let period = match inputs.get("period").and_then(Value::as_str) {
-            None => (None, None),
+            None => Period::Days(None, None),
             Some(text) => period_of(text).unwrap_or_else(|fault| {
                 faults.push(fault);
-                (None, None)
+                Period::Days(None, None)
             }),
         };
         let unit_level = match inputs.get("unit_level") {
@@ -999,8 +1171,35 @@ impl Question {
                 }
             },
         };
+        let mut heads: Vec<(String, String)> = Vec::new();
+        for part in inputs
+            .get("heads")
+            .and_then(Value::as_str)
+            .into_iter()
+            .flat_map(|text| text.split(';'))
+            .map(str::trim)
+            .filter(|part| !part.is_empty())
+        {
+            let (code, label) = part.split_once('=').unwrap_or((part, ""));
+            let (code, label) = (code.trim(), label.trim());
+            if !measures.iter().chain(&group_by).any(|asked| asked == code) {
+                faults.push(format!(
+                    "a head for {code}, which is no column of the question"
+                ));
+            } else if label.is_empty()
+                || label.chars().count() > 40
+                || label.chars().any(char::is_control)
+            {
+                faults.push(format!(
+                    "the head for {code} is not one: write <column> = <label>, on one line, at most 40 characters"
+                ));
+            } else {
+                heads.push((code.to_string(), label.to_string()));
+            }
+        }
         if faults.is_empty() {
             Ok(Self {
+                heads,
                 measures,
                 group_by,
                 filters,
@@ -1208,6 +1407,91 @@ impl Worked {
 }
 
 impl Statement {
+    /// The head of each column, by its code. Two never read the same: a field says what it is of, "Size (variant)" beside
+    /// "Size (item)", and what is still the same is numbered.
+    pub fn heads(&self) -> Vec<(String, Head)> {
+        let mut labels: Vec<String> = self
+            .columns
+            .iter()
+            .map(|column| {
+                column
+                    .label
+                    .clone()
+                    .unwrap_or_else(|| made_label(&column.code))
+            })
+            .collect();
+        let alike = |labels: &[String], at: usize| {
+            labels.iter().enumerate().any(|(other, label)| {
+                other != at && label.to_lowercase() == labels[at].to_lowercase()
+            })
+        };
+        let before = labels.clone();
+        for (at, column) in self.columns.iter().enumerate() {
+            if let (true, Some((of, _))) = (alike(&before, at), column.code.split_once('.')) {
+                labels[at] = format!("{} ({of})", before[at]);
+            }
+        }
+        for at in 1..labels.len() {
+            let (plain, mut n) = (labels[at].clone(), 1);
+            while labels[..at]
+                .iter()
+                .any(|label| label.to_lowercase() == labels[at].to_lowercase())
+            {
+                n += 1;
+                labels[at] = format!("{plain} ({n})");
+            }
+        }
+        self.columns
+            .iter()
+            .zip(labels)
+            .map(|(column, label)| {
+                let unit = column.unit.clone();
+                (column.code.clone(), Head { label, unit })
+            })
+            .collect()
+    }
+
+    /// What the rows of the whole answer come to: `[{"currency", "rows", "values": {<measure>: <sum>}}]`, one for each currency where
+    /// they have one, in their order. Exact, in the shape of the rows' own values. None for a currency with a single row.
+    pub fn sums(&self, rows: &[Value]) -> Vec<Value> {
+        let by_currency = self
+            .columns
+            .iter()
+            .take(self.groupings)
+            .any(|column| column.code == "currency");
+        let mut parts: Vec<(Option<&str>, Vec<&Value>)> = Vec::new();
+        for row in rows {
+            let currency = row["currency"].as_str().filter(|_| by_currency);
+            match parts.iter_mut().find(|(of, _)| *of == currency) {
+                Some((_, those)) => those.push(row),
+                None => parts.push((currency, vec![row])),
+            }
+        }
+        parts
+            .iter()
+            .filter(|(_, rows)| rows.len() > 1)
+            .filter_map(|(currency, rows)| {
+                let values: Map<String, Value> = self
+                    .columns
+                    .iter()
+                    .filter(|column| column.adds)
+                    .filter_map(|column| {
+                        let sum = added(rows.iter().map(|row| &row[column.code.as_str()]))?;
+                        Some((column.code.clone(), sum))
+                    })
+                    .collect();
+                if values.is_empty() {
+                    return None;
+                }
+                let mut sum = json!({"rows": rows.len(), "values": values});
+                if let Some(currency) = currency {
+                    sum["currency"] = json!(currency);
+                }
+                Some(sum)
+            })
+            .collect()
+    }
+
     /// One row of the answer from one row of the database (every value as text, or none): the groupings, then each
     /// measure in the order asked. With it, each business measure that could not be worked out for this row, and why.
     pub fn row(&self, texts: &[Option<String>]) -> (Map<String, Value>, Vec<(String, String)>) {
@@ -1286,7 +1570,9 @@ pub fn build(
     business: &str,
     today: &str,
 ) -> Result<Statement, Vec<String>> {
-    let last_day = last_day_there_is(&question.period, today);
+    let (from, to, period_asked) = question.period.days(today);
+    let period = (from, to);
+    let last_day = last_day_there_is(&period, today);
     let mut faults = Vec::new();
     // the measures, and the one subject they are of: a base measure is summed; a business measure is worked out from
     // the base measures it reads, which the statement sums whether or not they were asked for
@@ -1484,10 +1770,18 @@ pub fn build(
                     needs.push(of_the_line);
                 }
                 selected.push(expression(&found, &mut binds, &mut joins));
+                let label = match &found {
+                    Found::Own(grouping) => grouping.label.clone(),
+                    Found::Field(field, _) | Found::LineField(field, _) => field.label.clone(),
+                    Found::Dimension(_) => None,
+                };
                 columns.push(Column {
                     code: code.clone(),
                     value_kind: None,
                     measure: None,
+                    label,
+                    unit: None,
+                    adds: false,
                 });
             }
         }
@@ -1495,7 +1789,7 @@ pub fn build(
     let groupings = selected.len();
     // a measure's own days (decision 0017): a window needs the side of the period it counts from, and gives one
     // figure for the question, so it is not grouped by a day, a month or a year
-    let (from, to) = (&question.period.0, &question.period.1);
+    let (from, to) = (&period.0, &period.1);
     let windowed = measures
         .iter()
         .any(|measure| measure.window != Window::Period);
@@ -1530,6 +1824,9 @@ pub fn build(
     // what each base measure measures: its column, or a line's field by its slot, taken as a number. A field brings
     // the class its reader must hold.
     let mut values: Vec<Option<(String, String)>> = Vec::new();
+    // for each: when a line of the asked days belongs to it, and its amount. A row with neither says nothing (M8).
+    let mut fell_in: Vec<String> = Vec::new();
+    let mut amounts: Vec<String> = Vec::new();
     for measure in &measures {
         // its own conditions, beside its sign's: its filter, on a grouping of the subject's own; and its days, when
         // the question's days are not its own (another measure of the question reaches further back)
@@ -1627,7 +1924,22 @@ pub fn build(
             },
             (None, None) => None,
         };
-        selected.push(measure.sql(value.as_ref().map(|(_, taken)| taken.as_str()), &own));
+        let taken = value.as_ref().map(|(_, taken)| taken.as_str());
+        selected.push(measure.sql(taken, &own));
+        amounts.push(measure.amount(taken, &own));
+        // what was there before the period fell in before it: only its amount keeps a row
+        if measure.window != Window::BeforePeriod {
+            let mut belongs = measure.counts(taken, &own);
+            belongs.extend(value.iter().map(|(read, _)| format!("{read} is not null")));
+            if let (Window::Trailing(_), Some(from)) = (measure.window, from) {
+                belongs.push(format!("{day} >= {}::date", binds.add(from)));
+            }
+            fell_in.push(if belongs.is_empty() {
+                "true".into()
+            } else {
+                belongs.join(" and ")
+            });
+        }
         values.push(value);
     }
     let mut worked = Vec::new();
@@ -1642,6 +1954,9 @@ pub fn build(
                     uses: Vec::new(),
                     places: None,
                 }),
+                label: measure.label.clone(),
+                unit: measure.unit.clone(),
+                adds: matches!(measure.aggregate, Aggregate::Sum | Aggregate::Count),
             }),
             Shown::Business(measure, checked, reads) => {
                 columns.push(Column {
@@ -1656,6 +1971,12 @@ pub fn build(
                             .collect(),
                         places: Some(measure.places),
                     }),
+                    label: measure.label.clone(),
+                    unit: measure.unit.clone(),
+                    adds: plus_and_minus(&measure.expression)
+                        && reads.iter().all(|read| {
+                            matches!(read.aggregate, Aggregate::Sum | Aggregate::Count)
+                        }),
                 });
                 worked.push(Worked {
                     code: measure.code.clone(),
@@ -1755,11 +2076,16 @@ pub fn build(
     if let Some(from) = &first {
         conditions.push(format!("{day} >= {}::date", binds.add(from)));
     }
-    if let Some(to) = &question.period.1 {
+    if let Some(to) = to {
         conditions.push(format!("{day} <= {}::date", binds.add(to)));
     }
     if !faults.is_empty() {
         return Err(faults);
+    }
+    for column in &mut columns {
+        if let Some((_, label)) = question.heads.iter().find(|(code, _)| *code == column.code) {
+            column.label = Some(label.clone());
+        }
     }
 
     let mut window_days: Vec<u32> = measures
@@ -1780,11 +2106,25 @@ pub fn build(
         conditions.join(" and ")
     );
     if groupings > 0 {
-        sql.push_str(&format!(
-            " group by {} order by {}",
-            ordinals.join(", "),
-            ordinals.join(", ")
-        ));
+        sql.push_str(&format!(" group by {}", ordinals.join(", ")));
+        // The sum of nothing is written as 0, and so is what sold out: the first says nothing and goes, the second is what
+        // an owner looks for and stays. A measure without conditions of its own has a line for every row there is.
+        if measures.iter().any(|measure| {
+            measure.filter.is_some()
+                || measure.sign != Sign::Any
+                || measure.window != Window::Period
+        }) {
+            let mut kept: Vec<String> = Vec::new();
+            if !fell_in.is_empty() {
+                kept.push(format!(
+                    "count(*) filter (where ({})) > 0",
+                    fell_in.join(") or (")
+                ));
+            }
+            kept.extend(amounts.iter().map(|amount| format!("{amount} <> 0")));
+            sql.push_str(&format!(" having ({})", kept.join(" or ")));
+        }
+        sql.push_str(&format!(" order by {}", ordinals.join(", ")));
     }
     sql.push_str(&format!(" limit {}", question.limit + 1));
     Ok(Statement {
@@ -1793,7 +2133,12 @@ pub fn build(
         binds: binds.0,
         columns,
         filters: question.filters.clone(),
-        period: question.period.clone(),
+        period: period.clone(),
+        nothing_before: format!(
+            "select not exists (select 1 from reporting.\"{}\" l where l.\"business_id\" = $1::uuid and {day} < $2::date)",
+            subject.view
+        ),
+        period_asked,
         limit: question.limit,
         window_to: (!window_days.is_empty()).then(|| last_day.clone()),
         window_days,

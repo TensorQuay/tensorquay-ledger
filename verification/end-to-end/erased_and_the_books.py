@@ -174,7 +174,7 @@ def the_books(shop, sums):
     )
     shop.check("the key itself sums to nothing", sum(sums.money.values()) == 0, sum(sums.money.values()))
     on_hand = sum(
-        v * {"SHOE-38-BLK": 2600, "SHOE-39-BLK": 2600, "BAG-1": 4000}.get(s, 0)
+        v * {"SHOE-38-BLK": 2600, "SHOE-39-BLK": 2600, "SHOE-40-BLK": 2600, "BAG-1": 4000}.get(s, 0)
         for ((l, s), v) in sums.stock.items()
         if l.startswith("LOC")
     )

@@ -10,11 +10,12 @@ set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 K=migrations/0046_saved_reports.sql
+K94=migrations/0094_report_words.sql
 R=crates/ledger-gate/src/reports.rs
 H=crates/ledger-gate/src/handlers/reports.rs
 P=crates/ledger-services/src/packs/plan.rs
 GP=crates/ledger-gate/src/packs.rs
-files="$K $R $H $P $GP"
+files="$K $K94 $R $H $P $GP"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -51,7 +52,7 @@ breaks() { # description, file, the text as it is (one line), the text broken
 
 breaks "a report saved again leaves its earlier version live" $K \
   "   where s.business_id = b and s.code = code and s.retired_event_id is null;" "   where s.business_id = b and s.code = code and s.retired_event_id is null and false;"
-breaks "a retired report still runs" $K \
+breaks "a retired report still runs" $K94 \
   "   where s.business_id = b and s.code = code and s.version = held.version;" "   where s.business_id = b and s.code = code and s.version = held.version and false;"
 breaks "a report the installer saves is the business's" $K \
   "          case when coalesce(by_installer, false) then 'pack' else 'business' end, ev);" "          case when false then 'pack' else 'business' end, ev);"
