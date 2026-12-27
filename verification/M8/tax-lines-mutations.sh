@@ -12,9 +12,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 T=migrations/0089_tax_lines.sql
+W=migrations/0098_registered_for_tax.sql
 P=crates/ledger-gate/src/packs.rs
-D0096=migrations/0096_tax_lines_by_day.sql
-files="$T $P $D0096"
+files="$T $P $W"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -62,43 +62,43 @@ breaks() {
   fi
 }
 
-breaks 'what is undone is not in it' $D0096 \
+breaks 'what is undone is not in it' $W \
   'where e.phase = '\''posted'\'' and e.kind = '\''money'\''' \
   'where e.phase = '\''posted'\'' and e.kind = '\''money'\'' and e.reverses_entry_id is null'
-breaks 'what is undone goes on the day of its paper' $D0096 \
+breaks 'what is undone goes on the day of its paper' $W \
   '(e.effective_at at time zone b.time_zone)::date as day,' \
   '(first.effective_at at time zone b.time_zone)::date as day,'
-breaks 'the day of the paper is that of its undoing' $D0096 \
+breaks 'the day of the paper is that of its undoing' $W \
   '(first.effective_at at time zone b.time_zone)::date as document_day,' \
   '(e.effective_at at time zone b.time_zone)::date as document_day,'
-breaks 'what is undone counts a second time' $D0096 \
+breaks 'what is undone counts a second time' $W \
   '* case when e.reverses_entry_id is null then 1 else -1 end as sign) turned' \
   '* 1 as sign) turned'
-breaks 'what is undone is not told apart' $D0096 \
+breaks 'what is undone is not told apart' $W \
   'case when e.reverses_entry_id is null then '\''no'\'' else '\''yes'\'' end as undone,' \
   ''\''no'\'' as undone,'
-breaks 'a refund adds' $D0096 \
+breaks 'a refund adds' $W \
   'case when d.doc_type = '\''refund'\'' then -1 else 1 end' \
   'case when d.doc_type = '\''refund'\'' then 1 else 1 end'
-breaks 'the value holds the tax' $D0096 \
+breaks 'the value holds the tax' $W \
   'turned.sign * (l.total_minor - coalesce(l.tax_minor, 0)) as value_minor,' \
   'turned.sign * l.total_minor as value_minor,'
-breaks 'a line without tax is left out' $D0096 \
+breaks 'a line without tax is left out' $W \
   'l.document_id = d.id and l.tax_code is not null' \
   'l.document_id = d.id and l.tax_code is not null and l.tax_minor > 0'
-breaks 'the goods'\'' entries count too' $D0096 \
+breaks 'the goods'\'' entries count too' $W \
   'where e.phase = '\''posted'\'' and e.kind = '\''money'\''' \
   'where e.phase = '\''posted'\'''
-breaks 'a fee is a sale' $D0096 \
+breaks 'a fee is a sale' $W \
   'when d.doc_type in ('\''payout'\'', '\''stock_receipt'\'') then '\''purchase'\'' end as tax_side,' \
   'when d.doc_type in ('\''payout'\'', '\''stock_receipt'\'') then '\''sale'\'' end as tax_side,'
-breaks 'a fee has no side' $D0096 \
+breaks 'a fee has no side' $W \
   'when d.doc_type in ('\''payout'\'', '\''stock_receipt'\'') then '\''purchase'\'' end as tax_side,' \
   'when d.doc_type in ('\''stock_receipt'\'') then '\''purchase'\'' end as tax_side,'
-breaks 'a fee is not claimed' $D0096 \
-  'then null when t.claimable then '\''yes'\'' else '\''no'\'' end as claimable,' \
-  'then null else '\''no'\'' end as claimable,'
-breaks 'every shop reads every line' $D0096 \
+breaks 'a fee is not claimed' $W \
+  'then null when t.claimable' \
+  'then null when false'
+breaks 'every shop reads every line' $W \
   'and ((select coalesce(pg_catalog.current_setting('\''ledger.scope'\'', true), '\'''\'')) = '\''all'\''' \
   'and (('\''all'\'') = '\''all'\'''
 breaks 'a new business gets no tax lines' $T \

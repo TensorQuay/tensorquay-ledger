@@ -721,7 +721,7 @@ any module use them. A module registers only sections for data no one else reads
 | `templates` | Simplified tax invoice, full tax invoice, credit note, receipt |
 | `measures`, `reports` | The F5 boxes and the saved report "GST return (F5)" |
 | `rules` | Simplified or full invoice by total; service contact reasons; the Do Not Call note |
-| `settings` | `tax.registered` (from a date), `tax.rounding` (`line` or `document`: IRAS's item-by-item and subtotal methods), `sales.cash_rounding` (to 5 cents, cash only) (section 26); the value of `customers.registry_valid_days`, the customers pack's setting (how long a Do Not Call check stays valid, from the regulator's current text, cited) |
+| `settings` | `tax.registered` (from a date), `tax.rounding` (`document`, IRAS's subtotal method, or `line`, each line's sum), `sales.cash_rounding` (to 5 cents, cash only) (section 26); the value of `customers.registry_valid_days`, the customers pack's setting (how long a Do Not Call check stays valid, from the regulator's current text, cited) |
 
 ### 7.2 Two kinds of business: registered for GST, and not
 
@@ -764,8 +764,8 @@ GST is claimable. The set-up asks for the first return's pre-registration claims
   "Item-by-item method: Apply 9% to the value of each item (excluding GST), and then sum the GST computed for each
   item"; "Subtotal method: Apply 9% to the sum of the value of each item (excluding GST)"; "Both methods are acceptable
   and you must apply the chosen method consistently." Its example: three pens at $1.28 give $0.36 item by item and $0.35
-  on the subtotal. So the setting `tax.rounding` is `line` (IRAS's item-by-item method) or `document` (its subtotal
-  method), chosen once; a change takes effect from a date. A credit note always reverses exactly what its invoice
+  on the subtotal. So the setting `tax.rounding` is `document` (its subtotal method, the default) or `line` (each line's sum rounded:
+  neither of the two, as three pens on one line give $0.35), chosen once; a change takes effect from a date. A credit note always reverses exactly what its invoice
   charged, by the invoice's own method.
 - **GST in a GST-inclusive price** = price × 9 ÷ 109, rounded the same way.
 - **Imported orders** book the platform's `Taxes`. A difference over one cent from the pack's own computation is flagged
@@ -4376,6 +4376,29 @@ About 3 days: the pack and its tests 1, registration and receipts 1, the F5 subj
    that task 5a built; section 7's `gst_registered`, `gst_rounding` and `cash_rounding` are renamed in place.
    `tourist_refund` is not a setting: the tourist refund boxes are answered No.
 
+### 26.7 As built, the pack and the registration (27 December 2026)
+
+Two versions of the pack: 1.0 has the rates, codes, accounts and the rounding, 1.1 the registration. Cash rounding and the return come with
+later ones. Where this differs from 26.2:
+
+- **`tax.rounding` is `document` until somebody changes it:** IRAS's subtotal method, word for word. `line` rounds each line's sum, which is neither
+  of IRAS's two examples: three pens at 1.28 on one line give 0.35, item by item they would be 0.36. A real item-by-item method isn't built.
+- **`tax.registered` has no value until the business gives one.** While nobody has said it, each line names its code and none is judged: an
+  upgrade takes GST from no shop that charges it. A line without a code is then refused, and the refusal names the setting.
+- **Not registered, a line needs no code:** it stands under `NR` (`tax.unregistered_code`). Every other code is refused, `tax.not-registered`:
+  a line under `ZR` would stand in box 2 of a later return.
+  **Registered, `NR` is refused** on what is sold (`tax.registered`), an old quote's line too.
+- **Registered needs a number** in force on that day (`tax.registration-no`). What it looks like isn't judged. It can't be taken away for a day on which the
+  business is registered.
+- **A setting marked `until_used` may begin on a past day** while no paper with a tax code stands on it or after it: a shop that was registered in 2022 and starts
+  today says so. Afterwards it is refused as `setting.used`, with the first paper and the first free day. It takes the place of
+  `tax.registered-backwards`, and holds for `tax.rounding` too.
+- **A fee's GST is claimed by who is registered on that day;** otherwise it stays in the fee. IRAS lets a first return claim GST from before the
+  registration, under conditions; the ledger says `claimable = no` and doesn't work it out.
+- **The set-up's next steps** name `--valid-from <day>` for a setting that has a day, and both values of a yes or no.
+- **A pack for tests says that it is one,** and a country's own pack is refused beside it: what the first made can't be handed over.
+- **A country's pack is "not reviewed"** until its own file has a table `[review]` (decision 0021).
+
 ## 27. Task 9a in detail: the grouped orders import
 
 Section 5.6 gave the import of a platform's orders; this section is what task 9a builds, on main after sections 25 and
@@ -4609,6 +4632,10 @@ one; the change only shown; other goods no change; the order sent abroad taxed a
 `an_agents_daily_file_waits_for_a_person`.
 **More breaks:** the charge line left out of what is left; a charge line given back in part; `skipped` counted as failed; the record planned without the fields; a look-up that takes the reversed one; the name's
 check without its source; the key without the kind; the key of an old kind changed; the figures not remembered; the currency unread; an unknown word booked as the first method; the untaxed line taxed; the offset dropped.
+
+**27 December 2026: `tax_code` may be left out of the mapping** by a business that isn't registered for tax (26.7). Its lines and its shipping then name
+none. One that is registered is told at each order, and so is one that isn't when the platform charged tax all the same: neither is booked. With a `tax_code` but no `untaxed_tax_code`, a line the file marks as not taxable is still
+a fault. A file over the day of the registration takes two passes: without the code, then with it.
 
 ## 28. Task 7b in detail: the Singapore invoices, receipts and credit notes
 

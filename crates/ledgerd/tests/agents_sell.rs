@@ -1114,6 +1114,7 @@ async fn every_date_of_a_command_is_known() {
     assert_eq!(
         unknown,
         [
+            "pack.begin review.on",             // when an accountant looked at the pack
             "customer.add consent.at",          // when the customer said it
             "consent.record at",                // the same
             "contact.plan due_on",              // a day to come

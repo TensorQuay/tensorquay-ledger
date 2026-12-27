@@ -5,6 +5,7 @@ code = "ref-domain"
 kind = "domain"
 version = "1.0"
 publisher = "TensorQuay"
+for_tests = true
 
 [[roles]]
 code = "people-clerk"

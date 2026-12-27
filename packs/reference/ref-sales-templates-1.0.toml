@@ -8,6 +8,7 @@ code = "ref-sales-templates"
 kind = "country"
 version = "1.0"
 publisher = "TensorQuay"
+for_tests = true
 requires = [{ code = "sales", version = "1.x" }]
 
 [[templates]]

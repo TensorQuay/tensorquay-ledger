@@ -26,6 +26,7 @@ fn program(name: &str) -> std::path::PathBuf {
 
 const STOCK_COUNTRY: &str = "reference/ref-stock-country-1.0.toml";
 const SALES_COUNTRY: &str = "reference/ref-sales-country-1.0.toml";
+const SINGAPORE: &str = "country/sg-1.1.toml";
 const STOCK: &str = "domain/stock-1.1.toml";
 const SALES: &str = "domain/sales-1.5.toml";
 
@@ -145,6 +146,11 @@ async fn shop() -> Shop {
 
 /// The shop with some settings left unset, and the fee's code `TX` from a day, or never set.
 async fn shop_with(unset: &[&str], fee_code_from: Option<&str>) -> Shop {
+    shop_of(&[STOCK_COUNTRY, SALES_COUNTRY], unset, fee_code_from).await
+}
+
+/// The same shop on these country packs.
+async fn shop_of(country: &[&str], unset: &[&str], fee_code_from: Option<&str>) -> Shop {
     let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args([
@@ -167,7 +173,7 @@ async fn shop_with(unset: &[&str], fee_code_from: Option<&str>) -> Shop {
         .await
         .unwrap()
         .with_modules(modules());
-    for path in [STOCK_COUNTRY, SALES_COUNTRY, STOCK, SALES] {
+    for path in country.iter().chain(&[STOCK, SALES]) {
         installed(&inst, path).await;
     }
     let g = Gate::open(db.app.clone())
@@ -2645,4 +2651,80 @@ async fn a_refund_the_books_don_t_have() {
         said.len() == 1 && said[0].contains("60.00 was given back, the books have 0.00"),
         "{said:?}"
     );
+}
+
+/// The shop on Singapore's pack, and a file whose mapping names no tax code.
+async fn singapore() -> (Shop, Value) {
+    // the pack's own rounding: it changes from a day, and nobody chose another
+    let s = shop_of(&[SINGAPORE], &["tax.rounding"], None).await;
+    let fixed = json!({"source": "web", "location": "LOC-BUGIS", "method.shop-payments": "card"});
+    (s, fixed)
+}
+
+async fn codes_sold(s: &Shop) -> Vec<String> {
+    sqlx::query_scalar(
+        "select coalesce(l.tax_code, '(none)') from kernel.document_line l join kernel.document d on d.business_id = l.business_id \
+            and d.id = l.document_id where d.doc_type = 'sale' order by d.number, l.line_no",
+    )
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap()
+}
+
+/// Not registered for GST: the mapping names no code, and goods, shipping and what the file marks as not taxable have none to
+/// pay. An order on which the platform charged tax all the same is not booked, and says why: such a business may charge none.
+#[tokio::test]
+async fn orders_of_a_business_that_isnt_registered_name_no_code() {
+    let (s, fixed) = singapore().await;
+    setting_from(&s.g, "tax.registered", "false", "2020-01-01").await;
+    let sent = [("Taxes", "0.00"), ("Shipping", "5.00"), ("Total", "114.00")];
+    brought(&s, &order("#1", "1", &sent, &[]), fixed.clone(), "a").await;
+    let free = [("Taxes", "0.00"), ("Lineitem taxable", "false")];
+    brought(&s, &order("#2", "2", &free, &[]), fixed.clone(), "b").await;
+    assert_eq!(codes_sold(&s).await, ["NR", "NR", "NR"]);
+    assert_eq!(
+        (
+            minor(&s, "SALES").await,
+            minor(&s, "GST-OUTPUT").await,
+            asked(&s).await
+        ),
+        (-22_300, 0, 0)
+    );
+    let (seen, _) = brought(&s, &order("#3", "3", &[], &[]), fixed, "c").await;
+    assert!(
+        seen.to_string().contains("the order states 9.00 of tax"),
+        "{seen}"
+    );
+    assert_eq!(sales(&s).await, 2, "not booked with tax nor without");
+}
+
+/// Registered in the middle of a file: the orders of before need no code and are booked; those of after are left with the reason, and
+/// the same file with the code books them, the others being there already.
+#[tokio::test]
+async fn a_file_over_the_day_of_the_registration() {
+    let (s, fixed) = singapore().await;
+    for (code, value, from) in [
+        ("tax.registered", "false", "2020-01-01"),
+        ("tax.registration_no", "M21234567K", "2026-01-06"),
+        ("tax.registered", "true", "2026-01-06"),
+    ] {
+        setting_from(&s.g, code, value, from).await;
+    }
+    let mut rows = order("#1", "1", &[("Taxes", "0.00")], &[]);
+    rows.extend(order(
+        "#2",
+        "2",
+        &[("Paid at", "2026-01-06 09:00:00 +0800")],
+        &[],
+    ));
+    let (seen, _) = brought(&s, &rows, fixed.clone(), "a").await;
+    assert!(
+        seen.to_string().contains("names no tax code"),
+        "said before it is applied: {seen}"
+    );
+    assert_eq!(codes_sold(&s).await, ["NR"]);
+    let coded = with(fixed, json!({"tax_code": "SR"}));
+    let (_, done) = brought(&s, &rows, coded, "b").await;
+    assert_eq!(codes_sold(&s).await, ["NR", "SR"], "{done}");
+    assert_eq!(minor(&s, "GST-OUTPUT").await, -900);
 }

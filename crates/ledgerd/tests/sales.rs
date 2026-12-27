@@ -1077,7 +1077,7 @@ async fn no_payment_or_no_tax_code() {
         )
         .await,
     );
-    invalid(
+    let e = refused(
         &sell(
             &s,
             "owner",
@@ -1088,7 +1088,9 @@ async fn no_payment_or_no_tax_code() {
             "s2",
         )
         .await,
+        "sale.tax-code",
     );
+    assert!(e.message.contains("line 1 names no tax code"), "{e:?}");
 }
 
 // ---------------------------------------------------------------- tax codes, lines and items

@@ -427,6 +427,38 @@ On an install, each goes through `scripts/ledgerd --name bugis`, with the pack f
 - **Installing the same file again changes nothing.**
 - **The running service knows a pack's fields and rules at once,** with no restart. `tql status get` names the packs
   and their states.
+- **`pack list` says who reviewed a pack** under `review`. A country's pack that nobody qualified has reviewed says so there.
+- **A pack whose code begins with `ref-` is for tests.** `pack install` says so first, and asks when it runs on a terminal
+  (`scripts/ledgerd` only says it). A real shop takes its country's pack: what a pack for tests made can't be handed over later,
+  so a shop tried with one starts again as a new business:
+  1. Install a second one beside it (`scripts/install` with another `--name` and `--port`), with the country's own pack.
+  2. Bring in what you sell from your platform's file (`--kind products`) or as a list (`--kind items`), and the customers (`--kind parties`).
+  3. Count the shelf, and open the stock with what each piece cost (`tql stock open`). Give the money you have in the set-up's answers.
+  4. Sell in the new one from that day. Keep the old one to read: nothing is moved, and nothing is lost.
+- **Singapore's pack is `packs/country/sg-1.1.toml`:** a shop's accounts, GST by date and its codes, `NR` for a business that isn't
+  registered. It makes no GST return yet.
+  - Say first whether the business is registered. If not:
+    `tql setting set --code tax.registered --value false --valid-from <first day>`. A line then needs no tax code: it is `NR`, with
+    no GST. Every other code is refused, those without GST too (`ZR`, `ES`, `OS`): they belong in a registered business's return.
+  - If it is, its number first and then the registration, both from the day it began, a past one too:
+    `tql setting set --code tax.registration_no --value <number> --valid-from <day>`, then
+    `tql setting set --code tax.registered --value true --valid-from <day>`. Each line names its code, and `NR` is refused.
+    While it is registered, the number can't be taken away.
+  - **Registered: our receipts and invoices don't show your GST number yet.** They are not what the tax authority asks of a registered business.
+    Print those elsewhere until then.
+  - **GST you paid before the registration** may be claimed in your first return, under conditions. The ledger doesn't work it out, and its reports
+    show it as not claimable: keep those bills and ask your accountant.
+  - **Charged GST while you weren't registered?** The tax authority wants what was collected wrongly: "you must remit the GST wrongly collected to
+    IRAS". Ask your accountant before you give any back.
+  - Until you say it, each line names its code and nothing asks whether you may charge GST.
+  - The day can't be one with a paper on it, or before one. Set a registration as soon as the tax
+    authority's letter is there, for the day the letter names: once something was sold on that day, it is too late for that day.
+  - **Sold before you set it, though the letter names an earlier day?** Set it from the first free day, which the refusal names, and
+    settle the GST of the sales between with the tax authority. The ledger doesn't work that out.
+  - Setting again what holds already is answered as done and changes nothing.
+  - GST is rounded once for the whole document, the tax authority's "subtotal method". `--value line` rounds each line's sum instead, which is
+    neither of its two examples: three pens on one line are rounded once, not pen by pen. Ask your accountant first. To change it:
+    `tql setting set --code tax.rounding --value line --valid-from <day>`, before the first sale with any day, afterwards from the day after the last one.
 - **A pack left `installing`** (the install was stopped part-way) is finished by running the same install again, or
   taken back with `pack remove`.
 - **An upgrade adds and never rewrites.** It makes what is new, sets a changed rule, calculation or permission again,
@@ -546,12 +578,16 @@ A file is brought in by steps: upload, map, preview, apply (M7, tasks 6a to 6d).
   - Vouchers are left out. A barcode that stands on several sizes is left out too.
 - **A platform's orders:** `tql import upload orders.csv --kind orders`, the file as the platform exports it. The rows of one
   order make one sale, wherever they stand in the file. Beside the proposed columns the mapping says, for the whole file:
-  - `source` (the platform's name), `location` and `tax_code`; `shipping_tax_code` when shipping is taxed otherwise;
+  - `source` (the platform's name) and `location`;
+  - `tax_code`, when you are registered for GST; `shipping_tax_code` when shipping is taxed otherwise;
     `untaxed_tax_code` for lines the file marks as not taxable; `export_tax_code` for orders without tax, sent abroad;
   - which way to pay each of its words is: `method.card-payments:card` for "Card payments".
 
   All of them in one `--fixed`, a semicolon between two:
   `tql import map --batch IMP-000003 --proposed --fixed "source:myshop;location:LOC-HOME;tax_code:SR;method.shop-payments:card"`
+- **Not registered for GST?** Say so once ([Singapore's pack](#packs)) and leave `tax_code` out. In a file over the day your registration began, the
+  orders of before are booked and the others wait, with the reason: map the same file again with `tax_code:SR`.
+  An order with GST in it although you aren't registered is left out and says so: switch the tax off on the platform.
 - **Bring in the platform's own file, never one saved again from a spreadsheet:** that rounds the orders' ids (`5.12E+12`) and makes many
   orders one. Such a file is refused.
 - **What becomes of an order:** paid, it is booked with the platform's own total, tax and shipping. Not paid yet or voided, it
@@ -709,7 +745,8 @@ tql export entries --from 2026-11-01 --to 2026-11-30 --unit BUGIS --file bugis.c
     `document get` shows other figures by line.
   - **What was sold** is the item's name on that day, then its size and colour where the business has such fields. A
     field that not everybody may read is never printed.
-  - **They are not tax invoices.** A business registered for GST waits for its country's pack for those.
+  - **They are not tax invoices.** They don't show your GST registration number, and no pack brings one that does yet: a business registered
+    for GST prints its receipts and tax invoices elsewhere until then.
   - **One that was voided or undone** says VOID or REVERSED with the day, and keeps its number.
 - **Fonts:** a document is drawn with the fonts of the fonts folder (`fonts/` in the install's folder; the setting
   `LEDGER_FONTS_DIR`). The install fills it once, while it holds no font, from `--fonts <folder>`, else from this
@@ -753,6 +790,8 @@ tql export entries --from 2026-11-01 --to 2026-11-30 --unit BUGIS --file bugis.c
 
 A new business answers a few questions and is ready for its first sale (M7, task 7b): the currency, the first day of
 trading, where stock is kept, where money is kept, the staff's roles, and the money in each place on the first morning.
+What a shop does then, day by day, each command written out: [A shop's first day](SHOP-DAY.md);
+and of one that sells on its own website: [An online shop's first day](SHOP-ONLINE.md).
 
 - **On a terminal:** `tql setup` asks each question, the default in brackets (Enter takes it); a bad answer is asked
   again with why. The answers are written to `setup.toml`, the plan is shown, and you are asked before anything is made.

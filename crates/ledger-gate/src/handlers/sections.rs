@@ -326,6 +326,7 @@ fn info_setting_define() -> CommandInfo {
             text("shape", true, "text, flag, date, amount, location, choice:<a|b> or account:<kind>"),
             text("default", false, "Its value until the business sets one"),
             InputSpec::new("from_a_date", InputKind::Flag, false, "A change takes effect from a date, never backwards"),
+            InputSpec::new("until_used", InputKind::Flag, false, "With from_a_date: from a past date too, while no paper with tax stands on it or after it"),
             InputSpec::new("in_profile", InputKind::Flag, false, "Whether its value goes into a profile; not given: a text and one that changes from a date do not"),
         ],
     }
@@ -344,7 +345,7 @@ fn info_setting_retire() -> CommandInfo {
 fn info_setting_set() -> CommandInfo {
     CommandInfo {
         name: "setting.set".into(),
-        summary: "Set a setting's value: checked against its shape; one that changes from a date takes valid_from, never before today".into(),
+        summary: "Set a setting's value: checked against its shape; one that changes from a date takes valid_from, never before today. What it is already on that day, with nothing set after it, is no change; for a day to come only when it was said for that very day".into(),
         inputs: vec![
             code("code", true, "The setting's code"),
             text("value", true, "Its value"),

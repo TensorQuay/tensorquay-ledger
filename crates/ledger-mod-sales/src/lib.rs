@@ -35,7 +35,7 @@ use serde_json::{Value, json};
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "8";
+pub const VERSION: &str = "9";
 
 /// The group a permission names: selling, at one's own shop.
 pub const GROUP: &str = "sales";
@@ -504,7 +504,7 @@ fn info_record() -> CommandInfo {
                 code("sku", true, "The variant"),
                 decimal("quantity", true, "How many, above zero"),
                 decimal("unit_price", true, "The price of one, tax included, in whole cents"),
-                code("tax_code", true, "The tax code of the line, one of the business's for sales"),
+                code("tax_code", false, "The tax code of the line, one of the business's for sales; left out while it isn't registered for tax"),
                 decimal("discount", false, "An amount off the line, in whole cents"),
             ]),
             decimal(
@@ -739,8 +739,8 @@ fn lines_input(summary: &str, price: &str) -> InputSpec {
         decimal("unit_price", true, price),
         code(
             "tax_code",
-            true,
-            "The tax code of the line, one of the business's for sales",
+            false,
+            "The tax code of the line, one of the business's for sales; left out while it isn't registered for tax",
         ),
         decimal("discount", false, "An amount off the line, in whole cents"),
     ])

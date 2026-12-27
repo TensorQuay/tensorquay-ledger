@@ -6,6 +6,7 @@ code = "ref-stock"
 kind = "domain"
 version = "1.0"
 publisher = "TensorQuay"
+for_tests = true
 
 [[measures]]
 code = "units_sold"

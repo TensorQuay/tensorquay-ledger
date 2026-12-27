@@ -36,9 +36,11 @@ SIM=crates/ledger-sim/src/replay.rs
 W=crates/ledger-sim/src/world/shop_small.rs
 # task 9a restates these functions: their breaks are made where they are now
 OK=migrations/0090_orders.sql
+# and the registration for tax restates sale_lines and record_payout
+L0098=migrations/0098_registered_for_tax.sql
 OM=crates/ledger-mod-sales/migrations/0009_orders.sql
 PM=crates/ledger-mod-sales/migrations/0010_files.sql
-files="$K $K83 $K5 $K6 $V $L0076 $M $M4 $PACK $X $SIM $W $OK $OM $PM"
+files="$K $K83 $K5 $K6 $V $L0076 $M $M4 $PACK $X $SIM $W $OK $OM $PM $L0098"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -93,7 +95,7 @@ breaks() {
   fi
 }
 
-breaks 'the order discount all on the first line' $OK \
+breaks 'the order discount all on the first line' $L0098 \
   '  shares := kernel.sale_spread(order_discount, nets[1:goods]);' \
   '  shares := pg_catalog.array_fill(0::bigint, array[goods]); shares[1] := order_discount;'
 breaks 'the spread'\''s remainder on the first line, not the last' $K \
@@ -113,22 +115,22 @@ breaks 'the last line'\''s share left below zero' $K \
 breaks 'the last line'\''s share left above its value' $K \
   '  elsif shares[k] > weights[k] then' \
   '  elsif false then'
-breaks 'tax worked out exclusive (price x rate / 100)' $OK \
+breaks 'tax worked out exclusive (price x rate / 100)' $L0098 \
   'taxes[i] := pg_catalog.round(totals[i] * rates[i] / (100 + rates[i]))::bigint;' \
   'taxes[i] := pg_catalog.round(totals[i] * rates[i] / 100)::bigint;'
-breaks 'tax per line where the setting says per document' $OK \
+breaks 'tax per line where the setting says per document' $L0098 \
   '    if rounding = '\''document'\'' then' \
   '    if false then'
-breaks 'tax per document where the setting says per line' $OK \
+breaks 'tax per document where the setting says per line' $L0098 \
   '    if rounding = '\''document'\'' then' \
   '    if true then'
-breaks 'the document'\''s tax not spread back to its lines' $OK \
+breaks 'the document'\''s tax not spread back to its lines' $L0098 \
   '            taxes[group_idx[j]] := spread[j];' \
   '            taxes[group_idx[j]] := pg_catalog.round(group_totals[j] * rates[group_idx[j]] / (100 + rates[group_idx[j]]))::bigint;'
-breaks 'the rate read on the day recorded, not the sale'\''s own day' $OK \
+breaks 'the rate read on the day recorded, not the sale'\''s own day' $L0098 \
   'kernel.tax_rate_on(t.code, day)' \
   'kernel.tax_rate_on(t.code, today)'
-breaks 'tax.rounding unset taken as per line' $OK \
+breaks 'tax.rounding unset taken as per line' $L0098 \
   '    if rounding is null then' \
   '    if false then'
 breaks 'the agreement check'\''s body emptied' $K5 \
@@ -145,16 +147,16 @@ breaks 'an unknown method falls back to cash' $OK \
   '    if method is null and not exists (select 1 from control.setting_def d' \
   '    pay_acc := kernel.sale_account('\''sales.method.'\'' || method, today);' \
   '    pay_acc := kernel.sale_account(coalesce((select d.code from control.setting_def d where d.business_id = b and d.code = '\''sales.method.'\'' || method), '\''sales.method.cash'\''), today);'
-breaks 'the tax code not checked against the business'\''s (an unknown one taken as exempt)' $OK \
-  '    select * into t from kernel.tax_code x where x.business_id = b and x.code = line ->> '\''tax_code'\'';' \
-  '    select * into t from kernel.tax_code x where x.business_id = b and x.code = coalesce((select y.code from kernel.tax_code y where y.business_id = b and y.code = line ->> '\''tax_code'\''), '\''ES'\'');'
-breaks 'a purchase code taken on a sale' $OK \
+breaks 'the tax code not checked against the business'\''s (an unknown one taken as exempt)' $L0098 \
+  '    select * into t from kernel.tax_code x where x.business_id = b and x.code = code;' \
+  '    select * into t from kernel.tax_code x where x.business_id = b and x.code = coalesce((select y.code from kernel.tax_code y where y.business_id = b and y.code = code), '\''ES'\'');'
+breaks 'a purchase code taken on a sale' $L0098 \
   '    if t.applies_to = '\''purchase'\'' then' \
   '    if false then'
 breaks 'a sale of 0.00 taken' $OK \
   '  if total = 0 then' \
   '  if false then'
-breaks 'a quantity of zero or below taken' $OK \
+breaks 'a quantity of zero or below taken' $L0098 \
   '    if coalesce(q, 0) <= 0 then' \
   '    if q is null then'
 breaks 'the document'\''s party the duplicate, not the survivor' $OK \

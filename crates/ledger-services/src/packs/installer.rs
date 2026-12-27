@@ -3,7 +3,7 @@
 //! the plan as ordinary commands, as the built-in actor `installer`, each with its key. The gate must have been opened
 //! as the installer's (`Gate::open_as_installer`): on any other, every step is refused.
 
-use super::manifest::{Manifest, Version};
+use super::manifest::{FOR_TESTS, Kind, Manifest, Version};
 use super::plan::{Installed, InstalledObject, InstalledPack, Plan, Step};
 use ledger_api::{CommandRequest, Reply, Source};
 use ledger_gate::{Gate, Principal};
@@ -116,6 +116,23 @@ pub async fn beside(gate: &Gate, plan: Plan, for_profile: bool) -> Result<Plan, 
     })
 }
 
+/// A country's own pack refused where a pack for tests is: what that one made stays its own, so the way is a new business.
+fn beside_tests(mut lines: Vec<String>, manifest: &Manifest, holds: &Installed) -> Vec<String> {
+    let header = &manifest.header;
+    let test = holds
+        .packs
+        .iter()
+        .find(|pack| pack.code.starts_with(FOR_TESTS) && pack.state != "removed");
+    if let (Kind::Country, false, Some(test)) = (header.kind, header.for_tests, test) {
+        lines.push(format!(
+            "this business has a pack for tests, {}: what it made can't be handed over to {}. A real shop starts as a new \
+             business, with its country's pack",
+            test.code, header.code
+        ));
+    }
+    lines
+}
+
 /// What a reply that is not a success says.
 fn said(reply: &Reply) -> String {
     reply
@@ -209,7 +226,12 @@ pub async fn install(
     };
     let plan = match beside(gate, plan, false).await {
         Ok(plan) => plan,
-        Err(stopped) => return *stopped,
+        Err(stopped) => {
+            return match *stopped {
+                Outcome::Refused(lines) => Outcome::Refused(beside_tests(lines, manifest, &holds)),
+                other => other,
+            };
+        }
     };
     let made_by_this_pack = |kind: &str, object: &str| {
         holds
@@ -228,7 +250,7 @@ pub async fn install(
     });
     let (refusals, warnings) = previewed(gate, tried, &reference).await;
     if !refusals.is_empty() {
-        return Outcome::Refused(refusals);
+        return Outcome::Refused(beside_tests(refusals, manifest, &holds));
     }
     if dry_run {
         return Outcome::Planned(Plan { warnings, ..plan });
@@ -243,6 +265,9 @@ pub async fn install(
     let mut begin = json!({"code": code, "kind": header.kind.as_str(), "version": version, "digest": manifest.digest});
     if !requires.is_empty() {
         begin["requires"] = Value::Array(requires);
+    }
+    if let Some(review) = &manifest.review {
+        begin["review"] = json!([{"by": review.by, "on": review.on, "scope": review.scope}]);
     }
     let round = Round {
         begin: own_step(
@@ -368,6 +393,9 @@ pub async fn upgrade(
     let mut begin = json!({"code": code, "kind": header.kind.as_str(), "version": version, "digest": manifest.digest});
     if !requires.is_empty() {
         begin["requires"] = Value::Array(requires);
+    }
+    if let Some(review) = &manifest.review {
+        begin["review"] = json!([{"by": review.by, "on": review.on, "scope": review.scope}]);
     }
     let round = Round {
         begin: own_step(

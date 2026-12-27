@@ -1,0 +1,154 @@
+# evidence: sg-pack-breaks (red)
+# command: verification/M8/sg-pack-mutations.sh
+# when: 2026-12-27T17:00:40Z
+# commit: 39c14e3 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   a review of a day still to come is taken: 1 test(s) fail
+           the_pack_says_it_is_not_reviewed
+CAUGHT   a later version keeps the old review: 1 test(s) fail
+           the_pack_says_it_is_not_reviewed
+CAUGHT   taken back over papers that stand: 1 test(s) fail
+           a_change_of_rounding_from_a_date
+CAUGHT   a paper of the day itself is not seen: 3 test(s) fail
+           a_change_of_rounding_from_a_date
+           a_sale_undone_was_a_sale
+           what_counts_as_used
+CAUGHT   an offer keeps the day: 3 test(s) fail
+           a_change_of_rounding_from_a_date
+           an_offer_from_before_the_registration
+           what_counts_as_used
+CAUGHT   a sale undone was none: 2 test(s) fail
+           a_sale_undone_was_a_sale
+           what_counts_as_used
+CAUGHT   the free day is the last paper's own: 1 test(s) fail
+           what_counts_as_used
+CAUGHT   said again, with a change still to come, it is no change: 1 test(s) fail
+           what_holds_already_is_no_change
+CAUGHT   said again it is a change: 2 test(s) fail
+           said_again_it_is_no_change
+           what_holds_already_is_no_change
+CAUGHT   said twice for a later day it is written twice: 1 test(s) fail
+           what_holds_already_is_no_change
+CAUGHT   a past day is refused though nothing stands: 18 test(s) fail
+           a_change_of_rounding_from_a_date
+           a_fee_s_gst_is_claimed_by_who_is_registered
+           a_file_over_the_day_of_the_registration
+           a_line_without_a_code_is_not_registered
+           an_offer_from_before_the_registration
+           a_registered_business_keeps_its_number
+           by_the_line_three_pens_on_one_line_are_rounded_once
+           orders_of_a_business_that_isnt_registered_name_no_code
+           registered_since_2022
+           registration_needs_its_number
+           said_again_it_is_no_change
+           sgp_003_three_lines_of_4_19
+           sgp_007_registered_from_1_march
+           sold_before_registered_back_after
+           the_pens_of_iras
+           what_counts_as_used
+           what_holds_already_is_no_change
+           who_is_not_registered_has_one_code
+CAUGHT   changed over papers that stand: 5 test(s) fail
+           a_change_of_rounding_from_a_date
+           a_sale_undone_was_a_sale
+           said_again_it_is_no_change
+           what_counts_as_used
+           what_holds_already_is_no_change
+CAUGHT   tax is charged by who is not registered: 2 test(s) fail
+           sgp_007_registered_from_1_march
+           who_is_not_registered_has_one_code
+CAUGHT   a line without tax of its own is refused before the registration: 9 test(s) fail
+           a_file_over_the_day_of_the_registration
+           a_line_without_a_code_is_not_registered
+           an_offer_from_before_the_registration
+           orders_of_a_business_that_isnt_registered_name_no_code
+           said_again_it_is_no_change
+           sgp_007_registered_from_1_march
+           sold_before_registered_back_after
+           what_counts_as_used
+           who_is_not_registered_has_one_code
+CAUGHT   zero-rated by who is not registered: 1 test(s) fail
+           who_is_not_registered_has_one_code
+CAUGHT   a registered business is offered the code it may not use: 1 test(s) fail
+           sgp_007_registered_from_1_march
+CAUGHT   the day it begins is not named: 1 test(s) fail
+           sgp_007_registered_from_1_march
+CAUGHT   sold as not registered after it: 2 test(s) fail
+           an_offer_from_before_the_registration
+           sgp_007_registered_from_1_march
+CAUGHT   a line without a code is refused: 8 test(s) fail
+           a_file_over_the_day_of_the_registration
+           a_line_without_a_code_is_not_registered
+           an_offer_from_before_the_registration
+           orders_of_a_business_that_isnt_registered_name_no_code
+           said_again_it_is_no_change
+           sgp_007_registered_from_1_march
+           sold_before_registered_back_after
+           what_counts_as_used
+CAUGHT   nobody said it, and a line without a code is taken: 1 test(s) fail
+           while_nobody_said_it_all_is_as_before
+CAUGHT   who said nothing is not told what to set: 1 test(s) fail
+           while_nobody_said_it_all_is_as_before
+CAUGHT   the registration of today, not of the paper's day: 4 test(s) fail
+           a_file_over_the_day_of_the_registration
+           an_offer_from_before_the_registration
+           sgp_007_registered_from_1_march
+           sold_before_registered_back_after
+CAUGHT   a fee's tax is claimed by who is not registered: 1 test(s) fail
+           a_fee_s_gst_is_claimed_by_who_is_registered
+CAUGHT   the return claims it all the same: 1 test(s) fail
+           a_fee_s_gst_is_claimed_by_who_is_registered
+CAUGHT   registered without a number: 3 test(s) fail
+           a_number_that_ends_is_none_from_then_on
+           a_registered_business_keeps_its_number
+           registration_needs_its_number
+CAUGHT   a number of any day will do: 2 test(s) fail
+           a_number_that_ends_is_none_from_then_on
+           registration_needs_its_number
+CAUGHT   a number that ends later is not seen: 1 test(s) fail
+           a_number_that_ends_is_none_from_then_on
+CAUGHT   the number is taken from a registered business: 1 test(s) fail
+           a_registered_business_keeps_its_number
+CAUGHT   9 % a day late: 2 test(s) fail
+           sgp_005_the_rate_at_new_year
+           sgp_010_an_upgrade_with_a_new_rate
+CAUGHT   8 % is 7: 3 test(s) fail
+           asked_before_the_rate_changed
+           back_at_the_rate_it_was_sold_at
+           sgp_005_the_rate_at_new_year
+CAUGHT   a rate without its source: 1 test(s) fail
+           every_source_is_named
+CAUGHT   rounding is by the line: 3 test(s) fail
+           a_sale_undone_was_a_sale
+           unless_told_otherwise_the_subtotal_is_rounded
+           what_holds_already_is_no_change
+CAUGHT   no code while not registered: 5 test(s) fail
+           a_file_over_the_day_of_the_registration
+           a_line_without_a_code_is_not_registered
+           orders_of_a_business_that_isnt_registered_name_no_code
+           sgp_007_registered_from_1_march
+           who_is_not_registered_has_one_code
+CAUGHT   the orders must name a tax code: 2 test(s) fail
+           a_file_over_the_day_of_the_registration
+           orders_of_a_business_that_isnt_registered_name_no_code
+CAUGHT   a line not taxable goes out without a word: 1 test(s) fail
+           a_line_not_taxable_needs_its_own_code
+CAUGHT   the set-up does not say yes or no: 1 test(s) fail
+           what_the_set_up_says_next_can_be_run
+CAUGHT   the set-up does not say the day: 1 test(s) fail
+           what_the_set_up_says_next_can_be_run
+CAUGHT   half a review is one: 1 test(s) fail
+           the_pack_says_it_is_not_reviewed
+CAUGHT   a review of last week: 1 test(s) fail
+           the_pack_says_it_is_not_reviewed
+CAUGHT   the refusal beside a pack for tests says no way: 1 test(s) fail
+           sg_beside_the_reference_pack
+CAUGHT   a pack for tests is not told: 1 test(s) fail
+           a_pack_for_tests_says_so
+CAUGHT   a return pressed in passing is a yes: 1 test(s) fail
+           pack::tests::only_yes_is_yes
+restored: the tests pass again on the code as it is
+breaks: 42 caught, 0 missed or not run
+# ----
+# exit code: 1

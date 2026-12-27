@@ -1,0 +1,40 @@
+# evidence: sg-pack-older-T5a-sale (red)
+# command: scripts/break-again verification/M8/T5a-sale-mutations.sh the order discount all on the first line tax worked out exclusive (price x rate / 100) tax per line where the setting says per document tax per document where the setting says per line the document's tax not spread back to its lines the rate read on the day recorded, not the sale's own day tax.rounding unset taken as per line the tax code not checked against the business's (an unknown one taken as exempt) a purchase code taken on a sale a quantity of zero or below taken
+# when: 2026-12-27T17:05:52Z
+# commit: 39c14e3 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T5a-sale-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   the order discount all on the first line: 3 test(s) fail (asked the tests of last time)
+           sal_010_an_order_discount_over_three_lines
+           sal_010_nearly_the_whole_order
+           sal_010_the_spread_is_by_value
+CAUGHT   tax worked out exclusive (price x rate / 100): 3 test(s) fail (asked the tests of last time)
+           a_free_line_in_a_paid_sale
+           sal_001_a_sale_of_two_variants
+           sal_002_the_worked_sale
+CAUGHT   tax per line where the setting says per document: 2 test(s) fail (asked the tests of last time)
+           tax_by_document_groups_by_code
+           tax_per_document_inclusive
+CAUGHT   tax per document where the setting says per line: 2 test(s) fail (asked the tests of last time)
+           tax_per_line_inclusive_by_line
+           the_world_s_first_day
+CAUGHT   the document's tax not spread back to its lines: 2 test(s) fail (asked the tests of last time)
+           tax_by_document_groups_by_code
+           tax_per_document_inclusive
+CAUGHT   the rate read on the day recorded, not the sale's own day: 3 test(s) fail (asked the tests of last time)
+           a_free_line_in_a_paid_sale
+           a_line_given_twice
+           a_merged_customer_is_the_survivor
+CAUGHT   tax.rounding unset taken as per line: 1 test(s) fail (asked the tests of last time)
+           tax_rounding_unset_refuses
+CAUGHT   the tax code not checked against the business's (an unknown one taken as exempt): 1 test(s) fail (asked the tests of last time)
+           an_unknown_tax_code
+CAUGHT   a purchase code taken on a sale: 1 test(s) fail (asked the tests of last time)
+           a_purchase_code_on_a_sale
+CAUGHT   a quantity of zero or below taken: 1 test(s) fail (asked the tests of last time)
+           lines_a_sale_cannot_take
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

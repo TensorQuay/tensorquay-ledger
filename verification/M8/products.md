@@ -7,7 +7,7 @@
 | Cases | Section 32.2 of the design |
 | Date | 26 December 2026 |
 | Base | `5b0ad2f` (main, what goods cost is not moved unasked) |
-| Verdict | **Done.** The sums of the shop without SKUs are the hand-made ones to the cent. Every break was caught, 43 of 43. The whole check passed: 2,263 tests, 5 ignored |
+| Verdict | **Done.** The sums of the shop without SKUs are the hand-made ones to the cent. Every break was caught, 43 of 43. The whole check passed: 2,066 tests of the ledger, 5 ignored, and 197 checks of the tools |
 
 ## What it is
 

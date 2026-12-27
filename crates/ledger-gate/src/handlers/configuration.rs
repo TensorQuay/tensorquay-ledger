@@ -134,7 +134,11 @@ fn info_rule_install() -> CommandInfo {
 
 /// `pack.begin`: a pack's install begins (M7, task 2). The installer's own.
 pub(super) fn pack_begin() -> Call {
-    Call::new(info_pack_begin, GROUP, "select control.begin_pack($1)")
+    Call::new(
+        info_pack_begin,
+        GROUP,
+        "select control.begin_reviewed_pack($1)",
+    )
 }
 
 fn info_pack_begin() -> CommandInfo {
@@ -149,6 +153,11 @@ fn info_pack_begin() -> CommandInfo {
             InputSpec::new("requires", InputKind::Records, false, "The packs it requires").fields(vec![
                 code("code", true, "A pack's code"),
                 text("version", true, "1.x, or an exact version"),
+            ]),
+            InputSpec::new("review", InputKind::Records, false, "Who reviewed it, once: the day and what they looked at, as its file says").fields(vec![
+                text("by", true, "The person, and their profession or body"),
+                InputSpec::new("on", InputKind::Date, true, "The day"),
+                text("scope", true, "What they looked at"),
             ]),
         ],
     }
