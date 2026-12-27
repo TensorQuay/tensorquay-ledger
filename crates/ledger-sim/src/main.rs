@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
 
-const USAGE: &str = "usage: ledger-sim run-cases --program <path> [--state-hash \"<arguments>\"] [--time-limit-ms <n>] <directory of cases>\n       ledger-sim world --profile <shop-tiny|office-tiny|shop-small|shop-branches> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases | --figures]\n       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --list-plays|--list-packs --task <file>";
+const USAGE: &str = "usage: ledger-sim run-cases --program <path> [--state-hash \"<arguments>\"] [--time-limit-ms <n>] <directory of cases>\n       ledger-sim world --profile <shop-tiny|office-tiny|shop-small|shop-branches> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases | --figures]\n       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim run-world --url <service> [--styles <n>] [--sales <n a day>] [--days <n>] [--seed <n>] [--state <file>] (the owner's credential in LEDGER_CREDENTIAL)\n       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --list-plays|--list-packs --task <file>";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -24,6 +24,7 @@ fn main() -> ExitCode {
             println!("{report}");
             ExitCode::SUCCESS
         }),
+        Some("run-world") => run_world(&args[1..]),
         Some("tql-file") => tql_file(&args[1..]).map(|text| {
             print!("{text}");
             ExitCode::SUCCESS
@@ -34,13 +35,47 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }),
         _ => Err(String::from(
-            "the first word must be run-cases, world, tql-file, replay, property, bench or eval",
+            "the first word must be run-cases, world, tql-file, replay, run-world, property, bench or eval",
         )),
     };
     done.unwrap_or_else(|reason| {
         eprintln!("{reason}\n{USAGE}");
         ExitCode::from(64)
     })
+}
+
+/// Years of a busy shop through the service (M8, task 10a). Exit 0 when every day agreed, 1 when one did not.
+fn run_world(args: &[String]) -> Result<ExitCode, String> {
+    let (mut url, mut state) = (None, None);
+    let (mut styles, mut sales, mut days, mut seed) = (2_000_u32, 500_i64, 730_u32, 1_u64);
+    let mut words = args.iter();
+    fn number<T: std::str::FromStr>(word: Option<&String>, name: &str) -> Result<T, String> {
+        word.and_then(|text| text.parse().ok())
+            .ok_or_else(|| format!("{name} needs a number"))
+    }
+    while let Some(word) = words.next() {
+        match word.as_str() {
+            "--url" => url = Some(words.next().ok_or("--url needs an address")?.clone()),
+            "--state" => state = Some(PathBuf::from(words.next().ok_or("--state needs a file")?)),
+            "--styles" => styles = number(words.next(), "--styles")?,
+            "--sales" => sales = number(words.next(), "--sales")?,
+            "--days" => days = number(words.next(), "--days")?,
+            "--seed" => seed = number(words.next(), "--seed")?,
+            other => return Err(format!("unknown word {other}")),
+        }
+    }
+    let credential = std::env::var("LEDGER_CREDENTIAL")
+        .map_err(|_| String::from("the credential is read from LEDGER_CREDENTIAL"))?;
+    let client = ledger_sim::bench::Client::new(&url.ok_or("--url is required")?, &credential)?;
+    let report = ledger_sim::run_world::run(
+        &client,
+        (seed, styles, sales),
+        days,
+        state.as_deref(),
+        &mut |line| eprintln!("{line}"),
+    )?;
+    println!("{}", report.to_json());
+    Ok(ExitCode::from(u8::from(!report.problems.is_empty())))
 }
 
 /// The evaluation of an agent (M7, task 9d): one task, one player, scored from the record. Exit 0 when every check
