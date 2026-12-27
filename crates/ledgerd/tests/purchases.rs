@@ -1003,3 +1003,21 @@ async fn a_pack_upgrade_changes_a_subject() {
     .unwrap();
     assert_eq!(there, (1, 1));
 }
+
+/// RPT-023: every subject a report can ask, the modules' too, gives a row's moment beside its day. One that gives none is asked
+/// from the beginning, slowly and without a word: a view put in place of another must not lose it.
+#[tokio::test]
+async fn rpt_023_every_subject_gives_a_row_s_moment() {
+    let s = shop_packs(true).await;
+    let views: Vec<(String, bool)> = sqlx::query_as(
+        "select s.view_name, exists (select 1 from pg_attribute a \
+                                      where a.attrelid = to_regclass(format('reporting.%I', s.view_name)) and a.attname = 'at' \
+                                        and not a.attisdropped and a.atttypid = 'timestamptz'::regtype) \
+           from control.report_subject s order by 1",
+    )
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap();
+    assert!(views.len() >= 3, "{views:?}");
+    assert!(views.iter().all(|(_, has)| *has), "{views:?}");
+}

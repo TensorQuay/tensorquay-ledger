@@ -2791,6 +2791,8 @@ sequenceDiagram
   `subject.install` (core migration 0068); `[[measures]]` entries make its measures. A pack removal takes them away
   (`subject.retire`, refused while a measure or saved report of the business's own reads it), an upgrade sets them
   anew. Without the customers pack there is no such subject.
+- **A view gives the moment too, as `at`** (since core 0095): the `timestamptz` its row's `day` is worked out from. A question sets a bound on it beside the days, for an index to use. The name is a promise: a view that means another moment by `at` would lose rows without a word, and one
+  without it is asked from the beginning.
 - **Its rows:** one per document line of a posted `sale`, an `invoice` that is issued, part paid, paid or credited
   (not a voided one), a posted `refund`, and the new sale of an exchange (there is no exchange document: task 5c's
   exchange is a refund and a sale linked `exchange_of`; that sale's row says `exchange`). A reversed document is not

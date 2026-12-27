@@ -1,0 +1,165 @@
+# evidence: reports-by-day-older (red)
+# command: verification/M8/reports-by-day-older.sh
+# when: 2026-12-27T15:08:32Z
+# commit: d3b93ad with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T5-reporting-mutations.sh: 7 break(s), 7 with tests that saw them last time
+CAUGHT   a hold is counted as posted: 1 test(s) fail (asked the tests of last time)
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+CAUGHT   a day is the server's, not the business's: 1 test(s) fail (asked the tests of last time)
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+CAUGHT   a session of one unit sees every unit's lines: 2 test(s) fail (asked the tests of last time)
+           rpt_005_a_scope_limits_the_rows
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a session sees the units it does not reach: 2 test(s) fail (asked the tests of last time)
+           rpt_005_a_scope_limits_the_rows
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a session that sees its own records sees none: 1 test(s) fail (asked the tests of last time)
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a session of another business sees these lines: 1 test(s) fail (asked the tests of last time)
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a unit's codes come from the unit up, not from the root down: 3 test(s) fail (asked the tests of last time)
+           rpt_003_a_unit_rolls_up_what_is_under_it
+           rpt_004_a_dimension_groups_and_a_line_without_it_is_a_row_of_its_own
+           rpt_005_a_scope_limits_the_rows
+restored: the tests pass again on the code as it is
+breaks: 7 caught (7 by the tests of last time, 0 by every test), 0 missed or not run
+verification/M7/T5e-field-measures-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   the view gives a line's fields of every class: 1 test(s) fail (asked the tests of last time)
+           rpt_006_a_measure_needing_a_hidden_field_class_is_refused_not_reduced
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+verification/M8/T10a-branches-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   a line of a place goes by its entry again, as before 0085: 1 test(s) fail (asked the tests of last time)
+           two_shops_and_a_warehouse_agree_with_the_answer_key_and_each_manager_reads_their_own
+caught 1, missed 0
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+verification/M8/T6b-purchases-mutations.sh: 13 break(s), 13 with tests that saw them last time
+CAUGHT   a refund's row not signed below zero: 3 test(s) fail (asked the tests of last time)
+           a_discounted_sale_refunded_in_two_steps_nets_to_zero
+           an_exchange_counts_one_refund_and_one_exchange_row
+           an_invoice_counts
+CAUGHT   an exchange's sale not called exchange: 2 test(s) fail (asked the tests of last time)
+           an_exchange_counts_one_refund_and_one_exchange_row
+           cus_009_purchase_history
+CAUGHT   a voided invoice counted: 1 test(s) fail (asked the tests of last time)
+           an_invoice_counts
+CAUGHT   a reversed sale or refund counted: 1 test(s) fail (asked the tests of last time)
+           reversed_documents_left_out
+CAUGHT   invoices left out: 1 test(s) fail (asked the tests of last time)
+           an_invoice_counts
+CAUGHT   the party as written, not its survivor: 3 test(s) fail (asked the tests of last time)
+           a_merge_chain
+           a_merged_duplicate_s_documents
+           cus_009_purchase_history
+CAUGHT   a visit on every line: 3 test(s) fail (asked the tests of last time)
+           a_discounted_sale_refunded_in_two_steps_nets_to_zero
+           a_merged_duplicate_s_documents
+           a_redacted_customer_s_history
+CAUGHT   an exchange counted as a visit: 2 test(s) fail (asked the tests of last time)
+           an_exchange_counts_one_refund_and_one_exchange_row
+           cus_009_purchase_history
+CAUGHT   net with its tax: 3 test(s) fail (asked the tests of last time)
+           a_merge_chain
+           a_merged_duplicate_s_documents
+           an_exchange_counts_one_refund_and_one_exchange_row
+CAUGHT   a refund's units counted as bought: 3 test(s) fail (asked the tests of last time)
+           a_discounted_sale_refunded_in_two_steps_nets_to_zero
+           an_exchange_counts_one_refund_and_one_exchange_row
+           an_invoice_counts
+CAUGHT   a refund's units not counted as returned: 3 test(s) fail (asked the tests of last time)
+           a_discounted_sale_refunded_in_two_steps_nets_to_zero
+           an_exchange_counts_one_refund_and_one_exchange_row
+           an_invoice_counts
+CAUGHT   every unit seen, whatever the caller's scope: 2 test(s) fail (asked the tests of last time)
+           customer_get_scoped
+           scope_is_the_unit_s
+CAUGHT   the day in UTC, not the business's zone: 1 test(s) fail (asked the tests of last time)
+           grouped_by_month
+restored: the tests pass again on the code as it is
+breaks: 13 caught (13 by the tests of last time, 0 by every test), 0 missed or not run
+verification/M8/T8b3-variant-groupings-mutations.sh: 2 break(s), 2 with tests that saw them last time
+CAUGHT   the journal's view without its scope: 1 test(s) fail (asked the tests of last time)
+           a_variant_field_grouping_respects_scope
+CAUGHT   item_code read from the SKU: 2 test(s) fail (asked the tests of last time)
+           item_code_is_a_grouping
+           rpt_020_an_exchange_by_size_and_item
+restored: the tests pass again on the code as it is
+breaks: 2 caught (2 by the tests of last time, 0 by every test), 0 missed or not run
+verification/M8/stock-by-place-mutations.sh: 9 break(s), 9 with tests that saw them last time
+CAUGHT   who sees a place's goods goes by the entry: 2 test(s) fail (asked the tests of last time)
+           a_place_s_line_is_the_place_s
+           a_shop_s_manager_reads_the_stock_that_is_there
+CAUGHT   the entry is enough to see another place's goods: 1 test(s) fail (asked the tests of last time)
+           a_shop_s_manager_reads_the_stock_that_is_there
+CAUGHT   everybody sees every place's goods: 3 test(s) fail (asked the tests of last time)
+           a_place_s_line_is_the_place_s
+           a_shop_s_manager_reads_the_stock_that_is_there
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   money is nobody's but the owner's: 3 test(s) fail (asked the tests of last time)
+           a_place_s_line_is_the_place_s
+           rpt_005_a_scope_limits_the_rows
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a report by unit goes by the entry: 1 test(s) fail (asked the tests of last time)
+           a_place_s_line_is_the_place_s
+CAUGHT   who sees only their own sees no goods they moved: 1 test(s) fail (asked the tests of last time)
+           a_place_s_line_is_the_place_s
+CAUGHT   goods that are only held count as moved: 1 test(s) fail (asked the tests of last time)
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+CAUGHT   another business sees these goods: 1 test(s) fail (asked the tests of last time)
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+CAUGHT   a line of a place stands in both halves: 4 test(s) fail (asked the tests of last time)
+           a_place_s_line_is_the_place_s
+           a_shop_s_manager_reads_the_stock_that_is_there
+           rpt_001_a_measure_by_a_grouping_is_the_sum_of_what_was_posted
+           rpt_005_the_subject_s_view_shows_exactly_what_row_level_security_shows
+restored: the tests pass again on the code as it is
+breaks: 9 caught (9 by the tests of last time, 0 by every test), 0 missed or not run
+verification/M8/tax-lines-mutations.sh: 13 break(s), 13 with tests that saw them last time
+CAUGHT   what is undone is not in it: 2 test(s) fail (asked the tests of last time)
+           a_filed_month_stays
+           a_shop_s_lines_are_its_own
+CAUGHT   what is undone goes on the day of its paper: 1 test(s) fail (asked the tests of last time)
+           a_filed_month_stays
+CAUGHT   the day of the paper is that of its undoing: 1 test(s) fail (asked the tests of last time)
+           a_filed_month_stays
+CAUGHT   what is undone counts a second time: 2 test(s) fail (asked the tests of last time)
+           a_filed_month_stays
+           a_shop_s_lines_are_its_own
+CAUGHT   what is undone is not told apart: 1 test(s) fail (asked the tests of last time)
+           a_filed_month_stays
+CAUGHT   a refund adds: 2 test(s) fail (asked the tests of last time)
+           a_filed_month_stays
+           a_part_refund_takes_its_part
+CAUGHT   the value holds the tax: 3 test(s) fail (asked the tests of last time)
+           a_fee_is_a_purchase_and_a_quote_is_nothing
+           a_filed_month_stays
+           a_part_refund_takes_its_part
+CAUGHT   a line without tax is left out: 1 test(s) fail (asked the tests of last time)
+           each_line_has_its_code_its_value_and_its_tax
+CAUGHT   the goods' entries count too: 3 test(s) fail (asked the tests of last time)
+           a_code_on_papers_keeps_its_meaning
+           a_fee_is_a_purchase_and_a_quote_is_nothing
+           a_filed_month_stays
+CAUGHT   a fee is a sale: 2 test(s) fail (asked the tests of last time)
+           a_code_on_papers_keeps_its_meaning
+           a_fee_is_a_purchase_and_a_quote_is_nothing
+CAUGHT   a fee has no side: 2 test(s) fail (asked the tests of last time)
+           a_code_on_papers_keeps_its_meaning
+           a_fee_is_a_purchase_and_a_quote_is_nothing
+CAUGHT   a fee is not claimed: 2 test(s) fail (asked the tests of last time)
+           a_code_on_papers_keeps_its_meaning
+           a_fee_is_a_purchase_and_a_quote_is_nothing
+CAUGHT   every shop reads every line: 1 test(s) fail (asked the tests of last time)
+           a_shop_s_lines_are_its_own
+restored: the tests pass again on the code as it is
+breaks: 13 caught (13 by the tests of last time, 0 by every test), 0 missed or not run
+verification/M7/T8a-entries-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   the date is UTC's day, not the business's: 1 test(s) fail (asked the tests of last time)
+           exd_002_only_posted_entries_by_the_day_they_take_effect
+
+1 caught, 0 missed or not run
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

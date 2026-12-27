@@ -26,7 +26,8 @@ G=crates/ledger-gate/src/packs.rs
 P=crates/ledger-services/src/packs/plan.rs
 # these functions are replaced in 0079 (M8, the value of a setting taken back)
 L0079=migrations/0079_setting_unset.sql
-files="$K $N $Q $V85 $B $R $G $P $L0077 $L0079"
+D0095=migrations/0095_reports_by_day.sql
+files="$K $N $Q $V85 $B $R $G $P $L0077 $L0079 $D0095"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -65,7 +66,7 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "the view gives a line's fields of every class" $V85 \
+breaks "the view gives a line's fields of every class" $D0095 \
   "         kernel.custom_seen(l.business_id, 'line', coalesce(c.custom, '{}'::jsonb)) as line_fields" "         coalesce(c.custom, '{}'::jsonb) as line_fields"
 breaks "a field that is not a number is summed" $N \
   "    if aggregate <> 'count' and f.data_type not in ('whole', 'decimal', 'money') then" "    if false then"

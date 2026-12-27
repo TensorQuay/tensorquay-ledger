@@ -31,7 +31,8 @@ PACK=packs/domain/customers-1.1.toml
 W=crates/ledger-sim/src/world/shop_small.rs
 # these functions are replaced in 0079 (M8, the value of a setting taken back)
 L0079=migrations/0079_setting_unset.sql
-files="$V $K $K69 $G $P $R $PACK $W $L0077 $L0079"
+PURCHASES=crates/ledger-mod-customers/migrations/0005_purchases_by_day.sql
+files="$V $K $K69 $G $P $R $PACK $W $L0077 $L0079 $PURCHASES"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -83,43 +84,43 @@ breaks() {
   fi
 }
 
-breaks 'a refund'\''s row not signed below zero' $V \
+breaks 'a refund'\''s row not signed below zero' $PURCHASES \
   'case when d.doc_type = '\''refund'\'' then -1 else 1 end as sign' \
   '1 as sign'
-breaks 'an exchange'\''s sale not called exchange' $V \
+breaks 'an exchange'\''s sale not called exchange' $PURCHASES \
   'then '\''exchange'\'' else d.doc_type end as kind' \
   'then d.doc_type else d.doc_type end as kind'
-breaks 'a voided invoice counted' $V \
+breaks 'a voided invoice counted' $PURCHASES \
   '(d.doc_type = '\''invoice'\'' and d.status in ('\''issued'\'', '\''part_paid'\'', '\''paid'\'', '\''credited'\''))' \
   '(d.doc_type = '\''invoice'\'' and d.status in ('\''issued'\'', '\''part_paid'\'', '\''paid'\'', '\''credited'\'', '\''voided'\''))'
-breaks 'a reversed sale or refund counted' $V \
+breaks 'a reversed sale or refund counted' $PURCHASES \
   '(d.doc_type in ('\''sale'\'', '\''refund'\'') and d.status = '\''posted'\'')' \
   '(d.doc_type in ('\''sale'\'', '\''refund'\'') and d.status in ('\''posted'\'', '\''reversed'\''))'
-breaks 'invoices left out' $V \
+breaks 'invoices left out' $PURCHASES \
   'or (d.doc_type = '\''invoice'\'' and d.status in' \
   'or (false and d.status in'
-breaks 'the party as written, not its survivor' $V \
+breaks 'the party as written, not its survivor' $PURCHASES \
   's.id = coalesce(p.merged_into_id, p.id)' \
   's.id = p.id'
-breaks 'a visit on every line' $V \
+breaks 'a visit on every line' $PURCHASES \
   'and l.line_no = (select pg_catalog.min(x.line_no) from kernel.document_line x' \
   'and l.line_no >= (select pg_catalog.min(x.line_no) from kernel.document_line x'
-breaks 'an exchange counted as a visit' $V \
+breaks 'an exchange counted as a visit' $PURCHASES \
   'case when d.kind in ('\''sale'\'', '\''invoice'\'')' \
   'case when d.kind in ('\''sale'\'', '\''invoice'\'', '\''exchange'\'')'
-breaks 'net with its tax' $V \
+breaks 'net with its tax' $PURCHASES \
   'd.sign * (l.total_minor - coalesce(l.tax_minor, 0)) as net_minor' \
   'd.sign * l.total_minor as net_minor'
-breaks 'a refund'\''s units counted as bought' $V \
+breaks 'a refund'\''s units counted as bought' $PURCHASES \
   'case when d.sign > 0 then l.quantity else 0 end::numeric(28, 4) as bought_qty' \
   'l.quantity::numeric(28, 4) as bought_qty'
-breaks 'a refund'\''s units not counted as returned' $V \
+breaks 'a refund'\''s units not counted as returned' $PURCHASES \
   'case when d.sign < 0 then l.quantity else 0 end::numeric(28, 4) as returned_qty' \
   '0::numeric(28, 4) as returned_qty'
-breaks 'every unit seen, whatever the caller'\''s scope' $V \
+breaks 'every unit seen, whatever the caller'\''s scope' $PURCHASES \
   'or d.org_unit_id::text = any ((select pg_catalog.string_to_array(' \
   'or true or d.org_unit_id::text = any ((select pg_catalog.string_to_array('
-breaks 'the day in UTC, not the business'\''s zone' $V \
+breaks 'the day in UTC, not the business'\''s zone' $PURCHASES \
   '(d.effective_at at time zone b.time_zone)::date as day' \
   '(d.effective_at at time zone '\''UTC'\'')::date as day'
 breaks 'an upgrade adds to the groupings it had (not set anew)' $K69 \

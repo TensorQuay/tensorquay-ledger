@@ -1,0 +1,34 @@
+# evidence: reports-by-day-breaks (red)
+# command: verification/M8/reports-by-day-mutations.sh
+# when: 2026-12-27T08:57:00Z
+# commit: e523b82 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+CAUGHT   the bound is as narrow as the days: 3 test(s) fail
+           exports::tests::rpt_023_the_file_of_a_month_is_found_by_its_moments
+           rpt_023_a_period_bounds_the_moments_it_lies_in
+           rpt_023_the_edges_of_a_day_far_from_greenwich
+CAUGHT   the end's bound is as narrow as the days: 3 test(s) fail
+           exports::tests::rpt_023_the_file_of_a_month_is_found_by_its_moments
+           rpt_023_a_period_bounds_the_moments_it_lies_in
+           rpt_023_the_edges_of_a_day_far_from_greenwich
+CAUGHT   the bound is a day, which the barrier holds back: 2 test(s) fail
+           exports::tests::rpt_023_the_file_of_a_month_is_found_by_its_moments
+           rpt_023_a_period_bounds_the_moments_it_lies_in
+CAUGHT   no bound is set: 2 test(s) fail
+           rpt_023_a_period_bounds_the_moments_it_lies_in
+           rpt_023_the_gate_s_question_carries_the_bound
+CAUGHT   the page's other question has no bound: 1 test(s) fail
+           rpt_023_a_period_bounds_the_moments_it_lies_in
+CAUGHT   the gate doesn't find the moment in the view: 1 test(s) fail
+           rpt_023_the_gate_s_question_carries_the_bound
+CAUGHT   the accountant's file is read from the beginning: 1 test(s) fail
+           exports::tests::rpt_023_the_file_of_a_month_is_found_by_its_moments
+CAUGHT   there is no index: 1 test(s) fail
+           rpt_023_a_day_is_read_by_its_moments
+CAUGHT   the customers' purchases give no moment: 1 test(s) fail
+           rpt_023_every_subject_gives_a_row_s_moment
+restored: the tests pass again on the code as it is
+breaks: 9 caught, 0 missed or not run
+# ----
+# exit code: 1
