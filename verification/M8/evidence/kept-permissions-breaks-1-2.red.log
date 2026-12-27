@@ -1,0 +1,38 @@
+# evidence: kept-permissions-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/kept-permissions-mutations.sh a group taken away comes back in parts everything taken away comes back as a group a group made narrower is widened by its parts a group brings a command back unsaid a group widens a narrowed command unsaid a command swapped for its group is asked about twice the group the pack gives instead is not named after a stop nobody hears what a group brought back an answered question is asked again a later version's word answers a question
+# when: 2026-12-27T17:52:09Z
+# commit: ca95fb9 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/kept-permissions-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   a group taken away comes back in parts: 2 test(s) fail (asked every test)
+           a_group_made_narrower_is_not_widened_by_its_parts
+           a_group_taken_away_does_not_come_back_in_parts
+CAUGHT   everything taken away comes back as a group: 1 test(s) fail (asked every test)
+           everything_taken_away_does_not_come_back_as_a_group
+CAUGHT   a group made narrower is widened by its parts: 1 test(s) fail (asked every test)
+           a_group_made_narrower_is_not_widened_by_its_parts
+CAUGHT   a group brings a command back unsaid: 4 test(s) fail (asked every test)
+           a_command_swapped_for_its_group_is_asked_about_once
+           a_group_given_before_a_stop_is_told_after_it
+           a_group_that_brings_a_command_back_is_told
+           a_raised_command_swapped_for_its_group_is_asked_about_once
+CAUGHT   a group widens a narrowed command unsaid: 2 test(s) fail (asked every test)
+           a_command_swapped_for_its_group_is_asked_about_once
+           a_group_that_brings_a_command_back_is_told
+CAUGHT   a command swapped for its group is asked about twice: 1 test(s) fail (asked every test)
+           a_command_swapped_for_its_group_is_asked_about_once
+CAUGHT   the group the pack gives instead is not named: 2 test(s) fail (asked every test)
+           a_command_swapped_for_its_group_is_asked_about_once
+           a_raised_command_swapped_for_its_group_is_asked_about_once
+CAUGHT   after a stop nobody hears what a group brought back: 1 test(s) fail (asked every test)
+           a_group_given_before_a_stop_is_told_after_it
+CAUGHT   an answered question is asked again: 2 test(s) fail (asked every test)
+           a_wider_right_stays_and_is_asked_about
+           only_a_person_s_answer_ends_a_question
+CAUGHT   a later version's word answers a question: 1 test(s) fail (asked every test)
+           only_a_person_s_answer_ends_a_question
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

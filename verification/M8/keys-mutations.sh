@@ -15,12 +15,13 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0084_keys.sql
+T=migrations/0099_kept_permissions.sql
 V=crates/ledgerd/src/serve.rs
 U=crates/ledgerd/src/guesses.rs
 G=crates/ledger-gate/src/lib.rs
 A=crates/ledger-gate/src/handlers/access.rs
 P=crates/ledgerd/src/page.rs
-files="$K $V $U $G $A $P"
+files="$K $T $V $U $G $A $P"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -139,9 +140,9 @@ breaks 'a new phone leaves the old one'\''s sessions open' $K \
 breaks 'everybody'\''s sessions end with one person'\''s' $K \
   '   where p.business_id = old.business_id and p.actor_id = old.actor_id and p.expires_at > pg_catalog.clock_timestamp();' \
   '   where p.business_id = old.business_id and p.expires_at > pg_catalog.clock_timestamp();'
-breaks 'a shop'\''s staff read the task about a key' $K \
-  '  select (t.subject ->> '\''credential'\'' is null' \
-  '  select (true'
+breaks 'a shop'\''s staff read the task about a key' $T \
+  '  select ((t.subject ->> '\''credential'\'' is null and ' \
+  '  select ((true and '
 breaks 'an agent takes keys back' $A \
   '            if !person {' \
   '            if false {'

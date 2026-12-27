@@ -77,9 +77,9 @@ breaks 'what is there is made again' $L \
 breaks 'nobody is told of a flag that differs' $L \
   '                    (wants != *has && !left_out).then(|| match (name.as_str(), has) {' \
   '                    (false && wants != *has && !left_out).then(|| match (name.as_str(), has) {'
-breaks 'a profile writes over the permissions of the business' $L \
-  '        "permission" | "setting_value" => for_profile,' \
-  '        "permission" | "setting_value" => false && for_profile,'
+breaks 'a profile writes over the settings of the business' $L \
+  '        "setting_value" => laid == Laid::Profile,' \
+  '        "setting_value" => false,'
 breaks 'a location of a file of before stays an account' $F \
   '            !place' \
   '            true'

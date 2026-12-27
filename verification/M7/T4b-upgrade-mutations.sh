@@ -58,7 +58,7 @@ breaks "a pack of another kind begins this one's upgrade" $U \
 breaks "an object set again stays under its old version" $U \
   "      do update set made_by_version = excluded.made_by_version, event_id = excluded.event_id, retired_event_id = null;" "      do nothing;"
 breaks "what is the same is sent again" $P \
-  "                Some(held) if held.inputs.as_ref() == Some(&step.inputs) => {}" "                Some(held) if held.inputs.is_none() && false => {}"
+  "                Some(held) if held.inputs.as_ref() == Some(&step.inputs) => {" "                Some(held) if held.inputs.is_none() && false => {"
 breaks "a field, an account or a table changes in place" $P \
   "                        \"rule\" | \"calculation\" | \"permission\" | \"measure\"" "                        _"
 breaks "a version that is not higher is an upgrade" $P \

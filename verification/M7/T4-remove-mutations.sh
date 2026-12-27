@@ -11,6 +11,7 @@ set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 R=migrations/0039_pack_removal.sql
+N=migrations/0099_kept_permissions.sql
 G=crates/ledger-gate/src/lib.rs
 P=crates/ledger-services/src/packs/plan.rs
 I=crates/ledger-services/src/packs/installer.rs
@@ -25,7 +26,7 @@ F=migrations/0069_variant_groupings.sql
 L0077=migrations/0077_settings_in_profile.sql
 # these functions are replaced in 0079 (M8, the value of a setting taken back)
 L0079=migrations/0079_setting_unset.sql
-files="$R $G $P $I $U $F $L0077 $L0079"
+files="$R $N $G $P $I $U $F $L0077 $L0079"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -62,7 +63,7 @@ breaks() { # description, file, the text as it is (one line), the text broken
 
 breaks "a pack that is not installed is removed" $R \
   "  if held.state not in ('installed', 'installing') then" "  if false then"
-breaks "a removal ends installed" $R \
+breaks "a removal ends installed" $N \
   "  ends := case when held.state = 'removing' then 'removed' else 'installed' end;" "  ends := case when held.state = 'removing' then 'installed' else 'installed' end;"
 breaks "a removed pack begins again" $U \
   "      perform kernel.invalid(pg_catalog.format('pack %s was removed: a removed pack is not installed again', code));" "      null;"

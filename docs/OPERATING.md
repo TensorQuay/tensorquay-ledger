@@ -464,6 +464,18 @@ On an install, each goes through `scripts/ledgerd --name bugis`, with the pack f
 - **An upgrade adds and never rewrites.** It makes what is new, sets a changed rule, calculation or permission again,
   and retires a rule or a permission the new version no longer has. It refuses to change a field, an account, a role
   or a table in place, or to drop a field that holds values. `--dry-run` shows its plan.
+- **What you decided on a permission stays.** If somebody here was the last to change what a role may do, or to take it away, an upgrade leaves it so
+  and says it under `kept`: who decided, when, what the pack would give, and the `tql permission set` that takes the pack's.
+  - **A whole group you took away** (`group:sales`) doesn't come back as single commands of it.
+  - **The other way round it can:** where a new version gives a whole group, a single command of it that you took away or limited is let through
+    by the group. The upgrade says so first and opens a task. No command can be taken out of a group: take the group away and give its commands
+    one by one.
+  - **What stays wider than the pack's** comes first, and is a task: `tql task list`. Take the pack's with the command it names, or close the
+    task and say why. Once you have closed it, the same question isn't asked again. The next upgrade closes it by itself where the
+    permission is no longer wider. Only who sees the whole business finds it.
+  - **Taking the pack's by the command it names is a decision of yours too:** a later change of the pack is told again, not made.
+  - A company profile and the guided set-up are no decision of yours in this: a pack's new version changes what they gave.
+  - The first installation of a pack sets its own permissions, also over yours: set yours again after it.
 - **Removal is refused while anything uses what the pack made,** or while another pack requires it; it says what.
 - **A setting you, or a profile, gave a value holds its pack too.** Take the value back:
   `tql setting unset --code customers.registry_valid_days`. From today the pack's default holds again. A setting that changes

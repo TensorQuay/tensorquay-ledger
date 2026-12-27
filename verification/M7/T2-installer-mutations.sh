@@ -16,8 +16,9 @@ I=crates/ledger-services/src/packs/installer.rs
 C=crates/ledger-control/src/lib.rs
 # the latest definitions of pack.finish (task 4 replaced task 2's) and of pack.begin and pack_made (task 4b)
 R=migrations/0039_pack_removal.sql
+Z=migrations/0099_kept_permissions.sql
 U=migrations/0040_pack_upgrade.sql
-files="$M $G $K $I $C $R $U"
+files="$Z $M $G $K $I $C $R $U"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -66,7 +67,7 @@ breaks "a pack's beginning is taken for an object" $K \
   "    if matches!(command, \"pack.begin\" | \"pack.finish\" | \"pack.retire\") {" "    if false {"
 breaks "a pack begins again while it is installed" $U \
   "      perform kernel.invalid(pg_catalog.format('pack %s is %s at version %s', code, held.state, held.version));" "      null;"
-breaks "a pack is finished with no install under way" $R \
+breaks "a pack is finished with no install under way" $Z \
   "  if held.state not in ('installing', 'upgrading', 'removing') then" "  if false then"
 breaks "an object is recorded for a pack not being installed" $U \
   "  if not found or held.state not in ('installing', 'upgrading') or held.version <> r ->> 'version' then" "  if not found then"

@@ -259,7 +259,7 @@ pub async fn apply(
             Err(faults) => return refused(ErrorCode::Invalid, words(&faults)),
         };
     // beside what the business has: the same is kept, what differs is refused, before anything is made (M8)
-    let beside = crate::packs::beside(gate, plan, true).await;
+    let beside = crate::packs::beside(gate, plan, crate::packs::Laid::Profile).await;
     let plan = match beside.map_err(|stopped| *stopped) {
         Ok(plan) => plan,
         Err(crate::packs::Outcome::Refused(lines)) => {

@@ -114,6 +114,11 @@ def packs_files_and_reports(shop, sums):
         "report save --code stock-on-hand --name 'My shelf' --measures on_hand_end --group-by item --period 2000-01-01..",
         what="a report of one's own, under the code of the pack's",
     )
+    # and its owner took the sales away from the staff, as a whole: today's pack gives them in single commands
+    shop.do(
+        "permission set --role staff --resource group:sales --remove true",
+        what="the staff don't sell for a while: the owner takes it away",
+    )
     kept = []
     for file in todays:
         said = shop.ledgerd("pack", "upgrade", file, what=f"brought up to today's: {os.path.basename(file)[:-9]}")
@@ -124,6 +129,16 @@ def packs_files_and_reports(shop, sums):
         what="the upgrade keeps it, and says so by its name",
         test=lambda x: x["report"]["name"] == "My shelf" and 'your own "My shelf" is kept' in told,
     )
+    away = [line for line in kept if line.startswith("staff may not use the group sales, as owner decided on")]
+    may = shop.sql("select count(*) from control.permission where role_code = 'staff' and resource in ('group:sales', 'command:sale.record')")
+    shop.check(
+        "what the owner took away as a whole doesn't come back in parts, and each part is told",
+        may.strip() == "0" and len(away) == 10,
+        f"{may.strip()} there, told: {away}",
+    )
+    # the staff sell again: the commands the upgrade gave
+    for line in away:
+        shop.do(line.split(": tql ")[1], what="as the pack has it: " + line.split("--resource ")[1].split()[0])
     shop.do(told.split("the pack's: tql ")[-1], what="and the command it gives takes the pack's")
     shop.read(
         "pack list",

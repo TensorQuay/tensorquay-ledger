@@ -4,7 +4,7 @@
 //! as the installer's (`Gate::open_as_installer`): on any other, every step is refused.
 
 use super::manifest::{FOR_TESTS, Kind, Manifest, Version};
-use super::plan::{Installed, InstalledObject, InstalledPack, Plan, Step};
+use super::plan::{Installed, InstalledObject, InstalledPack, Laid, Plan, Step};
 use ledger_api::{CommandRequest, Reply, Source};
 use ledger_gate::{Gate, Principal};
 use serde_json::{Map, Value, json};
@@ -101,15 +101,20 @@ pub async fn installed(gate: &Gate) -> Result<Installed, String> {
 }
 
 /// A plan beside what the business has already (M8): what is the same is kept, what differs refuses the plan.
-pub async fn beside(gate: &Gate, plan: Plan, for_profile: bool) -> Result<Plan, Box<Outcome>> {
+pub async fn beside(gate: &Gate, plan: Plan, laid: Laid) -> Result<Plan, Box<Outcome>> {
     let failed = |error: ledger_api::ErrorBody| Box::new(Outcome::Failed(error.message));
-    let keys: Vec<&str> = plan.steps.iter().map(|step| step.key.as_str()).collect();
+    let keys: Vec<&str> = plan
+        .steps
+        .iter()
+        .chain(&plan.same)
+        .map(|step| step.key.as_str())
+        .collect();
     let made = gate.recorded_keys(&keys).await.map_err(failed)?;
     let there = gate
-        .there(&plan.to_look_for(for_profile, &made))
+        .there(&plan.to_look_for(laid, &made))
         .await
         .map_err(failed)?;
-    plan.beside(&there, for_profile, &made).map_err(|faults| {
+    plan.beside(&there, laid, &made).map_err(|faults| {
         Box::new(Outcome::Refused(
             faults.iter().map(ToString::to_string).collect(),
         ))
@@ -224,7 +229,7 @@ pub async fn install(
             return Outcome::Refused(faults.iter().map(ToString::to_string).collect());
         }
     };
-    let plan = match beside(gate, plan, false).await {
+    let plan = match beside(gate, plan, Laid::Install).await {
         Ok(plan) => plan,
         Err(stopped) => {
             return match *stopped {
@@ -363,7 +368,7 @@ pub async fn upgrade(
             return Outcome::Refused(faults.iter().map(ToString::to_string).collect());
         }
     };
-    let plan = match beside(gate, plan, false).await {
+    let plan = match beside(gate, plan, Laid::Upgrade).await {
         Ok(plan) => plan,
         Err(stopped) => return *stopped,
     };
@@ -407,7 +412,7 @@ pub async fn upgrade(
         finish: own_step(
             &code,
             "pack.finish",
-            json!({"code": code}),
+            finishing(&code, &plan),
             format!("pack:{reference}:finish"),
         ),
         left: format!("{code} is left upgrading to {version}: run the upgrade again to finish it"),
@@ -547,6 +552,27 @@ fn own_step(pack: &str, command: &str, inputs: Value, key: String) -> Step {
         key,
         needs: Vec::new(),
     }
+}
+
+/// What finishes an upgrade: the pack; each permission that stays wider than its own, a task each; and those whose task, if one is open,
+/// stays open. The question about any other is closed (M8).
+fn finishing(code: &str, plan: &Plan) -> Value {
+    let wider: Vec<Value> = plan
+        .wider
+        .iter()
+        .map(|one| {
+            json!({"role": one.role, "resource": one.resource, "stands": one.stands, "gives": one.gives,
+                   "sentence": one.sentence})
+        })
+        .collect();
+    let mut inputs = json!({"code": code});
+    if !wider.is_empty() {
+        inputs["wider"] = Value::Array(wider);
+    }
+    if !plan.still.is_empty() {
+        inputs["still"] = json!(plan.still);
+    }
+    inputs
 }
 
 /// The steps tried before anything is written, each as a dry run of the gate: what each one refused says.
