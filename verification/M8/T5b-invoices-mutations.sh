@@ -47,7 +47,7 @@ trap restore EXIT
 # not `cargo test -q`: it prints no "test <name> ... FAILED" line (found in M5, task 1)
 # the service's tests run the built tql: it is built first
 run_tests() {
-  if ! scripts/capped cargo build -q -p tql >/dev/null 2>&1 \
+  if ! scripts/capped cargo build -q -p tql -p ledger-sim >/dev/null 2>&1 \
      || ! scripts/capped cargo test -q -p ledgerd --test invoices --test sales_service --no-run >/dev/null 2>&1; then
     echo "NOBUILD"; return
   fi

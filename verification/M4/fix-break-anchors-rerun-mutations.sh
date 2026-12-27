@@ -21,6 +21,7 @@ done
 restore() { git checkout -q -- $files; }
 trap restore EXIT
 run_tests() {
+  if ! scripts/capped cargo build -q -p tql >/dev/null 2>&1; then echo "error: could not compile the program its tests start"; return; fi
   scripts/capped cargo test -p ledger-gate -p ledgerd --test gate --test items --test roles --test access_table --no-fail-fast 2>&1
 }
 

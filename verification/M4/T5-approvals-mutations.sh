@@ -29,7 +29,7 @@ run_tests() {
   touch crates/ledger-kernel/src/lib.rs
   if ! scripts/capped cargo build -p tql -p ledgerd >/dev/null 2>&1; then echo "NOBUILD"; return; fi
   # TESTS=<arguments>: a part of them, for a few breaks (what a part catches, all of them catch)
-  scripts/capped cargo test ${TESTS:--p ledger-gate -p ledger-control -p ledgerd} --no-fail-fast 2>&1
+  scripts/capped cargo test ${TESTS:--p ledger-gate --test approvals} --no-fail-fast 2>&1
 }
 
 

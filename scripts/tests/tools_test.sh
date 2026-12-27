@@ -584,10 +584,19 @@ instead every-test 'scripts/capped cargo build -q -p tql >' 'scripts/capped carg
 instead whole-crate "$one" 'scripts/capped cargo test -p ledger-gate -p tql --no-fail-fast 2>&1'
 instead words-only "$one" 'scripts/capped cargo test -p ledger-gate --no-fail-fast -- a_word 2>&1'
 instead named "$one" 'scripts/capped cargo test -p ledger-gate --test items --lib --no-fail-fast 2>&1'
-for wide in every-test whole-crate words-only; do
+# ways to say all of them without a word of it: found by a second reader of the first version
+instead by-default "$one" 'scripts/capped cargo test ${TESTS:--p ledger-gate -p ledgerd} --no-fail-fast 2>&1'
+instead no-crate "$one" 'scripts/capped cargo test --no-fail-fast 2>&1'
+instead all-crates "$one" 'scripts/capped cargo test --all --no-fail-fast 2>&1'
+instead a-star "$one" "scripts/capped cargo test -p ledger-gate --test '*' --no-fail-fast 2>&1"
+instead with-equals "$one" 'scripts/capped cargo test --package=ledger-gate --no-fail-fast 2>&1'
+instead default-named "$one" 'scripts/capped cargo test ${TESTS:--p ledger-gate --test items} --no-fail-fast 2>&1'
+for wide in every-test whole-crate words-only by-default no-crate all-crates a-star with-equals; do
   expect_refused "BLD-029 a break script that builds more than it runs is named ($wide)" "$wide-mutations.sh: it builds more test programs than it runs" "$anchors" "$unbuilt/$wide-mutations.sh"
 done
-expect_accepted "BLD-029 a break script that names its test programs is accepted" "$anchors" "$unbuilt/named-mutations.sh"
+for exact in named default-named; do
+  expect_accepted "BLD-029 a break script that names its test programs is accepted ($exact)" "$anchors" "$unbuilt/$exact-mutations.sh"
+done
 expect_refused "BLD-020 a break script without the rule is named" "no-rule-mutations.sh: a break that does not build is not counted as not run" "$anchors" "$unbuilt/no-rule-mutations.sh"
 expect_refused "BLD-020 one that says it and does not count it is named" "not-counted-mutations.sh: a break that does not build is not counted" "$anchors" "$unbuilt/not-counted-mutations.sh"
 expect_refused "BLD-020 one that writes a failed build as a failed test is named" "as-a-test-mutations.sh: a failed build is written as a failed test" "$anchors" "$unbuilt/as-a-test-mutations.sh"
