@@ -1,0 +1,28 @@
+# evidence: limits-by-shop-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/limits-by-shop-mutations.sh nobody asks where a held one lands a day counts what was done in every shop what landed in no shop doesn't count a day counts every shop in the database an agent's commands are not its person's there
+# when: 2026-12-27T22:13:06Z
+# commit: 36104cf7 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/limits-by-shop-mutations.sh: 5 break(s), 0 with tests that saw them last time
+CAUGHT   nobody asks where a held one lands: 1 test(s) fail (asked every test)
+           who_decides_is_asked_where_the_held_one_lands
+CAUGHT   a day counts what was done in every shop: 4 test(s) fail (asked every test)
+           a_refund_of_another_shop_s_sale_asks_both
+           a_transfer_between_two_shops_goes_on_working
+           an_agent_keeps_to_its_person_s_limit_shop_by_shop
+           each_shop_asks_its_own_limit
+CAUGHT   what landed in no shop doesn't count: 1 test(s) fail (asked every test)
+           what_lands_in_no_shop_counts_everywhere
+CAUGHT   a day counts every shop in the database: 4 test(s) fail (asked every test)
+           a_refund_of_another_shop_s_sale_asks_both
+           a_transfer_between_two_shops_goes_on_working
+           an_agent_keeps_to_its_person_s_limit_shop_by_shop
+           each_shop_asks_its_own_limit
+CAUGHT   an agent's commands are not its person's there: 2 test(s) fail (asked every test)
+           an_agent_keeps_to_its_person_s_limit_shop_by_shop
+           an_agents_commands_count_against_its_persons_limit
+restored: the tests pass again on the code as it is
+breaks: 5 caught (0 by the tests of last time, 5 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -89,8 +89,8 @@ breaks 'a refusal over a limit names the amount in its facts' $N \
   'told.facts.remove("asked");' \
   'let _ = &told;'
 breaks 'a refusal over a limit names the amount in its words' $N \
-  'told.message = format!("over the limit of {holder}, where the most is {most}");' \
-  'let _ = (&holder, &most);'
+  'told.message = format!("over the limit of {holder}{role}, where the most is {most}");' \
+  'let _ = (&holder, &role, &most);'
 breaks 'an approval over the approver'\''s own limit names the amount' $C \
   '.is_none_or(|handler| handler.decision().is_some() || handler.moves() == Moves::Written)' \
   '.is_none_or(|handler| handler.moves() == Moves::Written)'

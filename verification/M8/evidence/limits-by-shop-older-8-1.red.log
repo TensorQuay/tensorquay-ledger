@@ -1,0 +1,17 @@
+# evidence: limits-by-shop-older-8-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/by-group-mutations.sh what the group still gives is not said what the group lifts is not said what the group has too is warned of
+# when: 2026-12-27T22:18:05Z
+# commit: 36104cf7 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/by-group-mutations.sh: 3 break(s), 1 with tests that saw them last time
+CAUGHT   what the group still gives is not said: 1 test(s) fail (asked the tests of last time)
+           a_permission_beside_its_group_goes_and_the_group_is_named
+CAUGHT   what the group lifts is not said: 1 test(s) fail (asked every test)
+           a_permission_beside_its_group_is_warned_of
+CAUGHT   what the group has too is warned of: 1 test(s) fail (asked every test)
+           a_permission_beside_its_group_is_warned_of
+restored: the tests pass again on the code as it is
+breaks: 3 caught (1 by the tests of last time, 2 by every test), 0 missed or not run
+# ----
+# exit code: 1

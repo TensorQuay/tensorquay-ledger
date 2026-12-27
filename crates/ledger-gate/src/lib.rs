@@ -1353,7 +1353,7 @@ impl Gate {
             reach: ledger_control::Reach::everywhere(),
             runs: ledger_control::Reach::everywhere(),
             may_run: true,
-            limited: Vec::new(),
+            ways: Vec::new(),
         };
         self.execute(
             &handlers::ConfirmSignIn,
@@ -2167,7 +2167,7 @@ impl Gate {
                         reach: ledger_control::Reach::everywhere(),
                         runs: ledger_control::Reach::everywhere(),
                         may_run: true,
-                        limited: Vec::new(),
+                        ways: Vec::new(),
                     }
                 }
                 Err(error) => return Reply::error(&correlation, error),
@@ -2629,7 +2629,7 @@ impl Gate {
                     reach: ledger_control::Reach::everywhere(),
                     runs: ledger_control::Reach::everywhere(),
                     may_run: true,
-                    limited: Vec::new(),
+                    ways: Vec::new(),
                 });
             }
         }
@@ -2669,7 +2669,7 @@ impl Gate {
             reach: ledger_control::Reach::everywhere(),
             runs: ledger_control::Reach::everywhere(),
             may_run: true,
-            limited: Vec::new(),
+            ways: Vec::new(),
         })
     }
 
@@ -3038,14 +3038,15 @@ impl Gate {
                 }
             }
         }
-        // the limits of the permission, counted inside this transaction (M3, task 6)
-        ledger_control::keep_limits(&mut tx, &self.business, &permit.limited, inputs, &|name| {
-            self.catalogue().group(name)
-        })
-        .await?;
+        // the limits of the permissions, counted inside this transaction (M3, task 6): refused here where none lets it through
+        // anywhere, and below by the units it landed in (M8)
+        let mut kept =
+            ledger_control::keep_limits(&mut tx, &self.business, &permit.ways, inputs, &|name| {
+                self.catalogue().group(name)
+            })
+            .await?;
         // where the inputs alone say it lands, asked before anything there is locked, read or judged (M8): a refusal
-        // must not tell what a location out of reach holds. Asked again of what was written, below. The limits above
-        // are the actor's own, whatever the location.
+        // must not tell what a location out of reach holds. Asked again of what was written, below.
         // Nothing to ask of a grant that reaches everywhere.
         if !reach.all {
             let named = handler
@@ -3162,8 +3163,12 @@ impl Gate {
         // a rule's bound on an amount is judged on the lines: a journal's own, and for any other command what it moved
         let mut judged_lines = inputs["lines"].as_array().cloned().unwrap_or_default();
         if handler.moves() != handlers::Moves::Lines {
-            ledger_control::keep_money(&permit.limited, &moved)?;
+            kept.money(&moved);
             judged_lines.extend(moved.as_array().cloned().unwrap_or_default());
+        }
+        // each unit it landed in asks for a permission that reaches it and stands
+        if let Err(over) = kept.at(&landed) {
+            return Err(self.at_the_shop(&mut tx, over).await);
         }
         // and what only the module can say of it now that it has run: for the rules, and for whoever is asked (M8)
         let facts = handler.facts();
@@ -3854,6 +3859,32 @@ impl Gate {
         }
     }
 
+    /// A limit that holds at a unit, said with the unit's code: the holder has a role there. Where it can't be asked, without it.
+    async fn at_the_shop(
+        &self,
+        look: &mut Transaction<'static, Postgres>,
+        mut over: ErrorBody,
+    ) -> ErrorBody {
+        let Some(unit) = over.facts.remove("unit") else {
+            return over;
+        };
+        let code: Option<String> = sqlx::query_scalar(
+            "select code from foundation.org_unit where business_id = $1::uuid and id::text = $2",
+        )
+        .bind(&self.business)
+        .bind(unit.as_str())
+        .fetch_optional(&mut **look)
+        .await
+        .unwrap_or_default();
+        match code {
+            Some(code) => {
+                over.message = format!("at {code}: {}", over.message);
+                over.with_fact("unit", code)
+            }
+            None => over,
+        }
+    }
+
     /// Whether a request that waits is this principal's to decide, as things stand now (M4, task 5): `asked` is the request as
     /// `control.open_request` gives it. A person; not who asked, nor whom it was asked for, but for what their own agent may only
     /// propose; who may run the held command themselves, with these inputs, where it lands and within their own limits. The
@@ -3922,14 +3953,14 @@ impl Gate {
             )));
         }
         // no limits, nothing to ask the database
-        if permit.limited.is_empty() {
+        if !permit.is_limited() {
             return Ok(());
         }
         let mut limits = self.session(principal).await?;
         let within = ledger_control::keep_limits(
             &mut limits,
             &self.business,
-            &permit.limited,
+            &permit.ways,
             &asked["inputs"],
             &|command| self.catalogue().group(command),
         )
@@ -3938,7 +3969,7 @@ impl Gate {
         // a database that is away
         let moves: Value = match &within {
             Err(_) => Value::Null,
-            Ok(()) => sqlx::query_scalar::<_, Option<Value>>("select control.moves_of_request($1)")
+            Ok(_) => sqlx::query_scalar::<_, Option<Value>>("select control.moves_of_request($1)")
                 .bind(number)
                 .fetch_one(&mut *limits)
                 .await
@@ -3946,10 +3977,22 @@ impl Gate {
                 .unwrap_or(Value::Null),
         };
         limits.rollback().await.map_err(database)?;
-        let within = within.and_then(|()| match held.moves() {
-            handlers::Moves::Nothing | handlers::Moves::Lines => Ok(()),
-            _ => ledger_control::keep_money(&permit.limited, &moves),
+        let within = within.and_then(|mut kept| {
+            if !matches!(
+                held.moves(),
+                handlers::Moves::Nothing | handlers::Moves::Lines
+            ) {
+                kept.money(&moves);
+            }
+            kept.at(&units)
         });
+        let within = match within {
+            Err(over) => {
+                let mut look = self.unsigned().await?;
+                Err(self.at_the_shop(&mut look, over).await)
+            }
+            Ok(()) => Ok(()),
+        };
         within.map_err(|error| {
             forbidden(format!(
                 "{} may not decide {number}: {}",

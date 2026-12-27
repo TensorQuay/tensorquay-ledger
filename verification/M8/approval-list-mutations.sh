@@ -112,8 +112,8 @@ breaks 'an agent may reject one this version cannot run' $G \
   '&& principal.kind == "person"' \
   '&& !principal.kind.is_empty()'
 breaks 'the limits of who decides are not asked' $G \
-  'if permit.limited.is_empty() {' \
-  'if permit.limited.len() < 1000 {'
+  'if !permit.is_limited() {' \
+  'if permit.ways.len() < 1000 {'
 breaks 'an agent answers for itself where its person is asked' $W \
   'self.decides_this(&person, one).await?' \
   'self.decides_this(principal, one).await?'

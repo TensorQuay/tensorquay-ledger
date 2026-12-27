@@ -108,11 +108,20 @@ breaks 'a group brings a command back unsaid' $G \
   'resource == "group:*" || group == resource' \
   'resource == "group:*" && group == resource'
 breaks 'a group widens a narrowed command unsaid' $R \
-  'wider(theirs, own).then(|| {' \
+  'lifts(theirs, own).then(|| {' \
   'own.word.is_none().then(|| {'
-breaks 'a command swapped for its group is asked about twice' $R \
-  'if whole.is_some_and(|whole| !wider(own, whole)) {' \
-  'if whole.is_some_and(|whole| !wider(own, whole) && wider(own, whole)) {'
+breaks 'a lower limit that holds beside the group is not said' $R \
+  '!wider(own, whole) && (lifts(whole, own) || !wider(whole, own))' \
+  '!wider(own, whole)'
+breaks 'a lower limit that holds beside the group is asked about' $R \
+  'let given = whole.unwrap_or(theirs);' \
+  'let given = theirs;'
+breaks 'a lower limit that holds beside the group is passed over' $R \
+  'if !more && !wider(given, own) {' \
+  'if !more && !wider(theirs, own) {'
+breaks 'a group is said to lift a lower limit' $R \
+  'word.remove("limits");' \
+  'word.remove("nothing");'
 breaks 'the group the pack gives instead is not named' $L \
   'groups.iter().find(of).map(|(group, _)| group)' \
   'groups.iter().find(of).map(|(group, _)| group).filter(|_| false)'

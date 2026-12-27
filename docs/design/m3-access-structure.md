@@ -757,6 +757,10 @@ limited; an agent's commands count against its person's daily limit too. The sam
 a word or words separated by commas, as well as the starter roles' lists (found while writing task 6's tests: a
 narrowing set by a command could not match before).
 
+*Changed in M8:* which limit counts is asked where the command lands. Of one role the most exact permission that reaches the unit counts (the
+command, its group, everything), and one that only proposes says nothing where another runs; between a person's roles permissions add up. Each
+unit it lands in needs one that stands, and a day's number counts what touched the units where the permission reaches, or none.
+
 *As built, task 4:* the starter roles are shipped by a trigger with every business, with a seventh, `job`, holding
 `command:hold.void`, so the job worker is authorized like anyone else. A role says who may hold it (`for_kind`:
 person, agent, any; `job`). The built-in owner holds `owner` at the root, and the job worker `job`, from the moment

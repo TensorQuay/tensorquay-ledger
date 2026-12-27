@@ -657,6 +657,7 @@ async fn the_service_role_may_call_exactly_the_kernel_doors() {
             "kernel.define_dimension",
             "kernel.define_field",
             "kernel.disable_actor",
+            "kernel.done_today_at",
             "kernel.enrol_sign_in",
             "kernel.entry_lands",
             "kernel.erase_person",

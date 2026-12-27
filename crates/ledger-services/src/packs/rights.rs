@@ -58,7 +58,7 @@ pub(super) fn beside(step: &Step, found: &Value, whose: &str, group: Option<&Ste
         let (_, named) = parted(group);
         Right::of(named, Some(&group.inputs))
     });
-    if whole.is_some_and(|whole| !wider(own, whole)) {
+    if whole.is_some_and(|whole| !wider(own, whole) && (lifts(whole, own) || !wider(whole, own))) {
         return Stays::Same;
     }
     // decided on the whole group its command is in: the command doesn't come beside it
@@ -75,8 +75,10 @@ pub(super) fn beside(step: &Step, found: &Value, whose: &str, group: Option<&Ste
             command(role, theirs)
         ));
     }
-    let more = wider(own, theirs);
-    if !more && !wider(theirs, own) {
+    // beside the group that comes in its place, it is the group that it gives more than, or doesn't
+    let given = whole.unwrap_or(theirs);
+    let more = wider(own, given);
+    if !more && !wider(given, own) {
         return Stays::Same;
     }
     let has = format!("{}, as {who}", stands(role, own));
@@ -112,7 +114,7 @@ pub(super) fn beside(step: &Step, found: &Value, whose: &str, group: Option<&Ste
 }
 
 /// A role's rights add up: a group that a pack or a profile gives lets through each command of it, also one somebody here took away or
-/// made narrower. No command can be taken out of a group, so the group is given, and what it brings back is said, with a question. None
+/// made narrower, but for a lower limit, which holds beside the group. No command can be taken out of a group, so the group is given, and what it brings back is said, with a question. None
 /// where the group gives no such command more than is decided, or, unless it was `given` in this same round, no more than it did before.
 pub(super) fn brings_back(
     step: &Step,
@@ -133,7 +135,7 @@ pub(super) fn brings_back(
         .filter_map(|part| {
             let name = part["resource"].as_str()?;
             let own = Right::of(name, part["own"].as_object());
-            wider(theirs, own).then(|| {
+            lifts(theirs, own).then(|| {
                 let (_, named) = name.split_once(':').unwrap_or(("", name));
                 let told = match own.word {
                     None => format!("{named}, which {}", who(&part["decided"], "took away")),
@@ -191,6 +193,23 @@ fn stands(role: &str, right: Right<'_>) -> String {
         Some(_) => format!("{role} may {may} {}", right.said()),
         None => format!("{role} may not {may}"),
     }
+}
+
+/// Whether a group beside a command's own right lets through what that one doesn't: the command where it was taken away, a wider scope,
+/// other inputs, or running where it was only to be proposed. Not a higher limit: the command's own goes before its group's.
+fn lifts(group: Right<'_>, own: Right<'_>) -> bool {
+    let without = |right: Right<'_>| {
+        let mut word = right.word.cloned();
+        if let Some(word) = &mut word {
+            word.remove("limits");
+        }
+        word
+    };
+    let (theirs, ours) = (without(group), without(own));
+    wider(
+        Right::of(group.resource, theirs.as_ref()),
+        Right::of(own.resource, ours.as_ref()),
+    )
 }
 
 /// Whether `one` gives anything that `other` doesn't. What can't be compared counts as wider: better asked once too often.

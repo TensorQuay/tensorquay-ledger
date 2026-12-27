@@ -380,3 +380,263 @@ async fn a_limit_in_one_currency_does_not_pass_another() {
     );
     ok(&g, "journal.post", dollars, "usd-owner").await;
 }
+
+// ---------------------------------------------------------------- which limit counts, shop by shop (M8)
+
+/// The shop with a second unit, ONLINE, and Kim: `free` (journals without a limit) and `capped` (so many a day) at the units given.
+async fn kim(g: &Gate, free: &[&str], capped: &[&str], a_day: &str) -> Principal {
+    shop(g).await;
+    ok(
+        g,
+        "unit.add",
+        json!({"code": "ONLINE", "name": "Online"}),
+        "u2",
+    )
+    .await;
+    ok(
+        g,
+        "actor.add",
+        json!({"code": "kim", "kind": "person"}),
+        "kim",
+    )
+    .await;
+    for (role, limits, units) in [
+        ("free", None, free),
+        ("capped", Some(json!({"per_day": a_day})), capped),
+    ] {
+        ok(
+            g,
+            "role.add",
+            json!({"code": role, "name": role, "for_kind": "person"}),
+            role,
+        )
+        .await;
+        let mut right = json!({"role": role, "resource": "group:journal", "scope": "unit"});
+        if let Some(limits) = limits {
+            right["limits"] = limits;
+        }
+        ok(g, "permission.set", right, &format!("{role}-journal")).await;
+        if !units.is_empty() {
+            ok(
+                g,
+                "role.grant",
+                json!({"actor": "kim", "role": role, "units": units}),
+                &format!("{role}-kim"),
+            )
+            .await;
+        }
+    }
+    person("kim")
+}
+
+fn cash_at(unit: &str, minor: i64) -> Value {
+    let mut inputs = cash(minor);
+    inputs["unit"] = json!(unit);
+    inputs
+}
+
+/// No limit in one shop, two a day in the other, both ways round. What was done where there is no limit doesn't count in the other.
+#[tokio::test]
+async fn each_shop_asks_its_own_limit() {
+    for (free, capped) in [("RETAIL", "ONLINE"), ("ONLINE", "RETAIL")] {
+        let db = TestDb::fresh().await;
+        let g = gate(&db).await;
+        let kim = kim(&g, &[free], &[capped], "2").await;
+        for n in 0..4 {
+            let reply = post(&g, &kim, cash_at(free, 1_000), &format!("free-{n}")).await;
+            assert!(reply.is_ok(), "{free}, {n}: {reply:?}");
+        }
+        for n in 0..2 {
+            let reply = post(&g, &kim, cash_at(capped, 1_000), &format!("capped-{n}")).await;
+            assert!(
+                reply.is_ok(),
+                "{capped}, {n}, after four elsewhere: {reply:?}"
+            );
+        }
+        let last = post(&g, &kim, cash_at(capped, 1_000), "capped-2").await;
+        over(&last, "access.limit-per-day");
+        let error = last.error_body().unwrap();
+        let whose = format!("at {capped}: over the limit of kim as capped: 2 of journal today");
+        assert!(error.message.starts_with(&whose), "{}", error.message);
+        assert_eq!(
+            (&error.facts["role"], &error.facts["unit"]),
+            (&json!("capped"), &json!(capped))
+        );
+        assert!(
+            post(&g, &kim, cash_at(free, 1_000), "free-4").await.is_ok(),
+            "{free} goes on"
+        );
+        let kept: i64 = sqlx::query_scalar(
+            "select count(*) from kernel.event where idempotency_key = 'capped-2'",
+        )
+        .fetch_one(&db.owner)
+        .await
+        .unwrap();
+        assert_eq!(kept, 0, "what is refused after it ran leaves nothing");
+    }
+}
+
+/// One role in two shops has one number a day for both, by one grant or by two.
+#[tokio::test]
+async fn one_role_in_two_shops_has_one_number_a_day() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    let kim = kim(&g, &[], &["RETAIL"], "2").await;
+    ok(
+        &g,
+        "role.grant",
+        json!({"actor": "kim", "role": "capped", "units": ["ONLINE"]}),
+        "again",
+    )
+    .await;
+    assert!(
+        post(&g, &kim, cash_at("RETAIL", 1_000), "one")
+            .await
+            .is_ok()
+    );
+    assert!(
+        post(&g, &kim, cash_at("ONLINE", 1_000), "two")
+            .await
+            .is_ok()
+    );
+    for unit in ["RETAIL", "ONLINE"] {
+        over(
+            &post(&g, &kim, cash_at(unit, 1_000), &format!("three-{unit}")).await,
+            "access.limit-per-day",
+        );
+    }
+}
+
+/// A limit in money in one shop only: an amount over it goes in the other.
+#[tokio::test]
+async fn an_amount_is_asked_where_it_lands() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    let kim = kim(&g, &["RETAIL"], &["ONLINE"], "9").await;
+    let money = json!({"role": "capped", "resource": "group:journal", "scope": "unit", "limits": {"amount_minor": "1000", "currency": "SGD"}});
+    ok(&g, "permission.set", money, "money").await;
+    assert!(
+        post(&g, &kim, cash_at("RETAIL", 90_000), "big")
+            .await
+            .is_ok()
+    );
+    over(
+        &post(&g, &kim, cash_at("ONLINE", 90_000), "big-online").await,
+        "access.limit-amount",
+    );
+    assert!(
+        post(&g, &kim, cash_at("ONLINE", 1_000), "small")
+            .await
+            .is_ok()
+    );
+}
+
+/// The manager's own limit on one command, beside the group's: the lower one holds, and a higher one too, whichever row was written last.
+#[tokio::test]
+async fn a_limit_on_a_command_holds_beside_its_group_s() {
+    for (most, group_last) in [("1", false), ("1", true), ("12", false), ("12", true)] {
+        let db = TestDb::fresh().await;
+        let g = gate(&db).await;
+        shop(&g).await; // the group's limit is set here
+        let own = json!({"role": "manager", "resource": "command:journal.post", "scope": "unit", "limits": {"per_day": most}});
+        ok(&g, "permission.set", own, "own").await;
+        if group_last {
+            ok(
+                &g,
+                "permission.set",
+                json!({"role": "manager", "resource": "group:journal", "remove": true}),
+                "away",
+            )
+            .await;
+            let group = json!({"role": "manager", "resource": "group:journal", "scope": "unit", "limits": {"per_day": "10"}});
+            ok(&g, "permission.set", group, "again").await;
+        }
+        let (mgr, most) = (person("mgr"), most.parse::<u32>().unwrap());
+        for n in 1..=most {
+            let reply = post(&g, &mgr, cash(1_000), &format!("j{n}")).await;
+            assert!(reply.is_ok(), "{n} of {most}: {reply:?}");
+        }
+        over(
+            &post(&g, &mgr, cash(1_000), "last").await,
+            "access.limit-per-day",
+        );
+    }
+}
+
+/// Two roles in one shop, each with a limit: one lets one a day through of any amount, the other any number of SGD 10.00. The day of the one
+/// and the money of the other don't add up to a right that nobody gave.
+#[tokio::test]
+async fn the_day_of_one_role_and_the_money_of_another_do_not_add_up() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    let kim = kim(&g, &["RETAIL"], &["RETAIL"], "1").await;
+    let small = json!({"role": "free", "resource": "group:journal", "scope": "unit", "limits": {"amount_minor": "1000", "currency": "SGD"}});
+    ok(&g, "permission.set", small, "small").await;
+    assert!(
+        post(&g, &kim, cash_at("RETAIL", 900_000), "big")
+            .await
+            .is_ok(),
+        "the first of the day, of any amount"
+    );
+    for key in ["s1", "s2"] {
+        assert!(
+            post(&g, &kim, cash_at("RETAIL", 1_000), key).await.is_ok(),
+            "{key}: small sums go on"
+        );
+    }
+    let neither = post(&g, &kim, cash_at("RETAIL", 1_001), "neither").await;
+    over(&neither, "access.limit-per-day"); // `capped` comes before `free`
+}
+
+/// The agent has no limit of its own; its person has one in one shop: it holds for the agent there, and only there.
+#[tokio::test]
+async fn an_agent_keeps_to_its_person_s_limit_shop_by_shop() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    kim(&g, &["RETAIL"], &["ONLINE"], "1").await;
+    ok(
+        &g,
+        "actor.add",
+        json!({"code": "kim-agent", "kind": "agent", "for": "kim"}),
+        "agent",
+    )
+    .await;
+    ok(
+        &g,
+        "role.grant",
+        json!({"actor": "kim-agent", "role": "back-office-agent", "units": ["RETAIL", "ONLINE"]}),
+        "agent-role",
+    )
+    .await;
+    let agent = Principal {
+        actor: "kim-agent".into(),
+        kind: "agent".into(),
+        on_behalf_of: Some("kim".into()),
+    };
+    for (unit, key) in [("RETAIL", "r1"), ("RETAIL", "r2"), ("ONLINE", "o1")] {
+        let reply = post(&g, &agent, cash_at(unit, 1_000), key).await;
+        assert!(reply.is_ok(), "{key}: {reply:?}");
+    }
+    over(
+        &post(&g, &agent, cash_at("ONLINE", 1_000), "o2").await,
+        "access.limit-per-day",
+    );
+}
+
+/// What lands in no shop, a customer added, counts for a role of one shop too: its number a day would hold nowhere else.
+#[tokio::test]
+async fn what_lands_in_no_shop_counts_everywhere() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    let kim = kim(&g, &[], &["RETAIL"], "9").await;
+    let right = json!({"role": "capped", "resource": "command:party.add", "scope": "unit", "limits": {"per_day": "1"}});
+    ok(&g, "permission.set", right, "adds").await;
+    let add = async |code: &str| {
+        let inputs = json!({"code": code, "kind": "person", "name": "Amy", "roles": ["customer"]});
+        g.run_as(&kim, "party.add", &request(inputs), Some(code), false)
+            .await
+    };
+    let first = add("P-1").await;
+    assert!(first.is_ok(), "{first:?}");
+    over(&add("P-2").await, "access.limit-per-day");
+}

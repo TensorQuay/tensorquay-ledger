@@ -230,6 +230,24 @@ def whose_events(shop, sums):
     )
 
 
+def each_shop_its_own_limit(shop, sums):
+    shop.section("somebody capped in one shop who manages the other")
+    shop.do("role grant --actor cat --role manager --units SHOP-TAMP", what="they manage the other shop as well, without a limit there")
+    before = shop.sql("select count(*) from kernel.entry")
+    shop.do(
+        "sale record --location LOC-BUGIS --line sku=SHOE-38-BLK,quantity=2,unit_price=59.00,tax_code=SR "
+        "--payment method=cash,amount=118.00",
+        who="cat",
+        code=5,
+        what="in this shop they keep to its limit all the same",
+    )
+    if shop.sql("select count(*) from kernel.entry") != before:
+        sums.move("LOC-BUGIS", "SHOE-38-BLK", -2)
+        sums.move("BND-CUSTOMERS", "SHOE-38-BLK", 2)
+        sums.book(COGS=5200, INVENTORY=-5200)
+        sums.book(CASH=11800, SALES=-(11800 - 974), GST_OUTPUT=-974)
+
+
 def who_gets_in(shop, sums):
     shop.section("who gets in: every command and read, tried by those who may not")
     registry = shop.registry()

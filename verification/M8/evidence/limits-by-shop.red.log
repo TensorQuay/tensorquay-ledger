@@ -1,0 +1,109 @@
+# evidence: limits-by-shop (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledger-gate --test limits || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test limits_by_shop || r=1; exit $r
+# when: 2026-12-27T21:48:02Z
+# commit: 36104cf7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 5.37s
+     Running tests/limits.rs (target/debug/build/ledger-gate/822099642340cae6/out/limits-822099642340cae6)
+
+running 13 tests
+test a_limit_in_one_currency_does_not_pass_another ... ok
+test a_quantity_limit_and_what_a_limit_may_name ... ok
+test acc_002_limits_per_command_and_per_day_reversed_ones_included ... ok
+test an_agents_commands_count_against_its_persons_limit ... ok
+test an_agent_keeps_to_its_person_s_limit_shop_by_shop ... FAILED
+test an_input_narrowed_by_command_is_a_word_or_words ... ok
+test an_amount_is_asked_where_it_lands ... FAILED
+test one_role_in_two_shops_has_one_number_a_day ... ok
+test each_shop_asks_its_own_limit ... FAILED
+test the_day_of_one_role_and_the_money_of_another_do_not_add_up ... FAILED
+test what_lands_in_no_shop_counts_everywhere ... ok
+test two_at_once_cannot_both_be_the_last_one_allowed ... ok
+test a_limit_on_a_command_holds_beside_its_group_s ... ok
+
+failures:
+
+---- an_agent_keeps_to_its_person_s_limit_shop_by_shop stdout ----
+
+thread 'an_agent_keeps_to_its_person_s_limit_shop_by_shop' (57353) panicked at crates/ledger-gate/tests/limits.rs:60:28:
+over the limit: Reply { kind: Result, correlation_id: "journal.post-18f53a9cc313f980", idempotency_key: Some("o2"), replayed: false, state_token: None, result: Some(Object {"balances": Array [Object {"account": String("CASH"), "amount_minor": Number(4000), "available_minor": Number(4000), "currency": String("SGD"), "pending_out_minor": Number(0)}, Object {"account": String("SALES"), "amount_minor": Number(-4000), "available_minor": Number(-4000), "currency": String("SGD"), "pending_out_minor": Number(0)}], "document": String("J-000004"), "entry_id": String("01a2b979-6804-7968-93ba-4ee1328ae9f3"), "unit": String("ONLINE")}), warnings: [], error: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_amount_is_asked_where_it_lands stdout ----
+
+thread 'an_amount_is_asked_where_it_lands' (57771) panicked at crates/ledger-gate/tests/limits.rs:60:28:
+over the limit: Reply { kind: Result, correlation_id: "journal.post-18f53a9cdde8a13d", idempotency_key: Some("big-online"), replayed: false, state_token: None, result: Some(Object {"balances": Array [Object {"account": String("CASH"), "amount_minor": Number(180000), "available_minor": Number(180000), "currency": String("SGD"), "pending_out_minor": Number(0)}, Object {"account": String("SALES"), "amount_minor": Number(-180000), "available_minor": Number(-180000), "currency": String("SGD"), "pending_out_minor": Number(0)}], "document": String("J-000002"), "entry_id": String("01a2b979-69c6-7fec-a218-b14c9fb62a84"), "unit": String("ONLINE")}), warnings: [], error: None }
+
+---- each_shop_asks_its_own_limit stdout ----
+
+thread 'each_shop_asks_its_own_limit' (57807) panicked at crates/ledger-gate/tests/limits.rs:60:28:
+over the limit: Reply { kind: Result, correlation_id: "journal.post-18f53a9ce1e8e0e1", idempotency_key: Some("capped-2"), replayed: false, state_token: None, result: Some(Object {"balances": Array [Object {"account": String("CASH"), "amount_minor": Number(7000), "available_minor": Number(7000), "currency": String("SGD"), "pending_out_minor": Number(0)}, Object {"account": String("SALES"), "amount_minor": Number(-7000), "available_minor": Number(-7000), "currency": String("SGD"), "pending_out_minor": Number(0)}], "document": String("J-000007"), "entry_id": String("01a2b979-6a09-71d2-96fc-c9998256dd43"), "unit": String("ONLINE")}), warnings: [], error: None }
+
+---- the_day_of_one_role_and_the_money_of_another_do_not_add_up stdout ----
+
+thread 'the_day_of_one_role_and_the_money_of_another_do_not_add_up' (58109) panicked at crates/ledger-gate/tests/limits.rs:575:5:
+the first of the day, of any amount
+
+
+failures:
+    an_agent_keeps_to_its_person_s_limit_shop_by_shop
+    an_amount_is_asked_where_it_lands
+    each_shop_asks_its_own_limit
+    the_day_of_one_role_and_the_money_of_another_do_not_add_up
+
+test result: FAILED. 9 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.57s
+
+error: test failed, to rerun pass `-p ledger-gate --test limits`
+error: 1 target failed:
+    `-p ledger-gate --test limits`
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 7.53s
+     Running tests/limits_by_shop.rs (target/debug/build/ledgerd/792a5887f2d5ba03/out/limits_by_shop-792a5887f2d5ba03)
+
+running 3 tests
+test a_transfer_between_two_shops_goes_on_working ... FAILED
+test a_refund_of_another_shop_s_sale_asks_both ... FAILED
+test who_decides_is_asked_where_the_held_one_lands ... FAILED
+
+failures:
+
+---- a_transfer_between_two_shops_goes_on_working stdout ----
+
+thread 'a_transfer_between_two_shops_goes_on_working' (62144) panicked at crates/ledgerd/tests/limits_by_shop.rs:75:28:
+expected an error: Reply { kind: Result, correlation_id: "stock.move-18f53a9f448e72c6", idempotency_key: Some("a2"), replayed: false, state_token: None, result: Some(Object {"document": String("SM-000004"), "status": String("posted"), "transfer": String("SM-000002"), "transfer_status": String("arrived"), "valuations_locked": Number(0)}), warnings: [], error: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_refund_of_another_shop_s_sale_asks_both stdout ----
+
+thread 'a_refund_of_another_shop_s_sale_asks_both' (62143) panicked at crates/ledgerd/tests/limits_by_shop.rs:75:28:
+expected an error: Reply { kind: Result, correlation_id: "refund.record-18f53a9f4a8394ff", idempotency_key: Some("r4"), replayed: false, state_token: None, result: Some(Object {"credited_minor": Number(0), "document": String("R-000004"), "left_minor": Number(0), "lines": Array [Object {"cost_minor": Number(2000), "discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-43"), "tax_code": String("SR"), "tax_minor": Number(83), "total_minor": Number(1000)}], "of": String("S-000004"), "paid_back_minor": Number(1000), "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(1000)}], "status": String("posted"), "tax_minor": Number(83), "total_minor": Number(1000), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+---- who_decides_is_asked_where_the_held_one_lands stdout ----
+
+thread 'who_decides_is_asked_where_the_held_one_lands' (62145) panicked at crates/ledgerd/tests/limits_by_shop.rs:75:28:
+expected an error: Reply { kind: Result, correlation_id: "approval.approve-18f53a9f4e06af5a", idempotency_key: Some("y1"), replayed: false, state_token: None, result: Some(Object {"because": String("the request named no day: it stands on the day it was asked"), "credited_minor": Number(0), "document": String("R-000002"), "left_minor": Number(0), "lines": Array [Object {"cost_minor": Number(2000), "discount_minor": Number(0), "line": Number(1), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-43"), "tax_code": String("SR"), "tax_minor": Number(83), "total_minor": Number(1000)}], "of": String("S-000001"), "paid_back_minor": Number(1000), "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(1000)}], "recorded_for": String("2026-12-28"), "status": String("posted"), "tax_minor": Number(83), "total_minor": Number(1000), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+
+failures:
+    a_refund_of_another_shop_s_sale_asks_both
+    a_transfer_between_two_shops_goes_on_working
+    who_decides_is_asked_where_the_held_one_lands
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.04s
+
+error: test failed, to rerun pass `-p ledgerd --test limits_by_shop`
+error: 1 target failed:
+    `-p ledgerd --test limits_by_shop`
+# ----
+# exit code: 1
