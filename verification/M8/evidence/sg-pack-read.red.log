@@ -1,0 +1,143 @@
+# evidence: sg-pack-read (red)
+# command: scripts/capped cargo test -p ledgerd --no-fail-fast --test singapore --test registered
+# when: 2026-12-27T07:10:33Z
+# commit: e523b82 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+warning: unused imports: `remove` and `upgrade`
+  --> crates/ledgerd/tests/registered.rs:11:58
+   |
+11 | use ledger_services::packs::{Manifest, Outcome, install, remove, upgrade};
+   |                                                          ^^^^^^  ^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `invoiced` is never used
+   --> crates/ledgerd/tests/registered.rs:179:4
+    |
+179 | fn invoiced(lines: Vec<Value>) -> Value {
+    |    ^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ledgerd` (test "registered") generated 2 warnings (run `cargo fix --test "registered" -p ledgerd` to apply 1 suggestion)
+    Finished `test` profile [unoptimized] target(s) in 17.66s
+     Running tests/registered.rs (target/debug/build/ledgerd/fbdf5eba37776aff/out/registered-fbdf5eba37776aff)
+
+running 14 tests
+test a_line_without_a_code_is_not_registered ... ok
+test a_fee_s_gst_is_claimed_by_who_is_registered ... ok
+test a_number_that_ends_is_none_from_then_on ... FAILED
+test a_registered_business_keeps_its_number ... FAILED
+test an_offer_from_before_the_registration ... ok
+test registered_since_2022 ... ok
+test registration_needs_its_number ... ok
+test said_again_it_is_no_change ... ok
+test sgp_007_registered_from_1_march ... FAILED
+test sold_before_registered_back_after ... ok
+test what_the_set_up_says_next_can_be_run ... FAILED
+test while_nobody_said_it_all_is_as_before ... ok
+test who_is_not_registered_has_one_code ... FAILED
+test what_counts_as_used ... ok
+
+failures:
+
+---- a_number_that_ends_is_none_from_then_on stdout ----
+
+thread 'a_number_that_ends_is_none_from_then_on' (2275211) panicked at crates/ledgerd/tests/registered.rs:65:28:
+yes: Reply { kind: Result, correlation_id: "setting.set-18f50ab2cdd19c1e", idempotency_key: Some("yes"), replayed: false, state_token: None, result: Some(Object {"code": String("tax.registered"), "valid_from": String("2026-12-27"), "value": String("true")}), warnings: [], error: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_registered_business_keeps_its_number stdout ----
+
+thread 'a_registered_business_keeps_its_number' (2275392) panicked at crates/ledgerd/tests/registered.rs:65:28:
+now: Reply { kind: Result, correlation_id: "setting.unset-18f50ab361970b00", idempotency_key: Some("now"), replayed: false, state_token: None, result: Some(Object {"code": String("tax.registration_no"), "default": Bool(true), "note": String("it has no default: what needs it is refused until it has a value"), "valid_from": String("2026-12-27")}), warnings: [], error: None }
+
+---- sgp_007_registered_from_1_march stdout ----
+
+thread 'sgp_007_registered_from_1_march' (2276584) panicked at crates/ledgerd/tests/registered.rs:326:5:
+it offers what it refuses next: line 1 names no tax code; the business's codes for sales are ES, NR, OS, SR, ZR
+
+---- what_the_set_up_says_next_can_be_run stdout ----
+
+thread 'what_the_set_up_says_next_can_be_run' (2276998) panicked at crates/ledgerd/tests/registered.rs:607:5:
+["Bring in the items: tql import upload items.csv --kind items; then tql import map --batch <batch> --proposed, tql import preview --batch <batch> and tql import apply --batch <batch>", "Bring in the stock counted before the first day (2026-12-14): tql import upload stock.csv --kind opening_balances; then tql import map --batch <batch> --proposed --fixed \"effective_at:2026-12-13T00:00:00+08:00\", preview and apply", "GST registration number: tql setting set --code tax.registration_no --value <value>", "Registered for GST: tql setting set --code tax.registered --value <value>", "If packs for stock or sales are installed later, apply the same answers once more: tql setup --answers <file> makes what is missing, and nothing twice", "A manager of the whole business (of one place: its code after --units): tql actor add --code <code> --kind person --display-name \"<name>\"; tql role grant --actor <code> --role manager --units ROOT; tql credential issue --actor <code>"]
+
+---- who_is_not_registered_has_one_code stdout ----
+
+thread 'who_is_not_registered_has_one_code' (2277568) panicked at crates/ledgerd/tests/registered.rs:65:28:
+ZR: Reply { kind: Result, correlation_id: "sale.record-18f50ab69de8badd", idempotency_key: Some("ZR"), replayed: false, state_token: None, result: Some(Object {"document": String("S-000001"), "lines": Array [Object {"cost_minor": Number(2000), "discount_minor": Number(0), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-38"), "tax_code": String("ZR"), "tax_minor": Number(0), "total_minor": Number(10900)}], "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(10900)}], "status": String("posted"), "tax_minor": Number(0), "total_minor": Number(10900), "valuations_locked": Number(1)}), warnings: [], error: None }
+
+
+failures:
+    a_number_that_ends_is_none_from_then_on
+    a_registered_business_keeps_its_number
+    sgp_007_registered_from_1_march
+    what_the_set_up_says_next_can_be_run
+    who_is_not_registered_has_one_code
+
+test result: FAILED. 9 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.80s
+
+error: test failed, to rerun pass `-p ledgerd --test registered`
+     Running tests/singapore.rs (target/debug/build/ledgerd/017b0fadce97bd74/out/singapore-017b0fadce97bd74)
+
+running 23 tests
+test a_pack_for_tests_says_so ... ok
+test a_change_of_rounding_from_a_date ... ok
+test a_sale_undone_was_a_sale ... ok
+test asked_before_the_rate_changed ... ok
+test back_at_the_rate_it_was_sold_at ... ok
+test every_source_is_named ... ok
+test by_the_line_three_pens_on_one_line_are_rounded_once ... ok
+test our_country_packs_are_not_signed ... ok
+test sg_after_the_set_up ... ok
+test it_installs_alone ... ok
+test sg_beside_the_reference_pack ... ok
+test sgp_005_the_rate_at_new_year ... ok
+test sgp_003_three_lines_of_4_19 ... ok
+test sgp_010_an_upgrade_with_a_new_rate ... ok
+test tax_is_on_the_price_agreed ... ok
+test the_half_cent_goes_up ... ok
+test the_pack_installs_beside_stock_and_sales ... ok
+test the_packs_for_tests_are_marked ... ok
+test the_pack_says_it_is_not_reviewed ... ok
+test the_plain_receipt_stays_plain ... ok
+test the_pens_of_iras ... ok
+test unless_told_otherwise_the_subtotal_is_rounded ... FAILED
+test what_holds_already_is_no_change ... FAILED
+
+failures:
+
+---- unless_told_otherwise_the_subtotal_is_rounded stdout ----
+
+thread 'unless_told_otherwise_the_subtotal_is_rounded' (2282745) panicked at crates/ledgerd/tests/singapore.rs:483:9:
+assertion `left == right` failed: three
+  left: (36, 420)
+ right: (35, 419)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- what_holds_already_is_no_change stdout ----
+
+thread 'what_holds_already_is_no_change' (2282859) panicked at crates/ledgerd/tests/singapore.rs:59:5:
+setting.set a: Reply { kind: Error, correlation_id: "setting.set-18f50abd237e0750", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "setting tax.rounding changes from a date: valid_from is required", facts: {}, retry: false }) }
+
+
+failures:
+    unless_told_otherwise_the_subtotal_is_rounded
+    what_holds_already_is_no_change
+
+test result: FAILED. 21 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.50s
+
+error: test failed, to rerun pass `-p ledgerd --test singapore`
+error: 2 targets failed:
+    `-p ledgerd --test registered`
+    `-p ledgerd --test singapore`
+# ----
+# exit code: 101

@@ -6,7 +6,7 @@
 use crate::{Gate, database, offset_text};
 use ledger_api::{ErrorBody, ErrorCode};
 use ledger_control::files::Fault;
-use ledger_control::setup::{CURRENCIES, Found, Given, QUESTIONS, answer_line, plan_in};
+use ledger_control::setup::{CURRENCIES, Found, Given, QUESTIONS, Unset, answer_line, plan_in};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha512};
 use sqlx::Row;
@@ -98,8 +98,8 @@ impl Gate {
         // the settings of those packs that have no default and that nobody has set, in the order they came (an
         // event's id is in the order of time). Settings are seen only by a session that names the business
         let mut look = self.unsigned().await?;
-        let unset: Vec<(String, String)> = sqlx::query_as(
-            "select d.code, d.label from control.pack_object o \
+        let unset: Vec<(String, String, String, bool)> = sqlx::query_as(
+            "select d.code, d.label, d.shape, d.from_a_date from control.pack_object o \
                join control.setting_def d on d.business_id = o.business_id and d.code = o.object_code \
               where o.business_id = $1::uuid and o.object_kind = 'setting' and o.retired_event_id is null \
                 and d.default_value is null \
@@ -115,7 +115,15 @@ impl Gate {
         let found = Found {
             stock: has("stock"),
             sales: has("sales"),
-            unset,
+            unset: unset
+                .into_iter()
+                .map(|(code, label, shape, from_a_date)| Unset {
+                    code,
+                    label,
+                    shape,
+                    from_a_date,
+                })
+                .collect(),
         };
         let plan = plan_in(whole, &clock.name, &clock.utc_offset, &found)
             .map_err(|faults| refused(&faults))?;

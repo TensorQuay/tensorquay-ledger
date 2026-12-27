@@ -1,0 +1,569 @@
+# evidence: sg-pack (red)
+# command: bash -c scripts/capped cargo build -p tql && scripts/capped cargo test -p ledgerd --no-fail-fast --test singapore --test registered --test orders
+# when: 2026-12-27T05:11:14Z
+# commit: ec945c0 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling aws-lc-sys v0.47.0
+   Compiling aws-lc-rs v1.19.0
+   Compiling rustls v0.23.48
+   Compiling rustls-webpki v0.103.17
+   Compiling rustls-platform-verifier v0.7.1
+   Compiling ureq v3.5.2
+   Compiling tql v0.1.0 (./crates/tql)
+    Finished `dev` profile [unoptimized] target(s) in 17.15s
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling serde v1.0.229
+   Compiling serde_core v1.0.229
+   Compiling syn v3.0.10
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling cmov v0.5.4
+   Compiling ctutils v0.4.8
+   Compiling pin-project-lite v0.2.18
+   Compiling utf_types v1.0.0
+   Compiling utf8_iter v1.1.0
+   Compiling synstructure v0.14.0
+   Compiling futures-core v0.3.34
+   Compiling stable_deref_trait v1.2.1
+   Compiling icu_properties_data v2.4.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling memchr v2.8.3
+   Compiling serde_derive v1.0.229
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling smallvec v1.16.6
+   Compiling zerovec v0.11.9
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.5
+   Compiling equivalent v1.0.3
+   Compiling scopeguard v1.2.0
+   Compiling parking_lot_core v0.9.12
+   Compiling autocfg v1.5.1
+   Compiling num-traits v0.2.19
+   Compiling tinystr v0.8.5
+   Compiling hashbrown v0.17.2
+   Compiling icu_locale_core v2.4.0
+   Compiling indexmap v2.14.2
+   Compiling lock_api v0.4.14
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling crossbeam-utils v0.8.23
+   Compiling futures-sink v0.3.34
+   Compiling once_cell v1.21.4
+   Compiling serde_json v1.0.154
+   Compiling digest v0.11.3
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling thiserror-impl v2.0.21
+   Compiling errno v0.3.15
+   Compiling futures-task v0.3.34
+   Compiling slab v0.4.12
+   Compiling futures-io v0.3.34
+   Compiling futures-util v0.3.34
+   Compiling signal-hook-registry v1.4.8
+   Compiling tokio-macros v2.7.2
+   Compiling syn v2.0.119
+   Compiling unicode-properties v0.1.5
+   Compiling getrandom v0.4.3
+   Compiling foldhash v0.2.0
+   Compiling bitflags v2.13.2
+   Compiling allocator-api2 v0.2.21
+   Compiling rand_core v0.10.1
+   Compiling hashbrown v0.16.1
+   Compiling tokio v1.54.1
+   Compiling tracing-attributes v0.1.31
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling tracing-core v0.1.36
+   Compiling tinyvec v1.13.3
+   Compiling parking v2.2.1
+   Compiling crc-catalog v2.5.0
+   Compiling crc v3.4.0
+   Compiling unicode-normalization v0.1.26
+   Compiling event-listener v5.4.2
+   Compiling tracing v0.1.44
+   Compiling idna_adapter v1.2.2
+   Compiling hashlink v0.11.1
+   Compiling unicode-bidi v0.3.18
+   Compiling thiserror v2.0.21
+   Compiling stringprep v0.1.5
+   Compiling parking_lot v0.12.5
+   Compiling idna v1.1.0
+   Compiling chacha20 v0.10.2
+   Compiling form_urlencoded v1.2.3
+   Compiling base64 v0.22.1
+   Compiling url v2.5.9
+   Compiling tokio-stream v0.1.19
+   Compiling rand v0.10.4
+   Compiling crossbeam-queue v0.3.14
+   Compiling futures-intrusive v0.5.0
+   Compiling sha2 v0.11.1
+   Compiling hmac v0.13.0
+   Compiling atoi v2.0.0
+   Compiling futures-channel v0.3.34
+   Compiling either v1.19.0
+   Compiling whoami v2.1.3
+   Compiling byteorder v1.5.0
+   Compiling hex v0.4.3
+   Compiling dotenvy v0.15.7
+   Compiling sqlx-core v0.9.1
+   Compiling hkdf v0.13.0
+   Compiling md-5 v0.11.0
+   Compiling sqlx-postgres v0.9.1
+   Compiling bytemuck_derive v1.12.1
+   Compiling heck v0.5.0
+   Compiling bytemuck v1.25.2
+   Compiling sqlx-macros-core v0.9.1
+   Compiling sqlx-macros v0.9.1
+   Compiling http v1.5.0
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling httparse v1.10.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling libm v0.2.16
+   Compiling toml v1.2.2+spec-1.1.0
+   Compiling ledger-api v0.1.0 (./crates/ledger-api)
+   Compiling font-types v0.11.3
+   Compiling sha1 v0.11.0
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling arrayvec v0.7.9
+   Compiling crc32fast v1.5.6
+   Compiling ledger-expr v0.1.0 (./crates/ledger-expr)
+   Compiling polycool v0.4.0
+   Compiling read-fonts v0.39.2
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling http-body v1.1.0
+   Compiling block-padding v0.4.2
+   Compiling ryu v1.0.23
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling crossbeam-epoch v0.9.21
+   Compiling rustversion v1.0.23
+   Compiling miniz_oxide v0.9.1
+   Compiling inout v0.2.6
+   Compiling core_maths v0.1.1
+   Compiling kurbo v0.13.1
+   Compiling tower-service v0.3.3
+   Compiling crossbeam-deque v0.8.8
+   Compiling flate2 v1.1.11
+   Compiling write-fonts v0.48.1
+   Compiling ttf-parser v0.25.1
+   Compiling cipher v0.5.2
+   Compiling skrifa v0.42.1
+   Compiling unicode-script v0.5.9
+   Compiling unicode-bidi-mirroring v0.4.0
+   Compiling httpdate v1.0.3
+   Compiling sync_wrapper v1.0.2
+   Compiling unicode-ccc v0.4.0
+   Compiling atomic-waker v1.1.2
+   Compiling tower-layer v0.3.3
+   Compiling rayon-core v1.13.0
+   Compiling strict-num v0.1.1
+   Compiling arrayref v0.3.9
+   Compiling rustc-hash v2.1.4
+   Compiling tiny-skia-path v0.12.0
+   Compiling hyper v1.13.0
+   Compiling subsetter v0.2.6
+   Compiling rustybuzz v0.20.1
+   Compiling encoding_rs v0.8.44
+   Compiling pdf-writer v0.15.0
+   Compiling http-body-util v0.1.5
+   Compiling float-cmp v0.9.0
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling bumpalo v3.20.4
+   Compiling num-conv v0.2.2
+   Compiling powerfmt v0.2.1
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling time-core v0.1.9
+   Compiling mime v0.3.18
+   Compiling siphasher v1.0.5
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling deranged v0.5.9
+   Compiling alloc-no-stdlib v2.0.4
+   Compiling xmp-writer v0.3.3
+   Compiling krilla v0.8.1
+   Compiling time v0.3.55
+   Compiling alloc-stdlib v0.2.4
+   Compiling axum-core v0.5.6
+   Compiling hyper-util v0.1.21
+   Compiling tower v0.5.3
+   Compiling serde_urlencoded v0.7.1
+   Compiling serde_path_to_error v0.1.20
+   Compiling simdutf8 v0.1.5
+   Compiling multiversion_no_op v1.0.0
+   Compiling iana-time-zone v0.1.65
+   Compiling matchit v0.8.4
+   Compiling cpubits v0.1.1
+   Compiling core_detect v1.0.0
+   Compiling axum v0.8.9
+   Compiling rustls v0.23.48
+   Compiling aes v0.9.4
+   Compiling chrono v0.4.46
+   Compiling rayon v1.12.0
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling brotli-decompressor v5.0.3
+   Compiling yasna v0.5.2
+   Compiling cbc v0.2.1
+   Compiling ecb v0.2.1
+   Compiling ureq-proto v0.7.1
+   Compiling pem v3.0.6
+   Compiling nom v8.0.0
+   Compiling rangemap v1.9.0
+   Compiling weezl v0.2.1
+   Compiling qrcode v0.14.1
+   Compiling ureq v3.5.2
+   Compiling lopdf v0.48.0
+   Compiling rcgen v0.13.2
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+warning: unused imports: `remove` and `upgrade`
+  --> crates/ledgerd/tests/registered.rs:11:58
+   |
+11 | use ledger_services::packs::{Manifest, Outcome, install, remove, upgrade};
+   |                                                          ^^^^^^  ^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `invoiced` is never used
+   --> crates/ledgerd/tests/registered.rs:179:4
+    |
+179 | fn invoiced(lines: Vec<Value>) -> Value {
+    |    ^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ledgerd` (test "registered") generated 2 warnings (run `cargo fix --test "registered" -p ledgerd` to apply 1 suggestion)
+    Finished `test` profile [unoptimized] target(s) in 1m 05s
+     Running tests/orders.rs (target/debug/build/ledgerd/f91d522120fd416c/out/orders-f91d522120fd416c)
+
+running 54 tests
+test a_file_ended_asks_nobody ... ok
+test a_changed_order_is_asked_about_once ... ok
+test a_file_over_the_day_of_the_registration ... FAILED
+test a_file_partly_applied_is_applied_again ... ok
+test a_file_warns_as_a_sale_by_hand_does ... ok
+test a_group_split_across_the_file ... ok
+test a_line_finds_its_article_by_id_by_sku_and_by_words ... ok
+test a_line_not_taxable_needs_its_own_code ... ok
+test a_mapping_refused ... ok
+test a_mapping_says_what_was_sold ... ok
+test a_name_nobody_wrote_and_a_name_twice ... ok
+test a_part_given_back_is_asked_about ... ok
+test a_payout_and_a_delivery_again ... ok
+test a_refund_the_books_don_t_have ... ok
+test a_reversed_order_stays_out_until_it_is_asked_for ... ok
+test a_source_is_one_word ... ok
+test a_tax_typed_too_low_waits ... ok
+test a_wrong_answer_is_put_right ... ok
+test an_agent_replaces_no_answer_alone ... ok
+test an_agent_s_daily_file_waits_for_a_person ... ok
+test an_answer_by_its_letters ... ok
+test an_answer_put_right_asks_nobody_again ... ok
+test an_id_is_one_order_s ... ok
+test an_order_not_sold_yet_is_skipped ... ok
+test an_order_of_another_shop_is_not_read_out ... ok
+test an_order_of_nothing ... ok
+test an_order_s_key_names_its_kind ... ok
+test an_order_sent_abroad ... ok
+test an_order_without_tax_adds_up_too ... ok
+test cancelled_before_it_came_in ... ok
+test an_unknown_article_is_asked_once_and_answered_once ... ok
+test cancelled_is_not_given_back ... ok
+test how_many_are_asked_is_no_secret ... ok
+test imp_015_an_order_of_three_rows ... ok
+test imp_016_the_same_file_twice_then_an_overlap ... ok
+test imp_018_a_fault_on_row_2 ... ok
+test imp_017_cancelled_before_shipping_and_after ... ok
+test one_sku_for_all_sizes_stays_so ... ok
+test nothing_of_the_buyers_stays ... ok
+test one_sku_for_three_sizes_is_no_article_s ... ok
+test one_sku_is_one_article_whatever_its_words ... ok
+test orders_of_a_business_that_isnt_registered_name_no_code ... FAILED
+test sgp_008_the_platform_s_tax_is_booked ... ok
+test shipping_is_a_line_of_its_own_and_goes_back_whole ... ok
+test shipping_is_no_way_round_the_goods ... ok
+test sim_022_an_order_that_does_not_add_up_is_asked_about_once ... ok
+test the_buyers_in_a_file_are_personal ... ok
+test the_day_it_was_paid ... ok
+test the_name_finds_the_order ... ok
+test the_source_typed_differently ... ok
+test the_tax_is_in_the_total_or_the_file_is_refused ... ok
+test till_sales_of_two_shops_are_two_files ... ok
+test two_products_of_one_name_are_two ... ok
+test what_the_file_can_t_say_is_a_fault ... ok
+
+failures:
+
+---- a_file_over_the_day_of_the_registration stdout ----
+
+thread 'a_file_over_the_day_of_the_registration' (3114799) panicked at crates/ledgerd/tests/orders.rs:111:5:
+country/sg-1.1.toml: Refused(["settings [tax.registered]: until_used: setting.define takes no such input", "settings [tax.rounding]: until_used: setting.define takes no such input"])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- orders_of_a_business_that_isnt_registered_name_no_code stdout ----
+
+thread 'orders_of_a_business_that_isnt_registered_name_no_code' (3125368) panicked at crates/ledgerd/tests/orders.rs:111:5:
+country/sg-1.1.toml: Refused(["settings [tax.registered]: until_used: setting.define takes no such input", "settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+
+failures:
+    a_file_over_the_day_of_the_registration
+    orders_of_a_business_that_isnt_registered_name_no_code
+
+test result: FAILED. 52 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.21s
+
+error: test failed, to rerun pass `-p ledgerd --test orders`
+     Running tests/registered.rs (target/debug/build/ledgerd/fbdf5eba37776aff/out/registered-fbdf5eba37776aff)
+
+running 10 tests
+test a_fee_s_gst_is_claimed_by_who_is_registered ... FAILED
+test a_line_without_a_code_is_not_registered ... FAILED
+test registered_since_2022 ... FAILED
+test an_offer_from_before_the_registration ... FAILED
+test said_again_it_is_no_change ... FAILED
+test registration_needs_its_number ... FAILED
+test sgp_007_registered_from_1_march ... FAILED
+test sold_before_registered_back_after ... FAILED
+test while_nobody_said_it_all_is_as_before ... FAILED
+test what_counts_as_used ... FAILED
+
+failures:
+
+---- a_fee_s_gst_is_claimed_by_who_is_registered stdout ----
+
+thread 'a_fee_s_gst_is_claimed_by_who_is_registered' (3128674) panicked at crates/ledgerd/tests/registered.rs:107:18:
+country/sg-1.1.toml: Refused(["settings [tax.registered]: until_used: setting.define takes no such input", "settings [tax.rounding]: until_used: setting.define takes no such input"])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_line_without_a_code_is_not_registered stdout ----
+
+thread 'a_line_without_a_code_is_not_registered' (3128675) panicked at crates/ledgerd/tests/registered.rs:107:18:
+country/sg-1.1.toml: Refused(["settings [tax.registered]: until_used: setting.define takes no such input", "settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- registered_since_2022 stdout ----
+
+thread 'registered_since_2022' (3128799) panicked at crates/ledgerd/tests/registered.rs:107:18:
+country/sg-1.1.toml: Refused(["settings [tax.registered]: until_used: setting.define takes no such input", "settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- an_offer_from_before_the_registration stdout ----
+
+thread 'an_offer_from_before_the_registration' (3128798) panicked at crates/ledgerd/tests/registered.rs:107:18:
+country/sg-1.1.toml: Refused(["settings [tax.registered]: until_used: setting.define takes no such input", "settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- said_again_it_is_no_change stdout ----
+
+thread 'said_again_it_is_no_change' (3128908) panicked at crates/ledgerd/tests/registered.rs:107:18:
+country/sg-1.1.toml: Refused(["settings [tax.registered]: until_used: setting.define takes no such input", "settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- registration_needs_its_number stdout ----
+
+thread 'registration_needs_its_number' (3128906) panicked at crates/ledgerd/tests/registered.rs:107:18:
+country/sg-1.1.toml: Refused(["settings [tax.registered]: until_used: setting.define takes no such input", "settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- sgp_007_registered_from_1_march stdout ----
+
+thread 'sgp_007_registered_from_1_march' (3129024) panicked at crates/ledgerd/tests/registered.rs:107:18:
+country/sg-1.1.toml: Refused(["settings [tax.registered]: until_used: setting.define takes no such input", "settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- sold_before_registered_back_after stdout ----
+
+thread 'sold_before_registered_back_after' (3129025) panicked at crates/ledgerd/tests/registered.rs:107:18:
+country/sg-1.1.toml: Refused(["settings [tax.registered]: until_used: setting.define takes no such input", "settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- while_nobody_said_it_all_is_as_before stdout ----
+
+thread 'while_nobody_said_it_all_is_as_before' (3129213) panicked at crates/ledgerd/tests/registered.rs:107:18:
+country/sg-1.1.toml: Refused(["settings [tax.registered]: until_used: setting.define takes no such input", "settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- what_counts_as_used stdout ----
+
+thread 'what_counts_as_used' (3129206) panicked at crates/ledgerd/tests/registered.rs:107:18:
+country/sg-1.1.toml: Refused(["settings [tax.registered]: until_used: setting.define takes no such input", "settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+
+failures:
+    a_fee_s_gst_is_claimed_by_who_is_registered
+    a_line_without_a_code_is_not_registered
+    an_offer_from_before_the_registration
+    registered_since_2022
+    registration_needs_its_number
+    said_again_it_is_no_change
+    sgp_007_registered_from_1_march
+    sold_before_registered_back_after
+    what_counts_as_used
+    while_nobody_said_it_all_is_as_before
+
+test result: FAILED. 0 passed; 10 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.33s
+
+error: test failed, to rerun pass `-p ledgerd --test registered`
+     Running tests/singapore.rs (target/debug/build/ledgerd/017b0fadce97bd74/out/singapore-017b0fadce97bd74)
+
+running 22 tests
+test a_change_of_rounding_from_a_date ... FAILED
+test a_pack_for_tests_says_so ... FAILED
+test asked_before_the_rate_changed ... FAILED
+test a_sale_undone_was_a_sale ... FAILED
+test every_source_is_named ... ok
+test it_installs_alone ... FAILED
+test our_country_packs_are_not_signed ... ok
+test back_at_the_rate_it_was_sold_at ... FAILED
+test sg_after_the_set_up ... FAILED
+test sgp_003_three_lines_of_4_19 ... FAILED
+test sgp_005_the_rate_at_new_year ... FAILED
+test sgp_010_an_upgrade_with_a_new_rate ... FAILED
+test sg_beside_the_reference_pack ... FAILED
+test tax_is_on_the_price_agreed ... FAILED
+test the_half_cent_goes_up ... FAILED
+test the_pack_installs_beside_stock_and_sales ... FAILED
+test the_packs_for_tests_are_marked ... FAILED
+test the_pack_says_it_is_not_reviewed ... FAILED
+test the_pens_of_iras ... FAILED
+test the_plain_receipt_stays_plain ... FAILED
+test three_pens_on_one_line ... FAILED
+test what_holds_already_is_no_change ... FAILED
+
+failures:
+
+---- a_change_of_rounding_from_a_date stdout ----
+
+thread 'a_change_of_rounding_from_a_date' (3129385) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_pack_for_tests_says_so stdout ----
+
+thread 'a_pack_for_tests_says_so' (3129386) panicked at crates/ledgerd/tests/singapore.rs:354:9:
+assertion `left == right` failed: reference/ref-stock-country-1.0.toml: 
+  left: false
+ right: true
+
+---- asked_before_the_rate_changed stdout ----
+
+thread 'asked_before_the_rate_changed' (3129531) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- a_sale_undone_was_a_sale stdout ----
+
+thread 'a_sale_undone_was_a_sale' (3129528) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- it_installs_alone stdout ----
+
+thread 'it_installs_alone' (3129709) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- back_at_the_rate_it_was_sold_at stdout ----
+
+thread 'back_at_the_rate_it_was_sold_at' (3129707) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- sg_after_the_set_up stdout ----
+
+thread 'sg_after_the_set_up' (3129823) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- sgp_003_three_lines_of_4_19 stdout ----
+
+thread 'sgp_003_three_lines_of_4_19' (3129998) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- sgp_005_the_rate_at_new_year stdout ----
+
+thread 'sgp_005_the_rate_at_new_year' (3130143) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- sgp_010_an_upgrade_with_a_new_rate stdout ----
+
+thread 'sgp_010_an_upgrade_with_a_new_rate' (3130334) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- sg_beside_the_reference_pack stdout ----
+
+thread 'sg_beside_the_reference_pack' (3129828) panicked at crates/ledgerd/tests/singapore.rs:327:9:
+["settings [tax.rounding]: until_used: setting.define takes no such input"]
+
+---- tax_is_on_the_price_agreed stdout ----
+
+thread 'tax_is_on_the_price_agreed' (3130518) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- the_half_cent_goes_up stdout ----
+
+thread 'the_half_cent_goes_up' (3130655) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- the_pack_installs_beside_stock_and_sales stdout ----
+
+thread 'the_pack_installs_beside_stock_and_sales' (3130796) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- the_packs_for_tests_are_marked stdout ----
+
+thread 'the_packs_for_tests_are_marked' (3131046) panicked at crates/ledgerd/tests/singapore.rs:368:17:
+assertion `left == right` failed: ref-reports-1.0.toml
+  left: false
+ right: true
+
+---- the_pack_says_it_is_not_reviewed stdout ----
+
+thread 'the_pack_says_it_is_not_reviewed' (3130853) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- the_pens_of_iras stdout ----
+
+thread 'the_pens_of_iras' (3131047) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- the_plain_receipt_stays_plain stdout ----
+
+thread 'the_plain_receipt_stays_plain' (3131094) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- three_pens_on_one_line stdout ----
+
+thread 'three_pens_on_one_line' (3131327) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+---- what_holds_already_is_no_change stdout ----
+
+thread 'what_holds_already_is_no_change' (3131449) panicked at crates/ledgerd/tests/singapore.rs:110:18:
+country/sg-1.0.toml: Refused(["settings [tax.rounding]: until_used: setting.define takes no such input"])
+
+
+failures:
+    a_change_of_rounding_from_a_date
+    a_pack_for_tests_says_so
+    a_sale_undone_was_a_sale
+    asked_before_the_rate_changed
+    back_at_the_rate_it_was_sold_at
+    it_installs_alone
+    sg_after_the_set_up
+    sg_beside_the_reference_pack
+    sgp_003_three_lines_of_4_19
+    sgp_005_the_rate_at_new_year
+    sgp_010_an_upgrade_with_a_new_rate
+    tax_is_on_the_price_agreed
+    the_half_cent_goes_up
+    the_pack_installs_beside_stock_and_sales
+    the_pack_says_it_is_not_reviewed
+    the_packs_for_tests_are_marked
+    the_pens_of_iras
+    the_plain_receipt_stays_plain
+    three_pens_on_one_line
+    what_holds_already_is_no_change
+
+test result: FAILED. 2 passed; 20 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.52s
+
+error: test failed, to rerun pass `-p ledgerd --test singapore`
+error: 3 targets failed:
+    `-p ledgerd --test orders`
+    `-p ledgerd --test registered`
+    `-p ledgerd --test singapore`
+# ----
+# exit code: 101

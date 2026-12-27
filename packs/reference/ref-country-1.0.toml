@@ -5,6 +5,7 @@ code = "ref-country"
 kind = "country"
 version = "1.0"
 publisher = "TensorQuay"
+for_tests = true
 requires = [{ code = "ref-domain", version = "1.x" }]
 
 [[rules]]

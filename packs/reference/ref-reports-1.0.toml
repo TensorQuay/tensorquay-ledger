@@ -5,6 +5,7 @@ code = "ref-reports"
 kind = "domain"
 version = "1.0"
 publisher = "TensorQuay"
+for_tests = true
 
 [[reports]]
 code = "money-by-account"

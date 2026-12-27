@@ -9,6 +9,7 @@ code = "ref-sales-country"
 kind = "country"
 version = "1.0"
 publisher = "TensorQuay"
+for_tests = true
 
 [[accounts]]
 code = "CASH"

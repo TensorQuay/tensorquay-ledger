@@ -1,0 +1,70 @@
+# evidence: sg-pack-older-T5d-payouts (red)
+# command: scripts/break-again verification/M8/T5d-payouts-mutations.sh the payout's net check removed (SAL-012) the rows' net check removed a row's net kept as given (not worked out) when absent the fee's GST at the rate of the day recorded, not paid_on's the fee's GST rounded down GST claimed on a blocked code a sale code taken for the fee the fee's code read as of the day recorded the answer does not name the day the fee's code starts the answer does not name the fee's code used the clearing account credited by the net the input-tax line kept at 0.00 (not left out) the entry dated now, not the start of paid_on the duplicate check removed the fee line's GST not on the document line the PO-'s total the gross, not the fee the reference kept under payouts whatever the source the source's length not checked another currency taken
+# when: 2026-12-27T06:40:36Z
+# commit: e523b82 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T5d-payouts-mutations.sh: 19 break(s), 19 with tests that saw them last time
+CAUGHT   the payout's net check removed (SAL-012): 1 test(s) fail (asked the tests of last time)
+           sal_012_a_net_that_differs
+CAUGHT   the rows' net check removed: 1 test(s) fail (asked the tests of last time)
+           a_row_whose_net_differs
+CAUGHT   a row's net kept as given (not worked out) when absent: 3 test(s) fail (asked the tests of last time)
+           a_blocked_fee_code
+           a_fault_after_the_kernel_s_part
+           a_fee_code_set_from_today
+CAUGHT   the fee's GST at the rate of the day recorded, not paid_on's: 2 test(s) fail (asked the tests of last time)
+           fee_codes_that_are_not
+           the_fee_s_gst_at_the_rate_of_paid_on
+CAUGHT   the fee's GST rounded down: 3 test(s) fail (asked the tests of last time)
+           a_blocked_fee_code
+           a_negative_fee
+           no_fee_code_on_paid_on
+CAUGHT   GST claimed on a blocked code: 2 test(s) fail (asked the tests of last time)
+           a_blocked_fee_code
+           settings_unset
+CAUGHT   a sale code taken for the fee: 1 test(s) fail (asked the tests of last time)
+           fee_codes_that_are_not
+CAUGHT   the fee's code read as of the day recorded: 3 test(s) fail (asked the tests of last time)
+           a_fee_code_set_from_today
+           fee_codes_that_are_not
+           no_fee_code_on_paid_on
+CAUGHT   the answer does not name the day the fee's code starts: 2 test(s) fail (asked the tests of last time)
+           a_fee_code_set_from_today
+           no_fee_code_on_paid_on
+CAUGHT   the answer does not name the fee's code used: 3 test(s) fail (asked the tests of last time)
+           a_blocked_fee_code
+           no_fee_code_on_paid_on
+           the_payout_s_entries
+CAUGHT   the clearing account credited by the net: 3 test(s) fail (asked the tests of last time)
+           a_blocked_fee_code
+           a_fault_after_the_kernel_s_part
+           a_fee_code_set_from_today
+CAUGHT   the input-tax line kept at 0.00 (not left out): 3 test(s) fail (asked the tests of last time)
+           a_blocked_fee_code
+           a_payout_that_takes_money_back
+           a_payout_without_a_fee
+CAUGHT   the entry dated now, not the start of paid_on: 2 test(s) fail (asked the tests of last time)
+           paid_on_in_the_future
+           the_payout_s_entries
+CAUGHT   the duplicate check removed: 2 test(s) fail (asked the tests of last time)
+           a_payout_twice
+           two_payouts_at_once
+CAUGHT   the fee line's GST not on the document line: 3 test(s) fail (asked the tests of last time)
+           a_blocked_fee_code
+           a_fault_after_the_kernel_s_part
+           a_negative_fee
+CAUGHT   the PO-'s total the gross, not the fee: 3 test(s) fail (asked the tests of last time)
+           a_blocked_fee_code
+           a_fault_after_the_kernel_s_part
+           a_fee_code_set_from_today
+CAUGHT   the reference kept under payouts whatever the source: 1 test(s) fail (asked the tests of last time)
+           a_payout_named_by_its_source
+CAUGHT   the source's length not checked: 1 test(s) fail (asked the tests of last time)
+           a_source_too_long
+CAUGHT   another currency taken: 1 test(s) fail (asked the tests of last time)
+           another_currency
+restored: the tests pass again on the code as it is
+breaks: 19 caught (19 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

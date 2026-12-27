@@ -51,7 +51,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.20";
+pub const REGISTRY_VERSION: &str = "m8.21";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -108,6 +108,9 @@ struct Asked {
     /// Whether the day is the gate's: the request named none.
     given: bool,
 }
+
+/// What a country's pack says until its file names who reviewed it (decision 0021).
+const NOT_REVIEWED: &str = "Not reviewed by a qualified accountant. Check it before you file.";
 
 /// Why a command stands on a day that nobody sent: in its event, and in its request.
 const ASKED_THAT_DAY: &str = "the request named no day: it stands on the day it was asked";
@@ -2568,7 +2571,8 @@ impl Gate {
         })
     }
 
-    /// `pack.list`: the packs with their state, version and digest, and what each made, in the order it was made, with
+    /// `pack.list`: the packs with their state, version and digest, who reviewed each (a country's pack says so too when
+    /// nobody has: decision 0021), and what each made, in the order it was made, with
     /// whether something uses it and the inputs it was made with (M7, tasks 2, 4 and 4b).
     pub(crate) async fn packs(&self) -> Result<Value, ErrorBody> {
         let mut tx = self.pool.begin().await.map_err(database)?;
@@ -2581,6 +2585,8 @@ impl Gate {
         let packs: Value = sqlx::query_scalar(
             "select coalesce(jsonb_agg(jsonb_build_object('code', p.code, 'kind', p.kind, 'version', p.version, \
                       'state', p.state, 'digest', encode(p.manifest_digest, 'hex'), 'requires', p.requires, \
+                      'review', case when p.review is not null then p.review \
+                                     when p.kind = 'country' then to_jsonb($2::text) end, \
                       'objects', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object( \
                                                  'kind', o.object_kind, 'code', o.object_code, \
                                                  'used', control.pack_object_use(o.object_kind, o.object_code), \
@@ -2594,6 +2600,7 @@ impl Gate {
                from control.pack p where p.business_id = $1::uuid",
         )
         .bind(&self.business)
+        .bind(NOT_REVIEWED)
         .fetch_one(&mut *tx)
         .await
         .map_err(database)?;

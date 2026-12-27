@@ -23,6 +23,9 @@ requires = [{ code = "ref-domain", version = "1.x" }]   # optional
 - **`kind`** says the layer its rules are written in: a domain pack writes module rules, a country pack country rules,
   a trade pack trade rules.
 - **`requires`** names the packs this one needs: `"1.x"` is any 1.something, `"1.2"` that version only.
+- **`[review]`** says who reviewed the pack: `by` (a person and their profession), `on` (the day) and `scope` (what they
+  looked at). A country pack without it is shown as "Not reviewed by a qualified accountant. Check it before you file."
+  It is part of the file, so a review makes a new version.
 - **A fault in the header** is said with every other fault of the header, not only the first, and before anything is
   written.
 
@@ -52,7 +55,7 @@ examples. A section that is not one of these is refused, with the list of the on
 | `link_kinds` | `linkkind.define` | a kind of link the business allows from one document type to another | `kind` / `from` / `to` | document types |
 | `tax_codes` | `taxcode.define` | a tax code, its rate read from a rate table (`rate_table`, `rate_keys`, `rate_value`) on a document's date | `code` | a rate table |
 | `templates` | `template.define` | a document template as data: its `doc_types`, a `condition`, its `order`, a `title`, the `header`, `columns` and `totals` from the core's lists, and fixed `text` | `code` | document types |
-| `settings` | `setting.define` | a setting with its `label`, `shape` and `default`; `from_a_date` when a change takes effect from a date | `code` | |
+| `settings` | `setting.define` | a setting with its `label`, `shape` and `default`; `from_a_date` when a change takes effect from a date, never backwards; `until_used` beside it when the date may be past, while no paper with tax stands on it or after it | `code` | |
 
 **The order in the file doesn't matter.** The installer makes the sections in the order of this table, so each
 object comes after what it refers to. An entry may refer to an object of its own pack, of a pack it `requires`, or of
@@ -73,7 +76,8 @@ cases (see "Sending a pack").
 
 ## An example
 
-From the reference packs in [`packs/reference/`](../packs/reference/), which the tests install:
+From the reference packs in [`packs/reference/`](../packs/reference/), which the tests install (`for_tests = true` in their
+header: never for a real shop):
 
 ```toml
 [[fields]]                    # a choice field on every party

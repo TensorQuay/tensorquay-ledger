@@ -180,7 +180,8 @@ fn fields() -> Vec<ImportTarget> {
         target("party", Code, false, &[]),
         target("source", Text, true, &[]),
         target("location", Code, true, &[]),
-        target("tax_code", Code, true, &[]),
+        // left out by a business that isn't registered for tax; a registered one is told at each order (M8, section 26)
+        target("tax_code", Code, false, &[]),
         target("shipping_tax_code", Code, false, &[]),
         target("untaxed_tax_code", Code, false, &[]),
         target("export_tax_code", Code, false, &[]),
@@ -348,10 +349,24 @@ impl Order<'_> {
             let abroad = self
                 .whole("export_tax_code")
                 .filter(|_| taxed && taxes == 0);
-            let code = abroad.or(self.whole(if taxed { "tax_code" } else { "untaxed_tax_code" })).ok_or_else(|| {
-                Stop::Fault("taxable", format!("row {row}: {sku} is not taxable, and the mapping has no untaxed_tax_code"))
-            })?;
-            let mut line = json!({"sku": sku, "quantity": quantity, "unit_price": money(unit), "tax_code": code});
+            let general = self.whole("tax_code");
+            let code = abroad.or(if taxed {
+                general
+            } else {
+                self.whole("untaxed_tax_code")
+            });
+            if code.is_none() && general.is_some() {
+                return Err(Stop::Fault(
+                    "taxable",
+                    format!(
+                        "row {row}: {sku} is not taxable, and the mapping has no untaxed_tax_code"
+                    ),
+                ));
+            }
+            let mut line = json!({"sku": sku, "quantity": quantity, "unit_price": money(unit)});
+            if let Some(code) = code {
+                line["tax_code"] = json!(code);
+            }
             if off != 0 {
                 line["discount"] = json!(money(off));
             }
@@ -383,12 +398,14 @@ impl Order<'_> {
         }
         if shipping > 0 {
             sale["shipping"] = json!(money(shipping));
-            sale["shipping_tax_code"] = json!(
-                self.whole("export_tax_code")
-                    .filter(|_| taxes == 0)
-                    .or(self.whole("shipping_tax_code"))
-                    .or(self.whole("tax_code"))
-            );
+            if let Some(code) = self
+                .whole("export_tax_code")
+                .filter(|_| taxes == 0)
+                .or(self.whole("shipping_tax_code"))
+                .or(self.whole("tax_code"))
+            {
+                sale["shipping_tax_code"] = json!(code);
+            }
         }
         if let Some(party) = self.of("party") {
             sale["party"] = json!(party);

@@ -1,0 +1,21 @@
+# evidence: sg-pack-older-T3-sections (red)
+# command: scripts/break-again verification/M8/T3-sections-mutations.sh a setting's account shape not checked a setting's choice not checked a setting set backwards a setting from a date taken without its date setting.set leaves the settings epoch where it was
+# when: 2026-12-27T17:03:43Z
+# commit: 39c14e3 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T3-sections-mutations.sh: 5 break(s), 5 with tests that saw them last time
+CAUGHT   a setting's account shape not checked: 1 test(s) fail (asked the tests of last time)
+           setting_shape_checked
+CAUGHT   a setting's choice not checked: 1 test(s) fail (asked the tests of last time)
+           setting_shape_checked
+CAUGHT   a setting set backwards: 1 test(s) fail (asked the tests of last time)
+           setting_from_a_date_never_backwards
+CAUGHT   a setting from a date taken without its date: 1 test(s) fail (asked the tests of last time)
+           a_setting_from_a_date_needs_its_date
+CAUGHT   setting.set leaves the settings epoch where it was: 1 test(s) fail (asked the tests of last time)
+           setting_list_and_its_epoch
+restored: the tests pass again on the code as it is
+breaks: 5 caught (5 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

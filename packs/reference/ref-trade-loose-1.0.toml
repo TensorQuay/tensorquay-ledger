@@ -6,6 +6,7 @@ code = "ref-trade-loose"
 kind = "trade"
 version = "1.0"
 publisher = "TensorQuay"
+for_tests = true
 requires = [{ code = "ref-country", version = "1.x" }]
 
 [[rules]]

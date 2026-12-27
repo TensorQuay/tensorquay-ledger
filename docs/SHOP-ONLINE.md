@@ -1,0 +1,151 @@
+# An online shop's first day, and every morning after
+
+For the owner of a small shop that sells on its own website, or the agent that works for them. You type nothing over: Ledger takes the files your shop's
+platform exports. Every command on this page is run, in this order, by `scripts/end-to-end`, on the files in `examples/online-shop`. The shop in them sells
+shirts and bags from one stockroom, **and has never given its goods a number.** You don't need to either.
+
+You have an installed Ledger ([Install on one machine](OPERATING.md#install-on-one-machine)). `tql` talks to it; `ledgerd` is for the person who runs the machine: on an install,
+write `scripts/ledgerd --name <your install>` for it.
+
+- **Use each file as you downloaded it.** Opened and saved in a spreadsheet, order numbers of thirteen digits are rounded, and Ledger refuses the file.
+- **Look before you apply.** `import preview` says row by row what would be booked, and books nothing.
+- **The same file twice does no harm.** What is in the books is passed over.
+- **`--key`** is a name you choose for this one thing you do. Sent twice, it is done once.
+
+## Once
+
+**1. What a shop needs,** in this order. ([What each one brings](SHOP-DAY.md#before-you-open-once))
+
+```sh
+ledgerd pack install packs/country/sg-1.1.toml
+ledgerd pack install packs/domain/stock-1.4.toml
+ledgerd pack install packs/domain/customers-1.2.toml
+ledgerd pack install packs/domain/sales-1.5.toml
+ledgerd pack install packs/trade/fashion-retail-1.1.toml
+```
+
+**2. Your shop.** One place, and what your bank had on the first day:
+
+```toml
+[setup]
+format = 1
+currency = "SGD"
+first_day = "2026-12-14"
+money = ["BANK"]
+roles = ["manager"]
+
+[[locations]]
+code = "HOME"
+name = "Stockroom"
+
+[opening_cash]
+BANK = "1500.00"
+```
+
+```sh
+tql setup --answers setup.toml
+```
+
+Then where the platform's money goes. What your customers pay waits at the platform until it pays you out; it keeps a fee. The last line says that you aren't registered for GST,
+from your `first_day`, the same day as in the answers above:
+
+```sh
+tql setting set --code sales.method.card --value PLATFORM-CLEARING --key set-1
+tql setting set --code sales.payout_clearing_account --value PLATFORM-CLEARING --key set-2
+tql setting set --code sales.payout_account --value BANK --key set-3
+tql setting set --code sales.fee_account --value FEES --key set-4
+tql setting set --code sales.shipping_account --value SALES --key set-5
+tql setting set --code tax.registered --value false --valid-from 2026-12-14 --key set-6
+```
+
+**3. What you sell.** On your platform: Products, Export, all products.
+
+```sh
+tql import upload products.csv --kind products --key goods-up
+tql import map --batch IMP-000001 --proposed --fixed "source:myshop" --key goods-map
+tql import preview --batch IMP-000001 --key goods-look
+tql import apply --batch IMP-000001 --key goods
+```
+
+Each product is one item, each size a variant. As the file has no numbers for them, Ledger makes them from the names: `LINEN-SHIRT-S`, `TOTE-BAG`. `source` is a
+word you choose for this platform. Type the same one every time.
+
+**4. What stands on the shelf, and what it cost you.** With one stockroom, both stand in the same file:
+
+```sh
+tql import upload products.csv --kind stock_levels --key shelf-up
+tql import map --batch IMP-000002 --proposed --fixed "source:myshop;location:LOC-HOME;effective_at:2026-12-14T00:00:00+08:00" --key shelf-map
+tql import preview --batch IMP-000002 --key shelf-look
+tql import apply --batch IMP-000002 --key shelf
+```
+
+- **`effective_at` is the start of your first day:** export the file before the first order of that day, so that the day's sales take their goods from it.
+- **More than one stockroom:** use the platform's inventory file for this step, and the products file as `--kind stock_costs` after it.
+- **You don't know what something cost?** Leave the cell empty. It comes in, and `tql stock uncosted` reminds you.
+- **Better than any file is a count.** Do one in the first weeks: [Once a month: count the shelf](SHOP-DAY.md#once-a-month-count-the-shelf).
+
+## Every morning: the orders
+
+Orders, Export, since the last time or a day too many:
+
+```sh
+tql import upload orders-monday.csv --kind orders --key monday-up
+tql import map --batch IMP-000003 --proposed --fixed "source:myshop;location:LOC-HOME;method.shop-payments:card" --key monday-map
+tql import preview --batch IMP-000003 --key monday-look
+tql import apply --batch IMP-000003 --key monday
+```
+
+Three orders are booked, each with its goods, its shipping and its day. The fourth isn't paid yet, so it is left out, and the answer says so.
+This shop isn't registered for GST, and said so above, so no line has any. A registered one (it prints its receipts elsewhere for now: [why](OPERATING.md#packs)) adds `tax_code:SR;` to what stands behind
+`--fixed`.
+
+The next day you export again, from Monday on. Order 1004 is paid now. Order 1003 was cancelled in the night and the money given back:
+
+```sh
+tql import upload orders-tuesday.csv --kind orders --key tuesday-up
+tql import map --batch IMP-000004 --proposed --fixed "source:myshop;location:LOC-HOME;method.shop-payments:card" --key tuesday-map
+tql import preview --batch IMP-000004 --key tuesday-look
+tql import apply --batch IMP-000004 --key tuesday
+```
+
+1001 and 1002 are passed over. 1004 is booked. For 1003 the money is given back and the bag stands on the shelf again, as it had not been sent.
+
+**What the preview may ask you, once:**
+
+| It says | You do |
+|---|---|
+| an article nobody knows, and how many orders wait for it | answer with the command it shows; then apply the file again |
+| "30.00 of 109.00 was given back" | say which goods came back: `tql refund record` |
+| "the order doesn't add up" | look at it on the platform, record it by hand or leave it |
+| "sold for less than it cost" | was that meant? |
+
+## When the platform pays you
+
+Payouts, Export, all transactions:
+
+```sh
+tql import upload payouts.csv --kind payout_transactions --key payout-up
+tql import map --batch IMP-000005 --proposed --fixed "source:myshop" --key payout-map
+tql import preview --batch IMP-000005 --key payout-look
+tql import apply --batch IMP-000005 --key payout
+```
+
+Compare one figure with your bank: what the payout says it sent, here S$173.45. The fees, S$8.55, are booked beside it.
+
+## What you have now
+
+```sh
+tql balance list
+tql report run --code stock-on-hand
+tql approval list
+```
+
+`BANK` is what your bank says. `PLATFORM-CLEARING` is what the platform still owes you: here S$64.00, order 1004, which comes with the next payout. The report is what must
+stand on the shelf.
+
+## Where to look next
+
+- **Sales that aren't on the website** (a market, a friend): [You sell](SHOP-DAY.md#you-sell).
+- **An agent that brings the files in for you:** it prepares and previews them, and you apply them. [What your agent may do](OPERATING.md#what-your-agent-may-do).
+- **What a file with your buyers' names in it leaves behind:** nothing, once its orders are booked. [Imports](OPERATING.md#imports).
+- **A copy of everything somewhere else:** [Backup and restore](OPERATING.md#backup-and-restore). Do this in the first week.

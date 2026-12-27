@@ -13,6 +13,7 @@ use ledger_gate::Gate;
 use ledger_kernel::{Role, Settings, connect};
 use ledger_services::packs::{Manifest, Outcome, install, remove, upgrade};
 use serde_json::{Map, Value, json};
+use std::io::{BufRead, IsTerminal};
 use std::process::ExitCode;
 
 const USAGE: &str = "usage: ledgerd pack install <file> [--dry-run] | ledgerd pack upgrade <file> [--dry-run] \
@@ -70,11 +71,29 @@ fn read(file: &str) -> Result<Manifest, ExitCode> {
     })
 }
 
+/// Said before a pack for tests makes anything.
+const FOR_TESTS: &str = "a pack for tests. A real shop takes its country's pack: what this one makes can't be handed over later";
+
+/// Asked on a terminal only: a script that installs one has read what was said, or its writer has.
+fn agreed(answer: &mut impl BufRead) -> bool {
+    eprint!("Install it in this business? Type yes: ");
+    let mut said = String::new();
+    answer.read_line(&mut said).is_ok() && said.trim() == "yes"
+}
+
 async fn installing(file: &str, dry_run: bool) -> ExitCode {
     let manifest = match read(file) {
         Ok(manifest) => manifest,
         Err(exit) => return exit,
     };
+    if manifest.header.for_tests {
+        eprintln!("ledgerd: {} is {FOR_TESTS}", manifest.header.code);
+        let stdin = std::io::stdin();
+        if !dry_run && stdin.is_terminal() && !agreed(&mut stdin.lock()) {
+            eprintln!("ledgerd: nothing was installed");
+            return ExitCode::from(4);
+        }
+    }
     let gate = match gate().await {
         Ok(gate) => gate,
         Err(code) => return code,
@@ -239,6 +258,25 @@ async fn listing() -> ExitCode {
         None => {
             eprintln!("ledgerd: the packs cannot be read");
             ExitCode::from(1)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::agreed;
+
+    /// Only the whole word installs a pack for tests: not a return pressed in passing, nor a closed input.
+    #[test]
+    fn only_yes_is_yes() {
+        for (typed, installs) in [
+            ("yes\n", true),
+            ("", false),
+            ("\n", false),
+            ("y\n", false),
+            ("no\n", false),
+        ] {
+            assert_eq!(agreed(&mut typed.as_bytes()), installs, "{typed:?}");
         }
     }
 }

@@ -577,8 +577,19 @@ pub struct Found {
     pub stock: bool,
     /// The sales pack: the accounts of a sale and the ways to pay are settings.
     pub sales: bool,
-    /// The settings of its packs that have no default and that nobody has set: each code with its label.
-    pub unset: Vec<(String, String)>,
+    /// The settings of its packs that have no default and that nobody has set.
+    pub unset: Vec<Unset>,
+}
+
+/// A setting that has no value yet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Unset {
+    pub code: String,
+    pub label: String,
+    /// `text`, `flag`, `choice:..` and so on.
+    pub shape: String,
+    /// It holds from a day, which has to be given.
+    pub from_a_date: bool,
 }
 
 /// The settings of the sales pack that the answers settle: each with the account it names, if the set-up makes it.
@@ -922,9 +933,19 @@ fn next_steps(answers: &Answers, offset: &str, found: &Found) -> Vec<String> {
     ];
     // what the packs ask and these answers do not settle, whatever packs there are
     let settled = |code: &str| found.sales && settles(answers, code);
-    for (code, label) in found.unset.iter().filter(|(code, _)| !settled(code)) {
+    for one in found.unset.iter().filter(|one| !settled(&one.code)) {
+        let value = match one.shape.as_str() {
+            "flag" => "<true or false>",
+            _ => "<value>",
+        };
+        let day = if one.from_a_date {
+            " --valid-from <day>"
+        } else {
+            ""
+        };
         next.push(format!(
-            "{label}: tql setting set --code {code} --value <value>"
+            "{}: tql setting set --code {} --value {value}{day}",
+            one.label, one.code
         ));
     }
     if !(found.stock && found.sales) {

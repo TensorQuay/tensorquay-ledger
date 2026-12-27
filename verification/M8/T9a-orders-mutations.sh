@@ -13,6 +13,8 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0090_orders.sql
+# and the registration for tax restates sale_lines and record_payout
+L0098=migrations/0098_registered_for_tax.sql
 M=crates/ledger-mod-sales/migrations/0009_orders.sql
 O=crates/ledger-mod-sales/src/orders.rs
 G=crates/ledger-gate/src/imports.rs
@@ -25,7 +27,7 @@ P=packs/domain/sales-1.5.toml
 PK=migrations/0091_platform_files.sql
 PM=crates/ledger-mod-sales/migrations/0010_files.sql
 Y=migrations/0093_products.sql
-files="$Y $K $M $O $G $C $W $S $L $P $PK $PM"
+files="$Y $K $M $O $G $C $W $S $L $P $PK $PM $L0098"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -83,13 +85,13 @@ breaks 'again names any document' $K \
 breaks 'the look for the earlier one takes the undone first' $K \
   '     order by (x.status not in ('\''reversed'\'', '\''voided'\'')) desc, x.id desc limit 1;' \
   '     order by x.id limit 1;'
-breaks 'a payout reversed is a duplicate for ever' $K \
+breaks 'a payout reversed is a duplicate for ever' $L0098 \
   '     and d.status not in ('\''reversed'\'', '\''voided'\'');' \
   '     and true;'
 breaks 'a delivery'\''s again is dropped' $W \
   ''\''again'\'', m ->> '\''again'\'',' \
   ''\''again'\'', null,'
-breaks 'the order'\''s discount is taken off its shipping' $K \
+breaks 'the order'\''s discount is taken off its shipping' $L0098 \
   '  shares := kernel.sale_spread(order_discount, nets[1:goods]);' \
   '  shares := kernel.sale_spread(order_discount, nets[1:n]);'
 breaks 'shipping on the sales'\'' account' $K \

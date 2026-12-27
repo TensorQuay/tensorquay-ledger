@@ -58,6 +58,9 @@ That is a PostgreSQL of your own, on this machine only, a business, and its firs
 passwords are in `.dev/db.env`, which git ignores. `tql commands` lists every command, and `tql describe journal post` says
 what one takes. When you are done, `kill %1` stops the service, and `scripts/dev-db down` removes the database.
 
+**To see it as a shop does,** go on with [a shop's first day](docs/SHOP-DAY.md): goods with sizes, a delivery, sales, a return,
+an invoice, the evening's drawer, a count. Leave out the two accounts and the journal above: the shop's packs bring theirs.
+
 Every answer is JSON. A command sent again with the same key is answered from the record, not done twice.
 
 `scripts/check` runs every test. `scripts/end-to-end --draft` runs a whole shop through what you built, in about two minutes, and
@@ -66,6 +69,8 @@ the nightly checks, backup and restore, upgrades and the measured limits.
 
 ## Documents
 
+- [A shop's first day](docs/SHOP-DAY.md): every command a small shop needs, in order, each one run by the tests
+- [An online shop's first day](docs/SHOP-ONLINE.md): the platform's files brought in, from the products to the payout
 - [Known issues](docs/KNOWN-ISSUES.md): what doesn't work yet, and what to do meanwhile
 - [Product requirements](docs/PRD.md): what Ledger is, who it is for, and the requirements for version 1
 - [High-level architecture](docs/ARCHITECTURE.md): the command gate, the kernel, rules, packs, the reporting model

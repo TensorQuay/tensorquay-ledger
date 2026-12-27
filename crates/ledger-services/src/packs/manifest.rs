@@ -94,6 +94,17 @@ pub struct Header {
     pub requires: Vec<Requirement>,
     /// The module a domain pack belongs to (M8, task 2c): only a module ships one, and its code is the module's name.
     pub module: Option<String>,
+    /// A pack for tests, never for a real shop: its code begins with `ref-` (M8, task 7a).
+    pub for_tests: bool,
+}
+
+/// Who reviewed a pack (M8, task 7a): a person with the profession for it, the day, and what they looked at. Only the file
+/// says it, so a pack becomes reviewed by a new version and never by a setting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Review {
+    pub by: String,
+    pub on: String,
+    pub scope: String,
 }
 
 /// One section as the file has it: its name and its entries, in the file's order.
@@ -106,10 +117,14 @@ pub struct Section {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Manifest {
     pub header: Header,
+    pub review: Option<Review>,
     /// The SHA-512 of the file's bytes, in hexadecimal.
     pub digest: String,
     pub sections: Vec<Section>,
 }
+
+/// How the code of a pack for tests begins: a business that holds one is known by it.
+pub const FOR_TESTS: &str = "ref-";
 
 /// A pack's code: lower-case letters, digits and hyphens, a letter first.
 fn is_code(text: &str) -> bool {
@@ -156,9 +171,12 @@ impl Manifest {
                 None
             }
         };
+        let review = table
+            .get("review")
+            .and_then(|value| review(value, &mut faults));
         let mut sections = Vec::new();
         for (name, value) in &table {
-            if name == "pack" {
+            if name == "pack" || name == "review" {
                 continue;
             }
             // a module's content is filed under its name (M8, task 2c): [[stock.location_kinds]] is the section
@@ -179,6 +197,7 @@ impl Manifest {
         match header {
             Some(header) if faults.is_empty() => Ok(Self {
                 header,
+                review,
                 digest: digest(text.as_bytes()),
                 sections,
             }),
@@ -205,13 +224,76 @@ fn section(name: &str, value: &Value, sections: &mut Vec<Section>, faults: &mut 
     }
 }
 
+/// `[review]`: by, on and scope, all three and nothing else.
+fn review(value: &Value, faults: &mut Vec<Fault>) -> Option<Review> {
+    const KEYS: [&str; 3] = ["by", "on", "scope"];
+    let before = faults.len();
+    let mut fault = |what: String| faults.push(Fault::new("review", "", what));
+    let Some(table) = value.as_table() else {
+        fault("[review] is a table: by, on, scope".into());
+        return None;
+    };
+    for key in table.keys() {
+        if !KEYS.contains(&key.as_str()) {
+            fault(format!(
+                "{key}: a review has by, on and scope, nothing else"
+            ));
+        }
+    }
+    let mut said = KEYS.map(|key| {
+        let text = table
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or_default();
+        if text.is_empty() {
+            fault(format!(
+                "{key}: a review names who made it (by), the day (on) and what they looked at (scope)"
+            ));
+        }
+        text.to_string()
+    });
+    if !said[1].is_empty() && !is_day(&said[1]) {
+        fault(format!(
+            "on: a day, such as \"2027-01-31\", not {:?}",
+            said[1]
+        ));
+    }
+    let [by, on, scope] = &mut said;
+    (faults.len() == before).then(|| Review {
+        by: std::mem::take(by),
+        on: std::mem::take(on),
+        scope: std::mem::take(scope),
+    })
+}
+
+/// Written as a day is, year first. Whether there is such a day, and that it isn't still to come, the database says at the
+/// install, by the business's clock.
+fn is_day(text: &str) -> bool {
+    text.len() == 10
+        && text.bytes().enumerate().all(|(at, byte)| match at {
+            4 | 7 => byte == b'-',
+            _ => byte.is_ascii_digit(),
+        })
+}
+
 fn header(pack: &Table, faults: &mut Vec<Fault>) -> Option<Header> {
     let before = faults.len();
     let mut fault = |what: String| faults.push(Fault::new("pack", "", what));
     for key in pack.keys() {
-        if !["code", "kind", "version", "publisher", "requires", "module"].contains(&key.as_str()) {
+        if ![
+            "code",
+            "kind",
+            "version",
+            "publisher",
+            "requires",
+            "module",
+            "for_tests",
+        ]
+        .contains(&key.as_str())
+        {
             fault(format!(
-                "{key}: the header has code, kind, version, publisher, requires and module, nothing else"
+                "{key}: the header has code, kind, version, publisher, requires, module and for_tests, nothing else"
             ));
         }
     }
@@ -249,6 +331,19 @@ fn header(pack: &Table, faults: &mut Vec<Fault>) -> Option<Header> {
             String::new()
         }
     };
+    let for_tests = match pack.get("for_tests") {
+        None => false,
+        Some(Value::Boolean(said)) => *said,
+        Some(_) => {
+            fault("for_tests: true or false".into());
+            false
+        }
+    };
+    if for_tests && !code.starts_with(FOR_TESTS) {
+        fault(format!(
+            "for_tests: the code of a pack for tests begins with {FOR_TESTS}"
+        ));
+    }
     let mut requires = Vec::new();
     match pack.get("requires") {
         None => {}
@@ -305,6 +400,7 @@ fn header(pack: &Table, faults: &mut Vec<Fault>) -> Option<Header> {
         publisher,
         requires,
         module,
+        for_tests,
     })
 }
 

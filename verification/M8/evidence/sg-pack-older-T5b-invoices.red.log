@@ -1,0 +1,25 @@
+# evidence: sg-pack-older-T5b-invoices (red)
+# command: scripts/break-again verification/M8/T5b-invoices-mutations.sh prices before tax worked out as inclusive (per line) prices before tax worked out as inclusive (per document) a line's total before tax kept without its tax the per-document tax before tax not spread back
+# when: 2026-12-27T06:35:03Z
+# commit: e523b82 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T5b-invoices-mutations.sh: 4 break(s), 4 with tests that saw them last time
+CAUGHT   prices before tax worked out as inclusive (per line): 3 test(s) fail (asked the tests of last time)
+           a_quote_before_tax_accepted_as_a_sale
+           a_quote_s_prices_hold_its_tax_moves
+           before_tax_with_an_order_discount
+CAUGHT   prices before tax worked out as inclusive (per document): 2 test(s) fail (asked the tests of last time)
+           a_void_keeps_its_own_rounding
+           sgp_003_before_tax_by_line_and_by_document
+CAUGHT   a line's total before tax kept without its tax: 3 test(s) fail (asked the tests of last time)
+           a_quote_before_tax_accepted_as_a_sale
+           a_quote_s_prices_hold_its_tax_moves
+           a_void_keeps_its_own_rounding
+CAUGHT   the per-document tax before tax not spread back: 2 test(s) fail (asked the tests of last time)
+           a_void_keeps_its_own_rounding
+           sgp_003_before_tax_by_line_and_by_document
+restored: the tests pass again on the code as it is
+breaks: 4 caught (4 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

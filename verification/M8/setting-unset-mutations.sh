@@ -14,7 +14,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0079_setting_unset.sql
 H=crates/ledger-gate/src/handlers/sections.rs
-files="$K $H"
+# control.set_setting as it runs now
+L0098=migrations/0098_registered_for_tax.sql
+files="$K $H $L0098"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -62,19 +64,22 @@ breaks() {
   fi
 }
 
-breaks 'a value is taken back from the past' $K \
-  '  if from_day < today then -- a day that is over' \
-  '  if false then'
-breaks 'nothing to take back is taken back' $K \
+breaks 'a value said for a later day is lost' $L0098 \
+  'if from_day > today and (held ->>' \
+  'if false and (held ->>'
+breaks 'a value is taken back from the past' $L0098 \
+  '  elsif from_day < today then -- a day that is over' \
+  '  elsif false then'
+breaks 'nothing to take back is taken back' $L0098 \
   '  if held is null then' \
   '  if false then'
-breaks 'a setting from a date takes no day' $K \
+breaks 'a setting from a date takes no day' $L0098 \
   '  if s.from_a_date and from_day is null then' \
   '  if false then'
-breaks 'who keeps settings is not told' $K \
+breaks 'who keeps settings is not told' $L0098 \
   '  perform control.raise_settings_epoch(); -- a value taken back' \
   '  perform 1;'
-breaks 'a later value is not named' $K \
+breaks 'a later value is not named' $L0098 \
   '                                                                    '\''valid_from'\'', from_day, '\''set_again_from'\'', later,' \
   '                                                                    '\''valid_from'\'', from_day,'
 breaks 'a value to come does not hold the setting' $K \
@@ -86,7 +91,7 @@ breaks 'a value taken back holds the setting' $K \
 breaks 'the first of a day'\''s values counts' $K \
   '     order by v.valid_from, v.seq desc' \
   '     order by v.valid_from, v.seq'
-breaks 'a setting without its pack takes a value' $K \
+breaks 'a setting without its pack takes a value' $L0098 \
   'x.code = code and x.retired_on is null; -- one that went with its pack is none' \
   'x.code = code;'
 breaks 'a setting that another pack brings stays retired' $K \
@@ -104,7 +109,7 @@ breaks 'a profile names a value taken back' $K \
 breaks 'a setting without its pack has a label' $K \
   'd.code = any (codes) and d.retired_on is null' \
   'd.code = any (codes)'
-breaks 'one without a default is not told' $K \
+breaks 'one without a default is not told' $L0098 \
   'case when s.default_value is null then' \
   'case when false then'
 

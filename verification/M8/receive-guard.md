@@ -7,7 +7,7 @@
 | Cases | The tests below |
 | Date | 26 December 2026 |
 | Base | `e3a819d` (main, a platform's other files). The red run was taken on `a2b360e`, two merges before, the green run and the breaks on `9572f9e`, one before; the whole check on this base |
-| Verdict | **Done.** Shown on the packs before the change. Every break was caught, 31 of 31. The whole check passed on this base: 2,226 tests, 5 ignored |
+| Verdict | **Done.** Shown on the packs before the change. Every break was caught, 31 of 31. The whole check passed on this base: 2,029 tests of the ledger, 5 ignored, and 197 checks of the tools |
 
 ## What it is
 

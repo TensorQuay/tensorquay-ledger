@@ -28,7 +28,11 @@ GP=crates/ledger-gate/src/packs.rs
 PR=crates/ledger-services/src/exports/printed.rs
 # these functions are replaced in 0079 (M8, the value of a setting taken back)
 L0079=migrations/0079_setting_unset.sql
-files="$M $M68 $T $P $GP $PR $L0077 $L0079"
+# control.set_setting as it runs now
+L0097=migrations/0097_country_packs.sql
+# control.set_setting as it runs now
+L0098=migrations/0098_registered_for_tax.sql
+files="$M $M68 $T $P $GP $PR $L0077 $L0079 $L0097 $L0098"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -104,13 +108,13 @@ breaks "a template's unknown name let through at the plan" $P \
 breaks "amounts drawn in minor units" $T \
   "    format!(\"{sign}{}.{:02}\", whole / 100, whole % 100)" "    format!(\"{sign}{whole}\")"
 # settings
-breaks "a setting's account shape not checked" $L0079 \
+breaks "a setting's account shape not checked" $L0098 \
   "    if kind is distinct from pg_catalog.split_part(s.shape, ':', 2) then" "    if false then"
-breaks "a setting's choice not checked" $L0079 \
+breaks "a setting's choice not checked" $L0098 \
   "    if not value = any (pg_catalog.string_to_array(pg_catalog.substr(s.shape, 8), '|')) then" "    if false then"
-breaks "a setting set backwards" $L0079 \
-  "    if from_day < today then" "    if false then"
-breaks "a setting from a date taken without its date" $L0079 \
+breaks "a setting set backwards" $L0098 \
+  "    if from_day < today and not s.until_used then" "    if false and not s.until_used then"
+breaks "a setting from a date taken without its date" $L0098 \
   "    if from_day is null then" "    if false then"
 breaks "the default read over the business's own value" $L0079 \
   "           'value', coalesce(v.value, s.default_value), 'valid_from', v.valid_from, 'default', v.value is null)" \
@@ -118,7 +122,7 @@ breaks "the default read over the business's own value" $L0079 \
 breaks "a setting retired while the business has set it" $L0079 \
   "  if control.setting_in_force(b, code) then" \
   "  if false then"
-breaks "setting.set leaves the settings epoch where it was" $L0079 \
+breaks "setting.set leaves the settings epoch where it was" $L0098 \
   "  perform control.raise_settings_epoch(); -- a value set" "  -- a value set"
 breaks "an install leaves the settings epoch where it was" $L0079 \
   "  perform control.raise_settings_epoch(); -- a setting defined" "  -- a setting defined"
