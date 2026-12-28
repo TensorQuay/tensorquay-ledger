@@ -333,15 +333,39 @@ impl Handler for MapImport {
                 if target.kind == InputKind::Text {
                     continue;
                 }
-                if let Some(first) =
+                if let Some((row, first)) =
                     crate::imports::first_misfit(step.tx, step.business, code, *column, &target)
                         .await?
                 {
+                    // a value is told to who holds the class of its column: of the field it is to fill, a new one too, of the one it
+                    // filled until now, and of the one its header names, as when the file is described
+                    let own =
+                        crate::dictionary::Dictionary::load_in(step.tx, step.business).await?;
+                    let classes = crate::imports::classes_in(step.tx).await?;
+                    let until_now = batch
+                        .mapping
+                        .as_ref()
+                        .and_then(|mapping| mapping.columns.get(column));
+                    let class = [
+                        Some(field),
+                        until_now,
+                        proposal[*column - 1].proposed.as_ref(),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .find_map(|name| {
+                        crate::imports::kept_by(step.modules, kind, &own, &classes, name)
+                    })
+                    .or_else(|| kept_as_new(inputs, field, &classes));
                     faults.push(misfit(
                         *column,
                         &batch.headers[*column - 1],
                         &target,
-                        &first,
+                        row,
+                        match &class {
+                            Some(class) => Err(class.as_str()),
+                            None => Ok(first.as_str()),
+                        },
                     ));
                 }
             }
@@ -358,6 +382,21 @@ impl Handler for MapImport {
             Ok(Done::of(done))
         })
     }
+}
+
+/// The class a mapping gives a new field, where who maps doesn't hold it.
+fn kept_as_new(
+    inputs: &Value,
+    name: &str,
+    classes: &std::collections::BTreeSet<String>,
+) -> Option<String> {
+    inputs["new_fields"]
+        .as_array()?
+        .iter()
+        .find(|field| field["name"] == name)?["field_class"]
+        .as_str()
+        .filter(|class| *class != "public" && !classes.contains(*class))
+        .map(str::to_string)
 }
 
 /// A field a mapping brings, as the target it will be once `field.add` has added it.

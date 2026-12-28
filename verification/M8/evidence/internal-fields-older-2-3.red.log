@@ -1,0 +1,17 @@
+# evidence: internal-fields-older-2-3 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/shelf-mutations.sh half a piece is the last one a service is asked for in the other shop the hint is of one page
+# when: 2026-12-28T16:18:41Z
+# commit: 3d4535d6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/shelf-mutations.sh: 3 break(s), 3 with tests that saw them last time
+CAUGHT   half a piece is the last one: 1 test(s) fail (asked the tests of last time)
+           stk_033_the_other_shop_in_words
+CAUGHT   a service is asked for in the other shop: 1 test(s) fail (asked the tests of last time)
+           stk_033_the_other_shop_in_words
+CAUGHT   the hint is of one page: 1 test(s) fail (asked the tests of last time)
+           stk_033_the_other_shop_in_words
+restored: the tests pass again on the code as it is
+breaks: 3 caught (3 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

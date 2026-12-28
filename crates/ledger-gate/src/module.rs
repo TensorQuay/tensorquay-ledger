@@ -153,6 +153,12 @@ pub trait ImportColumns: Send + Sync {
         false
     }
 
+    /// A field whose value becomes an attribute of a variant, of a name the file says itself (M8): who may not read one of the business's
+    /// fields of a variant is shown no value of such a column.
+    fn of_a_variant(&self, _field: &str) -> bool {
+        false
+    }
+
     /// What a preview says of the file's columns that no mapping has: one that would be missed (M8, task 9b).
     fn unread(&self, _headers: &[String]) -> Vec<String> {
         Vec::new()

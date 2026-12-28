@@ -8,6 +8,7 @@ use crate::database;
 use ledger_api::{CommandInfo, ErrorBody, InputKind, InputSpec};
 use serde_json::{Map, Value, json};
 use sqlx::{PgPool, Postgres, Row, Transaction};
+use std::collections::BTreeSet;
 
 /// One field of the dictionary: a core field (a column of the record itself, no slot) or one of the business's own.
 #[derive(Debug, Clone)]
@@ -163,6 +164,33 @@ impl Dictionary {
         self.fields
             .iter()
             .filter(move |f| f.record_type == record_type && f.is_custom() && f.is_live())
+    }
+
+    /// The class that keeps a field's values from who holds these classes: of a field of the business's own that has this name or had
+    /// it. None: its values may be told.
+    pub(crate) fn kept_by(
+        &self,
+        record_type: &str,
+        name: &str,
+        classes: &BTreeSet<String>,
+    ) -> Option<String> {
+        self.kept(record_type, classes)
+            .find(|f| f.name == name || f.old_names.iter().any(|before| before == name))
+            .map(|f| f.field_class.clone())
+    }
+
+    /// The fields of a record type, retired ones too, whose class is none of these.
+    pub(crate) fn kept<'a>(
+        &'a self,
+        record_type: &'a str,
+        classes: &'a BTreeSet<String>,
+    ) -> impl Iterator<Item = &'a Field> {
+        self.fields.iter().filter(move |f| {
+            f.record_type == record_type
+                && f.is_custom()
+                && f.field_class != "public"
+                && !classes.contains(&f.field_class)
+        })
     }
 
     /// Why a name that is no input is not one: a field's old name, or a retired field's.
@@ -470,4 +498,113 @@ pub fn without_personal(target: Target, recorded: &mut Value, dictionary: &Dicti
             map.insert("personal_fields_given".into(), Value::Array(given));
         }
     }
+}
+
+/// A command's inputs without the values of the business's own fields that who holds these classes may not read: an item's or a
+/// party's, a line's, a variant's attributes, and those a mapping gives a whole file. The names of what was left out, as a file's
+/// columns have them.
+pub(crate) fn without_kept(
+    modules: &crate::module::Modules,
+    command: &str,
+    target: Option<Target>,
+    inputs: &mut Value,
+    dictionary: &Dictionary,
+    classes: &BTreeSet<String>,
+) -> BTreeSet<String> {
+    let mut left_out = BTreeSet::new();
+    let mut leave_out = |record_types: &[&str], before: &str, map: &mut Value| {
+        let Some(map) = map.as_object_mut() else {
+            return;
+        };
+        map.retain(|name, _| {
+            // in a mapping an attribute stands among the item's fields, under the column's name
+            let kept = match name.strip_prefix("attribute.") {
+                Some(name) => dictionary.kept_by("variant", name, classes).is_some(),
+                None => record_types
+                    .iter()
+                    .any(|of| dictionary.kept_by(of, name, classes).is_some()),
+            };
+            if kept {
+                left_out.insert(format!("{before}{name}"));
+            }
+            !kept
+        });
+    };
+    match target {
+        Some(Target::Record { record_type, .. }) => leave_out(&[record_type], "", inputs),
+        Some(Target::Lines) => {
+            for line in records(inputs, "lines") {
+                leave_out(&["line"], "", line);
+            }
+        }
+        None => {}
+    }
+    match command {
+        "variant.add" => {
+            if let Some(attributes) = inputs.get_mut("attributes") {
+                leave_out(&["variant"], "attribute.", attributes);
+            }
+        }
+        "item.add" => {
+            for variant in records(inputs, "variants") {
+                if let Some(attributes) = variant.get_mut("attributes") {
+                    leave_out(&["variant"], "attribute.", attributes);
+                }
+            }
+        }
+        // of which kind its file is stands in the batch: a name counts for every record a file may hold
+        "import.map" => {
+            if let Some(fixed) = inputs.get_mut("fixed") {
+                leave_out(&["item", "party", "line"], "", fixed);
+                // and what a module's file makes an attribute of a variant, under a name of its own
+                if let Some(fixed) = fixed.as_object_mut() {
+                    fixed.retain(|name, _| {
+                        let kept = modules.import_kinds().iter().find_map(|kind| {
+                            crate::imports::kept_by(modules, kind, dictionary, classes, name)
+                        });
+                        if kept.is_some() {
+                            left_out.insert(name.clone());
+                        }
+                        kept.is_none()
+                    });
+                }
+            }
+        }
+        _ => {}
+    }
+    left_out
+}
+
+/// The records of a list among the inputs, where there is one.
+fn records<'a>(inputs: &'a mut Value, name: &str) -> impl Iterator<Item = &'a mut Value> {
+    inputs
+        .get_mut(name)
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+}
+
+/// An event as its reader may read it: what is stored, and its hash, stay as they are.
+pub(crate) fn event_for(
+    modules: &crate::module::Modules,
+    mut event: Value,
+    dictionary: &Dictionary,
+    classes: &BTreeSet<String>,
+) -> Value {
+    // a request is of the command it holds: its inputs are that one's
+    let command = match event["command"].as_str() {
+        Some("approval.request") => &event["result"]["command"],
+        _ => &event["command"],
+    };
+    let command = command.as_str().unwrap_or_default().to_string();
+    let target = modules.catalogue().dictionary_target(&command);
+    let inputs = &mut event["inputs"];
+    without_kept(modules, &command, target, inputs, dictionary, classes);
+    // a mapping stands in its event twice: as it was asked, and as it was kept
+    if command == "import.map"
+        && let Some(mapping) = event["result"].get_mut("mapping")
+    {
+        without_kept(modules, &command, None, mapping, dictionary, classes);
+    }
+    event
 }

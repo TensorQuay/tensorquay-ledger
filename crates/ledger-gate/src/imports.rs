@@ -31,6 +31,8 @@ const UNMAPPED: ImportKind = ImportKind {
 pub(crate) struct Batch {
     pub kind: String,
     pub headers: Vec<String>,
+    /// Its mapping until now, once it has one.
+    pub mapping: Option<Mapping>,
 }
 
 fn invalid(why: impl Into<String>) -> ErrorBody {
@@ -45,7 +47,7 @@ pub(crate) async fn batch_in(
     code: &str,
 ) -> Result<Batch, ErrorBody> {
     let row = sqlx::query(
-        "select b.kind, b.headers from control.import_batch b \
+        "select b.kind, b.headers, b.mapping from control.import_batch b \
           where b.business_id = $1::uuid and b.code = $2",
     )
     .bind(business)
@@ -57,6 +59,10 @@ pub(crate) async fn batch_in(
     Ok(Batch {
         kind: row.get(0),
         headers: texts(&row.get::<Value, _>(1)),
+        mapping: row
+            .get::<Option<Value>, _>(2)
+            .as_ref()
+            .and_then(Mapping::from_json),
     })
 }
 
@@ -118,6 +124,34 @@ async fn import_targets(
     Ok(fields)
 }
 
+/// The class that keeps the values of a file's field from who holds these classes (M8): the field of the business's own they become.
+pub(crate) fn kept_by(
+    modules: &Modules,
+    kind: &ImportKind,
+    dictionary: &dictionary::Dictionary,
+    classes: &BTreeSet<String>,
+    field: &str,
+) -> Option<String> {
+    if let Some(name) = field.strip_prefix("attribute.") {
+        return dictionary.kept_by("variant", name, classes);
+    }
+    if modules
+        .import_columns(kind)
+        .is_some_and(|columns| columns.of_a_variant(field))
+    {
+        return dictionary
+            .kept("variant", classes)
+            .next()
+            .map(|kept| kept.field_class.clone());
+    }
+    match modules.catalogue().dictionary_target(kind.command)? {
+        dictionary::Target::Record { record_type, .. } => {
+            dictionary.kept_by(record_type, field, classes)
+        }
+        dictionary::Target::Lines => dictionary.kept_by("line", field, classes),
+    }
+}
+
 /// The fields a header is matched to: not one that is a value of the whole file (M8, task 9a). A platform's own column `Source`
 /// or `Location` is not the mapping's.
 pub(crate) fn offered(
@@ -147,14 +181,26 @@ pub(crate) fn fits(target: &Target, text: &str) -> bool {
     })
 }
 
-/// The first value of a column when none of its values fits its target; nothing when one fits, or the column is empty.
+/// The classes the session of a command holds.
+pub(crate) async fn classes_in(
+    tx: &mut Transaction<'_, Postgres>,
+) -> Result<BTreeSet<String>, ErrorBody> {
+    let held: String =
+        sqlx::query_scalar("select coalesce(current_setting('ledger.classes', true), '')")
+            .fetch_one(&mut **tx)
+            .await
+            .map_err(database)?;
+    Ok(held.split(',').map(str::to_string).collect())
+}
+
+/// The first value of a column, with its row, when none of its values fits its target; nothing when one fits, or the column is empty.
 pub(crate) async fn first_misfit(
     tx: &mut Transaction<'_, Postgres>,
     business: &str,
     batch: &str,
     column: usize,
     target: &Target,
-) -> Result<Option<String>, ErrorBody> {
+) -> Result<Option<(i32, String)>, ErrorBody> {
     let (mut after, mut first) = (0_i32, None);
     loop {
         let rows = sqlx::query(
@@ -178,8 +224,8 @@ pub(crate) async fn first_misfit(
             if fits(target, &value) {
                 return Ok(None);
             }
-            first.get_or_insert(value);
             after = row.get(0);
+            first.get_or_insert((after, value));
         }
     }
 }
@@ -260,7 +306,7 @@ impl Gate {
         // A batch of a module no longer in the program may also contain personal values.
         let personal = known.is_none_or(|known| known.personal);
         let may_see = !personal || row.get::<bool, _>(8);
-        let samples: Vec<Value> = if may_see {
+        let mut samples: Vec<Value> = if may_see {
             sqlx::query_scalar(
                 "select coalesce((select jsonb_agg(s.value order by s.row_no) \
                                     from (select r.row_no, r.cells ->> (k.n - 1) as value from control.import_row r \
@@ -282,6 +328,35 @@ impl Gate {
             vec![Value::Null; headers.len()]
         };
         let state: String = row.get(2);
+        let mut mapping = row.get::<Option<Value>, _>(5);
+        // the values of the business's own fields, as everywhere: to who holds their class
+        if let Some(known) = known {
+            let (own, classes) = (self.dictionary().await?, self.classes_of(principal).await);
+            let kept = |field: &str| kept_by(self.modules(), known, &own, &classes, field);
+            let mapped = mapping.as_ref().and_then(Mapping::from_json);
+            for (column, samples) in proposal.iter().zip(&mut samples) {
+                let is = mapped
+                    .as_ref()
+                    .and_then(|mapped| mapped.columns.get(&column.column));
+                let class = is
+                    .into_iter()
+                    .chain(&column.proposed)
+                    .find_map(|field| kept(field));
+                if let Some(class) = class {
+                    *samples = Value::Null;
+                    note.get_or_insert_with(|| {
+                        format!("the sample values of a field of the class {class} are shown to who holds that class")
+                    });
+                }
+            }
+            if let Some(fixed) = mapping
+                .as_mut()
+                .and_then(|mapping| mapping.get_mut("fixed"))
+                .and_then(Value::as_object_mut)
+            {
+                fixed.retain(|field, _| kept(field).is_none());
+            }
+        }
         // at any time between its mapping and its end: also after an apply that left some rows waiting for an answer
         let mapped = row
             .get::<Option<Value>, _>(5)
@@ -335,7 +410,7 @@ impl Gate {
             "batch": code, "kind": kind, "file_name": row.get::<String, _>(1), "state": state,
             "total_rows": row.get::<i32, _>(3), "rows_held": row.get::<i64, _>(7), "columns": columns,
             "targets": listed, "missing": missing(&proposal, &fields),
-            "mapping": row.get::<Option<Value>, _>(5), "mapping_digest": row.get::<Option<String>, _>(6),
+            "mapping": mapping, "mapping_digest": row.get::<Option<String>, _>(6),
             "note": note,
         });
         for (name, asks) in asks {
@@ -372,6 +447,8 @@ pub struct ImportPlan {
     pub more: bool,
     /// The reasons of a file with people in it are personal: given to who holds the class, and the read is logged.
     pub reasons_shown: bool,
+    /// The class of a field of the business's own in the file that its reader doesn't hold: a reason, and a note, may quote its values (M8).
+    pub kept_by: Option<String>,
     /// Who brought the file in and who mapped it: whoever says yes to it reads whose work it is (M8). None: out of the reader's reach.
     pub uploaded_by: Option<String>,
     pub mapped_by: Option<String>,
@@ -1198,6 +1275,13 @@ impl Gate {
             }
         }
         let shown = !known.personal || row.get::<bool, _>(7);
+        let own = self.dictionary().await?;
+        let classes = self.classes_of(principal).await;
+        let kept = mapping
+            .columns
+            .values()
+            .chain(mapping.fixed.keys())
+            .find_map(|field| kept_by(self.modules(), known, &own, &classes, field));
         let asks = match self.modules().import_columns(known) {
             Some(columns) if step == "import.preview" => {
                 told(columns.asks(&mut reading, code, &mapping).await?, shown)
@@ -1222,6 +1306,7 @@ impl Gate {
             through,
             more: through < total,
             reasons_shown: shown,
+            kept_by: kept,
             uploaded_by: row.get(9),
             mapped_by: row.get(10),
             warnings,

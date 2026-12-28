@@ -12,7 +12,7 @@ set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
-M=crates/ledger-mod-stock/migrations/0011_shelf.sql
+M=crates/ledger-mod-stock/migrations/0014_shelf_by_class.sql
 R=crates/ledger-mod-stock/src/shelf.rs
 P=packs/domain/stock-1.5.toml
 files="$M $R $P"

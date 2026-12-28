@@ -4665,7 +4665,7 @@ impl Gate {
                 .and_then(Value::as_str)
                 .unwrap_or_default();
             return self
-                .item_record(code, inputs.get("as_of").and_then(Value::as_str))
+                .item_record(principal, code, inputs.get("as_of").and_then(Value::as_str))
                 .await;
         }
         let code = inputs
@@ -4852,6 +4852,12 @@ impl Gate {
                 let events: Vec<Value> = events
                     .into_iter()
                     .map(|event| classed::event_for(self.catalogue(), event, &classes))
+                    .collect();
+                // nor is it shown what the business's own fields hold of a class it may not read
+                let own = self.dictionary().await?;
+                let events: Vec<Value> = events
+                    .into_iter()
+                    .map(|event| dictionary::event_for(self.modules(), event, &own, &classes))
                     .collect();
                 // how far this page looked: a full one to its last event, any other to the end of its stretch
                 let full = events.len() as i64 == limit;
@@ -5205,12 +5211,12 @@ impl Gate {
                                     order by (i.valid_from <= d.effective_at) desc, \
                                              case when i.valid_from <= d.effective_at then i.version end desc, \
                                              i.version limit 1) \
-                                  || coalesce((select string_agg(', ' || (x.attributes ->> f.name), '' order by f.first) \
+                                  || coalesce((select string_agg(', ' || (xa.attributes ->> f.name), '' order by f.first) \
                                        from (select f.name, min(f.id::text) as first from foundation.field_def f \
                                               where f.business_id = l.business_id and f.record_type = 'variant' \
                                                 and f.data_type in ('text', 'choice', 'whole', 'decimal') \
                                               group by f.name having bool_and(f.field_class = 'public')) f \
-                                      where coalesce(x.attributes ->> f.name, '') <> ''), '')), 'sku', x.sku, 'quantity', l.quantity::text, \
+                                      where coalesce(xa.attributes ->> f.name, '') <> ''), '')), 'sku', x.sku, 'quantity', l.quantity::text, \
                                 'unit_price_minor', l.unit_price_minor, 'tax_code', l.tax_code, \
                                 'tax_code_name', (select t.name from kernel.tax_code t \
                                   where t.business_id = l.business_id and t.code = l.tax_code), \
@@ -5220,6 +5226,7 @@ impl Gate {
                                 order by l.line_no), '[]') \
                                 from kernel.document_line l \
                                 left join kernel.item_variant x on x.business_id = l.business_id and x.id = l.variant_id \
+                                left join kernel.variant_attributes_seen xa on xa.business_id = l.business_id and xa.variant_id = l.variant_id \
                                where l.business_id = d.business_id and l.document_id = d.id), \
                     'templates', (select coalesce(jsonb_agg(jsonb_build_object('code', t.code, \
                                 'condition', t.condition, 'title', t.title, 'header', t.header, \
@@ -5302,11 +5309,20 @@ impl Gate {
         Ok(answer)
     }
 
-    async fn item_record(&self, code: &str, as_of: Option<&str>) -> Result<Value, ErrorBody> {
+    async fn item_record(
+        &self,
+        principal: &Principal,
+        code: &str,
+        as_of: Option<&str>,
+    ) -> Result<Value, ErrorBody> {
+        // in the reader's session: a variant's attributes come back only to one that holds their class
+        let mut tx = self.session(principal).await?;
         let row = sqlx::query(concat!(
             "select i.code, i.kind, v.name, v.unit, v.version, v.valid_from::text, \
                     (select coalesce(jsonb_agg(jsonb_build_object('sku', x.sku, 'barcode', x.barcode, \
-                            'attributes', x.attributes, 'status', x.status) order by x.sku), '[]') \
+                            'attributes', (select s.attributes from kernel.variant_attributes_seen s \
+                                            where s.business_id = x.business_id and s.variant_id = x.id), \
+                            'status', x.status) order by x.sku), '[]') \
                        from kernel.item_variant x where x.business_id = i.business_id and x.item_id = i.id) \
                from kernel.item i \
                join kernel.item_version v on v.business_id = i.business_id and v.item_id = i.id \
@@ -5319,9 +5335,10 @@ impl Gate {
         .bind(&self.business)
         .bind(code)
         .bind(as_of)
-        .fetch_optional(&self.pool)
+        .fetch_optional(&mut *tx)
         .await
         .map_err(database)?;
+        tx.rollback().await.map_err(database)?;
         Ok(match row {
             None => json!({"found": false}),
             Some(row) => json!({"found": true, "record": {

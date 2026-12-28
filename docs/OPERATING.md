@@ -752,7 +752,10 @@ tql export entries --from 2026-11-01 --to 2026-11-30 --unit BUGIS --file bugis.c
   items file is one row a variant, an attribute's column named `attribute.<name>`. A party merged into another, an
   erased party and a closed variant are left out; the answer says how many (`left_out`).
 - **What you may not read is not in the file:** a field of a class you do not hold has no column, and the answer's
-  `withheld` names it with its class. The accountant's parties file has no name, phone or email.
+  `withheld` names it with its class, a variant's as `attribute.<name>`. The accountant's parties file has no name, phone or email.
+- **A field marked `internal` or `cost` is told to nobody without that class,** an agent of yours included, which holds no class its own
+  role lacks: not in a list, a file, a report's names, an event, or the samples and reasons of an import. Whoever may decide a held change
+  sees it whole; an agent reads the request without those fields, and `withheld` names them.
 - **Accounts have no import:** a second business takes them, with the fields, from the company profile
   (`tql profile export`, then `tql profile apply`).
 - **`tql account list`** and **`tql record list --type party`** give the same rows without a file. More rows than

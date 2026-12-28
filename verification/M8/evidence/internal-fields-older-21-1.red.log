@@ -1,0 +1,15 @@
+# evidence: internal-fields-older-21-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M7/T6b-import-mapping-mutations.sh any text is a value of any field
+# when: 2026-12-28T16:34:17Z
+# commit: 3d4535d6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T6b-import-mapping-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   any text is a value of any field: 3 test(s) fail (asked the tests of last time)
+           imp_003_a_mapping_is_checked_against_the_dictionary
+           imp_004_a_new_field_is_taken_as_there_in_a_preview_only
+           imp_005_a_file_is_previewed_through_tql
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

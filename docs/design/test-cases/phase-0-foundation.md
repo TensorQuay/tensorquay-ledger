@@ -339,6 +339,7 @@ and 10.
 | DIC-009 | The old name | `season` renamed to `collection` | A command using `season` | Exit 4, pointing to the new name | 2 | N |
 | DIC-010 | On a line | A custom field on document lines | A journal with one good line and one bad | Exit 4, naming the line | 2 | N |
 | DIC-011 | An agent proposes | `agent-b` | `tql field add` | Exit 3: held for a person | 2 | P |
+| DIC-012 | What is marked internal is told to nobody without the class | An item with a field of the class internal and one of the class cost, its variants with an internal one, a line with an internal one; a held change of the item; an items file and a platform's file with such columns; a field renamed, one retired | Every read, by somebody who may do everything but holds no class, by staff, by the bookkeeper and by the owner's agents | No answer holds their values, in a list, a file, a report's names, an event or a file's samples; `withheld` names the fields; what is public stays; a person who may decide the held change sees it whole; the service's role can't read the bare column | 2 | S |
 
 ### 7.2 Expressions (P0-14). All are unit tests of the evaluator
 

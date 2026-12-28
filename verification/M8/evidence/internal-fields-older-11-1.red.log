@@ -1,0 +1,15 @@
+# evidence: internal-fields-older-11-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M7/T6d-import-apply-mutations.sh the record is given another mapping
+# when: 2026-12-28T16:23:44Z
+# commit: 3d4535d6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T6d-import-apply-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   the record is given another mapping: 3 test(s) fail (asked the tests of last time)
+           a_held_row_approved_then_the_batch_applied_again
+           an_item_row_refused_fails_with_its_variants
+           an_items_file_is_applied_with_its_variants
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

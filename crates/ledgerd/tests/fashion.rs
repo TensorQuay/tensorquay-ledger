@@ -1845,7 +1845,7 @@ async fn a_customers_name_is_never_on_a_report() {
 }
 
 /// A report is read with `journal-read`, the lists of accounts, items and units with `master-data-read` (M8): who holds the first
-/// alone has the codes, of the rows and of the filters, and the names once they may read the lists.
+/// alone has the codes, of the rows and of the filters, and the names once they may read the lists. Without the word of a field of a class they don't hold: that the shoe is slim.
 #[tokio::test]
 async fn names_are_for_who_may_read_the_list() {
     let s = a_shop_of_today().await;
@@ -1875,7 +1875,7 @@ async fn names_are_for_who_may_read_the_list() {
     assert!(list().await);
     let items = clerk().await;
     assert_eq!(
-        items["names"]["item"]["SHOE-38"], "Shoe, black, slim, 38",
+        items["names"]["item"]["SHOE-38"], "Shoe, black, 38",
         "{items}"
     );
     assert_eq!(items["names"]["item_code"]["SHOE"], "Shoe", "{items}");

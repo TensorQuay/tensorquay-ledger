@@ -141,10 +141,11 @@ fn names_of(subject: &str, column: &str) -> Option<(List, &'static str)> {
     const ACCOUNTS: &str = "select a.code, a.name from kernel.account a \
           where a.business_id = $1::uuid and a.code = any($2) \
             and (a.org_unit_id is null or foundation.sees_unit(a.org_unit_id))";
-    // with its size and colour, unless a word of the name says it already: "Court shoe, black, 38"
+    // with its size and colour, unless a word of the name says it already: "Court shoe, black, 38"; what the reader may see of them
     const ARTICLES: &str = "select x.sku, v.name || coalesce((select string_agg(', ' || a.value, '' order by a.key) \
-             from jsonb_each_text(x.attributes) a \
-            where a.value <> '' and not (lower(a.value) = any (regexp_split_to_array(lower(v.name), '[[:space:],/()-]+')))), '') \
+             from kernel.variant_attributes_seen s cross join jsonb_each_text(s.attributes) a \
+            where s.business_id = x.business_id and s.variant_id = x.id \
+              and a.value <> '' and not (lower(a.value) = any (regexp_split_to_array(lower(v.name), '[[:space:],/()-]+')))), '') \
             from kernel.item_variant x \
            join kernel.item_version v on v.business_id = x.business_id and v.item_id = x.item_id \
             and v.superseded_by_event_id is null \

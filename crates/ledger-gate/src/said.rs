@@ -480,6 +480,22 @@ impl Gate {
                 request[classed::KNOWN] = json!(words);
             }
         }
+        // an agent decides nothing, so it is told no more of the business's own fields here than anywhere: what was left out is
+        // named. A person who decides sees what they decide.
+        if principal.kind == "agent" {
+            let command = request["command"].as_str().unwrap_or_default().to_string();
+            let left_out = crate::dictionary::without_kept(
+                self.modules(),
+                &command,
+                self.catalogue().dictionary_target(&command),
+                &mut request["inputs"],
+                &*self.dictionary().await?,
+                &self.classes_of(principal).await,
+            );
+            if !left_out.is_empty() {
+                request["withheld"] = json!(left_out);
+            }
+        }
         request["said"] = self.said(principal, &request["inputs"]).await?;
         for moment in ["expires_at", "decided_at"] {
             request[format!("{moment}_said")] = self.on_its_clock(&request[moment]).await?;

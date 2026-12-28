@@ -162,6 +162,7 @@ pub async fn preview(
     let counts = counted(&rows);
     let warned = warned_of(&rows);
     let note = hidden(&mut rows, plan.reasons_shown, &plan.kind);
+    let note = held_back(&mut rows, plan.kept_by.as_deref(), note);
     // the last row looked at, and not a dry run: the batch is marked, with the mapping the rows were looked at with
     let (mut state, mut replayed) = (plan.state.clone(), false);
     if plan.through == plan.total_rows && !dry_run {
@@ -330,6 +331,7 @@ pub async fn apply(
     let counts = counted(&rows);
     let warned = warned_of(&rows);
     let note = hidden(&mut rows, plan.reasons_shown, &plan.kind);
+    let note = held_back(&mut rows, plan.kept_by.as_deref(), note);
     // the page recorded as the database finds it, with the caller's key
     let mut asked = request.inputs.clone();
     asked.insert("mapping_digest".into(), json!(plan.mapping_digest));
@@ -463,6 +465,26 @@ fn hidden(rows: &mut [Value], shown: bool, kind: &str) -> Value {
     json!(format!(
         "the reasons of a {kind} file may quote personal values: they are given to who holds the class personal"
     ))
+}
+
+/// The reasons and the notes of a file with values of the business's own fields the reader may not read: they may quote one (M8). The
+/// row, its column and what comes of it stay.
+fn held_back(rows: &mut [Value], class: Option<&str>, note: Value) -> Value {
+    let Some(class) = class else {
+        return note;
+    };
+    for one in rows.iter_mut().filter_map(Value::as_object_mut) {
+        one.remove("note");
+        if let Some(reason) = one.get_mut("reason") {
+            *reason = Value::Null;
+        }
+    }
+    if note.is_null() {
+        return json!(format!(
+            "the reasons may quote values of a field of the class {class}: they are given to who holds that class"
+        ));
+    }
+    note
 }
 
 /// An id for one request, unique enough to follow it through the logs.
