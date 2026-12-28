@@ -17,7 +17,9 @@ M=crates/ledger-mod-stock/migrations/0012_earlier_day.sql
 L=crates/ledger-mod-stock/src/lib.rs
 P=packs/domain/stock-1.5.toml
 B=crates/ledger-sim/src/world/shop_busy.rs
-files="$K $M $L $P $B"
+# restated where a cost got its own day (M8)
+NOW=crates/ledger-mod-stock/migrations/0013_cost_on_its_day.sql
+files="$NOW $K $M $L $P $B"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -88,19 +90,22 @@ breaks 'a loss on the way forgets its day' $M \
 breaks 'a yes to the day is a yes to the cost' $M \
   'coalesce(w.approved_by <> $2 and w.about_cost, false) as another' \
   'coalesce(w.approved_by <> $2, false) as another'
-breaks 'a sale of before that came back hides what was sold since' $M \
+breaks 'a sale of before that came back hides what was sold since' $NOW \
   '              where k.business_id = b and k.from_document_id = d.id and k.kind = '\''refund_of'\'' and o.effective_at > came))' \
   '              where k.business_id = b and k.from_document_id = d.id and k.kind = '\''refund_of'\''))'
-breaks 'what came back counts as sold' $M \
+breaks 'what came back counts as sold' $NOW \
   'case when d.doc_type = '\''refund'\'' then -l.quantity else l.quantity end' \
   'case when d.doc_type = '\''refund'\'' then 0 else l.quantity end'
-breaks 'what was sold before that day counts' $M \
+breaks 'what was sold before that day counts' $NOW \
   'd.effective_at > came and' \
   'd.effective_at is not null and'
-breaks 'nothing is said of a day whose cost changed' $M \
+breaks 'the cost of what was sold since is told to everybody' $L \
+  '                "sold_since.cost_minor",' \
+  ''
+breaks 'nothing is said of a day whose cost changed' $NOW \
   '  if earlier and coalesce(settled, 0) <> 0 then' \
   '  if earlier and settled is null then'
-breaks 'what is settled is said to keep its cost' $M \
+breaks 'what is settled is said to keep its cost' $NOW \
   'case when coalesce(settled, 0) <> 0 then '\'', but' \
   'case when settled is null then '\'', but'
 breaks 'a delivery that waited stands on the day of the yes' $L \

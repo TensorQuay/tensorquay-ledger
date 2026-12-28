@@ -1,0 +1,22 @@
+# evidence: cost-on-its-day-older-12-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M3/T2-dimensions-mutations.sh the dims of a new document are not checked the dims are not kept a reversal and a hold's post lose the dims
+# when: 2026-12-28T04:45:19Z
+# commit: f29d70b6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M3/T2-dimensions-mutations.sh: 3 break(s), 3 with tests that saw them last time
+CAUGHT   the dims of a new document are not checked: 3 test(s) fail (asked the tests of last time)
+           a_dimension_for_documents_only_is_refused_on_an_entry_line
+           org_003_a_value_that_cannot_be_used_is_named
+           org_008_a_value_has_dates
+CAUGHT   the dims are not kept: 3 test(s) fail (asked the tests of last time)
+           a_reversal_and_the_post_of_a_hold_carry_the_dims_of_their_lines
+           org_003_a_value_that_cannot_be_used_is_named
+           org_010_a_retired_dimension_takes_no_new_line_and_old_lines_keep_theirs
+CAUGHT   a reversal and a hold's post lose the dims: 1 test(s) fail (asked the tests of last time)
+           a_reversal_and_the_post_of_a_hold_carry_the_dims_of_their_lines
+restored: the tests pass again on the code as it is
+breaks caught: 3; missed: 0
+breaks: 3 caught (3 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

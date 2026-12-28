@@ -13,7 +13,9 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0008_documents.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/journal.rs migrations/0011_org_units.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0071_reach_journal.sql migrations/0076_stock_open.sql"
+# restated where a cost got its own day (M8)
+L0103=migrations/0103_cost_on_its_day.sql
+files="$L0103 migrations/0008_documents.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/journal.rs migrations/0011_org_units.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0071_reach_journal.sql migrations/0076_stock_open.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -74,7 +76,7 @@ breaks "a person may make the kernel's moves" $M \
   'and m.to_status = to_status and m.by_kernel = by_kernel) then' 'and m.to_status = to_status) then'
 breaks "the history keeps the old status" $M \
   'select b, doc_id, pg_catalog.max(s.seq) + 1, to_status, ev from kernel.document_status s' 'select b, doc_id, pg_catalog.max(s.seq) + 1, d.status, ev from kernel.document_status s'
-breaks "the post of a hold opens a document of its own" $L0076 \
+breaks "the post of a hold opens a document of its own" $L0103 \
   "  elsif resolves is null then" "  elsif true then"
 breaks "a posted hold's document stays pending" $L0071 \
   "doc_number := kernel.move_document(h.document_id, 'posted', true);" 'doc_number := null;'

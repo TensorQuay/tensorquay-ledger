@@ -40,7 +40,9 @@ OK=migrations/0090_orders.sql
 L0098=migrations/0098_registered_for_tax.sql
 OM=crates/ledger-mod-sales/migrations/0009_orders.sql
 PM=crates/ledger-mod-sales/migrations/0010_files.sql
-files="$K $K83 $K5 $K6 $V $L0076 $M $M4 $PACK $X $SIM $W $OK $OM $PM $L0098"
+# restated where a cost got its own day (M8)
+L0103=migrations/0103_cost_on_its_day.sql
+files="$L0103 $K $K83 $K5 $K6 $V $L0076 $M $M4 $PACK $X $SIM $W $OK $OM $PM $L0098"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -176,7 +178,7 @@ breaks 'the money entry'\''s failure swallowed (two writes, not one event)' $OK 
 breaks 'setting codes back to two parts' $K \
   '(\.[a-z][a-z0-9_]{0,40}){0,2}$'\'');' \
   '(\.[a-z][a-z0-9_]{0,40})?$'\'');'
-breaks 'the location'\''s back-order flag ignored' $L0076 \
+breaks 'the location'\''s back-order flag ignored' $L0103 \
   '    if not bal.allow_negative and short then' \
   '    if false and short then'
 breaks 'goods sold at the last receipt'\''s cost, not the average' $V \

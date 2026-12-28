@@ -23,7 +23,9 @@ L0059=migrations/0059_valuation.sql
 L0076=migrations/0076_stock_open.sql
 # M8, the chain whole: these functions are replaced in 0082
 L0082=migrations/0082_the_chain_whole.sql
-files="$M $J $D migrations/0059_valuation.sql $L0076 $L0082"
+# restated where a cost got its own day (M8)
+L0103=migrations/0103_cost_on_its_day.sql
+files="$L0103 $M $J $D migrations/0059_valuation.sql $L0076 $L0082"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -55,11 +57,11 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "a journal answers with no balances" $L0076 \
+breaks "a journal answers with no balances" $L0103 \
   "    'balances', touched)" "    'balances', '[]'::jsonb)"
-breaks "a journal answers with every balance of its accounts" $L0076 \
+breaks "a journal answers with every balance of its accounts" $L0103 \
   "             and coalesce(k.variant_id, '00000000-0000-0000-0000-000000000000'::uuid) = coalesce(l.variant_id, '00000000-0000-0000-0000-000000000000'::uuid)" "             and true"
-breaks "a sale's balance is found by reading its account's balances" $L0076 \
+breaks "a sale's balance is found by reading its account's balances" $L0103 \
   "        and coalesce(k.variant_id, '00000000-0000-0000-0000-000000000000'::uuid) = coalesce(bal.variant_id, '00000000-0000-0000-0000-000000000000'::uuid)" "        and k.variant_id is not distinct from bal.variant_id"
 breaks "the balances have no index of their whole key" $M \
   'create index balance_lookup on kernel.balance (business_id, account_id,' 'create index balance_lookup on kernel.balance (business_id, currency,'

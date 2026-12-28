@@ -1,0 +1,30 @@
+# evidence: cost-on-its-day-older-11-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M2/T9-property-mutations.sh a posted entry may take what a hold reserved a hold may reserve beyond what is available an entry need not balance for each item resolving a hold releases nothing a part post posts the whole hold a hold may be resolved twice a reversal repeats the lines a journal may be reversed twice
+# when: 2026-12-28T04:44:55Z
+# commit: f29d70b6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M2/T9-property-mutations.sh: 8 break(s), 8 with tests that saw them last time
+every break is run: no ONLY is given
+CAUGHT   a posted entry may take what a hold reserved: 1 test(s) fail (asked the tests of last time)
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   a hold may reserve beyond what is available: 1 test(s) fail (asked the tests of last time)
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   an entry need not balance for each item: 1 test(s) fail (asked the tests of last time)
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   resolving a hold releases nothing: 1 test(s) fail (asked the tests of last time)
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   a part post posts the whole hold: 1 test(s) fail (asked the tests of last time)
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   a hold may be resolved twice: 1 test(s) fail (asked the tests of last time)
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   a reversal repeats the lines: 1 test(s) fail (asked the tests of last time)
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+CAUGHT   a journal may be reversed twice: 1 test(s) fail (asked the tests of last time)
+           ker_017_two_thousand_random_commands_agree_with_the_answer_key_after_each
+restored: the tests pass again on the code as it is
+breaks caught: 8; missed: 0
+ran 8 of 8 breaks
+breaks: 8 caught (8 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

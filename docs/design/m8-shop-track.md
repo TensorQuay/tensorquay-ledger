@@ -274,7 +274,7 @@ account of the business).
 - **Below zero** (back-orders on, STK-014): units sold beyond what is on hand are costed at the last cost (the average
   just before zero, else the last receipt's), and the valuation goes below zero with the quantity. The next receipt
   covers those units first: for them, the receipt's cost less the cost they were sold at goes to cost of goods, in the
-  receipt's event, valuing the variant; the rest of the receipt enters the average. Once on hand is back at zero or
+  receipt's event (on the day they were sold, if that is later: section 35), valuing the variant; the rest enters the average. Once on hand is back at zero or
   above, nothing of the earlier guess is left in the valuation (STK-019).
 - A refund with restock puts back the cost its sale took, not today's average.
 - The cost used goes into the **event's result**: per variant, the unit cost, the quantity on hand and the valuation
@@ -5163,3 +5163,13 @@ and a test names both.
 - **A second look at a request that was asked twice** (an agent under two keys): nobody else looks here.
 - **A page that shows what would happen now,** the result of a dry run beside the inputs.
 - **A question in the guided set-up:** "From what amount do you want to be asked before your agent moves money?" The manual gives the rule.
+
+## 35. What was sold before its delivery was entered
+
+Section 4.1's receipt covers the units below zero first and writes the difference to the cost of goods. Since a delivery has a day of its own, that stood on the delivery's day also where the goods were sold after it.
+
+- **The later of the two days:** `kernel.settle_days` gives the part of each day after the delivery's, at the last moment of that day at which some went out. The rest stays in the delivery's entry.
+- **Which units:** those still without their cost are the last that went out; a delivery covers the first of them. So nothing has to be remembered between two deliveries, and two lines of one size go on from each other.
+- **`write_entry` writes the parts** as entries of the same event: the balances are locked once, in their order. The goods' line names the variant with no units, so the night's check adds up and the units don't move twice.
+- **No paper,** as `reporting.tax_line` has a row for each money entry of one. The entry takes its unit from the one before it in its event, and what undoes it from what it undoes.
+- **A closed month:** a day here is never before the delivery's. Where that is open, so is this.

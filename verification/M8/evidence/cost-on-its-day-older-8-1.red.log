@@ -1,0 +1,17 @@
+# evidence: cost-on-its-day-older-8-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M2/T4-holds-mutations.sh a posted entry may take what a hold reserved a posted entry is taken for a hold
+# when: 2026-12-28T04:39:40Z
+# commit: f29d70b6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M2/T4-holds-mutations.sh: 2 break(s), 2 with tests that saw them last time
+CAUGHT   a posted entry may take what a hold reserved: 2 test(s) fail (asked the tests of last time)
+           a_whole_post_posts_every_line_as_held_and_money_is_held_alike
+           ker_015_a_posted_entry_may_not_take_what_a_hold_reserved
+CAUGHT   a posted entry is taken for a hold: 1 test(s) fail (asked the tests of last time)
+           a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused
+restored: the tests pass again on the code as it is
+breaks caught: 2; missed: 0
+breaks: 2 caught (2 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

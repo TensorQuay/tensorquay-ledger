@@ -366,6 +366,46 @@ async fn an_earlier_day_by_staff_waits_and_stands_on_its_day() {
     .await;
 }
 
+/// A role of the shop's own may receive goods and read no cost: it is told how many were sold since, and not what they cost.
+#[tokio::test]
+async fn who_reads_no_cost_is_told_how_many_only() {
+    let s = shop(STOCK).await;
+    sells(&s, "SHOE-38", "3", "327.00", None, "sold").await;
+    for (command, inputs, key) in [
+        (
+            "role.add",
+            json!({"code": "receiver", "name": "Receives goods"}),
+            "r1",
+        ),
+        (
+            "permission.set",
+            json!({"role": "receiver", "resource": "command:stock.receive", "scope": "all"}),
+            "r2",
+        ),
+        (
+            "permission.set",
+            json!({"role": "receiver", "resource": "read:event.list", "scope": "all"}),
+            "r3",
+        ),
+        ("actor.add", json!({"code": "rae", "kind": "person"}), "r4"),
+        (
+            "role.grant",
+            json!({"actor": "rae", "role": "receiver", "units": ["ROOT"]}),
+            "r5",
+        ),
+    ] {
+        ok(&s.g, "owner", command, inputs, key).await;
+    }
+    let (at, _) = ago(&s, 3).await;
+    let came = on(comes(&[("SHOE-38", "1", "20.00")]), &at);
+    let done = ok(&s.g, "rae", "stock.receive", came, "rae").await;
+    assert_eq!(
+        done["sold_since"],
+        json!([{"sku": "SHOE-38", "quantity": "3"}]),
+        "{done}"
+    );
+}
+
 /// Sold since that day at the average of their moment: none of it is worked out anew, and the answer says how many. What they cost
 /// is told to who may read it.
 #[tokio::test]
@@ -541,21 +581,67 @@ async fn what_came_back_was_not_sold() {
     );
 }
 
-/// Four more sold than the books had, at the 26.00 known then: the delivery at 20.00 settles the difference, and it stands on the
-/// delivery's day, also where they were sold after it. The answer says so, as it is not where an accountant looks for it.
-#[tokio::test]
-async fn what_was_sold_before_it_was_entered_is_settled_on_its_day_and_said() {
-    let s = shop(STOCK).await;
+/// The place may go below zero, and the forty that were there are sold: what goes out next is below, at the 26.00 known then.
+async fn below_zero(s: &Shop) {
     let below = json!({"location": "LOC-BUGIS", "back_orders": true});
     ok(&s.g, "owner", "location.set", below, "below").await;
-    let ((sold_at, _), (at, day)) = (ago(&s, 2).await, ago(&s, 5).await);
-    sells(&s, "SHOE-38", "44", "4796.00", Some(&sold_at), "sold").await;
+    let (at, _) = ago(s, 9).await;
+    sells(s, "SHOE-38", "40", "4360.00", Some(&at), "all").await;
+}
+
+/// What a command wrote to the cost of goods: how many days ago, and how much, the oldest first.
+async fn costs_of(s: &Shop, key: &str) -> Vec<(i32, i64)> {
+    sqlx::query_as(
+        "select (now() at time zone 'Asia/Singapore')::date - (e.effective_at at time zone 'Asia/Singapore')::date, \
+                sum(l.amount_minor)::bigint \
+           from kernel.event w join kernel.entry e on e.business_id = w.business_id and e.event_id = w.id \
+           join kernel.entry_line l on l.business_id = e.business_id and l.entry_id = e.id \
+           join kernel.account a on a.business_id = l.business_id and a.id = l.account_id \
+          where w.idempotency_key = $1 and a.code = 'COGS' group by 1 order by 1 desc",
+    )
+    .bind(key)
+    .fetch_all(&s._db.owner)
+    .await
+    .unwrap()
+}
+
+/// What the books hold as goods and as cost of goods, and what the night's check finds.
+async fn books(s: &Shop) -> (i64, i64, Value) {
+    sqlx::query_as(
+        "select (select coalesce(sum(k.amount_posted_minor), 0)::bigint from kernel.balance k join kernel.account a \
+                   on a.business_id = k.business_id and a.id = k.account_id where a.code = 'INVENTORY'), \
+                (select coalesce(sum(k.amount_posted_minor), 0)::bigint from kernel.balance k join kernel.account a \
+                   on a.business_id = k.business_id and a.id = k.account_id where a.code = 'COGS'), \
+                (select kernel.reconcile(id) from foundation.business limit 1)",
+    )
+    .fetch_one(&s._db.owner)
+    .await
+    .unwrap()
+}
+
+/// Ten came five days ago at 20.00 and are entered now; four were sold two days ago, beyond what the books had, at the 26.00 known then.
+/// The delivery's day has all of it, 200.00, and no cost of goods; the 6.00 a piece too much go back on the day of the sale.
+#[tokio::test]
+async fn what_was_sold_before_it_was_entered_is_settled_on_the_day_it_was_sold() {
+    let s = shop(STOCK).await;
+    below_zero(&s).await;
+    let ((sold_at, sold_on), (at, day)) = (ago(&s, 2).await, ago(&s, 5).await);
+    sells(&s, "SHOE-38", "4", "436.00", Some(&sold_at), "sold").await;
+    let before = as_of(&s, "SHOE-38", &day).await;
     let came = on(comes(&[("SHOE-38", "10", "20.00")]), &at);
-    let done = ok(&s.g, "mei", "stock.receive", came, "late").await;
+    let done = ok(&s.g, "mei", "stock.receive", came.clone(), "late").await;
+    let after = as_of(&s, "SHOE-38", &day).await;
+    assert_eq!(
+        (after.0 - before.0, after.1 - before.1, after.2 - before.2),
+        (10, 20_000, -20_000),
+        "the whole of it on its day"
+    );
+    assert_eq!(costs_of(&s, "late").await, [(2, -2_400)]);
+    assert_eq!(done["lines"][0]["value_minor"], 20_000, "{done}");
     assert_eq!(done["settled_minor"], -2_400, "{done}");
     assert_eq!(
         done["settled"],
-        format!("4 were sold before this delivery was entered, at the cost known then: the difference stands on {day}, not on the day they were sold").as_str()
+        format!("4 were sold before this delivery was entered, at the cost known then: the difference stands on {sold_on}").as_str()
     );
     assert!(
         done["note"]
@@ -564,17 +650,208 @@ async fn what_was_sold_before_it_was_entered_is_settled_on_its_day_and_said() {
             .ends_with("but for those settled now"),
         "{done}"
     );
-    let cost: i64 = sqlx::query_scalar(
-        "select coalesce(sum(l.amount_minor), 0)::bigint from kernel.entry e \
-           join kernel.entry_line l on l.business_id = e.business_id and l.entry_id = e.id \
-           join kernel.account a on a.business_id = l.business_id and a.id = l.account_id \
-          where a.code = 'COGS' and (e.effective_at at time zone 'Asia/Singapore')::date = $1::date",
+    // six are left, at 20.00 each; and the same key does nothing twice
+    let now = books(&s).await;
+    assert_eq!(now, (12_000, 4_400 * 26 - 2_400, json!([])));
+    ok(&s.g, "mei", "stock.receive", came, "late").await;
+    assert_eq!(books(&s).await, now);
+    // undone, all of it goes back
+    ok(
+        &s.g,
+        "owner",
+        "event.reverse",
+        json!({"event": "late"}),
+        "undone",
     )
-    .bind(&day)
+    .await;
+    assert_eq!(books(&s).await, (-10_400, 4_400 * 26, json!([])));
+    // the entry of that day, and what took it back: of the shop, and without a paper. A paper with two money entries has its tax twice
+    // in what a return is made of
+    let bare: Vec<(String, bool)> = sqlx::query_as(
+        "select u.code, e.reverses_entry_id is not null from kernel.entry e \
+           join foundation.org_unit u on u.business_id = e.business_id and u.id = e.org_unit_id \
+          where e.document_id is null order by e.id",
+    )
+    .fetch_all(&s._db.owner)
+    .await
+    .unwrap();
+    assert_eq!(
+        bare,
+        [
+            ("SHOP-BUGIS".to_string(), false),
+            ("SHOP-BUGIS".to_string(), true)
+        ]
+    );
+    let papers: i64 = sqlx::query_scalar(
+        "select max(n) from (select count(*) as n from kernel.entry e \
+          where e.kind = 'money' and e.document_id is not null and e.reverses_entry_id is null group by e.document_id) x",
+    )
     .fetch_one(&s._db.owner)
     .await
     .unwrap();
-    assert_eq!(cost, -2_400);
+    assert_eq!(papers, 1);
+}
+
+/// Sold, given back and put on the shelf: the sale before it is the one that went without.
+#[tokio::test]
+async fn a_sale_given_back_is_not_settled() {
+    let s = shop(STOCK).await;
+    below_zero(&s).await;
+    let mut last = Value::Null;
+    for days in [3, 2] {
+        let (at, _) = ago(&s, days).await;
+        last = sells(
+            &s,
+            "SHOE-38",
+            "4",
+            "436.00",
+            Some(&at),
+            &format!("sold-{days}"),
+        )
+        .await;
+    }
+    let back = json!({"of": last["document"], "lines": [{"sku": "SHOE-38", "quantity": "4"}], "restock": true,
+                      "payments": [{"method": "cash", "amount": "436.00"}]});
+    ok(&s.g, "owner", "refund.record", back, "back").await;
+    let (at, _) = ago(&s, 5).await;
+    let came = on(comes(&[("SHOE-38", "10", "20.00")]), &at);
+    ok(&s.g, "mei", "stock.receive", came, "late").await;
+    assert_eq!(costs_of(&s, "late").await, [(3, -2_400)]);
+}
+
+/// Sold on the delivery's day, or before it: settled in the delivery's own entry, on its day.
+#[tokio::test]
+async fn what_was_sold_before_its_day_is_settled_on_its_day() {
+    let s = shop(STOCK).await;
+    below_zero(&s).await;
+    let ((sold_at, _), (at, day)) = (ago(&s, 5).await, ago(&s, 2).await);
+    sells(&s, "SHOE-38", "3", "327.00", Some(&sold_at), "sold").await;
+    // the same day, after it came
+    let evening = at.replace("T12:", "T18:");
+    sells(&s, "SHOE-38", "1", "109.00", Some(&evening), "sold-too").await;
+    let came = on(comes(&[("SHOE-38", "10", "20.00")]), &at);
+    let done = ok(&s.g, "mei", "stock.receive", came, "late").await;
+    assert_eq!(costs_of(&s, "late").await, [(2, -2_400)]);
+    assert!(
+        done["settled"]
+            .as_str()
+            .unwrap()
+            .ends_with(&format!("stands on {day}")),
+        "{done}"
+    );
+    let entries: i64 = sqlx::query_scalar(
+        "select count(*) from kernel.entry e join kernel.event w on w.business_id = e.business_id and w.id = e.event_id \
+          where w.idempotency_key = 'late' and e.kind = 'money'",
+    )
+    .fetch_one(&s._db.owner)
+    .await
+    .unwrap();
+    assert_eq!(entries, 1);
+}
+
+/// Ten are below zero, of three days. Seven come and cover the first seven; the next delivery goes on where that one ended, and so does
+/// a second line of the same size.
+#[tokio::test]
+async fn a_delivery_covers_the_first_that_went_without() {
+    let s = shop(STOCK).await;
+    below_zero(&s).await;
+    for (days, quantity, paid) in [(4, "3", "327.00"), (3, "3", "327.00"), (2, "4", "436.00")] {
+        let (at, _) = ago(&s, days).await;
+        sells(
+            &s,
+            "SHOE-38",
+            quantity,
+            paid,
+            Some(&at),
+            &format!("sold-{days}"),
+        )
+        .await;
+    }
+    let (at, _) = ago(&s, 5).await;
+    let seven = on(comes(&[("SHOE-38", "7", "20.00")]), &at);
+    let done = ok(&s.g, "mei", "stock.receive", seven, "seven").await;
+    assert_eq!(
+        costs_of(&s, "seven").await,
+        [(4, -1_800), (3, -1_800), (2, -600)]
+    );
+    assert!(
+        done["settled"]
+            .as_str()
+            .unwrap()
+            .contains("stands on 3 days from "),
+        "{done}"
+    );
+    let rest = on(
+        comes(&[("SHOE-38", "1", "20.00"), ("SHOE-38", "9", "21.00")]),
+        &at,
+    );
+    ok(&s.g, "mei", "stock.receive", rest, "rest").await;
+    assert_eq!(costs_of(&s, "rest").await, [(2, -600 - 2 * 500)]);
+    assert_eq!(books(&s).await.2, json!([]));
+}
+
+/// Halves at 19.99 for 26.00: the parts are rounded together, so they add up to the cent.
+#[tokio::test]
+async fn the_parts_add_up_to_the_cent() {
+    let s = shop(STOCK).await;
+    below_zero(&s).await;
+    for days in [4, 3, 2] {
+        let (at, _) = ago(&s, days).await;
+        sells(
+            &s,
+            "SHOE-38",
+            "0.5",
+            "54.50",
+            Some(&at),
+            &format!("sold-{days}"),
+        )
+        .await;
+    }
+    let (at, _) = ago(&s, 5).await;
+    let came = on(comes(&[("SHOE-38", "1.5", "19.99")]), &at);
+    let done = ok(&s.g, "mei", "stock.receive", came, "late").await;
+    let parts = costs_of(&s, "late").await;
+    assert_eq!(parts.len(), 3, "{parts:?}");
+    assert_eq!(
+        json!(parts.iter().map(|part| part.1).sum::<i64>()),
+        done["settled_minor"]
+    );
+    assert!(
+        parts.iter().all(|part| (-301..=-300).contains(&part.1)),
+        "{parts:?}"
+    );
+    assert_eq!(books(&s).await, (0, 4_000 * 26 + 2_999, json!([])));
+}
+
+/// A sale that was undone went out as little as it came back: the one before it is settled.
+#[tokio::test]
+async fn a_sale_undone_is_not_settled() {
+    let s = shop(STOCK).await;
+    below_zero(&s).await;
+    for days in [3, 2] {
+        let (at, _) = ago(&s, days).await;
+        sells(
+            &s,
+            "SHOE-38",
+            "4",
+            "436.00",
+            Some(&at),
+            &format!("sold-{days}"),
+        )
+        .await;
+    }
+    ok(
+        &s.g,
+        "owner",
+        "event.reverse",
+        json!({"event": "sold-2"}),
+        "undone",
+    )
+    .await;
+    let (at, _) = ago(&s, 5).await;
+    let came = on(comes(&[("SHOE-38", "10", "20.00")]), &at);
+    ok(&s.g, "mei", "stock.receive", came, "late").await;
+    assert_eq!(costs_of(&s, "late").await, [(3, -2_400)]);
 }
 
 /// What came back since, of a sale of before that day, was not sold since: the three that were are said all the same.

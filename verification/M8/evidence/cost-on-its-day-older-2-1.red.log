@@ -1,0 +1,17 @@
+# evidence: cost-on-its-day-older-2-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M1/T4-functions-mutations.sh an entry need not balance for an item an entry need not balance in a currency
+# when: 2026-12-28T04:37:25Z
+# commit: f29d70b6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M1/T4-functions-mutations.sh: 2 break(s), 2 with tests that saw them last time
+CAUGHT   an entry need not balance for an item: 2 test(s) fail (asked the tests of last time)
+           ker_003_an_unbalanced_entry_is_refused_and_changes_nothing
+           ker_007_an_entry_must_balance_for_each_item
+CAUGHT   an entry need not balance in a currency: 1 test(s) fail (asked the tests of last time)
+           ker_006_an_entry_must_balance_in_each_currency_and_the_refusal_names_it
+restored: the tests pass again on the code as it is
+breaks caught: 2; missed: 0
+breaks: 2 caught (2 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

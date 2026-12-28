@@ -23,7 +23,9 @@ J=migrations/0086_undo_by_number.sql
 # task 9b restates these functions: their breaks are made where they are now
 PK=migrations/0091_platform_files.sql
 PS=crates/ledger-mod-stock/migrations/0008_files.sql
-files="$K $N $L $U $A $W $J $PK $PS"
+# restated where a cost got its own day (M8)
+L0103=migrations/0103_cost_on_its_day.sql
+files="$L0103 $K $N $L $U $A $W $J $PK $PS"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -105,13 +107,13 @@ breaks 'a cost comes onto goods without one' $K \
 breaks 'goods sold at nothing come back among goods with a cost' $K \
   '  if how = '\''restock'\'' and amount = 0 and k.on_hand > 0 and k.last_receipt is not null' \
   '  if false and k.last_receipt is not null'
-breaks 'the other side of nothing is a line of 0' $K \
+breaks 'the other side of nothing is a line of 0' $L0103 \
   '      elsif m = 0 and vval_id is null and worth_nothing then' \
   '      elsif false then'
-breaks 'a line that values goods may not be 0' $K \
+breaks 'a line that values goods may not be 0' $L0103 \
   '      elsif m is null or (m = 0 and vval_id is null) then' \
   '      elsif m is null or m = 0 then'
-breaks 'goods lost at nothing need a second line' $K \
+breaks 'goods lost at nothing need a second line' $L0103 \
   '                            where t.values_variant_id is not null and t.amount_minor = 0) then' \
   '                            where false) then'
 breaks 'the database refuses a line of 0' $K \

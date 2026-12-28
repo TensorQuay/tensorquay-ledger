@@ -1,0 +1,15 @@
+# evidence: cost-on-its-day-older-23-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/stock-open-mutations.sh a line that values goods may not be 0
+# when: 2026-12-28T04:51:58Z
+# commit: f29d70b6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/stock-open-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   a line that values goods may not be 0: 3 test(s) fail (asked the tests of last time)
+           a_cost_that_rounds_to_nothing_stops_no_sale
+           goods_without_a_cost_are_asked_for_and_then_given_one
+           what_moves_at_no_cost_can_be_taken_back
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

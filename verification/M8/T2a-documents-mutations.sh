@@ -22,7 +22,9 @@ L0083=migrations/0083_events_in_reach.sql
 L0066=migrations/0066_refunds.sql
 # task 9a restates these functions: their breaks are made where they are now
 OK=migrations/0090_orders.sql
-files="$M migrations/0059_valuation.sql $L0064 $L0066 $L0076 $L0083 $OK"
+# restated where a cost got its own day (M8)
+L0103=migrations/0103_cost_on_its_day.sql
+files="$L0103 $M migrations/0059_valuation.sql $L0064 $L0066 $L0076 $L0083 $OK"
 for f in $files; do
   # restore is `git checkout`: a file git does not know would keep its break (found in task 1a)
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
@@ -59,7 +61,7 @@ breaks() { # description, file, the text as it is (one line), the text broken; r
 }
 
 runner=kernel
-breaks "write_entry takes a document of any event" $L0076 \
+breaks "write_entry takes a document of any event" $L0103 \
   '    if doc.created_event_id <> ev then' \
   '    if false then'
 breaks "post_entry does not strip document_id" $L0059 \

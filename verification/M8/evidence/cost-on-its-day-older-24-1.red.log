@@ -1,0 +1,14 @@
+# evidence: cost-on-its-day-older-24-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/stock-open-mutations.sh goods lost at nothing need a second line
+# when: 2026-12-28T04:52:35Z
+# commit: f29d70b6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/stock-open-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   goods lost at nothing need a second line: 2 test(s) fail (asked the tests of last time)
+           goods_without_a_cost_are_sold_and_take_none_beside_them
+           what_moves_at_no_cost_can_be_taken_back
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

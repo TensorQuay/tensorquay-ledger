@@ -1,0 +1,16 @@
+# evidence: cost-on-its-day-older-20-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/earlier-delivery-mutations.sh what came back counts as sold what was sold before that day counts
+# when: 2026-12-28T04:50:20Z
+# commit: f29d70b6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/earlier-delivery-mutations.sh: 2 break(s), 2 with tests that saw them last time
+CAUGHT   what came back counts as sold: 1 test(s) fail (asked the tests of last time)
+           what_came_back_was_not_sold
+CAUGHT   what was sold before that day counts: 2 test(s) fail (asked the tests of last time)
+           a_sale_of_before_that_came_back_hides_nothing
+           what_came_back_was_not_sold
+restored: the tests pass again on the code as it is
+breaks: 2 caught (2 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1
