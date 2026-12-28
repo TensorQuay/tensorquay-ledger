@@ -32,7 +32,8 @@ DAY=crates/ledger-mod-stock/migrations/0012_earlier_day.sql
 NOW=crates/ledger-mod-stock/migrations/0013_cost_on_its_day.sql
 # restated where what an undoing leaves is put right (M8)
 L0104=migrations/0104_undone_goods.sql
-files="$L0104 $NOW $DAY $Y $K $M $O $G $C $W $S $L $P $PK $PM $L0098"
+KNOWN=crates/ledger-mod-sales/migrations/0013_known_orders.sql
+files="$L0104 $NOW $DAY $Y $K $M $O $G $C $W $S $L $P $PK $PM $L0098 $KNOWN"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -144,13 +145,13 @@ breaks 'a cent asks a person' $PM \
 breaks 'more than a cent asks nobody' $PM \
   '  if pg_catalog.abs(differs) > 1 then' \
   '  if false then'
-breaks 'a question asked every day' $PM \
+breaks 'a question asked every day' $KNOWN \
   '                                                    and t.subject -> '\''figures'\'' = one -> '\''ask'\'' -> '\''figures'\'') then' \
   '                                                    and t.status = '\''open'\'') then'
-breaks 'other figures ask nobody' $PM \
+breaks 'other figures ask nobody' $KNOWN \
   '                                                    and t.subject -> '\''figures'\'' = one -> '\''ask'\'' -> '\''figures'\'') then' \
   '                                                    ) then'
-breaks 'shipped is not kept' $PM \
+breaks 'shipped is not kept' $KNOWN \
   '      update mod_sales.platform_order o set shipped_on = (one ->> '\''shipped_on'\'')::date, shipped_event_id = kernel.current_event_id()' \
   '      update mod_sales.platform_order o set shipped_on = null, shipped_event_id = null'
 breaks 'the tax on top is not seen' $M \
