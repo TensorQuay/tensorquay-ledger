@@ -645,6 +645,93 @@ async fn a_file_partly_applied_is_applied_again() {
     );
 }
 
+/// An order the books refused is tried again, not answered with the old no: here the shelf was empty when the file came in, and the goods
+/// came afterwards. By the same batch applied again, and by the same file brought in once more. A command sent by hand under its own key
+/// goes on being refused as the first time.
+#[tokio::test]
+async fn an_order_refused_for_want_of_goods_is_tried_again() {
+    let s = shop().await;
+    let many = [
+        ("Lineitem quantity", "60"),
+        ("Subtotal", "6540.00"),
+        ("Total", "6540.00"),
+        ("Taxes", "540.00"),
+    ];
+    let rows = [
+        order("#1", "1", &many, &[]),
+        order("#2", "2", &many, &[]),
+        order("#3", "3", &many, &[]),
+    ]
+    .concat();
+    let batch = mapped(&s, &rows, fixed(), "a").await;
+    let page = json!({"batch": batch});
+    answer(&step(&s, "owner", "import.preview", page.clone(), "a-pv").await);
+    let done = answer(&step(&s, "owner", "import.apply", page.clone(), "a-ap").await);
+    assert_eq!(done["counts"], json!({"applied": 1, "failed": 2}), "{done}");
+    assert_eq!(done["rows"][1]["rule"], "account.no-negative", "{done}");
+    assert_eq!(
+        count(&s, "select count(*) from control.refused_key").await,
+        0,
+        "no refusal of a row is kept"
+    );
+    // one that an earlier version kept isn't asked either
+    let half = |digest: &str| digest[..32].to_string();
+    let file = {
+        use sha2::{Digest, Sha512};
+        let digest = Sha512::digest(serde_json::to_vec(&rows).unwrap());
+        half(
+            &digest
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>(),
+        )
+    };
+    let old = json!({"key": format!("import:orders:{file}:{}:2", half(done["mapping_digest"].as_str().unwrap())),
+                     "command": "sale.record", "inputs_digest": "0", "actor": "owner",
+                     "refusal": {"code": "refused", "message": "the old no", "facts": {}, "retry": false}});
+    sqlx::query("insert into control.refused_key (business_id, key, command, inputs_digest, actor, refusal) \
+                 select b.id, $1 ->> 'key', $1 ->> 'command', $1 ->> 'inputs_digest', $1 ->> 'actor', $1 -> 'refusal' from foundation.business b")
+        .bind(&old)
+        .execute(&s.db.owner)
+        .await
+        .unwrap();
+    let comes = |key: &'static str| {
+        let goods = json!({"location": "LOC-BUGIS", "supplier": "P-SUPPLY",
+                           "lines": [{"sku": "BAG-1", "quantity": "60", "unit_cost": "20.00"}]});
+        let g = &s.g;
+        async move { ok(g, "owner", "stock.receive", goods, key).await }
+    };
+    comes("more").await;
+    let done = answer(&step(&s, "owner", "import.apply", page, "b-ap").await);
+    assert_eq!(
+        done["counts"],
+        json!({"done": 1, "applied": 1, "failed": 1}),
+        "{done}"
+    );
+    comes("and-more").await;
+    let (_, done) = brought(&s, &rows, fixed(), "c").await;
+    assert_eq!(done["counts"], json!({"done": 2, "applied": 1}), "{done}");
+    assert_eq!((sales(&s).await, on_hand(&s).await), (3, 40));
+    let by_hand = json!({"location": "LOC-BUGIS", "payments": [{"method": "card", "amount": "6540.00"}],
+                         "lines": [{"sku": "BAG-1", "quantity": "60", "unit_price": "109.00", "tax_code": "SR"}]});
+    refused(
+        &run(
+            &s.g,
+            "owner",
+            "sale.record",
+            by_hand.clone(),
+            "import:by:hand:1",
+        )
+        .await,
+        "account.no-negative",
+    );
+    comes("still-more").await;
+    refused(
+        &run(&s.g, "owner", "sale.record", by_hand, "import:by:hand:1").await,
+        "account.no-negative",
+    );
+}
+
 /// The file has every buyer's name, address, phone and e-mail, and nobody asked for them. Once its orders are booked none of it is
 /// anywhere in the database: every column of every table is searched.
 #[tokio::test]

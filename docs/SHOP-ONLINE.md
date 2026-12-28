@@ -116,7 +116,8 @@ tql import apply --batch IMP-000004 --key tuesday
 |---|---|
 | an article nobody knows, and how many orders wait for it | answer with the command it shows; then apply the file again |
 | "30.00 of 109.00 was given back" | say which goods came back: `tql refund record` |
-| "the order doesn't add up" | look at it on the platform, record it by hand or leave it |
+| "LOC-HOME has 0 of ... available" | what somebody sent back was sold again, or a delivery isn't in yet: enter it, then export the orders again and bring that file in |
+| "the order doesn't add up" | look at it on the platform; leave it, or record it by hand with `--source myshop --outside-ref` and the platform's `Id`, so that no later file books it again |
 | "sold for less than it cost" | was that meant? |
 
 ## When the platform pays you

@@ -672,6 +672,18 @@ pub fn row_key(file_digest: &str, mapping_digest: &str, row: i64) -> String {
     )
 }
 
+/// Whether a key is one of these: a row of a file is brought in again after what stood in its way is gone, so no refusal is kept under it
+/// (M8).
+pub fn is_row_key(key: &str) -> bool {
+    let parts: Vec<&str> = key.split(':').collect();
+    let digest = |part: &&str| part.len() == 32 && part.chars().all(|c| c.is_ascii_hexdigit());
+    // import:<file>:<mapping>:<row>, or with its kind before the file
+    let [first, .., file, mapping, row] = parts.as_slice() else {
+        return false;
+    };
+    *first == "import" && digest(file) && digest(mapping) && row.parse::<i64>().is_ok()
+}
+
 /// The key of a row's command, or of a group's, whose key is its first row's.
 pub fn key_of(kind: &ImportKind, file_digest: &str, mapping_digest: &str, row: i64) -> String {
     let key = row_key(file_digest, mapping_digest, row);
@@ -1595,6 +1607,20 @@ mod tests {
             row_key(&file, &"c".repeat(128), 1),
             "another mapping, another key"
         );
+        // and it is known by its digests: a key somebody chose is none
+        assert!(is_row_key(&row_key(&file, &mapping, 7)));
+        assert!(is_row_key(&key_of(
+            &ImportKind {
+                keyed: true,
+                ..*PARTIES
+            },
+            &file,
+            &mapping,
+            7
+        )));
+        for chosen in ["hand", "import:by:hand:1", "import:1", ""] {
+            assert!(!is_row_key(chosen), "{chosen}");
+        }
         assert_eq!(PARTIES.key_target, Some("code"));
         assert_eq!(ITEMS.key_target, Some("sku"));
         assert_eq!(OPENINGS.key_target, None);

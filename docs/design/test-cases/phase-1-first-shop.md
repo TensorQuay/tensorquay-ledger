@@ -377,6 +377,7 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | IMP-018 | An order of three rows, row 2 with a blank price | The preview, then apply | The whole order faulted, naming row 2; the other orders apply | 2 | N |
 | IMP-019 | An orders mapping | `on_duplicate: update` | Refused (exit 4): a sale is corrected by a refund or a reversal | 2 | N |
 | IMP-020 | An inventory file with committed units | Applied as the opening | Opening = on hand − committed, per variant and location | 2 | B |
+| IMP-021 | A row the books refused is tried again | Three orders of 60 with 100 on the shelf; 60 more come, then 60 more | Applied; the same batch applied again; the same file brought in once more | One booked and two refused, then the second, then the third; a refusal that an earlier version kept under a row's key is not answered. The same sale sent by hand under its own key gets its first refusal again | 1 | P |
 
 ## 16. Customers (P1-04)
 

@@ -680,7 +680,8 @@ A file is brought in by steps: upload, map, preview, apply (M7, tasks 6a to 6d).
   - `held`: waiting for an approval, with the request's number;
   - `failed`: a fault of the row's own, or the command's refusal, with its code, rule and reason.
 - **The batch is `applied`** when every row is applied or skipped, else **`partly_applied`**. Fix what failed (the
-  mapping, then a preview; or an approval) and apply again: rows applied before are not run again.
+  mapping, then a preview; or an approval) and apply again: rows applied before are not run again. A row the books
+  refused, as an order whose goods were not there, is tried anew each time.
 - **The same file twice changes nothing:** every row is `done`. The second batch's own steps are its record.
 - **Apply has no dry run:** the preview is the dry run.
 - **A batch applied may be applied again:** every row is `done`, nothing is run, the answer says `applied`. So a page
