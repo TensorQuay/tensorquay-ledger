@@ -237,6 +237,22 @@ fn cash_sale(service: &Service, cents: i64, key: &str) -> (i32, Value) {
     )
 }
 
+/// A manager beside the owner: what waits, waits for somebody. An owner alone isn't held (`ledger-gate/tests/alone.rs`).
+fn a_manager(service: &Service) {
+    for (words, key) in [
+        ("actor add --code mei --kind person", "mei"),
+        (
+            "role grant --actor mei --role manager --units ROOT",
+            "mei-manager",
+        ),
+    ] {
+        let mut arguments: Vec<&str> = words.split(' ').collect();
+        arguments.extend(["--key", key]);
+        let (exit, reply) = tql(service, &arguments);
+        assert_eq!(exit, 0, "{words}: {reply}");
+    }
+}
+
 #[tokio::test]
 async fn onl_003_a_journal_over_two_thousand_dollars_waits_for_the_owner() {
     let db = support::fresh().await;
@@ -245,6 +261,7 @@ async fn onl_003_a_journal_over_two_thousand_dollars_waits_for_the_owner() {
     assert_eq!(code, 0, "{said}");
     let service = owner(&db).await;
     accounts(&service);
+    a_manager(&service);
 
     let (exit, posted) = cash_sale(&service, 200_000, "s1");
     assert_eq!(exit, 0, "S$2,000.00 posts: {posted}");
@@ -289,6 +306,7 @@ async fn onl_004_the_business_s_own_rule_cannot_loosen_the_trade_s() {
     assert_eq!(code, 0, "{said}");
     let service = owner(&db).await;
     accounts(&service);
+    a_manager(&service);
 
     let (exit, set) = own_rule(&service, "shop.journal.limit", "amount > 10000.00", "r1");
     assert_eq!(exit, 0, "the business's own, looser rule is set: {set}");
@@ -502,6 +520,7 @@ async fn onl_007_removal_retires_what_the_pack_made_and_keeps_the_role() {
     assert_eq!(code, 0, "{said}");
     let service = owner(&db).await;
     accounts(&service);
+    a_manager(&service);
     assert_eq!(
         cash_sale(&service, 250_000, "r1").0,
         3,
@@ -597,6 +616,7 @@ async fn onl_008_removal_is_refused_while_the_pack_s_field_and_role_are_used() {
     assert_eq!(code, 0, "{said}");
     let service = owner(&db).await;
     accounts(&service);
+    a_manager(&service);
     let setup: &[&[&str]] = &[
         &[
             "party",

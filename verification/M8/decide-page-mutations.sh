@@ -100,8 +100,8 @@ breaks 'the one who asked is told to reject' $P \
   '"Take it back"' \
   '"Reject"'
 breaks 'somebody who can no longer approve is named' $G \
-  'if self.decides(&one, number).await? == Some(true) {' \
-  'if self.decides(&one, number).await?.is_some() {'
+  'shown["for"] = json!(self.deciders(number).await?);' \
+  'shown["for"] = shown["approvers"].clone();'
 breaks 'an agent'\''s words are not marked' $P \
   '    body.push_str(&if for_whom.is_empty() {' \
   '    body.push_str(&if true {'

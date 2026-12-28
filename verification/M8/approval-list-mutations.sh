@@ -73,8 +73,8 @@ breaks 'one past its time still waits' $W \
   'case when p.status = '\''pending'\'' and p.expires_at <= clock_timestamp() then '\''expired'\'' else p.status end as now_is' \
   'p.status as now_is'
 breaks 'yours goes by the read, not by who may decide' $W \
-  'yes(self.may_decide(principal, &one.number, &one.asked).await)' \
-  'Ok(true)'
+  '            return Ok(May::No);' \
+  '            return Ok(May::Yes);'
 breaks 'the list shows what approval.get refuses' $W \
   'if theirs {' \
   'if theirs || !principal.actor.is_empty() {'
@@ -100,7 +100,7 @@ breaks 'any no but forbidden is a fault: inputs that cannot be counted' $G \
   'let moves: Value = match &within {' \
   'let moves: Value = match &Ok::<(), ErrorBody>(()) {'
 breaks 'a no of the gate is a fault' $W \
-  'Err(_) => Ok(false),' \
+  'Err(_) => Ok(May::No),' \
   'Err(error) => Err(error),'
 breaks 'the list does not say why nobody can approve it' $W \
   'line["problem"] = json!(problem);' \
@@ -115,8 +115,8 @@ breaks 'the limits of who decides are not asked' $G \
   'if !permit.is_limited() {' \
   'if permit.ways.len() < 1000 {'
 breaks 'an agent answers for itself where its person is asked' $W \
-  'self.decides_this(&person, one).await?' \
-  'self.decides_this(principal, one).await?'
+  'let theirs = self.decides_this(&person, one, others).await?;' \
+  'let theirs = self.decides_this(principal, one, others).await?;'
 breaks 'an agent does not say that it may not see all' $W \
   'answer["note"] = json!(ONLY_WHAT_IT_SEES);' \
   'let _ = ONLY_WHAT_IT_SEES;'
@@ -151,8 +151,8 @@ breaks 'who decided it does not see it afterwards' $G \
   '["proposed_by", "on_behalf_of", "decided_by"]' \
   '["proposed_by", "on_behalf_of"]'
 breaks 'the page hides one this version cannot run' $W \
-  'self.finds(principal, "approval.reject", number).await?,' \
-  'false,'
+  'let ends = self.finds(principal, "approval.reject", number).await?;' \
+  'let ends = false;'
 breaks 'the page does not say why it cannot be approved' $G \
   'shown["problem"] = json!(problem);' \
   'let _ = problem;'

@@ -1,0 +1,16 @@
+# evidence: alone-older-4-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M4/T6-expiry-propose-mutations.sh M4 T5: the proposer may decide its own request
+# when: 2026-12-28T00:06:56Z
+# commit: 036c956f clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M4/T6-expiry-propose-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   M4 T5: the proposer may decide its own request: 3 test(s) fail (asked the tests of last time)
+           gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot
+           one_s_own_request_is_withdrawn
+           the_person_an_agent_acted_for_may_not_decide_what_a_rule_held
+restored: the tests pass again on the code as it is
+breaks caught: 1; missed: 0
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

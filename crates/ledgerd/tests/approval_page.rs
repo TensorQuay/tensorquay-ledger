@@ -3435,3 +3435,71 @@ async fn a_role_at_one_shop_does_not_list_everybody_s_sign_in() {
     assert_eq!(whose(&db.credential("kim").await), ["kim"]);
     assert_eq!(whose(&owner), ["kim", "mei", "owner"]);
 }
+
+/// An owner alone: a key decides nothing where there is a page and they are enrolled, as it may lie beside their agent's. The answer has
+/// the link, the page says why it is theirs, and there it is decided.
+#[tokio::test]
+async fn who_is_alone_decides_on_the_page() {
+    let (db, service, owner, seeds, _folder, _) =
+        shop_with_request_at(Some("https://ledger.test:7443")).await;
+    let run = |credential: &str, line: &str| -> (i32, Value) {
+        let words: Vec<&str> = line.split(' ').collect();
+        let (code, reply, _) = tql(&service, credential, &words);
+        (code, reply)
+    };
+    for line in [
+        "actor disable --actor mei --key o1",
+        "rule set --code sale.big --applies-to group:journal --effect approval --fact quantity --over 2 --key o2",
+        "actor add --code owner-agent --kind agent --for owner --key o3",
+        "role grant --actor owner-agent --role back-office-agent --units ROOT --key o4",
+    ] {
+        let (code, reply) = run(&owner, line);
+        assert_eq!(code, 0, "{line}: {reply}");
+    }
+    let agent = db.credential("owner-agent").await;
+    let sale = "journal post --kind quantity --key sale-2 --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-3 \
+                --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=3";
+    let (code, held) = run(&agent, sale);
+    assert_eq!(code, 3, "{held}");
+    assert_eq!(
+        held["error"]["facts"]["approvers"],
+        serde_json::json!(["owner"]),
+        "{held}"
+    );
+    let number = held["error"]["facts"]["request"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let recorded = async || -> Vec<Value> {
+        sqlx::query_scalar(
+            "select coalesce(e.result -> 'nobody_else', 'null') from kernel.event e where e.idempotency_key <> 's6' and e.command = 'journal.post'",
+        )
+        .fetch_all(&db.owner)
+        .await
+        .unwrap()
+    };
+    let (code, by_key) = run(
+        &owner,
+        &format!("approval approve --request {number} --key d1"),
+    );
+    assert_eq!(code, 2, "{by_key}");
+    assert_eq!(
+        by_key["error"]["rule"]["id"], "approval.on-the-page",
+        "{by_key}"
+    );
+    assert_eq!(
+        by_key["error"]["facts"]["approval_url"],
+        format!("https://ledger.test:7443/approve/{number}").as_str(),
+        "{by_key}"
+    );
+    assert!(recorded().await.is_empty());
+    let (cookie, form, page) = session(&service, &number, "owner", &next_code(&seeds["owner"]));
+    assert!(
+        page.text.contains("Nobody else here may approve it"),
+        "{}",
+        page.text
+    );
+    let done = decide(&service, &number, &cookie, &form, "approve");
+    assert!(done.status < 400, "{}", done.text);
+    assert_eq!(recorded().await, [serde_json::json!(true)]);
+}

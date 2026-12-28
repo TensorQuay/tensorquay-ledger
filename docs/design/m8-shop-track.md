@@ -72,8 +72,6 @@ shadow mode" becomes the simulated shop above. A real shop is the next step afte
   M8's packages; M9 and M12 follow from it (`DEV-PLAN.md`).
 
 **Waiting, none of which blocks the design or the build:**
-- **A one-person business and a rule that asks for approval** (found by M7's hand check). The recommendation is a rule
-  that asks the agent's principal to *confirm*. It sits in M8 if the founder agrees; about two days.
 - **TLS for the Agent (decision 0019, point 6):** whether the proxy also accepts X25519 beside the hybrid. Until then the
   Agent reaches the Ledger by MCP over http on the machine's own network only.
 - **Checking numbers against Singapore's Do Not Call Registry.** This is an outside service with its own account and fees, so it
@@ -1125,7 +1123,7 @@ verification report; one pull request.
 | T9b | The refunds, payout transactions and stock levels kinds | SAL-012 (by file), IMP |
 | T10a | The worlds `shop-branches`, `shop-online` (the platform's records and figures) and `shop-busy` with `run-world` | SIM-016 to 024, STK-002 |
 | T10b | `ledger-sim export` and `ledger-sim shadow`, three seeds | Section 9.2 |
-| T11 | **If the founder agrees:** the "confirm" rule for a one-person business (section 2) | With its design |
+| T11 | A business of one person and a rule that asks for approval (section 34) | GAT-031 to GAT-033 |
 | T12 | Our own books: the install, the opening, a month, the second reader's differences closed (decision 0021) | Section 9.1 |
 | T14a | The compact MCP at `/mcp/compact`: `ledger_commands`, `ledger_describe`, `ledger_run`, through the same gate and envelope (decision 0019) | With its detail |
 | T14b | The reference generator: `reference/<area>.md` from `describe`, written again when a pack or a module changes | With its detail |
@@ -1136,7 +1134,6 @@ verification report; one pull request.
 | T13 | Exit: DEP-003 (each module alone), the summary, the hand-check sheet rehearsed, the re-estimate | DEP-003 |
 
 **The founder's part:**
-- T11 waits for his answer on the confirm rule.
 - T14e's TLS part waits for his answer on X25519 (decision 0019, point 6).
 - T12 needs the company's papers for one month. It waits for no outside review (decision 0021).
 - Nothing else in M8 waits for a decision.
@@ -5104,3 +5101,65 @@ orders of one shirt were 37 faults, and none of them said what to do.
 - **A product gone from the file** is not closed; a changed title is said and not taken.
 - **Whether the product file's quantity has sold and unsent goods taken off** isn't said on the help page. A first real file must show it; the preview says that nothing is taken off.
 - **Not proven until a real shop's product file is read.**
+
+## 33. (kept free: `run-world` stands in section 3.4)
+
+## 34. Task 11 in detail: a business of one person
+
+A rule that asks for approval asks for **another** person: neither who asked, nor the person an agent asked for (decision 0007). In a
+business of one person nobody is left. What the owner's agent asked (a refund over the shop's limit, a large discount) waited seven
+days and expired; and the owner's own journal over the seller pack's S$2,000.00 did too.
+
+### 34.1 The rule
+
+- **What an agent asks is decided by its person where nobody else could:** nobody who may approve where it lands, and may run what is
+  held within their own limits. In every other business nothing changes.
+- **It is asked when it is decided,** not when it was asked. When a second person joins who could, the request is theirs from that moment, and the first is told who.
+- **A person's own command goes through where nobody else may approve,** and the answer warns with the rule's own words. They have just decided it themselves.
+  Its event keeps `nobody_to_ask`, so the history shows which rules had nobody to answer.
+- **An own command that waits, for a manager whose limit turns out to be too low,** is theirs to decide as well, by the same question.
+- **Decided alone, it is decided on the approval page,** where there is one and the person is enrolled: with two people between an agent and the books a shared key is one of two, here it is the only one, and it may lie
+  beside the agent's. `tql` and `/mcp` answer with the link (`approval.on-the-page`). Without a page a key decides, and the answer says so (`approval.by-a-key`). **It keeps out an agent that errs, not a thief:** whoever holds the
+  owner's key can enrol the owner anew and decide there.
+- **Who may approve nothing is asked nothing:** a request that lands in no shop, a new customer, named every active person until core migration 0101.
+- **What stays as it is:** a rule that refuses; an effect this program doesn't know; what somebody may only propose; an agent, which never approves; the approver's own permission, reach and limits.
+- **The history says it without a new column:** the event's `approved_by` is the person the agent acted for, and `nobody_else` says why.
+
+### 34.2 Why not an effect of its own
+
+The first plan had two new effects, `confirm` and `approval-or-confirm`, a command `approval.confirm`, a column in the chain's hash, and new versions of the packs. Since then the gate decides who may approve when it is asked, and an
+agent's person already decides what it only proposed. So one question is enough: *could anybody else?* The packs that are installed work as they are, and an owner has no switch to find.
+
+**It loosens nothing below the owner.** Every business has its built-in `owner`: never disabled (`actor.built-in`), their grant never revoked (`grant.built-in`), everywhere and without a limit. So for every
+other person there is always one who could: staff, managers, their agents, somebody whose grant has ended. The two ways that open here open for the owner and their agents alone. That hangs on those two refusals,
+and a test names both.
+
+**Can it be bent?** An owner can take a manager's role away, decide, and give it back. The three events stand in the history, and an owner can change every role anyway. Nobody else can.
+
+### 34.3 What it must do
+
+`crates/ledger-gate/tests/alone.rs`.
+
+| Case | Promise | Test |
+|---|---|---|
+| GAT-031 | the owner decides what their agent asks, and the agent is told so | `the_owner_decides_what_their_own_agent_asks` |
+| GAT-031 | a manager's agent waits for the owner, as before | `an_agent_of_a_manager_waits_for_the_owner` |
+| GAT-032 | as soon as there is somebody, it is theirs | `as_soon_as_there_is_somebody_it_is_theirs` |
+| GAT-032 | who may approve but not run it is nobody | `who_may_approve_but_not_run_it_is_nobody` |
+| GAT-033 | a person's own word counts where there is nobody else, and is told | `a_person_s_own_word_counts_where_there_is_nobody_else` |
+| GAT-033 | a rule that refuses goes on refusing | `a_rule_that_refuses_refuses_the_owner_too` |
+| GAT-031 | nobody below the owner is ever alone | `nobody_below_the_owner_is_ever_alone` |
+| GAT-032 | an own command waits only for who could | `the_owner_s_own_waits_only_for_who_could` |
+| GAT-032 | who may approve nothing isn't asked | `who_may_approve_nothing_is_not_asked` |
+| GAT-032 | never more than the agent holds; a second agent decides nothing | `an_agent_whose_role_has_gone_records_nothing` |
+| GAT-032 | a proposal that a rule holds too is another's | `a_proposal_that_a_rule_holds_too_is_another_s` |
+| GAT-033 | a row of a file | `import_apply.rs`, `a_row_of_an_owner_alone_waits_for_nobody` |
+| GAT-034 | decided on the page, not by a key | `approval_page.rs`, `who_is_alone_decides_on_the_page` |
+| GAT-034 | the list and the description say it | `the_list_and_the_description_say_it` |
+
+### 34.4 Not in it
+
+- **The answer to a held command** names who may approve by their role; whether their limit is enough is asked when it is decided, and the list and the page name only who could.
+- **A second look at a request that was asked twice** (an agent under two keys): nobody else looks here.
+- **A page that shows what would happen now,** the result of a dry run beside the inputs.
+- **A question in the guided set-up:** "From what amount do you want to be asked before your agent moves money?" The manual gives the rule.

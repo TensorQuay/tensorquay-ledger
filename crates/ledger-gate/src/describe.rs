@@ -13,6 +13,35 @@ use std::collections::BTreeMap;
 const ITEMS: i64 = 50;
 
 impl Gate {
+    /// What the rules that ask for approval come to for somebody nobody else may approve for, at the root: the words of a rule say
+    /// "waits for approval", and theirs doesn't (M8).
+    async fn held_where_alone(&self, principal: &Principal) -> Result<Option<String>, ErrorBody> {
+        let person = match (principal.kind.as_str(), &principal.on_behalf_of) {
+            ("person", _) => principal.actor.as_str(),
+            ("agent", Some(person)) => person.as_str(),
+            _ => return Ok(None),
+        };
+        let mut look = self.unsigned().await?;
+        let others: bool = sqlx::query_scalar(
+            "select jsonb_array_length(control.approvers(jsonb_build_object('proposer', $2::text, 'units', \
+                      (select jsonb_agg(u.id::text) from foundation.org_unit u where u.business_id = $1::uuid and u.parent_id is null)))) > 0",
+        )
+        .bind(&self.business)
+        .bind(person)
+        .fetch_one(&mut *look)
+        .await
+        .map_err(database)?;
+        look.rollback().await.map_err(database)?;
+        Ok((!others).then(|| {
+            if principal.kind == "agent" {
+                format!("Nobody but {person} may approve here: what these rules hold of yours, {person} decides")
+            } else {
+                "Nobody else may approve here: what you do yourself goes through, with a warning, and what your agent asks is yours to decide"
+                    .to_string()
+            }
+        }))
+    }
+
     pub(crate) async fn business_described(
         &self,
         principal: &Principal,
@@ -148,6 +177,9 @@ impl Gate {
             "held_by": held_by,
             "may": may,
         });
+        if let Some(note) = self.held_where_alone(principal).await? {
+            described["held_by_note"] = json!(note);
+        }
         if let Some(sales) = sales {
             described["sales"] = sales;
         }

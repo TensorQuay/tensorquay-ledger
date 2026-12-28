@@ -89,8 +89,8 @@ breaks "the skill lets a journal stand in for a refund" $S \
   'never go round it: a refund refused or waiting is not made by a journal.' \
   'never go round it.'
 breaks "the skill goes on after a held command" $S \
-  '  and stop.' \
-  '  and carry on.'
+  '(if that is them, say so), and stop.' \
+  '(if that is them, say so), and carry on.'
 
 # --- the tasks (the evaluation's tests, through the real service) -----------------------------------------------------
 runner=eval

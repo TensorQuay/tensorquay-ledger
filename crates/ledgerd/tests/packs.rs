@@ -292,6 +292,7 @@ async fn pck_007_a_trade_pack_cannot_loosen_a_country_rule() {
     let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
+    a_manager(&service);
     installed_ok(&db, "ref-domain-1.0.toml");
     installed_ok(&db, "ref-country-1.0.toml");
     let before = events(&db).await.len();
@@ -372,6 +373,7 @@ async fn pck_008_the_service_cannot_install_a_pack() {
     let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
+    a_manager(&service);
     let digest = "0".repeat(128);
     for arguments in [
         vec![
@@ -616,6 +618,7 @@ async fn pck_018_the_business_s_own_rules_do_not_judge_the_installer() {
     let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
+    a_manager(&service);
     // the business holds every new account for approval
     let (exit, reply) = tql(
         &service,
@@ -697,6 +700,21 @@ fn removed_ok(db: &TestDb, code: &str) -> Value {
     assert_eq!(exit, 0, "{code}: {said}");
     serde_json::from_str(said.lines().next().unwrap_or_default())
         .unwrap_or_else(|_| panic!("{said}"))
+}
+
+/// A manager beside the owner: what waits, waits for somebody. An owner alone isn't held (`ledger-gate/tests/alone.rs`).
+fn a_manager(service: &Service) {
+    for (words, key) in [
+        ("actor add --code mei --kind person", "mei"),
+        (
+            "role grant --actor mei --role manager --units ROOT",
+            "mei-manager",
+        ),
+    ] {
+        let mut arguments: Vec<&str> = words.split(' ').collect();
+        arguments.extend(["--key", key]);
+        tql_ok(service, &arguments);
+    }
 }
 
 fn tql_ok(service: &Service, arguments: &[&str]) -> Value {
@@ -784,6 +802,7 @@ async fn pck_012_and_021_removal_retires_history_stays_and_a_removed_pack_is_not
     let db = support::fresh().await;
     business(&db).await;
     let service = service(&db).await;
+    a_manager(&service);
     for file in [
         "ref-domain-1.0.toml",
         "ref-country-1.0.toml",

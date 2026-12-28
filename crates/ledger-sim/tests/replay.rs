@@ -186,8 +186,8 @@ fn the_setup_comes_first_through_the_same_commands() {
     );
     assert_eq!(
         names.len(),
-        units + accounts + 1 + parties + rules + 2 + 3,
-        "the fields, accounts, the item, the parties, the rules, two openings, three commands of day 1"
+        units + accounts + 1 + parties + rules + 2 + 2 + 3,
+        "the fields, accounts, the item, the parties, the rules, two openings, who may approve and their role, three commands of day 1"
     );
     let alice = steps
         .iter()

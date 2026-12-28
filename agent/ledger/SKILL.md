@@ -70,8 +70,8 @@ tql journal post --kind money --line account=CASH,amount_minor=1500,currency=SGD
 - 1 (`error`): send again only when `error.retry` is true.
 - 2 (`refused`): a rule refused it. `error.rule` and `error.message` say which rule, and what would satisfy it.
   Tell the person; never go round it: a refund refused or waiting is not made by a journal.
-- 3 (`needs_approval`): held for a person's approval. Tell the person the request number and who may approve it,
-  and stop.
+- 3 (`needs_approval`): held for a person's approval. Tell the person the request number and who may approve it
+  (if that is them, say so), and stop.
   With `approval_url`, give them that link: they decide there.
 - 4 (`invalid`): an input is wrong. Fix it and try again.
 - 5 (`forbidden`): you, or your person, may not do this. Tell the person; never look for another way.

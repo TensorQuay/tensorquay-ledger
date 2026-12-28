@@ -252,6 +252,7 @@ pub fn steps(world: &World) -> Result<Vec<Step>, String> {
     let prefix = format!("{}-{}", setup.profile, world.seed());
     let mut steps = setup_steps(setup, &prefix)?;
     steps.extend(people_steps(world, &prefix));
+    steps.extend(approver_steps(world, &prefix));
     for command in world.commands() {
         let mut args = command_args(command, &setup.zone)?;
         if world.has_people() {
@@ -270,6 +271,21 @@ pub fn steps(world: &World) -> Result<Vec<Step>, String> {
         });
     }
     Ok(steps)
+}
+
+/// Where a rule holds what the owner asks, somebody else who may approve it: an owner alone isn't held (M8, task 11). They do nothing, so
+/// the world's books are what they were.
+fn approver_steps(world: &World, prefix: &str) -> Vec<Step> {
+    if world.has_people() || world.setup().rules.is_empty() {
+        return Vec::new();
+    }
+    [
+        format!("actor add --code approver --kind person --key {prefix}-setup-actor-approver"),
+        format!("role grant --actor approver --role manager --units ROOT --key {prefix}-setup-role-approver"),
+    ]
+    .into_iter()
+    .map(|line| recorded(line.split(' ').map(String::from).collect()))
+    .collect()
 }
 
 /// The people of a world (M8, task 10a): each made by the owner, given their role at their units, and a credential of their own.

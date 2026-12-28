@@ -216,6 +216,14 @@ With the shop's packs (version 1.1), and never more than its person may:
 
 What waits for its person waits for a manager or the owner where that person may approve nothing, as staff may not.
 
+**If you run the business alone,** you decide what your agent asks. A rule asks for another person's approval, and as long as there is nobody
+else who could give it, that is you. What you do yourself isn't held: the answer says which rule would have asked another person. As soon as
+somebody else could approve it, such as a manager, both wait for them. One whose own limit is lower than the amount could not, so it stays yours.
+- **You decide it on the approval page,** where there is one and you are enrolled: `tql approval approve` then gives you the link and decides nothing.
+  Without a page your key alone decides, and the answer says so. **Keep your own key away from your agent:** whoever holds it decides in your name.
+- **Two names of your own?** If you work as `mei` and keep `owner` for the settings, you aren't alone for the ledger: what Mei's agent asks waits
+  for the owner. Sign in as the owner to decide it.
+
 - **The limits on refunds guard against mistakes, not against everything.** An agent that keeps the books enters bills and expenses as
   journals, and a journal can also pay money out, past those limits.
 - **To be asked first,** set this rule. A journal of your back-office agent over S$150.00 then waits for approval:
@@ -236,7 +244,7 @@ The page says first why it waits, in the rule's own sentence: "money given back 
 paid". Whoever set the rule wrote that sentence; "The rule, word for word" under it opens what the rule really does. The
 shop's packs bring theirs from Sales 1.3 and Stock 1.2: an earlier install gets them with `ledgerd pack upgrade`.
 The decision is the same as `tql approval approve`, with the same checks: the person who asked, or the person an agent
-asked for, does not decide.
+asked for, does not decide, unless [nobody else could](#what-your-agent-may-do).
 
 **What is approved later stands on the day it was asked.** A refund asked on Monday and approved on Wednesday is recorded on Monday, where the
 command takes a day and the request named none; the page, `tql approval list` and `tql approval get` say the day while it waits. The

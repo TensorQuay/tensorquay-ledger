@@ -76,8 +76,8 @@ breaks 'the reason is gone from the field' $P \
   '            shown["reason_written"] = Value::from(written);' \
   '            shown["reason_written"] = Value::from(written.map(|_| ""));'
 breaks 'only who could decide it then is named' $G \
-  '                for noted in self.approvers_now(number, &shown["rules"]).await? {' \
-  '                for noted in shown["approvers"].as_array().cloned().unwrap_or_default() {'
+  '                shown["for"] = json!(self.deciders(number).await?);' \
+  '                shown["for"] = shown["approvers"].clone();'
 breaks 'a figure of another day passes for today' $S \
   '    earlier' \
   '    false'

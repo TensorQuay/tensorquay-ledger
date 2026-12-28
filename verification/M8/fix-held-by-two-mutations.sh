@@ -112,8 +112,8 @@ breaks 'nobody takes back their own request' $G \
   '        if decision == Decision::Reject && self.made_request(principal, number).await? {' \
   '        if false {'
 breaks 'whose request it is may approve it too' $G \
-  '        if principal.actor == proposer || (!proposed && person == Some(principal.actor.as_str())) {' \
-  '        if false {'
+  '        if alone && let Some(other) = self.another_could(number, asked, others).await? {' \
+  '        if alone && number.is_empty() && let Some(other) = self.another_could(number, asked, others).await? {'
 breaks 'a withdrawal is recorded as a decision' $G \
   '            result["withdrawn_by"] = json!(principal.actor);' \
   '            result["status"] = json!("rejected");'
