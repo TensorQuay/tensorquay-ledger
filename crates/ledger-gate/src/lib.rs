@@ -86,6 +86,10 @@ pub const DEFAULT_VERIFY_PART: i32 = 2_000;
 use ledger_control::rules::{self, Verdict};
 pub use ledger_control::{Permit, Principal, Reach};
 
+/// Who may approve what lands where, as far as one answer has asked it already: a list of requests asks it of the same few (M8).
+#[derive(Default)]
+pub(crate) struct Others(std::sync::Mutex<std::collections::HashMap<String, Vec<String>>>);
+
 /// An approval being carried out (M4, task 5): the request, the rules that held it (all set aside now), the approver.
 struct Approval {
     request: String,
@@ -95,6 +99,8 @@ struct Approval {
     asked: rules::Dated,
     /// Whether the command stands on that day by the gate's word and not by its own.
     given: bool,
+    /// The approver asked for it themselves, or their agent did, and nobody else could decide it (M8).
+    alone: bool,
 }
 
 /// What a held command runs with once it is approved (M8): its inputs, and where it takes a moment and named none, the
@@ -198,6 +204,35 @@ async fn the_day_of(
         words,
         ago: ago.into(),
     }))
+}
+
+/// Who may approve what lands in these units, as the roles are: neither who asked nor the person an agent asked for, but where `own`
+/// holds say so, or where there is nobody else: then that person, if they may approve at all (M8, a business of one person).
+async fn who_approves(
+    tx: &mut Transaction<'static, Postgres>,
+    units: &Value,
+    proposer: &str,
+    person: Option<&str>,
+    own: bool,
+) -> Result<Value, ErrorBody> {
+    let sql = "select control.approvers($1)";
+    if !own && person.is_some() {
+        let others = kernel_call(
+            tx,
+            sql,
+            json!({"units": units, "proposer": proposer, "person": person}),
+        )
+        .await?;
+        if !a_list(&others)?.is_empty() {
+            return Ok(others);
+        }
+    }
+    kernel_call(
+        tx,
+        sql,
+        json!({"units": units, "proposer": proposer, "person": null}),
+    )
+    .await
 }
 
 /// A request that is no longer pending.
@@ -1491,7 +1526,8 @@ impl Gate {
         let theirs = ["proposed_by", "on_behalf_of", "decided_by"]
             .iter()
             .any(|whose| asked[*whose] == json!(actor));
-        let decides = self.decides(&person, number).await?;
+        let may = self.decides(&person, number).await?;
+        let decides = may.as_ref().map(waiting::May::decides);
         let named = theirs
             || match decides {
                 Some(now) => now,
@@ -1576,21 +1612,11 @@ impl Gate {
             let asked_for_it = self.made_request(&person, number).await?;
             let approves = decides == Some(true) && runs;
             shown["may"] = json!({"approve": approves, "reject": decides == Some(true) || asked_for_it,
-                                  "asked_for_it": asked_for_it});
+                                  "asked_for_it": asked_for_it,
+                                  "nobody_else": matches!(may, Some(waiting::May::Alone))});
             if !approves && runs {
-                let mut who = Vec::new();
                 // asked now: somebody may have become a manager since it was asked (M8)
-                for noted in self.approvers_now(number, &shown["rules"]).await? {
-                    let one = Principal {
-                        actor: noted.as_str().unwrap_or_default().to_string(),
-                        kind: "person".to_string(),
-                        on_behalf_of: None,
-                    };
-                    if self.decides(&one, number).await? == Some(true) {
-                        who.push(noted);
-                    }
-                }
-                shown["for"] = Value::Array(who);
+                shown["for"] = json!(self.deciders(number).await?);
             }
         }
         Ok(PageView::Request(shown))
@@ -1752,7 +1778,7 @@ impl Gate {
         // is another
         let key = format!("page-{}-{decision}-{rules_shown}", session.id);
         Ok(PageDecision::Done(Box::new(
-            self.run_as(&session.principal, command, &asked, Some(&key), false)
+            self.run_by(&session.principal, command, &asked, Some(&key), false, true)
                 .await,
         )))
     }
@@ -2067,8 +2093,22 @@ impl Gate {
         key: Option<&str>,
         dry_run: bool,
     ) -> Reply {
+        self.run_by(principal, command, request, key, dry_run, false)
+            .await
+    }
+
+    /// `run_as`, and whether it is a press on the approval page, where the authenticator's code stands behind it (M8).
+    async fn run_by(
+        &self,
+        principal: &Principal,
+        command: &str,
+        request: &CommandRequest,
+        key: Option<&str>,
+        dry_run: bool,
+        on_page: bool,
+    ) -> Reply {
         let whole = self
-            .run_whole(principal, command, request, key, dry_run)
+            .run_whole(principal, command, request, key, dry_run, on_page)
             .await;
         self.told_to(principal, command, whole).await
     }
@@ -2106,6 +2146,7 @@ impl Gate {
         request: &CommandRequest,
         key: Option<&str>,
         dry_run: bool,
+        on_page: bool,
     ) -> Reply {
         let correlation = correlation_id(command);
         let Some(handler) = self.catalogue().command(command) else {
@@ -2266,6 +2307,7 @@ impl Gate {
                     key,
                     &correlation,
                     digest.as_deref(),
+                    on_page,
                 )
                 .await;
         }
@@ -3279,7 +3321,21 @@ impl Gate {
             holding.push(rules::other_day(command, &principal.actor, dated));
         }
         let judged = Value::Array(holding);
-        let warnings = match rules::verdict(&judged) {
+        let mut verdict = rules::verdict(&judged);
+        // a person's own command that a rule holds for another's approval, and there is no other: they have just decided it
+        // themselves, and are told of the rule. Its event names the rules nobody was there to answer (M8)
+        let mut nobody_to_ask = Vec::new();
+        let own_word = principal.kind == "person" && approval.is_none();
+        if own_word
+            && let Verdict::Hold { rules, warnings } = &verdict
+            && rules::asks_for_approval(rules)
+            && a_list(&who_approves(&mut tx, &json!(landed), &principal.actor, None, false).await?)?
+                .is_empty()
+        {
+            nobody_to_ask = rules.iter().map(|rule| rule["code"].clone()).collect();
+            verdict = Verdict::Warn(rules::nobody_else(rules, warnings));
+        }
+        let warnings = match verdict {
             Verdict::Allow => Vec::new(),
             Verdict::Warn(warnings) => warnings,
             // in an approval, a rule that did not hold it when it was asked: the request waits still, now for that rule
@@ -3435,10 +3491,17 @@ impl Gate {
             "actor": principal.actor, "on_behalf_of": principal.on_behalf_of,
             "idempotency_key": key, "correlation_id": correlation, "inputs_digest": digest,
         });
+        if !nobody_to_ask.is_empty() {
+            event["result"]["nobody_to_ask"] = json!(nobody_to_ask);
+        }
         // the held command, approved: its event names the approver, and the request closes by the same event
         if let Some(approval) = approval {
             event["approved_by"] = json!(approval.approver);
             event["result"]["request"] = json!(approval.request);
+            // who asked and who decided are one person: the history says that there was no other
+            if approval.alone {
+                event["result"]["nobody_else"] = json!(true);
+            }
             kernel_call(
                 &mut tx,
                 "select control.close_request($1)",
@@ -3515,15 +3578,13 @@ impl Gate {
             let first = &holding[0];
             let codes: Vec<&Value> = holding.iter().map(|rule| &rule["code"]).collect();
             let waits: Vec<&Value> = holding.iter().map(|rule| &rule["expires_after"]).collect();
-            let person = if rules::own_person_decides(codes.iter().copied()) {
-                None
-            } else {
-                principal.on_behalf_of.as_deref()
-            };
-            let approvers = kernel_call(
+            let own = rules::own_person_decides(codes.iter().copied());
+            let approvers = who_approves(
                 &mut tx,
-                "select control.approvers($1)",
-                json!({"units": landed, "proposer": principal.actor, "person": person}),
+                &json!(landed),
+                &principal.actor,
+                principal.on_behalf_of.as_deref(),
+                own,
             )
             .await?;
             let kept = kernel_call(
@@ -3606,6 +3667,7 @@ impl Gate {
     /// person, and allowed to run the held command itself, where it lands and within its own limits. An approval runs
     /// the command again as its proposer, on the state as it is now, with the rule that held it set aside; if that is
     /// refused, the request closes as refused.
+    #[allow(clippy::too_many_arguments)]
     async fn decide(
         &self,
         principal: &Principal,
@@ -3614,6 +3676,7 @@ impl Gate {
         key: &str,
         correlation: &str,
         digest: Option<&str>,
+        on_page: bool,
     ) -> Reply {
         let number = request
             .inputs
@@ -3630,6 +3693,7 @@ impl Gate {
                 key,
                 correlation,
                 digest,
+                on_page,
             )
             .await
         {
@@ -3656,6 +3720,7 @@ impl Gate {
         key: &str,
         correlation: &str,
         sent_digest: Option<&str>,
+        on_page: bool,
     ) -> Result<Executed, ErrorBody> {
         // a dry run has no digest (as in execute()): it checks all, and writes nothing (H4: it decided for real)
         let dry_run = sent_digest.is_none();
@@ -3691,9 +3756,10 @@ impl Gate {
         let ends_unknown = decision == Decision::Reject
             && principal.kind == "person"
             && self.cannot_run(&asked).is_some();
-        if !ends_unknown {
-            self.may_decide(principal, number, &asked).await?;
-        }
+        let alone = !ends_unknown
+            && self
+                .may_decide(principal, number, &asked, &Others::default())
+                .await?;
 
         if decision == Decision::Reject {
             return self
@@ -3701,6 +3767,34 @@ impl Gate {
                 .await;
         }
 
+        // nobody else stands between who asked and the books: then it is the person at that moment who decides, not a stored key,
+        // which may lie beside their agent's. Where there is a page and they are enrolled, only there (M8)
+        let mut by_key = None;
+        if alone && !on_page {
+            let page = self.page.is_some() && self.public.is_some();
+            if page && self.is_enrolled(principal).await? {
+                let there = ErrorBody::new(
+                    ledger_api::ErrorCode::Refused,
+                    format!(
+                        "nobody else could approve {number}, so it is yours to decide, on the approval page: a key alone doesn't"
+                    ),
+                )
+                .with_rule("approval.on-the-page", "access")
+                .with_fact("request", number);
+                return Err(self.linked(there, &json!(number)));
+            }
+            by_key = Some(json!({
+                "warning": "approval.by-a-key",
+                "message": if page {
+                    format!(
+                        "nobody else could approve it, and your key alone decided. With an authenticator it is asked on the approval page: \
+                         tql signin enrol --actor {}", principal.actor
+                    )
+                } else {
+                    "nobody else could approve it, and your key alone decided: keep it away from your agent".to_string()
+                },
+            }));
+        }
         let (proposer, person) = (
             asked["proposer"].as_str().unwrap_or_default(),
             asked["person"].as_str(),
@@ -3740,6 +3834,7 @@ impl Gate {
             approver: principal.actor.clone(),
             asked: asked_then.on,
             given: asked_then.given,
+            alone,
         };
         let digest = self.digest(&asked["inputs"]).await?;
         let may = self
@@ -3765,7 +3860,10 @@ impl Gate {
             Err(error) => Err(error),
         };
         match outcome {
-            Ok(done) => Ok(done),
+            Ok(mut done) => {
+                done.warnings.extend(by_key);
+                Ok(done)
+            }
             // a fault of the service, or another decision first: the request is as it was
             Err(error)
                 if error.code == ErrorCode::Error
@@ -3887,14 +3985,16 @@ impl Gate {
 
     /// Whether a request that waits is this principal's to decide, as things stand now (M4, task 5): `asked` is the request as
     /// `control.open_request` gives it. A person; not who asked, nor whom it was asked for, but for what their own agent may only
-    /// propose; who may run the held command themselves, with these inputs, where it lands and within their own limits. The
-    /// approval asks it, and so do the list and the approval page: whoever is told "you may decide this" may.
+    /// propose, and where nobody else could decide it; who may run the held command themselves, with these inputs, where it lands and
+    /// within their own limits. The approval asks it, and so do the list and the approval page: whoever is told "you may decide this"
+    /// may. The answer is whether they decide it because nobody else could.
     pub(crate) async fn may_decide(
         &self,
         principal: &Principal,
         number: &str,
         asked: &Value,
-    ) -> Result<(), ErrorBody> {
+        others: &Others,
+    ) -> Result<bool, ErrorBody> {
         let forbidden = |message: String| {
             ErrorBody::new(ErrorCode::Forbidden, message)
                 .with_rule("access.not-permitted", "access")
@@ -3909,13 +4009,26 @@ impl Gate {
             asked["proposer"].as_str().unwrap_or_default(),
             asked["person"].as_str(),
         );
-        // the person an agent acted for decides what it only proposed (M4, task 6) or dated on another day (M8), never
-        // what a rule held
+        // what a rule held is another person's, as long as there is one who could: asked now, as somebody may have come or gone (M8).
+        // What they only proposed, a person never decides themselves (M4, task 6)
         let proposed = rules::own_person_decides(asked["rules"].as_array().into_iter().flatten());
-        if principal.actor == proposer || (!proposed && person == Some(principal.actor.as_str())) {
+        let own = principal.actor == proposer;
+        if own && proposed {
             return Err(forbidden(format!(
                 "{} proposed {number}: another person decides",
                 principal.actor
+            )));
+        }
+        let alone = own || (!proposed && person == Some(principal.actor.as_str()));
+        if alone && let Some(other) = self.another_could(number, asked, others).await? {
+            return Err(forbidden(format!(
+                "{} asked for {number}{}: another person decides, {other} for one",
+                proposer,
+                if own {
+                    String::new()
+                } else {
+                    format!(" for {}", principal.actor)
+                }
             )));
         }
         let command = asked["command"].as_str().unwrap_or_default().to_string();
@@ -3954,7 +4067,7 @@ impl Gate {
         }
         // no limits, nothing to ask the database
         if !permit.is_limited() {
-            return Ok(());
+            return Ok(alone);
         }
         let mut limits = self.session(principal).await?;
         let within = ledger_control::keep_limits(
@@ -3998,7 +4111,8 @@ impl Gate {
                 "{} may not decide {number}: {}",
                 principal.actor, error.message
             ))
-        })
+        })?;
+        Ok(alone)
     }
 
     /// Why this version can't run what a request that waits holds, in words; none when it can, or when it waits no more.
@@ -4159,29 +4273,102 @@ impl Gate {
         }))
     }
 
-    /// Who may decide a request as the roles are now, found as they were when it was asked.
-    async fn approvers_now(&self, number: &str, rules: &Value) -> Result<Vec<Value>, ErrorBody> {
-        let Some(whose) = self.whose(number).await? else {
-            return Ok(Vec::new());
-        };
-        let codes = rules
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|rule| &rule["code"]);
-        let person = whose
-            .person
-            .as_deref()
-            .filter(|_| !rules::own_person_decides(codes));
+    /// Whether this person has an authenticator for the approval page.
+    async fn is_enrolled(&self, principal: &Principal) -> Result<bool, ErrorBody> {
+        let mine = self.sign_ins(principal).await?;
+        let mut rows = mine["rows"].as_array().into_iter().flatten();
+        Ok(rows.any(|row| row["actor"] == json!(principal.actor)))
+    }
+
+    /// Who could decide a request as things stand: they may approve where it lands, and may run what it holds within their own limits;
+    /// where nobody else could, who asked for it, if they are a person (M8).
+    async fn approvers_now(&self, number: &str, asked: &Value) -> Result<Vec<String>, ErrorBody> {
+        let others = Others::default();
+        let rules = asked["rules"].as_array().into_iter().flatten();
+        let own = rules::own_person_decides(rules);
+        let person = if own { &Value::Null } else { &asked["person"] };
+        let mut could = Vec::new();
+        for one in self.may_approve(asked, person, &others).await? {
+            if self.could(&one, number, asked, &others).await? {
+                could.push(one);
+            }
+        }
+        if could.is_empty() {
+            // the job asks too, and decides nothing
+            let whose = match asked["person"].as_str() {
+                Some(person) => Some(person),
+                _ if asked["proposer_kind"] == "person" => asked["proposer"].as_str(),
+                _ => None,
+            };
+            if let Some(one) = whose
+                && self.could(one, number, asked, &others).await?
+            {
+                could.push(one.to_string());
+            }
+        }
+        Ok(could)
+    }
+
+    /// Who may approve where a request lands, but who asked and this person: by their roles alone. Asked once for one answer.
+    async fn may_approve(
+        &self,
+        asked: &Value,
+        person: &Value,
+        others: &Others,
+    ) -> Result<Vec<String>, ErrorBody> {
+        let whom =
+            json!({"units": asked["units"], "proposer": asked["proposer"], "person": person});
+        let known = others
+            .0
+            .lock()
+            .ok()
+            .and_then(|seen| seen.get(&whom.to_string()).cloned());
+        if let Some(known) = known {
+            return Ok(known);
+        }
         let mut look = self.unsigned().await?;
-        let found = kernel_call(
-            &mut look,
-            "select control.approvers($1)",
-            json!({"units": whose.units, "proposer": whose.proposer, "person": person}),
-        )
-        .await?;
+        let found = kernel_call(&mut look, "select control.approvers($1)", whom.clone()).await?;
         look.rollback().await.map_err(database)?;
-        Ok(found.as_array().cloned().unwrap_or_default())
+        let found: Vec<String> = (a_list(&found)?.iter())
+            .filter_map(|one| one.as_str().map(str::to_string))
+            .collect();
+        if let Ok(mut seen) = others.0.lock() {
+            seen.insert(whom.to_string(), found.clone());
+        }
+        Ok(found)
+    }
+
+    /// Whether this person, who may approve, could decide the request.
+    async fn could(
+        &self,
+        who: &str,
+        number: &str,
+        asked: &Value,
+        others: &Others,
+    ) -> Result<bool, ErrorBody> {
+        let one = Principal {
+            actor: who.to_string(),
+            kind: "person".to_string(),
+            on_behalf_of: None,
+        };
+        let may = Box::pin(self.may_decide(&one, number, asked, others)).await;
+        Ok(waiting::may(may)?.decides())
+    }
+
+    /// Another than who asked, and than the person their agent asked for, who could approve a request as things stand. None in a business
+    /// of one person: there they decide it themselves (M8). It goes no deeper: of anybody it asks here, nobody else is asked.
+    async fn another_could(
+        &self,
+        number: &str,
+        asked: &Value,
+        others: &Others,
+    ) -> Result<Option<String>, ErrorBody> {
+        for one in self.may_approve(asked, &asked["person"], others).await? {
+            if self.could(&one, number, asked, others).await? {
+                return Ok(Some(one));
+            }
+        }
+        Ok(None)
     }
 
     /// Whether a request is the principal's to find, by the command or read they use (M8): they made it, it was made for

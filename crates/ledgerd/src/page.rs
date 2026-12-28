@@ -682,6 +682,12 @@ fn request_page(request: &Value, token: &str) -> String {
         if may["approve"] != true && request["problem"].is_null() {
             body.push_str(&for_others(request));
         }
+        // they have read "another person approves" for as long as there was one
+        if may["approve"] == true && may["nobody_else"] == true {
+            body.push_str(
+                "<p><b>Nobody else here may approve it, so it is yours to decide.</b></p>",
+            );
+        }
         let approve = if may["approve"] == true {
             "<button type=\"submit\" name=\"decision\" value=\"approve\">Approve</button> "
         } else {

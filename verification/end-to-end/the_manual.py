@@ -13,7 +13,7 @@ def commands_of(page):
     return answers, lines
 
 
-def as_the_page_has_it(shop, tag, page, count, files, want):
+def as_the_page_has_it(shop, tag, page, count, files, want, then=None):
     """Every command of a page, in its order, in a shop that has nothing yet; then its money against sums made by hand."""
     first = shop.another(tag)
     first.section(f"a shop's first days, as {page} has it")
@@ -49,6 +49,8 @@ def as_the_page_has_it(shop, tag, page, count, files, want):
     }
     seen = {account: got.get(account, 0) for account in want}
     first.check("its money is the hand-made sums", seen == want, json.dumps(got))
+    if then:
+        then(first)
     first.ledgerd("job", "run", "reconcile", what="the night's check is clean", test=lambda done: '"count":0' in done.replace(" ", ""))
     shop.also |= set(first.sql("select distinct command from kernel.event").split())
     shop.joined_by(first)
@@ -75,4 +77,26 @@ def an_online_shops_first_days(shop, sums):
         "SALES": -24600,
         "INVENTORY": 34200,
         "GST-OUTPUT": 0,
-    })
+    }, then=alone_with_an_agent)
+
+
+def alone_with_an_agent(first):
+    """Who runs a shop alone: a rule asks for another person, and there is none, so the owner decides what their agent asks."""
+    first.person("helper", "agent", "owner", "back-office-agent", "ROOT")
+    paid = "--payment method=card,amount=177.00"
+    sold = first.do(
+        f"sale record --location LOC-HOME --line sku=LINEN-SHIRT-M,quantity=3,unit_price=59.00 {paid}",
+        what="three shirts, S$177.00",
+    )
+    asked = first.do(
+        f"refund record --of {sold.get('document')} --line sku=LINEN-SHIRT-M,quantity=3 --restock true {paid}",
+        who="helper",
+        code=3,
+        what="their agent's refund of it waits, for the owner",
+        test=lambda x: x["facts"]["approvers"] == ["owner"],
+    )
+    first.do(
+        f"approval approve --request {(asked.get('facts') or {}).get('request')}",
+        dry=False,
+        what="who is alone here, so they decide it",
+    )

@@ -519,6 +519,31 @@ async fn apply_is_refused_where_the_batch_does_not_take_it() {
     db.drop().await;
 }
 
+/// A file applied by an owner who is alone: a row that a rule would hold for another person is recorded, with a warning.
+#[tokio::test]
+async fn a_row_of_an_owner_alone_waits_for_nobody() {
+    let db = TestDb::fresh().await;
+    business(&db).await;
+    let g = Gate::open(db.app.clone()).await.unwrap();
+    let there =
+        json!({"code": "C-0003", "kind": "person", "name": "Held Already", "roles": ["customer"]});
+    ok(&g, "party.add", there, "there").await;
+    let rule = json!({"code": "party.phone-change", "applies_to": "command:party.update", "effect": "approval",
+                      "condition": "changed.any(f, f.name == \"phone\")"});
+    ok(&g, "rule.set", rule, "rule-phone").await;
+    let mapping =
+        json!({"proposed": true, "fixed": {"roles": "customer"}, "on_duplicate": "update"});
+    let (batch, mapping_digest) = previewed(&g, &four(), mapping, "four").await;
+    let first = plan(&g, "owner", &batch).await;
+    let reply = apply_row(&g, "owner", &first, &mapping_digest, 3).await;
+    assert!(reply.is_ok(), "{reply:?}");
+    assert_eq!(
+        reply.warnings()[0]["rule"],
+        "party.phone-change",
+        "{reply:?}"
+    );
+}
+
 /// A row whose command is held for approval is held, with the request's number; it is not run again. Once the request
 /// is approved, the row is done, and its event is the approval's.
 #[tokio::test]

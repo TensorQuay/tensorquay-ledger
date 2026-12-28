@@ -1,0 +1,14 @@
+# evidence: alone-older-3-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M4/T5-approvals-mutations.sh nobody is listed to decide
+# when: 2026-12-28T00:06:29Z
+# commit: 036c956f clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M4/T5-approvals-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   nobody is listed to decide: 1 test(s) fail (asked the tests of last time)
+           gat_012_a_journal_over_the_limit_is_held_and_its_request_is_an_event
+restored: the tests pass again on the code as it is
+breaks caught: 1; missed: 0
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

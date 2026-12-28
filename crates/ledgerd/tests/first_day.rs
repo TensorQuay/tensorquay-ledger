@@ -100,17 +100,17 @@ async fn w1_001_the_first_day_through_tql_leaves_the_record_equal_to_the_answer_
     );
     assert!(report.contains("replay: PASSED"), "{report}");
     assert!(
-        report.contains("28 steps run"),
-        "three units, four fields (M5), ten accounts, an item, three parties, two rules (M5), two openings, three commands: {report}"
+        report.contains("30 steps run"),
+        "three units, four fields (M5), ten accounts, an item, three parties, two rules (M5), two openings, an approver and their role, three commands: {report}"
     );
     assert!(report.contains("8 balances compared"), "{report}");
-    assert_eq!(events(&db).await, 28, "one event for each step");
+    assert_eq!(events(&db).await, 30, "one event for each step");
 
     // the same day again: every key has been used, so every step is a replay; nothing is written, and the record
     // still equals the answer key
     let again = replay(&service);
     assert_eq!(again.status.code(), Some(0), "{}", text(&again.stdout));
-    assert_eq!(events(&db).await, 28, "a repeated key writes nothing");
+    assert_eq!(events(&db).await, 30, "a repeated key writes nothing");
 
     // the comparison is real: one more sale by hand, and the record no longer equals the answer key
     let sale = tql(

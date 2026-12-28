@@ -161,6 +161,22 @@ fn warning_of(rule: &Value) -> Value {
     json!({"rule": rule["code"], "layer": rule["layer"], "message": words(rule)})
 }
 
+/// Whether all that holds a command is an approval that rules ask for: none of them of an effect this gate doesn't know, which
+/// holds whoever asks.
+pub fn asks_for_approval(rules: &[Value]) -> bool {
+    rules.iter().all(|rule| rule["effect"] == "approval")
+}
+
+/// What a person is told whose own command these rules would hold where nobody else could approve it (M8): each rule in its words,
+/// before the warnings there are.
+pub fn nobody_else(rules: &[Value], warnings: &[Value]) -> Vec<Value> {
+    let told = rules.iter().map(|rule| {
+        json!({"rule": rule["code"], "layer": rule["layer"],
+               "message": format!("{}. Nobody else may approve it here, so your own word counts", words(rule))})
+    });
+    told.chain(warnings.iter().cloned()).collect()
+}
+
 /// The code of the hold that a permission which only proposes makes (M4, task 6).
 pub const PROPOSE_ONLY: &str = "propose-only";
 
@@ -424,6 +440,12 @@ mod tests {
         assert_eq!(said.facts["rules"][1]["code"], "c");
         let newer = verdict(&json!([rule("d", "an-effect-of-a-later-version")]));
         assert!(matches!(newer, Verdict::Hold { .. }), "{newer:?}");
+        // and it holds a person who is alone too: only an approval that a rule asks for gives way (M8, T11)
+        assert!(!asks_for_approval(&[
+            json!({"effect": "approval"}),
+            json!({"effect": "newer"})
+        ]));
+        assert!(asks_for_approval(&[json!({"effect": "approval"})]));
         // each known effect has its words, and the unknown is not called a warning
         for (effect, said) in [
             ("refuse", "is refused"),

@@ -32,6 +32,21 @@ fn person_of(principal: &Principal) -> Option<Principal> {
         })
 }
 
+/// Whether somebody may decide a request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum May {
+    No,
+    Yes,
+    /// They, or their agent, asked for it, and nobody else could decide it (M8).
+    Alone,
+}
+
+impl May {
+    pub(crate) fn decides(&self) -> bool {
+        *self != May::No
+    }
+}
+
 /// A request as the list reads it: its facts, and `asked`, which has the shape of `control.open_request`.
 struct Listed {
     number: String,
@@ -98,16 +113,23 @@ impl Gate {
     }
 
     /// Whether the principal may decide a request now: they find it with the command that approves, and may run what it holds.
-    async fn decides_this(&self, principal: &Principal, one: &Listed) -> Result<bool, ErrorBody> {
+    async fn decides_this(
+        &self,
+        principal: &Principal,
+        one: &Listed,
+        others: &Others,
+    ) -> Result<May, ErrorBody> {
         if !pending(&one.asked)
             || self.cannot_run(&one.asked).is_some()
             || !self
                 .found(principal, "approval.approve", &one.number, &one.whose)
                 .await?
         {
-            return Ok(false);
+            return Ok(May::No);
         }
-        yes(self.may_decide(principal, &one.number, &one.asked).await)
+        may(self
+            .may_decide(principal, &one.number, &one.asked, others)
+            .await)
     }
 
     /// The same of one request by its number, for the approval page; none when it waits no more, as it is decided or past its time.
@@ -116,7 +138,7 @@ impl Gate {
         &self,
         principal: &Principal,
         number: &str,
-    ) -> Result<Option<bool>, ErrorBody> {
+    ) -> Result<Option<May>, ErrorBody> {
         let mut look = self.session(principal).await?;
         let asked = kernel_call(
             &mut look,
@@ -129,14 +151,29 @@ impl Gate {
             return Ok(None);
         }
         if self.cannot_run(&asked).is_some() {
-            return Ok(Some(
-                self.finds(principal, "approval.reject", number).await?,
-            ));
+            let ends = self.finds(principal, "approval.reject", number).await?;
+            return Ok(Some(if ends { May::Yes } else { May::No }));
         }
         if !self.finds(principal, "approval.approve", number).await? {
-            return Ok(Some(false));
+            return Ok(Some(May::No));
         }
-        yes(self.may_decide(principal, number, &asked).await).map(Some)
+        may(self
+            .may_decide(principal, number, &asked, &Others::default())
+            .await)
+        .map(Some)
+    }
+
+    /// Who could decide a request now, by code: for the page of one who can't.
+    pub(crate) async fn deciders(&self, number: &str) -> Result<Vec<String>, ErrorBody> {
+        let mut look = self.unsigned().await?;
+        let asked = kernel_call(
+            &mut look,
+            "select control.open_request($1 #>> '{}')",
+            json!(number),
+        )
+        .await?;
+        look.rollback().await.map_err(database)?;
+        self.approvers_now(number, &asked).await
     }
 
     /// `approval.list`.
@@ -175,6 +212,7 @@ impl Gate {
         }
         let rules = self.rules().await?;
         let (mut shown, mut looked_at, mut more) = (Vec::new(), 0, false);
+        let others = Others::default();
         'pages: loop {
             let page = self.requests_after(status, after.as_deref()).await?;
             let last = (page.len() as i64) < STEP;
@@ -190,7 +228,7 @@ impl Gate {
                     .found(principal, "approval.get", &one.number, &one.whose)
                     .await?;
                 if theirs {
-                    shown.push(self.request_line(principal, &one, &rules).await?);
+                    shown.push(self.request_line(principal, &one, &rules, &others).await?);
                 }
             }
             if last {
@@ -213,6 +251,7 @@ impl Gate {
         principal: &Principal,
         one: &Listed,
         rules: &Value,
+        others: &Others,
     ) -> Result<Value, ErrorBody> {
         let command = one.asked["command"].as_str().unwrap_or_default();
         let held: Vec<Value> = one.asked["rules"]
@@ -243,6 +282,7 @@ impl Gate {
             .filter(|day| day.ago != 0);
         tx.rollback().await.map_err(database)?;
         let waits = pending(&one.asked);
+        let yours = self.decides_this(principal, one, others).await?;
         let mut line = json!({
             "request": one.number,
             "status": one.asked["status"],
@@ -253,11 +293,18 @@ impl Gate {
             "rules": held,
             "expires_at": one.expires_at,
             "expires": self.on_its_clock(&json!(one.expires_at)).await?,
-            "yours": self.decides_this(principal, one).await?,
+            "yours": yours.decides(),
         });
+        if matches!(yours, May::Alone) {
+            line["nobody_else"] = json!(true);
+        }
         // a person asks their agent what waits for them: it may say so, and decides nothing
         if let Some(person) = person_of(principal) {
-            line["your_person"] = json!(self.decides_this(&person, one).await?);
+            let theirs = self.decides_this(&person, one, others).await?;
+            line["your_person"] = json!(theirs.decides());
+            if matches!(theirs, May::Alone) {
+                line["nobody_else"] = json!(true);
+            }
         }
         if let Some(problem) = self.cannot_run(&one.asked) {
             line["problem"] = json!(problem);
@@ -286,6 +333,8 @@ impl Gate {
             None => return Ok(()),
         };
         let (mut count, mut looked_at, mut more, mut after) = (0, 0, false, None);
+        // who may approve is asked once for this answer: the status is asked every few seconds
+        let others = Others::default();
         'pages: loop {
             let page = self.requests_after("pending", after.as_deref()).await?;
             let last = (page.len() as i64) < STEP;
@@ -301,7 +350,7 @@ impl Gate {
                     || self
                         .found(principal, "approval.get", &one.number, &one.whose)
                         .await?;
-                if sees && self.decides_this(&decides, &one).await? {
+                if sees && self.decides_this(&decides, &one, &others).await?.decides() {
                     count += 1;
                 }
                 if count == MOST_COUNTED {
@@ -329,11 +378,12 @@ const STATUSES: [&str; 5] = ["pending", "committed", "refused", "rejected", "exp
 
 /// What the gate says no to is a no, whatever its reason: one request nobody can judge must not take the list, the status and the
 /// description down for everybody. Only a fault of the service or its database is one.
-fn yes(asked: Result<(), ErrorBody>) -> Result<bool, ErrorBody> {
+pub(crate) fn may(asked: Result<bool, ErrorBody>) -> Result<May, ErrorBody> {
     match asked {
-        Ok(()) => Ok(true),
+        Ok(true) => Ok(May::Alone),
+        Ok(false) => Ok(May::Yes),
         Err(error) if error.code == ErrorCode::Error => Err(error),
-        Err(_) => Ok(false),
+        Err(_) => Ok(May::No),
     }
 }
 

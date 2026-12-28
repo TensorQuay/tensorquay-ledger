@@ -146,6 +146,7 @@ stand on the shelf.
 ## Where to look next
 
 - **Sales that aren't on the website** (a market, a friend): [You sell](SHOP-DAY.md#you-sell).
-- **An agent that brings the files in for you:** it prepares and previews them, and you apply them. [What your agent may do](OPERATING.md#what-your-agent-may-do).
+- **An agent that brings the files in for you:** it prepares and previews them, and you apply them. A refund of more than S$150.00 it asks you for: you run this shop
+  alone, so you decide it. [What your agent may do](OPERATING.md#what-your-agent-may-do).
 - **What a file with your buyers' names in it leaves behind:** nothing, once its orders are booked. [Imports](OPERATING.md#imports).
 - **A copy of everything somewhere else:** [Backup and restore](OPERATING.md#backup-and-restore). Do this in the first week.

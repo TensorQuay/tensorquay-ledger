@@ -291,6 +291,13 @@ async fn m5_exit_the_dictionary_and_the_rules_through_tql() {
     done(&[
         "role", "grant", "--actor", "clerk1", "--role", "clerk", "--key", "r4",
     ]);
+    // and one who may approve: an owner alone would not be held (RUL-002, below)
+    done(&[
+        "actor", "add", "--code", "mei", "--kind", "person", "--key", "r5",
+    ]);
+    done(&[
+        "role", "grant", "--actor", "mei", "--role", "manager", "--units", "ROOT", "--key", "r6",
+    ]);
     let clerk = db.credential("clerk1").await;
     let (code, reply) = tql(
         &url,

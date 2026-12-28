@@ -11,7 +11,7 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 # these functions are replaced in 0080 (M8, erased means erased)
 L0080=migrations/0080_erased_means_erased.sql
-files="crates/ledger-gate/src/lib.rs crates/ledger-control/src/lib.rs migrations/0021_expiry_propose.sql migrations/0074_every_rule_that_held.sql $L0080"
+files="crates/ledger-gate/src/lib.rs crates/ledger-control/src/lib.rs migrations/0021_expiry_propose.sql migrations/0074_every_rule_that_held.sql $L0080 migrations/0101_who_may_approve.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -47,6 +47,8 @@ breaks() { # description, file, the text as it is, the text broken
 
 # A break must be written on one line: the check that it is there exactly once reads each line as its own pattern.
 
+# control.approvers is restated where a request lands in no unit (M8, task 11)
+WHO=migrations/0101_who_may_approve.sql
 G=crates/ledger-gate/src/lib.rs
 C=crates/ledger-control/src/lib.rs
 M=migrations/0021_expiry_propose.sql
@@ -67,8 +69,8 @@ breaks "one who may only propose the command decides it" $G \
 breaks "a permission to decide that only proposes decides" $G \
   '            if !own && !permit.runs_at(&[]) {' '            if false {'
 breaks "the person is left off the list of a proposal" $G \
-  '            let person = if rules::own_person_decides(codes.iter().copied()) {' '            let person = if false {'
-breaks "a permission that only proposes is listed to decide" $M \
+  '            let own = rules::own_person_decides(codes.iter().copied());' '            let own = false;'
+breaks "a permission that only proposes is listed to decide" $WHO \
   '             and not p.propose' '             and true'
 breaks "propose is not kept" $M \
   "              coalesce((p ->> 'propose')::boolean, false), ev)" '              false, ev)'
@@ -88,10 +90,10 @@ breaks "the job may not expire requests" $M \
 breaks "M3 T4: an agent may do more than its person" $C \
   '        (Some(own), Some(person)) => reach_of(person, running).map(|theirs| own.intersect(&theirs)),' '        (Some(own), Some(_)) => Some(own),'
 breaks "M4 T5: the proposer may decide its own request" $G \
-  '        if principal.actor == proposer || (!proposed && person == Some(principal.actor.as_str())) {' '        if false {'
+  '        if alone && let Some(other) = self.another_could(number, asked, others).await? {' '        if alone && number.is_empty() && let Some(other) = self.another_could(number, asked, others).await? {'
 breaks "M4 T5: a decided request moves again" $L0080 \
   "  if old.status <> 'pending' then" '  if false then'
-breaks "M4 T5: nobody is listed to decide" $M \
+breaks "M4 T5: nobody is listed to decide" $WHO \
   "who.kind = 'person' and who.status = 'active'" "who.kind = 'nobody' and who.status = 'active'"
 
 if run_tests | grep -qE '^(test .* \.\.\. FAILED$|NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
