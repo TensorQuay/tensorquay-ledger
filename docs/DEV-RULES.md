@@ -91,6 +91,7 @@ changes one thing in a log: the repository's own path, the home directory and th
 | Every commit signed off | The commit-msg hook refuses a commit without its author's `Signed-off-by:` line; `scripts/check-signoff <range>` checks a pull request's commits |
 | The history is clean before it is public | `scripts/scan-secrets --publish-check` scans every version of every file and every commit message, for secrets and for the names on the machine's own list. It must pass before the repository is first pushed |
 | No attribution lines, no private names or paths | The hooks scan the message and the staged files. Private paths are refused by the hook itself; private names by a list kept on each machine, outside the repository |
+| A pack in main never changes | `scripts/check-packs`, run by the check, compares every pack but those for tests with main: a shop holds the digest of the file it installed. A change is a new version |
 | Capped builds | Builds and tests are started through `scripts/capped` |
 | The crates depend only as the design allows | `scripts/check-crate-graph`, run by the check, compares the real crate graph with the table of `design/DEPENDENCIES.md` |
 | The database of development holds no shared secret | `scripts/dev-db` makes its passwords on the developer's machine, in a file git ignores; the check fails without the database and never skips the tests that need it |

@@ -1,0 +1,16 @@
+# evidence: pack-files (green)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/tests/packs_test.sh || r=1; exit $r
+# when: 2026-12-28T15:38:50Z
+# commit: 3513d799 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   BLD-030 packs as they are in main pass
+ok   BLD-030 a version not in main yet may change, and a pack for tests
+ok   BLD-030 a pack in main has changed
+ok   BLD-030 and is refused once it is committed too
+ok   BLD-030 a pack in main is gone
+ok   BLD-030 the newest main counts, not an old one beside it
+ok   BLD-030 where no main is known it says so
+tests of check-packs: 7 passed, 0 failed
+# ----
+# exit code: 0

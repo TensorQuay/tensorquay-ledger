@@ -14,6 +14,7 @@
 #   BLD-022  no test names a day still to come without saying why (scripts/check-test-dates)
 #   BLD-026  the guard tests leave nothing in the temporary folder, at their end and when they are stopped half-way
 #   BLD-029  a break script builds the test programs it runs, no others (scripts/check-break-anchors)
+#   BLD-030  a pack that is in main never changes (scripts/check-packs, by packs_test.sh)
 #   BLD-027  a break is run again by the tests that saw it last time, and by every test before it is called missed
 # The database tests start and stop a container of their own, under another name and port than the developer's.
 set -u
@@ -621,6 +622,7 @@ if [ "$made" -gt 0 ] && [ "$left" = 0 ]; then ok "BLD-026 nor when they are stop
 
 # ---------------------------------------------------------------- BLD-027: breaks run again by the tests of last time
 expect_accepted "BLD-027 the run of breaks caught before passes its own cases" "$root/scripts/tests/break_again_test.sh"
+expect_accepted "BLD-030 the look at the packs passes its own cases" "$root/scripts/tests/packs_test.sh"
 
 echo "tool tests: $pass passed, $fail failed"
 [ $fail -eq 0 ]

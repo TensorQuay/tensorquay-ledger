@@ -126,6 +126,8 @@ words = "a journal of more than S$5,000.00"
 
 Write a pack so it can be upgraded and removed (the operator's commands are in OPERATING.md):
 
+- **A file that is in main never changes** (`scripts/check-packs`). A shop holds the digest of the file it installed, and is refused the same
+  version from another file. A change, of one word too, is a new version. Packs for tests (`packs/reference/`) are free.
 - **An upgrade adds and never rewrites.** A higher version may add objects, set a changed rule, calculation or
   permission again, and drop a rule or a permission. It may not change a field, an account, a role or a table in
   place, or drop a field that holds values. A new rate is a new row with its own `valid_from`.
