@@ -710,6 +710,8 @@ Generated ids, times and hashes (which contain the times) are left out.
     nothing is judged or written;
   - other inputs, or another actor, under that key get a conflict (exit 6), as for a recorded key (EVT-003, GAT-021);
   - a corrected command takes a new key.
+- **Since M8 (28 December 2026) not for a row of an import:** a platform's order was really paid on its day, whether the shelf had been filled in the books by then or not. A refused row
+  is judged afresh each time its file is applied. A file of commands, which is what W1-012 is about, keeps its refusals.
 - **What is not kept:**
   - a failure of the service (exit 1, retryable), which says nothing about the command;
   - an invalid request (exit 4), which never reached a judgement;

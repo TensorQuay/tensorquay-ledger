@@ -2869,7 +2869,7 @@ impl Gate {
             .map_err(database)
     }
 
-    /// Keep a refusal under its key (M6, task 6), in a transaction of its own: the command's has rolled back. A failure
+    /// Keep a refusal under its key (M6, task 6), but for a row of a file, in a transaction of its own: the command's has rolled back. A failure
     /// to keep it is logged and leaves the refusal as it was answered.
     async fn keep_refusal(
         &self,
@@ -2879,6 +2879,10 @@ impl Gate {
         principal: &Principal,
         error: &ErrorBody,
     ) {
+        let of_a_row = ledger_control::imports::is_row_key(key);
+        if of_a_row {
+            return;
+        }
         let kept = async {
             let mut tx = self.pool.begin().await.map_err(database)?;
             sqlx::query("select set_config('ledger.business_id', $1, true)")
@@ -2914,6 +2918,11 @@ impl Gate {
         principal: &Principal,
         correlation: &str,
     ) -> Result<Option<Reply>, ErrorBody> {
+        // a row of a file is tried again each time: what refused it, an empty shelf or a limit, may be gone (M8). One kept by an earlier
+        // version is not asked either
+        if ledger_control::imports::is_row_key(key) {
+            return Ok(None);
+        }
         let mut tx = self.pool.begin().await.map_err(database)?;
         sqlx::query("select set_config('ledger.business_id', $1, true)")
             .bind(&self.business)

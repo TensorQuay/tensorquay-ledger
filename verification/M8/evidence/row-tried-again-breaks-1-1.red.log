@@ -1,0 +1,17 @@
+# evidence: row-tried-again-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/row-tried-again-mutations.sh a refusal of a row is kept a refusal that an earlier version kept is answered a command sent by hand is tried again too
+# when: 2026-12-28T07:07:09Z
+# commit: f6476812 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/row-tried-again-mutations.sh: 3 break(s), 0 with tests that saw them last time
+CAUGHT   a refusal of a row is kept: 1 test(s) fail (asked every test)
+           an_order_refused_for_want_of_goods_is_tried_again
+CAUGHT   a refusal that an earlier version kept is answered: 1 test(s) fail (asked every test)
+           an_order_refused_for_want_of_goods_is_tried_again
+CAUGHT   a command sent by hand is tried again too: 1 test(s) fail (asked every test)
+           an_order_refused_for_want_of_goods_is_tried_again
+restored: the tests pass again on the code as it is
+breaks: 3 caught (0 by the tests of last time, 3 by every test), 0 missed or not run
+# ----
+# exit code: 1

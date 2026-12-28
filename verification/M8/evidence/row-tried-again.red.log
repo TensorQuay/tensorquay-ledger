@@ -1,0 +1,40 @@
+# evidence: row-tried-again (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test orders an_order_refused || r=1; exit $r
+# when: 2026-12-28T07:06:26Z
+# commit: f6476812 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 8.22s
+     Running tests/orders.rs (target/debug/build/ledgerd/8f1c21078ba28e40/out/orders-8f1c21078ba28e40)
+
+running 1 test
+test an_order_refused_for_want_of_goods_is_tried_again ... FAILED
+
+failures:
+
+---- an_order_refused_for_want_of_goods_is_tried_again stdout ----
+
+thread 'an_order_refused_for_want_of_goods_is_tried_again' (856411) panicked at crates/ledgerd/tests/orders.rs:672:5:
+assertion `left == right` failed: no refusal of a row is kept
+  left: 2
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_order_refused_for_want_of_goods_is_tried_again
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 1.95s
+
+error: test failed, to rerun pass `-p ledgerd --test orders`
+error: 1 target failed:
+    `-p ledgerd --test orders`
+# ----
+# exit code: 1
