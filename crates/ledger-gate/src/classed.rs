@@ -201,6 +201,13 @@ pub(crate) fn task_for(mut task: Value, classes: &BTreeSet<String>) -> Value {
             "" => named("currency"),
             sku => sku,
         };
+        if named("figure") == "worth" {
+            let said = format!(
+                "What the books hold {of} at doesn't fit what is there. A person finds out why."
+            );
+            task["sentence"] = Value::from(said);
+            return task;
+        }
         task["sentence"] = Value::from(format!(
             "The {} balance of {} in {of}{party} isn't what its entries add up to. A person finds out why.",
             named("figure").replace('_', "-"),
@@ -360,6 +367,15 @@ mod tests {
         );
         assert!(told["subject"].get("balance").is_none(), "{told}");
         assert_eq!(task_for(money.clone(), &["cost".to_string()].into()), money);
+        let worth = task(
+            json!({"account": "INVENTORY", "sku": "A", "currency": "SGD", "figure": "worth", "balance": "-8000", "lines": "0"}),
+        );
+        let told = task_for(worth, &BTreeSet::new());
+        assert_eq!(
+            told["sentence"],
+            "What the books hold A at doesn't fit what is there. A person finds out why."
+        );
+        assert!(told["subject"].get("balance").is_none(), "{told}");
         let pieces = task(
             json!({"account": "LOC-A", "sku": "A", "figure": "posted", "balance": "5", "lines": "4"}),
         );

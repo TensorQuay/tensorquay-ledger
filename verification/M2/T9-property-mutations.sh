@@ -14,7 +14,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 # restated where a cost got its own day (M8)
 L0103=migrations/0103_cost_on_its_day.sql
-files="$L0103 migrations/0008_documents.sql migrations/0009_history.sql migrations/0010_redact_merge.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0065_invoices.sql migrations/0071_reach_journal.sql migrations/0076_stock_open.sql"
+# restated where what an undoing leaves is put right (M8)
+L0104=migrations/0104_undone_goods.sql
+files="$L0104 $L0103 migrations/0008_documents.sql migrations/0009_history.sql migrations/0010_redact_merge.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0065_invoices.sql migrations/0071_reach_journal.sql migrations/0076_stock_open.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -80,9 +82,9 @@ breaks "a part post posts the whole hold" $L0071 \
 breaks "a hold may be resolved twice" $L0071 \
   'where r.business_id = b and r.resolves_entry_id = h.id;' 'where false;'
 R=migrations/0009_history.sql
-breaks "a reversal repeats the lines" $L0065 \
+breaks "a reversal repeats the lines" $L0104 \
   "'quantity', (-l.quantity)::text, 'amount_minor', -l.amount_minor," "'quantity', l.quantity::text, 'amount_minor', l.amount_minor,"
-breaks "a journal may be reversed twice" $L0065 \
+breaks "a journal may be reversed twice" $L0104 \
   '  select v.idempotency_key into done' '  select null into done'
 
 if run_tests | grep -qE '^(test .* \.\.\. FAILED$|NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi

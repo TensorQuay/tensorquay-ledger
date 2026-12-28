@@ -1,0 +1,44 @@
+# evidence: undone-goods-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/undone-goods-mutations.sh nothing is put right goods left are worth whatever is left a cost undone is remembered what is short stands at the cost just undone goods given back bring a cost undone a delivery looks at sizes that are not short what is short still keeps a cost undone a delivery undone is still a cost paid undone as of its day, the difference stands before the sales a delivery's lines all cost what its first did
+# when: 2026-12-28T05:22:32Z
+# commit: c8d23fea clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/undone-goods-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   nothing is put right: 8 test(s) fail (asked every test)
+           a_cent_of_rounding_is_not_told_and_not_left
+           a_sale_undone_is_put_right_too
+           goods_left_are_worth_what_was_paid
+           nothing_on_hand_is_worth_nothing
+           the_cost_of_a_delivery_undone_is_forgotten
+           undone_and_received_again_nothing_is_lost
+           undone_as_of_its_day_the_sales_after_it_change_nothing_there
+           what_was_sold_before_it_was_entered_is_settled_on_the_day_it_was_sold
+CAUGHT   goods left are worth whatever is left: 1 test(s) fail (asked every test)
+           goods_left_are_worth_what_was_paid
+CAUGHT   a cost undone is remembered: 1 test(s) fail (asked every test)
+           the_cost_of_a_delivery_undone_is_forgotten
+CAUGHT   what is short stands at the cost just undone: 5 test(s) fail (asked every test)
+           a_cent_of_rounding_is_not_told_and_not_left
+           a_delivery_covers_the_first_that_went_without
+           undone_and_received_again_nothing_is_lost
+           undone_on_its_day_the_settling_goes_back_on_its_own
+           what_was_sold_before_it_was_entered_is_settled_on_the_day_it_was_sold
+CAUGHT   goods given back bring a cost undone: 1 test(s) fail (asked every test)
+           goods_given_back_bring_no_cost_that_was_undone
+CAUGHT   a delivery looks at sizes that are not short: 1 test(s) fail (asked every test)
+           a_delivery_that_leaves_one_size_short_leaves_the_others_alone
+CAUGHT   what is short still keeps a cost undone: 1 test(s) fail (asked every test)
+           what_is_short_still_forgets_a_cost_undone
+CAUGHT   a delivery undone is still a cost paid: 3 test(s) fail (asked every test)
+           goods_given_back_bring_no_cost_that_was_undone
+           the_cost_of_a_delivery_undone_is_forgotten
+           what_is_short_still_forgets_a_cost_undone
+CAUGHT   undone as of its day, the difference stands before the sales: 1 test(s) fail (asked every test)
+           undone_as_of_its_day_the_sales_after_it_change_nothing_there
+CAUGHT   a delivery's lines all cost what its first did: 1 test(s) fail (asked every test)
+           each_line_of_a_delivery_was_paid
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

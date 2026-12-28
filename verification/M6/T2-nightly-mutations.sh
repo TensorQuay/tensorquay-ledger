@@ -21,7 +21,9 @@ S=crates/ledgerd/src/serve.rs
 N=migrations/0032_nightly.sql
 # M8 task 2b: kernel.write_entry, post_entry, append_event, reverse_event and reconcile are replaced by 0059
 L0059=migrations/0059_valuation.sql
-files="$J $G $S $N migrations/0059_valuation.sql migrations/0087_last_job_runs.sql"
+# restated where what an undoing leaves is put right (M8)
+L0104=migrations/0104_undone_goods.sql
+files="$L0104 $J $G $S $N migrations/0059_valuation.sql migrations/0087_last_job_runs.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -54,17 +56,17 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "posted money is not reconciled" $L0059 \
+breaks "posted money is not reconciled" $L0104 \
   '        or coalesce(c.amount_posted_minor, 0) <> coalesce(c.posted_m, 0)' '        or false'
-breaks "posted quantities are not reconciled" $L0059 \
+breaks "posted quantities are not reconciled" $L0104 \
   '   where coalesce(c.quantity_posted, 0) <> coalesce(c.posted_q, 0)' '   where false'
-breaks "pending-out money is not reconciled" $L0059 \
+breaks "pending-out money is not reconciled" $L0104 \
   '        or coalesce(c.amount_pending_out_minor, 0) <> coalesce(c.pending_m, 0))' '        or false)'
-breaks "a resolved hold still counts as open" $L0059 \
+breaks "a resolved hold still counts as open" $L0104 \
   '       and not exists (select 1 from kernel.entry r where r.business_id = e.business_id and r.resolves_entry_id = e.id)' '       and true'
 breaks "clean data writes a report" $J \
   '        if count == 0 {' '        if count == usize::MAX {'
-breaks "a difference already open opens a second task" $N \
+breaks "a difference already open opens a second task" $L0104 \
   "    if not exists (select 1 from control.task t where t.business_id = b and t.kind = 'reconcile'" "    if true or not exists (select 1 from control.task t where t.business_id = b and t.kind = 'reconcile'"
 breaks "the verification is not recorded" $J \
   '        self.job_command("audit.checkpoint", checkpoint, &format!("checkpoint:{run}"))' '        self.job_command("audit.nothing", checkpoint, &format!("checkpoint:{run}"))'

@@ -1,0 +1,36 @@
+# evidence: undone-goods-older-3-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T5c-refunds-mutations.sh restocked at the business's shop, not where the goods left the location given for a restock ignored the restock's cost of goods left in cost of goods the refund's payments not checked a refund line's price not checked a refund line's tax code not checked a SKU on two lines taken without its line the refund_of link left out a refund of a reversed sale taken a refund of a refund taken as a sale's
+# when: 2026-12-28T06:25:14Z
+# commit: 760c74ad clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T5c-refunds-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   restocked at the business's shop, not where the goods left: 1 test(s) fail (asked the tests of last time)
+           restock_to_the_sale_s_location
+CAUGHT   the location given for a restock ignored: 1 test(s) fail (asked the tests of last time)
+           restock_to_the_sale_s_location
+CAUGHT   the restock's cost of goods left in cost of goods: 3 test(s) fail (asked the tests of last time)
+           a_credit_note_first_settles_what_is_owed
+           a_credit_note_reversed
+           a_discounted_line_refunded
+CAUGHT   the refund's payments not checked: 2 test(s) fail (asked the tests of last time)
+           a_credit_note_first_settles_what_is_owed
+           the_payments_of_a_refund
+CAUGHT   a refund line's price not checked: 1 test(s) fail (asked the tests of last time)
+           a_refund_line_that_differs
+CAUGHT   a refund line's tax code not checked: 1 test(s) fail (asked the tests of last time)
+           a_refund_line_that_differs
+CAUGHT   a SKU on two lines taken without its line: 1 test(s) fail (asked the tests of last time)
+           two_lines_of_one_sku_need_line
+CAUGHT   the refund_of link left out: 3 test(s) fail (asked the tests of last time)
+           a_credit_note_first_settles_what_is_owed
+           a_credit_note_reversed
+           an_exchange_reversed_whole
+CAUGHT   a refund of a reversed sale taken: 1 test(s) fail (asked the tests of last time)
+           a_refund_of_what_is_not_open
+CAUGHT   a refund of a refund taken as a sale's: 1 test(s) fail (asked the tests of last time)
+           a_refund_of_what_is_not_open
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

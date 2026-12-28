@@ -1,0 +1,35 @@
+# evidence: undone-goods-older-3-4 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T5c-refunds-mutations.sh a credited invoice not moved back when its refund is undone the exchange takes its S- number before its R- the exchange's difference not checked the exchange's payment sign ignored the exchange_of link left out a fault in the exchange's sale leaves its refund written refund.reverse leaves the exchange's sale posted refund.reverse over the exchange's sale's own refund a sale in the future taken sale.record's time not passed to the kernel
+# when: 2026-12-28T06:29:55Z
+# commit: 760c74ad clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T5c-refunds-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   a credited invoice not moved back when its refund is undone: 1 test(s) fail (asked the tests of last time)
+           a_credit_note_reversed
+CAUGHT   the exchange takes its S- number before its R-: 3 test(s) fail (asked the tests of last time)
+           an_exchange_paying_back_or_at_the_same_price
+           an_exchange_reversed_whole
+           an_exchange_s_returns_count_as_refunded
+CAUGHT   the exchange's difference not checked: 1 test(s) fail (asked the tests of last time)
+           an_exchange_paying_back_or_at_the_same_price
+CAUGHT   the exchange's payment sign ignored: 2 test(s) fail (asked the tests of last time)
+           an_exchange_paying_back_or_at_the_same_price
+           tql_refund_and_exchange
+CAUGHT   the exchange_of link left out: 1 test(s) fail (asked the tests of last time)
+           sim_012_an_exchange_to_a_dearer_size
+CAUGHT   a fault in the exchange's sale leaves its refund written: 1 test(s) fail (asked the tests of last time)
+           sal_004_a_fault_between_the_two_documents
+CAUGHT   refund.reverse leaves the exchange's sale posted: 1 test(s) fail (asked the tests of last time)
+           an_exchange_reversed_whole
+CAUGHT   refund.reverse over the exchange's sale's own refund: 1 test(s) fail (asked the tests of last time)
+           an_exchange_reversed_whole
+CAUGHT   a sale in the future taken: 1 test(s) fail (asked the tests of last time)
+           sim_011_a_back_dated_sale
+CAUGHT   sale.record's time not passed to the kernel: 2 test(s) fail (asked the tests of last time)
+           sim_011_a_back_dated_sale
+           the_world_s_first_nine_days
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -1,0 +1,38 @@
+# evidence: undone-goods-older-3-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T5c-refunds-mutations.sh what is left not checked part of a line's total rounded on its own (not cumulatively) part of a line's tax rounded on its own (the last unit's remainder not taken) part of a line's tax divided before it multiplies (an exact half lost) the refund's tax worked out again at today's rate what posted refunds gave back counts reversed ones what is left of a document counts reversed refunds the restock at today's average, not the line's cost the restock written as a receipt (its last cost moved) restock ignored: the goods always go back
+# when: 2026-12-28T06:22:59Z
+# commit: 760c74ad clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T5c-refunds-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   what is left not checked: 3 test(s) fail (asked the tests of last time)
+           an_exchange_s_returns_count_as_refunded
+           left_is_per_line
+           sal_006_more_than_is_left
+CAUGHT   part of a line's total rounded on its own (not cumulatively): 1 test(s) fail (asked the tests of last time)
+           part_of_a_line_rounds_cumulatively
+CAUGHT   part of a line's tax rounded on its own (the last unit's remainder not taken): 2 test(s) fail (asked the tests of last time)
+           part_of_a_line_rounds_a_half_up
+           part_of_a_line_rounds_cumulatively
+CAUGHT   part of a line's tax divided before it multiplies (an exact half lost): 1 test(s) fail (asked the tests of last time)
+           part_of_a_line_rounds_a_half_up
+CAUGHT   the refund's tax worked out again at today's rate: 3 test(s) fail (asked the tests of last time)
+           a_discounted_line_refunded
+           a_refund_keeps_the_rounding_of_its_sale
+           part_of_a_line_rounds_a_half_up
+CAUGHT   what posted refunds gave back counts reversed ones: 1 test(s) fail (asked the tests of last time)
+           a_refund_reversed
+CAUGHT   what is left of a document counts reversed refunds: 1 test(s) fail (asked the tests of last time)
+           a_refund_reversed
+CAUGHT   the restock at today's average, not the line's cost: 3 test(s) fail (asked the tests of last time)
+           a_refund_reversed
+           stk_003_the_sale_s_cost_comes_back
+           the_world_s_first_nine_days
+CAUGHT   the restock written as a receipt (its last cost moved): 1 test(s) fail (asked the tests of last time)
+           stk_003_the_sale_s_cost_comes_back
+CAUGHT   restock ignored: the goods always go back: 1 test(s) fail (asked the tests of last time)
+           a_refund_without_restock
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -19,7 +19,9 @@ L0065=migrations/0065_invoices.sql
 L0082=migrations/0082_the_chain_whole.sql
 # restated where a cost got its own day (M8)
 L0103=migrations/0103_cost_on_its_day.sql
-files="$L0103 $M $L0065 $L0076 $L0082"
+# restated where what an undoing leaves is put right (M8)
+L0104=migrations/0104_undone_goods.sql
+files="$L0104 $L0103 $M $L0065 $L0076 $L0082"
 for f in $files; do
   # restore is `git checkout`: a file git does not know would keep its break (found in task 1a)
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
@@ -80,10 +82,10 @@ breaks "the units need not agree" $L0082 \
 breaks "a reversal leaves the valuation as it was" $M \
   '    k.amount := k.amount + amount;' \
   '    k.amount := k.amount;'
-breaks "a reversal reverses only the event's first entry" $L0065 \
+breaks "a reversal reverses only the event's first entry" $L0104 \
   '    first_written := coalesce(first_written, written);' \
   '    first_written := coalesce(first_written, written); exit;'
-breaks "the nightly rebuild leaves the valuations out" $M \
+breaks "the nightly rebuild leaves the valuations out" $L0104 \
   '     where x.business_id = b and x.amount_minor <> coalesce(v.m, 0))' \
   '     where false)'
 breaks "the event's result leaves out the cost" $L0082 \

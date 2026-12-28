@@ -15,7 +15,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 L0082=migrations/0082_the_chain_whole.sql
 # M8, erased means erased: the triggers on the events are made anew in 0080
 L0080=migrations/0080_erased_means_erased.sql
-files="migrations/0009_history.sql migrations/0023_hash_alg.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0065_invoices.sql migrations/0071_reach_journal.sql $L0080 $L0082 migrations/0083_events_in_reach.sql"
+# restated where what an undoing leaves is put right (M8)
+L0104=migrations/0104_undone_goods.sql
+files="$L0104 migrations/0009_history.sql migrations/0023_hash_alg.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0065_invoices.sql migrations/0071_reach_journal.sql $L0080 $L0082 migrations/0083_events_in_reach.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -78,9 +80,9 @@ breaks "verification does not see a gap" $L0082 \
 breaks "verification does not check what an event points to" $L0082 \
   'if e.prev_hash is distinct from prev then' \
   'if false then'
-breaks "a second reversal is not refused by its rule" $L0065 \
+breaks "a second reversal is not refused by its rule" $L0104 \
   '  select v.idempotency_key into done' '  select null into done'
-breaks "a reversal repeats the lines instead of negating them" $L0065 \
+breaks "a reversal repeats the lines instead of negating them" $L0104 \
   "'quantity', (-l.quantity)::text, 'amount_minor', -l.amount_minor," "'quantity', l.quantity::text, 'amount_minor', l.amount_minor,"
 # M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
 L0055=migrations/0055_documents.sql
@@ -88,9 +90,9 @@ breaks "the service role may write a reversing entry" $L0059 \
   "return kernel.write_entry(entry - 'reverses_entry_id' - 'document_id', null);" "return kernel.write_entry(entry - 'document_id', null);"
 breaks "the reversed document stays posted" $L0083 \
   "    doc_number := kernel.move_document(doc::uuid, 'reversed', true);" '    doc_number := null;'
-breaks "the reversal does not point to the first event" $L0065 \
+breaks "the reversal does not point to the first event" $L0104 \
   "perform pg_catalog.set_config('ledger.reverses_event_id', first_event::text, true);" 'perform 1;'
-breaks "a hold may be reversed" $L0065 \
+breaks "a hold may be reversed" $L0104 \
   "where e.business_id = b and e.event_id = first_event and e.phase = 'posted' and e.reverses_entry_id is null" 'where e.business_id = b and e.event_id = first_event and e.reverses_entry_id is null'
 
 if run_tests | grep -qE '^(test .* \.\.\. FAILED$|NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi

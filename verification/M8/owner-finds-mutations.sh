@@ -17,7 +17,9 @@ L=crates/ledger-gate/src/lib.rs
 M=migrations/0086_undo_by_number.sql
 C=crates/ledger-control/src/lib.rs
 X=crates/ledgerd/src/serve.rs
-files="$T $L $M $C $X"
+# restated where what an undoing leaves is put right (M8)
+L0104=migrations/0104_undone_goods.sql
+files="$L0104 $T $L $M $C $X"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -111,19 +113,19 @@ breaks 'a key with a blank is said as it is' $T \
   '    let key = if plain {' \
   '    let key = if plain || true {'
 # a paper undone by its number
-breaks 'a paper has no name but its key' $M \
+breaks 'a paper has no name but its key' $L0104 \
   '   where d.business_id = b and d.number = pg_catalog.upper(' \
   '   where false and d.number = pg_catalog.upper('
-breaks 'a paper out of reach is undone' $M \
+breaks 'a paper out of reach is undone' $L0104 \
   'pg_catalog.upper(pg_catalog.btrim(given)) and kernel.in_reach(d) and kernel.event_in_reach(v.id);' \
   'pg_catalog.upper(pg_catalog.btrim(given));'
-breaks 'the key of a move to another shop is told' $M \
+breaks 'the key of a move to another shop is told' $L0104 \
   ' and kernel.in_reach(d) and kernel.event_in_reach(v.id);' \
   ' and kernel.in_reach(d);'
-breaks 'of two names one is guessed' $M \
+breaks 'of two names one is guessed' $L0104 \
   '  if by_key.id <> by_number.id then' \
   '  if false then'
-breaks 'the day of the first is left out' $M \
+breaks 'the day of the first is left out' $L0104 \
   "'first_effective_at', f.effective_at" \
   "'first_effective_at', e.effective_at"
 

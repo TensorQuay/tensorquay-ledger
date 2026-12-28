@@ -1,0 +1,38 @@
+# evidence: undone-goods-older-2-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T4-stock-mutations.sh the count's difference taken at the post (counted - on hand now) the post uses the first record of a variant, not the latest the count's status not checked at the post the count's row not locked at the post (step 0 dropped) the post locks its count row after record_stock (step 0 moved) an arrival locks its transfer row after record_stock the one-open-count index dropped a loss's cost to the account's cost account (values.cost_account ignored) found units taken the receipt way (the last receipt's cost moves) a move locks valuations
+# when: 2026-12-28T05:42:26Z
+# commit: c8d23fea clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T4-stock-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   the count's difference taken at the post (counted - on hand now): 3 test(s) fail (asked the tests of last time)
+           stk_004_count_finds_one_missing
+           stk_016_difference_ignores_what_moved_between
+           stk_019_receipt_covers_units_below_zero
+CAUGHT   the post uses the first record of a variant, not the latest: 1 test(s) fail (asked the tests of last time)
+           count_recorded_twice_takes_the_latest
+CAUGHT   the count's status not checked at the post: 3 test(s) fail (asked the tests of last time)
+           count_cancelled
+           count_posted_twice
+           step_zero_holds_on_two_connections
+CAUGHT   the count's row not locked at the post (step 0 dropped): 1 test(s) fail (asked the tests of last time)
+           step_zero_holds_on_two_connections
+CAUGHT   the post locks its count row after record_stock (step 0 moved): 2 test(s) fail (asked the tests of last time)
+           count_posted_twice
+           step_zero_holds_on_two_connections
+CAUGHT   an arrival locks its transfer row after record_stock: 1 test(s) fail (asked the tests of last time)
+           step_zero_holds_on_two_connections
+CAUGHT   the one-open-count index dropped: 1 test(s) fail (asked the tests of last time)
+           count_one_open_per_location
+CAUGHT   a loss's cost to the account's cost account (values.cost_account ignored): 3 test(s) fail (asked the tests of last time)
+           adjust_by_staff_is_held
+           adjust_damaged_valued_at_cost_to_losses
+           count_posted_twice
+CAUGHT   found units taken the receipt way (the last receipt's cost moves): 1 test(s) fail (asked the tests of last time)
+           adjust_found_valued_at_the_average
+CAUGHT   a move locks valuations: 1 test(s) fail (asked the tests of last time)
+           move_between_locations
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

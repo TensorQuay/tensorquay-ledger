@@ -688,6 +688,8 @@ pub(crate) struct Call {
     /// What the answer says beside the function's own, from the inputs: a name and a value (M8).
     saying: fn(&Value, &Catalogue) -> Option<(&'static str, Value)>,
     shown_too: &'static [&'static str],
+    /// The parts of its answer that tell what goods cost.
+    costs: &'static [&'static str],
     moves: Moves,
     dates: Option<Dates>,
     knows: Option<Knows>,
@@ -712,6 +714,7 @@ impl Call {
             warning_by: None,
             saying: |_, _| None,
             shown_too: &[],
+            costs: &[],
             moves: Moves::Nothing,
             dates: None,
             knows: None,
@@ -754,6 +757,12 @@ impl Call {
     /// What it moves in money.
     pub(crate) fn moving(mut self, moves: Moves) -> Self {
         self.moves = moves;
+        self
+    }
+
+    /// These parts of its answer tell what goods cost.
+    pub(crate) fn costing(mut self, paths: &'static [&'static str]) -> Self {
+        self.costs = paths;
         self
     }
 
@@ -813,6 +822,14 @@ impl Handler for Call {
 
     fn moves(&self) -> Moves {
         self.moves
+    }
+
+    fn classed(&self) -> Vec<Classed> {
+        let class = crate::classed::COST;
+        self.costs
+            .iter()
+            .map(|path| Classed { class, path })
+            .collect()
     }
 
     fn shown_too(&self) -> &'static [&'static str] {

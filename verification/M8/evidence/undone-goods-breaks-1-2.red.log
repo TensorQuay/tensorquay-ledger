@@ -1,0 +1,33 @@
+# evidence: undone-goods-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/undone-goods-mutations.sh a cent of rounding is told a cent of rounding is left behind the cost of goods is written, its balance not an undoing's own entry can be undone a settling is taken back before it was there the answer says nothing of it the night doesn't ask what is short the cost put right is told to everybody
+# when: 2026-12-28T05:27:19Z
+# commit: c8d23fea clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/undone-goods-mutations.sh: 8 break(s), 0 with tests that saw them last time
+CAUGHT   a cent of rounding is told: 1 test(s) fail (asked every test)
+           a_cent_of_rounding_is_not_told_and_not_left
+CAUGHT   a cent of rounding is left behind: 1 test(s) fail (asked every test)
+           a_cent_of_rounding_is_not_told_and_not_left
+CAUGHT   the cost of goods is written, its balance not: 6 test(s) fail (asked every test)
+           a_cent_of_rounding_is_not_told_and_not_left
+           a_sale_undone_is_put_right_too
+           goods_given_back_bring_no_cost_that_was_undone
+           goods_left_are_worth_what_was_paid
+           nothing_on_hand_is_worth_nothing
+           what_is_short_still_forgets_a_cost_undone
+CAUGHT   an undoing's own entry can be undone: 1 test(s) fail (asked every test)
+           nothing_on_hand_is_worth_nothing
+CAUGHT   a settling is taken back before it was there: 1 test(s) fail (asked every test)
+           undone_on_its_day_the_settling_goes_back_on_its_own
+CAUGHT   the answer says nothing of it: 2 test(s) fail (asked every test)
+           nothing_on_hand_is_worth_nothing
+           undone_as_of_its_day_the_sales_after_it_change_nothing_there
+CAUGHT   the night doesn't ask what is short: 1 test(s) fail (asked every test)
+           the_night_asks_whether_a_value_makes_sense
+CAUGHT   the cost put right is told to everybody: 1 test(s) fail (asked every test)
+           handlers::journal::tests::an_undoing_tells_a_cost_as_one
+restored: the tests pass again on the code as it is
+breaks: 8 caught (0 by the tests of last time, 8 by every test), 0 missed or not run
+# ----
+# exit code: 1

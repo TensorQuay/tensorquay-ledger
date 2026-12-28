@@ -901,3 +901,300 @@ async fn a_yes_to_the_day_is_no_yes_to_the_cost() {
     )
     .await;
 }
+
+/// A delivery entered with a wrong cost, undone and entered again: what was sold below zero still stands at what it was sold for, so the
+/// second settles as the first should have.
+#[tokio::test]
+async fn undone_and_received_again_nothing_is_lost() {
+    let s = shop(STOCK).await;
+    below_zero(&s).await;
+    let ((sold_at, _), (at, _)) = (ago(&s, 2).await, ago(&s, 5).await);
+    sells(&s, "SHOE-38", "4", "436.00", Some(&sold_at), "sold").await;
+    for (n, cost) in ["20.00", "21.00", "20.00"].into_iter().enumerate() {
+        let came = on(comes(&[("SHOE-38", "10", cost)]), &at);
+        let done = ok(&s.g, "mei", "stock.receive", came, &format!("r{n}")).await;
+        let less = if cost == "20.00" { -2_400 } else { -2_000 };
+        assert_eq!(done["settled_minor"], less, "{done}");
+        assert_eq!(costs_of(&s, &format!("r{n}")).await, [(2, less)]);
+        if n < 2 {
+            let undo = json!({"event": format!("r{n}")});
+            ok(&s.g, "owner", "event.reverse", undo, &format!("u{n}")).await;
+        }
+    }
+    assert_eq!(books(&s).await, (12_000, 4_400 * 26 - 2_400, json!([])));
+}
+
+/// Undone on the delivery's own day: what was settled on a later day goes back on that day, so neither month is left with half of it.
+#[tokio::test]
+async fn undone_on_its_day_the_settling_goes_back_on_its_own() {
+    let s = shop(STOCK).await;
+    below_zero(&s).await;
+    let ((sold_at, _), (at, _)) = (ago(&s, 2).await, ago(&s, 5).await);
+    sells(&s, "SHOE-38", "4", "436.00", Some(&sold_at), "sold").await;
+    let came = on(comes(&[("SHOE-38", "10", "20.00")]), &at);
+    ok(&s.g, "mei", "stock.receive", came, "late").await;
+    let undo = on(json!({"event": "late"}), &at);
+    ok(&s.g, "owner", "event.reverse", undo, "undone").await;
+    assert_eq!(costs_of(&s, "undone").await, [(2, 2_400)]);
+}
+
+/// Goods undone after some were sold (0104). A delivery, a sale or another delivery of SHOE-39, by the owner, each by its name.
+async fn does(s: &Shop, steps: &[(&str, &str, &str)]) {
+    for (name, quantity, cost) in steps {
+        if name.starts_with('s') {
+            let paid = format!("{}.00", 109 * quantity.parse::<i64>().unwrap());
+            sells(s, "SHOE-39", quantity, &paid, None, name).await;
+        } else {
+            let came = comes(&[("SHOE-39", quantity, cost)]);
+            ok(&s.g, "owner", "stock.receive", came, name).await;
+        }
+    }
+}
+
+async fn undoes(s: &Shop, name: &str) -> Value {
+    let undo = json!({"event": name});
+    ok(&s.g, "owner", "event.reverse", undo, &format!("un-{name}")).await
+}
+
+/// The forty others are worth 1,040.00 all along.
+const OTHERS: i64 = 104_000;
+
+/// Ten at 26.00, five sold, five at 10.00, the first delivery undone: nothing is there, and it was worth 80.00 less than nothing.
+#[tokio::test]
+async fn nothing_on_hand_is_worth_nothing() {
+    let s = shop(STOCK).await;
+    does(
+        &s,
+        &[("r1", "10", "26.00"), ("s1", "5", ""), ("r2", "5", "10.00")],
+    )
+    .await;
+    let done = undoes(&s, "r1").await;
+    assert_eq!(
+        done["put_right"],
+        json!([{"sku": "SHOE-39", "cost_minor": -8_000}]),
+        "{done}"
+    );
+    assert!(done["note"].as_str().unwrap().contains("SHOE-39"), "{done}");
+    // the five sold cost what the other delivery did
+    assert_eq!(books(&s).await, (OTHERS, 5_000, json!([])));
+    // an undoing isn't undone, nor what it put right
+    let again = json!({"event": "un-r1"});
+    let reply = run(&s.g, "owner", "event.reverse", again, "again").await;
+    assert!(!reply.is_ok(), "{reply:?}");
+    does(&s, &[("r3", "5", "12.00")]).await;
+    assert_eq!(books(&s).await, (OTHERS + 6_000, 5_000, json!([])));
+}
+
+/// Goods that are left are worth a cost that was paid, never less than nothing.
+#[tokio::test]
+async fn goods_left_are_worth_what_was_paid() {
+    let s = shop(STOCK).await;
+    does(
+        &s,
+        &[("r1", "4", "30.00"), ("s1", "4", ""), ("r2", "5", "10.00")],
+    )
+    .await;
+    undoes(&s, "r1").await;
+    assert_eq!(books(&s).await, (OTHERS + 1_000, 4_000, json!([])));
+}
+
+/// A cost typed wrong and undone is no cost any more: goods without another have none, and can't be sold before they come.
+#[tokio::test]
+async fn the_cost_of_a_delivery_undone_is_forgotten() {
+    let s = shop(STOCK).await;
+    let below = json!({"location": "LOC-BUGIS", "back_orders": true});
+    ok(&s.g, "owner", "location.set", below, "below").await;
+    does(&s, &[("r1", "10", "2600.00")]).await;
+    undoes(&s, "r1").await;
+    let sale = json!({"location": "LOC-BUGIS", "payments": [{"method": "cash", "amount": "109.00"}],
+        "lines": [{"sku": "SHOE-39", "quantity": "1", "unit_price": "109.00", "tax_code": "SR"}]});
+    let reply = run(&s.g, "owner", "sale.record", sale, "s1").await;
+    let error = reply.error_body().unwrap_or_else(|| panic!("{reply:?}"));
+    assert!(error.message.contains("no cost yet"), "{error:?}");
+    // the last one that stands, where there is one
+    does(&s, &[("r2", "1", "26.00"), ("r3", "1", "2600.00")]).await;
+    undoes(&s, "r3").await;
+    does(&s, &[("s2", "1", ""), ("s3", "1", "")]).await;
+    assert_eq!(books(&s).await, (OTHERS - 2_600, 5_200, json!([])));
+}
+
+/// A sale undone leaves the same: two at 10.00 sold, two at 26.00, four sold, the first sale undone.
+#[tokio::test]
+async fn a_sale_undone_is_put_right_too() {
+    let s = shop(STOCK).await;
+    let below = json!({"location": "LOC-BUGIS", "back_orders": true});
+    ok(&s.g, "owner", "location.set", below, "below").await;
+    does(
+        &s,
+        &[
+            ("r1", "2", "10.00"),
+            ("s1", "2", ""),
+            ("r2", "2", "26.00"),
+            ("s2", "4", ""),
+        ],
+    )
+    .await;
+    undoes(&s, "s1").await;
+    // four sold: two at 10.00 and two at 26.00
+    assert_eq!(books(&s).await, (OTHERS, 7_200, json!([])));
+}
+
+/// Undone as of the day it came: that day has nothing and is worth nothing. What was sold later changes the later days.
+#[tokio::test]
+async fn undone_as_of_its_day_the_sales_after_it_change_nothing_there() {
+    let s = shop(STOCK).await;
+    let ((came, first), (sold, _), (next, last)) =
+        (ago(&s, 5).await, ago(&s, 4).await, ago(&s, 3).await);
+    let one = on(comes(&[("SHOE-39", "10", "26.00")]), &came);
+    ok(&s.g, "owner", "stock.receive", one, "r1").await;
+    sells(&s, "SHOE-39", "5", "545.00", Some(&sold), "s1").await;
+    let two = on(comes(&[("SHOE-39", "5", "10.00")]), &next);
+    ok(&s.g, "owner", "stock.receive", two, "r2").await;
+    let undo = on(json!({"event": "r1"}), &came);
+    let done = ok(&s.g, "owner", "event.reverse", undo, "un-r1").await;
+    assert_eq!(done["put_right"][0]["cost_minor"], -8_000, "{done}");
+    assert_eq!(as_of(&s, "SHOE-39", &first).await, (0, 0, 0));
+    assert_eq!(as_of(&s, "SHOE-39", &last).await, (0, 0, -5_000));
+    assert_eq!(costs_of(&s, "un-r1").await, [(3, -8_000)]);
+}
+
+/// A delivery with two lines of one size that covers what is short: both costs were paid. The next one, undone at once, changes nothing.
+#[tokio::test]
+async fn each_line_of_a_delivery_was_paid() {
+    let s = shop(STOCK).await;
+    let below = json!({"location": "LOC-BUGIS", "back_orders": true});
+    ok(&s.g, "owner", "location.set", below, "below").await;
+    does(&s, &[("r1", "5", "20.00"), ("s1", "9", "")]).await;
+    let both = comes(&[("SHOE-39", "1", "20.00"), ("SHOE-39", "4", "30.00")]);
+    ok(&s.g, "owner", "stock.receive", both, "r2").await;
+    let before = books(&s).await;
+    assert_eq!(before.0, OTHERS + 3_000);
+    does(&s, &[("r3", "2", "10.00")]).await;
+    let done = undoes(&s, "r3").await;
+    assert!(done.get("put_right").is_none(), "{done}");
+    assert_eq!(books(&s).await, before);
+}
+
+/// Four short, together at 87.50: they stand at 21.88 each. The two cents are rounding: nobody is told, and nothing stays behind when the
+/// next four come.
+#[tokio::test]
+async fn a_cent_of_rounding_is_not_told_and_not_left() {
+    let s = shop(STOCK).await;
+    let below = json!({"location": "LOC-BUGIS", "back_orders": true});
+    ok(&s.g, "owner", "location.set", below, "below").await;
+    does(
+        &s,
+        &[
+            ("r1", "10", "20.00"),
+            ("r2", "4", "10.00"),
+            ("r3", "2", "30.00"),
+            ("s1", "10", ""),
+        ],
+    )
+    .await;
+    let done = undoes(&s, "r1").await;
+    assert!(
+        done.get("put_right").is_none() && done.get("note").is_none(),
+        "{done}"
+    );
+    assert_eq!(books(&s).await, (OTHERS - 8_752, 18_752, json!([])));
+    does(&s, &[("r4", "4", "30.00")]).await;
+    assert_eq!(books(&s).await, (OTHERS, 22_000, json!([])));
+}
+
+/// One typed at 2,600.00 for 26.00, sold, the delivery undone and entered again; the customer brings it back: it stands at 26.00.
+#[tokio::test]
+async fn goods_given_back_bring_no_cost_that_was_undone() {
+    let s = shop(STOCK).await;
+    let below = json!({"location": "LOC-BUGIS", "back_orders": true});
+    ok(&s.g, "owner", "location.set", below, "below").await;
+    does(&s, &[("r1", "1", "2600.00")]).await;
+    let sold = sells(&s, "SHOE-39", "1", "109.00", None, "s1").await;
+    undoes(&s, "r1").await;
+    does(&s, &[("r2", "1", "26.00")]).await;
+    assert_eq!(books(&s).await, (OTHERS, 2_600, json!([])));
+    let back = json!({"of": sold["document"], "lines": [{"sku": "SHOE-39", "quantity": "1"}], "restock": true,
+                      "payments": [{"method": "cash", "amount": "109.00"}]});
+    ok(&s.g, "owner", "refund.record", back, "back").await;
+    assert_eq!(books(&s).await, (OTHERS + 2_600, 0, json!([])));
+}
+
+/// Three sold at a cost typed wrong, the delivery undone, one received: two are short still, and not at the wrong cost, nor is the next.
+#[tokio::test]
+async fn what_is_short_still_forgets_a_cost_undone() {
+    let s = shop(STOCK).await;
+    let below = json!({"location": "LOC-BUGIS", "back_orders": true});
+    ok(&s.g, "owner", "location.set", below, "below").await;
+    does(&s, &[("r1", "3", "2600.00"), ("s1", "3", "")]).await;
+    undoes(&s, "r1").await;
+    does(&s, &[("r2", "1", "26.00")]).await;
+    assert_eq!(books(&s).await, (OTHERS - 5_200, 7_800, json!([])));
+    does(&s, &[("s2", "1", "")]).await;
+    assert_eq!(books(&s).await, (OTHERS - 7_800, 10_400, json!([])));
+}
+
+/// A delivery leaves one size short, and brings another in three lines: those are worth what the three cost.
+#[tokio::test]
+async fn a_delivery_that_leaves_one_size_short_leaves_the_others_alone() {
+    let s = shop(STOCK).await;
+    below_zero(&s).await;
+    sells(&s, "SHOE-38", "4", "436.00", None, "short").await;
+    let came = comes(&[
+        ("SHOE-38", "1", "26.00"),
+        ("SHOE-39", "1", "20.00"),
+        ("SHOE-39", "1", "90.00"),
+        ("SHOE-39", "1", "30.00"),
+    ]);
+    ok(&s.g, "owner", "stock.receive", came, "four").await;
+    // three short at 26.00, and 140.00 for the other size
+    assert_eq!(books(&s).await, (14_000 - 7_800, 4_400 * 26, json!([])));
+}
+
+/// Where nothing is wrong an undoing takes back what was written, and no more: also where a cent stayed behind by rounding.
+#[tokio::test]
+async fn an_ordinary_undoing_puts_nothing_right() {
+    let s = shop(STOCK).await;
+    does(
+        &s,
+        &[("r1", "3", "33.33"), ("r2", "4", "33.34"), ("s1", "6", "")],
+    )
+    .await;
+    let before = books(&s).await;
+    does(&s, &[("s2", "1", "")]).await;
+    let done = undoes(&s, "s2").await;
+    assert!(
+        done.get("put_right").is_none() && done.get("note").is_none(),
+        "{done}"
+    );
+    assert_eq!(books(&s).await, before);
+}
+
+/// The night's check names a value that adds up and makes no sense.
+#[tokio::test]
+async fn the_night_asks_whether_a_value_makes_sense() {
+    let s = shop(STOCK).await;
+    below_zero(&s).await;
+    sells(&s, "SHOE-38", "4", "436.00", None, "sold").await;
+    assert_eq!(books(&s).await.2, json!([]));
+    sqlx::query("update kernel.valuation set below_zero_cost_minor = 2000 where amount_minor < 0")
+        .execute(&s._db.owner)
+        .await
+        .unwrap();
+    let found = books(&s).await.2;
+    assert_eq!(found.as_array().map(Vec::len), Some(1), "{found}");
+    assert_eq!(
+        (
+            &found[0]["figure"],
+            &found[0]["sku"],
+            &found[0]["balance"],
+            &found[0]["lines"]
+        ),
+        (
+            &json!("worth"),
+            &json!("SHOE-38"),
+            &json!("-10400"),
+            &json!("-8000")
+        ),
+        "{found}"
+    );
+}

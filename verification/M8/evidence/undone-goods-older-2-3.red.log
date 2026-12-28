@@ -1,0 +1,25 @@
+# evidence: undone-goods-older-2-3 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T4-stock-mutations.sh the receipt's outside reference left out a zero unit cost taken stock-needs-approval left out of the pack (its condition never holds) stock on hand: the measures' filter dropped (the boundaries counted) the world's stock line given in its short form
+# when: 2026-12-28T05:45:08Z
+# commit: c8d23fea clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T4-stock-mutations.sh: 5 break(s), 5 with tests that saw them last time
+CAUGHT   the receipt's outside reference left out: 1 test(s) fail (asked the tests of last time)
+           receive_the_same_delivery_note_twice
+CAUGHT   a zero unit cost taken: 1 test(s) fail (asked the tests of last time)
+           receive_refusals
+CAUGHT   stock-needs-approval left out of the pack (its condition never holds): 3 test(s) fail (asked the tests of last time)
+           adjust_by_staff_is_held
+           count_posted_twice
+           stk_004_count_finds_one_missing
+CAUGHT   stock on hand: the measures' filter dropped (the boundaries counted): 1 test(s) fail (asked the tests of last time)
+           stock_on_hand_as_of_a_day
+CAUGHT   the world's stock line given in its short form: 3 test(s) fail (asked the tests of last time)
+           a_sale_line_and_payment_read_in_their_long_form
+           a_stock_line_reads_in_its_long_form
+           the_world_s_stock_commands
+restored: the tests pass again on the code as it is
+breaks: 5 caught (5 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

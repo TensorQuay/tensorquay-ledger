@@ -1,0 +1,33 @@
+# evidence: undone-goods-older-20-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/owner-finds-mutations.sh what is revoked is listed as held the places of a grant are left out one actor is asked for and everyone answered who gives roles at one shop sees everybody's a grant that reaches beyond the shop is shown there somebody out of sight is told apart from nobody a slip of the pen is an empty list the key is not said another key is said than was sent only a line cut says it, not a page of a gateway
+# when: 2026-12-28T06:14:46Z
+# commit: c8d23fea clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/owner-finds-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   what is revoked is listed as held: 1 test(s) fail (asked the tests of last time)
+           the_owner_sees_who_holds_which_role_and_takes_one_away
+CAUGHT   the places of a grant are left out: 1 test(s) fail (asked the tests of last time)
+           the_owner_sees_who_holds_which_role_and_takes_one_away
+CAUGHT   one actor is asked for and everyone answered: 1 test(s) fail (asked the tests of last time)
+           the_owner_sees_who_holds_which_role_and_takes_one_away
+CAUGHT   who gives roles at one shop sees everybody's: 1 test(s) fail (asked the tests of last time)
+           the_owner_sees_who_holds_which_role_and_takes_one_away
+CAUGHT   a grant that reaches beyond the shop is shown there: 1 test(s) fail (asked the tests of last time)
+           the_owner_sees_who_holds_which_role_and_takes_one_away
+CAUGHT   somebody out of sight is told apart from nobody: 1 test(s) fail (asked the tests of last time)
+           the_owner_sees_who_holds_which_role_and_takes_one_away
+CAUGHT   a slip of the pen is an empty list: 1 test(s) fail (asked the tests of last time)
+           the_owner_sees_who_holds_which_role_and_takes_one_away
+CAUGHT   the key is not said: 2 test(s) fail (asked the tests of last time)
+           a_command_without_an_answer_names_its_key
+           the_key_it_names_can_be_typed_and_a_final_answer_names_none
+CAUGHT   another key is said than was sent: 2 test(s) fail (asked the tests of last time)
+           a_command_without_an_answer_names_its_key
+           the_key_it_names_can_be_typed_and_a_final_answer_names_none
+CAUGHT   only a line cut says it, not a page of a gateway: 1 test(s) fail (asked the tests of last time)
+           a_command_without_an_answer_names_its_key
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1
