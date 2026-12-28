@@ -667,6 +667,9 @@ on every commit. Its log is the evidence.
   timer);
 - **a fault found by the hard stop is fixed:** a held command sent again with its key is held still, by the same
   request, where it had been answered as a conflict. The request's event now records its rule's layer.
+  **Since M8 (core 0105)** that holds while the request waits. Approved and booked, the command sent again answers as done: a replay (exit 0) with
+  the request, who approved it, the event and the documents it made as far as who asks reaches them, and no amount. Ended otherwise, it is
+  refused (exit 2, `approval.not-pending`) and says how, and by whom.
 
 ## Task 6 in detail: the shop over four weeks, checked at every day end
 

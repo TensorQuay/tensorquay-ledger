@@ -354,6 +354,22 @@ pub async fn apply(
     if !warned.is_empty() {
         answer["warned"] = json!(warned);
     }
+    // the page was recorded under this key before, and more is done now: its record doesn't know it, and keeps the cells of rows that
+    // are done (M8)
+    let left = |counts: &Value| {
+        ["held", "failed"]
+            .iter()
+            .filter_map(|name| counts[*name].as_i64())
+            .sum::<i64>()
+    };
+    let behind = recorded.is_replayed() && left(&answer["counts"]) < left(&result["counts"]);
+    if behind {
+        answer["warnings"] = json!([format!(
+            "this key recorded these rows of {} before, as they stood then: apply it once more under another key, and the file is \
+             recorded as it stands now",
+            plan.batch
+        )]);
+    }
     let reply = Reply::result(&correlation, answer).with_key(key);
     if recorded.is_replayed() {
         reply.replayed()

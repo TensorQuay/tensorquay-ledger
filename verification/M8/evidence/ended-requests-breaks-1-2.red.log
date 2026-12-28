@@ -1,0 +1,35 @@
+# evidence: ended-requests-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/ended-requests-mutations.sh a held command sent by hand is told that it waits a held command somebody said no to is told that it waits a row asked again keeps its refusal nobody is told that the record is old the same page sent again is told it too a held command that was booked is said to be held a document out of reach is named who asks is not told what it was booked as its documents are looked for with nobody signed in
+# when: 2026-12-28T11:16:31Z
+# commit: 0aebc679 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/ended-requests-mutations.sh: 9 break(s), 0 with tests that saw them last time
+CAUGHT   a held command sent by hand is told that it waits: 1 test(s) fail (asked every test)
+           a_held_command_sent_again_hears_how_its_request_ended
+CAUGHT   a held command somebody said no to is told that it waits: 1 test(s) fail (asked every test)
+           a_held_command_sent_again_hears_how_its_request_ended
+CAUGHT   a row asked again keeps its refusal: 1 test(s) fail (asked every test)
+           imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place
+CAUGHT   nobody is told that the record is old: 1 test(s) fail (asked every test)
+           a_page_booked_under_its_old_key_says_that_its_record_is_old
+CAUGHT   the same page sent again is told it too: 1 test(s) fail (asked every test)
+           a_page_booked_under_its_old_key_says_that_its_record_is_old
+CAUGHT   a held command that was booked is said to be held: 3 test(s) fail (asked every test)
+           a_booked_request_names_its_document_to_who_reaches_it
+           a_held_command_sent_again_once_booked_is_done
+           an_agent_s_sale_of_another_day_waits_for_its_person
+CAUGHT   a document out of reach is named: 1 test(s) fail (asked every test)
+           a_booked_request_names_its_document_to_who_reaches_it
+CAUGHT   who asks is not told what it was booked as: 3 test(s) fail (asked every test)
+           a_booked_request_names_its_document_to_who_reaches_it
+           a_held_command_sent_again_once_booked_is_done
+           an_agent_s_sale_of_another_day_waits_for_its_person
+CAUGHT   its documents are looked for with nobody signed in: 3 test(s) fail (asked every test)
+           a_booked_request_names_its_document_to_who_reaches_it
+           a_held_command_sent_again_once_booked_is_done
+           an_agent_s_sale_of_another_day_waits_for_its_person
+restored: the tests pass again on the code as it is
+breaks: 9 caught (0 by the tests of last time, 9 by every test), 0 missed or not run
+# ----
+# exit code: 1

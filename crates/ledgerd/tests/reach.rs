@@ -1673,6 +1673,50 @@ async fn a_request_is_found_by_its_people() {
     assert!(get(&s, "mia", &number).await.is_ok());
 }
 
+/// Who asked, and works at another shop by the time they send it again, hears that it is done, and not the number of what it made.
+#[tokio::test]
+async fn a_booked_request_names_its_document_to_who_reaches_it() {
+    let s = shop().await;
+    requests(&s).await;
+    let again = async || {
+        let lost = json!({"location": "LOC-B", "reason": "lost", "lines": [{"sku": "BAG-1", "quantity": "3"}]});
+        let reply = run(&s.g, "bob", "stock.adjust", lost, "bob-3").await;
+        assert!(reply.is_ok() && reply.is_replayed(), "{reply:?}");
+        reply.result_value().unwrap()["documents"].clone()
+    };
+    let made: String = sqlx::query_scalar(
+        "select number from kernel.document where doc_type = 'stock_adjustment'",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(again().await, json!([made]));
+    let grant: String = sqlx::query_scalar(
+        "select g.id::text from control.role_grant g join foundation.actor a on a.business_id = g.business_id and a.id = g.actor_id \
+          where a.code = 'bob'",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    for (command, inputs) in [
+        ("role.revoke", json!({"grant": grant})),
+        (
+            "role.grant",
+            json!({"actor": "bob", "role": "staff", "units": ["SHOP-A"]}),
+        ),
+    ] {
+        ok(
+            &s.g,
+            "owner",
+            command,
+            inputs,
+            &format!("bob-moves-{command}"),
+        )
+        .await;
+    }
+    assert_eq!(again().await, json!([]));
+}
+
 /// The locations named by the refusal to close a variant are the session's own; else it names none.
 #[tokio::test]
 async fn variant_close_names_only_a_location_in_sight() {

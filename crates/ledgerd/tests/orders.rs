@@ -813,6 +813,189 @@ async fn a_known_order_is_found_without_reading_the_others() {
     );
 }
 
+/// A decision on a request, with its reason.
+async fn decide(s: &Shop, actor: &str, command: &str, number: &Value, key: &str) -> Reply {
+    let mut asked = request(json!({"request": number}));
+    asked.reason = Some("looked at".into());
+    s.g.run_as(&who(actor), command, &asked, Some(key), false)
+        .await
+}
+
+/// An order that waited for somebody's yes, and whose request ended without a sale, is not said to wait for ever. Nobody decided in time, or
+/// the shelf was empty when the yes came: it is asked again, and booked once. A no is a no, and says whose; so is what was taken back, and what
+/// an erasure closed. By the same batch, and by the same file brought in once more.
+#[tokio::test]
+async fn an_order_whose_request_ended_is_asked_again_or_says_who_said_no() {
+    let s = shop().await;
+    ok(
+        &s.g,
+        "owner",
+        "rule.set",
+        json!({"code": "sale-by-file", "applies_to": "command:sale.record", "effect": "approval",
+               "condition": "date < today", "roles": ["manager"]}),
+        "rule",
+    )
+    .await;
+    let many = [
+        ("Lineitem quantity", "60"),
+        ("Subtotal", "6540.00"),
+        ("Total", "6540.00"),
+        ("Taxes", "540.00"),
+    ];
+    let rows: Vec<Vec<String>> = (1..=6)
+        .flat_map(|n| order(&format!("#{n}"), &n.to_string(), &many, &[]))
+        .collect();
+    let batch = mapped(&s, &rows, fixed(), "a").await;
+    let page = json!({"batch": batch});
+    answer(&step(&s, "owner", "import.preview", page.clone(), "a-pv").await);
+    let done = answer(&step(&s, "max", "import.apply", page.clone(), "a-ap").await);
+    assert_eq!(done["counts"], json!({"held": 6}), "{done}");
+    let asked = |n: usize| done["rows"][n - 1]["request"].clone();
+    // the first is approved; the second too, and there are 40 left for its 60
+    let yes = decide(&s, "owner", "approval.approve", &asked(1), "yes-1").await;
+    assert!(yes.is_ok(), "{yes:?}");
+    refused(
+        &decide(&s, "owner", "approval.approve", &asked(2), "yes-2").await,
+        "account.no-negative",
+    );
+    // nobody looks at the third
+    sqlx::query("update control.pending_command set expires_at = clock_timestamp() - interval '1 second' where number = $1")
+        .bind(asked(3).as_str())
+        .execute(&s.db.owner)
+        .await
+        .unwrap();
+    assert_eq!(s.g.expire_due().await.unwrap(), 1);
+    // the owner says no to the fourth, who asked takes the fifth back, and the sixth names somebody who is erased (0080)
+    for (n, actor) in [(4, "owner"), (5, "max")] {
+        let no = decide(&s, actor, "approval.reject", &asked(n), &format!("no-{n}")).await;
+        assert!(no.is_ok(), "{no:?}");
+    }
+    sqlx::query(
+        "update control.pending_command set status = 'refused', decided_at = clock_timestamp(), \
+                        reason = 'the person it names was erased' where number = $1",
+    )
+    .bind(asked(6).as_str())
+    .execute(&s.db.owner)
+    .await
+    .unwrap();
+    ok(
+        &s.g,
+        "owner",
+        "stock.receive",
+        json!({"location": "LOC-BUGIS", "supplier": "P-SUPPLY",
+               "lines": [{"sku": "BAG-1", "quantity": "140", "unit_cost": "20.00"}]}),
+        "more",
+    )
+    .await;
+
+    let again = answer(&step(&s, "max", "import.apply", page.clone(), "b-ap").await);
+    assert_eq!(
+        again["counts"],
+        json!({"done": 1, "held": 2, "skipped": 3}),
+        "{again}"
+    );
+    let said = |n: usize| {
+        again["rows"][n - 1]["reason"]
+            .as_str()
+            .unwrap_or("")
+            .to_string()
+    };
+    let number = |n: usize| asked(n).as_str().unwrap().to_string();
+    assert_eq!(
+        [said(4), said(5), said(6)],
+        [
+            format!("{} was rejected by owner: not brought in", number(4)),
+            format!("{} was taken back by max: not brought in", number(5)),
+            format!(
+                "{} was closed, as the person it names was erased: not brought in",
+                number(6)
+            ),
+        ]
+    );
+    let anew = |n: usize| again["rows"][n - 1]["request"].clone();
+    for n in [2, 3] {
+        assert_ne!(anew(n), asked(n), "a new request: {again}");
+    }
+    // they wait: applied once more nothing is asked a third time
+    let waits = answer(&step(&s, "max", "import.apply", page.clone(), "c-ap").await);
+    assert_eq!(
+        [&waits["rows"][1]["request"], &waits["rows"][2]["request"]],
+        [&anew(2), &anew(3)]
+    );
+    for n in [2, 3] {
+        let yes = decide(
+            &s,
+            "owner",
+            "approval.approve",
+            &anew(n),
+            &format!("yes-again-{n}"),
+        )
+        .await;
+        assert!(yes.is_ok(), "{yes:?}");
+    }
+    assert_eq!((sales(&s).await, on_hand(&s).await), (3, 60));
+    let last = answer(&step(&s, "max", "import.apply", page, "d-ap").await);
+    assert_eq!(last["counts"], json!({"done": 3, "skipped": 3}), "{last}");
+    assert_eq!(last["state"], "applied", "a no is an answer: {last}");
+    // the same file as another batch, brought in by somebody else
+    let (_, twice) = brought(&s, &rows, fixed(), "e").await;
+    assert_eq!(twice["counts"], json!({"done": 3, "skipped": 3}), "{twice}");
+    assert_eq!(sales(&s).await, 3);
+    assert_eq!(
+        count(&s, "select count(*) from control.pending_command").await,
+        8,
+        "six, and two of them once more"
+    );
+}
+
+/// A page sent again under the key it had: what stood in a row's way is gone, so the row is booked, but the page's own record is the one of
+/// before. The answer says so, and another key puts it right.
+#[tokio::test]
+async fn a_page_booked_under_its_old_key_says_that_its_record_is_old() {
+    let s = shop().await;
+    let many = [
+        ("Lineitem quantity", "160"),
+        ("Subtotal", "17440.00"),
+        ("Total", "17440.00"),
+        ("Taxes", "1440.00"),
+    ];
+    let batch = mapped(&s, &order("#1", "1", &many, &[]), fixed(), "a").await;
+    let page = json!({"batch": batch});
+    answer(&step(&s, "owner", "import.preview", page.clone(), "a-pv").await);
+    let done = answer(&step(&s, "owner", "import.apply", page.clone(), "a-ap").await);
+    assert_eq!(done["counts"], json!({"failed": 1}), "{done}");
+    // sent again as it was, nothing has changed: nothing to say
+    let same = answer(&step(&s, "owner", "import.apply", page.clone(), "a-ap").await);
+    assert_eq!(same["warnings"], Value::Null, "{same}");
+    ok(
+        &s.g,
+        "owner",
+        "stock.receive",
+        json!({"location": "LOC-BUGIS", "supplier": "P-SUPPLY",
+               "lines": [{"sku": "BAG-1", "quantity": "60", "unit_cost": "20.00"}]}),
+        "more",
+    )
+    .await;
+    let booked = answer(&step(&s, "owner", "import.apply", page.clone(), "a-ap").await);
+    assert_eq!(
+        (&booked["counts"], &booked["state"]),
+        (&json!({"applied": 1}), &json!("partly_applied")),
+        "{booked}"
+    );
+    let said = booked["warnings"][0].as_str().unwrap_or_default();
+    assert!(said.contains("under another key"), "{booked}");
+    // and once more under it: done by now, and its record is old still
+    let after = answer(&step(&s, "owner", "import.apply", page.clone(), "a-ap").await);
+    assert_eq!(after["counts"], json!({"done": 1}), "{after}");
+    assert!(after["warnings"][0].is_string(), "{after}");
+    let right = answer(&step(&s, "owner", "import.apply", page, "b-ap").await);
+    assert_eq!(
+        (&right["state"], &right["warnings"]),
+        (&json!("applied"), &Value::Null),
+        "{right}"
+    );
+}
+
 /// The file has every buyer's name, address, phone and e-mail, and nobody asked for them. Once its orders are booked none of it is
 /// anywhere in the database: every column of every table is searched.
 #[tokio::test]

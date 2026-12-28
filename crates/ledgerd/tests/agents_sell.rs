@@ -917,6 +917,25 @@ async fn an_agent_s_sale_of_another_day_waits_for_its_person() {
     .await
     .unwrap();
     assert!(yesterday.starts_with(&day), "on its own day: {day}");
+    // the agent sends it once more: it is done, and named, so no second sale is made under another key
+    let again = run(
+        &s.g,
+        MEI_ASSISTANT,
+        "sale.record",
+        sold_on(&yesterday),
+        "past",
+    )
+    .await;
+    assert!(again.is_ok() && again.is_replayed(), "{again:?}");
+    let sale: String =
+        sqlx::query_scalar("select number from kernel.document where doc_type = 'sale'")
+            .fetch_one(&s.db.owner)
+            .await
+            .unwrap();
+    let told = again.result_value().unwrap();
+    assert_eq!(told["documents"], json!([sale]), "{told}");
+    assert_eq!(told["decided_by"], "mei", "{told}");
+    assert_eq!(documents(&s, "sale").await, 1);
     // tomorrow is another day too, of what may be dated ahead
     let ahead = json!({"kind": "money", "effective_at": at(&s, 1, "09:00:00").await, "lines": [
         {"account": "CASH", "amount_minor": 100, "currency": "SGD"},

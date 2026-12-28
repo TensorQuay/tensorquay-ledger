@@ -676,9 +676,19 @@ pub fn row_key(file_digest: &str, mapping_digest: &str, row: i64) -> String {
 /// (M8).
 pub fn is_row_key(key: &str) -> bool {
     let parts: Vec<&str> = key.split(':').collect();
+    // a row asked again after its request ended has the number of the try behind its key (`control.row_tries`)
+    let of_a_try =
+        |last: &&str, before: &[&str]| last.parse::<i64>().is_ok() && names_a_row(before);
+    names_a_row(&parts)
+        || parts
+            .split_last()
+            .is_some_and(|(last, before)| of_a_try(last, before))
+}
+
+/// `import:<file>:<mapping>:<row>`, or with its kind before the file.
+fn names_a_row(parts: &[&str]) -> bool {
     let digest = |part: &&str| part.len() == 32 && part.chars().all(|c| c.is_ascii_hexdigit());
-    // import:<file>:<mapping>:<row>, or with its kind before the file
-    let [first, .., file, mapping, row] = parts.as_slice() else {
+    let [first, .., file, mapping, row] = parts else {
         return false;
     };
     *first == "import" && digest(file) && digest(mapping) && row.parse::<i64>().is_ok()
@@ -709,6 +719,8 @@ pub struct Situation {
     pub item_row: Option<(i64, Vec<String>)>,
     /// The number of the request that holds the row's command for approval, while it is pending (task 6d).
     pub held: Option<String>,
+    /// How the row's request ended, in words, when that is the last word: a person said no, or it was taken back (M8).
+    pub ended: Option<String>,
 }
 
 /// A command a row becomes.
@@ -812,7 +824,7 @@ impl Given {
 }
 
 impl Planner<'_> {
-    /// What a row is, found in this order: done; held for approval; a duplicate of an earlier row; a duplicate of the record (unless the
+    /// What a row is, found in this order: done; held for approval; not wanted, by who decided it; a duplicate of an earlier row; a duplicate of the record (unless the
     /// mapping updates it); a fault of its own; else the command it becomes, with its inputs.
     pub fn row(&self, cells: &[String], situation: &Situation) -> RowPlan {
         if situation.done {
@@ -820,6 +832,9 @@ impl Planner<'_> {
         }
         if let Some(request) = &situation.held {
             return RowPlan::Held(request.clone());
+        }
+        if let Some(why) = &situation.ended {
+            return RowPlan::Skipped(why.clone());
         }
         if let Some(first) = situation.first_row {
             return RowPlan::DuplicateOfRow(first);
@@ -1618,7 +1633,15 @@ mod tests {
             &mapping,
             7
         )));
-        for chosen in ["hand", "import:by:hand:1", "import:1", ""] {
+        // so is the key of a row asked again
+        assert!(is_row_key(&format!("{}:2", row_key(&file, &mapping, 7))));
+        for chosen in [
+            "hand",
+            "import:by:hand:1",
+            "import:by:hand:1:2",
+            "import:1",
+            "",
+        ] {
             assert!(!is_row_key(chosen), "{chosen}");
         }
         assert_eq!(PARTIES.key_target, Some("code"));
@@ -1714,6 +1737,20 @@ mod tests {
         assert_eq!(planner.row(&row, &done), RowPlan::Done);
         let empty_name = headers(&["C-0001", "", "person", "", "", ""]);
         assert_eq!(planner.row(&empty_name, &done), RowPlan::Done);
+        // what a person said no to is passed over, and says so; one that was done all the same is done
+        let refused = Situation {
+            ended: Some("APR-000001 was rejected by mei: not brought in".into()),
+            ..Situation::default()
+        };
+        assert_eq!(
+            planner.row(&row, &refused),
+            RowPlan::Skipped("APR-000001 was rejected by mei: not brought in".into())
+        );
+        let done_since = Situation {
+            done: true,
+            ..refused
+        };
+        assert_eq!(planner.row(&row, &done_since), RowPlan::Done);
         // with update, an empty cell keeps what the record holds: it is no input, and not a fault
         let RowPlan::Command(kept) = updater.row(&empty_name, &held) else {
             panic!("{:?}", updater.row(&empty_name, &held))

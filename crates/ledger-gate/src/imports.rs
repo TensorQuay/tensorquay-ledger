@@ -382,13 +382,18 @@ pub struct ImportPlan {
     pub groups: BTreeMap<i64, Grouped>,
     /// What the whole file asks, and by which answers it is read, by the names a preview gives them (M8).
     pub asks: Vec<(&'static str, Value)>,
+    /// The keys of the rows asked again since their request ended: the next one after the row's own.
+    again: BTreeMap<i64, String>,
     known: ImportKind,
 }
 
 impl ImportPlan {
     /// The key of a row's command, or of the group's whose first row it is.
     pub fn key(&self, row: i64) -> String {
-        key_of(&self.known, &self.file_digest, &self.mapping_digest, row)
+        self.again
+            .get(&row)
+            .cloned()
+            .unwrap_or_else(|| key_of(&self.known, &self.file_digest, &self.mapping_digest, row))
     }
 }
 
@@ -522,6 +527,97 @@ struct Planned {
     /// The row's key and its item's code, as the business writes them: they stay when its cells go (M8).
     key: Value,
     item: Value,
+    /// The key its command runs under now (`control.row_tries`).
+    runs_under: String,
+}
+
+/// The key a row's command runs under now, and how its request ended, in words, when that is the last word (M8).
+struct Try {
+    key: String,
+    ended: Option<String>,
+}
+
+/// The tries of a page's rows, in their order.
+async fn tries_in(
+    reading: &mut Transaction<'static, Postgres>,
+    page: &Page<'_>,
+) -> Result<Vec<Try>, ErrorBody> {
+    let keys: Vec<String> = (page.after + 1..=page.through)
+        .map(|row| key_of(page.kind, page.file_digest, page.mapping_digest, row))
+        .collect();
+    let found: Value = sqlx::query_scalar("select control.row_tries($1)")
+        .bind(json!(keys))
+        .fetch_one(&mut **reading)
+        .await
+        .map_err(database)?;
+    let found: Vec<Try> = (found.as_array().into_iter().flatten())
+        .map(|one| Try {
+            key: one["key"].as_str().unwrap_or_default().to_string(),
+            ended: Some(&one["ended"])
+                .filter(|ended| !ended.is_null())
+                .map(|ended| format!("{}: not brought in", said_of_the_end(ended))),
+        })
+        .collect();
+    if found.len() != keys.len() {
+        return Err(ErrorBody::new(
+            ErrorCode::Error,
+            "the tries of a page are not as many as its rows",
+        ));
+    }
+    Ok(found)
+}
+
+/// How a request ended, in words, and by whom (`control.request_end`).
+pub(crate) fn said_of_the_end(ended: &Value) -> String {
+    let (number, by) = (
+        ended["request"].as_str().unwrap_or("?"),
+        ended["by"].as_str().unwrap_or("?"),
+    );
+    if ended["erased"] == json!(true) {
+        return format!("{number} was closed, as the person it names was erased");
+    }
+    match ended["status"].as_str() {
+        Some("rejected") if ended["withdrawn"] == json!(true) => {
+            format!("{number} was taken back by {by}")
+        }
+        Some("rejected") => format!("{number} was rejected by {by}"),
+        Some("expired") => format!("{number} expired before anybody decided it"),
+        _ => format!("{number} was approved by {by}, and refused then"),
+    }
+}
+
+/// The answer to a held command sent again under its key once it was approved and booked: it is done, by which event and as which documents.
+/// An agent told that it waits still would wait for ever, or ask once more under another key: a second sale. The result of the command
+/// itself isn't here, with its amounts: `approval.get` tells what there is for who may read it.
+pub(crate) fn done_since(end: &Value) -> Option<Value> {
+    if end["status"] != "committed" {
+        return None;
+    }
+    let number = end["request"].as_str()?;
+    Some(json!({
+        "request": number, "status": "committed", "decided_by": end["by"], "event": end["event"], "documents": end["documents"],
+        "note": format!("done already: {number} was approved, and it was booked then. For the rest: approval get --request {number}"),
+    }))
+}
+
+/// The answer to a held command sent again under its key after its request ended without it; none while it waits, or once it is done.
+pub(crate) fn refused_as_ended(command: &str, end: &Value) -> Option<ErrorBody> {
+    let (status, erased) = (end["status"].as_str()?, end["erased"] == json!(true));
+    let again = match status {
+        "rejected" => "",
+        "expired" | "refused" if erased => "",
+        "expired" | "refused" => "; to ask again, send it under a new key",
+        _ => return None,
+    };
+    Some(
+        ErrorBody::new(
+            ErrorCode::Refused,
+            format!("{command}: {}{again}", said_of_the_end(end)),
+        )
+        .with_rule("approval.not-pending", "gate")
+        .with_fact("request", end["request"].clone())
+        .with_fact("status", status),
+    )
 }
 
 /// The plan of a page, in the transaction given: what the batch and the record say about each row
@@ -531,23 +627,20 @@ async fn plan_rows(
     reading: &mut Transaction<'static, Postgres>,
     asked_page: Page<'_>,
 ) -> Result<Vec<Planned>, ErrorBody> {
+    let tries = tries_in(reading, &asked_page).await?;
     let Page {
         code,
         kind,
         headers,
         mapping,
-        mapping_digest,
-        file_digest,
         fields,
         update,
         accounts,
         after,
         limit,
-        through,
+        ..
     } = asked_page;
-    let keys: Vec<String> = (after + 1..=through)
-        .map(|row| key_of(kind, file_digest, mapping_digest, row))
-        .collect();
+    let keys: Vec<&str> = tries.iter().map(|one| one.key.as_str()).collect();
     let mut asked = Map::from_iter([
         ("batch".to_string(), json!(code)),
         ("after".to_string(), json!(after)),
@@ -593,6 +686,10 @@ async fn plan_rows(
         .into_iter()
         .flatten()
         .map(|one| {
+            let number = one["row"].as_i64().unwrap_or_default();
+            let tried = usize::try_from(number - after - 1)
+                .ok()
+                .and_then(|place| tries.get(place));
             let situation = Situation {
                 done: one["done"].as_bool().unwrap_or(false),
                 first_row: one["first_row"].as_i64(),
@@ -602,8 +699,8 @@ async fn plan_rows(
                     .as_i64()
                     .map(|row| (row, texts(&one["item_cells"]))),
                 held: one["held"].as_str().map(str::to_string),
+                ended: tried.and_then(|one| one.ended.clone()),
             };
-            let number = one["row"].as_i64().unwrap_or_default();
             let event = one["event"].as_str().map(str::to_string);
             // a row whose cells are gone (M8) is done, or repeats another: its key says which, before its cells are asked
             let what = planner.row(&texts(&one["cells"]), &situation);
@@ -613,6 +710,7 @@ async fn plan_rows(
                 event,
                 key: one["key"].clone(),
                 item: one["item"].clone(),
+                runs_under: tried.map(|one| one.key.clone()).unwrap_or_default(),
             }
         })
         .collect())
@@ -720,9 +818,8 @@ async fn plan_groups(
             page.kind.kind
         ))
     })?;
-    let keys: Vec<String> = (page.after + 1..=page.through)
-        .map(|row| key_of(page.kind, page.file_digest, page.mapping_digest, row))
-        .collect();
+    let tries = tries_in(reading, &page).await?;
+    let keys: Vec<&str> = tries.iter().map(|one| one.key.as_str()).collect();
     let mut asked = Map::from_iter([
         ("batch".to_string(), json!(page.code)),
         ("after".to_string(), json!(page.after)),
@@ -762,6 +859,9 @@ async fn plan_groups(
     for one in &found {
         let row = one["row"].as_i64().unwrap_or_default();
         let event = one["event"].as_str().map(str::to_string);
+        let tried = usize::try_from(row - page.after - 1)
+            .ok()
+            .and_then(|place| tries.get(place));
         let mut what = match faults.remove(&row) {
             Some(fault) => GroupPlan::of(RowPlan::Fault(fault)),
             None if unnamed.contains_key(&row) => {
@@ -779,6 +879,8 @@ async fn plan_groups(
             )));
         } else if event.is_some() {
             what.plan = RowPlan::Done;
+        } else if let Some(why) = tried.and_then(|one| one.ended.as_ref()) {
+            what = GroupPlan::of(RowPlan::Skipped(why.clone()));
         }
         // a module knows its fields, the owner the headers of their file
         if let RowPlan::Fault(fault) = &mut what.plan
@@ -821,6 +923,7 @@ async fn plan_groups(
             event,
             key: Value::Null,
             item: Value::Null,
+            runs_under: tried.map(|one| one.key.clone()).unwrap_or_default(),
         });
     }
     Ok((rows, shown))
@@ -1069,6 +1172,11 @@ impl Gate {
         } else {
             (plan_rows(&mut reading, page).await?, BTreeMap::new())
         };
+        let again: BTreeMap<i64, String> = planned
+            .iter()
+            .filter(|one| one.runs_under != key_of(known, &file_digest, &mapping_digest, one.row))
+            .map(|one| (one.row, one.runs_under.clone()))
+            .collect();
         let mut rows: Vec<(i64, RowPlan)> = planned
             .into_iter()
             .map(|planned| (planned.row, planned.what))
@@ -1120,6 +1228,7 @@ impl Gate {
             rows,
             groups,
             asks,
+            again,
             known: *known,
         })
     }

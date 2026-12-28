@@ -1,0 +1,32 @@
+# evidence: ended-requests-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/ended-requests-mutations.sh an expired request is the last word one refused after its yes is the last word a no is asked again what an erasure closed is asked again one that waits is asked again what was taken back is somebody's no the erasure is not named its command runs under the first key an order somebody said no to is run a row somebody said no to is run
+# when: 2026-12-28T11:12:59Z
+# commit: 0aebc679 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/ended-requests-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   an expired request is the last word: 1 test(s) fail (asked every test)
+           an_order_whose_request_ended_is_asked_again_or_says_who_said_no
+CAUGHT   one refused after its yes is the last word: 1 test(s) fail (asked every test)
+           an_order_whose_request_ended_is_asked_again_or_says_who_said_no
+CAUGHT   a no is asked again: 1 test(s) fail (asked every test)
+           an_order_whose_request_ended_is_asked_again_or_says_who_said_no
+CAUGHT   what an erasure closed is asked again: 1 test(s) fail (asked every test)
+           an_order_whose_request_ended_is_asked_again_or_says_who_said_no
+CAUGHT   one that waits is asked again: 1 test(s) fail (asked every test)
+           an_order_whose_request_ended_is_asked_again_or_says_who_said_no
+CAUGHT   what was taken back is somebody's no: 2 test(s) fail (asked every test)
+           a_held_command_sent_again_hears_how_its_request_ended
+           an_order_whose_request_ended_is_asked_again_or_says_who_said_no
+CAUGHT   the erasure is not named: 1 test(s) fail (asked every test)
+           an_order_whose_request_ended_is_asked_again_or_says_who_said_no
+CAUGHT   its command runs under the first key: 1 test(s) fail (asked every test)
+           an_order_whose_request_ended_is_asked_again_or_says_who_said_no
+CAUGHT   an order somebody said no to is run: 1 test(s) fail (asked every test)
+           an_order_whose_request_ended_is_asked_again_or_says_who_said_no
+CAUGHT   a row somebody said no to is run: 1 test(s) fail (asked every test)
+           imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

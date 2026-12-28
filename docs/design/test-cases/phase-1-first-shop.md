@@ -379,6 +379,8 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | IMP-020 | An inventory file with committed units | Applied as the opening | Opening = on hand − committed, per variant and location | 2 | B |
 | IMP-021 | A row the books refused is tried again | Three orders of 60 with 100 on the shelf; 60 more come, then 60 more | Applied; the same batch applied again; the same file brought in once more | One booked and two refused, then the second, then the third; a refusal that an earlier version kept under a row's key is not answered. The same sale sent by hand under its own key gets its first refusal again | 1 | P |
 | IMP-022 | A known order is found by itself | A thousand orders of a platform in the books | An export that holds ten of them again is applied | For each at most twenty rows of orders and documents are read, not all thousand | 2 | P |
+| IMP-023 | A row whose request ended | Six orders held for approval: approved; approved on an empty shelf; expired; rejected; taken back; closed by an erasure. Goods come | The batch applied again; the same file brought in once more | The second and third are asked again, once, and booked once approved; the last three are skipped, and say by whom; the batch is `applied`. A held command sent by hand again hears how its request ended; one that was booked is done (exit 0), names its document to who reaches it, and tells no amount | 1 | N |
+| IMP-024 | A page sent again under its old key | An order refused, its goods come | Applied under the first key, then under another | Booked once; the answer says that the record is old; then the batch is `applied` | 2 | B |
 
 ## 16. Customers (P1-04)
 

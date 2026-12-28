@@ -611,6 +611,112 @@ async fn traces(g: &Gate, db: &TestDb, number: &str) -> (i64, String, i64) {
     (events, status(g, number).await, kept)
 }
 
+/// A held command sent again under its key hears how its request ended, and by whom, not that it waits still (M8).
+#[tokio::test]
+async fn a_held_command_sent_again_hears_how_its_request_ended() {
+    let ends: [(&str, &str, &str, bool); 3] = [
+        ("owner", "rejected", "was rejected by owner", false),
+        ("mgr", "rejected", "was taken back by mgr", false),
+        ("job", "expired", "expired before anybody decided it", true),
+    ];
+    for (who, status, words, may_ask_again) in ends {
+        let db = TestDb::fresh().await;
+        let g = gate(&db).await;
+        shop(&g).await;
+        let number = held(&g, &db).await;
+        let sent = async || {
+            g.run_as(
+                &person("mgr"),
+                "journal.post",
+                &request(cash(60_000)),
+                Some("p1"),
+                false,
+            )
+            .await
+        };
+        let waits = sent().await;
+        assert_eq!(waits.exit_code(), 3, "it waits still: {waits:?}");
+        if who == "job" {
+            sqlx::query("update control.pending_command set expires_at = clock_timestamp() - interval '1 second'")
+                .execute(&db.owner)
+                .await
+                .unwrap();
+            assert_eq!(g.expire_due().await.unwrap(), 1);
+        } else {
+            let no = decide(&g, &person(who), "approval.reject", &number, "no").await;
+            assert!(no.is_ok(), "{no:?}");
+        }
+        let before = traces(&g, &db, &number).await;
+        let told = sent().await;
+        assert!(told.is_replayed(), "{told:?}");
+        assert_eq!(told.exit_code(), 2, "{told:?}");
+        let error = told.error_body().unwrap();
+        assert_eq!(
+            error.rule.as_ref().map(|rule| rule.id.as_str()),
+            Some("approval.not-pending")
+        );
+        assert!(
+            error.message.contains(&format!("{number} {words}")),
+            "{}",
+            error.message
+        );
+        assert_eq!(
+            error.message.contains("under a new key"),
+            may_ask_again,
+            "{}",
+            error.message
+        );
+        assert_eq!(error.facts["status"], status);
+        assert_eq!(traces(&g, &db, &number).await, before, "nothing written");
+    }
+}
+
+/// Approved and booked, it answers as done: who approved it and by which event, and no amount. Nothing is written once more.
+#[tokio::test]
+async fn a_held_command_sent_again_once_booked_is_done() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    let number = held(&g, &db).await;
+    let yes = decide(&g, &person("owner"), "approval.approve", &number, "yes").await;
+    assert!(yes.is_ok(), "{yes:?}");
+    let before = (traces(&g, &db, &number).await, cash_balance(&db).await);
+    let again = async |minor: i64| {
+        g.run_as(
+            &person("mgr"),
+            "journal.post",
+            &request(cash(minor)),
+            Some("p1"),
+            false,
+        )
+        .await
+    };
+    let told = again(60_000).await;
+    assert_eq!(told.exit_code(), 0, "{told:?}");
+    assert!(told.is_replayed(), "{told:?}");
+    let result = told.result_value().unwrap();
+    assert_eq!(
+        json!([
+            result["request"],
+            result["status"],
+            result["decided_by"],
+            result["documents"]
+        ]),
+        json!([number, "committed", "owner", ["J-000001"]])
+    );
+    // the event as approval.get names it: its key is the approval's
+    assert_eq!(result["event"]["command"], "journal.post");
+    assert_eq!(result["event"]["key"], "yes");
+    assert!(!result.to_string().contains("60000"), "no amount: {result}");
+    // other inputs under the key are a conflict, as ever
+    assert_eq!(again(70_000).await.exit_code(), 6);
+    assert_eq!(
+        (traces(&g, &db, &number).await, cash_balance(&db).await),
+        before,
+        "nothing is written"
+    );
+}
+
 /// A decision sent as a dry run, under a key: it shows, and decides nothing.
 async fn dry_run(g: &Gate, command: &str, number: &str, key: &str) -> Reply {
     let mut asked = request(json!({"request": number}));
