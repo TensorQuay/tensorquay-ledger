@@ -617,10 +617,23 @@ pub fn check(
     faults
 }
 
-/// The fault of a column none of whose values fits its target, with the first value it holds.
-pub fn misfit(column: usize, header: &str, target: &Target, first: &str) -> String {
+/// The fault of a column none of whose values fits its target, with the first value it holds; or, for who may not read it, with that
+/// value's row and the class that keeps it (M8).
+pub fn misfit(
+    column: usize,
+    header: &str,
+    target: &Target,
+    row: i32,
+    first: Result<&str, &str>,
+) -> String {
+    let first = match first {
+        Ok(value) => format!("the first is \"{value}\""),
+        Err(class) => {
+            format!("the first, in row {row}, is of the class {class}, which you do not hold")
+        }
+    };
     format!(
-        "column {column} ({header}): none of its values is {} (the first is \"{first}\"): it cannot fill {}",
+        "column {column} ({header}): none of its values is {} ({first}): it cannot fill {}",
         takes(target),
         target.field
     )
@@ -1544,9 +1557,20 @@ mod tests {
         );
         // the fault of a column none of whose values fits
         let visits = target_of(PARTIES, &parties, "visits").unwrap();
-        let said = misfit(6, "Joined", &visits, "2026-01-05");
+        let said = misfit(6, "Joined", &visits, 3, Ok("2026-01-05"));
         for word in ["column 6", "Joined", "whole number", "2026-01-05", "visits"] {
             assert!(said.contains(word), "{said}");
+        }
+        let kept = misfit(6, "Joined", &visits, 3, Err("internal"));
+        for word in [
+            "column 6",
+            "Joined",
+            "whole number",
+            "row 3",
+            "internal",
+            "visits",
+        ] {
+            assert!(kept.contains(word), "{kept}");
         }
     }
 

@@ -162,11 +162,11 @@ breaks 'the sum is not on the page' $P \
   '    for sum in answer["sums"].as_array().into_iter().flatten() {' \
   '    for sum in answer["none"].as_array().into_iter().flatten() {'
 breaks 'the size is not beside the number' $G \
-  "            where a.value <> '' and not (lower(a.value) = any" \
-  "            where a.value = '' and not (lower(a.value) = any"
+  "              and a.value <> '' and not (lower(a.value) = any" \
+  "              and a.value = '' and not (lower(a.value) = any"
 breaks 'a size the name has already is said again' $G \
-  "            where a.value <> '' and not (lower(a.value) = any" \
-  "            where a.value <> '' or (lower(a.value) = any"
+  "              and a.value <> '' and not (lower(a.value) = any" \
+  "              and a.value <> '' and (true or lower(a.value) = any"
 
 breaks 'a formula of plus and minus is not added up' $R \
   '                    adds: plus_and_minus(&measure.expression)' \

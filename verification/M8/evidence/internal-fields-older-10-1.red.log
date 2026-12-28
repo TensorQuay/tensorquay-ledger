@@ -1,0 +1,16 @@
+# evidence: internal-fields-older-10-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M7/T6c-import-preview-mutations.sh the reasons of a parties file are given to anyone the reasons of a parties file are given to anyone (service)
+# when: 2026-12-28T16:23:23Z
+# commit: 3d4535d6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T6c-import-preview-mutations.sh: 2 break(s), 2 with tests that saw them last time
+CAUGHT   the reasons of a parties file are given to anyone: 2 test(s) fail (asked the tests of last time)
+           imp_005_a_file_is_previewed_through_tql
+           who_may_preview_and_who_is_given_the_reasons
+CAUGHT   the reasons of a parties file are given to anyone (service): 1 test(s) fail (asked the tests of last time)
+           imp_005_a_file_is_previewed_through_tql
+restored: the tests pass again on the code as it is
+breaks: 2 caught (2 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

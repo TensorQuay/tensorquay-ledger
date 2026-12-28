@@ -1,0 +1,14 @@
+# evidence: internal-fields-older-8-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M7/T6c-import-preview-mutations.sh a page begins at its after
+# when: 2026-12-28T16:21:52Z
+# commit: 3d4535d6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T6c-import-preview-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   a page begins at its after: 2 test(s) fail (asked the tests of last time)
+           imp_005_a_file_is_previewed_through_tql
+           imp_005_the_plan_of_the_dups_file
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

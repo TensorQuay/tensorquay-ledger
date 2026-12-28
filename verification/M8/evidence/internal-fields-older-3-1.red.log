@@ -1,0 +1,15 @@
+# evidence: internal-fields-older-3-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M4/T8-tql-mutations.sh a full page says it is the last
+# when: 2026-12-28T16:19:16Z
+# commit: 3d4535d6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M4/T8-tql-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   a full page says it is the last: 2 test(s) fail (asked the tests of last time)
+           cli_013_a_page_of_events_only_its_fields_and_a_cursor_without_gap_or_repeat
+           describe_status_commands_and_pages_through_the_real_service
+restored: the tests pass again on the code as it is
+breaks caught: 1; missed: 0
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

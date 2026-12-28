@@ -115,6 +115,20 @@ impl Gate {
         Ok(withheld)
     }
 
+    /// An item's fields and its variants' the caller's classes keep out: a variant's by the name a file's column has.
+    async fn withheld_of_items(
+        &self,
+        tx: &mut Transaction<'_, Postgres>,
+    ) -> Result<Vec<(String, String)>, ErrorBody> {
+        let mut withheld = self.withheld(tx, "variant").await?;
+        for (field, _) in &mut withheld {
+            field.insert_str(0, "attribute.");
+        }
+        withheld.extend(self.withheld(tx, "item").await?);
+        withheld.sort();
+        Ok(withheld)
+    }
+
     /// `record.list`: each party or item as it stands now, by code, with the fields the import takes and the
     /// business's own fields by name, within the caller's classes; `withheld` names what a class kept out. A read
     /// that gives a personal value is logged, one line a party (ACC-021).
@@ -123,7 +137,10 @@ impl Gate {
         tx: &mut Transaction<'_, Postgres>,
         kind: &str,
     ) -> Result<Value, ErrorBody> {
-        let withheld = self.withheld(tx, kind).await?;
+        let withheld = match kind {
+            "item" => self.withheld_of_items(tx).await?,
+            _ => self.withheld(tx, kind).await?,
+        };
         let records = match kind {
             "party" => self.party_rows(tx, &withheld).await?,
             "item" => self.item_rows(tx).await?,
@@ -213,7 +230,9 @@ impl Gate {
                        join foundation.field_def f on f.business_id = i.business_id and f.record_type = 'item' \
                         and f.slot = kv.key and f.status <> 'retired'), \
                     (select coalesce(jsonb_agg(jsonb_build_object('sku', x.sku, 'barcode', x.barcode, \
-                            'attributes', x.attributes, 'status', x.status) order by x.sku), '[]') \
+                            'attributes', (select s.attributes from kernel.variant_attributes_seen s \
+                                            where s.business_id = x.business_id and s.variant_id = x.id), \
+                            'status', x.status) order by x.sku), '[]') \
                        from kernel.item_variant x where x.business_id = i.business_id and x.item_id = i.id) \
                from kernel.item i \
                join kernel.item_version v on v.business_id = i.business_id and v.item_id = i.id \

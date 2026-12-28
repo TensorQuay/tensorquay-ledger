@@ -649,6 +649,7 @@ async fn the_service_role_may_call_exactly_the_kernel_doors() {
             "kernel.add_version",
             "kernel.answer_external_id",
             "kernel.append_event",
+            "kernel.attributes_seen",
             "kernel.change_field",
             "kernel.check_custom",
             "kernel.close_dimension_value",

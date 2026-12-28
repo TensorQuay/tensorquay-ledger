@@ -1,0 +1,13 @@
+# evidence: internal-fields-older-17-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/readable-reports-mutations.sh the name of a place out of reach
+# when: 2026-12-28T16:31:08Z
+# commit: 3d4535d6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/readable-reports-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   the name of a place out of reach: 1 test(s) fail (asked the tests of last time)
+           a_place_out_of_reach_has_no_name
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

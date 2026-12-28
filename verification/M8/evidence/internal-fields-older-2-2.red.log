@@ -1,0 +1,32 @@
+# evidence: internal-fields-older-2-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/shelf-mutations.sh the last one over there is just one of many what is promised over there is offered the other shop is told for one place asked for the hint is told to who can't set it a page begins again where it ended a page that is just full says there is more a barcode goes before the number the last page says there is more the assistant doesn't read the shelf the other shop has a line for its stockroom
+# when: 2026-12-28T16:18:16Z
+# commit: 3d4535d6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/shelf-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   the last one over there is just one of many: 1 test(s) fail (asked the tests of last time)
+           stk_033_the_other_shop_in_words
+CAUGHT   what is promised over there is offered: 1 test(s) fail (asked the tests of last time)
+           stk_033_the_other_shop_in_words
+CAUGHT   the other shop is told for one place asked for: 1 test(s) fail (asked the tests of last time)
+           stk_033_the_other_shop_in_words
+CAUGHT   the hint is told to who can't set it: 1 test(s) fail (asked the tests of last time)
+           stk_033_the_other_shop_in_words
+CAUGHT   a page begins again where it ended: 1 test(s) fail (asked the tests of last time)
+           stk_034_a_full_shelf_comes_in_pages
+CAUGHT   a page that is just full says there is more: 1 test(s) fail (asked the tests of last time)
+           stk_034_a_full_shelf_comes_in_pages
+CAUGHT   a barcode goes before the number: 1 test(s) fail (asked the tests of last time)
+           stk_030_have_you_a_38
+CAUGHT   the last page says there is more: 1 test(s) fail (asked the tests of last time)
+           stk_034_a_full_shelf_comes_in_pages
+CAUGHT   the assistant doesn't read the shelf: 2 test(s) fail (asked the tests of last time)
+           stk_032_in_reach_and_without_a_cost
+           stk_033_the_other_shop_in_words
+CAUGHT   the other shop has a line for its stockroom: 1 test(s) fail (asked the tests of last time)
+           stk_033_the_other_shop_in_words
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

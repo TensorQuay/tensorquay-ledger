@@ -612,6 +612,10 @@ impl ImportColumns for Products {
         field == "handle" || field == "title"
     }
 
+    fn of_a_variant(&self, field: &str) -> bool {
+        OPTIONS.iter().any(|(_, value)| *value == field)
+    }
+
     fn mapped(&self, mapping: &ImportMapping) -> Option<String> {
         let source = mapping.fixed.get("source")?;
         // `<source>.variant` is a code too
