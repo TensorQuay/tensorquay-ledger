@@ -8,6 +8,7 @@ pub mod bench;
 pub mod calendar;
 pub mod case;
 pub mod eval;
+pub mod platform;
 pub mod property;
 pub mod replay;
 pub mod rng;

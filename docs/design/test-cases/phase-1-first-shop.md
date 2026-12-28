@@ -444,7 +444,7 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | SIM-017 | `shop-branches` | A transfer received two days after it is sent | In transit for two days; nothing lost at either end | 2 | P |
 | SIM-018 | `shop-branches` | The owner's report rolled up | Equals A + B + the warehouse | 2 | P |
 | SIM-019 | `shop-online` | A refund that doesn't put stock back | Money refunded; stock unchanged; the key agrees | 2 | P |
-| SIM-020 | `shop-online` | An order paid, not shipped, at the day's end | Sold, and counted as not shipped | 2 | B |
+| SIM-020 | `shop-online` | An order paid, not shipped, at the week's end | Sold; that it waits stands in the books, as many as the platform has | 2 | B |
 | SIM-021 | `shop-online` | A payout that includes a refunded order | The payout's total = its transactions' net | 2 | P |
 | SIM-022 | `shop-online` | An order whose Total doesn't add up | Flagged for a person, not booked | 2 | N |
 | SIM-023 | `shop-online` | The same orders twice, and an overlapping export | Each order once | 2 | P |
