@@ -732,6 +732,87 @@ async fn an_order_refused_for_want_of_goods_is_tried_again() {
     );
 }
 
+/// An export holds the orders of weeks, most of them known. Each is found by itself, however many the shop has had: counted by the rows
+/// the database reads, not by the time. Ten come through a file, a thousand more are laid beside them.
+#[tokio::test]
+async fn a_known_order_is_found_without_reading_the_others() {
+    let s = shop().await;
+    let known = 10;
+    let rows: Vec<Vec<String>> = (1..=known)
+        .flat_map(|n| order(&format!("#{n}"), &n.to_string(), &[], &[]))
+        .collect();
+    let (_, done) = brought(&s, &rows, fixed(), "a").await;
+    assert_eq!(done["counts"], json!({"applied": known}), "{done}");
+    let mut tx = s.db.owner.begin().await.unwrap();
+    // laid by SQL, their lines after them
+    sqlx::query("alter table kernel.document disable trigger document_has_lines")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    for more in [
+        "insert into kernel.document select (jsonb_populate_record(d, jsonb_build_object('id', uuidv7(), 'number', 'X-' || g, 'outside_ref', 'x-' || g))).* \
+           from kernel.document d, generate_series(1, 1000) g where d.source = 'web' and d.outside_ref = '1'",
+        "insert into mod_sales.platform_order (business_id, document_id, source, name) \
+           select business_id, id, source, '#' || outside_ref from kernel.document where outside_ref like 'x-%'",
+        "insert into kernel.document_line select (jsonb_populate_record(l, jsonb_build_object('document_id', x.id))).* \
+           from kernel.document x, kernel.document d join kernel.document_line l on l.document_id = d.id \
+          where x.outside_ref like 'x-%' and d.source = 'web' and d.outside_ref = '1'",
+    ] {
+        let laid = sqlx::query(more).execute(&mut *tx).await.unwrap();
+        assert_eq!(laid.rows_affected(), 1000);
+    }
+    tx.commit().await.unwrap();
+    // as the database does by itself when a table has grown
+    sqlx::query("analyze").execute(&s.db.owner).await.unwrap();
+    let mut read_for = Vec::new();
+    for asked in ["refunded_minor", "shipped_on", "known"] {
+        let orders: Vec<Value> = (1..=known)
+            .map(|n| {
+                let value = if asked == "shipped_on" {
+                    json!("2026-01-06")
+                } else {
+                    json!(0)
+                };
+                let mut one =
+                    json!({"id": n.to_string(), "name": format!("#{n}"), "total_minor": 10_900});
+                if asked != "known" {
+                    one[asked] = value;
+                }
+                one
+            })
+            .collect();
+        let mut tx = s.db.owner.begin().await.unwrap();
+        sqlx::query(
+            "select set_config('ledger.business_id', id::text, true) from foundation.business",
+        )
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        let read = "select coalesce(sum(coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0)), 0)::bigint from pg_stat_xact_user_tables \
+                    where (schemaname, relname) in (('kernel', 'document'), ('kernel', 'document_line'), ('kernel', 'document_link'), \
+                          ('mod_sales', 'platform_order'), ('mod_sales', 'payout_transaction'))";
+        let before: i64 = sqlx::query_scalar(read).fetch_one(&mut *tx).await.unwrap();
+        // what is asked as a page is planned, and what is changed as it is applied
+        let sql = if asked == "known" {
+            "select mod_sales.orders_known($1)"
+        } else {
+            "select mod_sales.settle_orders($1)"
+        };
+        sqlx::query(sql)
+            .bind(json!({"source": "web", "orders": orders}))
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        let after: i64 = sqlx::query_scalar(read).fetch_one(&mut *tx).await.unwrap();
+        let each = (after - before) / known;
+        read_for.push((asked, each));
+    }
+    assert!(
+        read_for.iter().all(|(_, each)| *each <= 20),
+        "rows read for each order of the file, with 1,010 in the books: {read_for:?}"
+    );
+}
+
 /// The file has every buyer's name, address, phone and e-mail, and nobody asked for them. Once its orders are booked none of it is
 /// anywhere in the database: every column of every table is searched.
 #[tokio::test]
@@ -2525,6 +2606,19 @@ async fn the_source_typed_differently() {
     );
     brought(&s, &other, with(fixed(), json!({"source": "market"})), "c").await;
     assert_eq!(sales(&s).await, 2);
+    // one platform's parcel is not the other's: both call an order 1
+    let sent = [
+        ("Fulfillment Status", "fulfilled"),
+        ("Fulfilled at", "2026-01-06 09:00:00 +0800"),
+    ];
+    brought(&s, &order("#1", "1", &sent, &[]), fixed(), "d").await;
+    let on_their_way: Vec<String> = sqlx::query_scalar(
+        "select source from mod_sales.platform_order where shipped_on is not null",
+    )
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(on_their_way, ["web"]);
 }
 
 #[tokio::test]

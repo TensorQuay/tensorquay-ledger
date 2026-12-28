@@ -1,0 +1,33 @@
+# evidence: known-orders (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test orders a_known_order || r=1; exit $r
+# when: 2026-12-28T07:41:47Z
+# commit: 292598c8 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 3.12s
+     Running tests/orders.rs (target/debug/build/ledgerd/8f1c21078ba28e40/out/orders-8f1c21078ba28e40)
+
+running 1 test
+test a_known_order_is_found_without_reading_the_others ... FAILED
+
+failures:
+
+---- a_known_order_is_found_without_reading_the_others stdout ----
+
+thread 'a_known_order_is_found_without_reading_the_others' (1705288) panicked at crates/ledgerd/tests/orders.rs:810:5:
+rows read for each order of the file, with 1,010 in the books: [("refunded_minor", 1017), ("shipped_on", 1012), ("known", 11)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_known_order_is_found_without_reading_the_others
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 2.34s
+
+error: test failed, to rerun pass `-p ledgerd --test orders`
+error: 1 target failed:
+    `-p ledgerd --test orders`
+# ----
+# exit code: 1
