@@ -1,0 +1,13 @@
+# evidence: earlier-delivery-breaks-2-3 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/shelf-mutations.sh the hint is of one page
+# when: 2026-12-28T03:17:49Z
+# commit: e757f74c clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/shelf-mutations.sh: 1 break(s), 0 with tests that saw them last time
+CAUGHT   the hint is of one page: 1 test(s) fail (asked every test)
+           stk_033_the_other_shop_in_words
+restored: the tests pass again on the code as it is
+breaks: 1 caught (0 by the tests of last time, 1 by every test), 0 missed or not run
+# ----
+# exit code: 1

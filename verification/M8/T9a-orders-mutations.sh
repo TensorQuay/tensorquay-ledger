@@ -27,7 +27,8 @@ P=packs/domain/sales-1.5.toml
 PK=migrations/0091_platform_files.sql
 PM=crates/ledger-mod-sales/migrations/0010_files.sql
 Y=migrations/0093_products.sql
-files="$Y $K $M $O $G $C $W $S $L $P $PK $PM $L0098"
+DAY=crates/ledger-mod-stock/migrations/0012_earlier_day.sql
+files="$DAY $Y $K $M $O $G $C $W $S $L $P $PK $PM $L0098"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -88,7 +89,7 @@ breaks 'the look for the earlier one takes the undone first' $K \
 breaks 'a payout reversed is a duplicate for ever' $L0098 \
   '     and d.status not in ('\''reversed'\'', '\''voided'\'');' \
   '     and true;'
-breaks 'a delivery'\''s again is dropped' $W \
+breaks 'a delivery'\''s again is dropped' $DAY \
   ''\''again'\'', m ->> '\''again'\'',' \
   ''\''again'\'', null,'
 breaks 'the order'\''s discount is taken off its shipping' $L0098 \

@@ -1,0 +1,15 @@
+# evidence: earlier-delivery-older-5-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/receive-guard-mutations.sh an agent is somebody else
+# when: 2026-12-28T02:24:53Z
+# commit: ec80d6aa clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/receive-guard-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   an agent is somebody else: 3 test(s) fail (asked the tests of last time)
+           a_yes_to_one_s_own_agent_moves_nothing
+           half_and_twice_pass_and_a_cent_beyond_waits
+           halves_of_halves_wait
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -338,6 +338,14 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | STK-018 | Events written before the migration | The history is verified; a new valued event is read | All verify; the new event's result names its cost per variant | 1 | P |
 | STK-019 | Back-orders on; last cost S$20.00; nothing on hand | Sell 2, then receive 10 at S$26.00 | COGS S$40.00 and valuation −S$40.00; at the receipt COGS +S$12.00, valuation S$208.00 (8 × S$26.00), average S$26.00 | 2 | B |
 | STK-020 | A reorder point of 8, 10 on hand | 3 are sold; one comes back; one more goes out in an exchange. And one sale makes two articles low, with a crash between the two | The task opens, closes and opens at the next round each time, not in the night; after the crash the second is told of too, and nothing twice | 2 | P |
+| STK-030 | "Have you a 38?" (M8) | Shoes in three sizes at two places of a shop | `tql stock list` for the item, a SKU, a barcode, a place | Every size at every place in reach, none too; a place: what lies there | 2 | P |
+| STK-031 | Promised, coming, closed (M8) | A hold; a transfer on its way; a size given up | The same | Free is on hand less promised; coming is told where it goes; a closed article only while some lie there | 2 | P |
+| STK-032 | The shelf in reach, without a cost (M8) | Staff and a manager at shop A, their agents; the owner | The same, for shop B too | A's places alone; B as one that isn't there; no cost, value or supplier in any answer | 2 | S |
+| STK-033 | The other shop in words (M8) | The setting off, then on | Staff at A name an article | Off: nothing, and the owner reads how to turn it on. On: "has it", "last one", "none" by the shop's name, from what is free; no number, no code; not without a name, not to an agent | 2 | S |
+| STK-034 | A full shelf (M8) | 5,000 articles at one place | Page after page | Each once, in order, a page in under two seconds | 2 | P |
+| STK-035 | Goods came on 31 January (M8) | It is 1 February | The delivery is entered with its day; then stock on hand and what is owed as of 31 January | January has both, the day before neither; February's movement hasn't | 2 | P |
+| STK-036 | Three sold since that day; four sold before it was entered, beyond what the books had (M8) | A delivery of before, at another cost | It is entered | The three keep the cost they were sold at, and the answer says three. What the four cost more or less than booked is settled on the delivery's day, and the answer says that it doesn't stand on the day they were sold | 2 | B |
+| STK-037 | A delivery or a loss of another day (M8) | Staff, an agent, a manager | Yesterday's; tomorrow's; a loss on the way before it was sent | Staff and the agent wait, the manager doesn't; the two others refused | 2 | N |
 
 ## 14. Sales and invoices (P1-03, decision 0015)
 

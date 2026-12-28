@@ -1,0 +1,44 @@
+# evidence: earlier-delivery-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/earlier-delivery-mutations.sh the paper stands on today the goods stand on today the money stands on today goods of tomorrow are received a loss on the way before it was sent a loss forgets its day a loss on the way forgets its day a yes to the day is a yes to the cost a sale of before that came back hides what was sold since what came back counts as sold
+# when: 2026-12-28T02:47:11Z
+# commit: e757f74c clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/earlier-delivery-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   the paper stands on today: 1 test(s) fail (asked every test)
+           a_delivery_stands_on_the_day_it_came
+CAUGHT   the goods stand on today: 7 test(s) fail (asked every test)
+           a_delivery_stands_on_the_day_it_came
+           a_loss_stands_on_the_day_it_happened
+           an_earlier_day_by_staff_waits_and_stands_on_its_day
+           sim_024_every_day_of_a_busy_shop_agrees
+           sim_032_stopped_and_gone_on_with_is_one_run
+           sim_033_what_is_booked_beside_it_is_named
+           sim_034_what_nets_to_nothing_is_seen
+CAUGHT   the money stands on today: 7 test(s) fail (asked every test)
+           a_delivery_stands_on_the_day_it_came
+           a_loss_stands_on_the_day_it_happened
+           sim_024_every_day_of_a_busy_shop_agrees
+           sim_032_stopped_and_gone_on_with_is_one_run
+           sim_033_what_is_booked_beside_it_is_named
+           sim_034_what_nets_to_nothing_is_seen
+           what_was_sold_before_it_was_entered_is_settled_on_its_day_and_said
+CAUGHT   goods of tomorrow are received: 1 test(s) fail (asked every test)
+           what_is_still_to_come_is_refused
+CAUGHT   a loss on the way before it was sent: 1 test(s) fail (asked every test)
+           a_loss_on_the_way_is_not_before_the_sending
+CAUGHT   a loss forgets its day: 2 test(s) fail (asked every test)
+           a_loss_stands_on_the_day_it_happened
+           what_is_still_to_come_is_refused
+CAUGHT   a loss on the way forgets its day: 1 test(s) fail (asked every test)
+           a_loss_on_the_way_is_not_before_the_sending
+CAUGHT   a yes to the day is a yes to the cost: 1 test(s) fail (asked every test)
+           a_yes_to_the_day_is_no_yes_to_the_cost
+CAUGHT   a sale of before that came back hides what was sold since: 1 test(s) fail (asked every test)
+           a_sale_of_before_that_came_back_hides_nothing
+CAUGHT   what came back counts as sold: 1 test(s) fail (asked every test)
+           what_came_back_was_not_sold
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

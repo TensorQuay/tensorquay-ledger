@@ -19,13 +19,14 @@ use serde_json::{Map, Value, json};
 
 mod files;
 pub mod low;
+pub mod shelf;
 pub mod uncosted;
 
 /// Its migrations, numbered from 0001 on their own, applied after the whole core.
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "6";
+pub const VERSION: &str = "7";
 
 /// The groups a permission names: the day's stock work (staff, at their own location), what staff may only propose
 /// (the stock pack's rule `stock-needs-approval` holds it), the set-up of locations and reorder points, and the job's.
@@ -66,7 +67,11 @@ impl Module for Stock {
     }
 
     fn reads(&self) -> Vec<Box<dyn ReadHandler>> {
-        vec![Box::new(LowRead), Box::new(uncosted::Uncosted)]
+        vec![
+            Box::new(LowRead),
+            Box::new(uncosted::Uncosted),
+            Box::new(shelf::Shelf),
+        ]
     }
 
     fn migrations(&self) -> Option<ModuleMigrations> {
@@ -218,7 +223,11 @@ impl Handler for Command {
     }
 
     fn dates(&self) -> Option<Dates> {
-        ((self.info)().name == OPEN).then_some(Dates::Entry)
+        matches!(
+            (self.info)().name.as_str(),
+            OPEN | "stock.receive" | "stock.adjust"
+        )
+        .then_some(Dates::Entry)
     }
 
     /// What comes in at its cost, and what goes to stock losses or comes back from them; a move between locations is worth
@@ -247,6 +256,8 @@ impl Handler for Command {
                 "lines.unit_cost_minor",
                 "lines.value_minor",
                 "lines.average_minor",
+                "sold_since.cost_minor",
+                "settled_minor",
             ],
             "stock.adjust" => &["lines.value_minor", "lines.average_minor"],
             "stockcount.post" => &["lines.value_minor"],
@@ -581,6 +592,10 @@ fn info_open() -> CommandInfo {
     }
 }
 
+fn effective_at(summary: &str) -> InputSpec {
+    InputSpec::new("effective_at", InputKind::Time, false, summary)
+}
+
 fn info_receive() -> CommandInfo {
     CommandInfo {
         name: "stock.receive".into(),
@@ -608,6 +623,9 @@ fn info_receive() -> CommandInfo {
                 InputKind::Text,
                 false,
                 "The receipt of that note that was reversed, to receive it once more",
+            ),
+            effective_at(
+                "When it arrived, if not now: never in the future (an earlier day by staff waits for approval)",
             ),
         ],
     }
@@ -658,6 +676,7 @@ fn info_adjust() -> CommandInfo {
                 vec![code("sku", true, "The variant"), decimal("quantity", true, "How many")],
             ),
             InputSpec::new("of", InputKind::Text, false, "For a loss in transit: the transfer, by its number or its key"),
+            effective_at("When it happened, if not now: never in the future, and on the way not before it was sent"),
         ],
     }
 }

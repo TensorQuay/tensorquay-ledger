@@ -346,6 +346,30 @@ def a_shops_work(shop, sums):
         what="the bag shows as low",
         test=lambda x: "BAG-1" in json.dumps(x),
     )
+    # what lies on the shelf: every size of what is asked for, as the balances have it; and no cost, for nobody
+    def on_the_shelf(answer):
+        there = {(row["location"], row["sku"]): float(row["on_hand"]) for row in answer["rows"]}
+        return there and all(sums.stock.get((place, sku), 0) == n for (place, sku), n in there.items())
+
+    shop.read("stock list --item SHOE", what="what lies on the shelves, size by size", test=on_the_shelf)
+    shop.read(
+        "stock list",
+        who="bugis",
+        what="a clerk reads their own shop's, without a cost",
+        test=lambda x: {row["location"] for row in x["rows"]} == {"LOC-BUGIS"} and "cost" not in json.dumps(x),
+    )
+    # goods that came yesterday stand on yesterday
+    late = f"stock receive --location LOC-STORE --supplier P-SUP --line sku=BAG-1,quantity=1,unit_cost=40.00 --effective-at {shop.day(-1)}T15:00:00+08:00"
+    shop.do(late.replace(shop.day(-1), shop.day(1)), who="mgr", code=4, what="goods of tomorrow aren't received")
+    shop.do(late, who="mgr", what="a bag that came yesterday")
+    sums.move("LOC-STORE", "BAG-1", 1)
+    sums.move("BND-SUPPLIERS", "BAG-1", -1)
+    sums.book(INVENTORY=4000, RECEIVED_NOT_BILLED=-4000)
+    shop.read(
+        f"report query --measures quantity_in --group-by account,item --period {shop.day(-1)}",
+        what="yesterday has it",
+        test=lambda x: any(row["account"] == "LOC-STORE" and row["item"] == "BAG-1" for row in x["rows"]),
+    )
     shop.do(
         "location set --location LOC-BUGIS --back-orders true",
         who="owner",

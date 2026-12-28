@@ -29,7 +29,7 @@ use std::time::Instant;
 const NAMED: usize = 10;
 
 /// The world's version: another one makes other days, and a state file of this one is not its.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 /// What a run did. All but `days` is of this run alone.
 #[derive(Debug, Default)]
@@ -185,19 +185,48 @@ fn money_of(client: &Client, period: &str, by_day: bool) -> Result<BTreeMap<Stri
     Ok(moved)
 }
 
-/// The goods moved on a day, in and out apart, of each variant at each place and boundary.
-fn goods_of(client: &Client, date: &str) -> Result<BTreeMap<String, i64>, String> {
+/// The most rows an answer has.
+const ROWS: usize = 10_000;
+
+/// The goods a day moved, of each place and boundary, and of each variant there: "B0001-36 LOC-BUSY in". The first day's delivery of a
+/// big shop has more rows than an answer: then of each place alone, "all LOC-BUSY in".
+fn goods_wanted(day: &Day) -> (BTreeMap<String, i64>, bool) {
+    let goods = |what: &str| what.split(' ').count() == 3;
+    let each: BTreeMap<String, i64> = (day.moved.iter())
+        .filter(|(what, _)| goods(what))
+        .map(|(what, units)| (what.clone(), *units))
+        .collect();
+    if each.len() < ROWS {
+        return (each, true);
+    }
+    let mut all = BTreeMap::new();
+    for (what, units) in each {
+        if let Some((_, place)) = what.split_once(' ') {
+            *all.entry(format!("all {place}")).or_default() += units;
+        }
+    }
+    (all, false)
+}
+
+/// The goods moved on a day as the ledger has them, in and out apart, of each variant at each place and boundary, or of each place.
+fn goods_of(client: &Client, date: &str, each: bool) -> Result<BTreeMap<String, i64>, String> {
     let mut moved = BTreeMap::new();
+    let group = if each { "account,item" } else { "account" };
     for row in rows(
         client,
         &[
             ("measures", "quantity_in,quantity_out"),
-            ("group_by", "account,item"),
+            ("group_by", group),
             ("period", date),
             ("limit", "10000"),
         ],
     )? {
-        let (Some(account), Some(item)) = (row["account"].as_str(), row["item"].as_str()) else {
+        let item = if each {
+            row["item"].as_str()
+        } else {
+            Some("all")
+        };
+        let (Some(account), Some(item)) = (row["account"].as_str(), item) else {
             return Err(format!(
                 "a row of goods without its place and article: {row}"
             ));
@@ -232,11 +261,19 @@ fn compare(client: &Client, shop: &Busy, day: &Day) -> Result<Vec<String>, Strin
         &record_map(&reply)?,
         &mut problems,
     );
+    let (mut want, each) = goods_wanted(day);
+    // "SALES out" has two words, a variant's three
+    let money = |what: &&String| what.split(' ').count() == 2;
+    want.extend(
+        (day.moved.iter())
+            .filter(|(what, _)| money(what))
+            .map(|(what, amount)| (what.clone(), *amount)),
+    );
     let mut moved = money_of(client, &date, false)?;
-    moved.extend(goods_of(client, &date)?);
+    moved.extend(goods_of(client, &date, each)?);
     differ(
         &format!("{date}, moved that day"),
-        &day.moved,
+        &want,
         &moved,
         &mut problems,
     );
