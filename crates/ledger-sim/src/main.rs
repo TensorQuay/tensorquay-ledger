@@ -1,6 +1,7 @@
-//! The simulator's program. It does two things: it runs a directory of cases against a command-line program,
-//! and it prints a world (its commands, its planted cases, or its answer key at each day end).
+//! The simulator's program: it runs a directory of cases against a command-line program, prints a world (its commands, its planted
+//! cases, or its answer key at each day end), and writes the files of an online shop's platform with their key.
 
+use ledger_sim::platform::{Platform, Size};
 use ledger_sim::replay::replay;
 use ledger_sim::runner::{RunConfig, run_suite};
 use ledger_sim::world::World;
@@ -8,7 +9,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
 
-const USAGE: &str = "usage: ledger-sim run-cases --program <path> [--state-hash \"<arguments>\"] [--time-limit-ms <n>] <directory of cases>\n       ledger-sim world --profile <shop-tiny|office-tiny|shop-small|shop-branches> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases | --figures]\n       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim run-world --url <service> [--styles <n>] [--sales <n a day>] [--days <n>] [--seed <n>] [--state <file>] (the owner's credential in LEDGER_CREDENTIAL)\n       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --list-plays|--list-packs --task <file>";
+const USAGE: &str = "usage: ledger-sim run-cases --program <path> [--state-hash \"<arguments>\"] [--time-limit-ms <n>] <directory of cases>\n       ledger-sim world --profile <shop-tiny|office-tiny|shop-small|shop-branches> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases | --figures]\n       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]\n       ledger-sim run-world --url <service> [--styles <n>] [--sales <n a day>] [--days <n>] [--seed <n>] [--state <file>] (the owner's credential in LEDGER_CREDENTIAL)\n       ledger-sim export --out <folder> [--seed <n>] [--products <n>] [--weeks <n>] [--orders <n a day>] [--taxed] [--oversells] (an online shop's files, week by week from 3 August 2026, and key.json; the ledger refuses weeks still to come)\n       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)\n       ledger-sim eval --list-plays|--list-packs --task <file>";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -25,6 +26,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }),
         Some("run-world") => run_world(&args[1..]),
+        Some("export") => export(&args[1..]),
         Some("tql-file") => tql_file(&args[1..]).map(|text| {
             print!("{text}");
             ExitCode::SUCCESS
@@ -35,13 +37,66 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }),
         _ => Err(String::from(
-            "the first word must be run-cases, world, tql-file, replay, run-world, property, bench or eval",
+            "the first word must be run-cases, world, tql-file, replay, run-world, export, property, bench or eval",
         )),
     };
     done.unwrap_or_else(|reason| {
         eprintln!("{reason}\n{USAGE}");
         ExitCode::from(64)
     })
+}
+
+/// The files an online shop downloads from its platform, a folder for each week, and `key.json`: what a ledger that read them holds at each
+/// week's end (M8, tasks 10a and 10b).
+fn export(args: &[String]) -> Result<ExitCode, String> {
+    let mut out = None;
+    let mut size = Size {
+        seed: 1,
+        products: 60,
+        weeks: 8,
+        orders: 20,
+        taxed: false,
+        oversells: false,
+    };
+    let mut words = args.iter();
+    fn number<T: std::str::FromStr>(word: Option<&String>, name: &str) -> Result<T, String> {
+        word.and_then(|text| text.parse().ok())
+            .ok_or_else(|| format!("{name} needs a number"))
+    }
+    while let Some(word) = words.next() {
+        match word.as_str() {
+            "--out" => out = Some(PathBuf::from(words.next().ok_or("--out needs a folder")?)),
+            "--seed" => size.seed = number(words.next(), "--seed")?,
+            "--products" => size.products = number(words.next(), "--products")?,
+            "--weeks" => size.weeks = number(words.next(), "--weeks")?,
+            "--orders" => size.orders = number(words.next(), "--orders")?,
+            "--taxed" => size.taxed = true,
+            "--oversells" => size.oversells = true,
+            other => return Err(format!("unknown word {other}")),
+        }
+    }
+    let out = out.ok_or("--out is required")?;
+    let weeks = Platform::new(size).weeks()?;
+    let failed =
+        |what: &std::path::Path, error: std::io::Error| format!("{}: {error}", what.display());
+    for (n, week) in weeks.iter().enumerate() {
+        let folder = out.join(format!("week-{:02}", n + 1));
+        std::fs::create_dir_all(&folder).map_err(|error| failed(&folder, error))?;
+        for (name, text) in &week.files {
+            let path = folder.join(name);
+            std::fs::write(&path, text).map_err(|error| failed(&path, error))?;
+        }
+    }
+    let key = serde_json::to_string_pretty(&weeks).map_err(|error| error.to_string())?;
+    let path = out.join("key.json");
+    std::fs::write(&path, key + "\n").map_err(|error| failed(&path, error))?;
+    let booked = weeks.last().map_or(0, |week| week.booked);
+    println!(
+        "{} weeks, {booked} orders to book: {}",
+        weeks.len(),
+        out.display()
+    );
+    Ok(ExitCode::SUCCESS)
 }
 
 /// Years of a busy shop through the service (M8, task 10a). Exit 0 when every day agreed, 1 when one did not.

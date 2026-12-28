@@ -1,0 +1,83 @@
+# evidence: online-world (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledger-sim --test platform || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test online_world || r=1; exit $r
+# when: 2026-12-28T08:56:43Z
+# commit: 72d52db7 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+error[E0432]: unresolved import `ledger_sim::platform`
+ --> crates/ledger-sim/tests/platform.rs:4:17
+  |
+4 | use ledger_sim::platform::{Platform, Size, Week};
+  |                 ^^^^^^^^ could not find `platform` in `ledger_sim`
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `ledger-sim` (test "platform") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.44s
+     Running tests/online_world.rs (target/debug/build/ledgerd/a58c5b2cffc6092f/out/online_world-a58c5b2cffc6092f)
+
+running 3 tests
+test an_online_shop_agrees_with_its_platform_every_week ... FAILED
+test and_one_that_is_registered_for_tax ... FAILED
+test and_one_that_sells_what_it_has_not_got ... FAILED
+
+failures:
+
+---- an_online_shop_agrees_with_its_platform_every_week stdout ----
+
+thread 'an_online_shop_agrees_with_its_platform_every_week' (3689387) panicked at crates/ledgerd/tests/online_world.rs:124:5:
+the first word must be run-cases, world, tql-file, replay, run-world, property, bench or eval
+usage: ledger-sim run-cases --program <path> [--state-hash "<arguments>"] [--time-limit-ms <n>] <directory of cases>
+       ledger-sim world --profile <shop-tiny|office-tiny|shop-small|shop-branches> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases | --figures]
+       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim run-world --url <service> [--styles <n>] [--sales <n a day>] [--days <n>] [--seed <n>] [--state <file>] (the owner's credential in LEDGER_CREDENTIAL)
+       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)
+       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)
+       ledger-sim eval --list-plays|--list-packs --task <file>
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- and_one_that_is_registered_for_tax stdout ----
+
+thread 'and_one_that_is_registered_for_tax' (3689388) panicked at crates/ledgerd/tests/online_world.rs:124:5:
+the first word must be run-cases, world, tql-file, replay, run-world, property, bench or eval
+usage: ledger-sim run-cases --program <path> [--state-hash "<arguments>"] [--time-limit-ms <n>] <directory of cases>
+       ledger-sim world --profile <shop-tiny|office-tiny|shop-small|shop-branches> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases | --figures]
+       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim run-world --url <service> [--styles <n>] [--sales <n a day>] [--days <n>] [--seed <n>] [--state <file>] (the owner's credential in LEDGER_CREDENTIAL)
+       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)
+       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)
+       ledger-sim eval --list-plays|--list-packs --task <file>
+
+
+---- and_one_that_sells_what_it_has_not_got stdout ----
+
+thread 'and_one_that_sells_what_it_has_not_got' (3689394) panicked at crates/ledgerd/tests/online_world.rs:124:5:
+the first word must be run-cases, world, tql-file, replay, run-world, property, bench or eval
+usage: ledger-sim run-cases --program <path> [--state-hash "<arguments>"] [--time-limit-ms <n>] <directory of cases>
+       ledger-sim world --profile <shop-tiny|office-tiny|shop-small|shop-branches> [--seed <n>] [--days <n>] [--manifest | --day-ends | --moved | --moved-as-of | --purchases | --figures]
+       ledger-sim tql-file --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim replay --program <path of tql> --profile <name> [--seed <n>] [--days <n>]
+       ledger-sim run-world --url <service> [--styles <n>] [--sales <n a day>] [--days <n>] [--seed <n>] [--state <file>] (the owner's credential in LEDGER_CREDENTIAL)
+       ledger-sim bench --url <service> <setup|latency|throughput|reads> [--variants <n>] [--customers <n>] [--commands <n>] [--clients <n>] [--seconds <n>] [--count <n>] (the credential in LEDGER_CREDENTIAL)
+       ledger-sim eval --program <path of tql> --task <file> --player play:<name>|command:<program> (a fresh business: LEDGER_URL, its owner's credential in LEDGER_CREDENTIAL)
+       ledger-sim eval --list-plays|--list-packs --task <file>
+
+
+
+failures:
+    an_online_shop_agrees_with_its_platform_every_week
+    and_one_that_is_registered_for_tax
+    and_one_that_sells_what_it_has_not_got
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledgerd --test online_world`
+error: 1 target failed:
+    `-p ledgerd --test online_world`
+# ----
+# exit code: 1

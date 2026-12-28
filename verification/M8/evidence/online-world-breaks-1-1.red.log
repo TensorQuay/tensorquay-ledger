@@ -1,0 +1,45 @@
+# evidence: online-world-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/online-world-mutations.sh a refusal of a row is kept, and answered a sale stands on the day the order was made an order not paid is booked goods that were kept lie on the shelf a payout still on its way is in the bank the tax the platform states is not taken shipped is not kept somebody is asked about every tax the world: every refund puts its goods back the world: no total is written wrong
+# when: 2026-12-28T09:24:16Z
+# commit: e41e8e90 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/online-world-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   a refusal of a row is kept, and answered: 2 test(s) fail (asked every test)
+           an_online_shop_agrees_with_its_platform_every_week
+           and_one_that_is_registered_for_tax
+CAUGHT   a sale stands on the day the order was made: 3 test(s) fail (asked every test)
+           an_online_shop_agrees_with_its_platform_every_week
+           and_one_that_is_registered_for_tax
+           and_one_that_sells_what_it_has_not_got
+CAUGHT   an order not paid is booked: 3 test(s) fail (asked every test)
+           an_online_shop_agrees_with_its_platform_every_week
+           and_one_that_is_registered_for_tax
+           and_one_that_sells_what_it_has_not_got
+CAUGHT   goods that were kept lie on the shelf: 3 test(s) fail (asked every test)
+           an_online_shop_agrees_with_its_platform_every_week
+           and_one_that_is_registered_for_tax
+           and_one_that_sells_what_it_has_not_got
+CAUGHT   a payout still on its way is in the bank: 3 test(s) fail (asked every test)
+           an_online_shop_agrees_with_its_platform_every_week
+           and_one_that_is_registered_for_tax
+           and_one_that_sells_what_it_has_not_got
+CAUGHT   the tax the platform states is not taken: 1 test(s) fail (asked every test)
+           and_one_that_is_registered_for_tax
+CAUGHT   shipped is not kept: 3 test(s) fail (asked every test)
+           an_online_shop_agrees_with_its_platform_every_week
+           and_one_that_is_registered_for_tax
+           and_one_that_sells_what_it_has_not_got
+CAUGHT   somebody is asked about every tax: 1 test(s) fail (asked every test)
+           and_one_that_is_registered_for_tax
+CAUGHT   the world: every refund puts its goods back: 1 test(s) fail (asked every test)
+           what_is_planted_is_there
+CAUGHT   the world: no total is written wrong: 4 test(s) fail (asked every test)
+           an_online_shop_agrees_with_its_platform_every_week
+           one_seed_writes_the_same_files_every_time
+           the_key_adds_up
+           what_is_planted_is_there
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

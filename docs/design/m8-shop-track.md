@@ -219,6 +219,16 @@ Each planted case is the file or command that carries it, with the outcome the k
 - That is **7.5 days, 1.5 over.** The extra is the fourth profile (the founder's simulated pilot). M8 becomes about
   **43 working days** (41.5 before).
 
+### 3.7 As built: `shop-online` (tasks 10a and 10b)
+
+- **`ledger-sim export --out <folder>`** writes a folder for each week with the files as they are downloaded that evening, and `key.json`. By weeks, not by days as 9.2 has it: a shop reads its files
+  when it does its books, and an export of thirty days overlaps four of them.
+- **There is no `ledger-sim shadow`.** Its steps are a test of the program (`crates/ledgerd/tests/online_world.rs`), with three seeds: one shop not registered for GST, one registered, one that sells on
+  when nothing is there. It names every account, article and day that differs, not the first event.
+- **The key books in the ledger's order,** the newest order first, as the average cost goes by it. What stands above the refund it needs is booked by the same files a second time, and by nothing later.
+- **SIM-020:** paid is sold, and which orders wait stands in the books (`shipped_on`). No report asks for it: the platform shows it itself.
+- Red, breaks and what it found: `verification/M8/online-world.md`.
+
 ## 4. P1-02 Stock in detail
 
 PRD F-ST-1 to F-ST-6 (Must). F-ST-7 (batches, expiry, serials, other costing methods) and F-ST-8 (reservations by
@@ -1032,6 +1042,8 @@ The simulator's design is in section 3. This is the part that runs the files:
 - **The simulator's records are never read by Ledger,** only the files (section 3.3). A break proves it: a shadow run
   that still passes with the import switched off.
 - **Three seeds,** two weeks each, so one lucky world can't pass for all.
+
+**Built otherwise: section 3.7.**
 
 ### 9.3 The exit
 
