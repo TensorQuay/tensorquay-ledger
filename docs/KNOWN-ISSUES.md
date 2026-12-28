@@ -16,7 +16,6 @@ sales a day. Each fix is written, with a test that fails without it. A line goes
 
 | What | Until it is fixed |
 |---|---|
-| **A shop registered for GST prints papers without its registration number,** so none of them is a tax invoice | Issue tax invoices where you do now |
 | **A field of the class `internal`** is shown where it shouldn't be: that of a size or colour in the lists of goods, any of them in the events, also to agents | Don't rely on that class yet for what nobody else may read |
 | **An order that was cancelled before its file came** leaves a question in the platform's next payout that nobody can answer | Close the task: its two rows come to nothing |
 | **A shop that had sold before its first day here:** its first files and payouts bring in orders whose goods were never on the shelf that was counted | Export orders from the first day on, and leave a payout's question about older ones open |

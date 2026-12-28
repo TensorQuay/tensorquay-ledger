@@ -1,0 +1,21 @@
+# evidence: T7b2-papers-sg-older-4-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/fix-e2e-2-mutations.sh with the stock pack a place is a plain account opening stock by a journal, valued or not a location becomes the in-transit one a setting with only its default is taken for set
+# when: 2026-12-28T15:08:39Z
+# commit: 28a390c1 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/fix-e2e-2-mutations.sh: 4 break(s), 4 with tests that saw them last time
+CAUGHT   with the stock pack a place is a plain account: 2 test(s) fail (asked the tests of last time)
+           packs_then_set_up_then_a_sale
+           the_first_shop_s_profile_makes_a_second
+CAUGHT   opening stock by a journal, valued or not: 1 test(s) fail (asked the tests of last time)
+           packs_then_set_up_then_a_sale
+CAUGHT   a location becomes the in-transit one: 1 test(s) fail (asked the tests of last time)
+           a_stockroom_says_so
+CAUGHT   a setting with only its default is taken for set: 2 test(s) fail (asked the tests of last time)
+           a_second_shop_made_from_a_profile_sells
+           the_set_up_applied_again_keeps_what_the_owner_changed
+restored: the tests pass again on the code as it is
+breaks: 4 caught (4 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

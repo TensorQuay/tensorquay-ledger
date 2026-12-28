@@ -53,6 +53,22 @@ fn wrapped(fonts: &Fonts, text: &str, size: f32, width: f32) -> Result<Vec<Strin
     Ok(lines)
 }
 
+/// A field of the seller or the customer in its lines. Their names and addresses are whole, however long: a paper may be asked for them.
+fn party_lines(
+    fonts: &Fonts,
+    name: &str,
+    words: &str,
+    size: f32,
+    width: f32,
+) -> Result<Vec<String>, ErrorBody> {
+    match name {
+        "business_name" | "business_address" | "customer" | "customer_address" => {
+            wrap(fonts, words, size, width)
+        }
+        _ => wrapped(fonts, words, size, width),
+    }
+}
+
 /// The pages as they fill: where the next text goes, and the ones that are full.
 struct Sheet<'a> {
     fonts: &'a Fonts,
@@ -253,10 +269,13 @@ fn put_header(sheet: &mut Sheet<'_>, drawn: &Drawn) -> Result<(), ErrorBody> {
     for field in of(Place::Seller) {
         let (words, size) = if field.name == "business_name" {
             (field.value.clone(), NAME)
+        } else if field.name == "business_address" {
+            // it stands under the name, and says itself
+            (field.value.clone(), size)
         } else {
             (format!("{}: {}", field.label, field.value), size)
         };
-        for part in wrapped(sheet.fonts, &words, size, half)? {
+        for part in party_lines(sheet.fonts, &field.name, &words, size, half)? {
             sheet.put(left, y, size, part);
             y -= leading;
         }
@@ -267,7 +286,7 @@ fn put_header(sheet: &mut Sheet<'_>, drawn: &Drawn) -> Result<(), ErrorBody> {
     }
     for field in customer {
         let words = format!("{}: {}", field.label, field.value);
-        for part in wrapped(sheet.fonts, &words, size, half)? {
+        for part in party_lines(sheet.fonts, &field.name, &words, size, half)? {
             sheet.put(left, y, size, part);
             y -= leading;
         }

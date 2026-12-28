@@ -650,6 +650,8 @@ fn looked_for(step: &Step, laid: Laid) -> bool {
         "account" | "unit" | "role" | "location" => true,
         // what a business saved or defined itself under a pack's code: its report stays, its measure stops the pack (M8)
         "report" | "measure" => laid != Laid::Profile,
+        // its field of the same type and class is taken as it is, with its values
+        "field" => laid != Laid::Profile,
         "permission" => laid != Laid::Install,
         "setting_value" => laid == Laid::Profile,
         _ => false,
@@ -740,6 +742,8 @@ fn wanted(step: &Step, name: &str) -> Value {
         // a currency and a code have no case; what is left out is the command's own default
         "under" if given.is_null() => Value::String("ROOT".into()),
         "for_kind" if given.is_null() => Value::String("any".into()),
+        "field_class" if given.is_null() => Value::String("public".into()),
+        "allowed_values" if given.is_null() => Value::Array(Vec::new()),
         "currency" | "cost_account" | "under" => given
             .as_str()
             .map_or(Value::Null, |text| Value::String(text.to_uppercase())),
@@ -861,10 +865,15 @@ impl Plan {
                 })
                 .collect();
             if !differs.is_empty() {
+                let way = if step.kind == "field" {
+                    ". Give yours another name first (tql field rename), then run this again"
+                } else {
+                    ""
+                };
                 faults.push(Fault::new(
                     &step.kind,
                     &step.code,
-                    format!("it is there already, and {}", differs.join(", and ")),
+                    format!("it is there already, and {}{way}", differs.join(", and ")),
                 ));
                 continue;
             }

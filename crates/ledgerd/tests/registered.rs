@@ -612,6 +612,38 @@ async fn what_the_set_up_says_next_can_be_run() {
     );
 }
 
+/// The set-up names the pack of papers while it isn't there, to who is registered and to who hasn't said; and its file is there. Not to
+/// who isn't registered, nor once it is installed.
+#[tokio::test]
+async fn the_set_up_names_the_pack_of_papers() {
+    let s = shop().await;
+    let answers = "[setup]\nformat = 1\ncurrency = \"SGD\"\nfirst_day = \"2026-12-14\"\nmoney = [\"CASH\"]\nroles = [\"manager\"]\n\n\
+                   [[locations]]\ncode = \"BUGIS\"\nname = \"Bugis shop\"\n";
+    // the file that the set-up's own words name
+    let named = async || -> Option<String> {
+        let inputs = json!({"answers": answers});
+        let owner = Principal::built_in("owner");
+        let plan =
+            s.g.read_as(&owner, "setup.plan", inputs.as_object().unwrap())
+                .await;
+        let next = plan.result_value().unwrap_or_else(|| panic!("{plan:?}"))["next"].to_string();
+        let (_, file) = next.split_once("ledgerd pack install packs/country/sg-papers-")?;
+        let version: String = (file.chars())
+            .take_while(|c| c.is_ascii_digit() || *c == '.')
+            .collect();
+        Some(format!("country/sg-papers-{version}toml"))
+    };
+    let file = named().await.expect("nobody said yet");
+    let there = pack_text(&file);
+    assert!(there.contains("code = \"sg-papers\"\n"), "{file}");
+    registered(&s, false, "2020-01-01").await;
+    assert_eq!(named().await, None, "not registered");
+    registered(&s, true, "2024-03-01").await;
+    assert_eq!(named().await, Some(file), "registered");
+    installed(&s, "country/sg-papers-1.0.toml").await;
+    assert_eq!(named().await, None, "it is there");
+}
+
 /// What was sold with no GST comes back with none once the business is registered, and what was sold with it comes back with it
 /// after the registration ended. An exchange over the day: the old pair as it was sold, the new one as it is sold now.
 #[tokio::test]

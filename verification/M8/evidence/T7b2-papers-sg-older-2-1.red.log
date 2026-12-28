@@ -1,0 +1,43 @@
+# evidence: T7b2-papers-sg-older-2-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T7b-papers-mutations.sh a line has no words today's name of an item for that day's a day before the item was written down has its last name a field not everybody may read is printed what was off the whole order is not said the order's discount is left in a line's total the tax is left in a line of prices before tax a line's own discount is not said the page does not say a line's own discount a refund's share of the discount stands under its lines
+# when: 2026-12-28T14:48:53Z
+# commit: 28a390c1 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T7b-papers-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   a line has no words: 3 test(s) fail (asked the tests of last time)
+           a_shop_without_a_country_pack
+           every_line_says_what_it_is
+           the_figures_of_a_paper_add_up
+CAUGHT   today's name of an item for that day's: 1 test(s) fail (asked the tests of last time)
+           every_line_says_what_it_is
+CAUGHT   a day before the item was written down has its last name: 1 test(s) fail (asked the tests of last time)
+           every_line_says_what_it_is
+CAUGHT   a field not everybody may read is printed: 1 test(s) fail (asked the tests of last time)
+           every_line_says_what_it_is
+CAUGHT   what was off the whole order is not said: 2 test(s) fail (asked the tests of last time)
+           every_refund_of_a_discounted_order_adds_up
+           the_figures_of_a_paper_add_up
+CAUGHT   the order's discount is left in a line's total: 3 test(s) fail (asked the tests of last time)
+           every_refund_of_a_discounted_order_adds_up
+           templates::tests::a_paper_adds_up_before_tax
+           templates::tests::a_paper_adds_up_with_the_tax_in_the_price
+CAUGHT   the tax is left in a line of prices before tax: 3 test(s) fail (asked the tests of last time)
+           every_refund_of_a_discounted_order_adds_up
+           templates::tests::a_paper_adds_up_before_tax
+           the_figures_of_a_paper_add_up
+CAUGHT   a line's own discount is not said: 5 test(s) fail (asked the tests of last time)
+           every_refund_of_a_discounted_order_adds_up
+           templates::tests::a_paper_adds_up_before_tax
+           templates::tests::a_paper_adds_up_with_the_tax_in_the_price
+           templates::tests::a_refund_says_its_share_at_the_line
+           templates::tests::a_template_without_the_discount_keeps_its_lines
+CAUGHT   the page does not say a line's own discount: 1 test(s) fail (asked the tests of last time)
+           the_figures_of_a_paper_add_up
+CAUGHT   a refund's share of the discount stands under its lines: 2 test(s) fail (asked the tests of last time)
+           every_refund_of_a_discounted_order_adds_up
+           templates::tests::a_refund_says_its_share_at_the_line
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

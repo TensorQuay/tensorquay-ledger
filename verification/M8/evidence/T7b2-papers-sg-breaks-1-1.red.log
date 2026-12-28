@@ -1,0 +1,58 @@
+# evidence: T7b2-papers-sg-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T7b2-papers-sg-mutations.sh a thousand itself needs a full invoice the bound is looked at before GST a sale over a thousand to somebody named is a receipt a sale to a name alone waits for the address a sale to nobody named is a tax invoice the full invoice needs no address of the customer the credit note can't name its invoice what is required is not looked at a hidden field is told as a missing one the customer's fields are asked for of nobody
+# when: 2026-12-28T13:04:04Z
+# commit: 28a390c1 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T7b2-papers-sg-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   a thousand itself needs a full invoice: 1 test(s) fail (asked every test)
+           sgp_004_simplified_then_full
+CAUGHT   the bound is looked at before GST: 4 test(s) fail (asked every test)
+           a_discount_on_a_tax_invoice
+           a_walk_in_sale_over_a_thousand
+           sgp_004_simplified_then_full
+           the_authority_s_sample
+CAUGHT   a sale over a thousand to somebody named is a receipt: 5 test(s) fail (asked every test)
+           a_reader_without_the_class
+           a_slip_in_an_address_is_put_right
+           a_walk_in_sale_over_a_thousand
+           no_paper_without_the_shop_s_address
+           what_stood_on_that_day
+CAUGHT   a sale to a name alone waits for the address: 2 test(s) fail (asked every test)
+           a_reader_without_the_class
+           a_walk_in_sale_over_a_thousand
+CAUGHT   a sale to nobody named is a tax invoice: 1 test(s) fail (asked every test)
+           a_walk_in_sale_over_a_thousand
+CAUGHT   the full invoice needs no address of the customer: 3 test(s) fail (asked every test)
+           a_full_invoice_needs_the_address
+           a_slip_in_an_address_is_put_right
+           a_walk_in_sale_over_a_thousand
+CAUGHT   the credit note can't name its invoice: 9 test(s) fail (asked every test)
+           a_credit_note_names_its_invoice
+           a_credit_note_waits_only_where_its_invoice_did
+           a_refund_names_what_it_gives_back
+           an_erased_customer_s_papers_still_print
+           an_exchange_prints_two
+           every_field_the_authority_asks_for
+           every_refund_of_a_discounted_order_adds_up
+           no_paper_without_the_shop_s_address
+           other_supplies_are_stated_apart
+CAUGHT   what is required is not looked at: 6 test(s) fail (asked every test)
+           a_credit_note_waits_only_where_its_invoice_did
+           a_full_invoice_needs_the_address
+           a_reader_without_the_class
+           a_slip_in_an_address_is_put_right
+           a_walk_in_sale_over_a_thousand
+           no_paper_without_the_shop_s_address
+CAUGHT   a hidden field is told as a missing one: 2 test(s) fail (asked every test)
+           a_reader_without_the_class
+           templates::tests::what_a_paper_lacks
+CAUGHT   the customer's fields are asked for of nobody: 4 test(s) fail (asked every test)
+           a_credit_note_names_its_invoice
+           an_exchange_prints_two
+           no_paper_without_the_shop_s_address
+           templates::tests::what_a_paper_lacks
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

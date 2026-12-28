@@ -579,7 +579,13 @@ pub struct Found {
     pub sales: bool,
     /// The settings of its packs that have no default and that nobody has set.
     pub unset: Vec<Unset>,
+    /// The file of its country's papers, where they are a pack of their own that isn't there, and it may be registered for tax.
+    pub papers: Option<&'static str>,
 }
+
+/// A country's pack, the pack of its papers for who is registered for tax, and that one's file.
+pub const PAPERS: &[(&str, &str, &str)] =
+    &[("sg", "sg-papers", "packs/country/sg-papers-1.0.toml")];
 
 /// A setting that has no value yet.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -946,6 +952,12 @@ fn next_steps(answers: &Answers, offset: &str, found: &Found) -> Vec<String> {
         next.push(format!(
             "{}: tql setting set --code {} --value {value}{day}",
             one.label, one.code
+        ));
+    }
+    if let Some(file) = found.papers {
+        next.push(format!(
+            "If the business is registered for tax, install the pack of its papers after the pack of sales: ledgerd pack install {file}. \
+             Without it no invoice and no receipt shows the registration number"
         ));
     }
     if !(found.stock && found.sales) {

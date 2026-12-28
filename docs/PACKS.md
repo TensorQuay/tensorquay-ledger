@@ -61,11 +61,12 @@ examples. A section that is not one of these is refused, with the list of the on
 object comes after what it refers to. An entry may refer to an object of its own pack, of a pack it `requires`, or of
 the core (such as the root unit). Anything else is a fault, said before anything is written.
 
-**A template names only what the core knows.** The header: `number`, `date`, `business_gst_no`, `customer`,
-`customer_uen`. The columns: `description`, `sku`, `quantity`, `unit_price`, `tax_code`, `tax`, `line_total`. The
-totals: `before_tax`, `discount`, `tax_by_rate`, `total`, `cash_rounding`. Its condition reads the document:
-`total_with_tax`, `tax`, `before_tax`, `currency`, `date`, `doc_type`, `number`, `line_count`. The first template
-whose condition holds draws the document; none holding is refused (`template.none`).
+**A template names only what the core knows.** The header: `number`, `date`, `business_name`, `business_address`,
+`business_gst_no`, `customer`, `customer_address`, `customer_uen`, `credit_of`. The columns: `description`, `sku`, `quantity`, `unit_price`, `tax_code`, `tax_rate` (its rate, or without one its code's name), `tax`, `line_total`. The
+totals: `before_tax`, `discount`, `tax_by_rate`, `tax_included`, `total`, `other_supplies` (what has no rate, by its code's name), `cash_rounding`. Its condition reads the document:
+`total_with_tax`, `tax`, `before_tax`, `currency`, `date`, `doc_type`, `number`, `line_count`, `registered`, `has_customer`, `customer_known` (their address or UEN is there), `corrects_type` and `corrects_total` (of the paper a refund corrects). The first template
+whose condition holds draws the document; none holding is refused (`template.none`). `requires` lists the fields of its header it is never drawn
+without (`template.field-missing`); a customer's count only where the document names one. `tax_name` is what the tax is called: `GST`.
 
 **A setting keeps off the set-up's answers.** Its name may not begin with `business.` (the core's), and may not repeat
 an answer the set-up takes (currency, time zone, the first day) under any spelling, wherever it is put

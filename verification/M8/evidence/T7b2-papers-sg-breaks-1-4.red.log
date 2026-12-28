@@ -1,0 +1,40 @@
+# evidence: T7b2-papers-sg-breaks-1-4 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T7b2-papers-sg-mutations.sh an erased customer's papers can't be printed a line without a rate says nothing a line doesn't say its rate who may not see the address learns that there is none a UEN alone makes nobody known the refusal's command holds from today the refusal's command is refused for a paper older than its customer a field of the business's own stops the pack a public field of its own is taken for the personal one a long address ends in three points
+# when: 2026-12-28T14:35:19Z
+# commit: 28a390c1 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T7b2-papers-sg-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   an erased customer's papers can't be printed: 1 test(s) fail (asked every test)
+           an_erased_customer_s_papers_still_print
+CAUGHT   a line without a rate says nothing: 2 test(s) fail (asked every test)
+           other_supplies_are_stated_apart
+           templates::tests::a_tax_by_its_name_and_other_supplies_apart
+CAUGHT   a line doesn't say its rate: 4 test(s) fail (asked every test)
+           an_exchange_prints_two
+           every_field_the_authority_asks_for
+           other_supplies_are_stated_apart
+           templates::tests::a_tax_by_its_name_and_other_supplies_apart
+CAUGHT   who may not see the address learns that there is none: 2 test(s) fail (asked every test)
+           a_reader_without_the_class
+           templates::tests::a_customer_who_is_known
+CAUGHT   a UEN alone makes nobody known: 3 test(s) fail (asked every test)
+           a_slip_in_an_address_is_put_right
+           a_walk_in_sale_over_a_thousand
+           templates::tests::a_customer_who_is_known
+CAUGHT   the refusal's command holds from today: 3 test(s) fail (asked every test)
+           a_full_invoice_needs_the_address
+           a_slip_in_an_address_is_put_right
+           templates::tests::a_customer_who_is_known
+CAUGHT   the refusal's command is refused for a paper older than its customer: 1 test(s) fail (asked every test)
+           a_slip_in_an_address_is_put_right
+CAUGHT   a field of the business's own stops the pack: 1 test(s) fail (asked every test)
+           an_address_field_of_its_own
+CAUGHT   a public field of its own is taken for the personal one: 1 test(s) fail (asked every test)
+           an_address_field_of_its_own
+CAUGHT   a long address ends in three points: 1 test(s) fail (asked every test)
+           long_names_and_forty_lines
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

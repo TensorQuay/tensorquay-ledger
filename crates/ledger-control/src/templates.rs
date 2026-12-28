@@ -13,8 +13,10 @@ pub const HEADER: &[&str] = &[
     "number",
     "date",
     "business_name",
+    "business_address",
     "business_gst_no",
     "customer",
+    "customer_address",
     "customer_uen",
     "credit_of",
 ];
@@ -25,6 +27,7 @@ pub const COLUMNS: &[&str] = &[
     "quantity",
     "unit_price",
     "tax_code",
+    "tax_rate",
     "tax",
     "line_total",
 ];
@@ -35,12 +38,13 @@ pub const TOTALS: &[&str] = &[
     "tax_by_rate",
     "tax_included",
     "total",
+    "other_supplies",
     "cash_rounding",
 ];
 
 /// Each name of a template's `header`, `columns` and `totals` that nobody knows, in words, naming it and what the list
 /// takes. A header and the totals may also name what a module prints of its own documents (`printed`, each with its part:
-/// `header`, `sales.due_on`). Empty when every name is known.
+/// `header`, `sales.due_on`). What it `requires` is in its own header. Empty when every name is known.
 pub fn unknown_names(template: &Value, printed: &[(&str, &str)]) -> Vec<String> {
     let mut found = Vec::new();
     for (part, known) in [("header", HEADER), ("columns", COLUMNS), ("totals", TOTALS)] {
@@ -59,6 +63,15 @@ pub fn unknown_names(template: &Value, printed: &[(&str, &str)]) -> Vec<String> 
             }
         }
     }
+    let header = template["header"].as_array();
+    for name in template["requires"].as_array().into_iter().flatten() {
+        if !header.is_some_and(|header| header.contains(name)) {
+            found.push(format!(
+                "requires: {} is not in the template's header: what a paper can't be without is printed on it",
+                name.as_str().unwrap_or_default()
+            ));
+        }
+    }
     found
 }
 
@@ -73,6 +86,11 @@ fn schema() -> Schema {
         ("tax", Type::Number),
         ("before_tax", Type::Number),
         ("line_count", Type::Number),
+        ("registered", Type::Bool),
+        ("has_customer", Type::Bool),
+        ("customer_known", Type::Bool),
+        ("corrects_type", Type::Text),
+        ("corrects_total", Type::Number),
     ]
     .into_iter()
     .fold(Schema::new(), |schema, (name, ty)| schema.fact(name, ty))
@@ -117,7 +135,81 @@ fn facts(document: &Value) -> Facts {
         "line_count".into(),
         X::Number(Decimal::new(lines as i128, 0).unwrap_or_else(|_| Decimal::zero(0))),
     );
+    for name in ["registered", "has_customer"] {
+        facts.insert(name.into(), X::Bool(document[name] == true));
+    }
+    // the paper this one corrects: its type and its total with tax; "" and 0 for one that corrects none
+    let corrected = document["corrects_total_minor"].as_i64().unwrap_or(0);
+    facts.insert("corrects_type".into(), text("corrects_type"));
+    facts.insert("corrects_total".into(), X::Number(minor(&json!(corrected))));
+    // the customer named has an address or a UEN; true too for who may not see them, who is told that and not which it is
+    let given = |name: &str| document[name].as_str().is_some_and(|text| !text.is_empty());
+    let known =
+        document["customer_hidden"] == true || given("customer_address") || given("customer_uen");
+    facts.insert("customer_known".into(), X::Bool(known));
     facts
+}
+
+/// What a paper drawn by this template can't be without and this document hasn't got.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lacking {
+    /// "the customer's address".
+    pub words: &'static str,
+    /// The reader may not see it: whether it is there isn't said.
+    pub hidden: bool,
+    /// The command that gives it, where there is one.
+    pub way: Option<String>,
+}
+
+/// The fields of `requires` without a value. The customer's are asked for only where the document names a customer.
+pub fn lacking(template: &Value, document: &Value) -> Vec<Lacking> {
+    let names = template["requires"].as_array().into_iter().flatten();
+    names
+        .filter_map(Value::as_str)
+        .filter(|name| !name.starts_with("customer") || document["has_customer"] == true)
+        .filter_map(|name| {
+            let hidden = name.starts_with("customer") && document["customer_hidden"] == true;
+            if !hidden && header_field(name, document).is_some() {
+                return None;
+            }
+            let day = document["day"].as_str().unwrap_or_default();
+            let setting = |code: &str, what: &str| {
+                Some(format!(
+                    "tql setting set --code {code} --value <{what}> --valid-from {day}"
+                ))
+            };
+            let (words, way) = match name {
+                "business_name" => ("the seller's name", None),
+                "business_address" => (
+                    "the seller's address",
+                    setting("tax.business_address", "address"),
+                ),
+                "business_gst_no" => (
+                    "the seller's registration number",
+                    setting("tax.registration_no", "number"),
+                ),
+                "customer" => ("the customer's name", None),
+                "customer_address" => (
+                    "the customer's address",
+                    // from the paper's moment: given again the same way, a slip is put right on this paper too
+                    document["customer_code"].as_str().map(|code| {
+                        let from = document["customer_from"].as_str();
+                        let from = from
+                            .map(|at| format!(" --effective-at {at}"))
+                            .unwrap_or_default();
+                        format!("tql party update --code {code} --address <address>{from}")
+                    }),
+                ),
+                "credit_of" => ("the document it corrects", None),
+                _ => ("one of its fields", None),
+            };
+            Some(Lacking {
+                words,
+                hidden,
+                way: way.filter(|_| !hidden),
+            })
+        })
+        .collect()
 }
 
 /// The first of `templates` (in their order) whose condition holds for the document; `None` when none does. A
@@ -163,13 +255,53 @@ fn quantity(value: &Value) -> String {
     }
 }
 
+/// What whoever prints a paper is told beside it, and the paper itself doesn't say. A business registered on the paper's day whose
+/// paper has tax on it and no registration number, whatever the reason: no pack of its country's papers, a template of its own, a
+/// currency that pack has no paper for. And an address its header names and nobody has set, where the paper prints all the same.
+pub fn warnings(template: &Value, document: &Value) -> Vec<Value> {
+    let named = |name: &str| {
+        let header = template["header"].as_array();
+        header.is_some_and(|header| header.iter().any(|field| field == name))
+    };
+    let shown = |name: &str| named(name) && header_field(name, document).is_some();
+    let day = document["day"].as_str().unwrap_or_default();
+    let mut found = Vec::new();
+    let taxed = document["tax_minor"].as_i64().unwrap_or(0) != 0;
+    if document["registered"] == true && taxed && !shown("business_gst_no") {
+        found.push(json!({
+            "warning": "paper.no-registration-number",
+            "message": format!(
+                "the business is registered for tax on {day}, there is tax on this paper, and it doesn't show the registration number: \
+                 its template is {}. Your country's pack of papers brings those that show it; without one, make this paper elsewhere",
+                template["code"].as_str().unwrap_or("template")
+            ),
+        }));
+    }
+    if named("business_address") {
+        let address = json!({"requires": ["business_address"]});
+        for lacks in lacking(&address, document) {
+            found.push(json!({
+                "warning": "paper.no-address",
+                "message": format!(
+                    "{} isn't on this paper: there is none on {day}. Give it with {}",
+                    lacks.words,
+                    lacks.way.unwrap_or_default()
+                ),
+            }));
+        }
+    }
+    found
+}
+
 fn label(name: &str) -> &'static str {
     match name {
         "number" => "Number",
         "date" => "Date",
         "business_name" => "Seller",
+        "business_address" => "Seller's address",
         "business_gst_no" => "GST reg. no.",
         "customer" => "Customer",
+        "customer_address" => "Customer's address",
         "customer_uen" => "Customer UEN",
         "credit_of" => "Refund of",
         "description" => "Description",
@@ -177,6 +309,7 @@ fn label(name: &str) -> &'static str {
         "quantity" => "Qty",
         "unit_price" => "Unit price",
         "tax_code" => "Tax code",
+        "tax_rate" => "Tax rate",
         "tax" => "Tax",
         "line_total" => "Total",
         "before_tax" => "Before tax",
@@ -218,6 +351,8 @@ struct Adding {
     tax_below: bool,
     /// What a line's total lacks of its price is said at the line.
     said_at_line: bool,
+    /// The tax is in the lines: the sum without it, and the tax, are said under the total, as they don't make it.
+    tax_under: bool,
 }
 
 /// Quantity x unit price, in minor units, rounded as the books round it.
@@ -253,11 +388,13 @@ impl Adding {
             total += line["total_minor"].as_i64().unwrap_or(0);
             tax += line["tax_minor"].as_i64().unwrap_or(0);
         }
+        let tax_below = (names("totals", "tax_included") || names("totals", "tax_by_rate"))
+            && (worth - (total - tax)).abs() < (worth - total).abs();
         Adding {
             // a refund's line is what was given back: its share of the discount stands at the line
             discount_below: !document["credit_of"].is_string(),
-            tax_below: names("totals", "tax_included")
-                && (worth - (total - tax)).abs() < (worth - total).abs(),
+            tax_below,
+            tax_under: !tax_below,
             said_at_line: names("columns", "unit_price") && names("columns", "quantity"),
         }
     }
@@ -303,20 +440,45 @@ fn column_value(name: &str, line: &Value, adding: Adding) -> String {
         "quantity" => quantity(&line["quantity"]),
         "unit_price" => amount("unit_price_minor"),
         "tax_code" => text("tax_code"),
+        // without a rate, what it is by its code's name: the same words as its sum has among the other supplies
+        "tax_rate" => match line["tax_rate"].as_str() {
+            Some(rate) => format!("{}%", quantity(&json!(rate))),
+            None => text("tax_code_name"),
+        },
         "tax" => amount("tax_minor"),
         "line_total" => adding.line_total(line).map(money).unwrap_or_default(),
         _ => String::new(),
     }
 }
 
-/// The tax of the document's lines by rate, in the order rates are first met: (label, minor units).
-fn tax_by_rate(document: &Value) -> Vec<(String, i64)> {
+/// What was sold without a rate, by its tax code's name, in the order first met: (name, what is to pay for it).
+fn other_supplies(document: &Value) -> Vec<(String, i64)> {
+    let mut found: Vec<(String, i64)> = Vec::new();
+    let lines = document["lines"].as_array().into_iter().flatten();
+    for line in lines.filter(|line| line["tax_rate"].is_null()) {
+        let Some(name) = line["tax_code_name"].as_str() else {
+            continue;
+        };
+        let sum = line["total_minor"].as_i64().unwrap_or(0);
+        match found.iter_mut().find(|(seen, _)| seen == name) {
+            Some((_, so_far)) => *so_far += sum,
+            None => found.push((name.to_string(), sum)),
+        }
+    }
+    found
+}
+
+/// The tax of the document's lines by rate, in the order rates are first met: (label, minor units). Where the tax has a name of its
+/// own, only the lines that have a rate: the others are other supplies.
+fn tax_by_rate(document: &Value, tax_name: Option<&str>) -> Vec<(String, i64)> {
+    let word = tax_name.unwrap_or("Tax");
     let mut found: Vec<(String, i64)> = Vec::new();
     for line in document["lines"].as_array().into_iter().flatten() {
         let rate = line["tax_rate"].as_str().map(|rate| quantity(&json!(rate)));
         let name = match rate {
-            Some(rate) => format!("Tax {rate}%"),
-            None => "Tax".to_string(),
+            Some(rate) => format!("{word} {rate}%"),
+            None if tax_name.is_some() => continue,
+            None => word.to_string(),
         };
         let tax = line["tax_minor"].as_i64().unwrap_or(0);
         match found.iter_mut().find(|(seen, _)| *seen == name) {
@@ -371,7 +533,31 @@ fn mark(document: &Value) -> Option<String> {
     Some(format!("{word} {day}").trim_end().to_string())
 }
 
-fn totals(names: &[String], document: &Value, adding: Adding) -> Vec<Field> {
+/// The totals in the order they are printed: as the template has them, but what only explains the total under it.
+fn in_order(names: &[String], adding: Adding) -> Vec<&String> {
+    let explains = |name: &str| matches!(name, "before_tax" | "tax_by_rate");
+    if !adding.tax_under {
+        return names.iter().collect();
+    }
+    let (under, rest): (Vec<&String>, Vec<&String>) =
+        names.iter().partition(|name| explains(name.as_str()));
+    let after = rest
+        .iter()
+        .position(|name| name.as_str() == "total")
+        .map_or(rest.len(), |at| at + 1);
+    let (before, last) = rest.split_at(after);
+    [before, under.as_slice(), last].concat()
+}
+
+/// `tax_name`: what the template calls the tax, such as GST; "Tax" where it doesn't say.
+fn totals(
+    names: &[String],
+    document: &Value,
+    adding: Adding,
+    tax_name: Option<&str>,
+) -> Vec<Field> {
+    let named = |name: &str| names.iter().any(|one| one == name);
+    let word = tax_name.unwrap_or("Tax");
     let total = document["total_minor"].as_i64().unwrap_or(0);
     let tax = document["tax_minor"].as_i64().unwrap_or(0);
     let mut out = Vec::new();
@@ -382,15 +568,20 @@ fn totals(names: &[String], document: &Value, adding: Adding) -> Vec<Field> {
             value: money(minor_units),
         });
     };
-    for name in names {
-        let words = label(name).to_string();
+    for name in in_order(names, adding) {
+        let words = match (name.as_str(), tax_name) {
+            ("before_tax", Some(tax)) => format!("Total excluding {tax}"),
+            ("total", Some(tax)) => format!("Total including {tax}"),
+            ("tax_included", Some(tax)) => format!("{tax} included"),
+            (name, _) => label(name).to_string(),
+        };
         match name.as_str() {
             "before_tax" => say(name, words, total - tax),
             // the one to pay says which money: the paper may go to another country, or to a bank
             "total" => {
                 // a tax added on is part of the sum, so it stands above the total; one in the prices is not
-                if adding.tax_below {
-                    say("tax", "Tax".to_string(), tax);
+                if adding.tax_below && !named("tax_by_rate") {
+                    say("tax", word.to_string(), tax);
                 }
                 match document["currency"].as_str() {
                     Some(currency) => say(name, format!("{words}, {currency}"), total),
@@ -400,8 +591,13 @@ fn totals(names: &[String], document: &Value, adding: Adding) -> Vec<Field> {
             // only where there is any: a business that charges no tax says nothing of it
             "tax_included" if tax != 0 && !adding.tax_below => say(name, words, tax),
             "tax_by_rate" => {
-                for (rate, sum) in tax_by_rate(document) {
+                for (rate, sum) in tax_by_rate(document, tax_name) {
                     say(name, rate, sum);
+                }
+            }
+            "other_supplies" => {
+                for (supply, sum) in other_supplies(document) {
+                    say(name, supply, sum);
                 }
             }
             "discount" => {
@@ -410,7 +606,7 @@ fn totals(names: &[String], document: &Value, adding: Adding) -> Vec<Field> {
                     true => lines().map(off_order).sum(),
                     false => 0,
                 };
-                if discount != 0 || adding.tax_below {
+                if discount != 0 || (adding.tax_below && !named("before_tax")) {
                     let shown = lines().filter_map(|line| adding.line_total(line));
                     say("subtotal", "Subtotal".to_string(), shown.sum());
                 }
@@ -473,8 +669,14 @@ pub fn drawn(template: &Value, document: &Value) -> Drawn {
             .iter()
             .map(|name| Column {
                 name: name.clone(),
-                label: label(name).to_string(),
-                number: !matches!(name.as_str(), "description" | "sku" | "tax_code"),
+                label: match (name.as_str(), template["tax_name"].as_str()) {
+                    ("tax_rate", Some(tax)) => tax.to_string(),
+                    (name, _) => label(name).to_string(),
+                },
+                number: !matches!(
+                    name.as_str(),
+                    "description" | "sku" | "tax_code" | "tax_rate"
+                ),
                 amount: matches!(name.as_str(), "unit_price" | "tax" | "line_total"),
             })
             .collect(),
@@ -484,7 +686,12 @@ pub fn drawn(template: &Value, document: &Value) -> Drawn {
             .map(|(_, line)| adding.at_line(line))
             .collect(),
         rows,
-        totals: totals(&names("totals"), document, adding),
+        totals: totals(
+            &names("totals"),
+            document,
+            adding,
+            template["tax_name"].as_str(),
+        ),
         text: names("text"),
     }
 }
@@ -625,6 +832,164 @@ mod tests {
         assert_eq!(
             text(&template, &document),
             "Receipt\n\nTotal, SGD: 50.00\nPaid, cash: 20.00\nPaid, card: 30.00"
+        );
+    }
+
+    fn tax_invoice() -> Value {
+        json!({"title": "Tax Invoice", "header": ["business_address", "customer_address"],
+               "requires": ["business_address", "customer_address"], "tax_name": "GST",
+               "columns": ["quantity", "unit_price", "tax_rate", "line_total"],
+               "totals": ["discount", "before_tax", "tax_by_rate", "total", "other_supplies"]})
+    }
+
+    /// The tax by its own name. In the price, it and the sum without it explain the total from under it; on top of the price they make it.
+    /// What has no rate is stated apart, by its code's name.
+    #[test]
+    fn a_tax_by_its_name_and_other_supplies_apart() {
+        let zero = json!({"quantity": "1.0000", "unit_price_minor": 5000, "total_minor": 5000, "tax_minor": 0,
+                          "tax_code_name": "Zero-rated supply, GST 0%"});
+        let line = |price: i64| {
+            json!({"quantity": "1.0000", "unit_price_minor": price, "total_minor": 10900, "tax_minor": 900,
+                   "tax_rate": "9.0000", "tax_code_name": "Standard-rated supply"})
+        };
+        let said = |price: i64| {
+            let document = json!({"currency": "SGD", "total_minor": 15900, "tax_minor": 900, "lines": [line(price), zero]});
+            text(&tax_invoice(), &document)
+        };
+        assert!(
+            said(10900).contains(
+                "Qty | Unit price | GST | Total\n1 | 109.00 | 9% | 109.00\n1 | 50.00 | Zero-rated supply, GST 0% | 50.00\n"
+            ),
+            "{}",
+            said(10900)
+        );
+        assert!(
+            said(10900).ends_with(
+                "GST 0% | 50.00\n\nTotal including GST, SGD: 159.00\nTotal excluding GST: 150.00\nGST 9%: 9.00\n\
+                 Zero-rated supply, GST 0%: 50.00"
+            ),
+            "{}",
+            said(10900)
+        );
+        assert!(
+            said(10000).ends_with(
+                "GST 0% | 50.00\n\nTotal excluding GST: 150.00\nGST 9%: 9.00\nTotal including GST, SGD: 159.00\n\
+                 Zero-rated supply, GST 0%: 50.00"
+            ),
+            "{}",
+            said(10000)
+        );
+    }
+
+    /// What is required and not there is named, with its command; the customer's only of who is named; what is hidden never says whether
+    /// it is there.
+    #[test]
+    fn what_a_paper_lacks() {
+        let lacks = |document: Value| -> Vec<(String, bool, bool)> {
+            lacking(&tax_invoice(), &document)
+                .into_iter()
+                .map(|one| (one.words.to_string(), one.hidden, one.way.is_some()))
+                .collect()
+        };
+        let seller = ("the seller's address".to_string(), false, true);
+        let customer = |hidden: bool| ("the customer's address".to_string(), hidden, !hidden);
+        let amy = |more: Value| {
+            let mut document =
+                json!({"day": "2027-01-14", "has_customer": true, "customer_code": "P-AMY"});
+            for (name, value) in more.as_object().unwrap() {
+                document[name] = value.clone();
+            }
+            document
+        };
+        assert_eq!(
+            lacks(json!({"day": "2027-01-14"})),
+            std::slice::from_ref(&seller)
+        );
+        assert_eq!(lacks(amy(json!({}))), [seller, customer(false)]);
+        assert!(
+            lacks(amy(
+                json!({"business_address": "1 Bugis Street", "customer_address": "8 Queen Street"})
+            ))
+            .is_empty()
+        );
+        for there in [json!(null), json!("8 Queen Street")] {
+            let hidden = json!({"business_address": "1 Bugis Street", "customer_hidden": true, "customer_address": there});
+            assert_eq!(lacks(amy(hidden)), [customer(true)]);
+        }
+    }
+
+    /// A customer is known by an address or a UEN; to who may not see either it says so whatever is there, and never of nobody. The way to
+    /// an address holds from the paper's moment.
+    #[test]
+    fn a_customer_who_is_known() {
+        let templates = [json!({"code": "known", "condition": "customer_known"})];
+        let known = |document: Value| choose(&templates, &document).unwrap().is_some();
+        assert!(!known(json!({"has_customer": true, "customer": "Amy Tan"})));
+        assert!(!known(
+            json!({"has_customer": true, "customer_address": ""})
+        ));
+        assert!(known(json!({"customer_address": "8 Queen Street"})));
+        assert!(known(json!({"customer_uen": "53312345A"})));
+        assert!(known(json!({"customer_hidden": true})));
+        let paper = json!({"has_customer": true, "customer_code": "P-AMY", "customer_from": "2027-01-14T02:00:00Z"});
+        let template = json!({"requires": ["customer_address"]});
+        assert_eq!(
+            lacking(&template, &paper)[0].way.as_deref(),
+            Some(
+                "tql party update --code P-AMY --address <address> --effective-at 2027-01-14T02:00:00Z"
+            )
+        );
+    }
+
+    /// A condition may ask what the paper corrects; one that corrects nothing answers it too.
+    #[test]
+    fn what_a_paper_corrects() {
+        let text = "corrects_type == \"invoice\" && corrects_total > 1000.00";
+        let templates = [json!({"code": "of-a-full-one", "condition": text})];
+        let holds = |document: Value| choose(&templates, &document).unwrap().is_some();
+        assert!(holds(
+            json!({"corrects_type": "invoice", "corrects_total_minor": 100001, "total_minor": 500})
+        ));
+        assert!(!holds(
+            json!({"corrects_type": "invoice", "corrects_total_minor": 100000})
+        ));
+        assert!(!holds(json!({"total_minor": 200000})));
+    }
+
+    /// Registered, with tax on the paper and no number on it: told, whichever template it is. Not without tax, nor when not registered.
+    #[test]
+    fn a_paper_without_the_number_is_told() {
+        let codes = |template: &Value, document: Value| -> Vec<String> {
+            warnings(template, &document)
+                .iter()
+                .map(|one| one["warning"].as_str().unwrap().to_string())
+                .collect()
+        };
+        let paper = |registered: bool, tax: i64| json!({"day": "2027-01-14", "registered": registered, "tax_minor": tax, "business_gst_no": "M21234567K"});
+        let own = json!({"code": "own", "header": ["number"]});
+        assert_eq!(
+            codes(&own, paper(true, 900)),
+            ["paper.no-registration-number"]
+        );
+        assert!(codes(&own, paper(true, 0)).is_empty());
+        assert!(codes(&own, paper(false, 900)).is_empty());
+        let shows = json!({"code": "shows", "header": ["business_gst_no", "business_address"]});
+        assert_eq!(codes(&shows, paper(true, 900)), ["paper.no-address"]);
+        let mut unset = paper(true, 900);
+        unset["business_gst_no"] = Value::Null;
+        unset["business_address"] = json!("1 Bugis Street");
+        assert_eq!(codes(&shows, unset), ["paper.no-registration-number"]);
+    }
+
+    #[test]
+    fn what_is_required_stands_in_the_header() {
+        assert!(unknown_names(&tax_invoice(), &[]).is_empty());
+        let mut without = tax_invoice();
+        without["header"] = json!(["customer_address"]);
+        let said = unknown_names(&without, &[]);
+        assert!(
+            said.len() == 1 && said[0].contains("business_address"),
+            "{said:?}"
         );
     }
 

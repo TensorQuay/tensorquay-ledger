@@ -1,0 +1,38 @@
+# evidence: T7b2-papers-sg-older-4-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/fix-e2e-2-mutations.sh what differs is kept too what is there is made again nobody is told of a flag that differs a profile writes over the settings of the business a location of a file of before stays an account the locations are among the accounts too the set-up does not see the sales pack a key of any length every pack in the key by its name the next steps ask for what the answers settle
+# when: 2026-12-28T15:07:00Z
+# commit: 28a390c1 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/fix-e2e-2-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   what differs is kept too: 2 test(s) fail (asked the tests of last time)
+           a_different_account_stops_it_before_the_first_step
+           set_006_a_profile_applied_as_a_dry_run_without_its_pack_or_refused_before_it_begins
+CAUGHT   what is there is made again: 3 test(s) fail (asked the tests of last time)
+           a_kept_account_is_kept_by_an_upgrade_too
+           a_kept_account_is_nobody_s
+           a_stockroom_says_so
+CAUGHT   nobody is told of a flag that differs: 3 test(s) fail (asked the tests of last time)
+           packs_then_set_up_then_a_sale
+           set_up_then_packs_then_a_sale
+           the_set_up_applied_again_keeps_what_the_owner_changed
+CAUGHT   a profile writes over the settings of the business: 1 test(s) fail (asked the tests of last time)
+           the_set_up_applied_again_keeps_what_the_owner_changed
+CAUGHT   a location of a file of before stays an account: 1 test(s) fail (asked the tests of last time)
+           a_file_of_before_is_read
+CAUGHT   the locations are among the accounts too: 1 test(s) fail (asked the tests of last time)
+           the_first_shop_s_profile_makes_a_second
+CAUGHT   the set-up does not see the sales pack: 3 test(s) fail (asked the tests of last time)
+           packs_then_set_up_then_a_sale
+           set_up_then_packs_then_a_sale
+           the_next_steps_name_what_the_packs_still_ask
+CAUGHT   a key of any length: 1 test(s) fail (asked the tests of last time)
+           a_key_too_long_is_said
+CAUGHT   every pack in the key by its name: 1 test(s) fail (asked the tests of last time)
+           keys_have_a_length
+CAUGHT   the next steps ask for what the answers settle: 1 test(s) fail (asked the tests of last time)
+           the_next_steps_name_what_the_packs_still_ask
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

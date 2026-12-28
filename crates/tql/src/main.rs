@@ -1883,13 +1883,16 @@ fn table(text: &str, name: &str) -> String {
         // result does not say, as a command's result may hold the balances it moved)
         let preview = reply.kind() == ReplyKind::Preview;
         let command = preview || reply.idempotency_key().is_some();
-        // a read's list: the first list of records in its result
+        // a read's list: the first list of records in its result; its warnings are no list, and stand below
         let list = result.as_object().and_then(|object| {
-            object.values().find_map(|value| {
-                value
-                    .as_array()
-                    .filter(|rows| !rows.is_empty() && rows.iter().all(Value::is_object))
-            })
+            object
+                .iter()
+                .filter(|(field, _)| *field != "warnings")
+                .find_map(|(_, value)| {
+                    value
+                        .as_array()
+                        .filter(|rows| !rows.is_empty() && rows.iter().all(Value::is_object))
+                })
         });
         if preview {
             shown.push_str(&format!("preview: {name} (nothing written)\n"));

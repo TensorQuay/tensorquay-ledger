@@ -1,0 +1,40 @@
+# evidence: T7b2-papers-sg-older-2-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T7b-papers-mutations.sh the receipt does not say how it was paid the tax in the prices stands above the total an exchange's sale says only the money the seller's name left out a void has no day a module may print under another's name a void's mark left out a paid invoice is marked no tax charged is said to be some a module's field without its label
+# when: 2026-12-28T14:55:14Z
+# commit: 28a390c1 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T7b-papers-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   the receipt does not say how it was paid: 1 test(s) fail (asked the tests of last time)
+           a_receipt_says_how_it_was_paid
+CAUGHT   the tax in the prices stands above the total: 1 test(s) fail (asked the tests of last time)
+           a_receipt_says_how_it_was_paid
+CAUGHT   an exchange's sale says only the money: 2 test(s) fail (asked the tests of last time)
+           a_receipt_says_how_it_was_paid
+           every_line_says_what_it_is
+CAUGHT   the seller's name left out: 1 test(s) fail (asked the tests of last time)
+           a_shop_without_a_country_pack
+CAUGHT   a void has no day: 1 test(s) fail (asked the tests of last time)
+           a_voided_invoice_says_so
+CAUGHT   a module may print under another's name: 1 test(s) fail (asked the tests of last time)
+           a_module_prints_under_its_own_name
+CAUGHT   a void's mark left out: 3 test(s) fail (asked the tests of last time)
+           a_voided_invoice_says_so
+           exports::printed::tests::a_voided_invoice_says_so_on_its_page
+           templates::tests::a_document_that_no_longer_stands_says_so
+CAUGHT   a paid invoice is marked: 2 test(s) fail (asked the tests of last time)
+           exports::printed::tests::the_page_reads_as_an_invoice
+           templates::tests::a_document_that_no_longer_stands_says_so
+CAUGHT   no tax charged is said to be some: 5 test(s) fail (asked the tests of last time)
+           a_shop_without_a_country_pack
+           exports::printed::tests::the_page_reads_as_an_invoice
+           templates::tests::a_paper_adds_up_before_tax
+           templates::tests::a_paper_adds_up_with_the_tax_in_the_price
+           templates::tests::a_refund_says_its_share_at_the_line
+CAUGHT   a module's field without its label: 2 test(s) fail (asked the tests of last time)
+           due_on_is_printed
+           exports::printed::tests::the_page_reads_as_an_invoice
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

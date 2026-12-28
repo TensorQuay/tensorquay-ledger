@@ -1,0 +1,70 @@
+# evidence: T7b2-papers-sg-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T7b2-papers-sg-mutations.sh the way isn't valid on the paper's day registered today counts for every day today's address of the shop on an old paper a day without an address stays without the last address in place of the first after that day other supplies are left out the tax goes by no name what explains the total stands above it the tax is added a second time the database forgets what is required
+# when: 2026-12-28T13:13:41Z
+# commit: 28a390c1 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T7b2-papers-sg-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   the way isn't valid on the paper's day: 1 test(s) fail (asked every test)
+           no_paper_without_the_shop_s_address
+CAUGHT   registered today counts for every day: 1 test(s) fail (asked every test)
+           a_registered_shop_is_told_of_a_paper_without_its_number
+CAUGHT   today's address of the shop on an old paper: 1 test(s) fail (asked every test)
+           what_stood_on_that_day
+CAUGHT   a day without an address stays without: 6 test(s) fail (asked every test)
+           a_credit_note_waits_only_where_its_invoice_did
+           a_full_invoice_needs_the_address
+           a_slip_in_an_address_is_put_right
+           a_walk_in_sale_over_a_thousand
+           no_paper_without_the_shop_s_address
+           what_stood_on_that_day
+CAUGHT   the last address in place of the first after that day: 2 test(s) fail (asked every test)
+           a_slip_in_an_address_is_put_right
+           what_stood_on_that_day
+CAUGHT   other supplies are left out: 2 test(s) fail (asked every test)
+           other_supplies_are_stated_apart
+           templates::tests::a_tax_by_its_name_and_other_supplies_apart
+CAUGHT   the tax goes by no name: 9 test(s) fail (asked every test)
+           a_discount_on_a_tax_invoice
+           an_erased_customer_s_papers_still_print
+           both_rounding_methods
+           every_field_the_authority_asks_for
+           long_names_and_forty_lines
+           other_supplies_are_stated_apart
+           sgp_004_simplified_then_full
+           templates::tests::a_tax_by_its_name_and_other_supplies_apart
+           the_authority_s_sample
+CAUGHT   what explains the total stands above it: 17 test(s) fail (asked every test)
+           a_credit_note_names_its_invoice
+           a_credit_note_waits_only_where_its_invoice_did
+           a_discount_on_a_tax_invoice
+           a_full_invoice_needs_the_address
+           a_slip_in_an_address_is_put_right
+           a_voided_tax_invoice_says_so
+           a_walk_in_sale_over_a_thousand
+           an_address_field_of_its_own
+           an_erased_customer_s_papers_still_print
+           an_exchange_prints_two
+           every_field_the_authority_asks_for
+           long_names_and_forty_lines
+           no_paper_without_the_shop_s_address
+           other_supplies_are_stated_apart
+           sgp_004_simplified_then_full
+           templates::tests::a_tax_by_its_name_and_other_supplies_apart
+           what_stood_on_that_day
+CAUGHT   the tax is added a second time: 4 test(s) fail (asked every test)
+           a_discount_on_a_tax_invoice
+           sgp_004_simplified_then_full
+           templates::tests::a_tax_by_its_name_and_other_supplies_apart
+           the_authority_s_sample
+CAUGHT   the database forgets what is required: 6 test(s) fail (asked every test)
+           a_credit_note_waits_only_where_its_invoice_did
+           a_full_invoice_needs_the_address
+           a_reader_without_the_class
+           a_slip_in_an_address_is_put_right
+           a_walk_in_sale_over_a_thousand
+           no_paper_without_the_shop_s_address
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1
