@@ -30,6 +30,7 @@ mod principals;
 mod reports;
 pub mod said;
 mod setup;
+mod tax_returns;
 mod token;
 mod waiting;
 pub use exports::DEFAULT_EXPORT_MAX_ROWS;
@@ -51,7 +52,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.23";
+pub const REGISTRY_VERSION: &str = "m8.24";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [

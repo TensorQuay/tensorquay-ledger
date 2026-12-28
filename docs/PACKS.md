@@ -55,6 +55,7 @@ examples. A section that is not one of these is refused, with the list of the on
 | `link_kinds` | `linkkind.define` | a kind of link the business allows from one document type to another | `kind` / `from` / `to` | document types |
 | `tax_codes` | `taxcode.define` | a tax code, its rate read from a rate table (`rate_table`, `rate_keys`, `rate_value`) on a document's date | `code` | a rate table |
 | `templates` | `template.define` | a document template as data: its `doc_types`, a `condition`, its `order`, a `title`, the `header`, `columns` and `totals` from the core's lists, and fixed `text` | `code` | document types |
+| `tax_returns` | `taxreturn.define` | a tax return: its `name`, `currency` and `lines`, one for each box, with the authority's `words` and one source: `codes` (with `side` and `take`), `sum_of` (with `less`), `accounts_of` (settings) or `not_covered`; `left_out`, the codes in no box on purpose; `uncoded`, the papers that should name a code. `tql taxreturn get` works it out | `code` | tax codes |
 | `settings` | `setting.define` | a setting with its `label`, `shape` and `default`; `from_a_date` when a change takes effect from a date, never backwards; `until_used` beside it when the date may be past, while no paper with tax stands on it or after it | `code` | |
 
 **The order in the file doesn't matter.** The installer makes the sections in the order of this table, so each
@@ -67,6 +68,10 @@ totals: `before_tax`, `discount`, `tax_by_rate`, `tax_included`, `total`, `other
 `total_with_tax`, `tax`, `before_tax`, `currency`, `date`, `doc_type`, `number`, `line_count`, `registered`, `has_customer`, `customer_known` (their address or UEN is there), `corrects_type` and `corrects_total` (of the paper a refund corrects). The first template
 whose condition holds draws the document; none holding is refused (`template.none`). `requires` lists the fields of its header it is never drawn
 without (`template.field-missing`); a customer's count only where the document names one. `tax_name` is what the tax is called: `GST`.
+
+**A tax return adds what is entered.** A box is entered in whole units with the cents dropped, or with `enter = "cents"`; `sum_of` adds the boxes
+above it as they are entered, as the authority's form does. Each code's value and tax stand in one box at most. What stands in none is said with
+the return, unless it is in `left_out`: then it is said as left out on purpose.
 
 **A setting keeps off the set-up's answers.** Its name may not begin with `business.` (the core's), and may not repeat
 an answer the set-up takes (currency, time zone, the first day) under any spelling, wherever it is put

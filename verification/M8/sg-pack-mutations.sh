@@ -14,6 +14,7 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 C=migrations/0097_country_packs.sql
 W=migrations/0098_registered_for_tax.sql
+V=migrations/0108_tax_returns.sql
 G=packs/country/sg-1.0.toml
 H=packs/country/sg-1.1.toml
 O=crates/ledger-mod-sales/src/orders.rs
@@ -21,7 +22,7 @@ M=crates/ledger-services/src/packs/manifest.rs
 I=crates/ledger-services/src/packs/installer.rs
 P=crates/ledgerd/src/pack.rs
 S=crates/ledger-control/src/setup.rs
-files="$C $W $G $H $O $M $I $P $S"
+files="$C $W $V $G $H $O $M $I $P $S"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -138,7 +139,7 @@ breaks 'the registration of today, not of the paper'\''s day' $W \
 breaks 'a fee'\''s tax is claimed by who is not registered' $W \
   'if tc.claimable and kernel.sale_setting('\''tax.registered'\'', paid_on) is distinct from '\''false'\'' then' \
   'if tc.claimable then'
-breaks 'the return claims it all the same' $W \
+breaks 'the return claims it all the same' $V \
   'is distinct from '\''false'\'' then '\''yes'\'' else '\''no'\'' end as claimable' \
   'is distinct from '\''never'\'' then '\''yes'\'' else '\''no'\'' end as claimable'
 breaks 'registered without a number' $W \

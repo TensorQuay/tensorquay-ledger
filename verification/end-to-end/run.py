@@ -16,6 +16,7 @@ import nights_and_damage
 import packs_and_files
 import people_and_roles
 import the_agents
+import the_gst_return
 import the_install
 import the_manual
 import the_shop
@@ -52,6 +53,7 @@ STEPS = [
     (the_install.pages_to_print, ON_AN_INSTALL),
     (the_install.backup_and_restore, ON_AN_INSTALL),
     (another_business.a_new_shop, EVERYWHERE),
+    (the_gst_return.a_quarters_return, EVERYWHERE),
     (the_manual.a_shops_first_day, EVERYWHERE),
     (the_manual.an_online_shops_first_days, EVERYWHERE),
     (people_and_roles.nothing_personal_is_shown, EVERYWHERE),
@@ -69,7 +71,7 @@ UPGRADE = [
 
 # How many checks a whole run has. A step that ends early, or a loop over nothing, has fewer, and every one of them
 # holds: so the number is known here. Whoever adds a check raises it.
-EXPECTED = {"practice": 657, "install": 692, "upgrade": 57}
+EXPECTED = {"practice": 676, "install": 711, "upgrade": 57}
 
 
 def every_step_is_listed():

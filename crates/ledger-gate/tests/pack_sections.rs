@@ -664,6 +664,68 @@ async fn template_none_holds() {
     assert!(words(&shown).contains("stock_receipt"), "{shown:?}");
 }
 
+// ---------------------------------------------------------------- tax returns
+
+/// The gate refuses a tax return that doesn't hold together, and the database one with a code the business doesn't have; what is right is
+/// kept, and goes with an upgrade that leaves it out.
+#[tokio::test]
+async fn a_tax_return_names_codes_there_are() {
+    let db = TestDb::fresh().await;
+    let (g, installer, _) = shop(&db).await;
+    gst(&installer, PACK).await;
+    let definition = |codes: Value, sum: &str| {
+        json!({"code": "vat", "name": "Tax return", "tax_name": "VAT", "currency": "SGD", "lines": [
+            {"box": "1", "words": "Sold", "side": "sale", "take": "value", "codes": codes},
+            {"box": "2", "words": "All", "sum_of": [sum]}]})
+    };
+    for (codes, sum, said) in [
+        (json!(["SR"]), "3", "adds box 3"),
+        (json!(["SR", "QQ"]), "1", "QQ is no tax code"),
+    ] {
+        let given = definition(codes, sum);
+        let reply = step(
+            &installer,
+            PACK,
+            "taxreturn.define",
+            given,
+            "tax_return:vat",
+        )
+        .await;
+        assert!(reply.error_body().is_some(), "{reply:?}");
+        assert!(words(&reply).contains(said), "{reply:?}");
+    }
+    let right = definition(json!(["SR"]), "1");
+    step_ok(
+        &installer,
+        PACK,
+        "taxreturn.define",
+        right,
+        "tax_return:vat",
+    )
+    .await;
+    let kept = async || -> i64 {
+        sqlx::query_scalar("select count(*) from control.tax_return where code = 'vat'")
+            .fetch_one(&db.owner)
+            .await
+            .unwrap()
+    };
+    assert_eq!(kept().await, 1);
+    // nobody but the installer changes it
+    let reply = ran(&g, "taxreturn.retire", json!({"code": "vat"}), "mine").await;
+    assert_eq!(refusal(&reply), "installer.only", "{reply:?}");
+    upgrade(&installer).await;
+    let gone = json!({"code": "vat"});
+    step_ok(
+        &installer,
+        PACK_1_1,
+        "taxreturn.retire",
+        gone,
+        "remove:tax_return:vat",
+    )
+    .await;
+    assert_eq!(kept().await, 0);
+}
+
 // ---------------------------------------------------------------- settings
 
 async fn settings(installer: &Gate) {

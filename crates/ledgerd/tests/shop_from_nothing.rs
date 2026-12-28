@@ -1733,7 +1733,10 @@ async fn a_limit_on_an_amount_is_refused_where_nothing_moves() {
 /// on before anybody sets a limit on it.
 #[test]
 fn every_command_with_money_in_it_says_what_it_moves() {
-    const NONE: [(&str, &str); 0] = [];
+    const NONE: [(&str, &str); 1] = [(
+        "taxreturn.define",
+        "small is a part of the form of a return: under it other words are said, and nothing is booked",
+    )];
     fn has_money(inputs: &[ledger_api::InputSpec]) -> bool {
         inputs.iter().any(|input| {
             input.name == "amount_minor"

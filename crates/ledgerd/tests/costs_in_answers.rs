@@ -336,6 +336,8 @@ const NO_GOODS: &[&str] = &[
     "task.close",
     "taxcode.define",
     "taxcode.retire",
+    "taxreturn.define",
+    "taxreturn.retire",
     "template.define",
     "template.retire",
     "uncosted.flag",
@@ -360,6 +362,8 @@ const BOOKS: &[&str] = &[
     "report.query",
     "report.render",
     "report.run",
+    // the goods received, by their worth
+    "taxreturn.get",
 ];
 
 /// Fields that are a cost by their name.
@@ -753,6 +757,7 @@ async fn work(w: &mut Work<'_>, days: &(String, String)) {
         ("export.records", json!({"type": "item"})),
         ("customer.get", json!({"party": "P-AMY"})),
         ("balance.list", json!({})),
+        ("taxreturn.get", json!({"period": today[..7]})),
         ("event.list", json!({"limit": 100})),
         ("entry.list", json!({"from": today, "to": today})),
         ("export.entries", json!({"from": today, "to": today})),
@@ -777,6 +782,48 @@ async fn work(w: &mut Work<'_>, days: &(String, String)) {
 fn loss_over_10(effect: &str) -> Value {
     json!({"code": "loss-over-10", "applies_to": "group:stock-losses", "fact": "amount_minor", "over": "1000",
            "currency": "SGD", "effect": effect})
+}
+
+/// The shop is registered for tax and has a return, which names the goods received by their worth.
+async fn a_tax_return(s: &Shop) {
+    const RETURN: &str = r#"
+[pack]
+code = "ref-return"
+kind = "domain"
+version = "1.0"
+publisher = "TensorQuay"
+for_tests = true
+requires = [{ code = "ref-sales-country", version = "1.x" }]
+
+[[settings]]
+code = "tax.registered"
+label = "Registered for tax"
+shape = "flag"
+from_a_date = true
+until_used = true
+
+[[tax_returns]]
+code = "ref"
+name = "Tax return"
+tax_name = "GST"
+currency = "SGD"
+lines = [{ box = "3", words = "Exempt", side = "sale", take = "value", codes = ["ES"] }]
+uncoded = [{ doc_type = "stock_receipt", one = "receipt", many = "receipts", words = "look at them.", without_lines = true }]
+"#;
+    let installer = Gate::open_as_installer(s._db.owner.clone())
+        .await
+        .unwrap()
+        .with_modules(modules());
+    let manifest = Manifest::parse(RETURN).unwrap();
+    let outcome = install(&installer, &manifest, false, None).await;
+    assert!(matches!(outcome, Outcome::Installed { .. }), "{outcome:?}");
+    for (code, value) in [
+        ("tax.registration_no", "M90312345A"),
+        ("tax.registered", "true"),
+    ] {
+        let given = json!({"code": code, "value": value, "valid_from": "2022-01-01"});
+        ok(&s.g, "owner", "setting.set", given, code).await;
+    }
 }
 
 /// Someone wrote round the kernel: the value of the shoes is 1.00 off for one night, and the comparison finds it.
@@ -813,6 +860,7 @@ async fn nobody_without_the_class_is_told_a_cost() {
     let report =
         json!({"code": "by-account", "measures": ["amount_total"], "group_by": ["account"]});
     ok(&s.g, "owner", "report.save", report, "report").await;
+    a_tax_return(&s).await;
     let days: (String, String) = sqlx::query_as(
         "select (now() at time zone 'Asia/Singapore')::date::text, ((now() at time zone 'Asia/Singapore')::date + 7)::text",
     )

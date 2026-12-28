@@ -1,0 +1,151 @@
+# evidence: T7a4-gst-return (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test gst_return || r=1; exit $r
+# when: 2026-12-28T22:43:29Z
+# commit: 40367768 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 6.86s
+     Running tests/gst_return.rs (target/debug/build/ledgerd/309ea16a035a53be/out/gst_return-309ea16a035a53be)
+
+running 17 tests
+test a_purchase_that_can_t_be_claimed ... FAILED
+test a_return_is_the_whole_business_s ... FAILED
+test a_registration_with_a_gap_is_two_returns ... FAILED
+test sgp_001_a_quarter_by_hand ... FAILED
+test gst_charged_before_the_registration ... FAILED
+test registered_in_the_middle_of_a_quarter ... FAILED
+test the_last_return ... FAILED
+test the_new_version_only_adds_the_return ... FAILED
+test sgp_002_net_gst_under_five_dollars ... FAILED
+test takings_by_hand_are_named ... FAILED
+test the_text_for_its_owner ... FAILED
+test what_can_t_be_asked ... FAILED
+test the_papers_behind_a_box ... FAILED
+test an_upgrade_brings_the_return ... FAILED
+test what_stands_in_no_box_is_said ... FAILED
+test what_is_undone_leaves_its_box ... FAILED
+test what_is_not_covered_is_not_nought ... FAILED
+
+failures:
+
+---- a_purchase_that_can_t_be_claimed stdout ----
+
+thread 'a_purchase_that_can_t_be_claimed' (634224) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+---- a_return_is_the_whole_business_s stdout ----
+
+thread 'a_return_is_the_whole_business_s' (634226) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_registration_with_a_gap_is_two_returns stdout ----
+
+thread 'a_registration_with_a_gap_is_two_returns' (634225) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+---- sgp_001_a_quarter_by_hand stdout ----
+
+thread 'sgp_001_a_quarter_by_hand' (634482) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+---- gst_charged_before_the_registration stdout ----
+
+thread 'gst_charged_before_the_registration' (634478) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+---- registered_in_the_middle_of_a_quarter stdout ----
+
+thread 'registered_in_the_middle_of_a_quarter' (634479) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+---- the_last_return stdout ----
+
+thread 'the_last_return' (634614) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+---- the_new_version_only_adds_the_return stdout ----
+
+thread 'the_new_version_only_adds_the_return' (634756) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+---- sgp_002_net_gst_under_five_dollars stdout ----
+
+thread 'sgp_002_net_gst_under_five_dollars' (634612) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+---- takings_by_hand_are_named stdout ----
+
+thread 'takings_by_hand_are_named' (634613) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+---- the_text_for_its_owner stdout ----
+
+thread 'the_text_for_its_owner' (634759) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+---- what_can_t_be_asked stdout ----
+
+thread 'what_can_t_be_asked' (634760) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+---- the_papers_behind_a_box stdout ----
+
+thread 'the_papers_behind_a_box' (634757) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+---- an_upgrade_brings_the_return stdout ----
+
+thread 'an_upgrade_brings_the_return' (634227) panicked at crates/ledgerd/tests/gst_return.rs:242:32:
+called `Option::unwrap()` on a `None` value
+
+---- what_stands_in_no_box_is_said stdout ----
+
+thread 'what_stands_in_no_box_is_said' (634889) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+---- what_is_undone_leaves_its_box stdout ----
+
+thread 'what_is_undone_leaves_its_box' (634883) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+---- what_is_not_covered_is_not_nought stdout ----
+
+thread 'what_is_not_covered_is_not_nought' (634882) panicked at crates/ledgerd/tests/gst_return.rs:22:35:
+country/sg-1.2.toml: No such file or directory (os error 2)
+
+
+failures:
+    a_purchase_that_can_t_be_claimed
+    a_registration_with_a_gap_is_two_returns
+    a_return_is_the_whole_business_s
+    an_upgrade_brings_the_return
+    gst_charged_before_the_registration
+    registered_in_the_middle_of_a_quarter
+    sgp_001_a_quarter_by_hand
+    sgp_002_net_gst_under_five_dollars
+    takings_by_hand_are_named
+    the_last_return
+    the_new_version_only_adds_the_return
+    the_papers_behind_a_box
+    the_text_for_its_owner
+    what_can_t_be_asked
+    what_is_not_covered_is_not_nought
+    what_is_undone_leaves_its_box
+    what_stands_in_no_box_is_said
+
+test result: FAILED. 0 passed; 17 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.24s
+
+error: test failed, to rerun pass `-p ledgerd --test gst_return`
+error: 1 target failed:
+    `-p ledgerd --test gst_return`
+# ----
+# exit code: 1

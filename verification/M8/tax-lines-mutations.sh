@@ -12,7 +12,7 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 T=migrations/0089_tax_lines.sql
-W=migrations/0098_registered_for_tax.sql
+W=migrations/0108_tax_returns.sql
 P=crates/ledger-gate/src/packs.rs
 files="$T $P $W"
 for f in $files; do

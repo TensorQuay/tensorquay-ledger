@@ -65,6 +65,7 @@ const AREAS: [(&str, &str, &[&str]); 7] = [
             "ratetable",
             "raterow",
             "taxcode",
+            "taxreturn",
             "reconcile",
             "audit",
         ],

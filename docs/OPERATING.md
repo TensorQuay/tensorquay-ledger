@@ -445,8 +445,8 @@ On an install, each goes through `scripts/ledgerd --name bugis`, with the pack f
   2. Bring in what you sell from your platform's file (`--kind products`) or as a list (`--kind items`), and the customers (`--kind parties`).
   3. Count the shelf, and open the stock with what each piece cost (`tql stock open`). Give the money you have in the set-up's answers.
   4. Sell in the new one from that day. Keep the old one to read: nothing is moved, and nothing is lost.
-- **Singapore's pack is `packs/country/sg-1.1.toml`:** a shop's accounts, GST by date and its codes, `NR` for a business that isn't
-  registered. It makes no GST return yet.
+- **Singapore's pack is `packs/country/sg-1.2.toml`:** a shop's accounts, GST by date and its codes, `NR` for a business that isn't
+  registered, and [the GST return](#the-gst-return).
   - Say first whether the business is registered. If not:
     `tql setting set --code tax.registered --value false --valid-from <first day>`. A line then needs no tax code: it is `NR`, with
     no GST. Every other code is refused, those without GST too (`ZR`, `ES`, `OS`): they belong in a registered business's return.
@@ -455,7 +455,7 @@ On an install, each goes through `scripts/ledgerd --name bugis`, with the pack f
     `tql setting set --code tax.registered --value true --valid-from <day>`. Each line names its code, and `NR` is refused.
     While it is registered, the number can't be taken away.
   - **Registered: install `packs/country/sg-papers-1.0.toml` after the Sales pack,** before your first sale with GST. On version 1.0 of
-    Singapore's pack, first `ledgerd pack upgrade packs/country/sg-1.1.toml`: 1.0 can't say that you are registered, so the papers would stay plain. It brings the tax invoice, the
+    Singapore's pack, first `ledgerd pack upgrade packs/country/sg-1.2.toml`: 1.0 can't say that you are registered, so the papers would stay plain. It brings the tax invoice, the
     receipt and the credit note with your GST number, and needs your address:
     `tql setting set --code tax.business_address --value "<address>" --valid-from <day>`. Without that pack a customer gets the plain paper,
     which shows no number and isn't what the tax authority asks of you: `document render` warns of it each time. No accountant has reviewed these papers.
@@ -503,6 +503,33 @@ On an install, each goes through `scripts/ledgerd --name bugis`, with the pack f
   as a field that holds values in records does.
 - **What removal keeps:** accounts, roles, rate tables, their rows and calculations stay as they are, no longer the
   pack's. A removed pack is not installed again.
+
+## The GST return
+
+`tql taxreturn get --period 2027-01..2027-03` works out the F5 for whole months, twelve at most: each box exactly, and as you type it into the
+form. `--box 1` lists the papers behind a box; they add up to it. An older shop first runs `ledgerd pack upgrade packs/country/sg-1.2.toml`.
+
+- **It files nothing.** You file and pay with the tax authority yourself. No accountant has reviewed the return: check it before you file.
+- **Keep a copy of what you filed** (`tql taxreturn get ... --output table > gst-2027-q1.txt`). A paper recorded later with a day in those months
+  changes the figures, and Ledger doesn't know yet what you filed. Compare your copy with the return of today before you file the next one. What
+  to do about a difference is the tax authority's rule, and depends on its size: ask it, or an accountant.
+- **Read "Look at this before you file".** It names what stands in no box, with its papers: GST charged, or paid, before the registration or after it ended,
+  a tax code the return doesn't know, another currency, entries made by hand on the tax accounts, papers without a code,
+  and takings entered by hand on the sales accounts: those are in box 13 only.
+- **Goods you receive carry no GST here yet.** Boxes 5 and 7 hold only the platforms' fees. The return says how many receipts there were and what
+  they are worth: add what your suppliers' tax invoices say, or you pay too much.
+- **What we do where the rule leaves a question.** We don't say that it is right for you:
+  - a sale undone or refunded counts on the day that was done, also when its sale was in a return you filed;
+  - a paper counts on its own day, although an earlier payment may count first: look at deposits yourself;
+  - a refund after the registration ended, of a sale with GST, stands in no box, and is named;
+  - GST charged or paid before the registration stands in no box, and each is named by itself;
+  - goods given away, or taken for yourself, are not looked at: GST may be due on them, so ask an accountant;
+  - box 13 is your sales with shipping, less refunds, and no other income;
+  - a platform's fee counts on the day of its payout, not of its invoice, and you need the tax invoice to claim it.
+- **It is of the whole business:** the owner and the accountant read it. Who sees only some of the shops is refused, not shown a part.
+- **Not worked out:** boxes 9 to 12 and 14 to 21, which it names with the reason, and what a last return (F8) asks for besides.
+- **A registration that began or ended in those months** shortens the return to its own days. One that ended and began again makes two returns:
+  ask for the months of each.
 
 ## Reports
 

@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 /// The commands only the installer may run: the gate refuses them to anyone else, rule `installer.only`, and the
 /// database refuses their functions to the service's role.
-pub const INSTALLER_ONLY: [&str; 21] = [
+pub const INSTALLER_ONLY: [&str; 23] = [
     "pack.begin",
     "pack.finish",
     "rule.install",
@@ -32,6 +32,9 @@ pub const INSTALLER_ONLY: [&str; 21] = [
     "subject.retire",
     // a calculation goes with its pack
     "calculation.retire",
+    // a country's tax return, and its retiring command (M8, task 7a)
+    "taxreturn.define",
+    "taxreturn.retire",
 ];
 
 /// What a pack's step made, or what it took from the pack, from the step's key, where `reference`
@@ -82,8 +85,8 @@ pub enum Part {
     Text(&'static str),
 }
 
-/// What an entry refers to: the input that names it (a text or a list of texts), the kind of object, and the names the
-/// core itself ships.
+/// What an entry refers to: the input that names it (a text or a list of texts; `lines.codes`, that of each of its lines), the kind of
+/// object, and the names the core itself ships.
 #[derive(Debug, Clone, Copy)]
 pub struct Reference {
     pub input: &'static str,
@@ -479,6 +482,29 @@ pub const CORE_SECTIONS: &[SectionDef] = &[
             core: CORE_DOC_TYPES,
         }],
         expressions: &["condition"],
+        groupings: false,
+    },
+    // a country's tax return (M8, task 7a): boxes over the tax lines, by the codes of the pack or of one it requires
+    SectionDef {
+        name: "tax_returns",
+        kind: "tax_return",
+        command: "taxreturn.define",
+        checked_as: "taxreturn.define",
+        business: "taxreturn.define",
+        identity: &[Part::Input("code")],
+        references: &[
+            Reference {
+                input: "lines.codes",
+                kind: "tax_code",
+                core: &[],
+            },
+            Reference {
+                input: "left_out",
+                kind: "tax_code",
+                core: &[],
+            },
+        ],
+        expressions: &[],
         groupings: false,
     },
     // last: a setting may name any object before it (an account, a location)

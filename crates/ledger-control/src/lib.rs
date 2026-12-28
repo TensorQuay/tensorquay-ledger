@@ -20,6 +20,7 @@ pub mod reports;
 pub mod rules;
 pub mod setup;
 pub mod signin;
+pub mod tax_returns;
 pub mod templates;
 
 /// The prefix of every credential, and its version.
