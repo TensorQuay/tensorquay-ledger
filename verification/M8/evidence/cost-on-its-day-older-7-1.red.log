@@ -1,0 +1,35 @@
+# evidence: cost-on-its-day-older-7-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M2/T4-holds-mutations.sh a hold may reserve more than is available a posted entry may take what a hold reserved a hold reserves nothing a hold posts at once resolving a hold releases nothing a posted entry is taken for a hold a hold may be resolved twice the service role may write an entry that resolves a hold the answer key lets a hold take what is reserved the answer key resolves a hold twice
+# when: 2026-12-28T04:39:22Z
+# commit: f29d70b6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M2/T4-holds-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   a hold may reserve more than is available: 1 test(s) fail (asked the tests of last time)
+           ker_019_a_hold_beyond_what_is_available_is_refused
+CAUGHT   a posted entry may take what a hold reserved: 2 test(s) fail (asked the tests of last time)
+           a_whole_post_posts_every_line_as_held_and_money_is_held_alike
+           ker_015_a_posted_entry_may_not_take_what_a_hold_reserved
+CAUGHT   a hold reserves nothing: 2 test(s) fail (asked the tests of last time)
+           a_dry_run_of_a_hold_post_writes_nothing
+           a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused
+CAUGHT   a hold posts at once: 2 test(s) fail (asked the tests of last time)
+           a_whole_post_posts_every_line_as_held_and_money_is_held_alike
+           ker_013_a_hold_reserves_what_it_takes_and_posts_nothing
+CAUGHT   resolving a hold releases nothing: 1 test(s) fail (asked the tests of last time)
+           ker_014_a_part_post_releases_the_rest_and_a_void_releases_all
+CAUGHT   a posted entry is taken for a hold: 1 test(s) fail (asked the tests of last time)
+           a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused
+CAUGHT   a hold may be resolved twice: 1 test(s) fail (asked the tests of last time)
+           ker_021_a_hold_is_resolved_once
+CAUGHT   the service role may write an entry that resolves a hold: 1 test(s) fail (asked the tests of last time)
+           the_service_role_may_call_exactly_the_kernel_doors
+CAUGHT   the answer key lets a hold take what is reserved: 1 test(s) fail (asked the tests of last time)
+           ker_019_a_hold_for_more_than_is_available_is_refused
+CAUGHT   the answer key resolves a hold twice: 1 test(s) fail (asked the tests of last time)
+           ker_021_a_hold_is_resolved_once
+restored: the tests pass again on the code as it is
+breaks caught: 10; missed: 0
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

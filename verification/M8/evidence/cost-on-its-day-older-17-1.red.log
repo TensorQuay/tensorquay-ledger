@@ -1,0 +1,15 @@
+# evidence: cost-on-its-day-older-17-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T5a-sale-mutations.sh the location's back-order flag ignored
+# when: 2026-12-28T04:47:57Z
+# commit: f29d70b6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T5a-sale-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   the location's back-order flag ignored: 3 test(s) fail (asked the tests of last time)
+           back_orders_off_refuses_beyond_on_hand
+           cus_009_purchase_history
+           fsh_007_the_world_with_and_without_the_pack
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

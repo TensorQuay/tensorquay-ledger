@@ -1011,9 +1011,8 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
 - **Goods that came yesterday** (or in the month before): `tql stock receive ... --effective-at 2027-01-31T15:00:00+08:00`. The goods, their value and what
   you owe stand on that day, so its month's end is right. Never in the future. A loss takes the same: `tql stock adjust ... --effective-at`.
   - **What was sold in between keeps the cost it was sold at.** The answer says how many (`sold_since`), and their cost to who may read it. Where you
-    sold more than the books had, before the delivery was entered, those stand at the cost known then. The delivery settles the difference on its **own**
-    day, not on the day they were sold: with a month's end between, it is in the earlier month. The answer says so (`settled`). Type deliveries in before
-    you look at a month.
+    sold more than the books had, before the delivery was entered, those stand at the cost known then. The delivery settles the difference on the day
+    they were sold, or on its own day if that is later. The answer says so (`settled`).
   - **By staff it waits for approval** (version 1.5 of the stock pack; until you upgrade it, it does not). An agent's waits for its person.
   - A delivery or a loss that waited stands on the day it was asked, no longer on the day somebody said yes.
   - **Not a delivery of before you opened your stock:** what lay there on that day was counted by `tql stock open`, so it would be there twice.

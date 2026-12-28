@@ -221,7 +221,7 @@ async fn stk_030_have_you_a_38() {
         assert_eq!(rows(&one), ["LOC-A SHOE-38 3 0 3 0"], "{sku}");
     }
     // the number first: another article's barcode may read like it
-    let bag = shelf(&s, "owner", json!({"sku": "bag-1", "location": "LOC-B"})).await;
+    let bag = shelf(&s, "owner", json!({"sku": "BAG-1", "location": "LOC-B"})).await;
     assert_eq!(rows(&bag), ["LOC-B BAG-1 4 0 4 0"]);
     // a place: what lies there, and nothing that doesn't
     let place = shelf(&s, "ann", json!({"location": "loc-a"})).await;
@@ -445,6 +445,14 @@ async fn stk_034_a_full_shelf_comes_in_pages() {
     sorted.sort();
     sorted.dedup();
     assert_eq!(sorted, seen, "each once, in order");
+    // a page that just holds them all is the last one
+    let all = rows(&shelf(&s, "ann", json!({"item": "SHOE"})).await).len();
+    let full = shelf(&s, "ann", json!({"item": "SHOE", "limit": all})).await;
+    assert_eq!(rows(&full).len(), all);
+    assert!(
+        full["more"] == false && full.get("next_cursor").is_none(),
+        "{full}"
+    );
     // without a limit a page is a hundred
     let page = shelf(&s, "ann", json!({"location": "LOC-A"})).await;
     assert_eq!(rows(&page).len(), 100);

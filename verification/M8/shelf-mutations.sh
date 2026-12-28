@@ -105,6 +105,12 @@ breaks 'the hint is told to who can'\''t set it' $R \
 breaks 'a page begins again where it ended' $M \
   '> (after_place, after_sku)' \
   '>= (after_place, after_sku)'
+breaks 'a page that is just full says there is more' $R \
+  '                && rows.len() as i64 > most' \
+  '                && rows.len() as i64 >= most'
+breaks 'a barcode goes before the number' $M \
+  "order by pg_catalog.upper(v.sku) = pg_catalog.upper(asked ->> 'sku') desc limit 1;" \
+  "order by pg_catalog.upper(v.sku) = pg_catalog.upper(asked ->> 'sku') limit 1;"
 breaks 'the last page says there is more' $R \
   'answer["more"] = json!(more);' \
   'answer["more"] = json!(more || most > 0);'

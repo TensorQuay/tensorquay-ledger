@@ -1,0 +1,28 @@
+# evidence: cost-on-its-day-older-6-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M2/T3-owes-mutations.sh a party that does not exist is let through a balance is updated for every party at once the line forgets its party a refusal does not say for whom a new balance is opened for no party balance.list ignores the party asked for a balance does not show its party
+# when: 2026-12-28T04:38:28Z
+# commit: f29d70b6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M2/T3-owes-mutations.sh: 7 break(s), 7 with tests that saw them last time
+CAUGHT   a party that does not exist is let through: 1 test(s) fail (asked the tests of last time)
+           a_party_that_does_not_exist_is_named
+CAUGHT   a balance is updated for every party at once: 1 test(s) fail (asked the tests of last time)
+           ker_029_every_balance_is_the_sum_of_its_lines
+CAUGHT   the line forgets its party: 1 test(s) fail (asked the tests of last time)
+           ker_029_every_balance_is_the_sum_of_its_lines
+CAUGHT   a refusal does not say for whom: 1 test(s) fail (asked the tests of last time)
+           no_party_may_go_below_zero_where_the_account_may_not
+CAUGHT   a new balance is opened for no party: 3 test(s) fail (asked the tests of last time)
+           ker_022_a_receivable_is_kept_for_the_party_who_owes_it
+           ker_029_every_balance_is_the_sum_of_its_lines
+           ker_030_days_of_leave_are_items_kept_for_each_employee
+CAUGHT   balance.list ignores the party asked for: 1 test(s) fail (asked the tests of last time)
+           ker_022_a_receivable_is_kept_for_the_party_who_owes_it
+CAUGHT   a balance does not show its party: 1 test(s) fail (asked the tests of last time)
+           ker_022_a_receivable_is_kept_for_the_party_who_owes_it
+restored: the tests pass again on the code as it is
+breaks caught: 7; missed: 0
+breaks: 7 caught (7 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

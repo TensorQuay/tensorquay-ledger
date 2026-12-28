@@ -13,7 +13,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 # these functions are replaced in 0080 (M8, erased means erased)
 L0080=migrations/0080_erased_means_erased.sql
-files="migrations/0010_redact_merge.sql migrations/0062_redact_merged.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/privacy.rs migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0076_stock_open.sql $L0080"
+# restated where a cost got its own day (M8)
+L0103=migrations/0103_cost_on_its_day.sql
+files="$L0103 migrations/0010_redact_merge.sql migrations/0062_redact_merged.sql crates/ledger-gate/src/lib.rs crates/ledger-gate/src/handlers/privacy.rs migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0076_stock_open.sql $L0080"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -65,7 +67,7 @@ breaks "a merge moves no money" $M \
   '  if m_lines is not null then' '  if false then'
 # M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
 L0055=migrations/0055_documents.sql
-breaks "a merged code does not lead to the survivor" $L0076 \
+breaks "a merged code does not lead to the survivor" $L0103 \
   '      select coalesce(p.merged_into_id, p.id) into pid from kernel.party p' '      select p.id into pid from kernel.party p'
 breaks "a party may be merged twice" $M \
   '  if d.merged_into_id is not null then' '  if false then'

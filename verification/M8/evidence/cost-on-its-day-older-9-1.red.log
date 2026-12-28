@@ -1,0 +1,17 @@
+# evidence: cost-on-its-day-older-9-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M2/T5-documents-mutations.sh the post of a hold opens a document of its own
+# when: 2026-12-28T04:39:50Z
+# commit: f29d70b6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M2/T5-documents-mutations.sh: 1 break(s), 1 with tests that saw them last time
+every break is run: no ONLY is given
+CAUGHT   the post of a hold opens a document of its own: 2 test(s) fail (asked the tests of last time)
+           a_hold_is_a_pending_document_until_it_is_resolved
+           exd_006_a_document_names_its_accounts_and_gives_its_reasons
+restored: the tests pass again on the code as it is
+breaks caught: 1; missed: 0
+ran 1 of 1 breaks
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -1,0 +1,17 @@
+# evidence: cost-on-its-day-older-15-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T2a-documents-mutations.sh write_entry takes a document of any event lines written for a document of any event a link from a document of any event
+# when: 2026-12-28T04:46:22Z
+# commit: f29d70b6 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T2a-documents-mutations.sh: 3 break(s), 3 with tests that saw them last time
+CAUGHT   write_entry takes a document of any event: 1 test(s) fail (asked the tests of last time)
+           sal_005_an_entry_pointed_at_an_earlier_events_document_is_refused
+CAUGHT   lines written for a document of any event: 1 test(s) fail (asked the tests of last time)
+           lines_belong_to_their_documents_own_event_and_come_once
+CAUGHT   a link from a document of any event: 1 test(s) fail (asked the tests of last time)
+           links_follow_their_kinds_and_start_in_their_own_event
+caught 3, missed 0
+breaks: 3 caught (3 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

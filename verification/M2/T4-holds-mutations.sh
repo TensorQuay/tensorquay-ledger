@@ -11,7 +11,9 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0007_holds.sql crates/ledger-gate/src/lib.rs crates/ledger-sim/src/answer.rs crates/ledger-gate/src/handlers/journal.rs migrations/0008_documents.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0071_reach_journal.sql migrations/0076_stock_open.sql"
+# restated where a cost got its own day (M8)
+L0103=migrations/0103_cost_on_its_day.sql
+files="$L0103 migrations/0007_holds.sql crates/ledger-gate/src/lib.rs crates/ledger-sim/src/answer.rs crates/ledger-gate/src/handlers/journal.rs migrations/0008_documents.sql migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0044_dated_postings.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0071_reach_journal.sql migrations/0076_stock_open.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -60,13 +62,13 @@ L0055=migrations/0055_documents.sql
 L0059=migrations/0059_valuation.sql
 # kernel.write_entry is replaced in 0076 (M8, stock without a cost)
 L0076=migrations/0076_stock_open.sql
-breaks "a hold may reserve more than is available" $L0076 \
+breaks "a hold may reserve more than is available" $L0103 \
   'short := old_q - old_pq - bal.out_q < 0 or old_m - old_pm - bal.out_m < 0;' 'short := false;'
-breaks "a posted entry may take what a hold reserved" $L0076 \
+breaks "a posted entry may take what a hold reserved" $L0103 \
   'short := old_q + bal.dq - old_pq < 0 or old_m + bal.dm - old_pm < 0;' 'short := old_q + bal.dq < 0 or old_m + bal.dm < 0;'
-breaks "a hold reserves nothing" $L0076 \
+breaks "a hold reserves nothing" $L0103 \
   'quantity_pending_out = k.quantity_pending_out + case when is_pending then bal.out_q else 0 end,' 'quantity_pending_out = k.quantity_pending_out,'
-breaks "a hold posts at once" $L0076 \
+breaks "a hold posts at once" $L0103 \
   'quantity_posted = k.quantity_posted + case when is_pending then 0 else bal.dq end,' 'quantity_posted = k.quantity_posted + bal.dq,'
 breaks "resolving a hold releases nothing" $L0071 \
   'set quantity_pending_out = k.quantity_pending_out - r.out_q,' 'set quantity_pending_out = k.quantity_pending_out,'

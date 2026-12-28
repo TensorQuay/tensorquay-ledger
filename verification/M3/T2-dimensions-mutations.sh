@@ -9,7 +9,9 @@
 set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-files="migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0076_stock_open.sql"
+# restated where a cost got its own day (M8)
+L0103=migrations/0103_cost_on_its_day.sql
+files="$L0103 migrations/0012_dimensions.sql migrations/0035_hot_path.sql migrations/0055_documents.sql migrations/0059_valuation.sql migrations/0076_stock_open.sql"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -62,10 +64,10 @@ breaks "the day is Greenwich's, not the business's" $M \
   '  select (effective at time zone x.time_zone)::date into day from foundation.business x where x.id = b;' "  select (effective at time zone 'UTC')::date into day from foundation.business x where x.id = b;"
 # M8 task 2a: kernel.write_entry, post_entry and create_document are replaced by 0055; their breaks point there
 L0055=migrations/0055_documents.sql
-breaks "the dims of a new document are not checked" $L0076 \
+breaks "the dims of a new document are not checked" $L0103 \
   '    perform kernel.check_dims(effective);' '    perform 1;'
-breaks "the dims are not kept" $L0076 \
-  '  select b, entry_id, l.line_no, l.account_id, l.variant_id, l.quantity, l.amount_minor, l.currency, l.party_id, l.dims' "  select b, entry_id, l.line_no, l.account_id, l.variant_id, l.quantity, l.amount_minor, l.currency, l.party_id, '{}'::jsonb"
+breaks "the dims are not kept" $L0103 \
+  '         l.currency, l.party_id, l.dims, l.values_variant_id, l.values_quantity' "         l.currency, l.party_id, '{}'::jsonb, l.values_variant_id, l.values_quantity"
 breaks "a reversal and a hold's post lose the dims" $M \
   '  if e.source_id is not null then' '  if false then'
 breaks "a value's code may be used twice" $M \

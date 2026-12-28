@@ -17,7 +17,9 @@ L0076=migrations/0076_stock_open.sql
 L0065=migrations/0065_invoices.sql
 # M8, the chain whole: these functions are replaced in 0082
 L0082=migrations/0082_the_chain_whole.sql
-files="$M $L0065 $L0076 $L0082"
+# restated where a cost got its own day (M8)
+L0103=migrations/0103_cost_on_its_day.sql
+files="$L0103 $M $L0065 $L0076 $L0082"
 for f in $files; do
   # restore is `git checkout`: a file git does not know would keep its break (found in task 1a)
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
@@ -60,16 +62,16 @@ breaks "a sale costs the last receipt's cost, not the average" $M \
 breaks "the last units leave the remainder behind" $M \
   '        line_amount := k.amount + pg_catalog.round(average * beyond)::bigint;' \
   '        line_amount := pg_catalog.round(average * units)::bigint;'
-breaks "an account not flagged takes a valued line" $L0076 \
+breaks "an account not flagged takes a valued line" $L0103 \
   '        if not acc.valued_by_variant then' \
   '        if false then'
-breaks "a flagged account takes a line with no variant" $L0076 \
+breaks "a flagged account takes a line with no variant" $L0103 \
   '      elsif acc.valued_by_variant then' \
   '      elsif false then'
 breaks "lock_valuations locks in the order given" $M \
   '     order by v.id' \
   '     order by pg_catalog.array_position(array(select pg_catalog.jsonb_array_elements_text(skus)), v.sku)'
-breaks "units cross the boundary without the lock" $L0076 \
+breaks "units cross the boundary without the lock" $L0103 \
   '          perform kernel.refuse('"'"'valuation.not-locked'"'"', pg_catalog.jsonb_build_object('"'"'sku'"'"', crossing.sku),' \
   '          perform pg_catalog.concat('"'"'valuation.not-locked'"'"', pg_catalog.jsonb_build_object('"'"'sku'"'"', crossing.sku),'
 breaks "the units need not agree" $L0082 \
@@ -93,10 +95,10 @@ breaks "a restock sets the last receipt's cost" $M \
 breaks "a receipt does not cover units sold below zero" $M \
   '    if k.on_hand < 0 then' \
   '    if false then'
-breaks "the cost account's line is not added" $L0076 \
+breaks "the cost account's line is not added" $L0103 \
   '    if (priced ->> '"'"'cost_minor'"'"')::bigint <> 0 then' \
   '    if false then'
-breaks "a line's cost account is ignored" $L0076 \
+breaks "a line's cost account is ignored" $L0103 \
   "        if line -> 'values' ? 'cost_account' then" \
   '        if false then'
 breaks "a journal may value a variant" $M \

@@ -1,0 +1,94 @@
+# evidence: cost-on-its-day (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test earlier_delivery || r=1; exit $r
+# when: 2026-12-28T03:46:05Z
+# commit: d6b35eb4 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 7.01s
+     Running tests/earlier_delivery.rs (target/debug/build/ledgerd/8ecb7e025f1d0c18/out/earlier_delivery-8ecb7e025f1d0c18)
+
+running 17 tests
+test a_loss_stands_on_the_day_it_happened ... ok
+test a_delivery_stands_on_the_day_it_came ... ok
+test a_loss_on_the_way_is_not_before_the_sending ... ok
+test a_delivery_covers_the_first_that_went_without ... FAILED
+test a_sale_given_back_is_not_settled ... FAILED
+test a_sale_of_before_that_came_back_hides_nothing ... ok
+test a_yes_to_the_day_is_no_yes_to_the_cost ... ok
+test a_sale_undone_is_not_settled ... FAILED
+test the_guard_goes_by_the_order_of_entry ... ok
+test an_earlier_day_by_staff_waits_and_stands_on_its_day ... ok
+test what_came_back_was_not_sold ... ok
+test the_parts_add_up_to_the_cent ... FAILED
+test what_is_still_to_come_is_refused ... ok
+test what_was_sold_before_it_was_entered_is_settled_on_the_day_it_was_sold ... FAILED
+test what_was_sold_before_its_day_is_settled_on_its_day ... FAILED
+test what_was_sold_since_keeps_its_cost_and_is_said ... ok
+test who_reads_no_cost_is_told_how_many_only ... ok
+
+failures:
+
+---- a_delivery_covers_the_first_that_went_without stdout ----
+
+thread 'a_delivery_covers_the_first_that_went_without' (1246238) panicked at crates/ledgerd/tests/earlier_delivery.rs:773:5:
+assertion `left == right` failed
+  left: [(5, -4200)]
+ right: [(4, -1800), (3, -1800), (2, -600)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_sale_given_back_is_not_settled stdout ----
+
+thread 'a_sale_given_back_is_not_settled' (1246714) panicked at crates/ledgerd/tests/earlier_delivery.rs:719:5:
+assertion `left == right` failed
+  left: [(5, -2400)]
+ right: [(3, -2400)]
+
+---- a_sale_undone_is_not_settled stdout ----
+
+thread 'a_sale_undone_is_not_settled' (1246721) panicked at crates/ledgerd/tests/earlier_delivery.rs:854:5:
+assertion `left == right` failed
+  left: [(5, -2400)]
+ right: [(3, -2400)]
+
+---- the_parts_add_up_to_the_cent stdout ----
+
+thread 'the_parts_add_up_to_the_cent' (1246988) panicked at crates/ledgerd/tests/earlier_delivery.rs:814:5:
+assertion `left == right` failed: [(5, -901)]
+  left: 1
+ right: 3
+
+---- what_was_sold_before_it_was_entered_is_settled_on_the_day_it_was_sold stdout ----
+
+thread 'what_was_sold_before_it_was_entered_is_settled_on_the_day_it_was_sold' (1247263) panicked at crates/ledgerd/tests/earlier_delivery.rs:634:5:
+assertion `left == right` failed: the whole of it on its day
+  left: (10, 22400, -20000)
+ right: (10, 20000, -20000)
+
+---- what_was_sold_before_its_day_is_settled_on_its_day stdout ----
+
+thread 'what_was_sold_before_its_day_is_settled_on_its_day' (1247267) panicked at crates/ledgerd/tests/earlier_delivery.rs:735:5:
+{"document":"GR-000002","lines":[{"average_minor":2000,"quantity":"10.0000","sku":"SHOE-38","unit_cost_minor":2000,"value_minor":22400}],"note":"sold since then: 1 of SHOE-38. They keep the cost they were sold at, but for those settled now","settled":"4 were sold before this delivery was entered, at the cost known then: the difference stands on 2026-12-26, not on the day they were sold","settled_minor":-2400,"sold_since":[{"cost_minor":2600,"quantity":"1","sku":"SHOE-38"}],"valuations_locked":1}
+
+
+failures:
+    a_delivery_covers_the_first_that_went_without
+    a_sale_given_back_is_not_settled
+    a_sale_undone_is_not_settled
+    the_parts_add_up_to_the_cent
+    what_was_sold_before_it_was_entered_is_settled_on_the_day_it_was_sold
+    what_was_sold_before_its_day_is_settled_on_its_day
+
+test result: FAILED. 11 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.04s
+
+error: test failed, to rerun pass `-p ledgerd --test earlier_delivery`
+error: 1 target failed:
+    `-p ledgerd --test earlier_delivery`
+# ----
+# exit code: 1

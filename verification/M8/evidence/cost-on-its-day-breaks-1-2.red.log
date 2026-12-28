@@ -1,0 +1,15 @@
+# evidence: cost-on-its-day-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/cost-on-its-day-mutations.sh the answer names one day of several a sale given back is settled
+# when: 2026-12-28T04:29:19Z
+# commit: d6b35eb4 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/cost-on-its-day-mutations.sh: 2 break(s), 0 with tests that saw them last time
+CAUGHT   the answer names one day of several: 1 test(s) fail (asked every test)
+           a_delivery_covers_the_first_that_went_without
+CAUGHT   a sale given back is settled: 1 test(s) fail (asked every test)
+           a_sale_given_back_is_not_settled
+restored: the tests pass again on the code as it is
+breaks: 2 caught (0 by the tests of last time, 2 by every test), 0 missed or not run
+# ----
+# exit code: 1
