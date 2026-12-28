@@ -2217,8 +2217,10 @@ Written before task 6d's tests (7 December 2026), from section 5 and the cases I
   names it (`decided_event_id`). So an event under a row's key does not always mean the row is done:
   - the request still pending: the row is `held`, with the request's number;
   - the request committed: the row is `done`, and its event is the one the request names;
-  - the request refused, rejected or expired: the row is not done, and its command is run again on the next apply,
-    which the gate answers with the request's end.
+  - the request refused, rejected or expired: the row is not done. This said that its command is run again and the gate answers with the
+    request's end; the gate answered that it was held still, for ever (M8). **Since core 0105:** rejected or taken back, or closed by an
+    erasure, the row is `skipped`, and says by whom. Expired, or approved and then refused by the books, its command is run again under the next key,
+    the row's own with `:2` behind it, then `:3` (`control.row_tries`).
   The preview's `done` (task 6c) took any event under the key; it is corrected here, before any row is applied.
 - **A variant of an earlier row's item is applied as `variant.add`,** after the row that adds the item: the rows go in
   order. If that row failed, its variants fail too, with `variant.add`'s own reason.

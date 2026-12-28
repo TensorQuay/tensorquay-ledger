@@ -1,0 +1,190 @@
+# evidence: ended-requests (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test orders || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test agents_sell an_agent_s_sale_of_another_day || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test reach a_booked_request_names || r=1; scripts/capped cargo test --no-fail-fast -p ledger-gate --test approvals a_held_command_sent_again || r=1; exit $r
+# when: 2026-12-28T11:08:44Z
+# commit: 0aebc679 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 6.76s
+     Running tests/orders.rs (target/debug/build/ledgerd/8f1c21078ba28e40/out/orders-8f1c21078ba28e40)
+
+running 58 tests
+test a_file_ended_asks_nobody ... ok
+test a_changed_order_is_asked_about_once ... ok
+test a_file_partly_applied_is_applied_again ... ok
+test a_file_over_the_day_of_the_registration ... ok
+test a_group_split_across_the_file ... ok
+test a_file_warns_as_a_sale_by_hand_does ... ok
+test a_line_finds_its_article_by_id_by_sku_and_by_words ... ok
+test a_known_order_is_found_without_reading_the_others ... ok
+test a_mapping_refused ... ok
+test a_line_not_taxable_needs_its_own_code ... ok
+test a_mapping_says_what_was_sold ... ok
+test a_name_nobody_wrote_and_a_name_twice ... ok
+test a_page_booked_under_its_old_key_says_that_its_record_is_old ... FAILED
+test a_payout_and_a_delivery_again ... ok
+test a_part_given_back_is_asked_about ... ok
+test a_refund_the_books_don_t_have ... ok
+test a_source_is_one_word ... ok
+test a_tax_typed_too_low_waits ... ok
+test a_reversed_order_stays_out_until_it_is_asked_for ... ok
+test a_wrong_answer_is_put_right ... ok
+test an_agent_replaces_no_answer_alone ... ok
+test an_agent_s_daily_file_waits_for_a_person ... ok
+test an_answer_by_its_letters ... ok
+test an_answer_put_right_asks_nobody_again ... ok
+test an_id_is_one_order_s ... ok
+test an_order_not_sold_yet_is_skipped ... ok
+test an_order_of_another_shop_is_not_read_out ... ok
+test an_order_of_nothing ... ok
+test an_order_refused_for_want_of_goods_is_tried_again ... ok
+test an_order_s_key_names_its_kind ... ok
+test an_order_sent_abroad ... ok
+test an_order_whose_request_ended_is_asked_again_or_says_who_said_no ... FAILED
+test an_order_without_tax_adds_up_too ... ok
+test cancelled_before_it_came_in ... ok
+test an_unknown_article_is_asked_once_and_answered_once ... ok
+test cancelled_is_not_given_back ... ok
+test how_many_are_asked_is_no_secret ... ok
+test imp_015_an_order_of_three_rows ... ok
+test imp_016_the_same_file_twice_then_an_overlap ... ok
+test imp_017_cancelled_before_shipping_and_after ... ok
+test imp_018_a_fault_on_row_2 ... ok
+test nothing_of_the_buyers_stays ... ok
+test one_sku_for_all_sizes_stays_so ... ok
+test one_sku_for_three_sizes_is_no_article_s ... ok
+test one_sku_is_one_article_whatever_its_words ... ok
+test sgp_008_the_platform_s_tax_is_booked ... ok
+test orders_of_a_business_that_isnt_registered_name_no_code ... ok
+test shipping_is_no_way_round_the_goods ... ok
+test shipping_is_a_line_of_its_own_and_goes_back_whole ... ok
+test the_buyers_in_a_file_are_personal ... ok
+test sim_022_an_order_that_does_not_add_up_is_asked_about_once ... ok
+test the_day_it_was_paid ... ok
+test the_name_finds_the_order ... ok
+test the_source_typed_differently ... ok
+test the_tax_is_in_the_total_or_the_file_is_refused ... ok
+test till_sales_of_two_shops_are_two_files ... ok
+test two_products_of_one_name_are_two ... ok
+test what_the_file_can_t_say_is_a_fault ... ok
+
+failures:
+
+---- a_page_booked_under_its_old_key_says_that_its_record_is_old stdout ----
+
+thread 'a_page_booked_under_its_old_key_says_that_its_record_is_old' (2417054) panicked at crates/ledgerd/tests/orders.rs:986:5:
+{"batch":"IMP-000001","counts":{"applied":1},"from":1,"groups":1,"kind":"orders","mapping_digest":"2c113dc0c940f1824c9bdf6e814f875e164a5607f2ba40a40fa2b82264034bb9c6b36053ccc9ba45d75f86f3bde87f48f914382b969f2848e2990d1e49699565","more":false,"note":null,"rows":[{"command":"sale.record","name":"#1","outcome":"applied","row":1,"rows":[1]}],"state":"partly_applied","through":1,"total_rows":1}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_order_whose_request_ended_is_asked_again_or_says_who_said_no stdout ----
+
+thread 'an_order_whose_request_ended_is_asked_again_or_says_who_said_no' (2418991) panicked at crates/ledgerd/tests/orders.rs:892:5:
+assertion `left == right` failed: {"batch":"IMP-000001","counts":{"done":1,"held":5},"from":1,"groups":6,"kind":"orders","mapping_digest":"2c113dc0c940f1824c9bdf6e814f875e164a5607f2ba40a40fa2b82264034bb9c6b36053ccc9ba45d75f86f3bde87f48f914382b969f2848e2990d1e49699565","more":false,"note":null,"rows":[{"name":"#1","outcome":"done","row":1,"rows":[1]},{"command":"sale.record","name":"#2","outcome":"held","request":"APR-000002","row":2,"rows":[2]},{"command":"sale.record","name":"#3","outcome":"held","request":"APR-000003","row":3,"rows":[3]},{"command":"sale.record","name":"#4","outcome":"held","request":"APR-000004","row":4,"rows":[4]},{"command":"sale.record","name":"#5","outcome":"held","request":"APR-000005","row":5,"rows":[5]},{"command":"sale.record","name":"#6","outcome":"held","request":"APR-000006","row":6,"rows":[6]}],"state":"partly_applied","through":6,"total_rows":6}
+  left: Object {"done": Number(1), "held": Number(5)}
+ right: Object {"done": Number(1), "held": Number(2), "skipped": Number(3)}
+
+
+failures:
+    a_page_booked_under_its_old_key_says_that_its_record_is_old
+    an_order_whose_request_ended_is_asked_again_or_says_who_said_no
+
+test result: FAILED. 56 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.80s
+
+error: test failed, to rerun pass `-p ledgerd --test orders`
+error: 1 target failed:
+    `-p ledgerd --test orders`
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.84s
+     Running tests/agents_sell.rs (target/debug/build/ledgerd/bd38f37ab043287e/out/agents_sell-bd38f37ab043287e)
+
+running 1 test
+test an_agent_s_sale_of_another_day_waits_for_its_person ... FAILED
+
+failures:
+
+---- an_agent_s_sale_of_another_day_waits_for_its_person stdout ----
+
+thread 'an_agent_s_sale_of_another_day_waits_for_its_person' (2422505) panicked at crates/ledgerd/tests/agents_sell.rs:929:5:
+Reply { kind: Error, correlation_id: "sale.record-18f5664f0d2f3b0d", idempotency_key: Some("past"), replayed: true, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: NeedsApproval, rule: Some(RuleRef { id: "agent-other-day", layer: "gate" }), message: "sale.record is held for approval already, as request APR-000001", facts: {"approvers": Array [String("mei"), String("owner")], "request": String("APR-000001")}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_agent_s_sale_of_another_day_waits_for_its_person
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 1.85s
+
+error: test failed, to rerun pass `-p ledgerd --test agents_sell`
+error: 1 target failed:
+    `-p ledgerd --test agents_sell`
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.13s
+     Running tests/reach.rs (target/debug/build/ledgerd/3b3d650790a74a05/out/reach-3b3d650790a74a05)
+
+running 1 test
+test a_booked_request_names_its_document_to_who_reaches_it ... FAILED
+
+failures:
+
+---- a_booked_request_names_its_document_to_who_reaches_it stdout ----
+
+thread 'a_booked_request_names_its_document_to_who_reaches_it' (2423267) panicked at crates/ledgerd/tests/reach.rs:1684:9:
+Reply { kind: Error, correlation_id: "stock.adjust-18f5664fea19fb76", idempotency_key: Some("bob-3"), replayed: true, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: NeedsApproval, rule: Some(RuleRef { id: "stock-needs-approval", layer: "module" }), message: "stock.adjust is held for approval already, as request APR-000003", facts: {"approvers": Array [String("ben"), String("max"), String("owner")], "request": String("APR-000003")}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_booked_request_names_its_document_to_who_reaches_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 2.50s
+
+error: test failed, to rerun pass `-p ledgerd --test reach`
+error: 1 target failed:
+    `-p ledgerd --test reach`
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 4.39s
+     Running tests/approvals.rs (target/debug/build/ledger-gate/ce93604e7535a7a4/out/approvals-ce93604e7535a7a4)
+
+running 3 tests
+test a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request ... ok
+test a_held_command_sent_again_hears_how_its_request_ended ... FAILED
+test a_held_command_sent_again_once_booked_is_done ... FAILED
+
+failures:
+
+---- a_held_command_sent_again_hears_how_its_request_ended stdout ----
+
+thread 'a_held_command_sent_again_hears_how_its_request_ended' (2425052) panicked at crates/ledger-gate/tests/approvals.rs:652:9:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "journal.post-18f566510abacffc", idempotency_key: Some("p1"), replayed: true, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: NeedsApproval, rule: Some(RuleRef { id: "journal.limit", layer: "business" }), message: "journal.post is held for approval already, as request APR-000001", facts: {"approvers": Array [String("owner")], "request": String("APR-000001")}, retry: false }) }
+  left: 3
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_held_command_sent_again_once_booked_is_done stdout ----
+
+thread 'a_held_command_sent_again_once_booked_is_done' (2425053) panicked at crates/ledger-gate/tests/approvals.rs:695:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "journal.post-18f566510aececb6", idempotency_key: Some("p1"), replayed: true, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: NeedsApproval, rule: Some(RuleRef { id: "journal.limit", layer: "business" }), message: "journal.post is held for approval already, as request APR-000001", facts: {"approvers": Array [String("owner")], "request": String("APR-000001")}, retry: false }) }
+  left: 3
+ right: 0
+
+
+failures:
+    a_held_command_sent_again_hears_how_its_request_ended
+    a_held_command_sent_again_once_booked_is_done
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.40s
+
+error: test failed, to rerun pass `-p ledger-gate --test approvals`
+error: 1 target failed:
+    `-p ledger-gate --test approvals`
+# ----
+# exit code: 1

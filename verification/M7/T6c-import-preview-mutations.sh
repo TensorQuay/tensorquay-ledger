@@ -134,7 +134,7 @@ breaks "a page after the last row is a page of nothing" $G \
 breaks "a plan is made with a mapping the caller did not see" $G \
   "            && seen != mapping_digest" "            && seen == \"never\""
 breaks "the keys of the rows are of no mapping" $G \
-  "        .map(|row| key_of(kind, file_digest, mapping_digest, row))" "        .map(|row| key_of(kind, file_digest, \"\", row))"
+  "        .map(|row| key_of(page.kind, page.file_digest, page.mapping_digest, row))" "        .map(|row| key_of(page.kind, page.file_digest, \"\", row))"
 breaks "a row is known by its name" $G \
   "        kind.key_target.unwrap_or(\"code\")," "        \"name\","
 breaks "an items file's item code is not looked for" $G \

@@ -2414,6 +2414,25 @@ impl Gate {
             && same
             && stored_actor == principal.actor
         {
+            // held no more: how it ended, and by whom (M8: it was said to wait for ever)
+            // in who asks' own session: the documents it made are named as far as they reach
+            let mut theirs = self.session(principal).await?;
+            let end: Option<Value> = sqlx::query_scalar("select control.request_end($1)")
+                .bind(result["request"].as_str())
+                .fetch_one(&mut *theirs)
+                .await
+                .map_err(database)?;
+            theirs.rollback().await.map_err(database)?;
+            if let Some(done) = end.as_ref().and_then(imports::done_since) {
+                return Ok(Some(
+                    Reply::result(correlation, done).with_key(key).replayed(),
+                ));
+            }
+            if let Some(ended) = end.and_then(|end| imports::refused_as_ended(command, &end)) {
+                return Ok(Some(
+                    Reply::error(correlation, ended).with_key(key).replayed(),
+                ));
+            }
             let rule = result["rule"].as_str().unwrap_or("rule");
             return Ok(Some(
                 Reply::error(

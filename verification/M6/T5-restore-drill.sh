@@ -11,12 +11,14 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 . .dev/local.env
 set -a; . .dev/db.env; set +a
 work="$(mktemp -d)"; drill=ledger-restore-drill; db=ledger_drill
+# the development database of this folder, as scripts/dev-db names it: several folders may have one each; scripts/backup is told the same
+dev="${LEDGER_DEV_DB_NAME:-ledger-dev-db}"; export LEDGER_DEV_DB_CONTAINER="$dev"
 serve_pid=""
 cleanup() {
   [ -n "$serve_pid" ] && kill "$serve_pid" 2>/dev/null || true
   scripts/restore --remove "$drill" >/dev/null 2>&1 || true
   scripts/restore --remove "$drill-damaged" >/dev/null 2>&1 || true
-  docker exec -i ledger-dev-db psql -U postgres -qAt -c "drop database if exists $db with (force)" >/dev/null 2>&1 || true
+  docker exec -i "$dev" psql -U postgres -qAt -c "drop database if exists $db with (force)" >/dev/null 2>&1 || true
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -48,8 +50,8 @@ serve() { # the settings are in the environment; sets serve_pid and address (not
 }
 
 echo "== a week of the shop, on the development database"
-docker exec -i ledger-dev-db psql -U postgres -qAt -c "drop database if exists $db with (force)" >/dev/null
-docker exec -i ledger-dev-db psql -U postgres -qAt -c "create database $db owner $LEDGER_DB_OWNER_USER" >/dev/null
+docker exec -i "$dev" psql -U postgres -qAt -c "drop database if exists $db with (force)" >/dev/null
+docker exec -i "$dev" psql -U postgres -qAt -c "create database $db owner $LEDGER_DB_OWNER_USER" >/dev/null
 export LEDGER_DB_NAME=$db
 target/debug/ledgerd migrate | sed -E 's/ \(.*\)//'
 target/debug/ledgerd init --business "Bugis Shoes" --time-zone Asia/Singapore --credential-file "$work/owner.credential" | head -1
@@ -59,8 +61,8 @@ LEDGER_URL="http://$address" LEDGER_CREDENTIAL_FILE="$work/owner.credential" \
 grep -E "^replay:" "$work/replay.txt"
 grep -q "replay: PASSED" "$work/replay.txt" || fail "the week did not run"
 kill "$serve_pid"; wait "$serve_pid" 2>/dev/null || true; serve_pid=""
-before="$(digest ledger-dev-db "$LEDGER_DB_OWNER_PASSWORD" "$LEDGER_DB_OWNER_USER")"
-last="$(last_event ledger-dev-db "$LEDGER_DB_OWNER_PASSWORD" "$LEDGER_DB_OWNER_USER")"
+before="$(digest "$dev" "$LEDGER_DB_OWNER_PASSWORD" "$LEDGER_DB_OWNER_USER")"
+last="$(last_event "$dev" "$LEDGER_DB_OWNER_PASSWORD" "$LEDGER_DB_OWNER_USER")"
 echo "before: digest $before; last event ${last%% *}"
 
 echo "== back up"

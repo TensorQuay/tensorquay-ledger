@@ -676,12 +676,15 @@ A file is brought in by steps: upload, map, preview, apply (M7, tasks 6a to 6d).
   the row's key and the import as its source; a row that fails does not stop the others. The answer counts:
   - `applied`: added or updated now; `done`: applied before (by this file and mapping, or by this batch);
   - `skipped`: a duplicate of an earlier row, or of a record you hold when the mapping says `skip`; or nothing to book,
-    with the reason;
+    with the reason; or somebody said no to it, or took its request back, and the answer says who;
   - `held`: waiting for an approval, with the request's number;
   - `failed`: a fault of the row's own, or the command's refusal, with its code, rule and reason.
 - **The batch is `applied`** when every row is applied or skipped, else **`partly_applied`**. Fix what failed (the
   mapping, then a preview; or an approval) and apply again: rows applied before are not run again. A row the books
-  refused, as an order whose goods were not there, is tried anew each time.
+  refused, as an order whose goods were not there, is tried anew each time. So is one whose request ended with nothing decided, or
+  was approved when the goods were gone: it is asked again, as a new request.
+- **Apply again under another `--key`,** or leave it out. Under the old one the rows are booked, but the file's own record stays as
+  it was, and what is left of it isn't deleted; the answer says so.
 - **The same file twice changes nothing:** every row is `done`. The second batch's own steps are its record.
 - **Apply has no dry run:** the preview is the dry run.
 - **A batch applied may be applied again:** every row is `done`, nothing is run, the answer says `applied`. So a page

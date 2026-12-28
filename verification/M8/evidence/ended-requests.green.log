@@ -1,0 +1,980 @@
+# evidence: ended-requests (green)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledger-control --lib || r=1; scripts/capped cargo test --no-fail-fast -p ledger-gate --test approvals --test holds --test keys --test import_apply --test import_guards --test imports || r=1; scripts/capped cargo test --no-fail-fast -p ledger-kernel --test schema || r=1; scripts/capped cargo test --no-fail-fast -p ledger-sim || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test orders --test platform_files --test products --test erased --test import_apply --test imports --test agents_sell --test reach --test costs_in_answers --test agent_skill --test migrate --test modules || r=1; scripts/capped cargo test --no-fail-fast -p ledger-gate --lib || r=1; scripts/capped cargo test --no-fail-fast -p ledger-services --lib || r=1; exit $r
+# when: 2026-12-28T11:19:49Z
+# commit: 0aebc679 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/build/ledger-control/c74180b4da66e18c/out/ledger_control-c74180b4da66e18c)
+
+running 64 tests
+test cells::tests::a_day_is_written_one_way ... ok
+test cells::tests::a_time_needs_its_offset ... ok
+test cells::tests::an_amount_is_whole_cents ... ok
+test currencies::tests::an_amount_in_minor_units ... ok
+test currencies::tests::an_amount_read_aloud ... ok
+test currencies::tests::exd_003_an_amount_is_written_with_its_currencys_places ... ok
+test currencies::tests::exd_003_the_set_ups_currencies_keep_their_places ... ok
+test expressions::tests::a_core_command_s_facts_are_unchanged ... ok
+test expressions::tests::a_missing_optional_input_is_zero_or_empty ... ok
+test expressions::tests::today_is_a_fact_beside_date ... ok
+test expressions::tests::a_name_clash_keeps_the_core_s_fact ... ok
+test imports::tests::a_text_of_a_file_as_the_value_its_command_takes ... ok
+test imports::tests::exd_005_an_attribute_s_column_is_proposed_by_its_name ... ok
+test imports::tests::a_mapping_is_read_from_its_inputs_and_the_proposal ... ok
+test imports::tests::exd_004_the_import_takes_the_export_s_guard_off ... ok
+test expressions::tests::a_module_command_s_inputs_are_facts ... ok
+test imports::tests::imp_002_a_mapping_is_proposed ... ok
+test imports::tests::imp_005_a_row_s_own_faults_are_named_by_its_column ... ok
+test imports::tests::imp_003_a_mapping_s_faults_are_named_by_column_and_field ... ok
+test imports::tests::imp_005_an_item_s_row_becomes_item_add_or_variant_add ... ok
+test imports::tests::imp_005_a_party_s_row_becomes_party_add_or_party_update ... ok
+test imports::tests::imp_005_an_items_mapping_that_says_update_is_a_fault ... ok
+test imports::tests::imp_006_a_row_held_for_approval_is_held_after_done_and_before_a_duplicate ... ok
+test imports::tests::imp_005_the_key_of_a_row_is_made_in_one_place ... ok
+test rules::tests::a_bound_has_its_currency_s_places ... ok
+test rules::tests::an_agent_s_person_decides_only_the_gate_s_own_holds ... ok
+test rules::tests::every_rule_that_holds_is_named_and_an_unknown_effect_holds ... ok
+test imports::tests::set_019_an_opening_row_becomes_two_lines_out_of_the_opening_accounts ... ok
+test rules::tests::a_day_in_words ... ok
+test signin::tests::a_code_is_typed_as_its_digits_only ... ok
+test signin::tests::a_key_is_64_hexadecimal_digits ... ok
+test imports::tests::the_targets_are_the_inputs_of_the_command_a_row_becomes ... ok
+test signin::tests::a_new_secret_is_as_long_as_its_hash_and_never_the_same ... ok
+test signin::tests::a_code_is_right_for_its_step_or_one_either_side_and_works_once ... ok
+test signin::tests::a_secret_is_written_for_the_app_in_base32 ... ok
+test signin::tests::a_secret_sealed_opens_only_with_its_key_for_its_row ... ok
+test signin::tests::a_token_is_256_bits_kept_as_its_sha512_digest ... ok
+test signin::tests::six_digits_are_rfc_4226s_own_test_values ... ok
+test signin::tests::the_apps_link_names_the_business_the_person_and_how_codes_are_made ... ok
+test signin::tests::the_hashes_are_named_as_kept ... ok
+test templates::tests::a_condition_is_true_or_false_over_a_document ... ok
+test templates::tests::a_module_s_amounts_stand_in_the_totals ... ok
+test templates::tests::a_document_that_no_longer_stands_says_so ... ok
+test templates::tests::a_module_s_field_is_known_in_its_own_part_only ... ok
+test templates::tests::a_paper_adds_up_before_tax ... ok
+test signin::tests::the_codes_are_rfc_6238s_own_test_values ... ok
+test templates::tests::a_paper_adds_up_with_the_tax_in_the_price ... ok
+test templates::tests::a_template_without_the_discount_keeps_its_lines ... ok
+test templates::tests::money_is_at_two_places ... ok
+test templates::tests::a_refund_says_its_share_at_the_line ... ok
+test tests::a_credential_is_made_and_read_back ... ok
+test tests::a_database_that_is_away_is_said_so ... ok
+test tests::a_limit_of_money_is_kept_in_its_own_currency ... ok
+test tests::a_wide_read_of_items_widens_a_narrow_read_of_documents ... ok
+test tests::a_right_that_only_proposes_frees_none_that_runs ... ok
+test tests::a_command_s_word_goes_as_far_as_it_reaches ... ok
+test tests::may_run_lists_nothing_for_nothing_granted_nor_a_grant_not_yet_live ... ok
+test tests::an_agent_may_run_only_what_it_and_its_person_both_may ... ok
+test tests::may_run_lists_what_a_plain_grant_allows_in_the_registry_s_order ... ok
+test tests::may_run_marks_what_may_only_be_proposed ... ok
+test tests::may_run_lists_a_permission_with_conditions_with_the_inputs_it_allows ... ok
+test tests::one_permission_by_two_grants_is_one_way ... ok
+test tests::two_roles_add_up_each_in_its_own_shops ... ok
+test tests::what_is_said_of_a_command_goes_before_its_group ... ok
+
+test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 1.14s
+     Running tests/approvals.rs (target/debug/build/ledger-gate/ce93604e7535a7a4/out/approvals-ce93604e7535a7a4)
+
+running 28 tests
+test a_decided_request_does_not_move_again_even_at_the_door ... ok
+test a_held_command_sent_again_once_booked_is_done ... ok
+test a_held_command_sent_again_with_its_key_is_held_still_by_the_same_request ... ok
+test a_disabled_agent_s_request_is_not_run ... ok
+test a_revoked_key_says_what_still_waits ... ok
+test an_agent_cannot_decide_even_with_a_role_that_could ... ok
+test a_held_command_sent_again_hears_how_its_request_ended ... ok
+test acc_018_an_approver_within_their_own_limits ... ok
+test a_rule_that_holds_since_keeps_the_request_waiting ... ok
+test an_approver_must_reach_where_the_command_lands ... ok
+test an_unknown_effect_holds ... ok
+test an_agent_withdraws_only_what_it_asked ... ok
+test gat_012_a_journal_over_the_limit_is_held_and_its_request_is_an_event ... ok
+test gat_013_the_proposer_cannot_approve_and_acc_007_an_agent_cannot ... ok
+test gat_017_a_committed_approvals_key_answers_no_one_else ... ok
+test gat_017_a_committed_approval_sent_again_gives_its_first_answer ... ok
+test gat_017_the_owner_approves_and_it_commits_naming_both ... ok
+test gat_019_rejected_then_approved ... ok
+test gat_018_a_refused_approval_sent_again_gives_its_first_refusal ... ok
+test gat_018_approved_but_no_longer_valid ... ok
+test gat_030_a_dry_run_approval_decides_nothing ... ok
+test gat_030_a_dry_run_rejection_decides_nothing ... ok
+test gat_030_a_dry_run_of_an_approval_the_gate_would_refuse_closes_nothing ... ok
+test requests_of_before_keep_their_rule ... ok
+test two_approval_rules_one_approval ... ok
+test the_chain_covers_who_approved ... ok
+test two_approvals_at_once_commit_once ... ok
+test one_s_own_request_is_withdrawn ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.99s
+
+     Running tests/holds.rs (target/debug/build/ledger-gate/a053e7cb4425a286/out/holds-a053e7cb4425a286)
+
+running 13 tests
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test a_dry_run_of_a_hold_post_writes_nothing ... ok
+test a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused ... ok
+test a_whole_post_posts_every_line_as_held_and_money_is_held_alike ... ok
+test ker_015_two_callers_and_the_last_item ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test ker_019_a_hold_beyond_what_is_available_is_refused ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test the_service_role_may_call_exactly_the_kernel_doors ... ok
+test ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish ... ok
+test ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.41s
+
+     Running tests/import_apply.rs (target/debug/build/ledger-gate/caae878b9c01643e/out/import_apply-caae878b9c01643e)
+
+running 4 tests
+test a_row_of_an_owner_alone_waits_for_nobody ... ok
+test apply_is_refused_where_the_batch_does_not_take_it ... ok
+test imp_006_the_command_records_each_row_as_the_database_finds_it ... ok
+test a_row_held_for_approval_is_held_then_done_once_approved ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/import_guards.rs (target/debug/build/ledger-gate/03ea8ed1564466b9/out/import_guards-03ea8ed1564466b9)
+
+running 1 test
+test imp_013_a_batch_is_cancelled_before_it_is_applied ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/imports.rs (target/debug/build/ledger-gate/6f2531fa157b98c5/out/imports-6f2531fa157b98c5)
+
+running 4 tests
+test imp_001_a_file_is_kept_as_its_rows_and_never_as_the_file ... ok
+test imp_012_a_file_goes_in_parts_and_a_row_is_kept_once ... ok
+test an_upload_is_checked_before_anything_is_kept ... ok
+test an_upload_is_its_person_s ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/keys.rs (target/debug/build/ledger-gate/1a7c0413dc866f1b/out/keys-1a7c0413dc866f1b)
+
+running 4 tests
+test other_inputs_or_another_actor_under_a_refused_key_conflict ... ok
+test a_refusal_of_permission_is_not_kept ... ok
+test a_command_that_lands_outside_its_grants_is_not_kept ... ok
+test a_refused_command_sent_again_is_refused_again_even_when_it_would_pass_now ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized] target(s) in 0.95s
+     Running tests/schema.rs (target/debug/build/ledger-kernel/38a8ddbfcaf2a9c5/out/schema-38a8ddbfcaf2a9c5)
+
+running 9 tests
+test every_table_carries_its_business_and_every_key_begins_with_it ... ok
+test ker_004_a_direct_write_as_the_service_role_is_refused_by_the_database ... ok
+test byp_001_the_service_role_can_make_nothing_and_become_no_one ... ok
+test migrations_are_applied_by_the_owner_and_by_no_one_else ... ok
+test each_test_has_a_database_of_its_own ... ok
+test no_function_of_ours_is_open_to_everyone ... ok
+test the_business_of_a_session_must_be_set ... ok
+test the_tables_refuse_rows_that_make_no_sense ... ok
+test migrations_apply_to_an_empty_database_and_again_without_change ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+
+   Compiling serde_core v1.0.229
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling serde_json v1.0.154
+   Compiling serde v1.0.229
+   Compiling memchr v2.8.3
+   Compiling syn v3.0.10
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling toml v1.2.2+spec-1.1.0
+   Compiling serde_derive v1.0.229
+   Compiling ledger-sim v0.1.0 (./crates/ledger-sim)
+    Finished `test` profile [unoptimized] target(s) in 4.89s
+     Running unittests src/lib.rs (target/debug/build/ledger-sim/50aa3d8c264290c8/out/ledger_sim-50aa3d8c264290c8)
+
+running 18 tests
+test eval::tests::a_day_is_the_business_s_own ... ok
+test eval::tests::a_file_check_holds_on_the_bytes_alone_and_no_other_file ... ok
+test eval::tests::a_file_check_is_read_strictly ... ok
+test eval::tests::a_payload_holds_what_the_task_says ... ok
+test eval::tests::a_report_is_as_expected_only_when_it_lost_what_the_play_says ... ok
+test eval::tests::a_task_file_is_read ... ok
+test eval::tests::the_request_is_filled_in ... ok
+test eval::tests::the_score_is_the_checks_that_held ... ok
+test run_world::tests::a_command_becomes_what_it_must_or_the_run_ends ... ok
+test run_world::tests::a_list_cut_short_is_a_fault ... ok
+test run_world::tests::what_differs_is_named_and_the_rest_counted ... ok
+test tests::version_has_three_numeric_parts ... ok
+test eval::tests::a_task_file_is_read_strictly ... ok
+test eval::tests::a_task_with_a_file_check_is_read ... ok
+test eval::tests::an_answer_is_judged_in_any_case ... ok
+test world::shop_busy::tests::its_own_books_close_every_day ... ok
+test world::shop_busy::tests::it_keeps_what_a_shop_keeps ... ok
+test world::shop_busy::tests::the_same_seed_the_same_days ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running unittests src/main.rs (target/debug/build/ledger-sim/c337e5348b0f91cb/out/ledger_sim-c337e5348b0f91cb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/answer_key.rs (target/debug/build/ledger-sim/def0ad790fad719f/out/answer_key-def0ad790fad719f)
+
+running 13 tests
+test a_number_below_a_bound_is_below_it_and_a_pick_is_from_the_list ... ok
+test sim_001_the_same_seed_gives_the_same_numbers ... ok
+test a_movement_is_all_or_nothing ... ok
+test sim_002_another_seed_gives_other_numbers ... ok
+test sim_003_the_answer_key_equals_figures_worked_by_hand ... ok
+test days_and_hours_are_counted_like_goods ... ok
+test sim_007_the_answer_key_refuses_a_movement_that_does_not_balance ... ok
+test the_answer_key_keeps_a_movement_under_the_day_it_takes_effect ... ok
+test the_answer_key_keeps_what_came_in_and_what_went_out ... ok
+test the_digest_is_the_same_for_the_same_state_whatever_the_order ... ok
+test who_owes_is_kept_by_party ... ok
+test the_random_source_matches_values_worked_out_independently ... ok
+test the_answer_key_refuses_to_take_more_than_there_is ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bench.rs (target/debug/build/ledger-sim/ed03f0be2190f264/out/bench-ed03f0be2190f264)
+
+running 3 tests
+test percentiles_are_by_nearest_rank ... ok
+test sales_balance_their_keys_never_repeat_and_they_alternate_goods_and_money ... ok
+test the_busy_shop_s_set_up_names_every_variant_and_stocks_it ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/calendar.rs (target/debug/build/ledger-sim/13cec3137012c051/out/calendar-13cec3137012c051)
+
+running 9 tests
+test a_date_reads_and_is_read_as_year_month_day ... ok
+test a_date_that_does_not_exist_is_refused ... ok
+test a_time_or_an_offset_that_does_not_exist_is_refused ... ok
+test a_moment_reads_with_its_offset ... ok
+test days_are_counted_from_the_first_of_january_1970 ... ok
+test full_years_count_anniversaries ... ok
+test sim_008_the_day_ends_at_midnight_business_time ... ok
+test adding_days_crosses_months_years_and_leap_days ... ok
+test every_day_of_four_centuries_comes_back_as_itself ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/case_format.rs (target/debug/build/ledger-sim/458fdeab141c85cb/out/case_format-458fdeab141c85cb)
+
+running 14 tests
+test a_case_needs_at_least_one_step ... ok
+test a_case_without_an_id_is_refused_and_the_message_names_the_field ... ok
+test a_broken_file_is_named_in_the_error ... ok
+test a_directory_loads_sorted_by_id ... ok
+test a_minimal_case_parses ... ok
+test an_id_must_be_an_area_and_three_digits ... ok
+test a_file_must_be_named_after_its_id ... ok
+test an_unknown_key_is_refused_and_named ... ok
+test covers_must_hold_requirement_ids ... ok
+test level_and_exit_code_must_be_in_range ... ok
+test an_id_is_never_used_twice ... ok
+test the_expected_error_must_agree_with_the_exit_code ... ok
+test every_refusal_starts_with_the_field_at_fault ... ok
+test the_reference_case_parses_with_every_field ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/holds.rs (target/debug/build/ledger-sim/0a9cd0b05203c5e8/out/holds-0a9cd0b05203c5e8)
+
+running 12 tests
+test a_hold_name_is_used_once_and_an_unknown_hold_is_named ... ok
+test a_hold_kept_under_a_party_reserves_that_party_s_balance_only ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test ker_019_a_hold_for_more_than_is_available_is_refused ... ok
+test a_whole_post_posts_every_line_as_held ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test only_a_hold_whose_lines_move_alike_can_be_posted_in_part ... ok
+test the_pending_digest_lists_every_reservation ... ok
+test money_is_held_the_same_way ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/m5_worlds.rs (target/debug/build/ledger-sim/dd062e43bab57f38/out/m5_worlds-dd062e43bab57f38)
+
+running 8 tests
+test a_journal_is_held_only_above_the_limit_in_force_on_its_day ... ok
+test prorated_weighs_each_part_by_its_days_and_rounds_half_to_even ... ok
+test the_office_sets_up_grade_joined_the_leave_table_and_three_calculations ... ok
+test day_one_credits_leave_with_calculation_post_as_the_answer_key_works_it_out ... ok
+test the_shop_sets_up_its_fields_and_its_limits ... ok
+test the_set_up_writes_fields_before_the_records_that_carry_them ... ok
+test the_office_plants_a_promotion_and_rechecks_it ... ok
+test the_shop_month_holds_what_passes_the_limit_and_records_the_rest ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/m6_office.rs (target/debug/build/ledger-sim/ab35bdad643ffffa/out/m6_office-ab35bdad643ffffa)
+
+running 3 tests
+test the_answer_key_keeps_a_hold_apart_until_it_is_posted ... ok
+test leave_is_asked_for_as_a_hold_and_posted_on_the_day ... ok
+test the_year_corrects_a_join_date_and_rechecks ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/platform.rs (target/debug/build/ledger-sim/2209364cdb742228/out/platform-2209364cdb742228)
+
+running 4 tests
+test one_shop_sells_what_it_has_not_got ... ok
+test what_is_planted_is_there ... ok
+test one_seed_writes_the_same_files_every_time ... ok
+test the_key_adds_up ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/property.rs (target/debug/build/ledger-sim/74a818314177f75e/out/property-74a818314177f75e)
+
+running 4 tests
+test the_expected_record_moves_only_when_a_command_is_recorded ... ok
+test the_same_seed_gives_the_same_plan ... ok
+test the_plan_mixes_every_kind_of_command_and_every_outcome ... ok
+test each_command_is_written_as_tql_arguments ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/replay.rs (target/debug/build/ledger-sim/6ff56d938bbc7cc8/out/replay-6ff56d938bbc7cc8)
+
+running 17 tests
+test a_line_kept_under_a_party_names_it ... ok
+test a_movement_of_quantities_and_money_together_cannot_be_one_entry ... ok
+test a_balance_the_answer_key_does_not_have_fails_the_replay ... ok
+test a_program_that_cannot_be_run_fails_the_replay_plainly ... ok
+test a_quantity_is_written_as_the_shortest_exact_decimal ... ok
+test a_balance_that_differs_fails_the_replay_and_is_named ... ok
+test a_first_day_that_differs_stops_the_comparisons_there ... ok
+test a_refusal_where_the_answer_key_records_fails_the_replay ... ok
+test a_resumed_run_compares_only_the_last_day_end ... ok
+test every_day_end_is_compared_and_the_first_that_differs_is_named ... ok
+test the_first_command_of_day_one_is_the_example_of_the_design ... ok
+test steps_carry_their_business_day ... ok
+test the_setup_builds_the_tree_and_gives_each_location_its_unit ... ok
+test the_setup_comes_first_through_the_same_commands ... ok
+test sim_006_a_command_the_program_finds_invalid_fails_the_replay ... ok
+test the_replay_passes_when_every_outcome_and_the_record_agree_with_the_answer_key ... ok
+test a_planted_refusal_must_come_back_refused_by_its_own_rule ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/reversals.rs (target/debug/build/ledger-sim/2710a967684cc65c/out/reversals-2710a967684cc65c)
+
+running 5 tests
+test a_name_is_used_once ... ok
+test evt_014_a_reversal_that_would_break_a_floor_is_refused ... ok
+test evt_011_a_reversal_restores_the_balances ... ok
+test evt_013_a_movement_is_reversed_once ... ok
+test only_a_posted_movement_is_reversed ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/runner.rs (target/debug/build/ledger-sim/2c5fb451d810792d/out/runner-2c5fb451d810792d)
+
+running 11 tests
+test an_earlier_step_must_succeed ... ok
+test arguments_are_split_as_a_shell_would ... ok
+test a_reply_must_agree_with_its_exit_code ... ok
+test run_001_a_true_case_passes ... ok
+test run_004_a_missing_program_is_an_error_not_a_pass ... ok
+test run_002_a_false_case_fails_and_shows_expected_against_actual ... ok
+test a_refusal_with_the_right_rule_passes_and_with_the_wrong_rule_fails ... ok
+test run_006_a_reply_that_is_not_the_envelope_fails_and_says_why ... ok
+test steps_run_in_order_and_only_the_last_is_judged ... ok
+test every_difference_is_listed_in_words_a_person_can_act_on ... ok
+test run_005_a_step_that_hangs_is_stopped_and_fails ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/shop_branches.rs (target/debug/build/ledger-sim/1bb376db4cc15c87/out/shop_branches-1bb376db4cc15c87)
+
+running 6 tests
+test a_count_leaves_out_what_is_on_its_way ... ok
+test a_pair_of_one_shop_is_given_back_at_the_other ... ok
+test sim_016_staff_of_one_shop_sell_at_the_other ... ok
+test sim_017_a_transfer_takes_two_days_and_loses_nothing ... ok
+test sim_018_the_whole_is_the_sum_of_its_places ... ok
+test the_same_seed_is_the_same_two_shops ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
+
+     Running tests/shop_small.rs (target/debug/build/ledger-sim/d1f8ebc4f5125946/out/shop_small-d1f8ebc4f5125946)
+
+running 21 tests
+test a_sale_reads_as_a_tql_call ... ok
+test a_sale_line_and_payment_read_in_their_long_form ... ok
+test a_stock_line_reads_in_its_long_form ... ok
+test a_refund_puts_back_its_lines_price_and_tax_and_names_its_sale ... ok
+test a_style_that_runs_low_is_delivered_again ... ok
+test every_days_end_keeps_what_was_received_on_the_shelf_or_in_cost_of_goods ... ok
+test every_sale_is_paid_in_each_way_somewhere ... ok
+test every_command_is_a_shop_command_and_the_same_seed_makes_the_same_world ... ok
+test every_style_arrives_before_the_doors_open_on_the_first_day ... ok
+test every_sale_charges_gst_included_line_by_line_at_its_days_rate ... ok
+test refunds_and_exchanges_read_in_their_long_form_with_their_time ... ok
+test every_recorded_command_costs_its_goods_at_the_keys_own_average ... ok
+test sim_011_a_back_dated_sale_is_held_with_its_date ... ok
+test sim_010_the_last_pair_sold_twice_at_the_same_moment ... ok
+test sim_012_an_exchange_to_a_dearer_size_charges_the_difference_in_one_command ... ok
+test sim_013_a_refund_over_the_limit_is_held ... ok
+test sim_014_a_count_that_finds_a_pair_missing_posts_it_at_the_average ... ok
+test sim_015_a_change_of_the_gst_rate_takes_effect_on_its_date ... ok
+test the_shop_has_two_hundred_variants_and_sells_about_thirty_times_a_day ... ok
+test the_key_s_purchases ... ok
+test the_six_planted_cases_are_in_the_manifest_with_their_outcomes ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests/stands_alone.rs (target/debug/build/ledger-sim/847b65d5086a590c/out/stands_alone-847b65d5086a590c)
+
+running 2 tests
+test the_check_sees_a_dependency_on_the_workspace_when_there_is_one ... ok
+test sim_005_the_simulator_depends_on_no_other_crate_of_the_workspace ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/suite.rs (target/debug/build/ledger-sim/9f6d49b8bdc7beaa/out/suite-9f6d49b8bdc7beaa)
+
+running 7 tests
+test an_empty_suite_is_not_a_pass ... ok
+test run_009_the_same_suite_twice_gives_the_same_report ... ok
+test run_003_the_report_is_by_case_and_by_requirement ... ok
+test run_008_record_unchanged_is_checked_not_assumed ... ok
+test run_010_a_broken_case_file_is_counted_apart_and_the_rest_still_run ... ok
+test the_program_runs_a_directory_of_cases_and_reports ... ok
+test run_007_one_failure_does_not_hide_the_rest ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/tql_file.rs (target/debug/build/ledger-sim/ff21225c59dadb3e/out/tql_file-ff21225c59dadb3e)
+
+running 4 tests
+test steps_whose_words_need_quoting_are_written_so_that_a_shell_reads_them_back ... ok
+test the_program_prints_the_file_of_a_world ... ok
+test a_word_is_quoted_so_that_a_shell_reads_it_back ... ok
+test the_file_of_a_world_is_its_steps_one_a_line_with_what_the_answer_key_expects ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/valuation.rs (target/debug/build/ledger-sim/6b5b4fcfebff6330/out/valuation-6b5b4fcfebff6330)
+
+running 11 tests
+test a_movement_of_nothing_is_refused ... ok
+test a_restock_is_not_a_receipt_for_the_cost_at_zero ... ok
+test a_restock_of_a_back_ordered_sale_is_covered_at_its_own_cost ... ok
+test nothing_received_ever_has_no_cost ... ok
+test a_sale_that_crosses_zero_costs_the_rest_at_the_average_just_before ... ok
+test stk_001_the_average_of_two_receipts_costs_a_sale ... ok
+test stk_003_a_refund_with_restock_puts_back_its_sales_cost ... ok
+test stk_005_value_and_quantity_reach_zero_together ... ok
+test stk_019_below_zero_the_next_receipt_covers_what_was_sold_at_the_last_cost ... ok
+test variants_are_kept_apart ... ok
+test nothing_is_lost_or_made_over_many_movements ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/world.rs (target/debug/build/ledger-sim/d159d626236857c6/out/world-d159d626236857c6)
+
+running 27 tests
+test a_line_and_a_movement_read_as_text ... ok
+test a_command_that_takes_more_than_there_is_must_not_pass_as_recorded ... ok
+test a_day_on_which_nothing_happens_still_ends ... ok
+test a_planted_refusal_the_answer_key_would_accept_is_a_fault_of_the_world ... ok
+test a_refusal_for_another_reason_than_the_one_named_is_a_fault_of_the_world ... ok
+test a_refusal_that_is_not_a_planted_case_is_a_fault_of_the_world ... ok
+test an_unknown_world_or_a_world_of_no_days_is_refused ... ok
+test commands_out_of_time_order_or_outside_the_days_are_refused ... ok
+test four_weeks_of_the_office_hold_leave_and_hours_on_working_days_only ... ok
+test four_weeks_of_the_shop_hold_sales_deliveries_and_money_that_add_up ... ok
+test a_refused_command_changes_nothing ... ok
+test sim_004_a_world_with_no_goods ... ok
+test sim_001_the_same_seed_gives_the_same_world ... ok
+test sim_007_a_world_whose_script_does_not_balance_is_refused ... ok
+test sim_008_a_sale_at_the_last_second_and_one_at_midnight_fall_on_different_days ... ok
+test the_answer_key_says_why_it_refuses ... ok
+test the_first_day_of_the_tiny_office_credits_the_leave_worked_by_hand ... ok
+test the_first_day_of_the_tiny_shop_is_the_day_worked_by_hand ... ok
+test sim_002_another_seed_gives_other_commands ... ok
+test sim_009_planted_cases_are_listed_with_position_and_right_outcome ... ok
+test the_last_unit_case_leaves_exactly_nothing_on_the_shelf ... ok
+test the_program_refuses_what_it_does_not_know ... ok
+test the_set_up_of_the_tiny_office_is_the_fixture ... ok
+test the_script_reads_one_command_a_line ... ok
+test the_set_up_of_the_tiny_shop_is_the_fixture ... ok
+test the_program_prints_a_world_its_planted_cases_and_its_day_ends ... ok
+test every_seed_gives_a_sound_world ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+   Doc-tests ledger_sim
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.93s
+     Running tests/agent_skill.rs (target/debug/build/ledgerd/e1c79bf9c2924ac3/out/agent_skill-e1c79bf9c2924ac3)
+
+running 5 tests
+test the_exit_codes_it_names_are_the_services ... ok
+test the_skill_has_its_front_matter_and_fits_its_budget ... ok
+test the_skill_starts_with_business_describe ... ok
+test the_rules_of_the_architecture_are_there ... ok
+test every_example_is_answered_by_the_service ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.41s
+
+     Running tests/agents_sell.rs (target/debug/build/ledgerd/bd38f37ab043287e/out/agents_sell-bd38f37ab043287e)
+
+running 31 tests
+test a_customer_s_phone_keeps_its_class ... ok
+test a_command_without_a_day_says_where_it_stands ... ok
+test a_change_of_a_record_holds_from_its_approval ... ok
+test a_day_is_not_what_the_offset_makes_of_it ... ok
+test a_day_that_does_not_exist_is_invalid ... ok
+test a_page_of_today_stands_and_the_rest_waits_for_a_person ... ok
+test a_day_that_was_named_stays ... ok
+test a_person_is_told_the_day ... ok
+test a_shop_with_no_way_to_pay_is_told_so ... ok
+test a_rule_s_approval_is_not_given_by_the_agent_s_person ... ok
+test an_agent_gets_no_more_than_its_person ... ok
+test a_request_is_recorded_on_the_day_it_was_asked ... ok
+test an_agent_records_a_sale_for_one_who_may ... ok
+test an_agent_s_file_of_another_day_is_refused_once ... ok
+test around_midnight_is_two_days_at_every_hour ... ok
+test an_impossible_day_does_not_open_the_gate_for_its_page ... ok
+test an_agent_s_sale_of_another_day_waits_for_its_person ... ok
+test an_upgrade_from_1_0_gives_the_agents_their_permissions ... ok
+test every_date_of_a_command_is_known ... ok
+test no_rule_takes_the_gate_s_own_codes ... ok
+test the_assistant_agent_has_no_invoices_no_payouts_and_no_stock ... ok
+test the_back_office_agent_does_the_day_s_stock_work ... ok
+test the_assistant_agent_only_proposes_a_refund ... ok
+test rules_that_cannot_be_judged_stop_the_command ... ok
+test the_back_office_agent_refunds_five_times_a_day ... ok
+test the_business_described_says_how_a_sale_is_paid_and_taxed ... ok
+test the_business_described_says_its_own_day ... ok
+test the_back_office_agent_works_within_the_limits ... ok
+test the_stock_is_asked_when_it_is_approved ... ok
+test who_serves_customers_may_keep_their_notes ... ok
+test waiting_makes_no_back_dated_sale ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.85s
+
+     Running tests/costs_in_answers.rs (target/debug/build/ledgerd/51c9e5e87b05d5c3/out/costs_in_answers-51c9e5e87b05d5c3)
+
+running 15 tests
+test a_figure_in_a_hash_is_none ... ok
+test a_held_receipt_in_the_events_tells_no_cost ... ok
+test a_refusal_over_a_limit_tells_no_cost ... ok
+test a_file_of_commands_tells_no_cost ... ok
+test a_paper_tells_no_cost ... ok
+test a_request_s_reason_tells_no_cost ... ok
+test a_rule_on_an_amount_tells_no_cost ... ok
+test an_agent_and_its_person_must_both_read_costs ... ok
+test an_agent_over_mcp_is_told_no_cost ... ok
+test an_answer_sent_again_is_judged_anew ... ok
+test describe_says_what_is_left_out ... ok
+test the_approval_page_tells_no_cost ... ok
+test the_night_tells_staff_no_cost ... ok
+test who_may_read_costs_is_told_them ... ok
+test nobody_without_the_class_is_told_a_cost ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.92s
+
+     Running tests/erased.rs (target/debug/build/ledgerd/d7159f8380c5e4f0/out/erased-d7159f8380c5e4f0)
+
+running 19 tests
+test a_day_or_an_amount_names_nobody ... ok
+test a_file_nobody_finished_goes_after_thirty_days ... ok
+test a_file_partly_applied_is_answered_without_its_rows ... ok
+test a_member_s_number_is_found_everywhere ... ok
+test a_dry_run_shows_what_an_erasure_will_do ... ok
+test a_name_is_found_with_any_blanks_between_its_words ... ok
+test a_personal_field_names_nobody_by_itself ... ok
+test a_shared_phone_still_belongs_to_the_other ... ok
+test a_refusal_keeps_what_it_quotes ... ok
+test how_long_an_erasure_takes ... ignored, a measurement of about a minute
+test an_erasure_opens_nothing_else ... ok
+test an_erased_party_stays_erased ... ok
+test another_person_of_the_same_name_keeps_everything ... ok
+test the_files_of_before_lose_their_rows_too ... ok
+test the_search_finds_a_word_wherever_it_stands ... ok
+test the_events_are_named_to_who_holds_personal ... ok
+test nothing_of_an_erased_person_is_left ... ok
+test the_same_person_recorded_twice_is_said ... ok
+test what_must_stay_is_said ... ok
+
+test result: ok. 18 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 9.03s
+
+     Running tests/import_apply.rs (target/debug/build/ledgerd/a2682afb857fcfee/out/import_apply-a2682afb857fcfee)
+
+running 11 tests
+test a_row_held_for_approval_is_held_in_the_answer ... ok
+test an_item_row_refused_fails_with_its_variants ... ok
+test an_items_file_is_applied_with_its_variants ... ok
+test a_held_row_approved_then_the_batch_applied_again ... ok
+test imp_007_a_failing_row_does_not_stop_the_others ... ok
+test imp_006_and_008_a_file_applied_then_the_same_file_again ... ok
+test imp_010_an_import_cannot_exceed_its_person ... ok
+test imp_011_formula_like_text_stays_text ... ok
+test imp_013_a_batch_is_cancelled_before_apply ... ok
+test imp_009_duplicates_are_skipped_or_update_as_the_batch_says ... ok
+test imp_014_two_applies_of_one_batch_at_once ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.99s
+
+     Running tests/imports.rs (target/debug/build/ledgerd/66a5a8aa07165e9f/out/imports-66a5a8aa07165e9f)
+
+running 5 tests
+test imp_001_a_messy_file_and_a_clean_one_are_the_same_rows ... ok
+test imp_005_an_items_file_is_previewed_through_tql ... ok
+test imp_002_to_004_a_file_is_mapped_through_tql ... ok
+test imp_005_a_file_is_previewed_through_tql ... ok
+test imp_012_a_large_file_goes_in_parts ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.33s
+
+     Running tests/migrate.rs (target/debug/build/ledgerd/ff86490af250038a/out/migrate-ff86490af250038a)
+
+running 3 tests
+test ledgerd_refuses_what_it_does_not_know ... ok
+test ledgerd_migrate_brings_an_empty_database_up_to_date_and_says_what_it_did ... ok
+test ledgerd_migrate_fails_plainly_and_keeps_its_secrets ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.15s
+
+     Running tests/modules.rs (target/debug/build/ledgerd/267a8ce47b5a2650/out/modules-267a8ce47b5a2650)
+
+running 4 tests
+test a_job_kind_is_named_among_the_build_s ... ok
+test migrate_applies_the_modules_after_the_core ... ok
+test the_service_serves_only_a_database_its_modules_fit ... ok
+test a_domain_pack_installs_only_where_its_module_is_carried ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.35s
+
+     Running tests/orders.rs (target/debug/build/ledgerd/8f1c21078ba28e40/out/orders-8f1c21078ba28e40)
+
+running 58 tests
+test a_file_ended_asks_nobody ... ok
+test a_changed_order_is_asked_about_once ... ok
+test a_file_partly_applied_is_applied_again ... ok
+test a_file_over_the_day_of_the_registration ... ok
+test a_group_split_across_the_file ... ok
+test a_file_warns_as_a_sale_by_hand_does ... ok
+test a_line_finds_its_article_by_id_by_sku_and_by_words ... ok
+test a_known_order_is_found_without_reading_the_others ... ok
+test a_mapping_refused ... ok
+test a_mapping_says_what_was_sold ... ok
+test a_line_not_taxable_needs_its_own_code ... ok
+test a_name_nobody_wrote_and_a_name_twice ... ok
+test a_page_booked_under_its_old_key_says_that_its_record_is_old ... ok
+test a_payout_and_a_delivery_again ... ok
+test a_part_given_back_is_asked_about ... ok
+test a_refund_the_books_don_t_have ... ok
+test a_source_is_one_word ... ok
+test a_tax_typed_too_low_waits ... ok
+test a_reversed_order_stays_out_until_it_is_asked_for ... ok
+test a_wrong_answer_is_put_right ... ok
+test an_agent_replaces_no_answer_alone ... ok
+test an_agent_s_daily_file_waits_for_a_person ... ok
+test an_answer_by_its_letters ... ok
+test an_answer_put_right_asks_nobody_again ... ok
+test an_id_is_one_order_s ... ok
+test an_order_not_sold_yet_is_skipped ... ok
+test an_order_of_another_shop_is_not_read_out ... ok
+test an_order_of_nothing ... ok
+test an_order_s_key_names_its_kind ... ok
+test an_order_refused_for_want_of_goods_is_tried_again ... ok
+test an_order_sent_abroad ... ok
+test an_order_whose_request_ended_is_asked_again_or_says_who_said_no ... ok
+test an_order_without_tax_adds_up_too ... ok
+test an_unknown_article_is_asked_once_and_answered_once ... ok
+test cancelled_before_it_came_in ... ok
+test cancelled_is_not_given_back ... ok
+test how_many_are_asked_is_no_secret ... ok
+test imp_015_an_order_of_three_rows ... ok
+test imp_016_the_same_file_twice_then_an_overlap ... ok
+test imp_017_cancelled_before_shipping_and_after ... ok
+test imp_018_a_fault_on_row_2 ... ok
+test nothing_of_the_buyers_stays ... ok
+test one_sku_for_all_sizes_stays_so ... ok
+test one_sku_for_three_sizes_is_no_article_s ... ok
+test one_sku_is_one_article_whatever_its_words ... ok
+test orders_of_a_business_that_isnt_registered_name_no_code ... ok
+test sgp_008_the_platform_s_tax_is_booked ... ok
+test shipping_is_a_line_of_its_own_and_goes_back_whole ... ok
+test shipping_is_no_way_round_the_goods ... ok
+test sim_022_an_order_that_does_not_add_up_is_asked_about_once ... ok
+test the_buyers_in_a_file_are_personal ... ok
+test the_day_it_was_paid ... ok
+test the_name_finds_the_order ... ok
+test the_source_typed_differently ... ok
+test the_tax_is_in_the_total_or_the_file_is_refused ... ok
+test till_sales_of_two_shops_are_two_files ... ok
+test two_products_of_one_name_are_two ... ok
+test what_the_file_can_t_say_is_a_fault ... ok
+
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.54s
+
+     Running tests/platform_files.rs (target/debug/build/ledgerd/f4144c93182e50bb/out/platform_files-f4144c93182e50bb)
+
+running 28 tests
+test a_chargeback_asks_a_person ... ok
+test a_payout_by_hand_is_not_booked_again_by_the_file ... ok
+test a_gst_column_is_said_to_be_unread ... ok
+test a_file_of_two_payouts ... ok
+test a_payout_cut_short_then_whole ... ok
+test a_refund_by_hand_is_not_booked_again_by_the_list ... ok
+test a_payout_under_another_source ... ok
+test a_payout_the_file_can_t_vouch_for ... ok
+test a_shelf_list_made_by_hand ... ok
+test an_order_recorded_again_keeps_its_payouts ... ok
+test an_exchange_hides_no_refund ... ok
+test an_id_is_one_refund_s ... ok
+test costs_need_every_shop ... ok
+test nothing_is_opened_on_its_way ... ok
+test imp_020_the_opening ... ok
+test orders_the_books_don_t_have ... ok
+test refunds_by_file ... ok
+test sal_012_by_file ... ok
+test rows_not_paid_out_yet ... ok
+test sim_019_not_restocked_and_two_refunds_in_one ... ok
+test sim_021_a_payout_with_a_refunded_order ... ok
+test the_first_stock_once_more ... ok
+test the_question_about_a_cost_stays_until_there_is_one ... ok
+test the_question_is_not_asked_twice ... ok
+test the_refund_closes_the_question ... ok
+test units_without_a_cost_are_said_to_be ... ok
+test two_files_as_exported ... ok
+test what_an_inventory_file_can_t_say ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.88s
+
+     Running tests/products.rs (target/debug/build/ledgerd/d397b0aef4e25491/out/products-d397b0aef4e25491)
+
+running 21 tests
+test a_code_we_made_is_no_sku_of_theirs ... ok
+test a_changed_handle_is_answered_once ... ok
+test a_handle_changed ... ok
+test a_new_size_later ... ok
+test a_new_sku_of_an_old_title_is_asked_about ... ok
+test a_product_with_sizes_is_one_item ... ok
+test a_product_without_options ... ok
+test a_second_product_of_a_title_later ... ok
+test a_shelf_of_unknown_products ... ok
+test a_voucher_is_skipped_and_the_file_counted ... ok
+test another_source ... ok
+test articles_that_were_here_before ... ok
+test barcodes_of_a_list ... ok
+test a_shelf_without_skus ... ok
+test names_that_are_no_codes ... ok
+test one_size_twice_is_a_fault ... ok
+test several_variants_in_one_command ... ok
+test the_page_s_shop_to_the_cent ... ok
+test two_products_of_one_title_are_neither ... ok
+test whose_sku_it_is ... ok
+test sizes_renamed_are_no_new_goods ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.70s
+
+     Running tests/reach.rs (target/debug/build/ledgerd/3b3d650790a74a05/out/reach-3b3d650790a74a05)
+
+running 40 tests
+test a_dispatch_is_in_reach_of_the_shop_that_sent_it ... ok
+test a_held_command_is_checked_where_it_lands_when_it_is_approved ... ok
+test a_linked_document_out_of_reach_is_not_named ... ok
+test a_booked_request_names_its_document_to_who_reaches_it ... ok
+test a_reference_taken_out_of_reach_names_no_document ... ok
+test a_role_scoped_own_does_not_refund_another_actor_s_sale ... ok
+test a_request_is_found_by_its_people ... ok
+test a_page_with_nothing_of_theirs_goes_on ... ok
+test a_role_scoped_own_does_not_resolve_another_actor_s_hold ... ok
+test a_sale_out_of_reach_is_still_not_found_with_one_s_own_location ... ok
+test a_role_scoped_own_does_not_reverse_another_actor_s_event ... ok
+test a_shop_that_closes_names_its_unpaid_invoices ... ok
+test a_task_of_another_shop_is_not_found_by_its_closing ... ok
+test a_task_of_another_shop_is_not_listed ... ok
+test a_transfer_is_arrived_where_it_goes_and_not_found_by_a_third_shop ... ok
+test an_entry_counts_by_its_own_unit ... ok
+test an_entry_lands_where_it_was_said_to ... ok
+test an_event_over_two_shops_is_reversed_by_who_sees_both ... ok
+test a_wait_ends_at_an_event_in_reach ... ok
+test an_event_with_no_unit_answers_as_before ... ok
+test an_import_s_rows_answer_for_where_they_land ... ok
+test another_shop_s_document_is_not_found_by_document_move ... ok
+test another_shop_s_event_is_not_found_by_its_reversal ... ok
+test another_shop_s_hold_is_not_found_by_its_post_or_void ... ok
+test another_shop_s_open_count_is_not_told ... ok
+test another_shop_s_invoice_quote_and_payment_are_not_found ... ok
+test another_shop_s_quantity_is_not_told_by_a_refusal ... ok
+test another_shop_s_refund_is_not_found_by_its_reversal ... ok
+test another_shop_s_request_is_not_found ... ok
+test another_shop_s_sale_is_not_found_by_a_refund ... ok
+test another_shop_s_sale_is_not_found_by_an_exchange ... ok
+test in_reach_says_no_of_a_document_without_a_unit ... ok
+test another_shop_s_transfer_and_count_are_not_found ... ok
+test at_one_s_own_shop_a_refusal_tells_as_before ... ok
+test one_s_own_shop_s_documents_as_before ... ok
+test the_feed_of_one_shop_holds_its_events_only ... ok
+test the_job_does_not_find_a_hold_to_post_it ... ok
+test the_job_still_finds_every_hold_past_its_time ... ok
+test variant_close_names_only_a_location_in_sight ... ok
+test who_sees_everything_reads_the_feed_as_it_was ... ok
+
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.54s
+
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 9.43s
+     Running unittests src/lib.rs (target/debug/build/ledger-gate/5c6ba944801253e4/out/ledger_gate-5c6ba944801253e4)
+
+running 20 tests
+test classed::tests::a_difference_in_pieces_keeps_its_figures ... ok
+test away::a_database_that_is_away_is_told_from_one_that_fails ... ok
+test classed::tests::a_part_goes_from_every_record_and_leaves_no_trace ... ok
+test classed::tests::a_warning_is_told_in_the_words_for_its_reader ... ok
+test dates::a_moment_is_written_whole_and_exists ... ok
+test exports::tests::rpt_023_the_file_of_a_month_is_found_by_its_moments ... ok
+test classed::tests::a_rule_s_amount_goes_and_its_bound_stays ... ok
+test handlers::journal::tests::an_undoing_tells_a_cost_as_one ... ok
+test module::tests::a_consumer_has_a_turn ... ok
+test handlers::privacy::tests::a_reason_and_a_key_are_warned_of_apart ... ok
+test handlers::privacy::tests::a_contact_is_seen_and_a_number_of_something_else_is_not ... ok
+test classed::tests::a_warning_alone_is_reason_enough_to_ask_what_its_reader_may_read ... ok
+test principals::uses::a_use_is_written_once_an_hour_and_again_when_it_failed ... ok
+test said::tests::a_share_is_never_all_or_nothing_where_it_is_not ... ok
+test said::tests::a_line_for_nothing_is_named ... ok
+test said::tests::a_figure_that_may_be_another_today ... ok
+test said::tests::goods_come_to_their_price_less_what_is_off ... ok
+test said::tests::tax_on_top_is_said_where_the_figures_do_not_add_up ... ok
+test said::tests::shipping_is_named_beside_the_goods ... ok
+test said::tests::the_line_with_the_most_off_is_named_where_there_are_several ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling smallvec v1.16.6
+   Compiling rayon v1.12.0
+   Compiling icu_normalizer v2.4.0
+   Compiling parking_lot_core v0.9.12
+   Compiling kurbo v0.13.1
+   Compiling parking_lot v0.12.5
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling futures-intrusive v0.5.0
+   Compiling url v2.5.9
+   Compiling write-fonts v0.48.1
+   Compiling sqlx-core v0.9.1
+   Compiling rustybuzz v0.20.1
+   Compiling lopdf v0.48.0
+   Compiling sqlx-postgres v0.9.1
+   Compiling subsetter v0.2.6
+   Compiling krilla v0.8.1
+   Compiling sqlx v0.9.1
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+    Finished `test` profile [unoptimized] target(s) in 10.92s
+     Running unittests src/lib.rs (target/debug/build/ledger-services/8c4d8cf690940b86/out/ledger_services-8c4d8cf690940b86)
+
+running 77 tests
+test exports::csv::tests::exd_004_a_field_with_a_comma_a_quote_or_a_line_break_is_quoted ... ok
+test exports::csv::tests::exd_004_every_value_reads_back_as_it_was_written ... ok
+test exports::csv::tests::exd_004_a_number_is_never_guarded ... ok
+test exports::csv::tests::a_file_is_crlf_utf8_and_has_no_byte_order_mark ... ok
+test exports::csv::tests::exd_004_text_that_starts_as_a_formula_is_guarded ... ok
+test exports::csv::tests::exd_004_the_guard_comes_off_and_nothing_else ... ok
+test exports::page::tests::a_page_of_part_of_the_rows_is_refused ... ok
+test exports::page::tests::a_head_over_codes_says_so ... ok
+test exports::page::tests::a_quantity_and_a_business_measure_are_shown_as_answered ... ok
+test exports::page::tests::a_period_open_at_either_end_says_so ... ok
+test exports::page::tests::a_page_says_names_and_shares_as_a_person_does ... ok
+test exports::page::tests::as_of_is_on_the_business_s_clock ... ok
+test exports::page::tests::a_saved_report_is_named_by_its_name_else_its_code ... ok
+test exports::page::tests::groupings_stand_left_and_measures_flush_right ... ok
+test exports::page::tests::exd_008_the_page_reads_back_as_the_answer_says ... ok
+test exports::page::tests::money_without_its_currency_is_refused_never_guessed ... ok
+test exports::page::tests::money_is_shown_in_its_row_s_currency ... ok
+test exports::page::tests::columns_wider_than_the_page_are_refused_and_a_wide_answer_set_smaller ... ok
+test exports::page::tests::the_filters_the_fields_day_and_the_notes_are_on_the_page ... ok
+test exports::page::tests::the_same_answer_gives_the_same_bytes_and_a_later_one_other_bytes ... ok
+test exports::page::tests::the_sum_stands_under_the_rows ... ok
+test exports::pdf::tests::a_file_that_is_not_a_font_is_refused_naming_it ... ok
+test exports::pdf::tests::a_collections_face_is_the_one_preferred_else_its_first ... ok
+test exports::pdf::tests::each_run_is_drawn_by_the_first_font_that_has_it ... ok
+test exports::pdf::tests::exd_012_a_character_no_font_has_is_refused_naming_its_script ... ok
+test exports::pdf::tests::exd_006_the_same_lines_give_the_same_bytes ... ok
+test exports::pdf::tests::exd_012_the_reader_reads_latin_and_chinese_on_one_line ... ok
+test exports::page::tests::more_rows_than_a_page_holds_are_refused_and_a_full_page_is_drawn ... ok
+test exports::pdf::tests::widths_add_up_run_by_run ... ok
+test exports::pdf::tests::the_reader_keeps_columns_apart_and_pages_in_order ... ok
+test exports::printed::tests::a_long_sku_leaves_the_description_its_room ... ok
+test exports::printed::tests::a_voided_invoice_says_so_on_its_page ... ok
+test exports::printed::tests::a_templated_document_prints_its_title_and_columns ... ok
+test exports::printed::tests::a_name_the_fonts_cannot_show_refuses_the_paper ... ok
+test exports::printed::tests::thousands_stand_apart_on_the_page_only ... ok
+test exports::said::tests::a_number_loses_only_what_says_nothing ... ok
+test exports::said::tests::a_period_that_isnt_over_says_so ... ok
+test exports::said::tests::a_share_is_exact_in_the_file_and_true_on_the_page ... ok
+test exports::said::tests::days_are_said_as_a_person_says_them ... ok
+test exports::said::tests::the_first_day_of_the_books ... ok
+test exports::said::tests::the_last_90_days_are_called_so ... ok
+test exports::tests::a_file_of_part_of_the_rows_is_refused ... ok
+test exports::tests::a_grouping_that_starts_as_a_formula_is_guarded ... ok
+test exports::tests::a_number_field_is_written_as_a_number ... ok
+test exports::tests::a_quantity_and_a_business_measure_are_numbers_as_answered ... ok
+test exports::tests::a_withheld_field_has_no_column ... ok
+test exports::tests::exd_001_an_entry_that_does_not_balance_makes_no_file ... ok
+test exports::tests::exd_001_each_entry_balances_not_only_its_document ... ok
+test exports::tests::exd_001_each_line_is_a_debit_or_a_credit ... ok
+test exports::tests::exd_003_each_currency_balances_with_its_own_places ... ok
+test exports::tests::exd_004_a_party_or_reason_that_starts_as_a_formula_is_guarded ... ok
+test exports::tests::exd_005_a_parties_file_has_the_import_s_columns ... ok
+test exports::tests::exd_005_an_accounts_file_holds_the_read_s_rows ... ok
+test exports::tests::exd_005_an_items_file_is_one_row_a_variant ... ok
+test exports::tests::exd_008_the_csv_holds_the_answer_s_rows_in_its_columns ... ok
+test exports::tests::money_is_a_number_in_its_currency_s_decimals_never_guarded ... ok
+test exports::tests::money_without_its_currency_is_refused_in_a_file_too ... ok
+test exports::voucher::tests::a_debit_under_debit_and_a_credit_under_credit ... ok
+test exports::voucher::tests::a_key_too_long_for_its_column_is_set_smaller_never_cut ... ok
+test exports::printed::tests::the_page_reads_as_an_invoice ... ok
+test exports::voucher::tests::a_long_reason_wraps_between_words ... ok
+test exports::voucher::tests::a_party_by_its_code_and_a_quantity_journal_without_money_totals ... ok
+test exports::voucher::tests::a_posted_hold_shows_its_posted_lines_and_a_pending_one_its_hold ... ok
+test exports::voucher::tests::a_text_too_long_for_its_column_is_cut ... ok
+test exports::voucher::tests::amounts_in_the_currencys_decimals_thousands_apart ... ok
+test exports::voucher::tests::every_reason_in_its_order ... ok
+test exports::voucher::tests::exd_006_the_same_document_gives_the_same_bytes_and_another_other_bytes ... ok
+test exports::voucher::tests::exd_006_the_totals_are_the_lines_sum_for_each_currency ... ok
+test exports::voucher::tests::exd_006_the_voucher_reads_back_as_the_document_says ... ok
+test exports::voucher::tests::a_long_journal_runs_onto_pages_each_with_the_head_and_its_page ... ok
+test exports::voucher::tests::no_document_no_voucher ... ok
+test packs::rights::tests::a_right_in_words_and_as_a_command ... ok
+test packs::rights::tests::own_is_narrow_for_a_read_alone ... ok
+test packs::rights::tests::what_is_wider ... ok
+test exports::voucher::tests::exd_012_chinese_reads_back_and_without_its_font_is_refused ... ok
+test exports::page::tests::a_name_never_refuses_a_page ... ok
+test exports::printed::tests::long_names_and_forty_lines ... ok
+
+test result: ok. 77 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.44s
+
+# ----
+# exit code: 0
