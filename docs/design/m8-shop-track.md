@@ -4674,15 +4674,22 @@ Section 7.5 is the intent; this section is what task 7b builds, on main after ta
 |---|---|---|---|
 | Invoice, over S$1,000 with GST | yes | `sg-tax-invoice` | Tax Invoice |
 | Invoice, up to S$1,000 with GST | yes | `sg-simplified` | Tax Invoice |
-| Sale with a customer named, over S$1,000 | yes | `sg-tax-invoice` | Tax Invoice |
+| Sale to a customer with an address or a UEN, over S$1,000 | yes | `sg-tax-invoice` | Tax Invoice |
 | Sale, any other | yes | `sg-receipt` | Receipt |
-| Refund | yes | `sg-credit-note` | Credit Note |
+| Refund of an invoice over S$1,000, or of a sale over it to a customer with an address or a UEN | yes | `sg-credit-note` | Credit Note |
+| Refund, any other | yes | `sg-credit-note-small`: the same, but it waits for no customer's address | Credit Note |
 | Invoice, sale, refund | no, or no country pack | the Sales pack's own: `invoice`, `receipt`, `refund` | Invoice, Receipt, Refund |
 
 - "You may issue a simplified tax invoice instead of a regular tax invoice if the total amount payable for your supply (including GST) does not exceed $1,000." So S$1,000.00 is simplified, S$1,000.01 is not, and S$950 plus GST (S$1,035.50) is not.
 - "If your customer is not GST-registered, you may issue a receipt instead of a tax invoice." The ledger doesn't know whether a customer is registered. A sale to someone unnamed gets a receipt; a sale to a named customer up to S$1,000 gets one too, and it carries what a simplified tax invoice asks for (28.3), so it serves either way.
+- A name alone, from a loyalty list, over S$1,000 at the till: a receipt, so nobody who has paid waits for an address. An invoice stays strict.
+- **An erased customer's papers print,** with `[redacted]` for name and address, and nobody is asked for either: the shop has to keep them for years.
+- A credit note given after the registration ended is the plain refund, by its own day: not in this version, a question for an accountant.
 - A credit note must carry its title only "for credit notes issued in relation to rate change"; we print it always.
 - **The plain three belong to the Sales pack** (`sales` 1.2), not to the country's: every shop has them from its first sale, in any country, and the Singapore pack holds only the four that need a registration, each with `registered` in its condition. They come last (`order = 900`), so a country's template that holds is taken first.
+- **A paper with no GST on it is a plain one,** also in a registered shop: "A tax invoice does not need to be issued: … For zero-rated supplies, exempt supplies and deemed supplies", and "Price payable includes GST" would be untrue on it. The same for one not in Singapore dollars.
+- **A receipt waits for no address.** The authority asks for none on it, so no till stands still for one. With the address it also serves as a simplified tax invoice; without it, the answer to who prints it says so, with the command. The two invoices and the credit note are refused without it.
+- **A registered business whose paper has tax on it and no registration number is told so, each time and whatever the reason:** the pack forgotten, a template of its own, not in Singapore dollars. The set-up's next steps name the pack too.
 - An exchange prints two documents: the credit note of what came back and the receipt or invoice of what went out.
 
 ### 28.3 What each shows
@@ -4693,7 +4700,7 @@ Every field of IRAS's list, by our name. **Bold** is new.
 |---|---|---|---|---|
 | Title | `title` | "Tax Invoice" | "Tax Invoice"; "Receipt" | "Credit Note" |
 | Supplier's name | **`business_name`** | yes | yes | yes |
-| Supplier's address | **`business_address`** | yes | yes | yes |
+| Supplier's address | **`business_address`** | yes | simplified: yes; receipt: where it is set | yes |
 | Supplier's GST registration number | `business_gst_no` | yes | yes | yes |
 | Date of issue, identifying number | `date`, `number` | yes | yes | yes |
 | Customer's name | `customer` | yes | where there is one | yes |
@@ -4707,6 +4714,8 @@ Every field of IRAS's list, by our name. **Bold** is new.
 | Amount credited for each description | `line_total` | - | - | yes |
 | When it is due (not asked by IRAS) | **`sales.due_on`** | where there is one | where there is one | - |
 | Cash rounding, where there is any | `cash_rounding` | yes | yes | yes |
+| What each line is: "9%", "Exempt supply" | **`tax_rate`** | yes | no | yes |
+| Each type of exempt, zero-rated or other supply, its gross amount | **`other_supplies`** | where there is any | no | where there is any |
 
 A receipt has "serially printed" numbers: ours have no gap and none twice. The customer's UEN is printed where given; IRAS doesn't ask for it.
 
@@ -4718,8 +4727,9 @@ A receipt has "serially printed" numbers: ours have no gap and none twice. The c
 3. **`requires`, a list in a template:** the header fields without which the document isn't what its title says. One without a value refuses the print, `template.field-missing`, naming the field and what sets it: "a tax invoice over S$1,000.00 needs the customer's address: set it on P-AMY". The sale stays as it is; only its paper is refused.
    Never "Tax Invoice" with a gap in it.
 4. **A field hidden by a class is not a missing one:** a reader without the personal class gets `template.field-hidden`, "the customer's address is not yours to see: ask someone who may print it", without saying whether there is one.
-5. **Two facts for conditions:** `registered` (the setting on the document's day) and `has_customer`.
-6. **The templates of 28.2:** three in the Sales pack's 1.2, four in `packs/country/sg-1.1.toml`, an upgrade of 7a's pack. The country's pack installs without Sales, so its templates load where the document types are, as its other Sales content does.
+5. **Facts for conditions:** `registered` (the setting on the document's day), `has_customer`, and `customer_known`: an address or a UEN is there. Of the paper a refund corrects: `corrects_type` and `corrects_total`. For a reader without the personal class it is always true, so they are told `template.field-hidden` and not which it is.
+6. **The templates of 28.2:** three in the Sales pack's 1.2, four in a pack of their own, `packs/country/sg-papers-1.0.toml`, which requires `sg` and `sales`. *Why not in `sg`:* a template names document types, those are the Sales pack's, and a shop installs `sg` first,
+   as it brings the accounts: with the four in it, it would be refused there. The pack also brings the setting `tax.business_address` and the party's fields `address` (personal) and `uen`. A field of the same name, type and class that the business has already is taken as it is, with its values; another is refused, naming what differs. This holds for every pack.
 7. **A module's own printed fields:** `Module::printed`, the names it offers (`sales.due_on`, "Due") and one SQL function of the document giving their values. A template names them with the module's word in front; a pack naming one of a module that isn't there is refused as any unknown name is. Two names today: `sales.due_on` in a header, and `sales.paid` in the totals, one line for each payment ("Paid, cash").
 8. **The page:** the seller at the top left, the title, number and dates at the right, the customer under the seller; the lines in ruled columns, numbers to the right; the totals under the amounts, the one to pay in the large size; the template's text last. The text form stays as it is: it is read by programs and by agents.
 9. **A document voided or reversed** says so across its page and in its text, "VOID" or "REVERSED", with the date. It keeps its number.
@@ -4738,7 +4748,11 @@ A receipt has "serially printed" numbers: ours have no gap and none twice. The c
 | `every_field_iras_asks_for` | for each template, the rows of 28.3 are there, one assertion each; each `requires` field taken away: refused, naming it |
 | `a_full_invoice_needs_the_address` | `template.field-missing`, naming the customer and the command; the invoice unchanged; the address set today is printed, though the invoice is older |
 | `a_reader_without_the_class` | `template.field-hidden`; the same words whether the address is there or not |
-| `a_walk_in_sale_over_a_thousand` | no customer: a receipt |
+| `a_walk_in_sale_over_a_thousand` | no customer, or a name without address and UEN: a receipt |
+| `a_credit_note_waits_only_where_its_invoice_did` | S$40.00 sold to a name alone and given back: printed at once; a part of a full invoice: waits |
+| `an_erased_customer_s_papers_still_print` | the tax invoice and its credit note: `[redacted]`, the number, the sums, the GST |
+| `a_slip_in_an_address_is_put_right` | by the refusal's own command, on a paper older than its customer too |
+| `an_address_field_of_its_own` | the same type and class: kept, its values printed; another: refused, naming what differs |
 | `a_credit_note_names_its_invoice` | number and date; a refund of a sale names the sale; two refunds of one invoice both do |
 | `an_exchange_prints_two` | the credit note and the receipt, each its own amounts |
 | `every_line_says_what_it_is` | sale, invoice, refund, exchange: the item's name and its size and colour; renamed later, the name of that day; a line with words of its own keeps them |
@@ -4750,7 +4764,7 @@ A receipt has "serially printed" numbers: ours have no gap and none twice. The c
 | `registered_from_1_march` | an invoice of 28 February printed in April: plain; one of 1 March: tax invoice |
 | `the_number_of_that_day` | a registration number changed later: an old invoice shows the one of its day |
 | `both_rounding_methods` | the pens: 0.36 and 4.20; 0.35 and 4.19: the document's own figures, never worked out again |
-| `rounded_cash` | S$12.32, rounding -0.02, paid 12.30: the total payable including GST stays 12.32 |
+| `a_registered_shop_is_told_of_a_paper_without_its_number` | without the pack: told; with it, without tax on the paper, or not registered: not |
 | `a_voided_invoice_says_so` | in the text and on the page |
 | `the_read_is_logged_once` | one access-log line for name and address together |
 | `long_names_and_forty_lines` | the page breaks; the totals never stand alone; Chinese and Tamil names print or are refused, never boxes |

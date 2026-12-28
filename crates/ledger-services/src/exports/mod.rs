@@ -520,7 +520,12 @@ pub async fn document(gate: &Gate, principal: &Principal, inputs: &Map<String, V
     match drawn {
         Ok(bytes) => {
             let file = FileAnswer::of("application/pdf", &format!("{number}.pdf"), &bytes);
-            Reply::result(reply.correlation_id(), json!({"file": file}))
+            let mut done = json!({"file": file});
+            // what the paper itself doesn't say (M8)
+            if answer["warnings"].is_array() {
+                done["warnings"] = answer["warnings"].clone();
+            }
+            Reply::result(reply.correlation_id(), done)
         }
         Err(problem) => Reply::error(reply.correlation_id(), problem),
     }

@@ -224,6 +224,8 @@ somebody else could approve it, such as a manager, both wait for them. One whose
 - **Two names of your own?** If you work as `mei` and keep `owner` for the settings, you aren't alone for the ledger: what Mei's agent asks waits
   for the owner. Sign in as the owner to decide it.
 
+- **An agent that may see customers' names sees their addresses too,** and prints papers with both: what it reads goes to its model.
+  `back-office-agent` may.
 - **The limits on refunds guard against mistakes, not against everything.** An agent that keeps the books enters bills and expenses as
   journals, and a journal can also pay money out, past those limits.
 - **To be asked first,** set this rule. A journal of your back-office agent over S$150.00 then waits for approval:
@@ -452,8 +454,15 @@ On an install, each goes through `scripts/ledgerd --name bugis`, with the pack f
     `tql setting set --code tax.registration_no --value <number> --valid-from <day>`, then
     `tql setting set --code tax.registered --value true --valid-from <day>`. Each line names its code, and `NR` is refused.
     While it is registered, the number can't be taken away.
-  - **Registered: our receipts and invoices don't show your GST number yet.** They are not what the tax authority asks of a registered business.
-    Print those elsewhere until then.
+  - **Registered: install `packs/country/sg-papers-1.0.toml` after the Sales pack,** before your first sale with GST. On version 1.0 of
+    Singapore's pack, first `ledgerd pack upgrade packs/country/sg-1.1.toml`: 1.0 can't say that you are registered, so the papers would stay plain. It brings the tax invoice, the
+    receipt and the credit note with your GST number, and needs your address:
+    `tql setting set --code tax.business_address --value "<address>" --valid-from <day>`. Without that pack a customer gets the plain paper,
+    which shows no number and isn't what the tax authority asks of you: `document render` warns of it each time. No accountant has reviewed these papers.
+    - The seller on them is the name you set the business up with. If you trade under another name than the registered one, look at that name first.
+    - A party field `address` or `uen` you have already is kept, with what is in it, if its type and class are the same (`address`: text, personal;
+      `uen`: text, public). Otherwise the install says what differs: rename yours first.
+    - **After you leave GST,** what comes back of a sale with GST gets the plain refund, without your number. Ask your accountant what it needs.
   - **GST you paid before the registration** may be claimed in your first return, under conditions. The ledger doesn't work it out, and its reports
     show it as not claimable: keep those bills and ask your accountant.
   - **Charged GST while you weren't registered?** The tax authority wants what was collected wrongly: "you must remit the GST wrongly collected to
@@ -769,8 +778,17 @@ tql export entries --from 2026-11-01 --to 2026-11-30 --unit BUGIS --file bugis.c
     `document get` shows other figures by line.
   - **What was sold** is the item's name on that day, then its size and colour where the business has such fields. A
     field that not everybody may read is never printed.
-  - **They are not tax invoices.** They don't show your GST registration number, and no pack brings one that does yet: a business registered
-    for GST prints its receipts and tax invoices elsewhere until then.
+  - **They are not tax invoices.** A business registered for GST in Singapore installs `packs/country/sg-papers-1.0.toml` too:
+    - An invoice up to S$1,000 with GST is a simplified tax invoice, over it a full one. A sale is a receipt; one over S$1,000 to a customer
+      whose address or UEN you have is a full tax invoice. A refund is a credit note. A paper with no GST on it, and one of a day before the registration, stays plain.
+    - **A paper with a gap in it isn't printed.** A full tax invoice, and the credit note for one, need the customer's address:
+      `party update` with the address, and the paper's moment as `--effective-at`. The refusal gives the whole command.
+      The sale stands all the same. **A slip in the address?** The same command again, with the right one: the paper shows it from then on. If
+      you typed the wrong one without `--effective-at`, give the right one once more without it: else your next papers have the slip.
+    - **A receipt can become a tax invoice:** a customer comes back and says they are registered. Give their address, and the sale over S$1,000
+      prints as a tax invoice, with the same number. Take the receipt back.
+      Both invoices, and a full one's credit note, need your own address too. A receipt, and what comes back of it, prints without it, and the answer says so.
+    - Who may not see customers' names is told so (`template.field-hidden`), and asks somebody who may.
   - **One that was voided or undone** says VOID or REVERSED with the day, and keeps its number.
 - **Fonts:** a document is drawn with the fonts of the fonts folder (`fonts/` in the install's folder; the setting
   `LEDGER_FONTS_DIR`). The install fills it once, while it holds no font, from `--fonts <folder>`, else from this
@@ -915,6 +933,10 @@ tql stock open --line location=LOC-BUGIS,sku=SHOE-38,quantity=10,unit_cost=26.00
   Once some are sold, their cost of goods is wrong too: ask your accountant.
 
 ## A customer asks to be forgotten
+
+**First print the papers you have to keep.** A tax authority wants tax invoices and credit notes for years (in Singapore at least five).
+Print or save each one of theirs: `tql document render <number> --file <number>.pdf`. After the erasure they still print, with `[redacted]`
+for the name and the address.
 
 ```
 tql party redact --code P-0001 --reason "their request of 23 December" --dry-run

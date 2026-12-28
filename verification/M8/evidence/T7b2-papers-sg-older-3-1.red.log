@@ -1,0 +1,15 @@
+# evidence: T7b2-papers-sg-older-3-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T5b-invoices-mutations.sh the template's customer left out the template's customer UEN from no field
+# when: 2026-12-28T15:04:16Z
+# commit: 28a390c1 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T5b-invoices-mutations.sh: 2 break(s), 2 with tests that saw them last time
+CAUGHT   the template's customer left out: 1 test(s) fail (asked the tests of last time)
+           an_invoice_drawn_names_its_customer
+CAUGHT   the template's customer UEN from no field: 1 test(s) fail (asked the tests of last time)
+           an_invoice_drawn_names_its_customer
+restored: the tests pass again on the code as it is
+breaks: 2 caught (2 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

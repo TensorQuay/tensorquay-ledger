@@ -6,7 +6,9 @@
 use crate::{Gate, database, offset_text};
 use ledger_api::{ErrorBody, ErrorCode};
 use ledger_control::files::Fault;
-use ledger_control::setup::{CURRENCIES, Found, Given, QUESTIONS, Unset, answer_line, plan_in};
+use ledger_control::setup::{
+    CURRENCIES, Found, Given, PAPERS, QUESTIONS, Unset, answer_line, plan_in,
+};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha512};
 use sqlx::Row;
@@ -110,11 +112,23 @@ impl Gate {
         .fetch_all(&mut *look)
         .await
         .map_err(database)?;
+        // said that it isn't registered for tax: it needs no papers that show a number (M8)
+        let not_registered: bool = sqlx::query_scalar(
+            "select coalesce(control.setting_on('tax.registered', $1::date) ->> 'value' = 'false', false)",
+        )
+        .bind(&clock.today)
+        .fetch_one(&mut *look)
+        .await
+        .map_err(database)?;
         look.rollback().await.map_err(database)?;
         let has = |pack: &str| packs.iter().any(|code| code == pack);
         let found = Found {
             stock: has("stock"),
             sales: has("sales"),
+            papers: PAPERS
+                .iter()
+                .find(|(country, papers, _)| !not_registered && has(country) && !has(papers))
+                .map(|(_, _, file)| *file),
             unset: unset
                 .into_iter()
                 .map(|(code, label, shape, from_a_date)| Unset {

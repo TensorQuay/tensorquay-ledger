@@ -1,0 +1,37 @@
+# evidence: T7b2-papers-sg-older-2-4 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T7b-papers-mutations.sh the total no larger than the rest the total does not say which money a refund does not say what it gives back the sale is named only to who would find it any link of a document is taken for a refund's the page's amounts run together a quantity's thousands apart
+# when: 2026-12-28T15:03:45Z
+# commit: 28a390c1 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T7b-papers-mutations.sh: 7 break(s), 7 with tests that saw them last time
+CAUGHT   the total no larger than the rest: 1 test(s) fail (asked the tests of last time)
+           exports::printed::tests::the_page_reads_as_an_invoice
+CAUGHT   the total does not say which money: 9 test(s) fail (asked the tests of last time)
+           a_receipt_says_how_it_was_paid
+           exports::printed::tests::a_templated_document_prints_its_title_and_columns
+           exports::printed::tests::long_names_and_forty_lines
+           exports::printed::tests::the_page_reads_as_an_invoice
+           templates::tests::a_module_s_amounts_stand_in_the_totals
+           templates::tests::a_paper_adds_up_before_tax
+           templates::tests::a_paper_adds_up_with_the_tax_in_the_price
+           templates::tests::a_refund_says_its_share_at_the_line
+           templates::tests::a_tax_by_its_name_and_other_supplies_apart
+CAUGHT   a refund does not say what it gives back: 1 test(s) fail (asked the tests of last time)
+           a_refund_names_what_it_gives_back
+CAUGHT   the sale is named only to who would find it: 1 test(s) fail (asked the tests of last time)
+           a_refund_names_what_it_gives_back
+CAUGHT   any link of a document is taken for a refund's: 2 test(s) fail (asked the tests of last time)
+           a_refund_names_what_it_gives_back
+           every_refund_of_a_discounted_order_adds_up
+CAUGHT   the page's amounts run together: 1 test(s) fail (asked the tests of last time)
+           exports::printed::tests::the_page_reads_as_an_invoice
+CAUGHT   a quantity's thousands apart: 4 test(s) fail (asked the tests of last time)
+           a_shop_without_a_country_pack
+           exports::printed::tests::a_long_sku_leaves_the_description_its_room
+           exports::printed::tests::the_page_reads_as_an_invoice
+           exports::printed::tests::thousands_stand_apart_on_the_page_only
+restored: the tests pass again on the code as it is
+breaks: 7 caught (7 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

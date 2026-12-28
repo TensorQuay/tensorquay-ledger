@@ -51,7 +51,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.22";
+pub const REGISTRY_VERSION: &str = "m8.23";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -1857,6 +1857,7 @@ impl Gate {
         let mut all = found.as_array().cloned().unwrap_or_default();
         all.extend(self.own_reports_and_measures(asked).await?);
         self.who_decided(asked, &mut all).await?;
+        all.extend(self.own_fields(asked).await?);
         let kinds: std::collections::BTreeSet<&String> =
             asked.iter().map(|(kind, _)| kind).collect();
         for kind in kinds {
@@ -1870,6 +1871,37 @@ impl Gate {
             }
         }
         Ok(all)
+    }
+
+    /// The business's own live fields among these, by record type and name: one of the same type and class is taken as it is, with the
+    /// values it holds (M8). A field another pack made isn't the business's own: that pack may go and take it along.
+    async fn own_fields(&self, asked: &[(String, String)]) -> Result<Vec<Value>, ErrorBody> {
+        let names: Vec<&str> = asked
+            .iter()
+            .filter(|(of, _)| of == "field")
+            .map(|(_, code)| code.as_str())
+            .collect();
+        if names.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut look = self.unsigned().await?;
+        let found: Vec<Value> = sqlx::query_scalar(
+            "select jsonb_build_object('kind', 'field', 'code', f.record_type || '.' || f.name, 'own', '{}'::jsonb, \
+                    'must', jsonb_build_object('data_type', f.data_type, 'field_class', f.field_class, 'scale', f.scale, \
+                                               'currency', f.currency, 'allowed_values', f.allowed_values)) \
+               from foundation.field_def f \
+              where f.business_id = $1::uuid and f.status = 'active' and f.origin = 'business' \
+                and f.record_type || '.' || f.name = any ($2) \
+                and not exists (select 1 from control.pack_object o where o.business_id = f.business_id and o.object_kind = 'field' \
+                                   and o.object_code = f.record_type || '.' || f.name and o.retired_event_id is null)",
+        )
+        .bind(&self.business)
+        .bind(&names)
+        .fetch_all(&mut *look)
+        .await
+        .map_err(database)?;
+        look.rollback().await.map_err(database)?;
+        Ok(found)
     }
 
     /// The business's own live reports and measures among these: a pack may bring one of the same code. A report stays as it is; a
@@ -5037,13 +5069,17 @@ impl Gate {
 
     /// What a refund gives back, as its paper says it: "S-000012 of 2027-01-14" (M8). Asked once the reader found the
     /// refund itself; the sale is named also where they would not find it, as the paper is the customer's: the one place
-    /// where a paper shows the number of a document out of its reader's reach, and its number and day are all it shows.
-    async fn credit_of(&self, number: &str) -> Result<Value, ErrorBody> {
+    /// where a paper shows the number of a document out of its reader's reach, and its number and day are all it shows. Its type and
+    /// its total are for the choice of the template only.
+    async fn credit_of(
+        &self,
+        number: &str,
+    ) -> Result<Option<(String, String, Option<i64>)>, ErrorBody> {
         let mut tx = self.pool.begin().await.map_err(database)?;
         // the service's own look, not the reader's
         self.scope(&mut tx).await?;
-        let said: Option<String> = sqlx::query_scalar(
-            "select o.number || ' of ' || to_char(o.effective_at at time zone b.time_zone, 'YYYY-MM-DD') \
+        let said: Option<(String, String, Option<i64>)> = sqlx::query_as(
+            "select o.number || ' of ' || to_char(o.effective_at at time zone b.time_zone, 'YYYY-MM-DD'), o.doc_type, o.total_minor \
                from kernel.document d \
                join foundation.business b on b.id = d.business_id \
                join kernel.document_link k on k.business_id = d.business_id and k.from_document_id = d.id \
@@ -5057,7 +5093,7 @@ impl Gate {
         .await
         .map_err(database)?;
         tx.rollback().await.map_err(database)?;
-        Ok(json!(said))
+        Ok(said)
     }
 
     /// What the modules print of a document (`Module::printed`), for the names its templates ask for: each with its label
@@ -5132,6 +5168,29 @@ impl Gate {
                                where s.business_id = d.business_id and s.document_id = d.id and s.status = d.status \
                                order by s.seq desc limit 1), \
                     'customer', pv.name, 'customer_code', cp.code, \
+                    'has_customer', d.party_id is not null, 'customer_hidden', d.party_id is not null and not foundation.holds_class('personal'), \
+                    'customer_from', (select rtrim(rtrim(to_char(greatest(d.effective_at, min(v.valid_from)) at time zone 'UTC', \
+                                       'YYYY-MM-DD\"T\"HH24:MI:SS.US'), '0'), '.') || 'Z' \
+                                from kernel.party_version_seen v \
+                               where v.business_id = d.business_id and v.party_id = d.party_id), \
+                    'customer_address', case when cp.redacted_at is not null and foundation.holds_class('personal') then '[redacted]' \
+                       else (select a.given from kernel.party_version_seen v \
+                                join foundation.field_def f on f.business_id = v.business_id and f.record_type = 'party' \
+                                 and f.name = 'address' and f.status = 'active' \
+                               cross join lateral (select coalesce( \
+                                  (select rp.custom ->> f.slot from kernel.record_custom_personal_seen rp \
+                                    where rp.business_id = v.business_id and rp.kind = 'party' \
+                                      and rp.record_id = v.party_id and rp.version = v.version), \
+                                  (select rc.custom ->> f.slot from kernel.record_custom_seen rc \
+                                    where rc.business_id = v.business_id and rc.kind = 'party' \
+                                      and rc.record_id = v.party_id and rc.version = v.version)) as given) a \
+                               where v.business_id = d.business_id and v.party_id = d.party_id and a.given <> '' \
+                                 and (v.version = pv.version or v.valid_from > d.effective_at) \
+                               order by (v.valid_from <= d.effective_at) desc, v.valid_from, v.version desc limit 1) end, \
+                    'registered', coalesce(control.setting_on('tax.registered', \
+                                (d.effective_at at time zone b.time_zone)::date) ->> 'value' = 'true', false), \
+                    'business_address', control.setting_on('tax.business_address', \
+                                (d.effective_at at time zone b.time_zone)::date) ->> 'value', \
                     'customer_uen', (select rc.custom ->> f.slot from foundation.field_def f \
                                 join kernel.record_custom_seen rc on rc.business_id = f.business_id and rc.kind = 'party' \
                                  and rc.record_id = d.party_id and rc.version = pv.version \
@@ -5153,6 +5212,8 @@ impl Gate {
                                               group by f.name having bool_and(f.field_class = 'public')) f \
                                       where coalesce(x.attributes ->> f.name, '') <> ''), '')), 'sku', x.sku, 'quantity', l.quantity::text, \
                                 'unit_price_minor', l.unit_price_minor, 'tax_code', l.tax_code, \
+                                'tax_code_name', (select t.name from kernel.tax_code t \
+                                  where t.business_id = l.business_id and t.code = l.tax_code), \
                                 'tax_rate', l.tax_rate::text, 'tax_minor', l.tax_minor, \
                                 'discount_minor', l.discount_minor, \
                                 'order_discount_minor', l.order_discount_minor, 'total_minor', l.total_minor) \
@@ -5162,7 +5223,8 @@ impl Gate {
                                where l.business_id = d.business_id and l.document_id = d.id), \
                     'templates', (select coalesce(jsonb_agg(jsonb_build_object('code', t.code, \
                                 'condition', t.condition, 'title', t.title, 'header', t.header, \
-                                'columns', t.columns, 'totals', t.totals, 'text', t.lines_text) \
+                                'columns', t.columns, 'totals', t.totals, 'text', t.lines_text, \
+                                'requires', t.requires, 'tax_name', t.tax_name) \
                                 order by t.ord, t.code), '[]') \
                                 from control.template t \
                                where t.business_id = d.business_id and d.doc_type = any (t.doc_types))) \
@@ -5179,9 +5241,9 @@ impl Gate {
         .await
         .map_err(database)?;
         trade["printed"] = self.printed_by_modules(&mut tx, number, &trade).await?;
-        // the customer's name is personal: shown only to a session that holds the class, and its read is logged
-        // (ACC-021)
-        if trade["customer"].is_string() {
+        // the customer's name and address are personal: shown only to a session that holds the class, and its read is logged
+        // once for both (ACC-021)
+        if trade["customer"].is_string() || trade["customer_address"].is_string() {
             sqlx::query("select control.log_read($1, 'personal')")
                 .bind(format!(
                     "party {}",
@@ -5192,7 +5254,11 @@ impl Gate {
                 .map_err(database)?;
         }
         tx.commit().await.map_err(database)?;
-        trade["credit_of"] = self.credit_of(number).await?;
+        if let Some((said, doc_type, total)) = self.credit_of(number).await? {
+            trade["credit_of"] = json!(said);
+            trade["corrects_type"] = json!(doc_type);
+            trade["corrects_total_minor"] = json!(total);
+        }
         let templates: Vec<Value> = trade["templates"].as_array().cloned().unwrap_or_default();
         let doc_type = trade["doc_type"].as_str().unwrap_or_default().to_string();
         let none = |why: String| {
@@ -5217,9 +5283,18 @@ impl Gate {
                     "{number}: no template of the document type {doc_type} holds for it"
                 ))
             })?;
+        without_a_gap(chosen, &trade, number)?;
         let text = ledger_control::templates::text(chosen, &trade);
+        let warnings = ledger_control::templates::warnings(chosen, &trade);
         if format == "text" {
-            return Ok(json!({"number": number, "template": chosen["code"], "text": text}));
+            let mut said = json!({"number": number, "template": chosen["code"], "text": text});
+            if !warnings.is_empty() {
+                said["warnings"] = Value::Array(warnings);
+            }
+            return Ok(said);
+        }
+        if !warnings.is_empty() {
+            answer["warnings"] = Value::Array(warnings);
         }
         answer["template"] = chosen.clone();
         answer["trade"] = trade;
@@ -5302,6 +5377,49 @@ impl Gate {
         .map_err(database)?;
         Ok(json!({"seq": row.get::<i64, _>(0), "hash": row.get::<String, _>(1)}))
     }
+}
+
+/// A paper that lacks what its title promises isn't drawn: refused, with what is missing and the command that gives it. What the
+/// reader may not see is told as that, in the same words whether it is there or not (M8).
+fn without_a_gap(template: &Value, trade: &Value, number: &str) -> Result<(), ErrorBody> {
+    let lacking = ledger_control::templates::lacking(template, trade);
+    let title = template["title"].as_str().unwrap_or_default();
+    let words = |hidden: bool| -> Vec<&str> {
+        lacking
+            .iter()
+            .filter(|one| one.hidden == hidden)
+            .map(|one| one.words)
+            .collect()
+    };
+    let refused = |rule: &str, fields: &[&str], why: String| {
+        Err(ErrorBody::new(ErrorCode::Refused, why)
+            .with_rule(rule, "core")
+            .with_fact("document", number)
+            .with_fact("fields", fields.to_vec()))
+    };
+    let (hidden, missing) = (words(true), words(false));
+    if !hidden.is_empty() {
+        let fields = hidden.join(" and ");
+        let why = format!(
+            "{number}: a {title} shows {fields}, which you may not see: ask someone who may to print it"
+        );
+        return refused("template.field-hidden", &hidden, why);
+    }
+    if missing.is_empty() {
+        return Ok(());
+    }
+    let ways: Vec<&str> = lacking
+        .iter()
+        .filter_map(|one| one.way.as_deref())
+        .collect();
+    let mut why = format!(
+        "{number}: a {title} needs {}, and there is none. What was booked stays as it is; only the paper waits",
+        missing.join(" and ")
+    );
+    if !ways.is_empty() {
+        why = format!("{why}. Give it with {}", ways.join(" and "));
+    }
+    refused("template.field-missing", &missing, why)
 }
 
 /// The contract: every command and read, as their handlers define them (M4, task 1).

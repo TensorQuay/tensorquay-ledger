@@ -304,6 +304,8 @@ fn info_template_define() -> CommandInfo {
             InputSpec::new("columns", InputKind::Texts, false, "The lines' columns, in order"),
             InputSpec::new("totals", InputKind::Texts, false, "The totals, in order"),
             InputSpec::new("text", InputKind::Texts, false, "Fixed lines of text at its foot"),
+            InputSpec::new("requires", InputKind::Texts, false, "Those of its header it is never drawn without; a customer's where it names one"),
+            text("tax_name", false, "What the tax is called on it, such as GST; Tax when not given"),
         ],
     }
 }
