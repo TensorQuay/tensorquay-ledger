@@ -376,7 +376,7 @@ time zone, within four hours of their hour:
 
 | Job | When | What |
 |---|---|---|
-| `reconcile` | 02:00 | Every balance against its entry lines. A difference is reported and raised as a task |
+| `reconcile` | 02:00 | Every balance against its entry lines, and whether what goods are worth fits what is there. A difference is reported and raised as a task |
 | `clear-imports` | 02:15 | Imported files nobody has touched for 30 days: each is cancelled, or closed when some of it is applied, and its rows are deleted |
 | `verify` | 02:30 | The whole audit chain, event by event with what it wrote in the books, in parts of 2,000; then the books from their own side, for rows that belong to no event. The outcome is recorded as a checkpoint; a broken chain is raised as a task naming the event, or the row |
 | `expire` | Every tick | Holds and proposals past their time |
@@ -1135,8 +1135,11 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
 
 - **A sale, a delivery, a journal that should not be there:** `tql event reverse --event S-000003 --reason "typed twice"`, with the
   number on the paper. Goods, cost and money go back, and both entries stay to be seen. Without `--effective-at` it is undone
-  today: last month's figures keep it. The answer says both days. Should the number be somebody's key as well, nothing is undone
-  and the refusal names both.
+  today: last month's figures keep it. The answer says both days. Where some of the goods were sold since, what is left is worth what the
+  other deliveries cost, and the rest goes to the cost of goods: the answer says so (`put_right`). Should the number be
+  somebody's key as well, nothing is undone and the refusal names both.
+- **The night's check says that what the books hold some goods at doesn't fit what is there:** it is left from something undone before
+  Ledger put that right. Receive one of them at its usual cost and undo that (`tql event reverse`): the value is put right with it.
 - **What was refunded, exchanged, paid or invoiced** has its own way back, and the refusal names it: `tql refund reverse`,
   `tql payment reverse`, `tql invoice void`.
 - **No answer came back:** the command may be done or not. The error names its key: send the same line once more with

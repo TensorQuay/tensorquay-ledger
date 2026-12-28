@@ -145,6 +145,7 @@ pub(super) fn event_reverse() -> Call {
         .moving(Moves::Written)
         .dating(Dates::Entry)
         .knowing((UNDOES_TRADE, undoes_trade))
+        .costing(&["put_right.cost_minor"])
 }
 
 /// What a reversal undoes, when it is more than a journal: a sale, goods received, moved or counted (M8). Their papers have
@@ -320,5 +321,21 @@ fn info_event_reverse() -> CommandInfo {
                 "When the reversal takes effect: now unless given. Last month's figures keep what is undone today",
             ),
         ],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::handlers::Handler;
+
+    /// What was put right by an undoing is what goods cost: the gate leaves the figure out for who may not read costs.
+    #[test]
+    fn an_undoing_tells_a_cost_as_one() {
+        let parts = super::event_reverse().classed();
+        assert_eq!(parts.len(), 1);
+        assert_eq!(
+            (parts[0].class, parts[0].path),
+            (crate::classed::COST, "put_right.cost_minor")
+        );
     }
 }

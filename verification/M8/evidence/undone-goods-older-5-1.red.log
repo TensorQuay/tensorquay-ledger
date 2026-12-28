@@ -1,0 +1,15 @@
+# evidence: undone-goods-older-5-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/earlier-delivery-mutations.sh the goods stand on today
+# when: 2026-12-28T06:02:27Z
+# commit: c8d23fea clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/earlier-delivery-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   the goods stand on today: 3 test(s) fail (asked the tests of last time)
+           a_delivery_stands_on_the_day_it_came
+           a_loss_stands_on_the_day_it_happened
+           an_earlier_day_by_staff_waits_and_stands_on_its_day
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

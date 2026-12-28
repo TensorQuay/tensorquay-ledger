@@ -1,0 +1,44 @@
+# evidence: undone-goods-older-3-5 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T5c-refunds-mutations.sh the refund limit holds nothing the refund limit holds at 150.00 a back-dated sale only warns today's sale held as back-dated today is the command's date, not the business's the world's sales, refunds and exchanges not dated the back-dated sale's own time doubled by the world's a refund's line not in its long form an exchange's return not in its long form the world changes a rate table of its own
+# when: 2026-12-28T06:33:50Z
+# commit: 760c74ad clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T5c-refunds-mutations.sh: 10 break(s), 9 with tests that saw them last time
+CAUGHT   the refund limit holds nothing: 4 test(s) fail (asked every test)
+           cus_009_purchase_history
+           fsh_007_the_world_with_and_without_the_pack
+           sim_013_a_refund_over_the_limit
+           the_world_s_first_nine_days
+CAUGHT   the refund limit holds at 150.00: 1 test(s) fail (asked the tests of last time)
+           sim_013_a_refund_over_the_limit
+CAUGHT   a back-dated sale only warns: 3 test(s) fail (asked the tests of last time)
+           cus_009_purchase_history
+           fsh_007_the_world_with_and_without_the_pack
+           sim_011_a_back_dated_sale
+CAUGHT   today's sale held as back-dated: 1 test(s) fail (asked the tests of last time)
+           sim_011_a_back_dated_sale
+CAUGHT   today is the command's date, not the business's: 3 test(s) fail (asked the tests of last time)
+           expressions::tests::today_is_a_fact_beside_date
+           sim_011_a_back_dated_sale
+           the_world_s_first_nine_days
+CAUGHT   the world's sales, refunds and exchanges not dated: 2 test(s) fail (asked the tests of last time)
+           refunds_and_exchanges_read_in_their_long_form_with_their_time
+           the_world_s_first_nine_days
+CAUGHT   the back-dated sale's own time doubled by the world's: 3 test(s) fail (asked the tests of last time)
+           cus_009_purchase_history
+           fsh_007_the_world_with_and_without_the_pack
+           refunds_and_exchanges_read_in_their_long_form_with_their_time
+CAUGHT   a refund's line not in its long form: 2 test(s) fail (asked the tests of last time)
+           refunds_and_exchanges_read_in_their_long_form_with_their_time
+           the_world_s_first_nine_days
+CAUGHT   an exchange's return not in its long form: 2 test(s) fail (asked the tests of last time)
+           refunds_and_exchanges_read_in_their_long_form_with_their_time
+           the_world_s_first_nine_days
+CAUGHT   the world changes a rate table of its own: 2 test(s) fail (asked the tests of last time)
+           sim_015_a_change_of_the_gst_rate_takes_effect_on_its_date
+           the_world_s_first_nine_days
+restored: the tests pass again on the code as it is
+breaks: 10 caught (9 by the tests of last time, 1 by every test), 0 missed or not run
+# ----
+# exit code: 1

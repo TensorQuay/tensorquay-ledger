@@ -25,7 +25,9 @@ PK=migrations/0091_platform_files.sql
 PS=crates/ledger-mod-stock/migrations/0008_files.sql
 # restated where a cost got its own day (M8)
 L0103=migrations/0103_cost_on_its_day.sql
-files="$L0103 $K $N $L $U $A $W $J $PK $PS"
+# restated where what an undoing leaves is put right (M8)
+L0104=migrations/0104_undone_goods.sql
+files="$L0104 $L0103 $K $N $L $U $A $W $J $PK $PS"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -119,7 +121,7 @@ breaks 'goods lost at nothing need a second line' $L0103 \
 breaks 'the database refuses a line of 0' $K \
   '     and amount_minor is not null and (amount_minor <> 0 or values_variant_id is not null) and currency is not null)' \
   '     and amount_minor is not null and amount_minor <> 0 and currency is not null)'
-breaks 'an opening is reversed and leaves the goods without a cost, in other words' $J \
+breaks 'an opening is reversed and leaves the goods without a cost, in other words' $L0104 \
   '  done := kernel.reverse_event(kernel.may_be_reversed(' \
   '  done := kernel.reverse_event(('
 breaks 'the opening does not say what is missing' $PK \

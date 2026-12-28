@@ -347,6 +347,7 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | STK-036 | Three sold since that day; four sold before it was entered, beyond what the books had (M8) | A delivery of before, at another cost | It is entered | The three keep the cost they were sold at, and the answer says three. What the four cost more or less than booked is settled, and the answer says on which day (STK-038) | 2 | B |
 | STK-037 | A delivery or a loss of another day (M8) | Staff, an agent, a manager | Yesterday's; tomorrow's; a loss on the way before it was sent | Staff and the agent wait, the manager doesn't; the two others refused | 2 | N |
 | STK-038 | Sold before the delivery was entered (M8) | Four sold on 1 February beyond what the books had, at 26.00 | Ten of 31 January at 20.00 are entered; the delivery is undone | 31 January has the whole 200.00 and no cost of goods; 24.00 come back on 1 February, in the shop, without a paper. Undone, all of it goes back and the night's check finds nothing | 2 | B |
+| STK-039 | A delivery undone after some was sold (M8) | Ten at 26.00, five sold, five at 10.00 | The first is undone; the same with goods left, with units short, with a sale undone; an ordinary undoing | Nothing on hand is worth nothing, goods left what a delivery that stands cost; the difference is in the cost of goods and in the answer. The ordinary one changes nothing more. The night's check names a value that makes no sense | 2 | N |
 
 ## 14. Sales and invoices (P1-03, decision 0015)
 

@@ -5173,3 +5173,13 @@ Section 4.1's receipt covers the units below zero first and writes the differenc
 - **`write_entry` writes the parts** as entries of the same event: the balances are locked once, in their order. The goods' line names the variant with no units, so the night's check adds up and the units don't move twice.
 - **No paper,** as `reporting.tax_line` has a row for each money entry of one. The entry takes its unit from the one before it in its event, and what undoes it from what it undoes.
 - **A closed month:** a day here is never before the delivery's. Where that is open, so is this.
+
+## 36. What is left when something undone had been sold from
+
+An undoing takes back what a line moved. Where goods were sold in between at an average that line had a part in, the rest can be a value with no goods, goods worth less than nothing, or units short at a cost they weren't sold at. So `kernel.reverse_entries` ends with `kernel.put_right`.
+
+- **By any undoing, not a delivery's alone:** a sale undone after the delivery it was costed by leaves the same.
+- **After a refund to the shelf too:** it brings back the cost its sale took, which may be that of a delivery undone since. **And after a delivery that leaves some short:** until then no delivery stood to say what they cost.
+- **The bound:** the costs of the deliveries that stand (`kernel.paid_for`), a unit each, with half a cent a unit for rounding. Within it nothing is touched, so undoing the last thing done gives the books back to the cent.
+- **An entry of its own,** without a paper (section 35), as a line that undoes is the exact opposite of its line, and only after the last one is what is left known. On the undoing's day, or at the last moment the variant was valued, if that is later.
+- **Locks:** the money balances it may write are taken before the first entry, in the order every entry takes them.

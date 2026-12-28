@@ -1,0 +1,197 @@
+# evidence: undone-goods (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test earlier_delivery --test random_goods || r=1; exit $r
+# when: 2026-12-28T05:16:49Z
+# commit: c8d23fea with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 6.71s
+     Running tests/earlier_delivery.rs (target/debug/build/ledgerd/8ecb7e025f1d0c18/out/earlier_delivery-8ecb7e025f1d0c18)
+
+running 31 tests
+test a_delivery_stands_on_the_day_it_came ... ok
+test a_delivery_that_leaves_one_size_short_leaves_the_others_alone ... ok
+test a_delivery_covers_the_first_that_went_without ... ok
+test a_cent_of_rounding_is_not_told_and_not_left ... FAILED
+test a_loss_stands_on_the_day_it_happened ... ok
+test a_loss_on_the_way_is_not_before_the_sending ... ok
+test a_sale_given_back_is_not_settled ... ok
+test a_sale_of_before_that_came_back_hides_nothing ... ok
+test a_sale_undone_is_put_right_too ... FAILED
+test a_sale_undone_is_not_settled ... ok
+test a_yes_to_the_day_is_no_yes_to_the_cost ... ok
+test an_earlier_day_by_staff_waits_and_stands_on_its_day ... ok
+test each_line_of_a_delivery_was_paid ... ok
+test an_ordinary_undoing_puts_nothing_right ... ok
+test goods_left_are_worth_what_was_paid ... FAILED
+test goods_given_back_bring_no_cost_that_was_undone ... FAILED
+test the_cost_of_a_delivery_undone_is_forgotten ... FAILED
+test nothing_on_hand_is_worth_nothing ... FAILED
+test the_night_asks_whether_a_value_makes_sense ... FAILED
+test the_guard_goes_by_the_order_of_entry ... ok
+test the_parts_add_up_to_the_cent ... ok
+test undone_and_received_again_nothing_is_lost ... FAILED
+test undone_as_of_its_day_the_sales_after_it_change_nothing_there ... FAILED
+test undone_on_its_day_the_settling_goes_back_on_its_own ... FAILED
+test what_came_back_was_not_sold ... ok
+test what_is_short_still_forgets_a_cost_undone ... FAILED
+test what_is_still_to_come_is_refused ... ok
+test what_was_sold_before_it_was_entered_is_settled_on_the_day_it_was_sold ... ok
+test who_reads_no_cost_is_told_how_many_only ... ok
+test what_was_sold_since_keeps_its_cost_and_is_said ... ok
+test what_was_sold_before_its_day_is_settled_on_its_day ... ok
+
+failures:
+
+---- a_cent_of_rounding_is_not_told_and_not_left stdout ----
+
+thread 'a_cent_of_rounding_is_not_told_and_not_left' (3276485) panicked at crates/ledgerd/tests/earlier_delivery.rs:1100:5:
+assertion `left == right` failed
+  left: (95250, 18750, Array [])
+ right: (95248, 18752, Array [])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_sale_undone_is_put_right_too stdout ----
+
+thread 'a_sale_undone_is_put_right_too' (3277919) panicked at crates/ledgerd/tests/earlier_delivery.rs:1039:5:
+assertion `left == right` failed
+  left: (100800, 10400, Array [])
+ right: (104000, 7200, Array [])
+
+---- goods_left_are_worth_what_was_paid stdout ----
+
+thread 'goods_left_are_worth_what_was_paid' (3278450) panicked at crates/ledgerd/tests/earlier_delivery.rs:998:5:
+assertion `left == right` failed
+  left: (97000, 12000, Array [])
+ right: (105000, 4000, Array [])
+
+---- goods_given_back_bring_no_cost_that_was_undone stdout ----
+
+thread 'goods_given_back_bring_no_cost_that_was_undone' (3278446) panicked at crates/ledgerd/tests/earlier_delivery.rs:1119:5:
+assertion `left == right` failed
+  left: (364000, -257400, Array [])
+ right: (106600, 0, Array [])
+
+---- the_cost_of_a_delivery_undone_is_forgotten stdout ----
+
+thread 'the_cost_of_a_delivery_undone_is_forgotten' (3279104) panicked at crates/ledgerd/tests/earlier_delivery.rs:1012:54:
+Reply { kind: Result, correlation_id: "sale.record-18f5531b1bcce8c9", idempotency_key: Some("s1"), replayed: false, state_token: None, result: Some(Object {"document": String("S-000001"), "lines": Array [Object {"cost_minor": Number(260000), "discount_minor": Number(0), "order_discount_minor": Number(0), "quantity": String("1.0000"), "sku": String("SHOE-39"), "tax_code": String("SR"), "tax_minor": Number(900), "tax_rate": Number(9), "total_minor": Number(10900)}], "payments": Array [Object {"account": String("CASH"), "amount_minor": Number(10900)}], "status": String("posted"), "tax_minor": Number(900), "total_minor": Number(10900), "valuations_locked": Number(1)}), warnings: [Object {"message": String("sold for 2500.00 less than it cost"), "under_cost": String("2500.00"), "warning": String("sale.record.under_cost")}], error: None }
+
+---- nothing_on_hand_is_worth_nothing stdout ----
+
+thread 'nothing_on_hand_is_worth_nothing' (3279103) panicked at crates/ledgerd/tests/earlier_delivery.rs:972:5:
+assertion `left == right` failed: {"document":"GR-000002","effective_at":"2026-12-28T05:16:42.12968+00:00","entry_id":"01a2bb14-5712-7fd0-b628-03f880970e80","first_effective_at":"2026-12-28T05:16:42.060012+00:00","reversed":"r1"}
+  left: Null
+ right: Array [Object {"cost_minor": Number(-8000), "sku": String("SHOE-39")}]
+
+---- the_night_asks_whether_a_value_makes_sense stdout ----
+
+thread 'the_night_asks_whether_a_value_makes_sense' (3279154) panicked at crates/ledgerd/tests/earlier_delivery.rs:1184:5:
+assertion `left == right` failed: []
+  left: Some(0)
+ right: Some(1)
+
+---- undone_and_received_again_nothing_is_lost stdout ----
+
+thread 'undone_and_received_again_nothing_is_lost' (3279736) panicked at crates/ledgerd/tests/earlier_delivery.rs:917:9:
+assertion `left == right` failed: {"document":"GR-000003","lines":[{"average_minor":1700,"quantity":"10.0000","sku":"SHOE-38","unit_cost_minor":2100,"value_minor":21000}],"note":"sold since then: 4 of SHOE-38. They keep the cost they were sold at, but for those settled now","settled":"4 were sold before this delivery was entered, at the cost known then: the difference stands on 2026-12-26","settled_minor":400,"sold_since":[{"cost_minor":10400,"quantity":"4","sku":"SHOE-38"}],"valuations_locked":1}
+  left: Number(400)
+ right: -2000
+
+---- undone_as_of_its_day_the_sales_after_it_change_nothing_there stdout ----
+
+thread 'undone_as_of_its_day_the_sales_after_it_change_nothing_there' (3279780) panicked at crates/ledgerd/tests/earlier_delivery.rs:1055:5:
+assertion `left == right` failed: {"document":"GR-000002","effective_at":"2026-12-23T04:00:00+00:00","entry_id":"01a2bb14-5e21-7ac8-8f91-b23cd728d54a","first_effective_at":"2026-12-23T04:00:00+00:00","reversed":"r1"}
+  left: Null
+ right: -8000
+
+---- undone_on_its_day_the_settling_goes_back_on_its_own stdout ----
+
+thread 'undone_on_its_day_the_settling_goes_back_on_its_own' (3279782) panicked at crates/ledgerd/tests/earlier_delivery.rs:938:5:
+assertion `left == right` failed
+  left: [(5, 2400)]
+ right: [(2, 2400)]
+
+---- what_is_short_still_forgets_a_cost_undone stdout ----
+
+thread 'what_is_short_still_forgets_a_cost_undone' (3280386) panicked at crates/ledgerd/tests/earlier_delivery.rs:1131:5:
+assertion `left == right` failed
+  left: (-416000, 522600, Array [])
+ right: (98800, 7800, Array [])
+
+
+failures:
+    a_cent_of_rounding_is_not_told_and_not_left
+    a_sale_undone_is_put_right_too
+    goods_given_back_bring_no_cost_that_was_undone
+    goods_left_are_worth_what_was_paid
+    nothing_on_hand_is_worth_nothing
+    the_cost_of_a_delivery_undone_is_forgotten
+    the_night_asks_whether_a_value_makes_sense
+    undone_and_received_again_nothing_is_lost
+    undone_as_of_its_day_the_sales_after_it_change_nothing_there
+    undone_on_its_day_the_settling_goes_back_on_its_own
+    what_is_short_still_forgets_a_cost_undone
+
+test result: FAILED. 20 passed; 11 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.70s
+
+error: test failed, to rerun pass `-p ledgerd --test earlier_delivery`
+     Running tests/random_goods.rs (target/debug/build/ledgerd/6eee150a8f2bf3ed/out/random_goods-6eee150a8f2bf3ed)
+
+running 2 tests
+test goods_are_worth_what_was_paid_on_a_shelf_that_stops_at_zero ... FAILED
+test goods_are_worth_what_was_paid_on_a_shelf_that_goes_below_zero ... FAILED
+
+failures:
+
+---- goods_are_worth_what_was_paid_on_a_shelf_that_stops_at_zero stdout ----
+
+thread 'goods_are_worth_what_was_paid_on_a_shelf_that_stops_at_zero' (3282956) panicked at crates/ledgerd/tests/random_goods.rs:392:21:
+5: undone at once, and SHOE-38 isn't what it was: (5, 6500, Some(6500), Some(1300), None), now (5, 6500, Some(6500), Some(1600), None): seed 1, below zero false, after 8 commands:
+sell 1 SHOE-38, 5 SHOE-38: refused
+sell 1 SHOE-38, 1 SHOE-38: refused
+sell 8 SHOE-39: refused
+sell 3 BEAD, 8 SHOE-39: refused
+sell 8 SHOE-38: refused
+receive 2 BEAD at 14.50, 5 SHOE-38 at 13.00
+receive 3 SHOE-39 at 14.50, 1 SHOE-38 at 16.00, 2 BEAD at 13.50
+undo GR-000002
+Reply { kind: Result, correlation_id: "event.reverse-18f5531cb49cd905", idempotency_key: Some("k8"), replayed: false, state_token: None, result: Some(Object {"document": String("GR-000002"), "effective_at": String("2026-12-28T05:16:48.975085+00:00"), "entry_id": String("01a2bb14-71d0-731a-93fb-39426426a000"), "first_effective_at": String("2026-12-28T05:16:48.929906+00:00"), "reversed": String("k7")}), warnings: [], error: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- goods_are_worth_what_was_paid_on_a_shelf_that_goes_below_zero stdout ----
+
+thread 'goods_are_worth_what_was_paid_on_a_shelf_that_goes_below_zero' (3282955) panicked at crates/ledgerd/tests/random_goods.rs:417:13:
+assertion `left == right` failed: 3: the last cost of SHOE-39: seed 4, below zero true, after 9 commands:
+sell 2 SHOE-38, 8 SHOE-39: refused
+sell 8 SHOE-39, 8 SHOE-38: refused
+receive 2 SHOE-39 at 11.50, 5 BEAD at 1000.00, 2 SHOE-39 at 11.50
+receive 1 SHOE-38 at 12.50, 1 SHOE-39 at 10.00, 3 BEAD at 12.50
+receive 2 BEAD at 1150.00
+sell 1 SHOE-39
+receive 5 SHOE-39 at 14.50, 8 BEAD at 10.00, 5 BEAD at 1350.00
+undo GR-000003
+undo GR-000004
+Reply { kind: Result, correlation_id: "event.reverse-18f5531cba86ad1b", idempotency_key: Some("k9"), replayed: false, state_token: None, result: Some(Object {"document": String("GR-000004"), "effective_at": String("2026-12-28T05:16:49.070802+00:00"), "entry_id": String("01a2bb14-722f-7c41-aa53-d133b99ed48e"), "first_effective_at": String("2026-12-28T05:16:49.012329+00:00"), "reversed": String("k7")}), warnings: [], error: None }
+  left: Some(1450)
+ right: Some(1000)
+
+
+failures:
+    goods_are_worth_what_was_paid_on_a_shelf_that_goes_below_zero
+    goods_are_worth_what_was_paid_on_a_shelf_that_stops_at_zero
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+
+error: test failed, to rerun pass `-p ledgerd --test random_goods`
+error: 2 targets failed:
+    `-p ledgerd --test earlier_delivery`
+    `-p ledgerd --test random_goods`
+# ----
+# exit code: 1

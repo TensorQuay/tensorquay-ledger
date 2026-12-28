@@ -1,0 +1,37 @@
+# evidence: undone-goods-older-3-3 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T5c-refunds-mutations.sh the refund in the root unit, not its document's a refund lands nowhere (its document's unit not checked) a line without its cost refunded anyway a sale's lines keep no cost the backfill skips its check of variant and units a credit note pays back first, not what is owed what is owed ignores credit notes an invoice never credited a refunded invoice voided a payment of a refunded invoice reversed
+# when: 2026-12-28T06:27:30Z
+# commit: 760c74ad clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T5c-refunds-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   the refund in the root unit, not its document's: 1 test(s) fail (asked the tests of last time)
+           a_refund_lands_in_the_sale_s_unit
+CAUGHT   a refund lands nowhere (its document's unit not checked): 1 test(s) fail (asked the tests of last time)
+           a_refund_lands_in_the_sale_s_unit
+CAUGHT   a line without its cost refunded anyway: 1 test(s) fail (asked the tests of last time)
+           the_line_cost_backfilled
+CAUGHT   a sale's lines keep no cost: 3 test(s) fail (asked the tests of last time)
+           a_discounted_line_refunded
+           an_exchange_paying_back_or_at_the_same_price
+           an_exchange_reversed_whole
+CAUGHT   the backfill skips its check of variant and units: 1 test(s) fail (asked the tests of last time)
+           the_line_cost_backfilled
+CAUGHT   a credit note pays back first, not what is owed: 3 test(s) fail (asked the tests of last time)
+           a_credit_note_first_settles_what_is_owed
+           a_credit_note_reversed
+           a_refunded_invoice_is_not_voided_nor_its_payment_reversed
+CAUGHT   what is owed ignores credit notes: 2 test(s) fail (asked the tests of last time)
+           a_credit_note_first_settles_what_is_owed
+           a_credit_note_reversed
+CAUGHT   an invoice never credited: 2 test(s) fail (asked the tests of last time)
+           a_credit_note_first_settles_what_is_owed
+           sgp_003_credit_notes_by_their_invoice_s_rounding
+CAUGHT   a refunded invoice voided: 1 test(s) fail (asked the tests of last time)
+           a_refunded_invoice_is_not_voided_nor_its_payment_reversed
+CAUGHT   a payment of a refunded invoice reversed: 1 test(s) fail (asked the tests of last time)
+           a_refunded_invoice_is_not_voided_nor_its_payment_reversed
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

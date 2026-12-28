@@ -30,7 +30,9 @@ Y=migrations/0093_products.sql
 DAY=crates/ledger-mod-stock/migrations/0012_earlier_day.sql
 # restated where a cost got its own day (M8)
 NOW=crates/ledger-mod-stock/migrations/0013_cost_on_its_day.sql
-files="$NOW $DAY $Y $K $M $O $G $C $W $S $L $P $PK $PM $L0098"
+# restated where what an undoing leaves is put right (M8)
+L0104=migrations/0104_undone_goods.sql
+files="$L0104 $NOW $DAY $Y $K $M $O $G $C $W $S $L $P $PK $PM $L0098"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -109,10 +111,10 @@ breaks 'the stated tax all on no line' $K \
 breaks 'a stated tax without a source' $K \
   '    if s ->> '\''source'\'' is null then' \
   '    if false then'
-breaks 'a charge given back in part' $PK \
+breaks 'a charge given back in part' $L0104 \
   '    if ol.variant_id is null and q <> ol.quantity then' \
   '    if false then'
-breaks 'a charge given back from the sales'\'' account' $PK \
+breaks 'a charge given back from the sales'\'' account' $L0104 \
   '      '\''account'\'', ship_acc.code, '\''amount_minor'\'', gave_net, '\''currency'\'', ship_acc.currency));' \
   '      '\''account'\'', sales_acc.code, '\''amount_minor'\'', gave_net, '\''currency'\'', sales_acc.currency));'
 breaks 'a group is one row' $Y \

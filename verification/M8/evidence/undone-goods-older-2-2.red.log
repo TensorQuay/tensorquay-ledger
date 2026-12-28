@@ -1,0 +1,39 @@
+# evidence: undone-goods-older-2-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T4-stock-mutations.sh the transfer's left-over not checked a transfer moves to arrived at its first arrival the transit's unit counted (a sending lands in the transit's unit) a sending lands where it goes, not where it leaves from the transit location's kind not checked (stock.no-transit) a count or a transfer named by its number only, not by the key of the command that made it location.set doesn't check below zero the reorder index dropped the consumer moves its cursor before it acts the consumer doesn't close a task when stock comes back
+# when: 2026-12-28T05:44:09Z
+# commit: c8d23fea clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T4-stock-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   the transfer's left-over not checked: 2 test(s) fail (asked the tests of last time)
+           step_zero_holds_on_two_connections
+           transfer_arrival_beyond_what_is_left
+CAUGHT   a transfer moves to arrived at its first arrival: 2 test(s) fail (asked the tests of last time)
+           stk_015_transfer_through_transit
+           transfer_arrival_beyond_what_is_left
+CAUGHT   the transit's unit counted (a sending lands in the transit's unit): 2 test(s) fail (asked the tests of last time)
+           staff_send_through_transit_within_their_scope
+           transfer_lost_in_transit
+CAUGHT   a sending lands where it goes, not where it leaves from: 2 test(s) fail (asked the tests of last time)
+           staff_send_through_transit_within_their_scope
+           transfer_lost_in_transit
+CAUGHT   the transit location's kind not checked (stock.no-transit): 1 test(s) fail (asked the tests of last time)
+           a_transfer_needs_the_transit_location
+CAUGHT   a count or a transfer named by its number only, not by the key of the command that made it: 3 test(s) fail (asked the tests of last time)
+           count_and_transfer_named_by_number_or_key
+           count_one_open_per_location
+           the_world_s_stock_commands
+CAUGHT   location.set doesn't check below zero: 1 test(s) fail (asked the tests of last time)
+           back_orders_off_while_below_zero
+CAUGHT   the reorder index dropped: 1 test(s) fail (asked the tests of last time)
+           reorder_task_the_feed_and_the_night_at_once
+CAUGHT   the consumer moves its cursor before it acts: 1 test(s) fail (asked the tests of last time)
+           reorder_consumer_repeats_nothing_after_a_crash
+CAUGHT   the consumer doesn't close a task when stock comes back: 3 test(s) fail (asked the tests of last time)
+           at_the_minimum_is_not_below_it
+           stk_017_one_open_task
+           stk_017_one_open_task_through_a_week
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1
