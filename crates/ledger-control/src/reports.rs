@@ -937,10 +937,10 @@ fn filter_of(text: &str) -> Result<Filter, String> {
 }
 
 /// A day of the calendar: year, month, day.
-type Day = (i64, u32, u32);
+pub(crate) type Day = (i64, u32, u32);
 
 /// The last day of a month of the calendar; `None` when there is no such month.
-fn last_day(year: i64, month: u32) -> Option<u32> {
+pub(crate) fn last_day(year: i64, month: u32) -> Option<u32> {
     let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
     match month {
         1 | 3 | 5 | 7 | 8 | 10 | 12 => Some(31),
@@ -1034,7 +1034,7 @@ fn days_before(text: &str, back: u32) -> Option<String> {
 }
 
 /// One side of a period: a year, a month or a day, as its first and its last day.
-fn days_of(text: &str) -> Option<(Day, Day)> {
+pub(crate) fn days_of(text: &str) -> Option<(Day, Day)> {
     let numbers: Vec<&str> = text.split('-').collect();
     let digits = |part: &str, n: usize| part.len() == n && part.chars().all(|c| c.is_ascii_digit());
     if !digits(numbers.first()?, 4) || numbers[1..].iter().any(|part| !digits(part, 2)) {

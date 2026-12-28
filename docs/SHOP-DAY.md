@@ -16,15 +16,15 @@ write `scripts/ledgerd --name <your install>` for it.
 **1. What a shop needs.** Packs bring the accounts, roles, rules and reports of a trade. A shop takes these, in this order:
 
 ```sh
-ledgerd pack install packs/country/sg-1.1.toml
+ledgerd pack install packs/country/sg-1.2.toml
 ledgerd pack install packs/domain/stock-1.5.toml
 ledgerd pack install packs/domain/customers-1.2.toml
 ledgerd pack install packs/domain/sales-1.5.toml
 ledgerd pack install packs/trade/fashion-retail-1.1.toml
 ```
 
-- **The first is Singapore's:** the accounts, such as `INVENTORY` and `CASH`, and GST by date. No accountant has reviewed it yet, and it
-  makes no GST return.
+- **The first is Singapore's:** the accounts, such as `INVENTORY` and `CASH`, GST by date, and a registered shop's
+  GST return. No accountant has reviewed it yet.
 - **The next three are the shop:** stock, customers, sales.
 - **The last one is for clothes, shoes and bags:** sizes, seasons, what sells through. Leave it out if you sell something else.
 

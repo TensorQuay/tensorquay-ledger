@@ -17,7 +17,7 @@ write `scripts/ledgerd --name <your install>` for it.
 **1. What a shop needs,** in this order. ([What each one brings](SHOP-DAY.md#before-you-open-once))
 
 ```sh
-ledgerd pack install packs/country/sg-1.1.toml
+ledgerd pack install packs/country/sg-1.2.toml
 ledgerd pack install packs/domain/stock-1.5.toml
 ledgerd pack install packs/domain/customers-1.2.toml
 ledgerd pack install packs/domain/sales-1.5.toml

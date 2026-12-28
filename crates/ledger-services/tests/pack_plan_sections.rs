@@ -173,3 +173,40 @@ fn a_pack_cannot_repeat_a_setup_answer() {
     has(&found, "settings", "stock.currency", &["currency"]);
     has(&found, "settings", "timezone", &["time zone"]);
 }
+
+const A_RETURN: &str = r#"
+[[tax_returns]]
+code = "vat"
+name = "Tax return"
+tax_name = "VAT"
+currency = "SGD"
+left_out = []
+lines = [
+  { box = "1", words = "Sold", side = "sale", take = "value", codes = ["SR"] },
+  { box = "2", words = "All", sum_of = ["1"] },
+]
+"#;
+
+/// A tax return (M8, task 7a) runs after the codes its lines name; a code nobody has, in a line or left out, is refused at the plan, and
+/// so is a return that doesn't hold together.
+#[test]
+fn a_tax_return_is_checked_at_the_plan() {
+    let made = plan(&pack(&format!("{A_RETURN}{ALL_FIVE}"))).unwrap_or_else(|f| panic!("{f:#?}"));
+    let at = |kind: &str| {
+        made.steps
+            .iter()
+            .position(|step| step.kind == kind)
+            .unwrap()
+    };
+    assert!(at("tax_code") < at("tax_return"));
+    assert_eq!(made.steps[at("tax_return")].command, "taxreturn.define");
+    for (from, to, words) in [
+        (r#"codes = ["SR"]"#, r#"codes = ["SR", "QQ"]"#, "QQ"),
+        ("left_out = []", r#"left_out = ["QX"]"#, "QX"),
+        ("left_out = []", r#"left_out = ["SR"]"#, "SR is in box 1"),
+        (r#"sum_of = ["1"]"#, r#"sum_of = ["3"]"#, "adds box 3"),
+    ] {
+        let text = pack(&format!("{ALL_FIVE}{}", A_RETURN.replace(from, to)));
+        has(&faults(&text), "tax_returns", "vat", &[words]);
+    }
+}

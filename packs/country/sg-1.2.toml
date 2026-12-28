@@ -1,0 +1,500 @@
+# The Singapore country pack (milestone M8, task 7a; design `m8-shop-track.md`, sections 7 and 26): Singapore's GST by
+# date, its tax codes, the accounts and settings a Singapore business needs, whether it is registered, and its
+# GST return (F5). The papers of who is registered, with the GST number, are the pack `sg-papers`.
+#
+# Not in this version: cash rounding; GST by the item, rounded pen by pen; and the GST paid before the registration. It may be claimed in the first return, under conditions; the ledger doesn't
+# work it out. IRAS, "Completing GST returns (F5/F8)", last updated 9 December 2026, read 27 December 2026: "This applies to your
+# first GST return only." "You can claim the GST incurred on business purchases (input tax) before your GST registration"
+#
+# NOT REVIEWED BY AN ACCOUNTANT. Every rate, code, box and rounding rule below stands beside the tax authority's own
+# words: the page's name, the day it was last updated and the day it was read. The pages are under www.iras.gov.sg,
+# Taxes, Goods & Services Tax (GST). When an accountant has reviewed the pack, a table `[review]` with `by`, `on` and
+# `scope` says so, and the notice goes.
+
+[pack]
+code = "sg"
+kind = "country"
+version = "1.2"
+publisher = "TensorQuay"
+
+# ---------------------------------------------------------------- GST by date
+
+# IRAS, "Prevailing GST rate", last updated 30 September 2026, read 25 December 2026: "1 July 2007 to 31 December
+# 2022" "7%" "1 January 2023 to 31 December 2023" "8%" "1 January 2024 to present" "9%" (The page ends in
+# "prevailing-rate-of-9"; another page of the same name writes the days otherwise. A table on the page: each
+# period and its rate.) Earlier rates (3 %, 4 %, 5 %) are left out: no document here is that old.
+[[rate_tables]]
+code = "gst"
+name = "GST"
+keys = { band = "text" }
+values = { rate = "number" }
+
+[[rate_rows]]
+table = "gst"
+keys = { band = "standard" }
+values = { rate = "7" }
+valid_from = "2007-07-01"
+valid_to = "2022-12-31"
+
+[[rate_rows]]
+table = "gst"
+keys = { band = "standard" }
+values = { rate = "8" }
+valid_from = "2023-01-01"
+valid_to = "2023-12-31"
+
+[[rate_rows]]
+table = "gst"
+keys = { band = "standard" }
+values = { rate = "9" }
+valid_from = "2024-01-01"
+
+# ---------------------------------------------------------------- tax codes: what is sold
+
+# IRAS, "Goods and Services Tax (GST): What it is and how it works", last updated 30 October 2026, read 22 December
+# 2026: "GST is only chargeable on taxable supplies, of which there are 2 types" "Standard-rated supplies that are
+# charged at the prevailing rate of GST (i.e. 9%); and" "Zero-rated supplies that are charged at the rate of 0%"
+[[tax_codes]]
+code = "SR"
+name = "Standard-rated supply"
+applies_to = "sale"
+rate_table = "gst"
+rate_keys = { band = "standard" }
+
+# IRAS, "Exporting of goods", last updated 7 September 2026, read 25 December 2026: "You can zero-rate (i.e. charge
+# GST at 0%) your supply of goods if you are certain that at the point of supply (based on the time of supply for
+# exports)" the goods are or will be exported, and the documents are kept.
+# IRAS, "Completing GST returns (F5/F8)", last updated 9 December 2026, read 25 December 2026: "Remember that having
+# an overseas customer does not automatically mean that your supply qualifies for zero-rating."
+[[tax_codes]]
+code = "ZR"
+name = "Zero-rated supply, GST 0%"
+applies_to = "sale"
+
+# IRAS, "Supplies exempt from GST", last updated 14 August 2026, read 25 December 2026: "The provision of financial
+# services;" "The sale and lease of residential properties; and" "GST need not be charged on exempt supplies."
+[[tax_codes]]
+code = "ES"
+name = "Exempt supply"
+applies_to = "sale"
+
+# IRAS, "Out-of-scope supplies", last updated 25 September 2026, read 25 December 2026: "You do not charge GST on such
+# supplies and do not report them in your GST return."
+[[tax_codes]]
+code = "OS"
+name = "Out-of-scope supply"
+applies_to = "sale"
+
+# IRAS, "Goods and Services Tax (GST): What it is and how it works", last updated 30 October 2026, read 22 December
+# 2026: "You cannot charge GST to customers." "Similarly, you are not allowed to claim back GST on purchases. The GST
+# you have paid would therefore be part of your business costs." The code of every line while the business is not
+# registered, sold or bought; and of a purchase without GST that isn't zero-rated: from a business that is not, or exempt, such as
+# a bank's charges. Who charged GST all the same, from the same page: IRAS, "Goods and Services Tax (GST): What it is and how it
+# works", last updated 30 October 2026, read 27 December 2026: "you must remit the GST wrongly collected to IRAS"
+[[tax_codes]]
+code = "NR"
+name = "No GST: not registered"
+applies_to = "both"
+
+# ---------------------------------------------------------------- tax codes: what is bought
+
+# IRAS, "Completing GST returns (F5/F8)", last updated 9 December 2026, read 25 December 2026: "Box 5 includes
+# standard-rated purchases (including imports) for which you can claim GST and zero-rated purchases."
+[[tax_codes]]
+code = "TX"
+name = "Standard-rated purchase"
+applies_to = "purchase"
+rate_table = "gst"
+rate_keys = { band = "standard" }
+
+[[tax_codes]]
+code = "ZP"
+name = "Zero-rated purchase"
+applies_to = "purchase"
+
+# IRAS, "Conditions for claiming input tax", last updated 2 November 2026, read 25 December 2026: "Regulations 26 and
+# 27 of the GST (General) Regulations do not allow you to claim input tax on the following expenses:" staff's family
+# benefits, motor cars, club subscriptions, staff's medical expenses and insurance (with exceptions), and betting. The
+# GST is part of the cost.
+[[tax_codes]]
+code = "BL"
+name = "Purchase, GST not claimable"
+applies_to = "purchase"
+rate_table = "gst"
+rate_keys = { band = "standard" }
+claimable = false
+
+# ---------------------------------------------------------------- the GST return (F5)
+
+# The boxes in the words of IRAS, "Completing GST returns (F5/F8)", last updated 9 December 2026, read 27 December 2026. It files nothing.
+# Whole dollars: "Enter amounts in Boxes 6 and 7 to two decimal places (including cents). For all other boxes, omit the cents and report
+# whole-dollar amounts." Box 4 and box 8 the form works out from what is entered: "automatically computed based on your inputs".
+# Below zero: "enter a minus (-) sign before the figure. However, negative amounts are not allowed in Box 13 (Revenue)."
+# The tax is the papers' own, never worked out again: "do not calculate the value of the output tax due by using the value of
+# standard-rated supplies in Box 1"
+# Filed "by the last day of the month following the end of the accounting period"
+[[tax_returns]]
+code = "gst-f5"
+name = "GST return (F5)"
+tax_name = "GST"
+currency = "SGD"
+due_months = 1
+file_at = "on myTax Portal"
+left_out = ["OS", "NR", "BL"]
+before_words = "The tax authority wants it another way than by this return: ask it, or an accountant."
+after_words = "Ask an accountant where it belongs."
+bought_before_words = "It may be claimed in your first return, under conditions: ask the tax authority, or an accountant."
+last_words = "Your last return is the form F8. It also asks for GST on goods and equipment you still hold, and on what was delivered before and is paid later. That isn't worked out here."
+notes = [
+  "The form works out boxes 4 and 8 itself: they should come out the same.",
+  "Box 13 is your sales with shipping, less refunds, from the books: no other income. Compare it with your accounts.",
+  "A paper counts on its own day in Singapore. If you were paid before you gave the invoice, the earlier day counts: look at those yourself.",
+  "Box 7: claim only what you hold a tax invoice for. A platform's fee counts on the day of its payout, which may not be its invoice's.",
+  "What you undid or refunded counts on the day you did it, also where its sale was in an earlier return.",
+]
+
+[[tax_returns.lines]]
+box = "1"
+words = "Total value of standard-rated supplies"
+side = "sale"
+take = "value"
+codes = ["SR"]
+
+[[tax_returns.lines]]
+box = "2"
+words = "Total value of zero-rated supplies"
+side = "sale"
+take = "value"
+codes = ["ZR"]
+
+[[tax_returns.lines]]
+box = "3"
+words = "Total value of exempt supplies"
+side = "sale"
+take = "value"
+codes = ["ES"]
+
+[[tax_returns.lines]]
+box = "4"
+words = "Total value of boxes 1 + 2 + 3"
+sum_of = ["1", "2", "3"]
+
+# "Box 5 includes standard-rated purchases (including imports) for which you can claim GST and zero-rated purchases."
+[[tax_returns.lines]]
+box = "5"
+words = "Total value of taxable purchases"
+side = "purchase"
+take = "value"
+codes = ["TX", "ZP"]
+
+[[tax_returns.lines]]
+box = "6"
+words = "Output tax due"
+side = "sale"
+take = "tax"
+codes = ["SR"]
+enter = "cents"
+
+[[tax_returns.lines]]
+box = "7"
+words = "Input tax and refunds claimed"
+side = "purchase"
+take = "tax"
+codes = ["TX"]
+enter = "cents"
+
+# "If the net GST payable or refundable is less than $5, you do not need to make payment or receive a refund. The amount will not be
+# carried forward to the next accounting period."
+[[tax_returns.lines]]
+box = "8"
+words = "Net GST to be paid to or claimed from IRAS"
+sum_of = ["6"]
+less = ["7"]
+enter = "cents"
+small = "5.00"
+small_words = "Under S$5.00: nothing to pay and no refund. It is not carried forward to the next return. File it all the same."
+
+[[tax_returns.lines]]
+box = "9"
+words = "Goods imported under a scheme"
+not_covered = "only under a scheme the authority approved for you"
+
+[[tax_returns.lines]]
+box = "10"
+words = "Refunds to tourists"
+not_covered = "only under a scheme the authority approved for you"
+
+[[tax_returns.lines]]
+box = "11"
+words = "Bad debt relief and reverse charge refunds"
+not_covered = "only if you claimed for a bad debt or a reverse charge"
+
+[[tax_returns.lines]]
+box = "12"
+words = "Pre-registration claims"
+not_covered = "only on your first return: GST you paid before the registration"
+
+# "generally the “Revenue” or “Turnover” figure reported in your profit & loss accounts"
+[[tax_returns.lines]]
+box = "13"
+words = "Revenue"
+accounts_of = ["sales.sales_account", "sales.shipping_account"]
+negative = false
+
+[[tax_returns.lines]]
+box = "14"
+words = "Reverse charge"
+not_covered = "only if you buy services or low-value goods from abroad under reverse charge, or sell them for others"
+
+[[tax_returns.lines]]
+box = "15"
+words = "Remote services by an electronic marketplace"
+not_covered = "only if you buy services or low-value goods from abroad under reverse charge, or sell them for others"
+
+[[tax_returns.lines]]
+box = "16"
+words = "Low-value goods by a redeliverer or marketplace"
+not_covered = "only if you buy services or low-value goods from abroad under reverse charge, or sell them for others"
+
+[[tax_returns.lines]]
+box = "17"
+words = "Your own supplies of low-value goods"
+not_covered = "only if you buy services or low-value goods from abroad under reverse charge, or sell them for others"
+
+[[tax_returns.lines]]
+box = "18"
+words = "Import GST deferment"
+not_covered = "only under a scheme the authority approved for you"
+
+[[tax_returns.lines]]
+box = "19"
+words = "Import GST deferment"
+not_covered = "only under a scheme the authority approved for you"
+
+[[tax_returns.lines]]
+box = "20"
+words = "Import GST deferment"
+not_covered = "only under a scheme the authority approved for you"
+
+[[tax_returns.lines]]
+box = "21"
+words = "Import GST deferment"
+not_covered = "only under a scheme the authority approved for you"
+
+# Papers that should name a tax code and don't. Goods received may come without one.
+[[tax_returns.uncoded]]
+doc_type = "stock_receipt"
+one = "receipt of goods"
+many = "receipts of goods"
+words = "no GST of them is known here, so boxes 5 and 7 lack it. Add what the suppliers' tax invoices say. Goods you brought in on the first day count here too: leave those out."
+without_lines = true
+
+[[tax_returns.uncoded]]
+doc_type = "sale"
+one = "sale without a tax code"
+many = "sales without a tax code"
+words = "in no box. Work out where they belong."
+
+[[tax_returns.uncoded]]
+doc_type = "invoice"
+one = "invoice without a tax code"
+many = "invoices without a tax code"
+words = "in no box. Work out where they belong."
+
+[[tax_returns.uncoded]]
+doc_type = "refund"
+one = "refund without a tax code"
+many = "refunds without a tax code"
+words = "in no box. Work out where they belong."
+
+[[tax_returns.uncoded]]
+doc_type = "payout"
+one = "payout whose fee names no tax code"
+many = "payouts whose fees name no tax code"
+words = "GST in the fees isn't in boxes 5 and 7. Set `sales.fee_tax_code` for the next ones."
+
+# ---------------------------------------------------------------- accounts
+
+# The codes the stock and sales packs' settings name by default, and what this pack's own settings name. A business in
+# Singapore keeps them in Singapore dollars.
+# IRAS, "Completing GST returns (F5/F8)", last updated 9 December 2026, read 25 December 2026: "Report all amounts in
+# Singapore dollars (SGD)."
+[[accounts]]
+code = "CASH"
+name = "Cash"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "BANK"
+name = "Bank"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "CARD-CLEARING"
+name = "Card payments to clear"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "PAYNOW-CLEARING"
+name = "PayNow payments to clear"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "PLATFORM-CLEARING"
+name = "Platform payments to come"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "RECEIVABLE"
+name = "Customers owe"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "SALES"
+name = "Sales"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "FEES"
+name = "Platform fees"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "GST-OUTPUT"
+name = "GST output tax"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "GST-INPUT"
+name = "GST input tax"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "COGS"
+name = "Cost of goods sold"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "RECEIVED-NOT-BILLED"
+name = "Received, not billed"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+[[accounts]]
+code = "STOCK-LOSSES"
+name = "Stock losses"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+
+# It may go below zero: a sale refused for want of value here would tell a clerk what the goods cost.
+[[accounts]]
+code = "INVENTORY"
+name = "Inventory"
+kind = "money"
+currency = "SGD"
+allow_negative = true
+values_stock = true
+cost_account = "COGS"
+
+[[accounts]]
+code = "BND-SUPPLIERS"
+name = "Suppliers"
+kind = "boundary"
+allow_negative = true
+
+[[accounts]]
+code = "BND-CUSTOMERS"
+name = "Customers"
+kind = "boundary"
+allow_negative = true
+
+[[accounts]]
+code = "BND-ADJUST"
+name = "Stock adjustments"
+kind = "boundary"
+allow_negative = true
+
+# ---------------------------------------------------------------- settings
+
+# IRAS, "Invoicing customers", last updated 2 November 2026, read 25 December 2026: "Your GST registration number must
+# be clearly shown on the tax invoices." The page lists several forms in common use, so it is a text and nothing about it
+# is checked. The business sets it.
+[[settings]]
+code = "tax.registration_no"
+label = "GST registration number"
+shape = "text"
+
+# IRAS, "Goods and Services Tax (GST): What it is and how it works", last updated 30 October 2026, read 22 December 2026:
+# "You cannot charge GST to customers." (a business that isn't registered). It has no value until the business gives one:
+# a shop that sells with GST already must not lose it by an upgrade, nor one that may not charge it begin to.
+# Not in this version: a registration that begins before papers that stand. It is set from the first free day, and what was sold between
+# is settled with the tax authority, outside the ledger.
+[[settings]]
+code = "tax.registered"
+label = "Registered for GST"
+shape = "flag"
+from_a_date = true
+until_used = true
+
+[[settings]]
+code = "tax.unregistered_code"
+label = "Tax code of a line while not registered"
+shape = "text"
+default = "NR"
+
+# IRAS, "Invoicing customers", last updated 2 November 2026, read 25 December 2026: "Item-by-item method: Apply 9% to
+# the value of each item (excluding GST), and then sum the GST computed for each item" "Subtotal method: Apply 9% to
+# the sum of the value of each item (excluding GST)" "Both methods are acceptable and you must apply the chosen method
+# consistently." "You can round the total GST to be paid on all goods and services to the nearest cent (i.e. two
+# decimal places)." `document` is the subtotal method. `line` is neither of the two: it rounds each line's sum, so three pens on
+# one line are rounded once, where the first method rounds each pen. Whether it may be used is a question for an accountant.
+# One method at a time: a change takes effect from a date, and never where a paper with tax stands already.
+[[settings]]
+code = "tax.rounding"
+label = "GST is rounded per document (the subtotal method) or per line"
+shape = "choice:line|document"
+default = "document"
+from_a_date = true
+until_used = true
+
+[[settings]]
+code = "tax.output_account"
+label = "Output tax goes to"
+shape = "account:money"
+default = "GST-OUTPUT"
+
+[[settings]]
+code = "tax.input_account"
+label = "Input tax goes to"
+shape = "account:money"
+default = "GST-INPUT"
+
+[[settings]]
+code = "sales.method.paynow"
+label = "PayNow payments go to"
+shape = "account:money"
+default = "PAYNOW-CLEARING"

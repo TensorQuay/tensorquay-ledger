@@ -12,6 +12,7 @@ const GROUP: &str = "configuration";
 /// A business's settings: the owner's (`group:*`) and the managers' by default (0061).
 const SETTINGS: &str = "settings";
 const SETTINGS_READ: &str = "master-data-read";
+const JOURNAL_READ: &str = "journal-read";
 
 pub(super) fn doctype_define() -> Call {
     Call::new(
@@ -92,6 +93,45 @@ pub(super) fn template_retire() -> Call {
         info_template_retire,
         GROUP,
         "select control.retire_template($1)",
+    )
+}
+
+/// A tax return holds together: each box has one source, a sum adds what stands above it. Checked here, in words, before the database
+/// stores it (M8, task 7a).
+fn return_checked(request: &CommandRequest, _: &super::Catalogue) -> Result<(), String> {
+    let inputs = Value::Object(request.inputs.clone());
+    match ledger_control::tax_returns::faults(&inputs).first() {
+        Some(first) => Err(format!(
+            "tax return {}: {first}",
+            inputs["code"].as_str().unwrap_or_default()
+        )),
+        None => Ok(()),
+    }
+}
+
+pub(super) fn taxreturn_define() -> Call {
+    Call::new(
+        info_taxreturn_define,
+        GROUP,
+        "select control.define_tax_return($1)",
+    )
+    .checked_against(return_checked)
+}
+
+pub(super) fn taxreturn_retire() -> Call {
+    Call::new(
+        info_taxreturn_retire,
+        GROUP,
+        "select control.retire_tax_return($1)",
+    )
+}
+
+/// `taxreturn.get` (M8, task 7a): the boxes of some months, or the papers behind one.
+pub(super) fn taxreturn_get() -> Read {
+    Read::new(
+        info_taxreturn_get,
+        JOURNAL_READ,
+        |gate, principal, inputs| Box::pin(gate.tax_return(principal, inputs)),
     )
 }
 
@@ -315,6 +355,70 @@ fn info_template_retire() -> CommandInfo {
         name: "template.retire".into(),
         summary: "The installer's: a template goes (it holds no record)".into(),
         inputs: vec![code("code", true, "The template's code")],
+    }
+}
+
+fn info_taxreturn_define() -> CommandInfo {
+    CommandInfo {
+        name: "taxreturn.define".into(),
+        summary: "The installer's: a tax return as data: the boxes of the authority's form, which tax codes stand in each, and which in none on purpose".into(),
+        inputs: vec![
+            code("code", true, "The return's code, such as gst-f5"),
+            text("name", true, "Its name, as the authority calls it"),
+            text("tax_name", true, "What the tax is called, such as GST"),
+            code("currency", true, "The currency it is filed in; papers in another are named, never counted"),
+            InputSpec::new("due_months", InputKind::Integer, false, "Filed by the last day of the month so many months after its own; not said when not given"),
+            text("file_at", false, "Where it is filed, in words after the day"),
+            InputSpec::new("lines", InputKind::Records, true, "Its boxes, in the form's order: each from tax codes, other boxes, accounts, or not covered").fields(vec![
+                text("box", true, "The box's number on the form"),
+                text("words", true, "The authority's words for it"),
+                InputSpec::new("codes", InputKind::Codes, false, "The tax codes that stand in it"),
+                InputSpec::new("side", InputKind::Choice, false, "With codes: of what is sold or of what is bought").choices(&["sale", "purchase"]),
+                InputSpec::new("take", InputKind::Choice, false, "With codes: the value before tax, or the tax").choices(&["value", "tax"]),
+                InputSpec::new("sum_of", InputKind::Texts, false, "The boxes above it that it adds, as they are entered"),
+                InputSpec::new("less", InputKind::Texts, false, "The boxes above it that it takes away"),
+                InputSpec::new("accounts_of", InputKind::Codes, false, "The settings that name its accounts: what these took in"),
+                text("not_covered", false, "Why the ledger doesn't work it out: the owner answers it"),
+                InputSpec::new("enter", InputKind::Choice, false, "Whole units, the cents dropped, or with cents; whole when not given").choices(&["whole", "cents"]),
+                InputSpec::new("negative", InputKind::Flag, false, "Whether it takes an amount below zero; true when not given"),
+                InputSpec::new("small", InputKind::Decimal, false, "Under this amount, either side of zero, small_words are said"),
+                text("small_words", false, "What the authority says of so small an amount"),
+            ]),
+            InputSpec::new("left_out", InputKind::Codes, false, "The tax codes that stand in no box on purpose: said, never counted"),
+            InputSpec::new("uncoded", InputKind::Records, false, "The kinds of paper that should name a tax code: those that don't are named with the return").fields(vec![
+                code("doc_type", true, "The document type"),
+                text("one", true, "What one is called, such as receipt of goods"),
+                text("many", true, "What several are called"),
+                text("words", true, "What to do about them"),
+                InputSpec::new("without_lines", InputKind::Flag, false, "Such a paper has no lines: one without any counts too"),
+            ]),
+            text("before_words", false, "What to do about tax charged before the registration"),
+            text("after_words", false, "What to do about tax from after it ended"),
+            text("bought_before_words", false, "What to do about tax paid on what was bought before the registration"),
+            text("last_words", false, "What a last return asks for besides"),
+            InputSpec::new("notes", InputKind::Texts, false, "Lines under the boxes"),
+        ],
+    }
+}
+
+fn info_taxreturn_retire() -> CommandInfo {
+    CommandInfo {
+        name: "taxreturn.retire".into(),
+        summary: "The installer's: a tax return goes (it holds no record)".into(),
+        inputs: vec![code("code", true, "The return's code")],
+    }
+}
+
+fn info_taxreturn_get() -> CommandInfo {
+    CommandInfo {
+        name: "taxreturn.get".into(),
+        summary: "A tax return's boxes for whole months, what to enter in each, and what stands in none; it files nothing. Only for who sees the whole business".into(),
+        inputs: vec![
+            text("period", true, "Whole months, such as 2027-01..2027-03, or one, 2027-01"),
+            text("box", false, "The papers behind this box, in place of the return"),
+            InputSpec::new("limit", InputKind::Integer, false, "With box: the most papers listed, 1000 when not given, 10000 at most"),
+            code("code", false, "Which return, where there are several"),
+        ],
     }
 }
 

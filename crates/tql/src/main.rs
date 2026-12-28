@@ -1907,6 +1907,9 @@ fn table(text: &str, name: &str) -> String {
             shown.push_str(&describe_table(result));
         } else if name == "approval.get" && result["inputs"].is_object() {
             shown.push_str(&request_table(result));
+        } else if name == "taxreturn.get" && result["text"].is_string() {
+            // the return as its owner reads it (M8, task 7a)
+            shown.push_str(result["text"].as_str().unwrap_or_default());
         } else if let Some(rows) = list {
             shown.push_str(&rows_table(rows));
         } else {

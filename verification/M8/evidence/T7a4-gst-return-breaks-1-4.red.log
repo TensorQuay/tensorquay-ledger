@@ -1,0 +1,48 @@
+# evidence: T7a4-gst-return-breaks-1-4 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T7a4-gst-return-mutations.sh a tax account moved by hand is not told takings by hand are in box 13 and nobody says so every sale is named as takings by hand a hand entry on the input account is output tax the papers behind a box are of every box there are more papers and nobody says so what is undone stands in the box of its paper only once a return names a code nobody has nobody is told how many more papers there are zero-rated sales stand in no box
+# when: 2026-12-28T23:05:00Z
+# commit: 40367768 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T7a4-gst-return-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   a tax account moved by hand is not told: 1 test(s) fail (asked every test)
+           what_stands_in_no_box_is_said
+CAUGHT   takings by hand are in box 13 and nobody says so: 1 test(s) fail (asked every test)
+           takings_by_hand_are_named
+CAUGHT   every sale is named as takings by hand: 1 test(s) fail (asked every test)
+           takings_by_hand_are_named
+CAUGHT   a hand entry on the input account is output tax: 1 test(s) fail (asked every test)
+           what_stands_in_no_box_is_said
+CAUGHT   the papers behind a box are of every box: 3 test(s) fail (asked every test)
+           the_papers_behind_a_box
+           what_can_t_be_asked
+           what_is_undone_leaves_its_box
+CAUGHT   there are more papers and nobody says so: 1 test(s) fail (asked every test)
+           what_can_t_be_asked
+CAUGHT   what is undone stands in the box of its paper only once: 1 test(s) fail (asked every test)
+           what_is_undone_leaves_its_box
+CAUGHT   a return names a code nobody has: 1 test(s) fail (asked every test)
+           a_tax_return_names_codes_there_are
+CAUGHT   nobody is told how many more papers there are: 1 test(s) fail (asked every test)
+           tax_returns::tests::the_text_says_what_is_in_no_box
+CAUGHT   zero-rated sales stand in no box: 16 test(s) fail (asked every test)
+           a_purchase_that_can_t_be_claimed
+           a_registration_with_a_gap_is_two_returns
+           a_return_is_the_whole_business_s
+           an_upgrade_brings_the_return
+           gst_charged_before_the_registration
+           registered_in_the_middle_of_a_quarter
+           sgp_001_a_quarter_by_hand
+           sgp_002_net_gst_under_five_dollars
+           takings_by_hand_are_named
+           the_last_return
+           the_papers_behind_a_box
+           the_text_for_its_owner
+           what_can_t_be_asked
+           what_is_not_covered_is_not_nought
+           what_is_undone_leaves_its_box
+           what_stands_in_no_box_is_said
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

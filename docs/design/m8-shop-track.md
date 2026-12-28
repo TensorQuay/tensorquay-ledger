@@ -4330,6 +4330,7 @@ afterwards otherwise. A code that papers carry keeps its side and whether its ta
   purchases count in the first return only;
 - Box 6 = tax of `SR` sales; Box 7 = tax of claimable purchases; Box 8 = 6 − 7;
 - Box 13 = revenue, from the revenue accounts over `reporting.journal_line`.
+Built otherwise in several points: see 26.8.
 The saved report "GST return (F5)" shows the boxes for a period. **Box 8 under S$5** (SGP-002): the report shows
 "not payable" with IRAS's reason; nothing in the books changes. Boxes 9 to 12 and 14 to 21 are answered "No" with the
 pack's note why.
@@ -4407,6 +4408,24 @@ later ones. Where this differs from 26.2:
 - **The set-up's next steps** name `--valid-from <day>` for a setting that has a day, and both values of a yes or no.
 - **A pack for tests says that it is one,** and a country's own pack is refused beside it: what the first made can't be handed over.
 - **A country's pack is "not reviewed"** until its own file has a table `[review]` (decision 0021).
+
+### 26.8 As built, the return (27 December 2026)
+
+Three changes, by what a shop needs first: the return; then a tax code on goods received; then keeping what was filed. The first is version 1.2 of the
+pack. IRAS, "Completing GST returns (F5/F8)", last updated 9 December 2026, was read again on 27 December. Where this differs from 26.2:
+
+- **A section of its own, `[[tax_returns]]`, and the read `taxreturn.get`,** not a saved report: a report can't add box 4 from whole dollars or
+  name what it leaves out. The pack has the boxes, the codes and the authority's words; the core knows no box and no country.
+- **Each box twice:** exact, and as it is entered. Boxes 6 to 8 with cents, the others with the cents dropped, not rounded. Box 4 adds what is entered.
+- **Box 5 holds `TX` and `ZP`:** "zero-rated purchases" belong to it.
+- **Box 8 under S$5.00** is neither paid nor refunded, on either side of nought. Box 13 below nought is shown and not offered to enter.
+- **Boxes 9 to 12 and 14 to 21 are named as not covered,** each with the reason. Never "No" or 0 in the owner's name.
+- **What stands in no box is said:** codes left out on purpose, any other code, tax charged before the registration or after its end, another
+  currency, entries by hand on the tax accounts or on those of box 13, papers without a code, and the goods received.
+- **Any whole months, twelve at most,** cut to the days of the registration. With a gap in them they are two returns: `taxreturn.two-registrations`.
+- **The whole business or nothing:** `taxreturn.whole-business`.
+- **Nothing is kept of a filing yet.** A paper recorded later changes an old quarter, and the return says so at its head. `reporting.tax_line` has the
+  row's `event_seq` ready for it, and whether the business was registered on the paper's day.
 
 ## 27. Task 9a in detail: the grouped orders import
 

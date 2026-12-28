@@ -1,0 +1,14 @@
+# evidence: T7a4-gst-return-older-17-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/tax-lines-mutations.sh what is undone is not in it
+# when: 2026-12-28T23:20:27Z
+# commit: 40367768 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/tax-lines-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   what is undone is not in it: 2 test(s) fail (asked the tests of last time)
+           a_filed_month_stays
+           a_shop_s_lines_are_its_own
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

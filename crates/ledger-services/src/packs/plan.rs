@@ -128,6 +128,7 @@ fn retiring(kind: &str, code: &str) -> Option<(&'static str, Value)> {
         }
         "tax_code" => ("taxcode.retire", serde_json::json!({"code": code})),
         "template" => ("template.retire", serde_json::json!({"code": code})),
+        "tax_return" => ("taxreturn.retire", serde_json::json!({"code": code})),
         "setting" => ("setting.retire", serde_json::json!({"code": code})),
         "dimension_value" => {
             let (dimension, value) = two('/')?;
@@ -140,11 +141,18 @@ fn retiring(kind: &str, code: &str) -> Option<(&'static str, Value)> {
     })
 }
 
-/// The kinds of the installer's five sections of task 3 (M8): an upgrade drops one by its retiring command.
-const SECTIONS_OF_TASK_3: [&str; 5] = ["doc_type", "link_kind", "tax_code", "template", "setting"];
-/// Those an upgrade changes in place: a document type (its counter never), a tax code, a template, a setting (a
-/// business's own value stays). A link kind is only its identity: added or dropped.
-const CHANGED_IN_PLACE: [&str; 4] = ["doc_type", "tax_code", "template", "setting"];
+/// The kinds of the installer's sections of tasks 3 and 7a (M8): an upgrade drops one by its retiring command.
+const SECTIONS_OF_TASK_3: [&str; 6] = [
+    "doc_type",
+    "link_kind",
+    "tax_code",
+    "template",
+    "tax_return",
+    "setting",
+];
+/// Those an upgrade changes in place: a document type (its counter never), a tax code, a template, a tax
+/// return, a setting (a business's own value stays). A link kind is only its identity: added or dropped.
+const CHANGED_IN_PLACE: [&str; 5] = ["doc_type", "tax_code", "template", "tax_return", "setting"];
 
 /// An object's kind, in words.
 fn words(kind: &str) -> String {
@@ -237,8 +245,28 @@ fn misfit(spec: &InputSpec, value: &toml::Value) -> Option<String> {
     }
 }
 
-/// The codes an input names: a text, or a list of texts.
+/// The codes an input names: a text, or a list of texts; `lines.codes` those of each entry of `lines`, each once.
 fn named(entry: &Table, input: &str) -> Vec<String> {
+    if let Some((list, inner)) = input.split_once('.') {
+        let mut codes: Vec<String> = Vec::new();
+        for line in entry
+            .get(list)
+            .and_then(toml::Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            for code in line
+                .as_table()
+                .map(|line| named(line, inner))
+                .unwrap_or_default()
+            {
+                if !codes.contains(&code) {
+                    codes.push(code);
+                }
+            }
+        }
+        return codes;
+    }
     match entry.get(input) {
         Some(toml::Value::String(code)) => vec![code.clone()],
         Some(toml::Value::Array(items)) => items
@@ -1277,6 +1305,12 @@ fn check_entry(
             );
             for unknown in ledger_control::templates::unknown_names(&given, printed) {
                 fault(unknown);
+            }
+        }
+        "tax_return" => {
+            let given = json(&toml::Value::Table(entry.clone()));
+            for wrong in ledger_control::tax_returns::faults(&given) {
+                fault(wrong);
             }
         }
         "setting" => {

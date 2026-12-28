@@ -339,6 +339,8 @@ async fn the_registry_is_served() {
         "taxcode.retire",
         "template.define",
         "template.retire",
+        "taxreturn.define",
+        "taxreturn.retire",
         "setting.define",
         "setting.retire",
         "setting.set",

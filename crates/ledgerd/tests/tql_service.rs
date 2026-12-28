@@ -100,7 +100,9 @@ fn flag_of(spec: &InputSpec) -> String {
 
 #[tokio::test]
 async fn cli_010_every_command_and_read_of_the_registry_is_reached_through_tql() {
-    let (_db, service, owner) = shop().await;
+    let (db, service, owner) = shop().await;
+    // half each: what only the installer runs counts as a guess, and a key that guesses too often rests
+    let keys = [owner, db.credential("owner").await];
     let registry = support::registry();
     let all = registry
         .commands
@@ -119,7 +121,7 @@ async fn cli_010_every_command_and_read_of_the_registry_is_reached_through_tql()
         if is_command {
             arguments.push("--dry-run".into());
         }
-        let (code, reply) = tql(&service, &owner, &arguments);
+        let (code, reply) = tql(&service, &keys[reached % 2], &arguments);
         let correlation = reply["correlation_id"].as_str().unwrap_or_default();
         assert!(
             correlation.starts_with(&format!("{}-", info.name)),

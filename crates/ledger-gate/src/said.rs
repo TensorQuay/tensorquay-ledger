@@ -8,7 +8,7 @@ use super::*;
 
 /// The decimal inputs that are money, in the business's one currency; any other decimal is in `AMOUNTS_OF_GOODS`. A test
 /// over the registry asks of each new one which it is.
-pub const MONEY: [&str; 9] = [
+pub const MONEY: [&str; 10] = [
     "unit_price",
     "shipping",
     "tax_stated",
@@ -18,6 +18,7 @@ pub const MONEY: [&str; 9] = [
     "fee",
     "net",
     "unit_cost",
+    "small",
 ];
 pub const AMOUNTS_OF_GOODS: [&str; 7] = [
     "quantity",

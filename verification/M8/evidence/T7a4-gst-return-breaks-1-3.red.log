@@ -1,0 +1,36 @@
+# evidence: T7a4-gst-return-breaks-1-3 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T7a4-gst-return-mutations.sh the pack changes another thing a sale of before the registration, undone after it, is named apart from it GST paid before the registration is set off against what was charged after the registration is before it a code no box knows is dropped the return is of all the months asked a registration with a gap is one return nobody is told when the registration begins revenue counts what isn't in the days revenue has its books' sign
+# when: 2026-12-28T22:59:54Z
+# commit: 40367768 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T7a4-gst-return-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   the pack changes another thing: 1 test(s) fail (asked every test)
+           the_new_version_only_adds_the_return
+CAUGHT   a sale of before the registration, undone after it, is named apart from it: 1 test(s) fail (asked every test)
+           gst_charged_before_the_registration
+CAUGHT   GST paid before the registration is set off against what was charged: 1 test(s) fail (asked every test)
+           gst_charged_before_the_registration
+CAUGHT   after the registration is before it: 1 test(s) fail (asked every test)
+           the_last_return
+CAUGHT   a code no box knows is dropped: 1 test(s) fail (asked every test)
+           what_stands_in_no_box_is_said
+CAUGHT   the return is of all the months asked: 2 test(s) fail (asked every test)
+           gst_charged_before_the_registration
+           registered_in_the_middle_of_a_quarter
+CAUGHT   a registration with a gap is one return: 1 test(s) fail (asked every test)
+           a_registration_with_a_gap_is_two_returns
+CAUGHT   nobody is told when the registration begins: 1 test(s) fail (asked every test)
+           registered_in_the_middle_of_a_quarter
+CAUGHT   revenue counts what isn't in the days: 1 test(s) fail (asked every test)
+           the_last_return
+CAUGHT   revenue has its books' sign: 5 test(s) fail (asked every test)
+           gst_charged_before_the_registration
+           sgp_001_a_quarter_by_hand
+           sgp_002_net_gst_under_five_dollars
+           takings_by_hand_are_named
+           the_last_return
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -364,12 +364,14 @@ fn asked(s: &Shop, request: &str, batch: &str) -> BTreeMap<&'static str, Vec<Val
     ])
 }
 
-/// Reads of the set-up that need a table, a calculation or an answers file of their own: no record of the shop is in them.
+/// Reads that need a table, a calculation, an answers file or a country's pack of their own: no record of the shop is in them but the numbers
+/// of a tax return's papers.
 const NOT_ASKED: &[&str] = &[
     "calculation.explain",
     "raterow.find",
     "setup.answer",
     "setup.plan",
+    "taxreturn.get",
 ];
 
 #[tokio::test]
