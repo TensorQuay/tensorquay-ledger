@@ -17,7 +17,7 @@ write `scripts/ledgerd --name <your install>` for it.
 
 ```sh
 ledgerd pack install packs/country/sg-1.1.toml
-ledgerd pack install packs/domain/stock-1.4.toml
+ledgerd pack install packs/domain/stock-1.5.toml
 ledgerd pack install packs/domain/customers-1.2.toml
 ledgerd pack install packs/domain/sales-1.5.toml
 ledgerd pack install packs/trade/fashion-retail-1.1.toml
@@ -95,7 +95,8 @@ tql party add --code ORCHARD --kind organisation --name "Orchard Supply" --roles
 tql stock receive --location LOC-BUGIS --supplier ORCHARD --line sku=COURT-38,quantity=10,unit_cost=46.00 --line sku=TOTE,quantity=5,unit_cost=40.00 --key delivery-1
 ```
 
-The goods are on the shelf, and `RECEIVED-NOT-BILLED` says what you owe for them until the supplier's bill is paid.
+The goods are on the shelf, and `RECEIVED-NOT-BILLED` says what you owe for them until the supplier's bill is paid. They came yesterday and you type
+it today? Add `--effective-at 2026-12-14T15:00:00+08:00`: they stand on their own day.
 
 ## You sell
 

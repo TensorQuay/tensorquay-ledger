@@ -1,0 +1,31 @@
+# evidence: earlier-delivery-older-16-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/run-world-mutations.sh the balances are not compared the goods of a day are not asked no day is asked again rows left out are taken for all a day that differs is passed over a finished run compares nothing a command that failed is passed over any refusal will do what is sold and must not be passes the differences beyond ten are not counted
+# when: 2026-12-28T02:30:59Z
+# commit: ec80d6aa clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/run-world-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   the balances are not compared: 1 test(s) fail (asked the tests of last time)
+           sim_033_what_is_booked_beside_it_is_named
+CAUGHT   the goods of a day are not asked: 1 test(s) fail (asked the tests of last time)
+           sim_034_what_nets_to_nothing_is_seen
+CAUGHT   no day is asked again: 1 test(s) fail (asked the tests of last time)
+           sim_034_what_nets_to_nothing_is_seen
+CAUGHT   rows left out are taken for all: 1 test(s) fail (asked the tests of last time)
+           run_world::tests::a_list_cut_short_is_a_fault
+CAUGHT   a day that differs is passed over: 1 test(s) fail (asked the tests of last time)
+           sim_033_what_is_booked_beside_it_is_named
+CAUGHT   a finished run compares nothing: 1 test(s) fail (asked the tests of last time)
+           sim_032_stopped_and_gone_on_with_is_one_run
+CAUGHT   a command that failed is passed over: 1 test(s) fail (asked the tests of last time)
+           run_world::tests::a_command_becomes_what_it_must_or_the_run_ends
+CAUGHT   any refusal will do: 1 test(s) fail (asked the tests of last time)
+           run_world::tests::a_command_becomes_what_it_must_or_the_run_ends
+CAUGHT   what is sold and must not be passes: 1 test(s) fail (asked the tests of last time)
+           run_world::tests::a_command_becomes_what_it_must_or_the_run_ends
+CAUGHT   the differences beyond ten are not counted: 1 test(s) fail (asked the tests of last time)
+           run_world::tests::what_differs_is_named_and_the_rest_counted
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

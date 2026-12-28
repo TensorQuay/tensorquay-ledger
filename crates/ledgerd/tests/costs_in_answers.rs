@@ -741,6 +741,7 @@ async fn work(w: &mut Work<'_>, days: &(String, String)) {
         .await;
     }
     for (read, inputs) in [
+        ("stock.list", json!({})),
         ("stock.low", json!({"all": true})),
         ("report.run", json!({"code": "by-account"})),
         ("stock.uncosted", json!({})),

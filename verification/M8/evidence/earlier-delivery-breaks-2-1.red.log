@@ -1,0 +1,33 @@
+# evidence: earlier-delivery-breaks-2-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/shelf-mutations.sh an article that isn't there gives no answer a closed article answers with none what is promised counts as free what is on its way isn't told another shop's shelf is told a place out of reach is told from one that isn't there a barcode finds nothing the way to a shop is a shelf the other shop is told though nobody said so an agent is told of the other shop
+# when: 2026-12-28T02:53:32Z
+# commit: e757f74c clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/shelf-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   an article that isn't there gives no answer: 2 test(s) fail (asked every test)
+           stk_030_have_you_a_38
+           stk_032_in_reach_and_without_a_cost
+CAUGHT   a closed article answers with none: 1 test(s) fail (asked every test)
+           stk_031_promised_coming_and_closed
+CAUGHT   what is promised counts as free: 1 test(s) fail (asked every test)
+           stk_031_promised_coming_and_closed
+CAUGHT   what is on its way isn't told: 1 test(s) fail (asked every test)
+           stk_031_promised_coming_and_closed
+CAUGHT   another shop's shelf is told: 2 test(s) fail (asked every test)
+           stk_030_have_you_a_38
+           stk_032_in_reach_and_without_a_cost
+CAUGHT   a place out of reach is told from one that isn't there: 1 test(s) fail (asked every test)
+           stk_032_in_reach_and_without_a_cost
+CAUGHT   a barcode finds nothing: 1 test(s) fail (asked every test)
+           stk_030_have_you_a_38
+CAUGHT   the way to a shop is a shelf: 1 test(s) fail (asked every test)
+           stk_032_in_reach_and_without_a_cost
+CAUGHT   the other shop is told though nobody said so: 1 test(s) fail (asked every test)
+           stk_033_the_other_shop_in_words
+CAUGHT   an agent is told of the other shop: 1 test(s) fail (asked every test)
+           stk_033_the_other_shop_in_words
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

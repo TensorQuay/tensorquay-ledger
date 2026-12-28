@@ -1003,6 +1003,21 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
 - **A night that failed** (core migration 0087): `tql status` forgot it within minutes, as the jobs that run every fifteen seconds pushed it out.
   It stays now until the job runs again. Look once after the upgrade. The runs of those jobs that did nothing go after 30 days, the failed
   ones after a year, up to a minute's work each night: the first nights clear what has gathered.
+- **"Have you a 38?"** `tql stock list --item SHOE` (or `--sku`, a barcode too): every size at every place the reader sees, on hand, promised, free
+  and on its way; `--location` alone: what lies there. Staff may, and their agents; it says no cost to anybody. For the assistant agent it comes with
+  version 1.5 of the stock pack: `ledgerd pack upgrade`.
+- **Two shops:** staff of one aren't told what the other has. To let them read it in words ("last one"), for an article they name:
+  `tql setting set --code stock.other_shops --value true` (version 1.5 of the stock pack). An agent is never told. The guided set-up doesn't ask it.
+- **Goods that came yesterday** (or in the month before): `tql stock receive ... --effective-at 2027-01-31T15:00:00+08:00`. The goods, their value and what
+  you owe stand on that day, so its month's end is right. Never in the future. A loss takes the same: `tql stock adjust ... --effective-at`.
+  - **What was sold in between keeps the cost it was sold at.** The answer says how many (`sold_since`), and their cost to who may read it. Where you
+    sold more than the books had, before the delivery was entered, those stand at the cost known then. The delivery settles the difference on its **own**
+    day, not on the day they were sold: with a month's end between, it is in the earlier month. The answer says so (`settled`). Type deliveries in before
+    you look at a month.
+  - **By staff it waits for approval** (version 1.5 of the stock pack; until you upgrade it, it does not). An agent's waits for its person.
+  - A delivery or a loss that waited stands on the day it was asked, no longer on the day somebody said yes.
+  - **Not a delivery of before you opened your stock:** what lay there on that day was counted by `tql stock open`, so it would be there twice.
+  - A loss is checked against what lies there now, not on that day. Undone, a delivery goes back today, not on its day.
 - **Closing a shop** (core migration 0088): it closes only when it is empty: no goods in it or on their way to it, no open count, no hold. The
   refusal names what is in the way. Before, goods in a closed shop could not be got out, and could still be sent into it.
   **Collect first what is owed to it:** a closed shop's invoice takes no payment, and what it sold can't be refunded. Its answer says how many

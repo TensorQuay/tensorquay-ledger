@@ -7,7 +7,7 @@
 //!
 //! - **The shop:** one place, `LOC-BUSY`; styles in ten sizes, prices and usual costs as in `shop-small`. One style in five is
 //!   popular and gets four of five sales, so some shelves empty fast and others stand for months.
-//! - **Before the doors open,** a delivery (`stock.receive`) for each style that runs low: all of them on the first day.
+//! - **Before the doors open,** at eight, a delivery (`stock.receive`) for each style that runs low: all of them on the first day.
 //! - **Sales** (`sale.record`), GST included, in cash, by card or by PayNow. **Refunds** (`refund.record`) from the second day,
 //!   one for fifty sales, of a pair sold in the last days, back on the shelf at the cost its sale took.
 //! - **Every thirtieth day** somebody sells one pair more than there is: refused, and nothing moves.
@@ -43,6 +43,7 @@ const METHODS: [(&str, &str); 3] = [
 /// The sold pairs that may still come back: the last ones only.
 const MAY_COME_BACK: usize = 400;
 const OVERSOLD_EVERY: u32 = 30;
+const DELIVERED_AT: u32 = 8;
 const OPENS_AT: i64 = 10 * 3_600;
 const OPEN_FOR: i64 = 11 * 3_600;
 
@@ -59,7 +60,7 @@ pub enum Want {
 pub struct Day {
     pub date: Date,
     pub calls: Vec<(Call, Want)>,
-    /// What the day's sales and refunds moved, in and out apart: "SALES out" in cents, "B0001-36 LOC-BUSY out" in the key's
+    /// What the day's deliveries, sales and refunds moved, in and out apart: "SALES out" in cents, "B0001-36 LOC-BUSY out" in the key's
     /// units. Apart, as a sale booked twice and taken back nets to nothing. What they did not move is left out.
     pub moved: BTreeMap<String, i64>,
 }
@@ -241,19 +242,24 @@ impl Busy {
                     }
                     self.stock.receive(&code, pairs * ONE, pairs * cost)?;
                     *self.supplied.entry(code.clone()).or_default() -= pairs * ONE;
+                    moves(&mut day.moved, &format!("{code} {PLACE}"), pairs * ONE);
+                    moves(
+                        &mut day.moved,
+                        &format!("{code} BND-SUPPLIERS"),
+                        -pairs * ONE,
+                    );
                     value += pairs * cost;
                     lines.push(
                         json!({"sku": code, "quantity": pairs.to_string(), "unit_cost": money_text(cost)}),
                     );
                 }
             }
-            // a delivery takes no day: it is booked on the service's own, and stands in the balances alone
-            let undated = &mut BTreeMap::new();
-            self.book(undated, "INVENTORY", value);
-            self.book(undated, "RECEIVED-NOT-BILLED", -value);
+            self.book(&mut day.moved, "INVENTORY", value);
+            self.book(&mut day.moved, "RECEIVED-NOT-BILLED", -value);
+            let at = self.zone.at(day.date, DELIVERED_AT, 0, 0)?;
             let call = self.call(
                 "stock.receive",
-                json!({"location": PLACE, "supplier": SUPPLIER, "lines": lines}),
+                json!({"location": PLACE, "supplier": SUPPLIER, "lines": lines, "effective_at": self.zone.text(at)}),
                 &format!("{}-in-{n}", self.done + 1),
             );
             day.calls.push((call, Want::Recorded));

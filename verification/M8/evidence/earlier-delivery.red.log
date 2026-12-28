@@ -1,0 +1,157 @@
+# evidence: earlier-delivery (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test earlier_delivery --test shelf || r=1; exit $r
+# when: 2026-12-28T01:34:23Z
+# commit: ec80d6aa with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 6.34s
+     Running tests/earlier_delivery.rs (target/debug/build/ledgerd/8ecb7e025f1d0c18/out/earlier_delivery-8ecb7e025f1d0c18)
+
+running 11 tests
+test a_delivery_stands_on_the_day_it_came ... FAILED
+test a_loss_on_the_way_is_not_before_the_sending ... FAILED
+test a_sale_of_before_that_came_back_hides_nothing ... FAILED
+test a_loss_stands_on_the_day_it_happened ... FAILED
+test what_came_back_was_not_sold ... FAILED
+test an_earlier_day_by_staff_waits_and_stands_on_its_day ... FAILED
+test a_yes_to_the_day_is_no_yes_to_the_cost ... FAILED
+test the_guard_goes_by_the_order_of_entry ... FAILED
+test what_was_sold_before_it_was_entered_is_settled_on_its_day_and_said ... FAILED
+test what_was_sold_since_keeps_its_cost_and_is_said ... FAILED
+test what_is_still_to_come_is_refused ... FAILED
+
+failures:
+
+---- a_delivery_stands_on_the_day_it_came stdout ----
+
+thread 'a_delivery_stands_on_the_day_it_came' (2062818) panicked at crates/ledgerd/tests/earlier_delivery.rs:28:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_loss_on_the_way_is_not_before_the_sending stdout ----
+
+thread 'a_loss_on_the_way_is_not_before_the_sending' (2062819) panicked at crates/ledgerd/tests/earlier_delivery.rs:28:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- a_sale_of_before_that_came_back_hides_nothing stdout ----
+
+thread 'a_sale_of_before_that_came_back_hides_nothing' (2062822) panicked at crates/ledgerd/tests/earlier_delivery.rs:28:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- a_loss_stands_on_the_day_it_happened stdout ----
+
+thread 'a_loss_stands_on_the_day_it_happened' (2062820) panicked at crates/ledgerd/tests/earlier_delivery.rs:28:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- what_came_back_was_not_sold stdout ----
+
+thread 'what_came_back_was_not_sold' (2068020) panicked at crates/ledgerd/tests/earlier_delivery.rs:28:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- an_earlier_day_by_staff_waits_and_stands_on_its_day stdout ----
+
+thread 'an_earlier_day_by_staff_waits_and_stands_on_its_day' (2068018) panicked at crates/ledgerd/tests/earlier_delivery.rs:28:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- a_yes_to_the_day_is_no_yes_to_the_cost stdout ----
+
+thread 'a_yes_to_the_day_is_no_yes_to_the_cost' (2067969) panicked at crates/ledgerd/tests/earlier_delivery.rs:28:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- the_guard_goes_by_the_order_of_entry stdout ----
+
+thread 'the_guard_goes_by_the_order_of_entry' (2068019) panicked at crates/ledgerd/tests/earlier_delivery.rs:28:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- what_was_sold_before_it_was_entered_is_settled_on_its_day_and_said stdout ----
+
+thread 'what_was_sold_before_it_was_entered_is_settled_on_its_day_and_said' (2072163) panicked at crates/ledgerd/tests/earlier_delivery.rs:28:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- what_was_sold_since_keeps_its_cost_and_is_said stdout ----
+
+thread 'what_was_sold_since_keeps_its_cost_and_is_said' (2072180) panicked at crates/ledgerd/tests/earlier_delivery.rs:28:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- what_is_still_to_come_is_refused stdout ----
+
+thread 'what_is_still_to_come_is_refused' (2072133) panicked at crates/ledgerd/tests/earlier_delivery.rs:28:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+
+failures:
+    a_delivery_stands_on_the_day_it_came
+    a_loss_on_the_way_is_not_before_the_sending
+    a_loss_stands_on_the_day_it_happened
+    a_sale_of_before_that_came_back_hides_nothing
+    a_yes_to_the_day_is_no_yes_to_the_cost
+    an_earlier_day_by_staff_waits_and_stands_on_its_day
+    the_guard_goes_by_the_order_of_entry
+    what_came_back_was_not_sold
+    what_is_still_to_come_is_refused
+    what_was_sold_before_it_was_entered_is_settled_on_its_day_and_said
+    what_was_sold_since_keeps_its_cost_and_is_said
+
+test result: FAILED. 0 passed; 11 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.75s
+
+error: test failed, to rerun pass `-p ledgerd --test earlier_delivery`
+     Running tests/shelf.rs (target/debug/build/ledgerd/c8c1a3e6d9144da9/out/shelf-c8c1a3e6d9144da9)
+
+running 5 tests
+test stk_032_in_reach_and_without_a_cost ... FAILED
+test stk_031_promised_coming_and_closed ... FAILED
+test stk_033_the_other_shop_in_words ... FAILED
+test stk_030_have_you_a_38 ... FAILED
+test stk_034_a_full_shelf_comes_in_pages ... FAILED
+
+failures:
+
+---- stk_032_in_reach_and_without_a_cost stdout ----
+
+thread 'stk_032_in_reach_and_without_a_cost' (2075946) panicked at crates/ledgerd/tests/shelf.rs:123:18:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- stk_031_promised_coming_and_closed stdout ----
+
+thread 'stk_031_promised_coming_and_closed' (2075945) panicked at crates/ledgerd/tests/shelf.rs:123:18:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- stk_033_the_other_shop_in_words stdout ----
+
+thread 'stk_033_the_other_shop_in_words' (2075947) panicked at crates/ledgerd/tests/shelf.rs:123:18:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- stk_030_have_you_a_38 stdout ----
+
+thread 'stk_030_have_you_a_38' (2075944) panicked at crates/ledgerd/tests/shelf.rs:123:18:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- stk_034_a_full_shelf_comes_in_pages stdout ----
+
+thread 'stk_034_a_full_shelf_comes_in_pages' (2078638) panicked at crates/ledgerd/tests/shelf.rs:123:18:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+
+failures:
+    stk_030_have_you_a_38
+    stk_031_promised_coming_and_closed
+    stk_032_in_reach_and_without_a_cost
+    stk_033_the_other_shop_in_words
+    stk_034_a_full_shelf_comes_in_pages
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.70s
+
+error: test failed, to rerun pass `-p ledgerd --test shelf`
+error: 2 targets failed:
+    `-p ledgerd --test earlier_delivery`
+    `-p ledgerd --test shelf`
+# ----
+# exit code: 1

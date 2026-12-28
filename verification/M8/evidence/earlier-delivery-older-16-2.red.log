@@ -1,0 +1,28 @@
+# evidence: earlier-delivery-older-16-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/run-world-mutations.sh the days before are sent again under other keys in and out are netted a pair comes back at the cost of today the pairs that may come back pile up what a day moved is not compared the state is written before the day is compared
+# when: 2026-12-28T02:32:30Z
+# commit: ec80d6aa clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/run-world-mutations.sh: 6 break(s), 6 with tests that saw them last time
+CAUGHT   the days before are sent again under other keys: 2 test(s) fail (asked the tests of last time)
+           sim_024_every_day_of_a_busy_shop_agrees
+           sim_032_stopped_and_gone_on_with_is_one_run
+CAUGHT   in and out are netted: 3 test(s) fail (asked the tests of last time)
+           sim_024_every_day_of_a_busy_shop_agrees
+           sim_032_stopped_and_gone_on_with_is_one_run
+           world::shop_busy::tests::its_own_books_close_every_day
+CAUGHT   a pair comes back at the cost of today: 2 test(s) fail (asked the tests of last time)
+           sim_024_every_day_of_a_busy_shop_agrees
+           world::shop_busy::tests::its_own_books_close_every_day
+CAUGHT   the pairs that may come back pile up: 1 test(s) fail (asked the tests of last time)
+           world::shop_busy::tests::it_keeps_what_a_shop_keeps
+CAUGHT   what a day moved is not compared: 2 test(s) fail (asked the tests of last time)
+           sim_033_what_is_booked_beside_it_is_named
+           sim_034_what_nets_to_nothing_is_seen
+CAUGHT   the state is written before the day is compared: 1 test(s) fail (asked the tests of last time)
+           sim_033_what_is_booked_beside_it_is_named
+restored: the tests pass again on the code as it is
+breaks: 6 caught (6 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -1,0 +1,31 @@
+# evidence: earlier-delivery-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/earlier-delivery-mutations.sh what was sold before that day counts nothing is said of a day whose cost changed what is settled is said to keep its cost a delivery that waited stands on the day of the yes staff enter an earlier day unasked the busy shop's deliveries have no day
+# when: 2026-12-28T02:51:30Z
+# commit: e757f74c clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/earlier-delivery-mutations.sh: 6 break(s), 0 with tests that saw them last time
+CAUGHT   what was sold before that day counts: 2 test(s) fail (asked every test)
+           a_sale_of_before_that_came_back_hides_nothing
+           what_came_back_was_not_sold
+CAUGHT   nothing is said of a day whose cost changed: 2 test(s) fail (asked every test)
+           what_was_sold_before_it_was_entered_is_settled_on_its_day_and_said
+           what_was_sold_since_keeps_its_cost_and_is_said
+CAUGHT   what is settled is said to keep its cost: 2 test(s) fail (asked every test)
+           what_was_sold_before_it_was_entered_is_settled_on_its_day_and_said
+           what_was_sold_since_keeps_its_cost_and_is_said
+CAUGHT   a delivery that waited stands on the day of the yes: 1 test(s) fail (asked every test)
+           every_command_with_a_day_says_what_it_dates
+CAUGHT   staff enter an earlier day unasked: 3 test(s) fail (asked every test)
+           a_yes_to_the_day_is_no_yes_to_the_cost
+           an_earlier_day_by_staff_waits_and_stands_on_its_day
+           what_was_sold_since_keeps_its_cost_and_is_said
+CAUGHT   the busy shop's deliveries have no day: 4 test(s) fail (asked every test)
+           sim_024_every_day_of_a_busy_shop_agrees
+           sim_032_stopped_and_gone_on_with_is_one_run
+           sim_033_what_is_booked_beside_it_is_named
+           sim_034_what_nets_to_nothing_is_seen
+restored: the tests pass again on the code as it is
+breaks: 6 caught (0 by the tests of last time, 6 by every test), 0 missed or not run
+# ----
+# exit code: 1

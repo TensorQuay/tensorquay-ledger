@@ -14,7 +14,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 K=crates/ledger-mod-stock/migrations/0009_receive_guard.sql
 P=packs/domain/stock-1.3.toml
 A=crates/ledger-mod-stock/src/lib.rs
-files="$K $P $A"
+# mod_stock.cost_until_now is restated where goods got a day of their own
+DAY=crates/ledger-mod-stock/migrations/0012_earlier_day.sql
+files="$DAY $K $P $A"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -60,34 +62,34 @@ breaks() {
   fi
 }
 
-breaks 'the point is one the asker moves' $K \
+breaks 'the point is one the asker moves' $DAY \
   'order by r.another desc, case when r.another then -r.seq else r.seq end' \
   'order by r.seq desc'
-breaks 'without another, the last receipt is the point' $K \
+breaks 'without another, the last receipt is the point' $DAY \
   'case when r.another then -r.seq else r.seq end' \
   '-r.seq'
-breaks 'of others, the first is the point' $K \
+breaks 'of others, the first is the point' $DAY \
   'case when r.another then -r.seq else r.seq end' \
   'r.seq'
-breaks 'an agent is somebody else' $K \
+breaks 'an agent is somebody else' $DAY \
   'coalesce(w.on_behalf_of, w.actor_id) <> $2 or' \
   'w.actor_id <> $2 or'
 breaks 'an agent is asked as itself' $K \
   'select coalesce(a.principal_id, a.id) into person' \
   'select a.id into person'
-breaks 'a yes moves nothing' $K \
-  ' or coalesce(w.approved_by <> $2, false) as another' \
+breaks 'a yes moves nothing' $DAY \
+  ' or coalesce(w.approved_by <> $2 and w.about_cost, false) as another' \
   ' as another'
-breaks 'any yes moves the point' $K \
-  'coalesce(w.approved_by <> $2, false)' \
-  'w.approved_by is not null'
-breaks 'the point is one of a receipt undone' $K \
+breaks 'any yes moves the point' $DAY \
+  'coalesce(w.approved_by <> $2 and w.about_cost, false)' \
+  '(w.approved_by is not null)'
+breaks 'the point is one of a receipt undone' $DAY \
   'and not exists (select 1 from kernel.entry r where r.business_id = b.id and r.reverses_entry_id = x.id)' \
   'and true'
-breaks 'an opening is no receipt' $K \
+breaks 'an opening is no receipt' $DAY \
   'x.command in ('\''stock.receive'\'', '\''stock.open'\'')' \
   'x.command in ('\''stock.receive'\'')'
-breaks 'two lines of one receipt: the plain mean' $K \
+breaks 'two lines of one receipt: the plain mean' $DAY \
   'select pg_catalog.sum((l ->> '\''quantity'\'')::numeric * (l ->> '\''unit_cost'\'')::numeric)' \
   'select pg_catalog.avg((l ->> '\''unit_cost'\'')::numeric) * pg_catalog.sum((l ->> '\''quantity'\'')::numeric)'
 breaks 'only dearer is far' $K \

@@ -122,7 +122,7 @@ const AREAS: [(&str, &str, &[&str]); 7] = [
 ];
 
 /// What a shop's day asks for most: a fixed list, not counted from what people do here, which is no agent's business.
-const OFTEN: [&str; 10] = [
+const OFTEN: [&str; 11] = [
     "business.describe",
     "sale.record",
     "refund.record",
@@ -130,6 +130,7 @@ const OFTEN: [&str; 10] = [
     "payment.record",
     "document.get",
     "customer.get",
+    "stock.list",
     "stock.low",
     "approval.list",
     "task.list",

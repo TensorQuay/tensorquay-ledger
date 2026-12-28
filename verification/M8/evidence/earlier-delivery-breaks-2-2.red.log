@@ -1,0 +1,32 @@
+# evidence: earlier-delivery-breaks-2-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/shelf-mutations.sh the last one over there is just one of many what is promised over there is offered the other shop is told for one place asked for the hint is told to who can't set it a page begins again where it ended the last page says there is more the assistant doesn't read the shelf the other shop has a line for its stockroom half a piece is the last one a service is asked for in the other shop
+# when: 2026-12-28T03:17:29Z
+# commit: e757f74c clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/shelf-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   the last one over there is just one of many: 1 test(s) fail (asked every test)
+           stk_033_the_other_shop_in_words
+CAUGHT   what is promised over there is offered: 1 test(s) fail (asked every test)
+           stk_033_the_other_shop_in_words
+CAUGHT   the other shop is told for one place asked for: 1 test(s) fail (asked every test)
+           stk_033_the_other_shop_in_words
+CAUGHT   the hint is told to who can't set it: 1 test(s) fail (asked every test)
+           stk_033_the_other_shop_in_words
+CAUGHT   a page begins again where it ended: 1 test(s) fail (asked every test)
+           stk_034_a_full_shelf_comes_in_pages
+CAUGHT   the last page says there is more: 1 test(s) fail (asked every test)
+           stk_034_a_full_shelf_comes_in_pages
+CAUGHT   the assistant doesn't read the shelf: 2 test(s) fail (asked every test)
+           stk_032_in_reach_and_without_a_cost
+           stk_033_the_other_shop_in_words
+CAUGHT   the other shop has a line for its stockroom: 1 test(s) fail (asked every test)
+           stk_033_the_other_shop_in_words
+CAUGHT   half a piece is the last one: 1 test(s) fail (asked every test)
+           stk_033_the_other_shop_in_words
+CAUGHT   a service is asked for in the other shop: 1 test(s) fail (asked every test)
+           stk_033_the_other_shop_in_words
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

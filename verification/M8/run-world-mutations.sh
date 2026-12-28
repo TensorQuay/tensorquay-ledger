@@ -62,7 +62,7 @@ breaks() {
 breaks 'the balances are not compared' $R \
   '        &shop.balances(),' '        &record_map(&reply)?,'
 breaks 'the goods of a day are not asked' $R \
-  '    moved.extend(goods_of(client, &date)?);' '    moved.extend(day.moved.iter().filter(|(what, _)| what.contains('\''-'\'')).map(|(what, n)| (what.clone(), *n)));'
+  '    moved.extend(goods_of(client, &date, each)?);' '    moved.extend(day.moved.iter().filter(|(what, _)| what.contains('\''-'\'')).map(|(what, n)| (what.clone(), *n)));'
 breaks 'no day is asked again' $R \
   '        report.problems = compare_again(client, &kept)?;' '        report.problems = Vec::new();'
 breaks 'rows left out are taken for all' $R \
@@ -89,7 +89,7 @@ breaks 'the pairs that may come back pile up' $B \
   '                if self.may_come_back.len() > MAY_COME_BACK {' '                if self.may_come_back.len() > MAY_COME_BACK * 99 {'
 
 breaks 'what a day moved is not compared' $R \
-  '        &day.moved,' '        &moved.clone(),'
+  '        &want,' '        &moved.clone(),'
 breaks 'the state is written before the day is compared' $R \
   '        report.compared += 1;' '        report.compared += 1; keep(state, &world, shop.done())?;'
 

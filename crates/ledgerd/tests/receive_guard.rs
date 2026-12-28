@@ -607,6 +607,13 @@ fn costs_in(value: &Value, found: &mut Vec<String>) {
     match value {
         Value::Object(fields) => {
             for (name, inner) in fields {
+                // a moment is no cost: at ten past, "10" stands in it
+                if ["_at", "_at_said", "_for"]
+                    .iter()
+                    .any(|end| name.ends_with(end))
+                {
+                    continue;
+                }
                 if [
                     "cost_moved",
                     "cost_minor",
