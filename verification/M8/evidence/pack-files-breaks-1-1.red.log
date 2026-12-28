@@ -1,0 +1,26 @@
+# evidence: pack-files-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/pack-files-mutations.sh a pack that changed goes by a pack that is gone goes by the packs for tests may not change either an old main counts as well as the newest where no main is known nothing is said what is committed on the branch counts as main's
+# when: 2026-12-28T15:38:46Z
+# commit: 3513d799 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/pack-files-mutations.sh: 6 break(s), 0 with tests that saw them last time
+CAUGHT   a pack that changed goes by: 3 test(s) fail (asked every test)
+           BLD-030 a pack in main has changed
+           BLD-030 and is refused once it is committed too
+           BLD-030 the newest main counts, not an old one beside it
+CAUGHT   a pack that is gone goes by: 1 test(s) fail (asked every test)
+           BLD-030 a pack in main is gone
+CAUGHT   the packs for tests may not change either: 1 test(s) fail (asked every test)
+           BLD-030 a version not in main yet may change, and a pack for tests
+CAUGHT   an old main counts as well as the newest: 1 test(s) fail (asked every test)
+           BLD-030 the newest main counts, not an old one beside it
+CAUGHT   where no main is known nothing is said: 1 test(s) fail (asked every test)
+           BLD-030 where no main is known it says so
+CAUGHT   what is committed on the branch counts as main's: 2 test(s) fail (asked every test)
+           BLD-030 a version not in main yet may change, and a pack for tests
+           BLD-030 and is refused once it is committed too
+restored: the tests pass again on the tool as it is
+breaks: 6 caught (0 by the tests of last time, 6 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# A pack's file that is in main never changes and never goes: a shop that installed it holds the file's digest, and is refused the
+# same version from another file. A change is a new version, in a file of its own. A pack that isn't in main yet is free, and so are the
+# packs for tests (packs/reference), which no shop installs.
+#   scripts/check-packs
+# Main is the newest commit this branch shares with a branch named main, here or on a remote.
+set -u
+root="$(git rev-parse --show-toplevel)" || exit 64
+cd "$root" || exit 64
+base=""; nearest=""
+for ref in $(git for-each-ref --format='%(refname)' refs/heads/main 'refs/remotes/*/main'); do
+  shared="$(git merge-base HEAD "$ref" 2>/dev/null)" || continue
+  away="$(git rev-list --count "$shared..HEAD")"
+  if [ -z "$nearest" ] || [ "$away" -lt "$nearest" ]; then nearest="$away"; base="$shared"; fi
+done
+[ -n "$base" ] || { echo "check-packs: no commit shared with a branch main is known here: fetch main, with its history" >&2; exit 64; }
+
+files="$(git ls-tree -r --name-only "$base" -- packs)" || exit 64
+bad=0; count=0
+while IFS= read -r file; do
+  case "$file" in packs/reference/*) continue ;; packs/*.toml) ;; *) continue ;; esac
+  count=$((count + 1))
+  if [ ! -f "$file" ]; then
+    echo "check-packs: $file is in main and is gone: a shop may have it, put it back"; bad=1
+  elif ! git show "$base:$file" | cmp -s - "$file"; then
+    echo "check-packs: $file is in main and has changed: put it back, and make the change in a new version"; bad=1
+  fi
+done <<< "$files"
+[ "$bad" -eq 0 ] && echo "check-packs: the $count packs of $(git rev-parse --short "$base") are as they were"
+exit "$bad"

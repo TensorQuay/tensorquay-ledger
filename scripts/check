@@ -9,6 +9,7 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 case "${1:-}" in
   --records)
     echo "== break anchors"; scripts/check-break-anchors
+    echo "== packs";         scripts/check-packs
     echo "== secrets";       scripts/scan-secrets --tree
     echo "== evidence";      scripts/audit-evidence
     echo "check: the records passed"; exit 0 ;;
