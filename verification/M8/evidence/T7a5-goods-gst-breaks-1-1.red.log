@@ -1,0 +1,59 @@
+# evidence: T7a5-goods-gst-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T7a5-goods-gst-mutations.sh who isn't registered claims the tax a blocked code is claimed tax not claimed is left out of the cost tax claimed is in the cost as well each line rounded by itself the tax is taken out of the cost, not put on it the rate of today the day by another clock registered or not as of today a code for sales is taken
+# when: 2026-12-29T02:59:10Z
+# commit: f8a84096 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T7a5-goods-gst-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   who isn't registered claims the tax: 4 test(s) fail (asked every test)
+           an_undoing_knows_what_was_paid_with_its_gst
+           claimed_from_the_day_of_the_registration
+           one_article_in_two_lines_each_with_its_own_tax
+           sgp_006_not_registered_buys_with_gst
+CAUGHT   a blocked code is claimed: 2 test(s) fail (asked every test)
+           a_blocked_receipt_costs_its_gst
+           each_line_by_its_own_code
+CAUGHT   tax not claimed is left out of the cost: 5 test(s) fail (asked every test)
+           a_blocked_receipt_costs_its_gst
+           an_undoing_knows_what_was_paid_with_its_gst
+           each_line_by_its_own_code
+           one_article_in_two_lines_each_with_its_own_tax
+           sgp_006_not_registered_buys_with_gst
+CAUGHT   tax claimed is in the cost as well: 8 test(s) fail (asked every test)
+           a_code_forgotten_is_put_right
+           a_delivery_that_settles_is_claimed_once
+           a_registered_receipt_claims_its_gst
+           an_undoing_knows_what_was_paid_with_its_gst
+           each_line_by_its_own_code
+           nobody_without_the_class_is_told_a_cost
+           sgp_012_one_rounding_for_a_delivery
+           the_tax_of_goods_received_is_a_cost
+CAUGHT   each line rounded by itself: 1 test(s) fail (asked every test)
+           sgp_012_one_rounding_for_a_delivery
+CAUGHT   the tax is taken out of the cost, not put on it: 13 test(s) fail (asked every test)
+           a_blocked_receipt_costs_its_gst
+           a_code_forgotten_is_put_right
+           a_delivery_that_settles_is_claimed_once
+           a_registered_receipt_claims_its_gst
+           an_undoing_knows_what_was_paid_with_its_gst
+           claimed_from_the_day_of_the_registration
+           each_line_by_its_own_code
+           nobody_without_the_class_is_told_a_cost
+           one_article_in_two_lines_each_with_its_own_tax
+           sgp_006_not_registered_buys_with_gst
+           sgp_012_one_rounding_for_a_delivery
+           the_rate_of_the_day_they_came
+           the_tax_of_goods_received_is_a_cost
+CAUGHT   the rate of today: 2 test(s) fail (asked every test)
+           claimed_from_the_day_of_the_registration
+           the_rate_of_the_day_they_came
+CAUGHT   the day by another clock: 1 test(s) fail (asked every test)
+           the_rate_of_the_day_they_came
+CAUGHT   registered or not as of today: 1 test(s) fail (asked every test)
+           claimed_from_the_day_of_the_registration
+CAUGHT   a code for sales is taken: 1 test(s) fail (asked every test)
+           codes_that_are_not_for_what_is_bought
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

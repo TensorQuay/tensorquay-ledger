@@ -407,6 +407,8 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | SGP-004 | Totals of S$999.99 and S$1,000.01, GST included | Each rendered | Simplified, then full tax invoice | 2 | B |
 | SGP-005 | Sales on 31 Dec 2023 and 1 Jan 2024 | Recorded | 8 %, then 9 % | 2 | B |
 | SGP-006 | A business not registered for GST | Buys stock with GST | The GST is in the stock's cost; no input tax | 2 | P |
+| SGP-011 | A registered business | Receives goods with `TX`, `ZP`, `BL`, without a code; undoes one | Claimed, or in the cost; boxes 5 and 7; what has no code is counted | 2 | P |
+| SGP-012 | Three lines of S$4.19 before GST, in one delivery | Received | S$1.13, not S$1.14 | 2 | B |
 | SGP-007 | Registration switched on from 1 Mar | Sales on 28 Feb and 1 Mar | Taxed from 1 Mar only; nothing earlier changes | 2 | B |
 | SGP-008 | An imported order whose `Taxes` differs by 3 cents | Applied | Flagged for a person; the platform's figure booked | 2 | N |
 | SGP-009 | A cash sale of S$12.32 | Paid in cash | S$12.30 paid; 2 cents to cash rounding | 2 | B |

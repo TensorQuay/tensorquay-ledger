@@ -131,6 +131,7 @@ async fn shop() -> Shop {
         ("sales.method.bank", "BANK"),
         ("sales.method.card", "CARD-CLEARING"),
         ("sales.receivable_account", "RECEIVABLE"),
+        ("tax.input_account", "GST-INPUT"),
         ("tax.rounding", "line"),
     ] {
         ok(
@@ -220,6 +221,16 @@ fn received(quantity: i64) -> Value {
     json!({"location": "LOC-BUGIS", "supplier": "P-SUPPLY",
            "lines": [{"sku": "SHOE-38", "quantity": quantity.to_string(), "unit_cost": "26.37"}]})
 }
+
+/// The same with the tax code of what the supplier charged: its paper has lines, a tax and a total, and a tax return reads them.
+fn received_with_tax(quantity: i64) -> Value {
+    let mut came = received(quantity);
+    came["lines"][0]["tax_code"] = json!("TX");
+    came
+}
+
+/// The owner's delivery with a tax code, before anybody else's work: eleven pairs, 290.07 and 26.11 of tax.
+const OWNERS_TAXED: &str = "GR-000003";
 
 /// Commands and reads that move no goods, make no paper of them and read none: what they answer is what they were given,
 /// or the business's set-up. Whoever adds one says here that it is so, or gives it a step in `work`.
@@ -362,7 +373,7 @@ const BOOKS: &[&str] = &[
     "report.query",
     "report.render",
     "report.run",
-    // the goods received, by their worth
+    // the goods received, by their worth; and, as the reports by tax, by article
     "taxreturn.get",
 ];
 
@@ -440,6 +451,19 @@ async fn amounts_of_goods(s: &Shop) -> BTreeSet<i64> {
     .unwrap()
     .into_iter()
     .collect();
+    // and what the papers of goods received say of them: the tax tells the cost as well as the total does
+    found.extend(
+        sqlx::query_scalar::<_, i64>(
+            "select distinct x.minor from kernel.document d \
+               join kernel.document_line l on l.business_id = d.business_id and l.document_id = d.id \
+              cross join lateral (values (d.total_minor), (d.tax_minor), (l.unit_price_minor), (l.total_minor), (l.tax_minor), \
+                                         (l.total_minor - l.tax_minor)) x(minor) \
+              where d.doc_type = 'stock_receipt' and x.minor is not null",
+        )
+        .fetch_all(&s._db.owner)
+        .await
+        .unwrap(),
+    );
     let values: Vec<Value> = sqlx::query_scalar(
         "select result -> 'valuation' from kernel.event where result ? 'valuation'",
     )
@@ -736,7 +760,16 @@ async fn work(w: &mut Work<'_>, days: &(String, String)) {
                 .await;
         }
     }
-    for number in [sold.as_str(), received.as_str()] {
+    // one's own delivery with a tax code, large enough for its tax to be looked for; the owner's where one's own waits
+    let taxed = w
+        .does("stock.receive", received_with_tax(7), "taxed", OWNERS_TAXED)
+        .await;
+    for number in [
+        sold.as_str(),
+        received.as_str(),
+        taxed.as_str(),
+        OWNERS_TAXED,
+    ] {
         w.reads("document.get", json!({"number": number})).await;
         w.reads(
             "document.render",
@@ -756,6 +789,17 @@ async fn work(w: &mut Work<'_>, days: &(String, String)) {
         ("record.get", json!({"type": "item", "code": "SHOE"})),
         ("export.records", json!({"type": "item"})),
         ("customer.get", json!({"party": "P-AMY"})),
+        ("customer.get", json!({"party": "P-SUPPLY"})),
+        ("record.get", json!({"type": "party", "code": "P-SUPPLY"})),
+        ("report.run", json!({"code": "tax-by-item"})),
+        (
+            "report.query",
+            json!({"measures": ["tax_value", "tax_amount", "tax_gross"], "group_by": ["item", "document"]}),
+        ),
+        (
+            "report.render",
+            json!({"format": "csv", "measures": ["tax_value"], "group_by": ["item"]}),
+        ),
         ("balance.list", json!({})),
         ("taxreturn.get", json!({"period": today[..7]})),
         ("event.list", json!({"limit": 100})),
@@ -776,6 +820,9 @@ async fn work(w: &mut Work<'_>, days: &(String, String)) {
     ] {
         w.reads(read, inputs).await;
     }
+    // undone: what an undoing answers, and what waits for a yes
+    w.does("event.reverse", json!({"event": taxed}), "un-taxed", "")
+        .await;
 }
 
 /// A rule of the business: what is lost over 10.00, by anybody.
@@ -860,6 +907,8 @@ async fn nobody_without_the_class_is_told_a_cost() {
     let report =
         json!({"code": "by-account", "measures": ["amount_total"], "group_by": ["account"]});
     ok(&s.g, "owner", "report.save", report, "report").await;
+    let by_item = json!({"code": "tax-by-item", "measures": ["tax_value"], "group_by": ["item"]});
+    ok(&s.g, "owner", "report.save", by_item, "by-item").await;
     a_tax_return(&s).await;
     let days: (String, String) = sqlx::query_as(
         "select (now() at time zone 'Asia/Singapore')::date::text, ((now() at time zone 'Asia/Singapore')::date + 7)::text",
@@ -872,6 +921,18 @@ async fn nobody_without_the_class_is_told_a_cost() {
     let mut dearer = received(3);
     dearer["lines"][0]["unit_cost"] = json!("31.11");
     ok(&s.g, "owner", "stock.receive", dearer, "dearer").await;
+    let taxed = ok(
+        &s.g,
+        "owner",
+        "stock.receive",
+        received_with_tax(11),
+        "taxed",
+    )
+    .await;
+    assert_eq!(
+        (&taxed["document"], &taxed["owed_minor"]),
+        (&json!(OWNERS_TAXED), &json!(31618))
+    );
     let mut loss = loss_over_10("approval");
     loss["roles"] = json!(["staff", "back-office-agent"]);
     ok(&s.g, "owner", "rule.set", loss, "loss").await;
@@ -923,6 +984,9 @@ async fn nobody_without_the_class_is_told_a_cost() {
         .filter(|name| !every.contains(*name) || told.done.contains(*name))
         .collect();
     let known = amounts_of_goods(&s).await;
+    for minor in [2611, 31618, 1661, 20120] {
+        assert!(known.contains(&minor), "no paper says {minor}: {known:?}");
+    }
     let mut leaks: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
     for (name, actor, answer) in &told.answers {
         let mut found = BTreeSet::new();
@@ -956,6 +1020,33 @@ async fn nobody_without_the_class_is_told_a_cost() {
         gone.is_empty(),
         "in the list, yet worked here or no command any more: {gone:?}"
     );
+}
+
+/// The tax of what came in tells its cost, and so does what is owed for it: 9% of 26.37 is 2.37. Who may not read costs is told neither.
+#[tokio::test]
+async fn the_tax_of_goods_received_is_a_cost() {
+    let s = shop().await;
+    let mut came = received(1);
+    came["lines"][0]["tax_code"] = json!("TX");
+    for (actor, told) in [
+        ("owner", true),
+        ("sam", false),
+        ("sam-office for sam", false),
+    ] {
+        let key = format!("tax-{}", who(actor).actor);
+        let done = ok(&s.g, actor, "stock.receive", came.clone(), &key).await;
+        let line = &done["lines"][0];
+        assert_eq!(line["tax_code"], "TX", "{actor}: {done}");
+        assert_eq!(
+            (line["tax_minor"].as_i64(), done["owed_minor"].as_i64()),
+            if told {
+                (Some(237), Some(2874))
+            } else {
+                (None, None)
+            },
+            "{actor}: {done}"
+        );
+    }
 }
 
 /// Who may read costs is told them as before, and the event keeps them whoever sold.

@@ -1,0 +1,65 @@
+# evidence: T7a5-goods-gst-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T7a5-goods-gst-mutations.sh the refusal offers the code of who isn't registered a registered shop buys as one that isn't the supplier is owed no tax the paper has no lines for the return the paper's line is without its tax every receipt gets lines and a total an article in small letters is not found the answer says claimed of what isn't an undoing takes the tax out of what was paid an undoing counts the claimed tax as paid for the goods
+# when: 2026-12-29T03:08:30Z
+# commit: f8a84096 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T7a5-goods-gst-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   the refusal offers the code of who isn't registered: 1 test(s) fail (asked every test)
+           codes_that_are_not_for_what_is_bought
+CAUGHT   a registered shop buys as one that isn't: 1 test(s) fail (asked every test)
+           codes_that_are_not_for_what_is_bought
+CAUGHT   the supplier is owed no tax: 11 test(s) fail (asked every test)
+           a_code_forgotten_is_put_right
+           a_delivery_that_settles_is_claimed_once
+           a_registered_receipt_claims_its_gst
+           an_undoing_knows_what_was_paid_with_its_gst
+           claimed_from_the_day_of_the_registration
+           each_line_by_its_own_code
+           nobody_without_the_class_is_told_a_cost
+           sgp_012_one_rounding_for_a_delivery
+           the_papers_behind_box_5_name_the_supplier
+           the_rate_of_the_day_they_came
+           the_tax_of_goods_received_is_a_cost
+CAUGHT   the paper has no lines for the return: 7 test(s) fail (asked every test)
+           a_blocked_receipt_costs_its_gst
+           a_code_forgotten_is_put_right
+           a_delivery_that_settles_is_claimed_once
+           a_registered_receipt_claims_its_gst
+           claimed_from_the_day_of_the_registration
+           each_line_by_its_own_code
+           the_papers_behind_box_5_name_the_supplier
+CAUGHT   the paper's line is without its tax: 14 test(s) fail (asked every test)
+           a_blocked_receipt_costs_its_gst
+           a_code_forgotten_is_put_right
+           a_delivery_that_settles_is_claimed_once
+           a_registered_receipt_claims_its_gst
+           an_undoing_knows_what_was_paid_with_its_gst
+           claimed_from_the_day_of_the_registration
+           each_line_by_its_own_code
+           nobody_without_the_class_is_told_a_cost
+           one_article_in_two_lines_each_with_its_own_tax
+           sgp_006_not_registered_buys_with_gst
+           sgp_012_one_rounding_for_a_delivery
+           the_papers_behind_box_5_name_the_supplier
+           the_rate_of_the_day_they_came
+           the_tax_of_goods_received_is_a_cost
+CAUGHT   every receipt gets lines and a total: 1 test(s) fail (asked every test)
+           without_a_code_all_is_as_before
+CAUGHT   an article in small letters is not found: 1 test(s) fail (asked every test)
+           sgp_012_one_rounding_for_a_delivery
+CAUGHT   the answer says claimed of what isn't: 5 test(s) fail (asked every test)
+           an_undoing_knows_what_was_paid_with_its_gst
+           claimed_from_the_day_of_the_registration
+           each_line_by_its_own_code
+           one_article_in_two_lines_each_with_its_own_tax
+           sgp_006_not_registered_buys_with_gst
+CAUGHT   an undoing takes the tax out of what was paid: 2 test(s) fail (asked every test)
+           an_undoing_knows_what_was_paid_with_its_gst
+           one_article_in_two_lines_each_with_its_own_tax
+CAUGHT   an undoing counts the claimed tax as paid for the goods: 1 test(s) fail (asked every test)
+           an_undoing_knows_what_was_paid_with_its_gst
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -730,6 +730,516 @@ async fn what_is_undone_leaves_its_box() {
     );
 }
 
+/// A delivery of bags at a place and time, each line its quantity, its cost before tax and its code.
+fn goods(at: &str, lines: &[(&str, &str, Option<&str>)]) -> Value {
+    let lines: Vec<Value> = lines
+        .iter()
+        .map(|(quantity, cost, code)| {
+            let mut line = json!({"sku": "BAG-1", "quantity": quantity, "unit_cost": cost});
+            if let Some(code) = code {
+                line["tax_code"] = json!(code);
+            }
+            line
+        })
+        .collect();
+    json!({"location": "LOC-BUGIS", "supplier": "P-SUPPLY", "effective_at": at, "lines": lines})
+}
+
+/// What a paper's entries moved on each money account, in cents.
+async fn moved(s: &Shop, number: &Value) -> Vec<(String, i64)> {
+    sqlx::query_as(
+        "select a.code, sum(l.amount_minor)::bigint from kernel.document d join kernel.entry e on e.document_id = d.id \
+           join kernel.entry_line l on l.entry_id = e.id join kernel.account a on a.id = l.account_id \
+          where d.number = $1 and e.kind = 'money' group by a.code order by a.code",
+    )
+    .bind(number.as_str().unwrap())
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap()
+}
+
+fn accounts(expected: &[(&str, i64)]) -> Vec<(String, i64)> {
+    expected
+        .iter()
+        .map(|(account, minor)| (account.to_string(), *minor))
+        .collect()
+}
+
+/// SGP-006. Who isn't registered gets nothing back: the GST is what the goods cost. A hundred at 20.00 lie there; ten more at 20.00 with
+/// GST of 9% cost 218.00: on average 2,218.00 / 110 = 20.16.
+#[tokio::test]
+async fn sgp_006_not_registered_buys_with_gst() {
+    let s = shop().await;
+    registered(&s, false, "2022-01-01").await;
+    let came = goods(&at("2024-01-12"), &[("10", "20.00", Some("TX"))]);
+    let done = ok(&s.g, "stock.receive", came, "came").await;
+    assert_eq!(
+        moved(&s, &done["document"]).await,
+        accounts(&[("INVENTORY", 21800), ("RECEIVED-NOT-BILLED", -21800)])
+    );
+    let line = &done["lines"][0];
+    assert_eq!(
+        (
+            &line["value_minor"],
+            &line["average_minor"],
+            &line["tax_minor"],
+            &line["tax_claimed"],
+            &done["owed_minor"]
+        ),
+        (
+            &json!(21800),
+            &json!(2016),
+            &json!(1800),
+            &json!(false),
+            &json!(21800)
+        ),
+        "{done}"
+    );
+}
+
+/// Who is registered claims it: the goods cost what they cost, the GST waits on its account, the supplier is owed both. The return has it in
+/// boxes 5 and 7, and counts only the first day's hundred bags as without a code.
+#[tokio::test]
+async fn a_registered_receipt_claims_its_gst() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    let came = goods(&at("2024-01-12"), &[("10", "20.00", Some("TX"))]);
+    let done = ok(&s.g, "stock.receive", came, "came").await;
+    assert_eq!(
+        moved(&s, &done["document"]).await,
+        accounts(&[
+            ("GST-INPUT", 1800),
+            ("INVENTORY", 20000),
+            ("RECEIVED-NOT-BILLED", -21800)
+        ])
+    );
+    assert_eq!(
+        (
+            &done["lines"][0]["average_minor"],
+            &done["lines"][0]["tax_claimed"],
+            &done["owed_minor"]
+        ),
+        (&json!(2000), &json!(true), &json!(21800)),
+        "{done}"
+    );
+    let answer = the_return(&s, QUARTER).await;
+    boxes(
+        &answer,
+        &[
+            ("5", 20000, "200"),
+            ("7", 1800, "18.00"),
+            ("8", -1800, "-18.00"),
+        ],
+    );
+    let bare = apart(&answer, "without-code").unwrap();
+    assert_eq!(
+        (&bare["value_minor"], &bare["papers"]),
+        (&json!(200000), &json!(1)),
+        "{bare}"
+    );
+    assert!(apart(&answer, "journals-on-tax-accounts").is_none());
+}
+
+/// GST the authority lets nobody claim is part of the cost for a registered shop too, in no box and named.
+#[tokio::test]
+async fn a_blocked_receipt_costs_its_gst() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    let came = goods(&at("2024-01-12"), &[("10", "20.00", Some("BL"))]);
+    let done = ok(&s.g, "stock.receive", came, "came").await;
+    assert_eq!(
+        moved(&s, &done["document"]).await,
+        accounts(&[("INVENTORY", 21800), ("RECEIVED-NOT-BILLED", -21800)])
+    );
+    let answer = the_return(&s, QUARTER).await;
+    boxes(&answer, &[("5", 0, "0"), ("7", 0, "0.00")]);
+    assert_eq!(
+        apart(&answer, "left-out").unwrap()["codes"],
+        json!(["BL"]),
+        "{answer}"
+    );
+}
+
+/// SGP-012. Three lines of 4.19 are 12.57, and 9% of that 1.13: line by line it would be 1.14, a cent more than on the invoice. The cents go
+/// back over the lines, and the paper's lines add up to what is owed. An article typed in small letters is the same article.
+#[tokio::test]
+async fn sgp_012_one_rounding_for_a_delivery() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    let mut came = goods(&at("2024-01-12"), &[("1", "4.19", Some("TX")); 3]);
+    came["lines"][1]["sku"] = json!("bag-1");
+    let done = ok(&s.g, "stock.receive", came, "came").await;
+    let taxes: Vec<i64> = done["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|line| line["tax_minor"].as_i64().unwrap())
+        .collect();
+    assert_eq!(taxes, [38, 38, 37]);
+    assert_eq!(done["owed_minor"], 1257 + 113);
+    let paper: (i64, i64, i64, i64) = sqlx::query_as(
+        "select d.total_minor, d.tax_minor, sum(l.total_minor)::bigint, sum(l.tax_minor)::bigint from kernel.document d \
+           join kernel.document_line l on l.document_id = d.id where d.number = $1 group by d.total_minor, d.tax_minor",
+    )
+    .bind(done["document"].as_str().unwrap())
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(paper, (1370, 113, 1370, 113));
+    // and each line of the paper names the article, the one in small letters too
+    let named: Vec<Option<String>> = sqlx::query_scalar(
+        "select v.sku from kernel.document d join kernel.document_line l on l.document_id = d.id \
+           left join kernel.item_variant v on v.id = l.variant_id where d.number = $1 order by l.line_no",
+    )
+    .bind(done["document"].as_str().unwrap())
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(named.iter().flatten().collect::<Vec<_>>(), ["BAG-1"; 3]);
+}
+
+/// A delivery with several kinds of line: each code by itself. What is claimed goes to the tax account, what isn't into the cost of its own
+/// line, and a line without a code is still counted by the return.
+#[tokio::test]
+async fn each_line_by_its_own_code() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    let came = goods(
+        &at("2024-01-12"),
+        &[
+            ("1", "100.00", Some("TX")),
+            ("1", "50.00", Some("BL")),
+            ("1", "30.00", Some("ZP")),
+            ("1", "20.00", None),
+        ],
+    );
+    let done = ok(&s.g, "stock.receive", came, "came").await;
+    // 100.00 + 50.00 + 4.50 + 30.00 + 20.00 in goods, 9.00 claimed
+    assert_eq!(
+        moved(&s, &done["document"]).await,
+        accounts(&[
+            ("GST-INPUT", 900),
+            ("INVENTORY", 20450),
+            ("RECEIVED-NOT-BILLED", -21350)
+        ])
+    );
+    let claimed: Vec<&Value> = done["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|line| &line["tax_claimed"])
+        .collect();
+    assert_eq!(
+        claimed,
+        [&json!(true), &json!(false), &json!(true), &Value::Null]
+    );
+    let answer = the_return(&s, QUARTER).await;
+    boxes(&answer, &[("5", 13000, "130"), ("7", 900, "9.00")]);
+    let bare = apart(&answer, "without-code").unwrap();
+    assert_eq!(
+        (&bare["value_minor"], &bare["papers"]),
+        (&json!(202000), &json!(2)),
+        "{bare}"
+    );
+}
+
+/// The rate is that of the day the goods came, by the shop's own clock: half past eleven on New Year's Eve is 8%, an hour later 9%.
+#[tokio::test]
+async fn the_rate_of_the_day_they_came() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    for (moment, tax) in [
+        ("2023-12-31T23:30:00+08:00", 800),
+        ("2024-01-01T00:30:00+08:00", 900),
+    ] {
+        let came = goods(moment, &[("1", "100.00", Some("TX"))]);
+        let done = ok(&s.g, "stock.receive", came, moment).await;
+        assert_eq!(done["lines"][0]["tax_minor"], tax, "{moment}");
+    }
+}
+
+/// Registered on 1 January: what came the day before isn't claimed, what comes that day is.
+#[tokio::test]
+async fn claimed_from_the_day_of_the_registration() {
+    let s = shop().await;
+    registered(&s, false, "2022-01-01").await;
+    registered(&s, true, "2024-01-01").await;
+    for (day, claimed) in [("2023-12-31", false), ("2024-01-01", true)] {
+        let came = goods(&at(day), &[("1", "100.00", Some("TX"))]);
+        let done = ok(&s.g, "stock.receive", came, day).await;
+        assert_eq!(done["lines"][0]["tax_claimed"], claimed, "{day}");
+    }
+    let answer = the_return(&s, QUARTER).await;
+    assert_eq!(answer["from"], "2024-01-01");
+    boxes(&answer, &[("5", 10000, "100"), ("7", 900, "9.00")]);
+    let paid = apart(&answer, "bought-before-registration").unwrap();
+    assert_eq!(paid["tax_minor"], 800, "{paid}");
+}
+
+/// A code for sales, one nobody knows, and the one of who isn't registered: refused with what to do, and nothing has come in.
+#[tokio::test]
+async fn codes_that_are_not_for_what_is_bought() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    for (code, rule, says) in [
+        ("SR", "stock.tax-code", "BL, TX, ZP"),
+        ("XX", "stock.tax-code", "BL, TX, ZP"),
+        ("NR", "tax.registered", "Leave the tax code out"),
+    ] {
+        let came = goods(
+            &at("2024-01-12"),
+            &[("1", "20.00", None), ("1", "20.00", Some(code))],
+        );
+        let reply = run(&s.g, "owner", "stock.receive", came, code).await;
+        let why = refused_by(&reply, rule);
+        assert!(
+            why.contains("line 2") && why.contains(says),
+            "{code}: {why}"
+        );
+    }
+    let papers: i64 =
+        sqlx::query_scalar("select count(*) from kernel.document where doc_type = 'stock_receipt'")
+            .fetch_one(&s.db.owner)
+            .await
+            .unwrap();
+    assert_eq!(papers, 1);
+}
+
+/// Undone and recorded again with the code, as OPERATING says: the first leaves the return, the second stands in it, on the same day.
+#[tokio::test]
+async fn a_code_forgotten_is_put_right() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    let mut came = goods(&at("2024-01-12"), &[("10", "20.00", Some("BL"))]);
+    came["delivery_ref"] = json!("DN-7");
+    let first = ok(&s.g, "stock.receive", came.clone(), "first").await;
+    let undone = json!({"event": first["document"], "effective_at": at("2024-01-12")});
+    ok(&s.g, "event.reverse", undone, "undone").await;
+    came["lines"][0]["tax_code"] = json!("TX");
+    came["again"] = first["document"].clone();
+    ok(&s.g, "stock.receive", came, "second").await;
+    let answer = the_return(&s, QUARTER).await;
+    boxes(&answer, &[("5", 20000, "200"), ("7", 1800, "18.00")]);
+    assert!(apart(&answer, "left-out").is_none(), "{answer}");
+    let value: i64 = sqlx::query_scalar(
+        "select sum(l.amount_minor)::bigint from kernel.entry_line l join kernel.account a on a.id = l.account_id where a.code = 'INVENTORY'",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(value, 220000);
+}
+
+/// What the goods of an article are worth in the books, in cents.
+async fn worth(s: &Shop, sku: &str) -> i64 {
+    sqlx::query_scalar(
+        "select x.amount_minor from kernel.valuation x join kernel.item_variant v on v.id = x.variant_id where v.sku = $1",
+    )
+    .bind(sku)
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap()
+}
+
+/// Ten at 100.00 with GST of 9%, five of them sold, the sale undone: nothing is to be put right. Where the GST isn't claimed they cost 109.00
+/// each, and that is what was paid for them; where it is claimed, 100.00.
+#[tokio::test]
+async fn an_undoing_knows_what_was_paid_with_its_gst() {
+    for (is, code, all) in [(false, "NR", 109000), (true, "SR", 100000)] {
+        let s = shop().await;
+        registered(&s, is, "2022-01-01").await;
+        let cap =
+            json!({"code": "CAP", "name": "Cap", "kind": "good", "variants": [{"sku": "CAP-1"}]});
+        ok(&s.g, "item.add", cap, "cap").await;
+        let mut came = goods(&at("2024-01-12"), &[("10", "100.00", Some("TX"))]);
+        came["lines"][0]["sku"] = json!("CAP-1");
+        ok(&s.g, "stock.receive", came, "came").await;
+        let sale = json!({"location": "LOC-BUGIS", "effective_at": at("2024-01-13"),
+                          "lines": [{"sku": "CAP-1", "quantity": "5", "unit_price": "200.00", "tax_code": code}],
+                          "payments": [{"method": "card", "amount": "1000.00"}]});
+        ok(&s.g, "sale.record", sale, "sold").await;
+        assert_eq!(worth(&s, "CAP-1").await, all / 2, "{code}");
+        let undone = ok(&s.g, "event.reverse", json!({"event": "sold"}), "undone").await;
+        assert!(undone.get("put_right").is_none(), "{code}: {undone}");
+        assert_eq!(worth(&s, "CAP-1").await, all, "{code}");
+    }
+}
+
+/// One article in two lines of a delivery, one with GST that isn't claimed and one without a code: each line cost what it cost, whichever
+/// comes first, 109.00 and 50.00. A sale undone, nothing is to be put right.
+#[tokio::test]
+async fn one_article_in_two_lines_each_with_its_own_tax() {
+    let (with, without) = (("1", "100.00", Some("TX")), ("1", "50.00", None));
+    for (lines, paid) in [
+        ([with, without], [10900_i64, 5000]),
+        ([without, with], [5000, 10900]),
+    ] {
+        let s = shop().await;
+        registered(&s, false, "2022-01-01").await;
+        let cap =
+            json!({"code": "CAP", "name": "Cap", "kind": "good", "variants": [{"sku": "CAP-1"}]});
+        ok(&s.g, "item.add", cap, "cap").await;
+        let mut came = goods(&at("2024-01-12"), &lines);
+        for line in came["lines"].as_array_mut().unwrap() {
+            line["sku"] = json!("CAP-1");
+        }
+        ok(&s.g, "stock.receive", came, "came").await;
+        let mut tx = s.db.owner.begin().await.unwrap();
+        sqlx::query("select set_config('ledger.business_id', (select id::text from foundation.business), true)")
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        let costs: Vec<i64> = sqlx::query_scalar(
+            "select p.unit_cost from kernel.item_variant v cross join lateral kernel.paid_for(v.id) p where v.sku = 'CAP-1' \
+              order by p.entry_id, p.line_no",
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .unwrap();
+        tx.rollback().await.unwrap();
+        assert_eq!(costs, paid);
+        let sale = json!({"location": "LOC-BUGIS", "effective_at": at("2024-01-13"),
+                          "lines": [{"sku": "CAP-1", "quantity": "1", "unit_price": "200.00", "tax_code": "NR"}],
+                          "payments": [{"method": "card", "amount": "200.00"}]});
+        ok(&s.g, "sale.record", sale, "sold").await;
+        let undone = ok(&s.g, "event.reverse", json!({"event": "sold"}), "undone").await;
+        assert!(undone.get("put_right").is_none(), "{undone}");
+        assert_eq!(worth(&s, "CAP-1").await, 15900);
+    }
+}
+
+/// The papers behind box 5 say from whom the goods came: the code, and an organisation's name. A person's name is personal: the accountant,
+/// who doesn't hold that class, has the code alone, and who is told it is written down.
+#[tokio::test]
+async fn the_papers_behind_box_5_name_the_supplier() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    pays_a_fee(&s, "2024-01-01", "2024-01-20").await;
+    let tan =
+        json!({"code": "P-TAN", "kind": "person", "name": "Tan Mei Ling", "roles": ["supplier"]});
+    ok(&s.g, "party.add", tan, "tan").await;
+    for (supplier, day) in [("P-SUPPLY", "2024-01-12"), ("P-TAN", "2024-01-13")] {
+        let mut came = goods(&at(day), &[("1", "20.00", Some("TX"))]);
+        came["supplier"] = json!(supplier);
+        ok(&s.g, "stock.receive", came, day).await;
+    }
+    ok(
+        &s.g,
+        "actor.add",
+        json!({"code": "acct", "kind": "person"}),
+        "acct",
+    )
+    .await;
+    let grant = json!({"actor": "acct", "role": "accountant", "units": ["ROOT"]});
+    ok(&s.g, "role.grant", grant, "g-acct").await;
+    for (actor, tan, logged) in [
+        ("acct", Value::Null, 0_i64),
+        ("owner", json!("Tan Mei Ling"), 1),
+    ] {
+        let reply = read(&s, actor, json!({"period": QUARTER, "box": "5"})).await;
+        assert!(reply.is_ok(), "{actor}: {reply:?}");
+        let papers = &reply.result_value().unwrap()["papers"];
+        let named: Vec<(&Value, &Value)> = papers
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|paper| (&paper["supplier"], &paper["supplier_name"]))
+            .collect();
+        assert_eq!(
+            named,
+            [
+                (&json!("P-SUPPLY"), &json!("P-SUPPLY")),
+                (&json!("P-TAN"), &tan),
+                (&Value::Null, &Value::Null)
+            ],
+            "{actor}: {papers}"
+        );
+        let reads: i64 = sqlx::query_scalar(
+            "select count(*) from control.access_log where subject like 'the suppliers behind box 5%'",
+        )
+        .fetch_one(&s.db.owner)
+        .await
+        .unwrap();
+        assert_eq!(reads, logged, "{actor}");
+    }
+}
+
+/// Goods sold before their delivery was entered: the difference in cost is settled on the day of the sale, by an entry without a paper, so
+/// the return has the delivery's GST once. One cap at 10.00, three sold, then four of an earlier day at 20.00: two of them are settled.
+#[tokio::test]
+async fn a_delivery_that_settles_is_claimed_once() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    let cap = json!({"code": "CAP", "name": "Cap", "kind": "good", "variants": [{"sku": "CAP-1"}]});
+    ok(&s.g, "item.add", cap, "cap").await;
+    let below = json!({"location": "LOC-BUGIS", "back_orders": true});
+    ok(&s.g, "location.set", below, "below").await;
+    let mut first = goods(&at("2024-01-02"), &[("1", "10.00", None)]);
+    first["lines"][0]["sku"] = json!("CAP-1");
+    ok(&s.g, "stock.receive", first, "first").await;
+    let sale = json!({"location": "LOC-BUGIS", "effective_at": at("2024-01-10"),
+                      "lines": [{"sku": "CAP-1", "quantity": "3", "unit_price": "109.00", "tax_code": "SR"}],
+                      "payments": [{"method": "card", "amount": "327.00"}]});
+    ok(&s.g, "sale.record", sale, "sold").await;
+    let mut late = goods(&at("2024-01-05"), &[("4", "20.00", Some("TX"))]);
+    late["lines"][0]["sku"] = json!("CAP-1");
+    let done = ok(&s.g, "stock.receive", late, "late").await;
+    assert_eq!(
+        (&done["settled_minor"], &done["owed_minor"]),
+        (&json!(2000), &json!(8720)),
+        "{done}"
+    );
+    assert_eq!(
+        moved(&s, &done["document"]).await,
+        accounts(&[
+            ("GST-INPUT", 720),
+            ("INVENTORY", 8000),
+            ("RECEIVED-NOT-BILLED", -8720)
+        ])
+    );
+    boxes(
+        &the_return(&s, QUARTER).await,
+        &[("5", 8000, "80"), ("7", 720, "7.20")],
+    );
+    // undone, the settling goes with it and nothing of it is claimed
+    ok(
+        &s.g,
+        "event.reverse",
+        json!({"event": "late", "effective_at": at("2024-01-05")}),
+        "undone",
+    )
+    .await;
+    boxes(
+        &the_return(&s, QUARTER).await,
+        &[("5", 0, "0"), ("7", 0, "0.00")],
+    );
+}
+
+/// Without a code a receipt is what it was: no total and no lines on its paper, nothing said of tax or of what is owed.
+#[tokio::test]
+async fn without_a_code_all_is_as_before() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    let came = goods(&at("2024-01-12"), &[("10", "20.00", None)]);
+    let done = ok(&s.g, "stock.receive", came, "came").await;
+    assert_eq!(
+        moved(&s, &done["document"]).await,
+        accounts(&[("INVENTORY", 20000), ("RECEIVED-NOT-BILLED", -20000)])
+    );
+    assert!(
+        done.get("owed_minor").is_none() && done["lines"][0].get("tax_claimed").is_none(),
+        "{done}"
+    );
+    let (total, lines): (Option<i64>, i64) = sqlx::query_as(
+        "select d.total_minor, (select count(*) from kernel.document_line l where l.document_id = d.id) from kernel.document d where d.number = $1",
+    )
+    .bind(done["document"].as_str().unwrap())
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!((total, lines), (None, 0));
+}
+
 /// A shop on the version before has no return and is told so; the upgrade brings it, for the months before the upgrade too.
 #[tokio::test]
 async fn an_upgrade_brings_the_return() {

@@ -73,9 +73,12 @@ impl Gate {
         let (from, to, today) = self.registered_days(&mut tx, &asked).await?;
         let days = [&asked.from, &asked.to, &from, &to];
         if let Some(name) = text("box") {
-            return self
+            let answer = self
                 .papers_behind(&mut tx, &definition, name, days, inputs)
-                .await;
+                .await?;
+            // with what it wrote down of a person's name it told
+            tx.commit().await.map_err(database)?;
+            return Ok(answer);
         }
         let mut facts = self.return_facts(&mut tx, &definition, days).await?;
         tx.commit().await.map_err(database)?;
@@ -335,14 +338,19 @@ impl Gate {
                 format!("limit: 1 to {MOST_PAPERS}"),
             ));
         }
-        let (papers, count): (Value, i64) = sqlx::query_as(concat!(
+        let (papers, count, personal): (Value, i64, bool) = sqlx::query_as(concat!(
             placed!(),
             ", p as (select w.day, w.document, w.undone, sum(w.value_minor)::bigint as value_minor, sum(w.tax_minor)::bigint as tax_minor \
                        from w join ln on ln.box = $7 and ln.side = w.tax_side and w.tax_code = any (ln.codes) \
-                      where w.what = 'box' group by w.day, w.document, w.undone) \
-             select coalesce((select jsonb_agg(to_jsonb(o) order by o.day, o.document, o.undone) \
-                                from (select * from p order by p.day, p.document, p.undone limit $8) o), '[]'), \
-                    (select count(*) from p)",
+                      where w.what = 'box' group by w.day, w.document, w.undone), \
+             ",
+            // of what was bought, from whom: what its reader compares first with the supplier's invoice
+            "o as materialized (select f.*, s.code as supplier, s.name as supplier_name, s.personal \
+                    from (select * from p order by p.day, p.document, p.undone limit $8) f \
+                    left join kernel.document d on d.business_id = $1::uuid and d.number = f.document and d.doc_type = 'stock_receipt' \
+                    left join lateral (select * from kernel.bought_from(d.id)) s on true) \
+             select coalesce((select jsonb_agg(jsonb_strip_nulls(to_jsonb(o) - 'personal') order by o.day, o.document, o.undone) from o), '[]'), \
+                    (select count(*) from p), coalesce((select bool_or(o.personal) from o), false)",
         ))
         .bind(&self.business)
         .bind(asked_from)
@@ -355,6 +363,14 @@ impl Gate {
         .fetch_one(&mut **tx)
         .await
         .map_err(database)?;
+        // a read that returns a personal value is logged (ACC-021)
+        if personal {
+            sqlx::query("select control.log_read($1, 'personal')")
+                .bind(format!("the suppliers behind box {name} of a tax return"))
+                .execute(&mut **tx)
+                .await
+                .map_err(database)?;
+        }
         let mut answer = json!({"box": name, "words": line["words"], "currency": definition["currency"], "from": from, "to": to,
                                 "papers": papers});
         if count > limit {

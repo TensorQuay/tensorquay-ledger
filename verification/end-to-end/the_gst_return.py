@@ -10,16 +10,17 @@ from packs_and_files import newest
 #   1 Jan   109.00 SR online     100.00 and 9.00; its payout of 20 January has a fee of 10.90: 10.00 and 0.90
 #   2 Jan   54.50 SR             50.00 and 4.50; with it 30.55 ZR, 20.45 ES, and 10.00 OS, which stands in no box
 #   8 Jan   10.01 SR, three      9.18 and 0.83 each
+#   12 Jan  five bags at 20.00 from the supplier, TX: 100.00 and 9.00, in boxes 5 and 7
 # Box 4 adds what is typed: 177 + 30 + 20. Worked out from box 1, box 6 would be 15.98, a cent short.
 BY_HAND = {
     "1": (17754, "177"),
     "2": (3055, "30"),
     "3": (2045, "20"),
     "4": (22854, "227"),
-    "5": (1000, "10"),
+    "5": (11000, "110"),
     "6": (1599, "15.99"),
-    "7": (90, "0.90"),
-    "8": (1509, "15.09"),
+    "7": (990, "9.90"),
+    "8": (609, "6.09"),
     "13": (23854, "238"),
 }
 QUARTER = "2023-11..2024-01"
@@ -79,6 +80,11 @@ def a_quarters_return(shop, sums):
     for time in ("first", "second", "third"):
         sells("2024-01-08", [("10.01", "SR")], "10.01", f"a sale of 10.01, the {time} of three")
     first.do(
+        f"stock receive --location LOC-ONLINE --supplier P-SUPPLY --line sku=BAG-1,quantity=5,unit_cost=20.00,tax_code=TX {on('2024-01-12')}",
+        what="five bags more, with the supplier's GST: 109.00 is owed for them",
+        test=lambda x: (x["owed_minor"], x["lines"][0]["tax_claimed"]) == (10900, True),
+    )
+    first.do(
         "payout record --reference PO-1 --paid-on 2024-01-20 --net 98.10 --source shopee "
         "--transaction kind=charge,order=1001,amount=109.00,fee=10.90",
         what="the platform pays, less a fee with GST in it",
@@ -99,7 +105,7 @@ def a_quarters_return(shop, sums):
     )
     apart = {one["what"]: one for one in (answer or {}).get("apart", [])}
     first.check(
-        "it names what stands in no box: 10.00 out of scope, and the goods that came in, worth 2,000.00",
+        "it names what stands in no box: 10.00 out of scope, and the goods without a tax code, worth 2,000.00",
         (apart.get("left-out", {}).get("value_minor"), apart.get("without-code", {}).get("value_minor")) == (1000, 200000),
         json.dumps(apart),
     )

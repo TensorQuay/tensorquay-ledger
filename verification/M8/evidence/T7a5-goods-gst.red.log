@@ -1,0 +1,164 @@
+# evidence: T7a5-goods-gst (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test gst_return || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test costs_in_answers the_tax_of_goods || r=1; exit $r
+# when: 2026-12-29T02:49:51Z
+# commit: f8a84096 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 8.78s
+     Running tests/gst_return.rs (target/debug/build/ledgerd/309ea16a035a53be/out/gst_return-309ea16a035a53be)
+
+running 31 tests
+test a_code_forgotten_is_put_right ... FAILED
+test a_blocked_receipt_costs_its_gst ... FAILED
+test a_delivery_that_settles_is_claimed_once ... FAILED
+test a_registered_receipt_claims_its_gst ... FAILED
+test a_purchase_that_can_t_be_claimed ... ok
+test a_registration_with_a_gap_is_two_returns ... ok
+test a_return_is_the_whole_business_s ... ok
+test an_undoing_knows_what_was_paid_with_its_gst ... FAILED
+test an_upgrade_brings_the_return ... ok
+test claimed_from_the_day_of_the_registration ... FAILED
+test codes_that_are_not_for_what_is_bought ... FAILED
+test each_line_by_its_own_code ... FAILED
+test gst_charged_before_the_registration ... ok
+test one_article_in_two_lines_each_with_its_own_tax ... FAILED
+test registered_in_the_middle_of_a_quarter ... ok
+test sgp_001_a_quarter_by_hand ... ok
+test sgp_002_net_gst_under_five_dollars ... ok
+test sgp_006_not_registered_buys_with_gst ... FAILED
+test sgp_012_one_rounding_for_a_delivery ... FAILED
+test takings_by_hand_are_named ... ok
+test the_new_version_only_adds_the_return ... ok
+test the_last_return ... ok
+test the_papers_behind_a_box ... ok
+test the_papers_behind_box_5_name_the_supplier ... FAILED
+test the_rate_of_the_day_they_came ... FAILED
+test the_text_for_its_owner ... ok
+test what_can_t_be_asked ... ok
+test what_is_not_covered_is_not_nought ... ok
+test what_is_undone_leaves_its_box ... ok
+test what_stands_in_no_box_is_said ... ok
+test without_a_code_all_is_as_before ... ok
+
+failures:
+
+---- a_code_forgotten_is_put_right stdout ----
+
+thread 'a_code_forgotten_is_put_right' (3685918) panicked at crates/ledgerd/tests/gst_return.rs:56:5:
+stock.receive first: Reply { kind: Error, correlation_id: "stock.receive-18f599a5c162e775", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].tax_code: not an input of this command", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_blocked_receipt_costs_its_gst stdout ----
+
+thread 'a_blocked_receipt_costs_its_gst' (3685917) panicked at crates/ledgerd/tests/gst_return.rs:56:5:
+stock.receive came: Reply { kind: Error, correlation_id: "stock.receive-18f599a5c17574d0", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].tax_code: not an input of this command", facts: {}, retry: false }) }
+
+---- a_delivery_that_settles_is_claimed_once stdout ----
+
+thread 'a_delivery_that_settles_is_claimed_once' (3686335) panicked at crates/ledgerd/tests/gst_return.rs:56:5:
+stock.receive late: Reply { kind: Error, correlation_id: "stock.receive-18f599a61ef818ea", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].tax_code: not an input of this command", facts: {}, retry: false }) }
+
+---- a_registered_receipt_claims_its_gst stdout ----
+
+thread 'a_registered_receipt_claims_its_gst' (3686910) panicked at crates/ledgerd/tests/gst_return.rs:56:5:
+stock.receive came: Reply { kind: Error, correlation_id: "stock.receive-18f599a67a0e5618", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].tax_code: not an input of this command", facts: {}, retry: false }) }
+
+---- an_undoing_knows_what_was_paid_with_its_gst stdout ----
+
+thread 'an_undoing_knows_what_was_paid_with_its_gst' (3687691) panicked at crates/ledgerd/tests/gst_return.rs:56:5:
+stock.receive came: Reply { kind: Error, correlation_id: "stock.receive-18f599a736fd28db", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].tax_code: not an input of this command", facts: {}, retry: false }) }
+
+---- claimed_from_the_day_of_the_registration stdout ----
+
+thread 'claimed_from_the_day_of_the_registration' (3688253) panicked at crates/ledgerd/tests/gst_return.rs:56:5:
+stock.receive 2023-12-31: Reply { kind: Error, correlation_id: "stock.receive-18f599a795623fe9", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].tax_code: not an input of this command", facts: {}, retry: false }) }
+
+---- codes_that_are_not_for_what_is_bought stdout ----
+
+thread 'codes_that_are_not_for_what_is_bought' (3688304) panicked at crates/ledgerd/tests/gst_return.rs:242:32:
+called `Option::unwrap()` on a `None` value
+
+---- each_line_by_its_own_code stdout ----
+
+thread 'each_line_by_its_own_code' (3688746) panicked at crates/ledgerd/tests/gst_return.rs:56:5:
+stock.receive came: Reply { kind: Error, correlation_id: "stock.receive-18f599a7f4658ada", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].tax_code: not an input of this command", facts: {}, retry: false }) }
+
+---- one_article_in_two_lines_each_with_its_own_tax stdout ----
+
+thread 'one_article_in_two_lines_each_with_its_own_tax' (3689635) panicked at crates/ledgerd/tests/gst_return.rs:56:5:
+stock.receive came: Reply { kind: Error, correlation_id: "stock.receive-18f599a855ba704f", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].tax_code: not an input of this command", facts: {}, retry: false }) }
+
+---- sgp_006_not_registered_buys_with_gst stdout ----
+
+thread 'sgp_006_not_registered_buys_with_gst' (3690469) panicked at crates/ledgerd/tests/gst_return.rs:56:5:
+stock.receive came: Reply { kind: Error, correlation_id: "stock.receive-18f599a91e2d33d8", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].tax_code: not an input of this command", facts: {}, retry: false }) }
+
+---- sgp_012_one_rounding_for_a_delivery stdout ----
+
+thread 'sgp_012_one_rounding_for_a_delivery' (3690529) panicked at crates/ledgerd/tests/gst_return.rs:56:5:
+stock.receive came: Reply { kind: Error, correlation_id: "stock.receive-18f599a9331931ee", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].tax_code: not an input of this command", facts: {}, retry: false }) }
+
+---- the_papers_behind_box_5_name_the_supplier stdout ----
+
+thread 'the_papers_behind_box_5_name_the_supplier' (3691392) panicked at crates/ledgerd/tests/gst_return.rs:56:5:
+stock.receive 2024-01-12: Reply { kind: Error, correlation_id: "stock.receive-18f599a9f6579184", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].tax_code: not an input of this command", facts: {}, retry: false }) }
+
+---- the_rate_of_the_day_they_came stdout ----
+
+thread 'the_rate_of_the_day_they_came' (3691581) panicked at crates/ledgerd/tests/gst_return.rs:56:5:
+stock.receive 2023-12-31T23:30:00+08:00: Reply { kind: Error, correlation_id: "stock.receive-18f599aa54b9ca79", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].tax_code: not an input of this command", facts: {}, retry: false }) }
+
+
+failures:
+    a_blocked_receipt_costs_its_gst
+    a_code_forgotten_is_put_right
+    a_delivery_that_settles_is_claimed_once
+    a_registered_receipt_claims_its_gst
+    an_undoing_knows_what_was_paid_with_its_gst
+    claimed_from_the_day_of_the_registration
+    codes_that_are_not_for_what_is_bought
+    each_line_by_its_own_code
+    one_article_in_two_lines_each_with_its_own_tax
+    sgp_006_not_registered_buys_with_gst
+    sgp_012_one_rounding_for_a_delivery
+    the_papers_behind_box_5_name_the_supplier
+    the_rate_of_the_day_they_came
+
+test result: FAILED. 18 passed; 13 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.56s
+
+error: test failed, to rerun pass `-p ledgerd --test gst_return`
+error: 1 target failed:
+    `-p ledgerd --test gst_return`
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 1.32s
+     Running tests/costs_in_answers.rs (target/debug/build/ledgerd/51c9e5e87b05d5c3/out/costs_in_answers-51c9e5e87b05d5c3)
+
+running 1 test
+test the_tax_of_goods_received_is_a_cost ... FAILED
+
+failures:
+
+---- the_tax_of_goods_received_is_a_cost stdout ----
+
+thread 'the_tax_of_goods_received_is_a_cost' (3693150) panicked at crates/ledgerd/tests/costs_in_answers.rs:81:5:
+owner stock.receive tax-owner: Reply { kind: Error, correlation_id: "stock.receive-18f599ac309e3cd7", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "lines[1].tax_code: not an input of this command", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_tax_of_goods_received_is_a_cost
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 1.54s
+
+error: test failed, to rerun pass `-p ledgerd --test costs_in_answers`
+error: 1 target failed:
+    `-p ledgerd --test costs_in_answers`
+# ----
+# exit code: 1

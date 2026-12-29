@@ -26,7 +26,7 @@ pub mod uncosted;
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "7";
+pub const VERSION: &str = "8";
 
 /// The groups a permission names: the day's stock work (staff, at their own location), what staff may only propose
 /// (the stock pack's rule `stock-needs-approval` holds it), the set-up of locations and reorder points, and the job's.
@@ -256,6 +256,8 @@ impl Handler for Command {
                 "lines.unit_cost_minor",
                 "lines.value_minor",
                 "lines.average_minor",
+                "lines.tax_minor",
+                "owed_minor",
                 "sold_since.cost_minor",
                 "settled_minor",
             ],
@@ -605,11 +607,20 @@ fn info_receive() -> CommandInfo {
             code("supplier", true, "The supplier, a party"),
             lines(
                 true,
-                "What arrived: each SKU, its quantity and its unit cost",
+                "What arrived: each SKU, its quantity, its unit cost, and the tax code of what the supplier charged",
                 vec![
                     code("sku", true, "The variant"),
                     decimal("quantity", true, "How many"),
-                    decimal("unit_cost", true, "The cost of one, zero or more"),
+                    decimal(
+                        "unit_cost",
+                        true,
+                        "The cost of one, above zero; before tax where the line names a tax code",
+                    ),
+                    code(
+                        "tax_code",
+                        false,
+                        "The tax code of the purchase, when you hold the supplier's tax invoice: its tax comes on top, claimed back where it may be, else part of the cost",
+                    ),
                 ],
             ),
             InputSpec::new(

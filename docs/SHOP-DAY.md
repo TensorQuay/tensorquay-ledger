@@ -99,6 +99,9 @@ tql stock receive --location LOC-BUGIS --supplier ORCHARD --line sku=COURT-38,qu
 The goods are on the shelf, and `RECEIVED-NOT-BILLED` says what you owe for them until the supplier's bill is paid. They came yesterday and you type
 it today? Add `--effective-at 2026-12-14T15:00:00+08:00`: they stand on their own day.
 
+This shop isn't registered for GST, so the cost is what you pay, GST in it. Once you are registered, type the cost before GST and add `tax_code=TX` to
+the line: you get the GST back ([more](OPERATING.md#gst-on-what-you-buy)).
+
 ## You sell
 
 ```sh

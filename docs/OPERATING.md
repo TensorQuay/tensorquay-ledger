@@ -504,6 +504,32 @@ On an install, each goes through `scripts/ledgerd --name bugis`, with the pack f
 - **What removal keeps:** accounts, roles, rate tables, their rows and calculations stay as they are, no longer the
   pack's. A removed pack is not installed again.
 
+## GST on what you buy
+
+`tql stock receive --location LOC-BUGIS --supplier ORCHARD --line sku=TOTE,quantity=5,unit_cost=40.00,tax_code=TX`: the cost before GST, and the code of
+what the supplier charged. The ledger adds the GST at the rate of the day the goods came: 18.00 at 9%, so you owe the supplier 218.00.
+
+| Code | The supplier's paper | You are registered | You aren't |
+|---|---|---|---|
+| `TX` | a tax invoice with GST | claimed: boxes 5 and 7. The goods cost 200.00 | part of the cost: 218.00 |
+| `ZP` | a tax invoice with GST at 0% | box 5, nothing to claim | the cost as it is |
+| `BL` | GST the tax authority lets nobody claim | part of the cost: 218.00, in no box | the same |
+| none | no GST on it | in no box, and the return counts it | the cost as you type it |
+
+- **Name `TX` only when you hold the tax invoice.** The ledger doesn't ask for it. Anybody who receives goods may name a code.
+- **The invoice came later, or the code was forgotten?** undo the receipt and record it again, both on the day the goods came:
+  `tql event reverse --event GR-000007 --effective-at <that day>`, then `tql stock receive ... --effective-at <that day>` with the code, and with
+  `--again GR-000007` if it had a delivery note's number. What was sold in between keeps its cost. Too few left to undo it? It is refused: then book the
+  GST by hand with `tql journal post`. In a quarter you filed already, ask an accountant first. Ten came at 20.00, with GST of 9%, 18.00. What did you type?
+  - **20.00, the cost before GST:** you owe the supplier 200.00 here, and 218.00 on the invoice. 18.00 to `GST-INPUT`, and 18.00 less on `RECEIVED-NOT-BILLED`.
+  - **21.80, the cost with GST in it:** you owe 218.00 already, and the goods cost 18.00 too much. 18.00 to `GST-INPUT`, and 18.00 less on `COGS`. Touch
+    `RECEIVED-NOT-BILLED` here and you'd owe 18.00 that nobody asks for. What is still on the shelf keeps the GST in its cost until it is sold.
+  - Both ways add 200.00 to box 5 and 18.00 to box 7 yourself: the return names the entry, and puts it in no box.
+- **The GST is rounded once for each code of a delivery,** as most invoices do. If the invoice is a cent off, the invoice counts: put the cent right by hand in the
+  same way. The return names such entries.
+- **Not worked out:** GST on imports (it is on the import permit, not on the supplier's paper), goods sent back to a supplier, and paying GST back that you
+  claimed on a bill still unpaid after twelve months. Until you are registered, what you paid stays in the goods' cost, also after you register.
+
 ## The GST return
 
 `tql taxreturn get --period 2027-01..2027-03` works out the F5 for whole months, twelve at most: each box exactly, and as you type it into the
@@ -516,8 +542,9 @@ form. `--box 1` lists the papers behind a box; they add up to it. An older shop 
 - **Read "Look at this before you file".** It names what stands in no box, with its papers: GST charged, or paid, before the registration or after it ended,
   a tax code the return doesn't know, another currency, entries made by hand on the tax accounts, papers without a code,
   and takings entered by hand on the sales accounts: those are in box 13 only.
-- **Goods you receive carry no GST here yet.** Boxes 5 and 7 hold only the platforms' fees. The return says how many receipts there were and what
-  they are worth: add what your suppliers' tax invoices say, or you pay too much.
+- **Goods you receive claim their GST where the line names a tax code** ([how](#gst-on-what-you-buy)). The return counts the receipts without one, with
+  what they are worth: a supplier who charges no GST, or a code somebody forgot. Then you pay too much. `--box 5` names the supplier of each receipt, to
+  compare with the invoices: by code, with the name where the supplier is an organisation or you may read personal details.
 - **What we do where the rule leaves a question.** We don't say that it is right for you:
   - a sale undone or refunded counts on the day that was done, also when its sale was in a return you filed;
   - a paper counts on its own day, although an earlier payment may count first: look at deposits yourself;
@@ -525,7 +552,7 @@ form. `--box 1` lists the papers behind a box; they add up to it. An older shop 
   - GST charged or paid before the registration stands in no box, and each is named by itself;
   - goods given away, or taken for yourself, are not looked at: GST may be due on them, so ask an accountant;
   - box 13 is your sales with shipping, less refunds, and no other income;
-  - a platform's fee counts on the day of its payout, not of its invoice, and you need the tax invoice to claim it.
+  - a platform's fee counts on the day of its payout, and goods on the day they came, not of the invoice. You need the tax invoice to claim either.
 - **It is of the whole business:** the owner and the accountant read it. Who sees only some of the shops is refused, not shown a part.
 - **Not worked out:** boxes 9 to 12 and 14 to 21, which it names with the reason, and what a last return (F8) asks for besides.
 - **A registration that began or ended in those months** shortens the return to its own days. One that ended and began again makes two returns:
@@ -1125,7 +1152,7 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
   and the assistant agent get the same answers without it; `tql describe <command>` lists such parts under `left_out`.
   Events (`tql event list`) are shown without it too; what is stored, and its hash, are whole. **Whoever reads the journal
   (`group:journal-read`) can work out costs:** the books are shown whole, by
-  `tql document get` and on the page of goods received too. So can who reads the events of money journals.
+  `tql document get`, on the page of goods received, in the reports by tax and in the tax return too. So can who reads the events of money journals.
   The answer to a command sent again leaves out the value of the stock (`valuation`) in the same way, and a task of the
   nightly comparison names the place of a difference without its amounts.
 - **What a shop gives away waits for a person (Sales 1.4).** An earlier install gets it with `ledgerd pack upgrade`.
