@@ -1,0 +1,34 @@
+# evidence: on-their-way-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/on-their-way-mutations.sh every shop's are one list closed by hand it rests a day too long closed by hand it comes a day too soon a wall of tasks the list stays when few are left the oldest is not the first all late ones of a night have one key the night does not look what the night goes by is told to everybody the other place is dropped without a word
+# when: 2026-12-29T12:09:17Z
+# commit: fd52fb6f3 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/on-their-way-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   every shop's are one list: 1 test(s) fail (asked every test)
+           stk_042_many_are_one_list
+CAUGHT   closed by hand it rests a day too long: 1 test(s) fail (asked every test)
+           stk_041_it_closes_itself_and_comes_again
+CAUGHT   closed by hand it comes a day too soon: 1 test(s) fail (asked every test)
+           stk_041_it_closes_itself_and_comes_again
+CAUGHT   a wall of tasks: 1 test(s) fail (asked every test)
+           stk_042_many_are_one_list
+CAUGHT   the list stays when few are left: 1 test(s) fail (asked every test)
+           stk_042_many_are_one_list
+CAUGHT   the oldest is not the first: 1 test(s) fail (asked every test)
+           stk_042_many_are_one_list
+CAUGHT   all late ones of a night have one key: 2 test(s) fail (asked every test)
+           stk_041_it_closes_itself_and_comes_again
+           stk_042_many_are_one_list
+CAUGHT   the night does not look: 3 test(s) fail (asked every test)
+           stk_040_sent_and_not_arrived
+           stk_041_it_closes_itself_and_comes_again
+           stk_042_many_are_one_list
+CAUGHT   what the night goes by is told to everybody: 1 test(s) fail (asked every test)
+           stk_040_sent_and_not_arrived
+CAUGHT   the other place is dropped without a word: 1 test(s) fail (asked every test)
+           stk_043_taken_in_somewhere_else
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

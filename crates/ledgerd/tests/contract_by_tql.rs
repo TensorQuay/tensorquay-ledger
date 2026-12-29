@@ -169,9 +169,13 @@ async fn a_rate_row_is_found_by_its_keys() {
 /// up values, nothing is missing.
 #[tokio::test]
 async fn every_example_is_whole() {
-    let (_db, service, owner) = business().await;
+    let (db, service, mut owner) = business().await;
     let mut lacking = Vec::new();
-    for command in &support::registry().commands {
+    for (n, command) in support::registry().commands.iter().enumerate() {
+        // not everything is the owner's to run, and a key that tries thirty such things rests: a new one before that
+        if n > 0 && n.is_multiple_of(20) {
+            owner = db.credential("owner").await;
+        }
         let (code, described, said) = tql(
             &service,
             &owner,

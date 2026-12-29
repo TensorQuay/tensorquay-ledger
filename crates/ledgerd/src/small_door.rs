@@ -35,6 +35,7 @@ const AREAS: [(&str, &str, &[&str]); 7] = [
             "stockcount",
             "reorder",
             "uncosted",
+            "transfer",
             "hold",
         ],
     ),

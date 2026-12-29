@@ -22,6 +22,8 @@ K=migrations/0063_stock.sql
 M=crates/ledger-mod-stock/migrations/0002_stock.sql
 # mod_stock.document_named is replaced in the module's 0003 (the reach fix)
 M3=crates/ledger-mod-stock/migrations/0003_reach.sql
+# transfer_arrive and landing are replaced in the module's 0016
+M16=crates/ledger-mod-stock/migrations/0016_on_their_way.sql
 LOW=crates/ledger-mod-stock/src/low.rs
 FEED=crates/ledger-gate/src/module.rs
 SEAM=migrations/0060_module_seam.sql
@@ -35,7 +37,7 @@ RS=migrations/0102_goods_of_an_earlier_day.sql
 L0104=migrations/0104_undone_goods.sql
 # and what is received where goods got their tax
 L0109=migrations/0109_tax_of_goods_received.sql
-files="$L0109 $L0104 $K $M $M3 $LOW $FEED $SEAM $PACK $SIM $OK $RS"
+files="$L0109 $L0104 $K $M $M3 $M16 $LOW $FEED $SEAM $PACK $SIM $OK $RS"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -106,7 +108,7 @@ breaks "the post locks its count row after record_stock (step 0 moved)" $M \
   "  c mod_stock.count := (select x from mod_stock.count x where x.business_id = foundation.current_business() and x.document_id = (mod_stock.document_named('stock_count', m ->> 'count')).id);" \
   "    'accounts', mod_stock.accounts(), 'count', number, 'may_go_below', true, 'lines', lines));" \
   "    'accounts', mod_stock.accounts(), 'count', number, 'may_go_below', true, 'lines', lines)); c := mod_stock.count_locked(number);"
-breaks "an arrival locks its transfer row after record_stock" $M \
+breaks "an arrival locks its transfer row after record_stock" $M16 \
   "  select * into t from mod_stock.transfer x where x.document_id = d.id and x.business_id = b for update;" \
   "  select * into t from mod_stock.transfer x where x.document_id = d.id and x.business_id = b;" \
   "  update mod_stock.transfer_line x set arrived = x.arrived + l.q" \
@@ -125,12 +127,12 @@ breaks "a move locks valuations" $L0109 \
 # transfers
 breaks "the transfer's left-over not checked" $M \
   "    if x.q > x.left_over then" "    if false then"
-breaks "a transfer moves to arrived at its first arrival" $M \
+breaks "a transfer moves to arrived at its first arrival" $M16 \
   "    'close_of', mod_stock.transfer_done(d.id, lines), 'lines', lines));" "    'close_of', true, 'lines', lines));"
-breaks "the transit's unit counted (a sending lands in the transit's unit)" $M \
+breaks "the transit's unit counted (a sending lands in the transit's unit)" $M16 \
   "  code := case when command = 'stock.move' then m ->> 'from'" \
   "  code := case when command = 'stock.move' and (m ->> 'by_transit')::boolean then mod_stock.setting('stock.transit_location') when command = 'stock.move' then m ->> 'from'"
-breaks "a sending lands where it goes, not where it leaves from" $M \
+breaks "a sending lands where it goes, not where it leaves from" $M16 \
   "  code := case when command = 'stock.move' then m ->> 'from'" "  code := case when command = 'stock.move' then m ->> 'to'"
 breaks "the transit location's kind not checked (stock.no-transit)" $M \
   "  if not found or mod_stock.kind_of(b, a.id) <> 'in-transit' then" "  if not found then"

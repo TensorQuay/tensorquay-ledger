@@ -352,6 +352,7 @@ def a_shops_work(shop, sums):
         return there and all(sums.stock.get((place, sku), 0) == n for (place, sku), n in there.items())
 
     shop.read("stock list --item SHOE", what="what lies on the shelves, size by size", test=on_the_shelf)
+    shop.read("stock late", what="and nothing sent that never came", test=lambda x: x["rows"] == [] and x["days"] == 7)
     shop.read(
         "stock list",
         who="bugis",
