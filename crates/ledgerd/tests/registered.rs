@@ -640,7 +640,7 @@ async fn the_set_up_names_the_pack_of_papers() {
     assert_eq!(named().await, None, "not registered");
     registered(&s, true, "2024-03-01").await;
     assert_eq!(named().await, Some(file), "registered");
-    installed(&s, "country/sg-papers-1.0.toml").await;
+    installed(&s, "country/sg-papers-1.1.toml").await;
     assert_eq!(named().await, None, "it is there");
 }
 

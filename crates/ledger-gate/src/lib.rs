@@ -52,7 +52,7 @@ macro_rules! version_at {
 }
 
 /// The version of the registry below. It changes whenever a command or an input does.
-pub const REGISTRY_VERSION: &str = "m8.24";
+pub const REGISTRY_VERSION: &str = "m8.25";
 
 /// The fields of an event in `event.list`, and the mark of its cursor (M4, task 8).
 const EVENT_FIELDS: [&str; 11] = [
@@ -2143,7 +2143,8 @@ impl Gate {
         let whole = self
             .run_whole(principal, command, request, key, dry_run, on_page)
             .await;
-        self.told_to(principal, command, whole).await
+        let told = self.told_to(principal, command, whole).await;
+        self.with_its_papers(principal, command, told).await
     }
 
     /// The answer as its reader may read it (M8): the only way one leaves, so none leaves with a cost for who may not read
@@ -5143,27 +5144,13 @@ impl Gate {
         Ok(Value::Object(found))
     }
 
-    /// `document.render` (M7, task 8c; M8, task 3): the document as `document.get` gives it. When its type has
-    /// templates, the first whose condition holds is chosen and the document drawn by it as text; none holding is
-    /// refused, naming the type (`template.none`). As `pdf`, `ledger-services` draws the page from the same answer.
-    pub(crate) async fn document_render(
+    /// What a document's paper is drawn from, as this session may read it (M8): for who prints it, and for the answer of the command
+    /// that made it.
+    async fn trade(
         &self,
-        principal: &Principal,
-        inputs: &Map<String, Value>,
+        tx: &mut Transaction<'_, Postgres>,
+        number: &str,
     ) -> Result<Value, ErrorBody> {
-        let number = inputs
-            .get("number")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        let format = inputs
-            .get("format")
-            .and_then(Value::as_str)
-            .unwrap_or("pdf");
-        let mut tx = self.session(principal).await?;
-        let mut answer = self.document(&mut tx, number).await?;
-        if answer["found"] != true {
-            return Ok(answer);
-        }
         // a line's words: its own, else the item's name on the document's day (or the first it had after) and what tells
         // the variant apart, by the business's fields of a variant that anybody may read
         let mut trade: Value = sqlx::query_scalar(
@@ -5232,7 +5219,8 @@ impl Gate {
                     'templates', (select coalesce(jsonb_agg(jsonb_build_object('code', t.code, \
                                 'condition', t.condition, 'title', t.title, 'header', t.header, \
                                 'columns', t.columns, 'totals', t.totals, 'text', t.lines_text, \
-                                'requires', t.requires, 'tax_name', t.tax_name) \
+                                'requires', t.requires, 'tax_name', t.tax_name, 'issue_within', t.issue_within, \
+                                'issue_by', to_char((d.effective_at at time zone b.time_zone)::date + t.issue_within, 'YYYY-MM-DD')) \
                                 order by t.ord, t.code), '[]') \
                                 from control.template t \
                                where t.business_id = d.business_id and d.doc_type = any (t.doc_types))) \
@@ -5245,10 +5233,135 @@ impl Gate {
         )
         .bind(&self.business)
         .bind(number)
+        .fetch_one(&mut **tx)
+        .await
+        .map_err(database)?;
+        trade["printed"] = self.printed_by_modules(tx, number, &trade).await?;
+        Ok(trade)
+    }
+
+    /// The answer, with what the papers it made still need (M8): the booking stands, and who made it hears at once that its paper can't
+    /// be printed yet, not from the customer who waits for it. Asked now, of an answer sent again too. If it can't be asked, the answer
+    /// goes without: what is booked is booked.
+    async fn with_its_papers(
+        &self,
+        principal: &Principal,
+        command: &str,
+        mut reply: Reply,
+    ) -> Reply {
+        let result = match reply.result_value() {
+            Some(result) if reply.kind() == ledger_api::ReplyKind::Result => result,
+            _ => return reply,
+        };
+        let names: std::collections::BTreeSet<&str> = match self.catalogue().command(command) {
+            // a decision answers with what the held command answered, whichever it is
+            Some(handler) if handler.decision().is_some() => {
+                let every = self.catalogue().every_command();
+                every.flat_map(|held| held.papers()).copied().collect()
+            }
+            Some(handler) => handler.papers().iter().copied().collect(),
+            None => return reply,
+        };
+        // an exchange names its refund twice
+        let papers: std::collections::BTreeSet<String> = names
+            .into_iter()
+            .filter_map(|name| result[name].as_str().map(str::to_string))
+            .collect();
+        for number in papers {
+            match self.paper_waits(principal, &number).await {
+                Ok(Some(warning)) => reply = reply.with_warning(warning),
+                Ok(None) => {}
+                Err(problem) => eprintln!(
+                    "ledger: what the paper of {number} needs can't be asked: {}",
+                    problem.message
+                ),
+            }
+        }
+        reply
+    }
+
+    /// Why a paper can't be printed by its reader yet, in the words of the refusal they would get. None where it can, or where nothing
+    /// is asked of it: a shop whose templates require nothing pays one short question.
+    async fn paper_waits(
+        &self,
+        principal: &Principal,
+        number: &str,
+    ) -> Result<Option<Value>, ErrorBody> {
+        let mut tx = self.session(principal).await?;
+        // who made the paper has its number, and may hold no read: the paper is found for them all the same. Their classes stay, so a
+        // customer they may not see stays hidden
+        sqlx::query("select set_config('ledger.scope', 'all', true)")
+            .execute(&mut *tx)
+            .await
+            .map_err(database)?;
+        let asked: bool = sqlx::query_scalar(
+            "select exists (select 1 from kernel.document d \
+                              join control.template t on t.business_id = d.business_id and d.doc_type = any (t.doc_types) \
+                             where d.business_id = $1::uuid and d.number = $2 and d.status not in ('reversed', 'voided') \
+                               and t.requires <> '[]')",
+        )
+        .bind(&self.business)
+        .bind(number)
         .fetch_one(&mut *tx)
         .await
         .map_err(database)?;
-        trade["printed"] = self.printed_by_modules(&mut tx, number, &trade).await?;
+        if !asked {
+            tx.rollback().await.map_err(database)?;
+            return Ok(None);
+        }
+        // nothing personal of it is told, so nothing is logged
+        let mut trade = self.trade(&mut tx, number).await?;
+        tx.rollback().await.map_err(database)?;
+        self.with_what_it_corrects(number, &mut trade).await?;
+        let templates: Vec<Value> = trade["templates"].as_array().cloned().unwrap_or_default();
+        let chosen = ledger_control::templates::choose(&templates, &trade)
+            .map_err(|why| ErrorBody::new(ErrorCode::Invalid, why))?;
+        let Some(Err(gap)) = chosen.map(|chosen| without_a_gap(chosen, &trade, number)) else {
+            return Ok(None);
+        };
+        let mut warning = json!({"warning": "paper.waits", "document": number, "message": gap.message,
+                                 "fields": gap.facts.get("fields")});
+        if let Some(by) = gap.facts.get("issue_by") {
+            warning["issue_by"] = by.clone();
+        }
+        Ok(Some(warning))
+    }
+
+    async fn with_what_it_corrects(
+        &self,
+        number: &str,
+        trade: &mut Value,
+    ) -> Result<(), ErrorBody> {
+        if let Some((said, doc_type, total)) = self.credit_of(number).await? {
+            trade["credit_of"] = json!(said);
+            trade["corrects_type"] = json!(doc_type);
+            trade["corrects_total_minor"] = json!(total);
+        }
+        Ok(())
+    }
+
+    /// `document.render` (M7, task 8c; M8, task 3): the document as `document.get` gives it. When its type has
+    /// templates, the first whose condition holds is chosen and the document drawn by it as text; none holding is
+    /// refused, naming the type (`template.none`). As `pdf`, `ledger-services` draws the page from the same answer.
+    pub(crate) async fn document_render(
+        &self,
+        principal: &Principal,
+        inputs: &Map<String, Value>,
+    ) -> Result<Value, ErrorBody> {
+        let number = inputs
+            .get("number")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let format = inputs
+            .get("format")
+            .and_then(Value::as_str)
+            .unwrap_or("pdf");
+        let mut tx = self.session(principal).await?;
+        let mut answer = self.document(&mut tx, number).await?;
+        if answer["found"] != true {
+            return Ok(answer);
+        }
+        let mut trade = self.trade(&mut tx, number).await?;
         // the customer's name and address are personal: shown only to a session that holds the class, and its read is logged
         // once for both (ACC-021)
         if trade["customer"].is_string() || trade["customer_address"].is_string() {
@@ -5262,11 +5375,7 @@ impl Gate {
                 .map_err(database)?;
         }
         tx.commit().await.map_err(database)?;
-        if let Some((said, doc_type, total)) = self.credit_of(number).await? {
-            trade["credit_of"] = json!(said);
-            trade["corrects_type"] = json!(doc_type);
-            trade["corrects_total_minor"] = json!(total);
-        }
+        self.with_what_it_corrects(number, &mut trade).await?;
         let templates: Vec<Value> = trade["templates"].as_array().cloned().unwrap_or_default();
         let doc_type = trade["doc_type"].as_str().unwrap_or_default().to_string();
         let none = |why: String| {
@@ -5410,16 +5519,25 @@ fn without_a_gap(template: &Value, trade: &Value, number: &str) -> Result<(), Er
             .collect()
     };
     let refused = |rule: &str, fields: &[&str], why: String| {
-        Err(ErrorBody::new(ErrorCode::Refused, why)
+        let mut error = ErrorBody::new(ErrorCode::Refused, why)
             .with_rule(rule, "core")
             .with_fact("document", number)
-            .with_fact("fields", fields.to_vec()))
+            .with_fact("fields", fields.to_vec());
+        if let Some(by) = template["issue_by"].as_str() {
+            error = error.with_fact("issue_by", by);
+        }
+        Err(error)
+    };
+    // the authority's days run, whoever may print it
+    let by = match (template["issue_by"].as_str(), &template["issue_within"]) {
+        (Some(by), days) => format!(". It has to be issued by {by}, within {days} days"),
+        _ => String::new(),
     };
     let (hidden, missing) = (words(true), words(false));
     if !hidden.is_empty() {
         let fields = hidden.join(" and ");
         let why = format!(
-            "{number}: a {title} shows {fields}, which you may not see: ask someone who may to print it"
+            "{number}: a {title} shows {fields}, which you may not see: ask someone who may to print it{by}"
         );
         return refused("template.field-hidden", &hidden, why);
     }
@@ -5431,7 +5549,7 @@ fn without_a_gap(template: &Value, trade: &Value, number: &str) -> Result<(), Er
         .filter_map(|one| one.way.as_deref())
         .collect();
     let mut why = format!(
-        "{number}: a {title} needs {}, and there is none. What was booked stays as it is; only the paper waits",
+        "{number}: a {title} needs {}, and there is none. What was booked stays as it is; only the paper waits{by}",
         missing.join(" and ")
     );
     if !ways.is_empty() {

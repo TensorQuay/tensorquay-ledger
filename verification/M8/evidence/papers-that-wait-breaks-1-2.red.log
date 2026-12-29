@@ -1,0 +1,54 @@
+# evidence: papers-that-wait-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/papers-that-wait-mutations.sh the invoice is silent the refund is silent an exchange speaks of what came back alone a line does not say that its total holds the GST a line whose price is before GST says that it holds it the database forgets the days an upgrade leaves the days as they were a file of commands is silent about its warnings what to run instead is left out under a line
+# when: 2026-12-29T06:14:34Z
+# commit: f01d430de clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/papers-that-wait-mutations.sh: 9 break(s), 0 with tests that saw them last time
+CAUGHT   the invoice is silent: 5 test(s) fail (asked every test)
+           a_paper_that_needs_nothing_is_not_spoken_of
+           an_invoice_says_at_once_that_its_paper_waits
+           an_upgrade_brings_the_days
+           the_shop_s_own_address_is_said_with_the_invoice
+           who_may_not_see_it_and_who_says_yes
+CAUGHT   the refund is silent: 1 test(s) fail (asked every test)
+           a_sale_a_refund_and_an_exchange_say_it_too
+CAUGHT   an exchange speaks of what came back alone: 1 test(s) fail (asked every test)
+           a_sale_a_refund_and_an_exchange_say_it_too
+CAUGHT   a line does not say that its total holds the GST: 17 test(s) fail (asked every test)
+           a_credit_note_names_its_invoice
+           a_credit_note_waits_only_where_its_invoice_did
+           a_discount_on_a_tax_invoice
+           a_full_invoice_needs_the_address
+           a_slip_in_an_address_is_put_right
+           a_voided_tax_invoice_says_so
+           a_walk_in_sale_over_a_thousand
+           an_address_field_of_its_own
+           an_erased_customer_s_papers_still_print
+           an_exchange_prints_two
+           every_field_the_authority_asks_for
+           long_names_and_forty_lines
+           no_paper_without_the_shop_s_address
+           other_supplies_are_stated_apart
+           sgp_004_simplified_then_full
+           the_authority_s_sample
+           what_stood_on_that_day
+CAUGHT   a line whose price is before GST says that it holds it: 3 test(s) fail (asked every test)
+           a_discount_on_a_tax_invoice
+           sgp_004_simplified_then_full
+           the_authority_s_sample
+CAUGHT   the database forgets the days: 4 test(s) fail (asked every test)
+           a_sale_a_refund_and_an_exchange_say_it_too
+           an_invoice_says_at_once_that_its_paper_waits
+           an_upgrade_brings_the_days
+           who_may_not_see_it_and_who_says_yes
+CAUGHT   an upgrade leaves the days as they were: 1 test(s) fail (asked every test)
+           an_upgrade_brings_the_days
+CAUGHT   a file of commands is silent about its warnings: 1 test(s) fail (asked every test)
+           the_report_as_a_table_says_a_line_s_warnings_under_it
+CAUGHT   what to run instead is left out under a line: 1 test(s) fail (asked every test)
+           the_report_as_a_table_says_a_line_s_warnings_under_it
+restored: the tests pass again on the code as it is
+breaks: 9 caught (0 by the tests of last time, 9 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -13,8 +13,8 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 T=crates/ledger-control/src/templates.rs
 G=crates/ledger-gate/src/lib.rs
-P=packs/country/sg-papers-1.0.toml
-Q=migrations/0106_papers_with_no_gap.sql
+P=packs/country/sg-papers-1.1.toml
+Q=migrations/0110_papers_that_wait.sql
 V=crates/ledger-services/src/exports/mod.rs
 M=crates/tql/src/main.rs
 S=crates/ledger-control/src/setup.rs
@@ -128,8 +128,8 @@ breaks 'the tax is added a second time' $T \
   'if adding.tax_below && !named("tax_by_rate") {' \
   'if adding.tax_below {'
 breaks 'the database forgets what is required' $Q \
-  'coalesce(d -> '\''requires'\'', '\''[]'\''), d ->> '\''tax_name'\'')' \
-  ''\''[]'\'', d ->> '\''tax_name'\'')'
+  'coalesce(d -> '\''requires'\'', '\''[]'\''), d ->> '\''tax_name'\''' \
+  ''\''[]'\'', d ->> '\''tax_name'\'''
 breaks 'a receipt waits for the address' $P \
   'requires = ["business_name", "business_gst_no"]' \
   'requires = ["business_name", "business_address", "business_gst_no"]'

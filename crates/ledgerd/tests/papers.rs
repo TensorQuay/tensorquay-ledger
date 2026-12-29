@@ -122,6 +122,19 @@ fn run(s: &Shop, command: &str, inputs: Value, key: &str) -> Value {
 }
 
 fn run_as(s: &Shop, credential: &str, command: &str, inputs: Value, key: &str) -> Value {
+    let (status, answer) = answered(s, credential, command, inputs, key);
+    assert_eq!(status, "200", "{command} {key}: {answer}");
+    answer["result"].clone()
+}
+
+/// The status and the whole answer of a command, its warnings too; `<command>?dry_run=true` tries it.
+fn answered(
+    s: &Shop,
+    credential: &str,
+    command: &str,
+    inputs: Value,
+    key: &str,
+) -> (String, Value) {
     let address = s.service.url.trim_start_matches("http://");
     let mut stream = TcpStream::connect(address).unwrap();
     let body = json!({"inputs": inputs, "reason": "a test"}).to_string();
@@ -134,11 +147,8 @@ fn run_as(s: &Shop, credential: &str, command: &str, inputs: Value, key: &str) -
     let mut answer = String::new();
     stream.read_to_string(&mut answer).unwrap();
     let (head, body) = answer.split_once("\r\n\r\n").unwrap();
-    assert!(
-        head.starts_with("HTTP/1.1 200"),
-        "{command} {key}: {answer}"
-    );
-    serde_json::from_str::<Value>(body).unwrap()["result"].clone()
+    let status = head.split(' ').nth(1).unwrap_or_default().to_string();
+    (status, serde_json::from_str(body).unwrap())
 }
 
 /// A shop with the packs, a shirt in two sizes and Amy, a customer.
@@ -295,12 +305,13 @@ fn adds_up(text: &str) {
     let mut parts = text.split("\n\n").skip(1);
     let (table, below) = (parts.next().unwrap(), parts.next().unwrap());
     let mut rows = table.lines().peekable();
-    // on a tax invoice and a credit note each line says its GST too
+    // on a tax invoice and a credit note each line says its GST too, and whether its total holds it
     let heads = rows.next().unwrap();
     assert!(
         [
             "Description | SKU | Qty | Unit price | Total",
-            "Description | SKU | Qty | Unit price | GST | Total"
+            "Description | SKU | Qty | Unit price | GST | Total incl. GST",
+            "Description | SKU | Qty | Unit price | GST | Total excl. GST"
         ]
         .contains(&heads),
         "{text}"
@@ -353,6 +364,10 @@ fn adds_up(text: &str) {
     }
     assert!(total.is_some(), "{text}");
     assert!(paid.is_none() || paid == total, "what was paid: {text}");
+    if heads.contains(" | GST | ") {
+        // the sum without GST stands under the total where the lines hold it, above it where they don't
+        assert_eq!(heads.ends_with("incl. GST"), without.is_some(), "{text}");
+    }
     assert!(
         without.is_none_or(|without| Some(without + tax) == total),
         "without the tax, and the tax: {text}"
@@ -782,7 +797,7 @@ async fn a_refund_names_what_it_gives_back() {
 
 const ADDRESS: &str = "1 Bugis Street, #01-02, Singapore 188024";
 const NUMBER: &str = "M21234567K";
-const PAPERS: &str = "packs/country/sg-papers-1.0.toml";
+const PAPERS: &str = "packs/country/sg-papers-1.1.toml";
 
 /// A shop on Singapore's packs, in the order our guides give, and nothing said of GST yet.
 async fn in_singapore_with(fonts: PathBuf, more: &[&str]) -> Shop {
@@ -1885,8 +1900,239 @@ fn the_guides_name_the_pack() {
         ] {
             assert!(!said.contains(gone), "{page}: {gone}");
         }
-        assert!(said.contains("packs/country/sg-papers-1.0.toml"), "{page}");
+        assert!(said.contains("packs/country/sg-papers-1.1.toml"), "{page}");
     }
+}
+
+/// The papers an answer says are waiting, by their numbers: each with its words and the last day to issue it.
+fn waiting(answer: &Value) -> Vec<(String, String, Option<String>)> {
+    let of = |one: &Value, name: &str| one[name].as_str().map(str::to_string);
+    let mut found: Vec<_> = answer["warnings"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|one| one["warning"] == "paper.waits")
+        .map(|one| {
+            let (number, said) = (of(one, "document"), of(one, "message"));
+            (number.unwrap(), said.unwrap(), of(one, "issue_by"))
+        })
+        .collect();
+    found.sort();
+    found
+}
+
+/// The whole answer to the owner, who is served.
+fn told(s: &Shop, command: &str, inputs: Value, key: &str) -> Value {
+    let (status, answer) = answered(s, &s.service.credential, command, inputs, key);
+    assert_eq!(status, "200", "{command} {key}: {answer}");
+    answer
+}
+
+fn to_amy(price: &str) -> Value {
+    json!({"party": "P-AMY", "location": "LOC-BUGIS", "lines": [one("SHIRT-M", price, "SR")]})
+}
+
+/// Thirty days after the paper's own.
+async fn thirty_days_on(s: &Shop, number: &str) -> Option<String> {
+    sqlx::query_scalar(
+        "select to_char((effective_at at time zone 'Asia/Singapore')::date + 30, 'YYYY-MM-DD') from kernel.document where number = $1",
+    )
+    .bind(number)
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap()
+}
+
+/// A tax invoice to a customer whose address nobody wrote down: booked, and the answer says at once what the print would refuse, in its
+/// words, and by when it has to be issued. Sent again it says so still; with the address no more. Nothing personal is told, so no read of
+/// it is logged.
+#[tokio::test]
+async fn an_invoice_says_at_once_that_its_paper_waits() {
+    let s = registered().await;
+    let logged = async || -> i64 {
+        sqlx::query_scalar("select count(*) from control.access_log where what = 'read-personal'")
+            .fetch_one(&s.db.owner)
+            .await
+            .unwrap()
+    };
+    let before = logged().await;
+    let answer = told(&s, "invoice.issue", to_amy("1199.00"), "i");
+    let number = answer["result"]["document"].as_str().unwrap().to_string();
+    assert_eq!(logged().await, before);
+    let by = thirty_days_on(&s, &number).await;
+    let owner = s.service.credential.clone();
+    let refused = not_drawn(&s, &owner, &number)["message"].clone();
+    let said = refused.as_str().unwrap().to_string();
+    assert_eq!(
+        waiting(&answer),
+        [(number.clone(), said.clone(), by.clone())]
+    );
+    has(
+        &said,
+        &[
+            "Tax Invoice needs the customer's address",
+            &format!("It has to be issued by {}, within 30 days", by.unwrap()),
+            "tql party update --code P-AMY --address <address>",
+        ],
+    );
+    let again = told(&s, "invoice.issue", to_amy("1199.00"), "i");
+    assert_eq!(waiting(&again), waiting(&answer), "{again}");
+    lives_at(&s, "P-AMY", "8 Queen Street, Singapore 188535", "amy");
+    let again = told(&s, "invoice.issue", to_amy("1199.00"), "i");
+    assert!(waiting(&again).is_empty(), "{again}");
+}
+
+/// Nothing is said where the paper can be printed, or isn't there: up to a thousand, a receipt, one that is only tried, one voided since,
+/// a shop that isn't registered.
+#[tokio::test]
+async fn a_paper_that_needs_nothing_is_not_spoken_of() {
+    let s = registered().await;
+    let small = told(&s, "invoice.issue", to_amy("1000.00"), "small");
+    assert!(waiting(&small).is_empty(), "{small}");
+    let sold = json!({"location": "LOC-BUGIS", "party": "P-AMY", "lines": [one("SHIRT-M", "1200.00", "SR")],
+                      "payments": [{"method": "cash", "amount": "1200.00"}]});
+    let sold = told(&s, "sale.record", sold, "sold");
+    assert!(
+        waiting(&sold).is_empty(),
+        "a name alone gets a receipt: {sold}"
+    );
+    let tried = told(&s, "invoice.issue?dry_run=true", to_amy("1199.00"), "tried");
+    assert!(waiting(&tried).is_empty(), "{tried}");
+    let full = told(&s, "invoice.issue", to_amy("1199.00"), "full");
+    assert_eq!(waiting(&full).len(), 1, "{full}");
+    let number = full["result"]["document"].clone();
+    run(&s, "invoice.void", json!({"invoice": number}), "void");
+    let again = told(&s, "invoice.issue", to_amy("1199.00"), "full");
+    assert!(waiting(&again).is_empty(), "{again}");
+    let plain = in_singapore().await;
+    set(&plain, "tax.registered", "false", "2022-01-01");
+    let mut lines = to_amy("1199.00");
+    lines["lines"][0]["tax_code"] = json!("NR");
+    let answer = told(&plain, "invoice.issue", lines, "i");
+    assert!(waiting(&answer).is_empty(), "{answer}");
+}
+
+/// A sale over a thousand to a customer with a UEN is a tax invoice, what comes back of it a credit note: each says that it waits, the
+/// exchange both. A credit note has no days to keep.
+#[tokio::test]
+async fn a_sale_a_refund_and_an_exchange_say_it_too() {
+    let s = registered().await;
+    let uen = json!({"code": "P-AMY", "uen": "53312345A"});
+    run(&s, "party.update", uen, "uen");
+    let sale = |key: &str| {
+        let sold = json!({"location": "LOC-BUGIS", "party": "P-AMY", "lines": [one("SHIRT-M", "1200.00", "SR")],
+                          "payments": [{"method": "cash", "amount": "1200.00"}]});
+        let answer = told(&s, "sale.record", sold, key);
+        let number = answer["result"]["document"].as_str().unwrap().to_string();
+        (number, waiting(&answer))
+    };
+    let (first, said) = sale("s1");
+    let by = thirty_days_on(&s, &first).await;
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert_eq!((&said[0].0, &said[0].2), (&first, &by));
+    let back = json!({"of": first, "lines": [{"sku": "SHIRT-M", "quantity": "1"}], "restock": true,
+                      "payments": [{"method": "cash", "amount": "1200.00"}]});
+    let back = told(&s, "refund.record", back, "back");
+    let said = waiting(&back);
+    assert_eq!(said.len(), 1, "{back}");
+    assert_eq!(back["result"]["document"], json!(said[0].0));
+    has(&said[0].1, &["Credit Note needs the customer's address"]);
+    assert_eq!(said[0].2, None);
+    let (second, _) = sale("s2");
+    let swap = json!({"of": second, "returns": [{"sku": "SHIRT-M", "quantity": "1"}],
+                      "lines": [one("SHIRT-L", "1200.00", "SR")], "payments": [{"method": "cash", "amount": "0.00"}]});
+    let swapped = told(&s, "exchange.record", swap, "swap");
+    let numbers: Vec<String> = waiting(&swapped).into_iter().map(|one| one.0).collect();
+    let mut both = [&swapped["result"]["refund"], &swapped["result"]["sale"]]
+        .map(|number| number.as_str().unwrap().to_string());
+    both.sort();
+    assert_eq!(numbers, both, "{swapped}");
+}
+
+/// The shop's own address, which nobody set: the invoice says it, with the setting. A receipt waits for none, and the till isn't told at
+/// every sale.
+#[tokio::test]
+async fn the_shop_s_own_address_is_said_with_the_invoice() {
+    let s = in_singapore().await;
+    set(&s, "tax.registration_no", NUMBER, "2022-01-01");
+    set(&s, "tax.registered", "true", "2022-01-01");
+    let answer = told(&s, "invoice.issue", to_amy("109.00"), "i");
+    let said = waiting(&answer);
+    assert_eq!(said.len(), 1, "{answer}");
+    has(
+        &said[0].1,
+        &[
+            "the seller's address",
+            "tql setting set --code tax.business_address",
+        ],
+    );
+    let sold = json!({"location": "LOC-BUGIS", "lines": [one("SHIRT-M", "109.00", "SR")],
+                      "payments": [{"method": "cash", "amount": "109.00"}]});
+    let sold = told(&s, "sale.record", sold, "s");
+    assert!(waiting(&sold).is_empty(), "{sold}");
+}
+
+/// Who issues it and may not see customers' names hears what the print would tell them, the same whether an address is there or not. One
+/// who only asks hears nothing, as nothing is booked; who says yes to it does.
+#[tokio::test]
+async fn who_may_not_see_it_and_who_says_yes() {
+    let s = registered().await;
+    for (n, (command, inputs)) in [
+        ("actor.add", json!({"code": "lee", "kind": "person"})),
+        ("actor.add", json!({"code": "kim", "kind": "person"})),
+        ("role.add", json!({"code": "bills", "name": "Bills"})),
+        ("role.add", json!({"code": "asks", "name": "Asks first"})),
+        (
+            "permission.set",
+            json!({"role": "bills", "resource": "command:invoice.issue", "scope": "all"}),
+        ),
+        (
+            "permission.set",
+            json!({"role": "asks", "resource": "command:invoice.issue", "scope": "all", "propose": true}),
+        ),
+        ("role.grant", json!({"actor": "lee", "role": "bills", "units": ["ROOT"]})),
+        ("role.grant", json!({"actor": "kim", "role": "asks", "units": ["ROOT"]})),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        run(&s, command, inputs, &format!("who-{n}"));
+    }
+    let (lee, kim) = (s.db.credential("lee").await, s.db.credential("kim").await);
+    let (status, asked) = answered(&s, &kim, "invoice.issue", to_amy("1199.00"), "asked");
+    assert_ne!(status, "200", "{asked}");
+    assert!(waiting(&asked).is_empty(), "{asked}");
+    let request = asked["error"]["facts"]["request"].clone();
+    let yes = told(&s, "approval.approve", json!({"request": request}), "yes");
+    let said = waiting(&yes);
+    assert_eq!(said.len(), 1, "{yes}");
+    has(&said[0].1, &["needs the customer's address"]);
+    let words = |key: &str| {
+        let (status, answer) = answered(&s, &lee, "invoice.issue", to_amy("1199.00"), key);
+        assert_eq!(status, "200", "{answer}");
+        let said = waiting(&answer);
+        assert_eq!(said.len(), 1, "{answer}");
+        said[0].1.replace(&said[0].0, "")
+    };
+    let without = words("without");
+    has(&without, &["which you may not see", "within 30 days"]);
+    lives_at(&s, "P-AMY", "8 Queen Street, Singapore 188535", "amy");
+    assert_eq!(words("with"), without);
+}
+
+/// A shop with the papers' first version hears what its paper needs; the days come with the upgrade.
+#[tokio::test]
+async fn an_upgrade_brings_the_days() {
+    let fonts = repository("crates/ledger-services/tests/fixtures/fonts");
+    let s = in_singapore_with(fonts, &["packs/country/sg-papers-1.0.toml"]).await;
+    registers(&s);
+    let said = waiting(&told(&s, "invoice.issue", to_amy("1199.00"), "i"));
+    assert_eq!((said.len(), &said[0].2), (1, &None), "{said:?}");
+    assert!(!said[0].1.contains("has to be issued"), "{said:?}");
+    let (done, words) = pack_said(&s.db, &["upgrade", PAPERS]);
+    assert!(done, "{words}");
+    let said = waiting(&told(&s, "invoice.issue", to_amy("1199.00"), "i"));
+    assert_eq!(said[0].2, thirty_days_on(&s, &said[0].0).await);
 }
 
 /// Where a shop's owner got stuck on the guides: money that moves without a sale, the code of a line, the GST in a platform's fees, the

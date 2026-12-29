@@ -1,0 +1,44 @@
+# evidence: papers-that-wait-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/papers-that-wait-mutations.sh nobody says that a paper waits who says yes to it is not told who may only book it hears nothing a voided paper waits still nobody asks what a refund corrects the sale is silent a full tax invoice has no days the last day is not told the last day is one too late the days are left out of the words
+# when: 2026-12-29T05:56:47Z
+# commit: f01d430de clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/papers-that-wait-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   nobody says that a paper waits: 6 test(s) fail (asked every test)
+           a_paper_that_needs_nothing_is_not_spoken_of
+           a_sale_a_refund_and_an_exchange_say_it_too
+           an_invoice_says_at_once_that_its_paper_waits
+           an_upgrade_brings_the_days
+           the_shop_s_own_address_is_said_with_the_invoice
+           who_may_not_see_it_and_who_says_yes
+CAUGHT   who says yes to it is not told: 1 test(s) fail (asked every test)
+           who_may_not_see_it_and_who_says_yes
+CAUGHT   who may only book it hears nothing: 1 test(s) fail (asked every test)
+           who_may_not_see_it_and_who_says_yes
+CAUGHT   a voided paper waits still: 1 test(s) fail (asked every test)
+           a_paper_that_needs_nothing_is_not_spoken_of
+CAUGHT   nobody asks what a refund corrects: 1 test(s) fail (asked every test)
+           a_credit_note_waits_only_where_its_invoice_did
+CAUGHT   the sale is silent: 1 test(s) fail (asked every test)
+           a_sale_a_refund_and_an_exchange_say_it_too
+CAUGHT   a full tax invoice has no days: 4 test(s) fail (asked every test)
+           a_sale_a_refund_and_an_exchange_say_it_too
+           an_invoice_says_at_once_that_its_paper_waits
+           an_upgrade_brings_the_days
+           who_may_not_see_it_and_who_says_yes
+CAUGHT   the last day is not told: 3 test(s) fail (asked every test)
+           a_sale_a_refund_and_an_exchange_say_it_too
+           an_invoice_says_at_once_that_its_paper_waits
+           an_upgrade_brings_the_days
+CAUGHT   the last day is one too late: 3 test(s) fail (asked every test)
+           a_sale_a_refund_and_an_exchange_say_it_too
+           an_invoice_says_at_once_that_its_paper_waits
+           an_upgrade_brings_the_days
+CAUGHT   the days are left out of the words: 2 test(s) fail (asked every test)
+           an_invoice_says_at_once_that_its_paper_waits
+           who_may_not_see_it_and_who_says_yes
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

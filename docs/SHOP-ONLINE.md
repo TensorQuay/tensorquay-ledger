@@ -96,7 +96,7 @@ tql import apply --batch IMP-000003 --key monday
 ```
 
 Three orders are booked, each with its goods, its shipping and its day. The fourth isn't paid yet, so it is left out, and the answer says so.
-This shop isn't registered for GST, and said so above, so no line has any. A registered one (it installs `packs/country/sg-papers-1.0.toml` too: [why](OPERATING.md#packs)) adds `tax_code:SR;` to what stands behind
+This shop isn't registered for GST, and said so above, so no line has any. A registered one (it installs `packs/country/sg-papers-1.1.toml` too: [why](OPERATING.md#packs)) adds `tax_code:SR;` to what stands behind
 `--fixed`, and `export_tax_code:ZR;` if it sends goods abroad.
 
 The next day you export again, from Monday on. Order 1004 is paid now. Order 1003 was cancelled in the night and the money given back:

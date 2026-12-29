@@ -1,0 +1,135 @@
+# The papers of a Singapore business that is registered for GST (milestone M8, task 7b; design `m8-shop-track.md`, section 28): its
+# tax invoice, the simplified one, its receipt and its credit note, each with the fields the tax authority lists.
+#
+# A pack of its own, installed after `sales`: a template names the document types it serves, and those are the Sales pack's, while the
+# country's pack is the first a shop takes, as it brings the accounts.
+#
+# Who isn't registered on a paper's day, and a paper with no GST on it, gets the Sales pack's plain one.
+#
+# 1.1: the days within which a tax invoice has to be issued, said while one waits for an address.
+#
+# Not in this version: a credit note given after the registration ended, for what was sold with GST before: it is the plain refund, by
+# the refund's own day, and whether it must be a credit note with the number is for an accountant; a foreign currency; self-billing; customer accounting; deposits on drinks bottles; cash rounding; sending by
+# InvoiceNow. A business that needs one of these makes that paper elsewhere.
+#
+# NOT REVIEWED BY AN ACCOUNTANT. Each field below stands beside the tax authority's own words: the page's name, the day it was last
+# updated and the day it was read. The page is under www.iras.gov.sg, Taxes, Goods & Services Tax (GST).
+
+[pack]
+code = "sg-papers"
+kind = "country"
+version = "1.1"
+publisher = "TensorQuay"
+requires = [{ code = "sg", version = "1.x" }, { code = "sales", version = "1.x" }]
+
+# ---------------------------------------------------------------- what a paper needs beside the books
+
+# IRAS, "Invoicing customers", last updated 2 November 2026, read 27 December 2026: "Supplier’s address"
+[[settings]]
+code = "tax.business_address"
+label = "The business's address on its tax invoices, receipts and credit notes"
+shape = "text"
+
+# IRAS, "Invoicing customers", last updated 2 November 2026, read 27 December 2026: "Customer’s Address"
+# Personal, as a name is: who doesn't hold that class can't read it, and each reading is logged.
+[[fields]]
+record_type = "party"
+name = "address"
+data_type = "text"
+field_class = "personal"
+
+# The page doesn't ask for it. It is printed where it is given.
+[[fields]]
+record_type = "party"
+name = "uen"
+data_type = "text"
+
+# ---------------------------------------------------------------- the papers
+
+# IRAS, "Invoicing customers", last updated 2 November 2026, read 27 December 2026: "A tax invoice requires the following
+# information:" "Missing or incomplete information may result in your customer being unable to claim input tax." "separately state the details and gross amount payable for each type of exempt, zero-rated, or other supply"
+# Each line says its own GST: "9%", "Exempt supply", in the words its sum has below.
+# A sale at the till is one too, where it is over S$1,000 and its customer has an address or a UEN here: they may be registered. "If your
+# customer is not GST-registered, you may issue a receipt instead of a tax invoice.": a name alone gets the receipt, and nobody waits.
+[[templates]]
+code = "sg-tax-invoice"
+doc_types = ["invoice", "sale"]
+condition = 'registered && tax > 0 && currency == "SGD" && total_with_tax > 1000.00 && (doc_type == "invoice" || customer_known)'
+order = 1
+title = "Tax Invoice"
+header = ["business_name", "business_address", "business_gst_no", "number", "date", "sales.due_on", "customer", "customer_address", "customer_uen"]
+requires = ["business_name", "business_address", "business_gst_no", "customer", "customer_address"]
+columns = ["description", "sku", "quantity", "unit_price", "tax_rate", "line_total"]
+totals = ["discount", "before_tax", "tax_by_rate", "total", "other_supplies"]
+tax_name = "GST"
+# IRAS, "Invoicing customers", last updated 2 November 2026, read 27 December 2026: "A tax invoice must be issued: … Within 30 days from
+# the time of supply."
+issue_within = 30 # from the day of the supply
+
+# IRAS, "Invoicing customers", last updated 2 November 2026, read 27 December 2026: "You may issue a simplified tax invoice instead of
+# a regular tax invoice if the total amount payable for your supply (including GST) does not exceed $1,000."
+# "Price payable includes GST"
+# Its list doesn't ask for the title; it is a tax invoice, and says so.
+[[templates]]
+code = "sg-simplified"
+doc_types = ["invoice"]
+condition = 'registered && tax > 0 && currency == "SGD" && total_with_tax <= 1000.00'
+order = 2
+title = "Tax Invoice"
+header = ["business_name", "business_address", "business_gst_no", "number", "date", "sales.due_on", "customer", "customer_uen"]
+requires = ["business_name", "business_address", "business_gst_no"]
+columns = ["description", "sku", "quantity", "unit_price", "line_total"]
+totals = ["discount", "total", "tax_included"]
+tax_name = "GST"
+# IRAS, "Invoicing customers", last updated 2 November 2026, read 27 December 2026: "A tax invoice must be issued: … Within 30 days from
+# the time of supply."
+issue_within = 30 # a simplified one too
+text = ["Price payable includes GST"]
+
+# IRAS, "Invoicing customers", last updated 2 November 2026, read 27 December 2026: "If your customer is not GST-registered, you may
+# issue a receipt instead of a tax invoice." "A receipt must be serially printed and have all the following details:"
+# "A statement to inform customer that the price payable includes GST."
+# The address isn't on that list, so no till waits for it. Where it is set it is printed, and a receipt up to S$1,000 then carries all
+# that a simplified tax invoice asks for; where it isn't, the answer says so.
+[[templates]]
+code = "sg-receipt"
+doc_types = ["sale"]
+condition = 'registered && tax > 0 && currency == "SGD"'
+order = 3
+title = "Receipt"
+header = ["business_name", "business_address", "business_gst_no", "number", "date", "customer", "customer_uen"]
+requires = ["business_name", "business_gst_no"]
+columns = ["description", "sku", "quantity", "unit_price", "line_total"]
+totals = ["discount", "total", "tax_included", "sales.paid"]
+tax_name = "GST"
+text = ["Price payable includes GST"]
+
+# IRAS, "Invoicing customers", last updated 2 November 2026, read 27 December 2026: "A credit note must show the number and date of the
+# original tax invoice." "Amount credited for each description" "GST amount credited" "Total amount credited, including tax"
+# The customer's name and address are on the list too, and its list is that of a credit note for a tax invoice. So they are asked for where
+# the paper it corrects asks for them: an invoice over S$1,000, or a sale over it to a customer with an address or a UEN.
+[[templates]]
+code = "sg-credit-note"
+doc_types = ["refund"]
+condition = 'registered && tax > 0 && currency == "SGD" && corrects_total > 1000.00 && (corrects_type == "invoice" || customer_known)'
+order = 1
+title = "Credit Note"
+header = ["business_name", "business_address", "business_gst_no", "number", "date", "credit_of", "customer", "customer_address", "customer_uen"]
+requires = ["business_name", "business_address", "business_gst_no", "credit_of", "customer", "customer_address"]
+columns = ["description", "sku", "quantity", "unit_price", "tax_rate", "line_total"]
+totals = ["discount", "before_tax", "tax_by_rate", "total", "other_supplies"]
+tax_name = "GST"
+
+# Of a receipt or a simplified tax invoice, which have no address of the customer either: the same paper, and nobody at the till waits for
+# an address. It is printed where there is one. Nor for the shop's own, which the receipt doesn't wait for: the answer says it is missing.
+[[templates]]
+code = "sg-credit-note-small"
+doc_types = ["refund"]
+condition = 'registered && tax > 0 && currency == "SGD"'
+order = 2
+title = "Credit Note"
+header = ["business_name", "business_address", "business_gst_no", "number", "date", "credit_of", "customer", "customer_address", "customer_uen"]
+requires = ["business_name", "business_gst_no", "credit_of", "customer"]
+columns = ["description", "sku", "quantity", "unit_price", "tax_rate", "line_total"]
+totals = ["discount", "before_tax", "tax_by_rate", "total", "other_supplies"]
+tax_name = "GST"

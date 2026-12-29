@@ -645,6 +645,9 @@ pub fn drawn(template: &Value, document: &Value) -> Drawn {
     };
     let columns = names("columns");
     let adding = Adding::of(template, document);
+    // where each line says its tax, its total says whether that is in it: who compares line by line mustn't have to look below
+    let in_line = if adding.tax_below { "excl." } else { "incl." };
+    let says_tax = columns.iter().any(|name| name == "tax_rate");
     let lines = || document["lines"].as_array().into_iter().flatten();
     let rows = if columns.is_empty() {
         Vec::new()
@@ -671,6 +674,7 @@ pub fn drawn(template: &Value, document: &Value) -> Drawn {
                 name: name.clone(),
                 label: match (name.as_str(), template["tax_name"].as_str()) {
                     ("tax_rate", Some(tax)) => tax.to_string(),
+                    ("line_total", Some(tax)) if says_tax => format!("Total {in_line} {tax}"),
                     (name, _) => label(name).to_string(),
                 },
                 number: !matches!(
@@ -858,7 +862,7 @@ mod tests {
         };
         assert!(
             said(10900).contains(
-                "Qty | Unit price | GST | Total\n1 | 109.00 | 9% | 109.00\n1 | 50.00 | Zero-rated supply, GST 0% | 50.00\n"
+                "Qty | Unit price | GST | Total incl. GST\n1 | 109.00 | 9% | 109.00\n1 | 50.00 | Zero-rated supply, GST 0% | 50.00\n"
             ),
             "{}",
             said(10900)
@@ -870,6 +874,12 @@ mod tests {
             ),
             "{}",
             said(10900)
+        );
+        assert!(
+            said(10000)
+                .contains("Qty | Unit price | GST | Total excl. GST\n1 | 100.00 | 9% | 100.00\n"),
+            "{}",
+            said(10000)
         );
         assert!(
             said(10000).ends_with(

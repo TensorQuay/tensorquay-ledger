@@ -68,6 +68,8 @@ totals: `before_tax`, `discount`, `tax_by_rate`, `tax_included`, `total`, `other
 `total_with_tax`, `tax`, `before_tax`, `currency`, `date`, `doc_type`, `number`, `line_count`, `registered`, `has_customer`, `customer_known` (their address or UEN is there), `corrects_type` and `corrects_total` (of the paper a refund corrects). The first template
 whose condition holds draws the document; none holding is refused (`template.none`). `requires` lists the fields of its header it is never drawn
 without (`template.field-missing`); a customer's count only where the document names one. `tax_name` is what the tax is called: `GST`.
+With it and the column `tax_rate`, the heading of `line_total` says whether the tax is in it: "Total incl. GST" or "Total excl. GST".
+`issue_within` is the days after the document's own by which the paper has to be issued: said while something it requires is missing.
 
 **A tax return adds what is entered.** A box is entered in whole units with the cents dropped, or with `enter = "cents"`; `sum_of` adds the boxes
 above it as they are entered, as the authority's form does. Each code's value and tax stand in one box at most. What stands in none is said with

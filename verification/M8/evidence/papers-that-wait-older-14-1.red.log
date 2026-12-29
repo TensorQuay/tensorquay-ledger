@@ -1,0 +1,15 @@
+# evidence: papers-that-wait-older-14-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T7b2-papers-sg-mutations.sh the credit note can't name its invoice
+# when: 2026-12-29T06:28:58Z
+# commit: f01d430de clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T7b2-papers-sg-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   the credit note can't name its invoice: 3 test(s) fail (asked the tests of last time)
+           a_credit_note_names_its_invoice
+           a_credit_note_waits_only_where_its_invoice_did
+           a_refund_names_what_it_gives_back
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

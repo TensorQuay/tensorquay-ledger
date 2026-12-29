@@ -4748,7 +4748,7 @@ Every field of IRAS's list, by our name. **Bold** is new.
 | Total including GST | `total` | yes | yes | yes |
 | "Price payable includes GST" | `text` | - | yes | - |
 | The original invoice's number and date | **`credit_of`** | - | - | yes |
-| Amount credited for each description | `line_total` | - | - | yes |
+| Amount credited for each description | `line_total`, headed "Total incl. GST" (or "excl.") as on the tax invoice | - | - | yes |
 | When it is due (not asked by IRAS) | **`sales.due_on`** | where there is one | where there is one | - |
 | Cash rounding, where there is any | `cash_rounding` | yes | yes | yes |
 | What each line is: "9%", "Exempt supply" | **`tax_rate`** | yes | no | yes |
@@ -4772,6 +4772,8 @@ A receipt has "serially printed" numbers: ours have no gap and none twice. The c
 9. **A document voided or reversed** says so across its page and in its text, "VOID" or "REVERSED", with the date. It keeps its number.
 10. **Whoever holds the paper can add it up** (decided on seeing the pages, 24 December): quantity x unit price, less what is said under the line, is the line's total; the lines make the subtotal; less the order's discount, and with the tax where prices are before tax, that is the total. Above the total stands only what makes it; tax that is in the prices, and how it was paid, stand under it. A refund's line is what was given back: its share of the order's discount stands at the line.
    What is booked doesn't change. Discount stands there only where the order had one, Subtotal where a discount or a tax follows it; a template that doesn't print `discount` keeps the lines as they are booked, and they make its total.
+11. **The answer that books says what its paper waits for** (`paper.waits`): the invoice, the sale, the refund and the exchange ask the template as the print does, in the reader's own session, and warn in the print's words. They never refuse, and a try is told nothing.
+   A template's `issue_within` says the days its authority gives, from the paper's day: 30 for a tax invoice in Singapore (`sg-papers` 1.1). The core knows no country's days.
 
 **Not registered:** never the words "tax invoice", "GST", a registration number, a rate or a tax amount, on any of the three plain templates. IRAS, "Goods and Services Tax (GST): What it is and how it works" (30 October 2026): "You cannot charge GST to customers."
 
