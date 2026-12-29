@@ -20,7 +20,7 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0067_payouts.sql
 M=crates/ledger-mod-sales/migrations/0005_payouts.sql
-PACK=packs/domain/sales-1.2.toml
+PACK=packs/domain/sales-1.5.toml
 # kernel.sale_lines and kernel.record_payout as they run now
 L0098=migrations/0098_registered_for_tax.sql
 OM=crates/ledger-mod-sales/migrations/0009_orders.sql

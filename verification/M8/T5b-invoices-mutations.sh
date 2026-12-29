@@ -32,7 +32,7 @@ L0083=migrations/0083_events_in_reach.sql
 M4=crates/ledger-mod-sales/migrations/0004_refunds.sql
 M5=crates/ledger-mod-sales/migrations/0005_payouts.sql
 M=crates/ledger-mod-sales/migrations/0003_invoices.sql
-PACK=packs/domain/sales-1.2.toml
+PACK=packs/domain/sales-1.5.toml
 G=crates/ledger-gate/src/lib.rs
 # kernel.sale_lines and kernel.record_payout as they run now
 L0098=migrations/0098_registered_for_tax.sql
@@ -172,12 +172,12 @@ breaks 'the quote'\''s tax taken from its own day' $M \
 breaks 'a payment lands nowhere (its invoice'\''s unit not checked)' $M14 \
   '  if named is not null then' \
   '  if false then'
-breaks 'the discount rule only warns on an invoice' $PACK \
-  'effect = "approval" # an invoice' \
-  'effect = "warn" # an invoice'
-breaks 'the discount rule only warns on a quote' $PACK \
-  'effect = "approval" # a quote' \
-  'effect = "warn" # a quote'
+breaks 'the discount rule holds nothing on an invoice' $PACK \
+  'condition = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20 || (l.discount * lines.sum(k, k.quantity * k.unit_price - k.discount) + order_discount * (l.quantity * l.unit_price - l.discount)) * 100 > l.quantity * l.unit_price * lines.sum(k, k.quantity * k.unit_price - k.discount) * 20)" # an invoice' \
+  'condition = "lines.any(l, l.quantity < 0)" # an invoice'
+breaks 'the discount rule holds nothing on a quote' $PACK \
+  'condition = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20 || (l.discount * lines.sum(k, k.quantity * k.unit_price - k.discount) + order_discount * (l.quantity * l.unit_price - l.discount)) * 100 > l.quantity * l.unit_price * lines.sum(k, k.quantity * k.unit_price - k.discount) * 20)" # a quote' \
+  'condition = "lines.any(l, l.quantity < 0)" # a quote'
 breaks 'the template'\''s customer left out' $G \
   '                    '\''customer'\'', pv.name, '\''customer_code'\'', cp.code, \' \
   '                    '\''customer'\'', null::text, '\''customer_code'\'', cp.code, \'

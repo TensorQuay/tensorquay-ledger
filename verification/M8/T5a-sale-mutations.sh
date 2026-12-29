@@ -30,7 +30,7 @@ V=migrations/0059_valuation.sql
 # kernel.write_entry is replaced in 0076 (M8, stock without a cost)
 L0076=migrations/0076_stock_open.sql
 M=crates/ledger-mod-sales/migrations/0002_sales.sql
-PACK=packs/domain/sales-1.2.toml
+PACK=packs/domain/sales-1.5.toml
 X=crates/ledger-control/src/expressions.rs
 SIM=crates/ledger-sim/src/replay.rs
 W=crates/ledger-sim/src/world/shop_small.rs
@@ -196,17 +196,17 @@ breaks 'kernel.record_sale granted to the service' $M \
   'grant execute on function mod_sales.record(jsonb), mod_sales.landing(jsonb) to ledger_app;' \
   'grant execute on function mod_sales.record(jsonb), mod_sales.landing(jsonb), kernel.record_sale(jsonb) to ledger_app;'
 breaks 'the discount rule'\''s bound 20 % -> 25 %' $PACK \
-  'l.discount * 100 > l.quantity * l.unit_price * 20) || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20" # a sale' \
-  'l.discount * 100 > l.quantity * l.unit_price * 25) || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20" # a sale'
+  'condition = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20 || (l.discount * lines.sum(k, k.quantity * k.unit_price - k.discount) + order_discount * (l.quantity * l.unit_price - l.discount)) * 100 > l.quantity * l.unit_price * lines.sum(k, k.quantity * k.unit_price - k.discount) * 20)" # a sale' \
+  'condition = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 25 || (l.discount * lines.sum(k, k.quantity * k.unit_price - k.discount) + order_discount * (l.quantity * l.unit_price - l.discount)) * 100 > l.quantity * l.unit_price * lines.sum(k, k.quantity * k.unit_price - k.discount) * 25)" # a sale'
 breaks 'the discount rule holds at the limit (>= for >)' $PACK \
-  'l.discount * 100 > l.quantity * l.unit_price * 20) || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20" # a sale' \
-  'l.discount * 100 >= l.quantity * l.unit_price * 20) || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20" # a sale'
+  'condition = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20 || (l.discount * lines.sum(k, k.quantity * k.unit_price - k.discount) + order_discount * (l.quantity * l.unit_price - l.discount)) * 100 > l.quantity * l.unit_price * lines.sum(k, k.quantity * k.unit_price - k.discount) * 20)" # a sale' \
+  'condition = "lines.any(l, l.discount * 100 >= l.quantity * l.unit_price * 20 || (l.discount * lines.sum(k, k.quantity * k.unit_price - k.discount) + order_discount * (l.quantity * l.unit_price - l.discount)) * 100 > l.quantity * l.unit_price * lines.sum(k, k.quantity * k.unit_price - k.discount) * 20)" # a sale'
 breaks 'the discount rule reads the line discount only' $PACK \
-  ' || order_discount * 100 > lines.sum(l, l.quantity * l.unit_price - l.discount) * 20" # a sale' \
-  '" # a sale'
-breaks 'the discount rule only warns' $PACK \
-  'effect = "approval" # a sale' \
-  'effect = "warn" # a sale'
+  'condition = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20 || (l.discount * lines.sum(k, k.quantity * k.unit_price - k.discount) + order_discount * (l.quantity * l.unit_price - l.discount)) * 100 > l.quantity * l.unit_price * lines.sum(k, k.quantity * k.unit_price - k.discount) * 20)" # a sale' \
+  'condition = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20)" # a sale'
+breaks 'the discount rule holds nothing' $PACK \
+  'condition = "lines.any(l, l.discount * 100 > l.quantity * l.unit_price * 20 || (l.discount * lines.sum(k, k.quantity * k.unit_price - k.discount) + order_discount * (l.quantity * l.unit_price - l.discount)) * 100 > l.quantity * l.unit_price * lines.sum(k, k.quantity * k.unit_price - k.discount) * 20)" # a sale' \
+  'condition = "lines.any(l, l.quantity < 0)" # a sale'
 breaks 'a module command'\''s inputs are no facts of its rules' $X \
   '            facts.entry(spec.name.clone()).or_insert(ty);' \
   '            let _ = ty;'

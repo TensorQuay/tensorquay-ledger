@@ -29,6 +29,12 @@ names no test program of crates that have more than five between them, or names 
 `--test '*'`. What stands behind `${X:-` runs when nobody sets X, and is read as if it stood there; any other variable is taken for
 names only in a script that has some.
 
+A break on a pack must change a version that is read (case BLD-031, M8: the tests moved on to a newer version of the sales
+pack, and twelve breaks of four lists went on breaking the old one). So it is refused when the test programs that its script
+runs name that pack by newer versions only: in full (`sales-1.5`), or by a constant with the pack's name (`const SALES: &str = "1.5"`).
+The walk (scripts/end-to-end) ends on the newest version there is, and counts as a program that names it. Programs that name none may read
+the newest too, and are not judged.
+
   scripts/check-break-anchors [SCRIPT...]
 
 With no script, every verification/*/*-mutations.sh is read. Files are named relative to the repository's root, or
@@ -218,6 +224,28 @@ def of_the_tests(lines, index):
     return False
 
 
+PACK = re.compile(r"(?:^|/)packs/(?:.*/)?([^/]+)-(\d+)\.(\d+)\.toml$")
+
+
+def newer_read(script, root, path):
+    """The versions of a pack that the test programs run by a script name, when all of them are newer than the one at `path`."""
+    pack = PACK.search(path)
+    if not pack:
+        return []
+    mine, named = (int(pack.group(2)), int(pack.group(3))), set()
+    text = open(script, encoding="utf-8").read()
+    for program in set(re.findall(r"--test[ =]([a-z][a-z0-9_]*)", text)):
+        for source in glob.glob(os.path.join(root, "crates", "*", "tests", program + ".rs")):
+            words = open(source, encoding="utf-8").read()
+            named |= {(int(a), int(b)) for a, b in re.findall(rf"(?<![\w-]){re.escape(pack.group(1))}-(\d+)\.(\d+)\b", words)}
+            constant = re.escape(pack.group(1).upper().replace("-", "_"))
+            named |= {(int(a), int(b)) for a, b in re.findall(rf'\bconst {constant}: &str = "(\d+)\.(\d+)"', words)}
+    if re.search(r"^[^#\n]*scripts/end-to-end\b", text, re.M):
+        beside = glob.glob(os.path.join(os.path.dirname(os.path.join(root, path)), f"{pack.group(1)}-*.toml"))
+        named.add(max((int(p.group(2)), int(p.group(3))) for p in map(PACK.search, beside) if p and p.group(1) == pack.group(1)))
+    return [f"{a}.{b}" for a, b in sorted(named)] if named and min(named) > mine else []
+
+
 MIGRATION = re.compile(r"^(\d{4})_.*\.sql$")
 DEFINITION = re.compile(r"create\s+(?:or\s+replace\s+)?function\s+([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)\s*\(", re.I)
 
@@ -357,6 +385,9 @@ def main(arguments):
             elif full.endswith(".rs") and of_the_tests(lines, next(i for i, line in enumerate(lines) if text in line)):
                 stale.append(f"{name}: '{description}': its text in {path} stands behind #[cfg(test)], "
                              "so the break changes nothing that runs")
+            elif newer := newer_read(script, root, path):
+                stale.append(f"{name}: '{description}': its tests read version {', '.join(newer)} of the pack, not {path}, "
+                             "so the break changes nothing that is read")
             elif MIGRATION.match(os.path.basename(full)):
                 index = next(i for i, line in enumerate(lines) if text in line)
                 function = function_at(lines, index)

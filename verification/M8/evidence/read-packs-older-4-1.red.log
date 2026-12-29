@@ -1,0 +1,15 @@
+# evidence: read-packs-older-4-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T5b-invoices-mutations.sh the discount rule holds nothing on an invoice the discount rule holds nothing on a quote
+# when: 2026-12-29T18:59:34Z
+# commit: 451d9e0fd clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T5b-invoices-mutations.sh: 2 break(s), 0 with tests that saw them last time
+CAUGHT   the discount rule holds nothing on an invoice: 1 test(s) fail (asked every test)
+           the_discount_limit_on_an_invoice_and_a_quote
+CAUGHT   the discount rule holds nothing on a quote: 1 test(s) fail (asked every test)
+           the_discount_limit_on_an_invoice_and_a_quote
+restored: the tests pass again on the code as it is
+breaks: 2 caught (0 by the tests of last time, 2 by every test), 0 missed or not run
+# ----
+# exit code: 1
