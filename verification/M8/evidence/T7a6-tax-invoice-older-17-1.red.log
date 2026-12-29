@@ -1,0 +1,15 @@
+# evidence: T7a6-tax-invoice-older-17-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/chain-whole-mutations.sh the answer does not say from where on
+# when: 2026-12-29T08:52:36Z
+# commit: 284d06dd9 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/chain-whole-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   the answer does not say from where on: 3 test(s) fail (asked the tests of last time)
+           a_chain_of_every_form_verifies_and_says_what_it_covers
+           the_answer_says_from_where_on_the_books_are_covered
+           the_night_looks_for_rows_without_an_event_too
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

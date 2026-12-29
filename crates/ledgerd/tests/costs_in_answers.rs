@@ -764,6 +764,8 @@ async fn work(w: &mut Work<'_>, days: &(String, String)) {
     let taxed = w
         .does("stock.receive", received_with_tax(7), "taxed", OWNERS_TAXED)
         .await;
+    let bill = json!({"receipt": taxed, "invoice": "INV-7", "invoiced_on": today});
+    w.does("stock.invoice", bill, "bill", "").await;
     for number in [
         sold.as_str(),
         received.as_str(),

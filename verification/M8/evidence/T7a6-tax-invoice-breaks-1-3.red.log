@@ -1,0 +1,32 @@
+# evidence: T7a6-tax-invoice-breaks-1-3 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T7a6-tax-invoice-mutations.sh a receipt with its invoice is named as one without an undoing is named as a receipt without an invoice the papers behind box 5 don't show it the return doesn't say which receipt the day of an invoice is not covered by the chain the number of an invoice is not covered by the chain an event of before gets another digest an invoice under no event is not looked for a supplier merged since is another who files hears nothing of a tax that moved
+# when: 2026-12-29T08:22:43Z
+# commit: 284d06dd9 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T7a6-tax-invoice-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   a receipt with its invoice is named as one without: 1 test(s) fail (asked every test)
+           sgp_013_the_invoice_s_day_is_the_day_it_is_claimed
+CAUGHT   an undoing is named as a receipt without an invoice: 1 test(s) fail (asked every test)
+           undone_without_an_invoice_it_is_named_where_it_came
+CAUGHT   the papers behind box 5 don't show it: 1 test(s) fail (asked every test)
+           sgp_013_the_invoice_s_day_is_the_day_it_is_claimed
+CAUGHT   the return doesn't say which receipt: 1 test(s) fail (asked every test)
+           sgp_013_the_invoice_s_day_is_the_day_it_is_claimed
+CAUGHT   the day of an invoice is not covered by the chain: 2 test(s) fail (asked every test)
+           every_column_an_event_wrote_is_covered
+           the_day_of_a_tax_invoice_moved_is_found
+CAUGHT   the number of an invoice is not covered by the chain: 1 test(s) fail (asked every test)
+           every_column_an_event_wrote_is_covered
+CAUGHT   an event of before gets another digest: 1 test(s) fail (asked every test)
+           an_event_without_a_tax_invoice_keeps_its_digest
+CAUGHT   an invoice under no event is not looked for: 1 test(s) fail (asked every test)
+           a_row_that_belongs_to_no_event_is_found
+CAUGHT   a supplier merged since is another: 1 test(s) fail (asked every test)
+           the_same_invoice_twice_is_said
+CAUGHT   who files hears nothing of a tax that moved: 1 test(s) fail (asked every test)
+           who_files_hears_of_a_tax_that_moved
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

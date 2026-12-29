@@ -1,0 +1,22 @@
+# evidence: T7a6-tax-invoice-breaks-1-4 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T7a6-tax-invoice-mutations.sh an invoice said with the goods is said to have moved moved within the return is said as well moved before its month was over is said as well moved from a day without a registration is said as well the return doesn't say which day it had
+# when: 2026-12-29T08:31:42Z
+# commit: 284d06dd9 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T7a6-tax-invoice-mutations.sh: 5 break(s), 0 with tests that saw them last time
+CAUGHT   an invoice said with the goods is said to have moved: 1 test(s) fail (asked every test)
+           who_files_hears_of_a_tax_that_moved
+CAUGHT   moved within the return is said as well: 2 test(s) fail (asked every test)
+           an_invoice_of_before_the_registration_is_said
+           who_files_hears_of_a_tax_that_moved
+CAUGHT   moved before its month was over is said as well: 1 test(s) fail (asked every test)
+           who_files_hears_of_a_tax_that_moved
+CAUGHT   moved from a day without a registration is said as well: 1 test(s) fail (asked every test)
+           an_invoice_of_before_the_registration_is_said
+CAUGHT   the return doesn't say which day it had: 1 test(s) fail (asked every test)
+           who_files_hears_of_a_tax_that_moved
+restored: the tests pass again on the code as it is
+breaks: 5 caught (0 by the tests of last time, 5 by every test), 0 missed or not run
+# ----
+# exit code: 1

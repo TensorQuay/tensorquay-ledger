@@ -27,6 +27,7 @@ macro_rules! placed {
                   from jsonb_array_elements($6::jsonb -> 'lines') x(line) where jsonb_typeof(x.line -> 'codes') = 'array'), \
          r as materialized ( \
            select t.document, t.day, t.document_day, t.undone, t.tax_code, t.tax_side, t.registered, t.currency, t.value_minor, t.tax_minor, \
+                  t.doc_type, t.invoice, t.invoiced_on, \
                   t.day between $4::date and $5::date as inside, \
                   exists (select 1 from ln where ln.side = t.tax_side and t.tax_code = any (ln.codes)) as boxed, \
                   coalesce($6::jsonb -> 'left_out', '[]') ? t.tax_code as on_purpose \
@@ -248,7 +249,32 @@ impl Gate {
                           where not exists (select 1 from kernel.document_line c where c.business_id = $1::uuid \
                                                and c.document_id = mv.document_id and c.tax_code is not null) \
                             and not exists (select 1 from bare b where b.number = d.number) \
-                          group by 1, 2, 3 having sum(mv.minor) <> 0) ",
+                          group by 1, 2, 3 having sum(mv.minor) <> 0), ",
+            // goods received whose tax is claimed on the day they came, as nobody has said the day of the tax invoice
+            "uninvoiced as (select w.document, sum(w.value_minor) as value, sum(w.tax_minor) as tax from w \
+                             where w.what = 'box' and w.doc_type = 'stock_receipt' and w.invoiced_on is null \
+                             group by w.document having min(w.undone) = 'no' and sum(w.value_minor) <> 0), ",
+            // goods received whose tax counted on a day outside this return until their tax invoice was said, or said anew, and that day's
+            // month was over by then: a return filed may have it. Each with the last such day. The receipt's own day is the first it had
+            "moved as (select c.document, c.value, c.tax, had.day \
+                         from (select w.document, sum(w.value_minor) as value, sum(w.tax_minor) as tax from w \
+                                where w.what = 'box' and w.doc_type = 'stock_receipt' and w.invoiced_on is not null \
+                                group by w.document having min(w.undone) = 'no' and sum(w.value_minor) <> 0) c \
+                         join kernel.document d on d.business_id = $1::uuid and d.number = c.document and d.doc_type = 'stock_receipt' \
+                        cross join z \
+                        cross join lateral ( \
+                          select s.day from ( \
+                            select x.day, x.said, lead(x.said) over (order by x.nth) as until from ( \
+                              select 0 as nth, (d.effective_at at time zone z.tz)::date as day, e.recorded_at as said from kernel.event e \
+                               where e.business_id = d.business_id and e.id = d.created_event_id \
+                              union all \
+                              select i.nth, i.day, e.recorded_at from kernel.purchase_invoice i \
+                                join kernel.event e on e.business_id = i.business_id and e.id = i.event_id \
+                               where i.business_id = d.business_id and i.document_id = d.id) x) s \
+                           where s.said < s.until and s.day not between $4::date and $5::date \
+                             and s.until >= (date_trunc('month', s.day::timestamp) + interval '1 month') at time zone z.tz \
+                             and control.setting_on('tax.registered', s.day) ->> 'value' = 'true' \
+                           order by s.until desc limit 1) had) ",
             "select jsonb_build_object( \
                'boxes', coalesce((select jsonb_agg(o) from ( \
                    select ln.box, sum(case ln.take when 'tax' then w.tax_minor else w.value_minor end)::bigint as exact_minor, \
@@ -284,7 +310,16 @@ impl Gate {
                    union all \
                    select 8, 'without-tax', null, null, null, count(*), sum(u.minor)::bigint, null, null, null, \
                           to_jsonb((array_agg(u.number order by u.number) filter (where u.number is not null))[1:10]), u.box \
-                     from untaxed u group by u.box having sum(u.minor) <> 0) o), '[]'), \
+                     from untaxed u group by u.box having sum(u.minor) <> 0 \
+                   union all \
+                   select 10, 'no-invoice', null, null, null, count(*), sum(n.value)::bigint, sum(n.tax)::bigint, null, null, \
+                          to_jsonb((array_agg(n.document order by n.document))[1:10]), null \
+                     from uninvoiced n having count(*) > 0) o), '[]') \
+                 || coalesce((select jsonb_build_array(jsonb_build_object('what', 'moved', 'papers', count(*), \
+                          'value_minor', sum(m.value)::bigint, 'tax_minor', sum(m.tax)::bigint, \
+                          'documents', to_jsonb((array_agg(m.document order by m.document))[1:10]), \
+                          'days', to_jsonb((array_agg(m.day order by m.document))[1:10]))) \
+                     from moved m having count(*) > 0), '[]'), \
                'review', (select case when p.review is not null \
                                       then format('Reviewed by %s on %s: %s.', p.review ->> 'by', p.review ->> 'on', p.review ->> 'scope') \
                                       else $7 end \
@@ -340,9 +375,10 @@ impl Gate {
         }
         let (papers, count, personal): (Value, i64, bool) = sqlx::query_as(concat!(
             placed!(),
-            ", p as (select w.day, w.document, w.undone, sum(w.value_minor)::bigint as value_minor, sum(w.tax_minor)::bigint as tax_minor \
+            ", p as (select w.day, w.document, w.undone, sum(w.value_minor)::bigint as value_minor, sum(w.tax_minor)::bigint as tax_minor, \
+                           w.invoice, w.invoiced_on \
                        from w join ln on ln.box = $7 and ln.side = w.tax_side and w.tax_code = any (ln.codes) \
-                      where w.what = 'box' group by w.day, w.document, w.undone), \
+                      where w.what = 'box' group by w.day, w.document, w.undone, w.invoice, w.invoiced_on), \
              ",
             // of what was bought, from whom: what its reader compares first with the supplier's invoice
             "o as materialized (select f.*, s.code as supplier, s.name as supplier_name, s.personal \

@@ -1,0 +1,14 @@
+# evidence: T7a6-tax-invoice-older-18-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/chain-whole-mutations.sh the answer does not say what is not covered
+# when: 2026-12-29T08:53:23Z
+# commit: 284d06dd9 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/chain-whole-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   the answer does not say what is not covered: 2 test(s) fail (asked the tests of last time)
+           a_chain_of_every_form_verifies_and_says_what_it_covers
+           documents_from_the_first_release_that_had_them_verify
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

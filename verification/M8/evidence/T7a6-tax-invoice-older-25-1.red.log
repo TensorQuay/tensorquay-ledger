@@ -1,0 +1,13 @@
+# evidence: T7a6-tax-invoice-older-25-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/stock-open-mutations.sh staff open stock
+# when: 2026-12-29T08:59:16Z
+# commit: 284d06dd9 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/stock-open-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   staff open stock: 1 test(s) fail (asked the tests of last time)
+           what_opening_stock_refuses
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

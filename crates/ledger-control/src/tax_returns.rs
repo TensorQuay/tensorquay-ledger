@@ -369,6 +369,36 @@ fn apart_line(definition: &Value, one: &Value) -> String {
             amount("value_minor"),
             box_name = word(one, "box")
         ),
+        // each with the day it counted on before
+        "moved" => {
+            let days = texts(one, "days");
+            let each: Vec<String> = numbers
+                .iter()
+                .zip(&days)
+                .map(|(number, day)| format!("{number} on {}", spoken(day)))
+                .collect();
+            let more = if more > 0 {
+                format!(" and {more} more")
+            } else {
+                String::new()
+            };
+            format!(
+                "{} of goods received, worth {} and {tax_name} {}, counted on another day until the tax invoice was said: {}{more}. Did you file a \
+                 return with them? Then they are claimed twice: compare your copy of it.",
+                papers(count),
+                amount("value_minor"),
+                amount("tax_minor"),
+                each.join(", ")
+            )
+        }
+        "no-invoice" => format!(
+            "{}{named} of goods received, worth {} and {tax_name} {}: nobody has said the day of the supplier's tax invoice, so the day the \
+             goods came counts. The invoice's day decides: tql stock invoice --receipt {} --invoice <number> --invoiced-on <day>",
+            papers(count),
+            amount("value_minor"),
+            amount("tax_minor"),
+            numbers.first().copied().unwrap_or("<number>")
+        ),
         "without-code" => {
             let kind = list(definition, "uncoded")
                 .iter()
@@ -674,7 +704,9 @@ mod tests {
             {"what": "left-out", "codes": ["OS"], "papers": 1, "value_minor": 1000, "documents": ["S-1"]},
             {"what": "in-no-box", "codes": ["XX"], "papers": 12, "value_minor": 4000, "tax_minor": 0, "documents": ["S-2", "S-3"]},
             {"what": "without-code", "doc_type": "stock_receipt", "papers": 1, "value_minor": 200_000},
-            {"what": "without-tax", "box": "13", "papers": 1, "value_minor": 50_000, "documents": ["J-1"]}
+            {"what": "without-tax", "box": "13", "papers": 1, "value_minor": 50_000, "documents": ["J-1"]},
+            {"what": "no-invoice", "papers": 2, "value_minor": 30_000, "tax_minor": 2_700, "documents": ["GR-1", "GR-2"]},
+            {"what": "moved", "papers": 3, "value_minor": 8_000, "tax_minor": 720, "documents": ["GR-3", "GR-4"], "days": ["2024-03-05", "2024-02-29"]}
         ]);
         let answer = worked(&form(), &facts);
         let text = word(&answer, "text");
@@ -683,6 +715,9 @@ mod tests {
             "XX: 12 papers (S-2, S-3 and 10 more)",
             "1 receipt of goods, worth 2,000.00: look at them.",
             "1 paper (J-1) moved the accounts behind box 13 without a tax code: 500.00, in box 13 only.",
+            "2 papers (GR-1, GR-2) of goods received, worth 300.00 and VAT 27.00: nobody has said the day",
+            "tql stock invoice --receipt GR-1 --invoice",
+            "worth 80.00 and VAT 7.20, counted on another day until the tax invoice was said: GR-3 on 5 March 2024, GR-4 on 29 February 2024 and 1 more.",
             "9: only with a scheme",
             "Your registration ended on 15 March 2024",
             "This files nothing",

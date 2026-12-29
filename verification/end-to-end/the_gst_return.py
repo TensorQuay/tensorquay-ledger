@@ -79,10 +79,15 @@ def a_quarters_return(shop, sums):
     )
     for time in ("first", "second", "third"):
         sells("2024-01-08", [("10.01", "SR")], "10.01", f"a sale of 10.01, the {time} of three")
-    first.do(
+    came = first.do(
         f"stock receive --location LOC-ONLINE --supplier P-SUPPLY --line sku=BAG-1,quantity=5,unit_cost=20.00,tax_code=TX {on('2024-01-12')}",
         what="five bags more, with the supplier's GST: 109.00 is owed for them",
         test=lambda x: (x["owed_minor"], x["lines"][0]["tax_claimed"]) == (10900, True),
+    )
+    first.do(
+        f"stock invoice --receipt {came.get('document')} --invoice INV-412 --invoiced-on 2024-01-11",
+        what="their tax invoice, of the day before: its day is the one the GST is claimed by",
+        test=lambda x: (x["invoice"], x["invoiced_on"]) == ("INV-412", "2024-01-11"),
     )
     first.do(
         "payout record --reference PO-1 --paid-on 2024-01-20 --net 98.10 --source shopee "

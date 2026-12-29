@@ -594,6 +594,19 @@ async fn another_shop_s_transfer_and_count_are_not_found() {
     .await;
 }
 
+#[tokio::test]
+async fn the_invoice_of_another_shop_s_receipt_is_not_taken() {
+    let s = shop().await;
+    let came = |location: &str| json!({"location": location, "supplier": "P-SUPPLY", "lines": [{"sku": "SHOE-38", "quantity": "1", "unit_cost": "26.00"}]});
+    let theirs = ok(&s.g, "owner", "stock.receive", came("LOC-B"), "rb1").await;
+    let g1 = number_of(&theirs);
+    let bill =
+        |named: &str| json!({"receipt": named, "invoice": "INV-1", "invoiced_on": "2024-01-05"});
+    as_if_none(&s, "ann", "stock.invoice", &g1, &made_up(&g1), bill).await;
+    let ours = ok(&s.g, "owner", "stock.receive", came("LOC-A"), "ra1").await;
+    ok(&s.g, "ann", "stock.invoice", bill(&number_of(&ours)), "i1").await;
+}
+
 /// The worst case: a role whose grants are scoped `own` sells at every unit, so nothing stopped it from refunding a
 /// sale another actor made.
 #[tokio::test]
