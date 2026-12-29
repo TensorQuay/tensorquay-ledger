@@ -505,6 +505,73 @@ async fn org_005_a_unit_with_an_open_document_cannot_close_and_a_closed_one_take
 }
 
 #[tokio::test]
+async fn org_015_a_closed_unit_is_opened_again() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    shop(&g).await;
+    ok(
+        &g,
+        "journal.post",
+        shoes("LOC-BUGIS", "BND-SUPPLIERS", 5),
+        "emptied",
+    )
+    .await;
+    let still = ok(&g, "unit.open", json!({"unit": "SHOP-BUGIS"}), "open-0").await;
+    assert_eq!(still["status"], "open");
+    assert!(
+        still.get("closed_since").is_none(),
+        "it was never closed: {still}"
+    );
+    ok(&g, "unit.close", json!({"unit": "SHOP-BUGIS"}), "close-1").await;
+    ok(&g, "unit.close", json!({"unit": "RETAIL"}), "close-2").await;
+    // under a closed one it would be open and take nothing that its division sees
+    refused_by(
+        &run(&g, "unit.open", json!({"unit": "SHOP-BUGIS"}), "open-1").await,
+        "unit.closed",
+    );
+    let division = ok(&g, "unit.open", json!({"unit": "RETAIL"}), "open-2").await;
+    // closed again while it is closed, said and not refused: that isn't since when
+    ok(&g, "unit.close", json!({"unit": "SHOP-BUGIS"}), "close-3").await;
+    let since = |opened: Value, key: &'static str| {
+        let owner = db.owner.clone();
+        async move {
+            let right: bool = sqlx::query_scalar(
+                "select recorded_at = $1::timestamptz from kernel.event where idempotency_key = $2",
+            )
+            .bind(opened["closed_since"].as_str().unwrap())
+            .bind(key)
+            .fetch_one(&owner)
+            .await
+            .unwrap();
+            assert!(right, "{key}: {opened}");
+        }
+    };
+    // the division by its own close: its shop was closed before it
+    since(division, "close-2").await;
+    let opened = ok(&g, "unit.open", json!({"unit": "SHOP-BUGIS"}), "open-3").await;
+    since(opened, "close-1").await;
+    ok(
+        &g,
+        "journal.post",
+        shoes("BND-SUPPLIERS", "LOC-BUGIS", 2),
+        "again",
+    )
+    .await;
+    ok(
+        &g,
+        "journal.post",
+        shoes("LOC-BUGIS", "BND-SUPPLIERS", 2),
+        "and-out",
+    )
+    .await;
+    // a second time round: since the second close, not the first
+    ok(&g, "unit.close", json!({"unit": "SHOP-BUGIS"}), "close-4").await;
+    let opened = ok(&g, "unit.open", json!({"unit": "SHOP-BUGIS"}), "open-5").await;
+    since(opened, "close-4").await;
+    invalid(&run(&g, "unit.open", json!({"unit": "NOWHERE"}), "open-4").await);
+}
+
+#[tokio::test]
 async fn org_006_a_unit_cannot_move_under_itself_or_below() {
     let db = TestDb::fresh().await;
     let g = gate(&db).await;

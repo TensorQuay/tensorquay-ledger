@@ -25,6 +25,8 @@ def units_people_and_reach(shop, sums):
     shop.do("unit update --unit SHOP-TAMP --name 'Tampines Mall'", what="a unit renamed")
     shop.do("unit move --unit RETAIL --under SHOP-BUGIS", code=2, what="a unit can't go under its own child")
     shop.do("unit close --unit OLD", what="a unit closed")
+    shop.do("unit open --unit OLD", what="opened again", test=lambda x: x["closed_since"])
+    shop.do("unit close --unit OLD", what="and closed for good")
     shop.read(
         "unit list",
         what="the tree lists them",

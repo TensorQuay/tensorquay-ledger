@@ -347,6 +347,7 @@ async fn the_registry_is_served() {
         "setting.unset",
         "credential.takeback",
         "key.report",
+        "unit.open",
     ];
     assert_eq!(names[..core.len().min(names.len())], core);
     let core_names: Vec<String> = ledger_gate::registry()

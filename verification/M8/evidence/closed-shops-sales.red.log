@@ -1,0 +1,100 @@
+# evidence: closed-shops-sales (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test reach closed_shop || r=1; scripts/capped cargo test --no-fail-fast -p ledger-gate --test structure org_015 || r=1; exit $r
+# when: 2026-12-29T10:48:00Z
+# commit: 03ae804da with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 8.48s
+     Running tests/reach.rs (target/debug/build/ledgerd/3b3d650790a74a05/out/reach-3b3d650790a74a05)
+
+running 6 tests
+test a_closed_shop_s_invoice_is_paid_above_it ... FAILED
+test a_closed_shop_s_dear_sale_waits_for_the_manager_who_takes_it_back ... FAILED
+test a_closed_shop_s_refund_counts_in_the_day_s_limit ... FAILED
+test a_closed_shop_s_refund_without_a_place_is_the_owner_s ... FAILED
+test a_closed_shop_s_shipping_goes_back_without_a_place ... FAILED
+test what_a_closed_shop_sold_comes_back_to_another ... FAILED
+
+failures:
+
+---- a_closed_shop_s_invoice_is_paid_above_it stdout ----
+
+thread 'a_closed_shop_s_invoice_is_paid_above_it' (1327424) panicked at crates/ledgerd/tests/reach.rs:90:5:
+owner payment.record k-1: Reply { kind: Error, correlation_id: "payment.record-18f5b3c1c3b813e4", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Refused, rule: Some(RuleRef { id: "unit.closed", layer: "kernel" }), message: "the unit SHOP-B is closed: it takes no new document", facts: {"unit": String("SHOP-B")}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_closed_shop_s_dear_sale_waits_for_the_manager_who_takes_it_back stdout ----
+
+thread 'a_closed_shop_s_dear_sale_waits_for_the_manager_who_takes_it_back' (1327423) panicked at crates/ledgerd/tests/reach.rs:2551:5:
+assertion `left == right` failed: Reply { kind: Error, correlation_id: "refund.record-18f5b3c1c59bc3c4", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no sale or invoice S-000003: name it by its number or by the key of the command that made it", facts: {}, retry: false }) }
+  left: Invalid
+ right: NeedsApproval
+
+---- a_closed_shop_s_refund_counts_in_the_day_s_limit stdout ----
+
+thread 'a_closed_shop_s_refund_counts_in_the_day_s_limit' (1328008) panicked at crates/ledgerd/tests/reach.rs:90:5:
+tim refund.record k-1: Reply { kind: Error, correlation_id: "refund.record-18f5b3c250085428", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no sale or invoice S-000001: name it by its number or by the key of the command that made it", facts: {}, retry: false }) }
+
+---- a_closed_shop_s_refund_without_a_place_is_the_owner_s stdout ----
+
+thread 'a_closed_shop_s_refund_without_a_place_is_the_owner_s' (1328011) panicked at crates/ledgerd/tests/reach.rs:2375:5:
+Reply { kind: Error, correlation_id: "refund.record-18f5b3c255f6405c", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Refused, rule: Some(RuleRef { id: "unit.closed", layer: "kernel" }), message: "the unit SHOP-B is closed: it takes no new document", facts: {"unit": String("SHOP-B")}, retry: false }) }
+
+---- a_closed_shop_s_shipping_goes_back_without_a_place stdout ----
+
+thread 'a_closed_shop_s_shipping_goes_back_without_a_place' (1328450) panicked at crates/ledgerd/tests/reach.rs:90:5:
+owner refund.record back: Reply { kind: Error, correlation_id: "refund.record-18f5b3c2cd811f89", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Refused, rule: Some(RuleRef { id: "unit.closed", layer: "kernel" }), message: "the unit SHOP-B is closed: it takes no new document", facts: {"unit": String("SHOP-B")}, retry: false }) }
+
+---- what_a_closed_shop_sold_comes_back_to_another stdout ----
+
+thread 'what_a_closed_shop_sold_comes_back_to_another' (1328474) panicked at crates/ledgerd/tests/reach.rs:90:5:
+ann refund.record k-1: Reply { kind: Error, correlation_id: "refund.record-18f5b3c2d5084645", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no sale or invoice S-000001: name it by its number or by the key of the command that made it", facts: {}, retry: false }) }
+
+
+failures:
+    a_closed_shop_s_dear_sale_waits_for_the_manager_who_takes_it_back
+    a_closed_shop_s_invoice_is_paid_above_it
+    a_closed_shop_s_refund_counts_in_the_day_s_limit
+    a_closed_shop_s_refund_without_a_place_is_the_owner_s
+    a_closed_shop_s_shipping_goes_back_without_a_place
+    what_a_closed_shop_sold_comes_back_to_another
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 42 filtered out; finished in 7.40s
+
+error: test failed, to rerun pass `-p ledgerd --test reach`
+error: 1 target failed:
+    `-p ledgerd --test reach`
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 4.20s
+     Running tests/structure.rs (target/debug/build/ledger-gate/3509c2725518c5c2/out/structure-3509c2725518c5c2)
+
+running 1 test
+test org_015_a_closed_unit_is_opened_again ... FAILED
+
+failures:
+
+---- org_015_a_closed_unit_is_opened_again stdout ----
+
+thread 'org_015_a_closed_unit_is_opened_again' (1329852) panicked at crates/ledger-gate/tests/structure.rs:53:5:
+unit.open open-0: Reply { kind: Error, correlation_id: "unit.open-18f5b3c3f7095f3d", idempotency_key: None, replayed: false, state_token: None, result: None, warnings: [], error: Some(ErrorBody { code: Invalid, rule: None, message: "there is no command unit.open", facts: {}, retry: false }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    org_015_a_closed_unit_is_opened_again
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.48s
+
+error: test failed, to rerun pass `-p ledger-gate --test structure`
+error: 1 target failed:
+    `-p ledger-gate --test structure`
+# ----
+# exit code: 1

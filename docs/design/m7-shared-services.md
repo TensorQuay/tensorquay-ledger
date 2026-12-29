@@ -717,7 +717,7 @@ Where a kind has none yet, removal does not invent one:
 | Rule | Retired: it no longer applies | `rule.uninstall` (new, the installer's) |
 | Field | Retired: no new value; history kept | `field.retire` |
 | Permission | Taken from its role | `permission.set` with `remove` |
-| Unit, dimension, dimension value | Closed or retired | `unit.close`, `dimension.retire`, `dimvalue.close` |
+| Unit, dimension, dimension value | Closed (`unit.open` opens it again, M8) or retired | `unit.close`, `dimension.retire`, `dimvalue.close` |
 | Account, role, rate table, rate row, calculation | **Kept as it is, no longer the pack's.** These kinds have no retiring command yet; each comes with the package that needs it | `pack.release` (new, the installer's): the event that says so |
 
 **It is refused, before anything is written (exit 4), when:**

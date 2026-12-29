@@ -1110,8 +1110,19 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
   - A loss is checked against what lies there now, not on that day. Undone, a delivery goes back today, not on its day.
 - **Closing a shop** (core migration 0088): it closes only when it is empty: no goods in it or on their way to it, no open count, no hold. The
   refusal names what is in the way. Before, goods in a closed shop could not be got out, and could still be sent into it.
-  **Collect first what is owed to it:** a closed shop's invoice takes no payment, and what it sold can't be refunded. Its answer says how many
-  invoices are not paid, and how many requests wait there: approved now, they are refused. What it had sent to another shop still arrives there; it can't be taken back.
+  Its answer says how many of its invoices are not paid, and how many requests wait there: approved now, they are refused. What it had sent to another shop still arrives there; it can't be taken back.
+- **What a closed shop has sold** (core migration 0112): any shop refunds or exchanges it, by the number on the receipt and with its own
+  location: `tql refund record --of S-000012 --location LOC-BUGIS …`. The refund is that shop's paper, under its people's limits, whether the goods
+  come back or not; without a location it is the owner's. Money back without the goods waits for that shop's manager above 20.00, as with any sale
+  (version 1.4 of the sales pack).
+  Whoever has such a number, or tries one, reads what that sale was: its articles and prices, not its customer and not its cost.
+  **It lowers the sales of the shop that takes the goods,** and the cash is out of that shop's drawer: the shop that sold keeps its figures. Each such answer
+  names the closed shop (`closed_unit`); to see a shop's own sales apart, leave out the refunds of a closed shop's papers.
+  An invoice of it is paid to whoever takes payments for the unit above it, or to the owner; the payment stands in that unit, not in the shop where
+  the money was handed over: count it there, or that shop's drawer is over by it. One nobody will pay is refunded, not voided: `--restock false` where
+  the goods are gone.
+- **A shop closed by mistake:** `tql unit open --unit SHOP-TAMPINES`, by who may close one: the owner. Nothing between is changed. Who had rights
+  there has them again. An earlier paper of a closed shop is put right the same way: open it, undo the paper, close it again.
 - **More than one install on a machine:** an install made or upgraded from 25 December 2026 on keeps its image under a name of its own,
   `tensorquay-ledgerd:ledger-<name>`. An upgrade gives that name to the new image, and the one before it
   is gone then: the way back is the backup, with the older version's programs. An install made before that day may have lost its image to

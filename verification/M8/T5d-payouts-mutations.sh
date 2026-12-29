@@ -26,7 +26,9 @@ L0098=migrations/0098_registered_for_tax.sql
 OM=crates/ledger-mod-sales/migrations/0009_orders.sql
 # task 9b restates these functions: their breaks are made where they are now
 PM=crates/ledger-mod-sales/migrations/0010_files.sql
-files="$K $M $PACK $OM $PM $L0098"
+# M8: what a closed shop sold; it restates functions of the files above, and their breaks point there
+M14=crates/ledger-mod-sales/migrations/0014_closed_shops.sql
+files="$K $M $PACK $OM $PM $L0098 $M14"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -147,7 +149,7 @@ breaks 'orders not matched by number' $OM \
 breaks 'orders without a source matched by outside reference' $OM \
   '  if source is not null then' \
   '  select d.id into made from kernel.document d where d.business_id = b and d.outside_ref = word limit 1; if found then return made; end if; if source is not null then'
-breaks 'the payout lands nowhere' $M \
+breaks 'the payout lands nowhere' $M14 \
   '  if command = '\''payout.record'\'' then' \
   '  if command = '\''payout.record'\'' then return '\''{}'\''; end if; if false then'
 breaks 'staff granted payouts (and not managers)' $PACK \

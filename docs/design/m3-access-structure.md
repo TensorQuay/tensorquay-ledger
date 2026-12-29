@@ -505,6 +505,7 @@ tests); everything from outside is authenticated and runs as its principal (`Gat
 | `unit.update` | `unit`, `name`, `kind` | configuration | `unit` |
 | `unit.move` | `unit`, `under` | configuration | both the unit and `under` |
 | `unit.close` | `unit` | configuration | `unit` |
+| `unit.open` (M8) | `unit` | configuration | `unit` |
 | `dimension.define` | `code`, `name`, `applies_to` | configuration | business |
 | `dimension.retire` | `dimension` | configuration | business |
 | `dimvalue.add` | `dimension`, `code`, `name`, `under`, `valid_from`, `valid_to` | configuration | business |

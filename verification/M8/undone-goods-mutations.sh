@@ -16,7 +16,9 @@ K=migrations/0104_undone_goods.sql
 # and what is received where goods got their tax
 L0109=migrations/0109_tax_of_goods_received.sql
 J=crates/ledger-gate/src/handlers/journal.rs
-files="$L0109 $K $J"
+# M8: what a closed shop sold; it restates functions of the files above, and their breaks point there
+L0112=migrations/0112_closed_shops_sales.sql
+files="$L0109 $K $J $L0112"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -75,7 +77,7 @@ breaks 'a cost undone is remembered' $K \
 breaks 'what is short stands at the cost just undone' $K \
   'short_at := pg_catalog.round(fits::numeric / k.on_hand)::bigint;' \
   'short_at := k.last_receipt;'
-breaks 'goods given back bring a cost undone' $K \
+breaks 'goods given back bring a cost undone' $L0112 \
   '  if restock and goods > 0 then' \
   '  if false then'
 breaks 'a delivery looks at sizes that are not short' $K \
