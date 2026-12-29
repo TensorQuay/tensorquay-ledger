@@ -25,7 +25,7 @@ PACK=packs/domain/sales-1.2.toml
 L0098=migrations/0098_registered_for_tax.sql
 OM=crates/ledger-mod-sales/migrations/0009_orders.sql
 # task 9b restates these functions: their breaks are made where they are now
-NP=crates/ledger-mod-sales/migrations/0015_nothing_to_place.sql
+NP=crates/ledger-mod-sales/migrations/0016_before_the_first_day.sql
 # M8: what a closed shop sold; it restates functions of the files above, and their breaks point there
 M14=crates/ledger-mod-sales/migrations/0014_closed_shops.sql
 files="$K $M $PACK $OM $NP $L0098 $M14"
@@ -141,8 +141,8 @@ breaks 'the rows not written' $NP \
   '    insert into mod_sales.payout_transaction (business_id, document_id, line_no, kind, order_ref, amount_minor,' \
   '    continue; insert into mod_sales.payout_transaction (business_id, document_id, line_no, kind, order_ref, amount_minor,'
 breaks 'an order not found refused instead of listed' $NP \
-  '        unmatched := unmatched || (t ->> '\''order'\'');' \
-  '        perform kernel.refuse('\''payout.order-not-found'\'', '\''{}'\'', '\''the order is not found'\'');'
+  '      unmatched := unmatched || (t ->> '\''order'\'');' \
+  '      perform kernel.refuse('\''payout.order-not-found'\'', '\''{}'\'', '\''the order is not found'\'');'
 breaks 'orders not matched by number' $OM \
   '   where d.business_id = b and d.number = pg_catalog.upper(pg_catalog.btrim(word)) and d.doc_type in ('\''sale'\'', '\''invoice'\'');' \
   '   where false;'

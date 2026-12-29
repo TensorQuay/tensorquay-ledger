@@ -1144,6 +1144,11 @@ fn read(name: &str) -> (Vec<String>, Vec<Vec<String>>) {
 #[tokio::test]
 async fn the_page_s_shop_to_the_cent() {
     let s = shop().await;
+    // what the platform owed on the first morning: order 0998 of the week before, 54.00 less its fee of 1.90
+    let owed = json!({"kind": "money", "effective_at": "2026-12-13T00:00:00+08:00", "lines": [
+        {"account": "OPENING", "amount_minor": -5_210, "currency": "SGD"},
+        {"account": "PLATFORM-CLEARING", "amount_minor": 5_210, "currency": "SGD"}]});
+    ok(&s.g, "owner", "journal.post", owed, "owed").await;
     let sales = json!({"source": "myshop", "location": "LOC-HOME", "tax_code": "ZR", "method.shop-payments": "card"});
     for (name, kind, fixed, counts) in [
         (
@@ -1162,7 +1167,7 @@ async fn the_page_s_shop_to_the_cent() {
             "orders-monday.csv",
             "orders",
             sales.clone(),
-            json!({"applied": 3, "skipped": 1}),
+            json!({"applied": 3, "skipped": 2}),
         ),
         (
             "orders-tuesday.csv",
@@ -1174,7 +1179,7 @@ async fn the_page_s_shop_to_the_cent() {
             "payouts.csv",
             "payout_transactions",
             json!({"source": "myshop"}),
-            json!({"applied": 4}),
+            json!({"applied": 6}),
         ),
     ] {
         let (heads, rows) = read(name);
@@ -1192,8 +1197,9 @@ async fn the_page_s_shop_to_the_cent() {
         ])
     );
     for (account, cents) in [
-        ("BANK", 17_345),
-        ("PLATFORM-CLEARING", 6_400),
+        ("BANK", 17_345 + 5_210 - 1_000),
+        // order 1004; and the 10.00 given back of 0998, which the page posts by hand
+        ("PLATFORM-CLEARING", 6_400 + 1_000),
         ("FEES", 855),
         ("SALES", -24_600),
         ("INVENTORY", 34_200),

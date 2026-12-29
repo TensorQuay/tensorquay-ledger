@@ -24,14 +24,14 @@ ledgerd pack install packs/domain/sales-1.5.toml
 ledgerd pack install packs/trade/fashion-retail-1.1.toml
 ```
 
-**2. Your shop.** One place, and what your bank had on the first day:
+**2. Your shop.** One place, what your bank had on the first morning, and what your platform still owed you then:
 
 ```toml
 [setup]
 format = 1
 currency = "SGD"
 first_day = "2026-12-14"
-money = ["BANK"]
+money = ["BANK", "PLATFORM-CLEARING"]
 roles = ["manager"]
 
 [[locations]]
@@ -40,11 +40,20 @@ name = "Stockroom"
 
 [opening_cash]
 BANK = "1500.00"
+PLATFORM-CLEARING = "52.10"
 ```
 
 ```sh
 tql setup --answers setup.toml
 ```
+
+- **What the platform owes you** is on its page for payouts, often in several figures. On the first morning, before the first order of that day, add up: the
+  money that waits for a payout, each payout that is planned and not sent yet, and what the platform holds back as a reserve, if it does. The shop in
+  these files has one figure, S$52.10. You begin with a new shop? Write `"0"`.
+- **To check it:** export all transactions that morning. The `Net` of the rows whose payout is pending or scheduled, added up, is the same sum without the
+  reserve. `Net`, not `Amount`: the fees are off already.
+- **A payout that is sent and isn't in your bank yet:** add it to `BANK`, not to the platform's figure. That is common: a payout sent on Friday reaches
+  the bank one to three working days later. So look at the payouts of the last three working days.
 
 Then where the platform's money goes. What your customers pay waits at the platform until it pays you out; it keeps a fee. The last line says that you aren't registered for GST,
 from your `first_day`, the same day as in the answers above:
@@ -80,6 +89,8 @@ tql import apply --batch IMP-000002 --key shelf
 ```
 
 - **`effective_at` is the start of your first day:** export the file before the first order of that day, so that the day's sales take their goods from it.
+- **What was sold before that morning isn't on the shelf,** also if it still lies there to be sent. The platform's file leaves it out; if you count by hand, put it
+  aside first.
 - **More than one stockroom:** use the platform's inventory file for this step, and the products file as `--kind stock_costs` after it.
 - **You don't know what something cost?** Leave the cell empty. It comes in, and `tql stock uncosted` reminds you.
 - **Better than any file is a count.** Do one in the first weeks: [Once a month: count the shelf](SHOP-DAY.md#once-a-month-count-the-shelf).
@@ -95,7 +106,8 @@ tql import preview --batch IMP-000003 --key monday-look
 tql import apply --batch IMP-000003 --key monday
 ```
 
-Three orders are booked, each with its goods, its shipping and its day. The fourth isn't paid yet, so it is left out, and the answer says so.
+Three orders are booked, each with its goods, its shipping and its day. Order 1004 isn't paid yet, so it is left out, and the answer says so. Order 0998
+was paid on Saturday, before your first day: it is left out too, as its goods weren't on the shelf you counted, and what the platform owed you has its money.
 This shop isn't registered for GST, and said so above, so no line has any. A registered one (it installs `packs/country/sg-papers-1.1.toml` too: [why](OPERATING.md#packs)) adds `tax_code:SR;` to what stands behind
 `--fixed`, and `export_tax_code:ZR;` if it sends goods abroad.
 
@@ -119,6 +131,7 @@ tql import apply --batch IMP-000004 --key tuesday
 | "LOC-HOME has 0 of ... available" | what somebody sent back was sold again, or a delivery isn't in yet: enter it, then export the orders again and bring that file in |
 | "the order doesn't add up" | look at it on the platform; leave it, or record it by hand with `--source myshop --outside-ref` and the platform's `Id`, so that no later file books it again |
 | "sold for less than it cost" | was that meant? |
+| "paid on ..., before your first day" | nothing: that is right |
 
 ## When the platform pays you
 
@@ -131,7 +144,17 @@ tql import preview --batch IMP-000005 --key payout-look
 tql import apply --batch IMP-000005 --key payout
 ```
 
-Compare one figure with your bank: what the payout says it sent, here S$173.45. The fees, S$8.55, are booked beside it.
+Compare one figure with your bank: what the payout says it sent, here S$215.55. The fees, S$8.55, are booked beside it.
+
+**An order from before your first day** comes out of what the platform owed you, and asks nothing. But S$10.00 of order 0998 was given back on Tuesday. The books never
+had that sale, so no refund can be recorded of it, and a task asks you (`tql task list`). Post it, out of the platform's money and into your sales, on its day:
+
+```sh
+tql journal post --kind money --line account=SALES,amount_minor=1000,currency=SGD --line account=PLATFORM-CLEARING,amount_minor=-1000,currency=SGD --effective-at 2026-12-15T14:30:00+08:00 --key back-0998
+```
+
+`amount_minor` is in cents. Then close the task: `tql task close --task <its id> --note "posted"`. If the goods came back too, they go on the shelf with
+`tql stock adjust --reason found`.
 
 **Registered for GST, and your platform's bill for its fees shows Singapore GST?** Say so once, before the first payout, or you don't get that GST back:
 `tql setting set --code sales.fee_tax_code --value TX --valid-from <your first day>`. A bill without it: leave this unset.

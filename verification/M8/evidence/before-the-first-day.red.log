@@ -1,0 +1,161 @@
+# evidence: before-the-first-day (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test platform_files || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test products || r=1; exit $r
+# when: 2026-12-29T14:01:29Z
+# commit: e9969870 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 3.72s
+     Running tests/platform_files.rs (target/debug/build/ledgerd/f4144c93182e50bb/out/platform_files-f4144c93182e50bb)
+
+running 37 tests
+test a_chargeback_asks_a_person ... ok
+test a_file_of_two_payouts ... ok
+test a_payout_by_hand_is_not_booked_again_by_the_file ... ok
+test a_gst_column_is_said_to_be_unread ... ok
+test a_payout_of_before_the_first_day ... FAILED
+test a_payout_cut_short_then_whole ... ok
+test a_payout_under_another_source ... ok
+test a_payout_the_file_can_t_vouch_for ... ok
+test a_shelf_list_made_by_hand ... ok
+test a_refund_by_hand_is_not_booked_again_by_the_list ... ok
+test a_shop_that_has_sold_before_its_first_day ... FAILED
+test an_article_opened_late_is_no_first_day ... FAILED
+test an_exchange_hides_no_refund ... ok
+test an_id_is_one_refund_s ... ok
+test an_old_order_given_back_whole_is_asked_about ... FAILED
+test an_order_recorded_again_keeps_its_payouts ... ok
+test an_order_that_came_to_nothing_asks_nobody ... ok
+test costs_need_every_shop ... ok
+test each_shelf_has_its_first_day ... FAILED
+test imp_020_the_opening ... ok
+test nothing_is_opened_on_its_way ... ok
+test orders_the_books_don_t_have ... ok
+test refunds_by_file ... ok
+test rows_not_paid_out_yet ... ok
+test sal_012_by_file ... ok
+test sim_019_not_restocked_and_two_refunds_in_one ... ok
+test sim_021_a_payout_with_a_refunded_order ... ok
+test the_first_day_is_found_without_reading_the_shop ... FAILED
+test the_first_stock_once_more ... ok
+test the_question_is_not_asked_twice ... ok
+test the_question_about_a_cost_stays_until_there_is_one ... ok
+test the_refund_comes_with_a_later_payout ... ok
+test the_refund_closes_the_question ... ok
+test units_without_a_cost_are_said_to_be ... ok
+test two_files_as_exported ... ok
+test what_an_inventory_file_can_t_say ... ok
+test what_the_platform_owed_is_asked_for_once ... FAILED
+
+failures:
+
+---- a_payout_of_before_the_first_day stdout ----
+
+thread 'a_payout_of_before_the_first_day' (2033162) panicked at crates/ledgerd/tests/platform_files.rs:2068:5:
+assertion `left == right` failed: {"batch":"IMP-000001","counts":{"applied":1},"from":1,"groups":1,"kind":"payout_transactions","mapping_digest":"6959dde19c9d66031e44861902a01f29c8cdda38720bb493e5a89e8ab862fce57753cd7cb7bc6df5ab0a7982126536515e8ca906177f01d515eb7bffbce9b1ae","more":false,"note":null,"rows":[{"asks":"What were these? charge #0901 86.50","command":"payout.record","name":"P0","note":"paid 2026-12-11: 1 rows, gross 86.50, fees 2.50, net 84.00. Compare 84.00 with your bank: this file can't show whether rows are missing. 1 of its rows name orders the books don't have (#0901 86.50): bring in the orders file first","outcome":"applied","row":1,"rows":[1]}],"state":"applied","through":1,"total_rows":1}
+  left: Object {"applied": Number(1)}
+ right: Object {"skipped": Number(1)}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_shop_that_has_sold_before_its_first_day stdout ----
+
+thread 'a_shop_that_has_sold_before_its_first_day' (2034759) panicked at crates/ledgerd/tests/platform_files.rs:1932:5:
+assertion `left == right` failed: {"batch":"IMP-000001","counts":{"applied":13},"from":1,"groups":13,"kind":"orders","mapping_digest":"51b5ad71095738e9a5b5e22fa97ce8427d14ffab4706e22dfcb7c6c66438bb17b7a04da15e6fd600ce07a66884d984e4b713dfd2050a6593e4ec7aa7822decad","more":false,"note":null,"rows":[{"command":"sale.record","name":"#0910","outcome":"applied","row":1,"rows":[1]},{"command":"sale.record","name":"#0911","outcome":"applied","row":2,"rows":[2]},{"command":"sale.record","name":"#0912","outcome":"applied","row":3,"rows":[3]},{"command":"sale.record","name":"#0913","outcome":"applied","row":4,"rows":[4]},{"command":"sale.record","name":"#0914","outcome":"applied","row":5,"rows":[5]},{"command":"sale.record","name":"#0915","outcome":"applied","row":6,"rows":[6]},{"command":"sale.record","name":"#0916","outcome":"applied","row":7,"rows":[7]},{"command":"sale.record","name":"#0917","outcome":"applied","row":8,"rows":[8]},{"command":"sale.record","name":"#0918","outcome":"applied","row":9,"rows":[9]},{"command":"sale.record","name":"#0919","outcome":"applied","row":10,"rows":[10]},{"command":"sale.record","name":"#1001","outcome":"applied","row":11,"rows":[11]},{"command":"sale.record","name":"#1002","outcome":"applied","row":12,"rows":[12]},{"command":"sale.record","name":"#1003","outcome":"applied","row":13,"rows":[13]}],"state":"applied","through":13,"total_rows":13}
+  left: Object {"applied": Number(13)}
+ right: Object {"applied": Number(3), "skipped": Number(10)}
+
+---- an_article_opened_late_is_no_first_day stdout ----
+
+thread 'an_article_opened_late_is_no_first_day' (2034762) panicked at crates/ledgerd/tests/platform_files.rs:2172:5:
+assertion `left == right` failed: {"batch":"IMP-000001","counts":{"applied":1},"from":1,"groups":1,"kind":"orders","mapping_digest":"51b5ad71095738e9a5b5e22fa97ce8427d14ffab4706e22dfcb7c6c66438bb17b7a04da15e6fd600ce07a66884d984e4b713dfd2050a6593e4ec7aa7822decad","more":false,"note":null,"rows":[{"command":"sale.record","name":"#0998","outcome":"applied","row":1,"rows":[1]}],"state":"applied","through":1,"total_rows":1}
+  left: Object {"applied": Number(1)}
+ right: Object {"skipped": Number(1)}
+
+---- an_old_order_given_back_whole_is_asked_about stdout ----
+
+thread 'an_old_order_given_back_whole_is_asked_about' (2036154) panicked at crates/ledgerd/tests/platform_files.rs:2047:5:
+assertion `left == right` failed
+  left: Null
+ right: "What were these? refund #0910 -86.50"
+
+---- each_shelf_has_its_first_day stdout ----
+
+thread 'each_shelf_has_its_first_day' (2037019) panicked at crates/ledgerd/tests/platform_files.rs:2112:5:
+assertion `left == right` failed: {"batch":"IMP-000001","counts":{"applied":4},"from":1,"groups":4,"kind":"orders","mapping_digest":"56172405d4460125b56a7a8482144a2c8a2a8b8edfa62bd0e15f0e67adc22cdc7044806e866869f754249b209f60075dd3124694c0125042c4c43c4370c559ca","more":false,"note":null,"rows":[{"command":"sale.record","name":"#1001","outcome":"applied","row":1,"rows":[1]},{"command":"sale.record","name":"#1002","outcome":"applied","row":2,"rows":[2]},{"command":"sale.record","name":"#1003","outcome":"applied","row":3,"rows":[3]},{"command":"sale.record","name":"#1004","outcome":"applied","row":4,"rows":[4]}],"state":"applied","through":4,"total_rows":4}
+  left: Object {"applied": Number(4)}
+ right: Object {"applied": Number(3), "skipped": Number(1)}
+
+---- the_first_day_is_found_without_reading_the_shop stdout ----
+
+thread 'the_first_day_is_found_without_reading_the_shop' (2039311) panicked at crates/ledgerd/tests/platform_files.rs:2291:14:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42883", message: "function mod_sales.before_first_day(jsonb) does not exist", detail: None, hint: Some("No function matches the given name and argument types. You might need to add explicit type casts."), position: Some(Original(8)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_func.c"), line: Some(629), routine: Some("ParseFuncOrColumn") })
+
+---- what_the_platform_owed_is_asked_for_once stdout ----
+
+thread 'what_the_platform_owed_is_asked_for_once' (2042137) panicked at crates/ledgerd/tests/platform_files.rs:2005:5:
+{"batch":"IMP-000001","counts":{"would_be_done":10},"from":1,"groups":1,"kind":"payout_transactions","mapped_by":"owner","mapping_digest":"6959dde19c9d66031e44861902a01f29c8cdda38720bb493e5a89e8ab862fce57753cd7cb7bc6df5ab0a7982126536515e8ca906177f01d515eb7bffbce9b1ae","more":false,"note":null,"rows":[{"asks":"What were these? charge #0910 86.50, charge #0911 86.50, charge #0912 86.50, charge #0913 86.50, charge #0914 86.50, charge #0915 86.50, charge #0916 86.50, charge #0917 86.50, charge #0918 86.50, charge #0919 86.50","command":"payout.record","name":"P1","note":"paid 2026-12-16: 10 rows, gross 865.00, fees 25.00, net 840.00. Compare 840.00 with your bank: this file can't show whether rows are missing. 10 of its rows name orders the books don't have (#0910 86.50, #0911 86.50, #0912 86.50, #0913 86.50, #0914 86.50, #0915 86.50, #0916 86.50, #0917 86.50, #0918 86.50, #0919 86.50): bring in the orders file first","outcome":"would_be_done","row":1,"rows":[1,2,3,4,5,6,7,8,9,10]}],"state":"previewed","through":10,"total_rows":10,"uploaded_by":"owner"}
+
+
+failures:
+    a_payout_of_before_the_first_day
+    a_shop_that_has_sold_before_its_first_day
+    an_article_opened_late_is_no_first_day
+    an_old_order_given_back_whole_is_asked_about
+    each_shelf_has_its_first_day
+    the_first_day_is_found_without_reading_the_shop
+    what_the_platform_owed_is_asked_for_once
+
+test result: FAILED. 30 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.16s
+
+error: test failed, to rerun pass `-p ledgerd --test platform_files`
+error: 1 target failed:
+    `-p ledgerd --test platform_files`
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.97s
+     Running tests/products.rs (target/debug/build/ledgerd/d397b0aef4e25491/out/products-d397b0aef4e25491)
+
+running 21 tests
+test a_code_we_made_is_no_sku_of_theirs ... ok
+test a_changed_handle_is_answered_once ... ok
+test a_handle_changed ... ok
+test a_new_size_later ... ok
+test a_new_sku_of_an_old_title_is_asked_about ... ok
+test a_product_with_sizes_is_one_item ... ok
+test a_product_without_options ... ok
+test a_second_product_of_a_title_later ... ok
+test a_shelf_of_unknown_products ... ok
+test a_voucher_is_skipped_and_the_file_counted ... ok
+test a_shelf_without_skus ... ok
+test another_source ... ok
+test articles_that_were_here_before ... ok
+test barcodes_of_a_list ... ok
+test names_that_are_no_codes ... ok
+test one_size_twice_is_a_fault ... ok
+test several_variants_in_one_command ... ok
+test the_page_s_shop_to_the_cent ... FAILED
+test sizes_renamed_are_no_new_goods ... ok
+test two_products_of_one_title_are_neither ... ok
+test whose_sku_it_is ... ok
+
+failures:
+
+---- the_page_s_shop_to_the_cent stdout ----
+
+thread 'the_page_s_shop_to_the_cent' (2048035) panicked at crates/ledgerd/tests/products.rs:1188:9:
+assertion `left == right` failed: orders-monday.csv as orders: {"answers_used":{"count":4,"items":[{"answer":{"external_id":"Linen shirt - L","source":"myshop.words"},"item":"9ccdc319","orders":1,"ours":"LINEN-SHIRT-L","said":"Linen shirt - L"},{"answer":{"external_id":"Linen shirt - M","source":"myshop.words"},"item":"fa1f99f9","orders":1,"ours":"LINEN-SHIRT-M","said":"Linen shirt - M"},{"answer":{"external_id":"Linen shirt - S","source":"myshop.words"},"item":"58a70243","orders":1,"ours":"LINEN-SHIRT-S","said":"Linen shirt - S"},{"answer":{"external_id":"Tote bag","source":"myshop.words"},"item":"86a23b4a","orders":1,"ours":"TOTE-BAG","said":"Tote bag"}]},"batch":"IMP-000003","counts":{"skipped":1,"would_be_done":3},"from":1,"groups":4,"kind":"orders","mapped_by":"owner","mapping_digest":"ba5731345b3f44f9caebdf15bf26287be2cd589e5a0657bad27ae1eeade0dab90eea8c962fa872c08a540c077f005b39ad50bebb584e617cada035e3fc3e02de","more":false,"note":null,"rows":[{"command":"sale.record","name":"#1001","outcome":"would_be_done","row":1,"rows":[1]},{"command":"sale.record","name":"#1002","outcome":"would_be_done","row":2,"rows":[2]},{"command":"sale.record","name":"#1003","outcome":"would_be_done","row":3,"rows":[3]},{"name":"#1004","outcome":"skipped","reason":"not paid yet","row":4,"rows":[4]}],"state":"previewed","through":4,"total_rows":4,"uploaded_by":"owner"} {"batch":"IMP-000003","counts":{"applied":3,"skipped":1},"from":1,"groups":4,"kind":"orders","mapping_digest":"ba5731345b3f44f9caebdf15bf26287be2cd589e5a0657bad27ae1eeade0dab90eea8c962fa872c08a540c077f005b39ad50bebb584e617cada035e3fc3e02de","more":false,"note":null,"rows":[{"command":"sale.record","name":"#1001","outcome":"applied","row":1,"rows":[1]},{"command":"sale.record","name":"#1002","outcome":"applied","row":2,"rows":[2]},{"command":"sale.record","name":"#1003","outcome":"applied","row":3,"rows":[3]},{"name":"#1004","outcome":"skipped","reason":"not paid yet","row":4,"rows":[4]}],"state":"applied","through":4,"total_rows":4}
+  left: Object {"applied": Number(3), "skipped": Number(1)}
+ right: Object {"applied": Number(3), "skipped": Number(2)}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_page_s_shop_to_the_cent
+
+test result: FAILED. 20 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.55s
+
+error: test failed, to rerun pass `-p ledgerd --test products`
+error: 1 target failed:
+    `-p ledgerd --test products`
+# ----
+# exit code: 1

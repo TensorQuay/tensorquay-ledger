@@ -11,7 +11,7 @@ set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
-M=crates/ledger-mod-sales/migrations/0015_nothing_to_place.sql
+M=crates/ledger-mod-sales/migrations/0016_before_the_first_day.sql
 P=crates/ledger-mod-sales/src/payouts.rs
 files="$M $P"
 for f in $files; do

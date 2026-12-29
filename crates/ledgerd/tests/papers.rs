@@ -2158,6 +2158,8 @@ fn the_guides_say_what_an_owner_meets() {
         &[
             "tql setting set --code sales.fee_tax_code --value TX",
             "`export_tax_code:ZR;`",
+            "each payout that is planned and not sent yet",
+            "add it to `BANK`, not to the platform's figure",
         ],
     );
 }

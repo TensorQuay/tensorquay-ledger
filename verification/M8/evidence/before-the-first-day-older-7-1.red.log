@@ -1,0 +1,12 @@
+# evidence: before-the-first-day-older-7-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T9b-files-mutations.sh the platform's reserve asks a person
+# when: 2026-12-29T14:43:30Z
+# commit: e9969870 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T9b-files-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   the platform's reserve asks a person: 1 test(s) fail (asked the tests of last time)
+           a_chargeback_asks_a_person
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

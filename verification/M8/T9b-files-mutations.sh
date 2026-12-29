@@ -15,13 +15,14 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 K=migrations/0091_platform_files.sql
 M=crates/ledger-mod-sales/migrations/0010_files.sql
 NP=crates/ledger-mod-sales/migrations/0015_nothing_to_place.sql
+BF=crates/ledger-mod-sales/migrations/0016_before_the_first_day.sql
 N=crates/ledger-mod-stock/migrations/0008_files.sql
 P=crates/ledger-mod-sales/src/payouts.rs
 R=crates/ledger-mod-sales/src/refunds.rs
 L=crates/ledger-mod-stock/src/files.rs
 C=crates/ledger-mod-sales/src/cells.rs
 G=crates/ledger-gate/src/imports.rs
-files="$K $M $NP $N $P $R $L $C $G"
+files="$K $M $NP $BF $N $P $R $L $C $G"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -94,10 +95,10 @@ breaks 'two dates in one payout' $C \
 breaks 'a row without a payout is a fault though it waits' $G \
   '            match columns.nameless(page.kind.kind, &values) {' \
   '            match columns.nameless(page.kind.kind, &values).filter(|_| false) {'
-breaks 'a payout'\''s rows ask nobody' $NP \
+breaks 'a payout'\''s rows ask nobody' $BF \
   '  perform mod_sales.payout_settle((r ->> '\''document_id'\'')::uuid, true);' \
   '  perform 1;'
-breaks 'a row without its order left out of the task' $NP \
+breaks 'a row without its order left out of the task' $BF \
   'or (x.order_ref is not null and x.order_document_id is null' \
   'or (x.order_ref is null and x.order_document_id is null'
 breaks 'a row without its order not said in the preview' $P \
@@ -118,12 +119,12 @@ breaks 'another platform'\''s payout of that number is this one' $P \
 breaks 'a GST column unread in silence' $P \
   '            .any(|header| matches!(plain_word(header).as_str(), "gst" | "vat"));' \
   '            .any(|_| false);'
-breaks 'the platform'\''s reserve asks a person' $NP \
+breaks 'the platform'\''s reserve asks a person' $BF \
   '   where x.business_id = b and x.document_id = payout and x.platform_type is not null and x.platform_type <> '\''reserved_funds'\''' \
   '   where x.business_id = b and x.document_id = payout and x.platform_type is not null'
-breaks 'the platform'\''s word dropped' $NP \
-  '            m -> '\''transactions'\'' -> ((t ->> '\''line'\'')::integer - 1) ->> '\''platform_type'\'');' \
-  '            null);'
+breaks 'the platform'\''s word dropped' $BF \
+  '            given -> (line - 1) ->> '\''platform_type'\'', (given' \
+  '            null, (given'
 breaks 'the two figures added up' $M \
   '    select greatest(coalesce(refunded, 0), coalesce((select o.refunded_minor from mod_sales.platform_order o, b' \
   '    select (coalesce(refunded, 0) + coalesce((select o.refunded_minor from mod_sales.platform_order o, b'

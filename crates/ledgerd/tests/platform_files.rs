@@ -1802,3 +1802,499 @@ async fn costs_need_every_shop() {
     );
     assert_eq!(seen["rows"][0]["rule"], "stock.open-elsewhere", "{seen}");
 }
+
+// ---------------------------------------------------------------- a shop that has sold before its first day
+
+const ORDERS: [&str; 17] = [
+    "Name",
+    "Financial Status",
+    "Paid at",
+    "Fulfillment Status",
+    "Currency",
+    "Subtotal",
+    "Shipping",
+    "Taxes",
+    "Total",
+    "Created at",
+    "Lineitem quantity",
+    "Lineitem name",
+    "Lineitem price",
+    "Lineitem sku",
+    "Payment Method",
+    "Refunded Amount",
+    "Id",
+];
+
+/// An order of one pair at 109.00, its tax in it, paid on this day of December at ten.
+fn ordered(name: &str, day: &str) -> Vec<String> {
+    let at = format!("2026-12-{day} 10:00:00 +0800");
+    let id = format!("51200000{}", name.trim_start_matches('#'));
+    [
+        name,
+        "paid",
+        &at,
+        "",
+        "SGD",
+        "109.00",
+        "0.00",
+        "9.00",
+        "109.00",
+        &at,
+        "1",
+        "Shoe - 42",
+        "109.00",
+        "SHOE-42",
+        "Shop Payments",
+        "0.00",
+        &id,
+    ]
+    .map(String::from)
+    .to_vec()
+}
+
+async fn orders(s: &Shop, rows: &[Vec<String>], place: &str, key: &str) -> (Value, Value) {
+    let fixed = json!({"source": "web", "location": place, "tax_code": "SR", "method.shop-payments": "card"});
+    brought(s, "orders", &ORDERS, rows, fixed, key).await
+}
+
+/// A row of a payout of Wednesday 16 December, with the day it happened.
+fn moved_on<'a>(at: &'a str, mut row: Vec<(&'a str, &'a str)>) -> Vec<(&'a str, &'a str)> {
+    row[0].1 = at;
+    row[4].1 = "2026-12-16";
+    row
+}
+
+const LAST_WEEK: &str = "2026-12-09 10:00:00 +0800";
+const MONDAY: &str = "2026-12-14 10:00:00 +0800";
+const TUESDAY: &str = "2026-12-15 10:00:00 +0800";
+
+/// The shelf of a shop as it was counted on the morning of this day of December: pairs at 20.00.
+async fn opened(s: &Shop, place: &str, sku: &str, quantity: &str, day: &str) {
+    let shelf = json!({"effective_at": format!("2026-12-{day}T00:00:00+08:00"),
+        "lines": [{"location": place, "sku": sku, "quantity": quantity, "unit_cost": "20.00"}]});
+    ok(
+        &s.g,
+        "owner",
+        "stock.open",
+        shelf,
+        &format!("open-{place}-{sku}"),
+    )
+    .await;
+}
+
+/// Money from one account into another.
+async fn posted(s: &Shop, from: &str, into: &str, cents: i64, day: &str, key: &str) {
+    let lines = json!([{"account": from, "amount_minor": -cents, "currency": "SGD"},
+                       {"account": into, "amount_minor": cents, "currency": "SGD"}]);
+    let at = format!("2026-12-{day}T00:00:00+08:00");
+    ok(
+        &s.g,
+        "owner",
+        "journal.post",
+        json!({"kind": "money", "effective_at": at, "lines": lines}),
+        key,
+    )
+    .await;
+}
+
+async fn pairs(s: &Shop) -> i64 {
+    count(s, "select sum(b.quantity_posted)::bigint from kernel.balance b join kernel.account a on a.business_id = b.business_id \
+              and a.id = b.account_id join kernel.item_variant v on v.business_id = b.business_id and v.id = b.variant_id \
+              where a.code in ('LOC-BUGIS', 'LOC-ORCHARD') and v.sku = 'SHOE-42'").await
+}
+
+/// Last week's ten orders at 86.50, each less a fee of 2.50: 840.00 that the platform owes on Monday morning.
+fn last_week() -> Vec<Vec<(&'static str, &'static str)>> {
+    [
+        "#0910", "#0911", "#0912", "#0913", "#0914", "#0915", "#0916", "#0917", "#0918", "#0919",
+    ]
+    .map(|name| {
+        moved_on(
+            LAST_WEEK,
+            moved("P1", "charge", name, "86.50", "2.50", "84.00"),
+        )
+    })
+    .to_vec()
+}
+
+/// The day by hand (IMP-026). On Monday 14 December the bank has 1,500.00, the platform owes 840.00, and twenty pairs at 20.00 are on the
+/// shelf, without what was sold. Three new orders at 109.00 with a fee of 3.00; 30.00 of an old one given back on Tuesday. Wednesday's payout
+/// is 840.00 - 30.00 + 318.00 = 1,128.00. So the bank has 2,628.00, and the clearing account the 30.00 that nobody has booked yet.
+#[tokio::test]
+async fn a_shop_that_has_sold_before_its_first_day() {
+    let s = first_day().await;
+    posted(&s, "OPENING", "BANK", 150_000, "13", "bank").await;
+    posted(&s, "OPENING", "PLATFORM-CLEARING", 84_000, "13", "owed").await;
+    opened(&s, "LOC-BUGIS", "SHOE-42", "20", "14").await;
+    let old = (910..920).map(|n| ordered(&format!("#0{n}"), "09"));
+    let new = (1001..1004).map(|n| ordered(&format!("#{n}"), "14"));
+    let (seen, done) = orders(&s, &old.chain(new).collect::<Vec<_>>(), "LOC-BUGIS", "o").await;
+    assert_eq!(
+        done["counts"],
+        json!({"applied": 3, "skipped": 10}),
+        "{done}"
+    );
+    assert_eq!(
+        seen["rows"][0]["reason"],
+        "paid on 2026-12-09, before your first day, 2026-12-14: what the platform owed you on that morning has it",
+        "{seen}"
+    );
+    assert_eq!(
+        pairs(&s).await,
+        17,
+        "only what was sold since left the shelf"
+    );
+
+    let mut cells = last_week();
+    cells.push(moved_on(
+        TUESDAY,
+        moved("P1", "refund", "#0915", "-30.00", "0.00", "-30.00"),
+    ));
+    for name in ["#1001", "#1002", "#1003"] {
+        cells.push(moved_on(
+            MONDAY,
+            moved("P1", "charge", name, "109.00", "3.00", "106.00"),
+        ));
+    }
+    let (seen, _) = payouts(&s, &cells, json!({"bank_net": "1128.00"}), "p").await;
+    let row = &seen["rows"][0];
+    assert!(
+        row["note"]
+            .as_str()
+            .unwrap()
+            .contains("10 of its rows are from before your first day: 840.00 comes out of what the platform owed you on that morning, and their fees, 25.00,"),
+        "{seen}"
+    );
+    assert_eq!(
+        row["asks"], "What were these? refund #0915 -30.00",
+        "{seen}"
+    );
+    let asked = about_the_payout(&s).await.unwrap();
+    assert!(
+        asked.contains("nobody can place: refund #0915 -30.00. An order")
+            && asked.contains("before your first day: post it out of PLATFORM-CLEARING into SALES")
+            && !asked.contains("840.00"),
+        "{asked}"
+    );
+    // 9.00 of fees, and the tax in them: 0.74. Last week's 25.00 are no cost of this week
+    for (account, cents) in [
+        ("BANK", 262_800),
+        ("PLATFORM-CLEARING", 3_000),
+        ("OPENING", -274_000),
+        ("SALES", -30_000),
+        ("GST-OUTPUT", -2_700),
+        ("COGS", 6_000),
+        ("FEES", 826),
+        ("GST-INPUT", 74),
+    ] {
+        assert_eq!(minor(&s, account).await, cents, "{account}");
+    }
+    posted(&s, "PLATFORM-CLEARING", "SALES", 3_000, "15", "back").await;
+    assert_eq!(minor(&s, "PLATFORM-CLEARING").await, 0);
+    // the same payout again is the same payout, though last week's rows were booked at their net
+    let (_, again) = payouts(&s, &cells, json!({}), "again").await;
+    assert_eq!(again["counts"], json!({"skipped": 14}), "{again}");
+}
+
+/// Who never said what the platform owed is asked for it, with the sum; and once it is in the books, no more (IMP-027).
+#[tokio::test]
+async fn what_the_platform_owed_is_asked_for_once() {
+    let s = first_day().await;
+    opened(&s, "LOC-BUGIS", "SHOE-42", "20", "14").await;
+    let (seen, _) = payouts(&s, &last_week(), json!({}), "a").await;
+    assert!(
+        seen["rows"][0]["asks"]
+            .as_str()
+            .unwrap()
+            .contains("10 rows from before your first day, 840.00: the books don't say what the platform owed you"),
+        "{seen}"
+    );
+    let asked = about_the_payout(&s).await.unwrap();
+    assert!(
+        asked.contains("10 of its rows, 840.00 together, are from before your first day")
+            && asked.contains("into PLATFORM-CLEARING, out of OPENING")
+            && !asked.contains("nobody can place"),
+        "{asked}"
+    );
+    posted(&s, "OPENING", "PLATFORM-CLEARING", 92_400, "14", "owed").await;
+    let late = [moved_on(
+        LAST_WEEK,
+        moved("P2", "charge", "#0920", "86.50", "2.50", "84.00"),
+    )];
+    let (seen, _) = payouts(&s, &late, json!({}), "b").await;
+    assert!(seen["rows"][0]["asks"].is_null(), "{seen}");
+    assert_eq!(
+        count(
+            &s,
+            "select count(*) from control.task where subject_key like 'sales.payout:%'"
+        )
+        .await,
+        1
+    );
+    assert_eq!(minor(&s, "PLATFORM-CLEARING").await, 0);
+}
+
+/// An old order given back whole since: its charge is from before the first day and its refund isn't, so they don't come to nothing (IMP-027).
+#[tokio::test]
+async fn an_old_order_given_back_whole_is_asked_about() {
+    let s = first_day().await;
+    posted(&s, "OPENING", "PLATFORM-CLEARING", 8_400, "13", "owed").await;
+    opened(&s, "LOC-BUGIS", "SHOE-42", "20", "14").await;
+    let charge = moved("P1", "charge", "#0910", "86.50", "2.50", "84.00");
+    let refund = moved("P1", "refund", "#0910", "-86.50", "0.00", "-86.50");
+    let cells = [moved_on(LAST_WEEK, charge), moved_on(TUESDAY, refund)];
+    let (seen, _) = payouts(&s, &cells, json!({}), "a").await;
+    assert_eq!(
+        seen["rows"][0]["asks"],
+        "What were these? refund #0910 -86.50"
+    );
+    let asked = about_the_payout(&s).await.unwrap();
+    assert!(asked.contains("refund #0910 -86.50"), "{asked}");
+    assert_eq!(minor(&s, "PLATFORM-CLEARING").await, 8_650);
+}
+
+/// Last week's payout is in the bank's opening figure; the platform's fee of last week is nobody's question either.
+#[tokio::test]
+async fn a_payout_of_before_the_first_day() {
+    let s = first_day().await;
+    posted(&s, "OPENING", "PLATFORM-CLEARING", 8_400, "13", "owed").await;
+    opened(&s, "LOC-BUGIS", "SHOE-42", "20", "14").await;
+    let mut before = moved_on(
+        LAST_WEEK,
+        moved("P0", "charge", "#0901", "86.50", "2.50", "84.00"),
+    );
+    before[4].1 = "2026-12-11";
+    let (seen, done) = payouts(&s, &[before], json!({}), "a").await;
+    assert_eq!(done["counts"], json!({"skipped": 1}), "{done}");
+    assert_eq!(
+        seen["rows"][0]["reason"],
+        "paid out on 2026-12-11, before your first day, 2026-12-14: what your bank had on that morning has it"
+    );
+    let cells = [
+        moved_on(
+            LAST_WEEK,
+            moved("P1", "charge", "#0910", "86.50", "2.50", "84.00"),
+        ),
+        moved_on(
+            LAST_WEEK,
+            moved("P1", "bill payment", "", "-5.00", "0.00", "-5.00"),
+        ),
+    ];
+    let (seen, _) = payouts(&s, &cells, json!({}), "b").await;
+    assert!(seen["rows"][0]["asks"].is_null(), "{seen}");
+    assert_eq!(about_the_payout(&s).await, None);
+    assert_eq!(minor(&s, "BANK").await, 7_900);
+    // without the day it happened nobody can tell: it is asked about, as before
+    let mut untold = moved("P2", "charge", "#0911", "86.50", "2.50", "84.00");
+    untold[0].1 = "";
+    untold[4].1 = "2026-12-16";
+    payouts(&s, &[untold], json!({}), "c").await;
+    let asked = about_the_payout(&s).await.unwrap();
+    assert!(asked.contains("charge #0911 86.50"), "{asked}");
+}
+
+/// Two shelves opened on two days, and a week's file that comes late: each order goes by its own shelf. A sale by hand goes by none (IMP-028).
+#[tokio::test]
+async fn each_shelf_has_its_first_day() {
+    let s = first_day().await;
+    opened(&s, "LOC-BUGIS", "SHOE-42", "20", "14").await;
+    opened(&s, "LOC-ORCHARD", "SHOE-42", "10", "15").await;
+    // midnight at the shop is the day before at Greenwich: the day is the shop's
+    let mut midnight = ordered("#1002", "14");
+    midnight[2] = "2026-12-13 16:00:00 +0000".into();
+    let week = [
+        ordered("#1001", "13"),
+        midnight,
+        ordered("#1003", "14"),
+        ordered("#1004", "16"),
+    ];
+    let (_, done) = orders(&s, &week, "loc-bugis", "a").await;
+    assert_eq!(
+        done["counts"],
+        json!({"applied": 3, "skipped": 1}),
+        "{done}"
+    );
+    let there = [ordered("#2001", "14"), ordered("#2002", "15")];
+    let (seen, done) = orders(&s, &there, "LOC-ORCHARD", "b").await;
+    assert_eq!(
+        done["counts"],
+        json!({"applied": 1, "skipped": 1}),
+        "{done}"
+    );
+    assert!(
+        seen["rows"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .starts_with("paid on 2026-12-14, before LOC-ORCHARD was opened on 2026-12-15"),
+        "{seen}"
+    );
+    // its row in the payout is of a day the books have: it is asked about
+    let row = moved_on(
+        MONDAY,
+        moved("P1", "charge", "#2001", "109.00", "3.00", "106.00"),
+    );
+    payouts(&s, &[row], json!({}), "p").await;
+    let asked = about_the_payout(&s).await.unwrap();
+    assert!(asked.contains("charge #2001 109.00"), "{asked}");
+    let by_hand = json!({"location": "LOC-BUGIS", "effective_at": "2026-12-10T12:00:00+08:00",
+        "lines": [{"sku": "SHOE-42", "quantity": "1", "unit_price": "109.00", "tax_code": "SR"}],
+        "payments": [{"method": "cash", "amount": "109.00"}]});
+    ok(&s.g, "owner", "sale.record", by_hand, "hand").await;
+    assert_eq!(pairs(&s).await, 20 - 3 - 1 + 10 - 1);
+    // and that sale, entered since, doesn't make it a shop that ran before
+    let (_, done) = orders(&s, &[ordered("#0999", "12")], "LOC-BUGIS", "c").await;
+    assert_eq!(done["counts"], json!({"skipped": 1}), "{done}");
+}
+
+/// A shop that ran already and opens an article it had forgotten has no first day on that account. And an opening that was undone tells none.
+#[tokio::test]
+async fn an_article_opened_late_is_no_first_day() {
+    let s = first_day().await;
+    sold(&s, "#1", "1", "1", "109.00").await;
+    opened(&s, "LOC-BUGIS", "SHOE-42", "20", "14").await;
+    let (_, done) = orders(&s, &[ordered("#0999", "12")], "LOC-BUGIS", "a").await;
+    assert_eq!(done["counts"], json!({"applied": 1}), "{done}");
+
+    let s = first_day().await;
+    opened(&s, "LOC-BUGIS", "SHOE-42", "20", "11").await;
+    ok(
+        &s.g,
+        "owner",
+        "event.reverse",
+        json!({"event": "open-LOC-BUGIS-SHOE-42"}),
+        "undo",
+    )
+    .await;
+    opened(&s, "LOC-BUGIS", "SHOE-43", "20", "14").await;
+    let mut order = ordered("#0998", "12");
+    order[13] = "SHOE-43".into();
+    let (_, done) = orders(&s, &[order], "LOC-BUGIS", "a").await;
+    assert_eq!(done["counts"], json!({"skipped": 1}), "{done}");
+}
+
+/// The database's administrator, who alone may leave the checks out while rows are laid by SQL.
+async fn admin(db: &TestDb) -> sqlx::PgPool {
+    let values = db.env(Role::Admin);
+    let settings = ledger_kernel::Settings::from_lookup(Role::Admin, |name| {
+        values
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| v.clone())
+    })
+    .unwrap();
+    ledger_kernel::connect(&settings, 1).await.unwrap()
+}
+
+/// The first day is asked for each page of a file and each payout: it reads neither the shop's papers nor its shelf. Forty articles opened one
+/// by one and a thousand sales are laid beside by SQL; what is read is counted for an ordinary day, for a day of before, and for one payout (IMP-029).
+#[tokio::test]
+async fn the_first_day_is_found_without_reading_the_shop() {
+    let s = first_day().await;
+    opened(&s, "LOC-BUGIS", "SHOE-42", "20", "14").await;
+    let (_, done) = orders(&s, &[ordered("#1001", "14")], "LOC-BUGIS", "o").await;
+    assert_eq!(done["counts"], json!({"applied": 1}), "{done}");
+    let mut tx = admin(&s.db).await.begin().await.unwrap();
+    for (what, laid, sql) in [
+        (
+            "no trigger",
+            0,
+            "set local session_replication_role = replica",
+        ),
+        (
+            "openings",
+            40,
+            "create temporary table opened on commit drop as select e.id as was, uuidv7() as id from kernel.entry e, generate_series(1, 40) \
+            where e.kind = 'quantity' and exists (select 1 from kernel.entry_line l join kernel.account a on a.business_id = l.business_id \
+            and a.id = l.account_id where l.business_id = e.business_id and l.entry_id = e.id and a.code = 'BND-OPENING')",
+        ),
+        (
+            "their entries",
+            40,
+            "insert into kernel.entry select (jsonb_populate_record(e, jsonb_build_object('id', o.id))).* \
+            from opened o join kernel.entry e on e.id = o.was",
+        ),
+        (
+            "their lines",
+            80,
+            "insert into kernel.entry_line select (jsonb_populate_record(l, jsonb_build_object('entry_id', o.id))).* \
+            from opened o join kernel.entry_line l on l.entry_id = o.was",
+        ),
+        (
+            "sales",
+            1000,
+            "create temporary table sales on commit drop as select d.id as was, uuidv7() as id, g from kernel.document d, \
+            generate_series(1, 1000) g where d.doc_type = 'sale'",
+        ),
+        (
+            "their papers",
+            1000,
+            "insert into kernel.document select (jsonb_populate_record(d, jsonb_build_object('id', o.id, 'number', 'X-' || o.g, \
+            'outside_ref', 'x-' || o.g))).* from sales o join kernel.document d on d.id = o.was",
+        ),
+        (
+            "the entries of their goods",
+            1000,
+            "insert into kernel.entry select (jsonb_populate_record(e, jsonb_build_object('id', uuidv7(), \
+            'document_id', o.id))).* from sales o join kernel.entry e on e.document_id = o.was and e.kind = 'quantity'",
+        ),
+        (
+            "the lines of their goods",
+            2000,
+            "insert into kernel.entry_line select (jsonb_populate_record(l, jsonb_build_object('entry_id', n.id))).* \
+            from sales o join kernel.entry n on n.document_id = o.id join kernel.entry e on e.document_id = o.was and e.kind = 'quantity' \
+            join kernel.entry_line l on l.entry_id = e.id",
+        ),
+        ("the planner's figures", 0, "analyze"),
+        ("back", 0, "set local session_replication_role = origin"),
+    ] {
+        let done = sqlx::raw_sql(sql).execute(&mut *tx).await.unwrap();
+        assert!(
+            laid == 0 || done.rows_affected() == laid,
+            "{what}: {done:?}"
+        );
+    }
+    sqlx::query(
+        "select set_config('ledger.business_id', id::text, true), set_config('ledger.scope', 'all', true), \
+                set_config('ledger.command', 'payout.record', true) from foundation.business",
+    )
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    let read = "select coalesce(sum(coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0)), 0)::bigint from pg_stat_xact_user_tables \
+                where (schemaname, relname) in (('kernel', 'document'), ('kernel', 'entry'), ('kernel', 'entry_line'))";
+    let asked = |at: &str| json!({"location": "LOC-BUGIS", "moments": [at]});
+    let row = json!({"kind": "charge", "order": "#1002", "amount": "109.00", "fee": "3.00", "platform_type": "charge",
+                     "happened_at": "2026-12-15T10:00:00+08:00"});
+    let payout = json!({"reference": "P1", "paid_on": "2026-12-16", "source": "web", "net": "106.00", "transactions": [row]});
+    let mut counted = Vec::new();
+    for (sql, about, says, most) in [
+        (
+            "select mod_sales.before_first_day($1)",
+            asked("2026-12-15T10:00:00+08:00"),
+            None,
+            40,
+        ),
+        // two lines and an entry for each opening, looked at twice, for the shelf and for the books: not the thousand sales
+        (
+            "select mod_sales.before_first_day($1)",
+            asked("2026-12-09T10:00:00+08:00"),
+            Some("2026-12-14"),
+            900,
+        ),
+        ("select mod_sales.payout($1)", payout, None, 100),
+    ] {
+        let before: i64 = sqlx::query_scalar(read).fetch_one(&mut *tx).await.unwrap();
+        let said: Value = sqlx::query_scalar(sql)
+            .bind(&about)
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+        let after: i64 = sqlx::query_scalar(read).fetch_one(&mut *tx).await.unwrap();
+        assert_eq!(said["first_day"].as_str(), says, "{said}");
+        counted.push((after - before, most));
+    }
+    assert!(
+        counted.iter().all(|(rows, most)| rows <= most),
+        "rows read, and the most there may be, with 41 openings and 1,001 sales: {counted:?}"
+    );
+}
