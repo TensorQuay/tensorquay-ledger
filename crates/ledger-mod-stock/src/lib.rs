@@ -18,6 +18,7 @@ use ledger_gate::{Gate, Principal};
 use serde_json::{Map, Value, json};
 
 mod files;
+pub mod late;
 pub mod low;
 pub mod shelf;
 pub mod uncosted;
@@ -26,7 +27,7 @@ pub mod uncosted;
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "9";
+pub const VERSION: &str = "10";
 
 /// The groups a permission names: the day's stock work (staff, at their own location), what staff may only propose
 /// (the stock pack's rule `stock-needs-approval` holds it), the set-up of locations and reorder points, and the job's.
@@ -71,6 +72,7 @@ impl Module for Stock {
             Box::new(LowRead),
             Box::new(uncosted::Uncosted),
             Box::new(shelf::Shelf),
+            Box::new(late::Late),
         ]
     }
 
@@ -98,7 +100,7 @@ impl Module for Stock {
     }
 
     fn task_kinds(&self) -> Vec<&'static str> {
-        vec!["no-cost", "reorder"]
+        vec!["no-cost", "reorder", "transfer-late"]
     }
 
     fn jobs(&self) -> Vec<Box<dyn Job>> {
@@ -400,6 +402,13 @@ impl Handler for Command {
                     }
                 }
             }
+            // a transfer taken in somewhere else: the place that takes it, before the transfer is looked for
+            if (self.info)().name == "stock.move"
+                && !inputs["of"].is_null()
+                && let Some(place) = inputs["to"].as_str()
+            {
+                named.insert("from".into(), json!(place));
+            }
             if named.is_empty() {
                 return Ok(Vec::new());
             }
@@ -522,6 +531,12 @@ pub fn commands() -> Vec<Command> {
             info: info_uncosted_flag,
             group: GROUP_JOB,
             sql: "select mod_stock.flag_uncosted($1)",
+            job_only: true,
+        },
+        Command {
+            info: info_transfer_flag,
+            group: GROUP_JOB,
+            sql: "select mod_stock.flag_late($1)",
             job_only: true,
         },
     ]
@@ -699,7 +714,11 @@ fn info_move() -> CommandInfo {
             .into(),
         inputs: vec![
             code("from", false, "Where it leaves"),
-            code("to", false, "Where it goes"),
+            code(
+                "to",
+                false,
+                "Where it goes; with of, where it is taken in when that isn't where it was sent",
+            ),
             InputSpec::new(
                 "by_transit",
                 InputKind::Flag,
@@ -814,6 +833,19 @@ fn info_uncosted_flag() -> CommandInfo {
         summary: "Open the task of a variant sold at no cost, or the one that lists what is on hand without a cost (the job's)"
             .into(),
         inputs: vec![code("sku", false, "The variant sold; the list when not given")],
+    }
+}
+
+fn info_transfer_flag() -> CommandInfo {
+    CommandInfo {
+        name: "transfer.flag".into(),
+        summary:
+            "Open the task of a transfer that is late, or the one of a place that many are late for (the job's)"
+                .into(),
+        inputs: vec![
+            code("transfer", false, "The transfer's number"),
+            code("to", false, "Or the place that many are late for"),
+        ],
     }
 }
 

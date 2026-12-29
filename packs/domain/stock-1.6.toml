@@ -1,0 +1,273 @@
+# The stock module's domain pack (milestone M8, tasks 2c and 4; design `m8-shop-track.md`, sections 17.2.4 and 18.2.10):
+# installed, it is what makes the module installed in a business, so its commands run there. Its document types and
+# their moves, the links between them, the settings that name the accounts every stock command moves, who may do what,
+# and the rule that holds a loss for approval. The accounts themselves are the country pack's.
+# Version 1.1 (M8): the back-office agent does the day's stock work too, and its losses and counts' posts wait for approval.
+# Version 1.2 (M8): each rule says itself in a person's words (`words`). Nothing else changes.
+# Version 1.3 (M8): goods received at under half or over twice what they cost until now wait for a person, and an agent's undoing.
+# Version 1.4 (M8): the measures and the report say themselves in a person's words (`label`, `unit`, `heads`), and "Stock on
+# hand" asks for the last 90 days: what sold out in them stands there with 0, what sold out long ago no longer.
+# Version 1.5 (M8): a delivery of an earlier day by staff waits for approval; the assistant agent reads what lies on the shelf; and a
+# setting lets staff read in words what another shop has, off until the owner turns it on.
+# Version 1.6 (M8): after how many days goods that were sent and never came are a task. Nothing else changes.
+
+[pack]
+code = "stock"
+kind = "domain"
+version = "1.6"
+publisher = "TensorQuay"
+module = "stock"
+
+# The four documents of stock, each numbered from 000001, each moved by the kernel only.
+[[numbering]]
+doc_type = "stock_receipt"
+prefix = "GR-"
+first = "posted"
+moves = [{ from = "posted", to = "reversed", by_kernel = true }]
+
+[[numbering]]
+doc_type = "stock_move"
+prefix = "SM-"
+first = "posted"
+moves = [
+  { from = "in_transit", to = "arrived", by_kernel = true },
+  { from = "posted", to = "reversed", by_kernel = true },
+]
+
+[[numbering]]
+doc_type = "stock_count"
+prefix = "SC-"
+first = "open"
+moves = [
+  { from = "open", to = "posted", by_kernel = true },
+  { from = "open", to = "cancelled", by_kernel = true },
+  { from = "posted", to = "reversed", by_kernel = true },
+]
+
+[[numbering]]
+doc_type = "stock_adjustment"
+prefix = "SA-"
+first = "posted"
+moves = [{ from = "posted", to = "reversed", by_kernel = true }]
+
+# A transfer's arrival, a count's adjustment, a loss on the way.
+[[link_kinds]]
+kind = "arrival_of"
+from = "stock_move"
+to = "stock_move"
+
+[[link_kinds]]
+kind = "counted_by"
+from = "stock_adjustment"
+to = "stock_count"
+
+[[link_kinds]]
+kind = "loss_of"
+from = "stock_adjustment"
+to = "stock_move"
+
+# The accounts every stock command moves: never an input, so staff can't post a loss to the wrong account, and one
+# setting moves every command. The defaults are the country pack's codes.
+[[settings]]
+code = "stock.inventory_account"
+label = "Stock is valued in"
+shape = "account:money"
+default = "INVENTORY"
+
+[[settings]]
+code = "stock.received_account"
+label = "Received, not yet billed"
+shape = "account:money"
+default = "RECEIVED-NOT-BILLED"
+
+[[settings]]
+code = "stock.losses_account"
+label = "Stock losses go to"
+shape = "account:money"
+default = "STOCK-LOSSES"
+
+[[settings]]
+code = "stock.supplier_boundary"
+label = "Stock comes from suppliers through"
+shape = "account:boundary"
+default = "BND-SUPPLIERS"
+
+[[settings]]
+code = "stock.adjust_boundary"
+label = "Stock is written off and found through"
+shape = "account:boundary"
+default = "BND-ADJUST"
+
+[[settings]]
+code = "stock.transit_location"
+label = "Transfers travel through"
+shape = "location"
+default = "LOC-TRANSIT"
+
+# Goods on their way for longer are a task of the shop they were going to; closed by hand while some are missing, it comes again after
+# as many days more.
+[[settings]]
+code = "stock.transit_days"
+label = "Transfers are late after (days)"
+shape = "amount"
+default = "7"
+
+# Read by `tql stock list`: "Tampines: last one", for a person who names an article. Without it nobody learns anything of a shop
+# outside their reach, and an agent never does.
+[[settings]]
+code = "stock.other_shops"
+label = "Staff are told in words what another shop has"
+shape = "flag"
+default = "false"
+
+# Staff: the day's stock work at their own location, and losses and counts' posts to propose (the rule below holds
+# them). A manager: the same, and the set-up of locations and reorder points. The owner holds everything already.
+[[permissions]]
+role = "staff"
+resource = "group:stock"
+scope = "unit"
+
+[[permissions]]
+role = "staff"
+resource = "group:stock-losses"
+scope = "unit"
+
+[[permissions]]
+role = "manager"
+resource = "group:stock"
+scope = "unit"
+
+[[permissions]]
+role = "manager"
+resource = "group:stock-losses"
+scope = "unit"
+
+[[permissions]]
+role = "manager"
+resource = "group:stock-admin"
+scope = "unit"
+
+# The back-office agent, as staff: a loss or a count's post waits for a person. The assistant agent has no stock work
+# but to read the shelf, as who sells must see whether it is there: it says no cost, and nothing of a shop its person doesn't see. No
+# agent sets up locations or reorder points.
+[[permissions]]
+role = "assistant-agent"
+resource = "read:stock.list"
+scope = "unit"
+
+[[permissions]]
+role = "back-office-agent"
+resource = "group:stock"
+scope = "unit"
+
+[[permissions]]
+role = "back-office-agent"
+resource = "group:stock-losses"
+scope = "unit"
+
+# A loss written off by staff, or a count's post, waits for a manager's or the owner's approval. A rule, not code: a
+# business may change it.
+[[rules]]
+code = "stock-needs-approval"
+words = "stock written off, or a count posted, by staff or an agent"
+applies_to = "group:stock-losses"
+effect = "approval"
+condition = "true"
+roles = ["staff", "back-office-agent"]
+
+# Goods received far from what they cost until now. What goods cost is an average that every receipt moves, and a sale under it waits
+# for a person (sales 1.4): who receives many at a cent could sell for next to nothing. Measured against the last receipt somebody else
+# made, or another person approved, so small steps lead nowhere. The words name no cost: staff don't read what goods cost.
+[[rules]]
+code = "receipt-cost-far"
+words = "goods received at a cost far from what they cost until now"
+applies_to = "command:stock.receive"
+effect = "approval" # a receipt far from its cost
+condition = "cost_moved > 2" # a receipt by staff
+roles = ["staff", "back-office-agent"] # a receipt far from its cost
+
+# Goods that were counted without a cost and are sold out since: their first is a person's to give. While some are there the kernel asks
+# for `stock open`, whoever receives. New goods pass.
+[[rules]]
+code = "receipt-first-cost"
+words = "the first cost of goods that moved before without one"
+applies_to = "command:stock.receive"
+effect = "approval" # a first cost
+condition = "first_cost > 0" # a first cost
+roles = ["staff", "back-office-agent"] # a first cost
+
+# A delivery by staff dated before today waits for approval, as a sale does; approved, it stands on its own day. An agent's needs no rule
+# here: the gate holds it for its person, on every install. A loss of theirs waits already, of whatever day.
+[[rules]]
+code = "receipt-back-dated"
+words = "a delivery of an earlier day"
+applies_to = "command:stock.receive"
+effect = "approval" # a back-dated delivery
+condition = "date < today" # a back-dated delivery
+roles = ["staff"]
+
+# A manager and the owner decide themselves, and are told: 260.00 typed for 26.00 is mostly a mistake.
+[[rules]]
+code = "receipt-cost-far-told"
+words = "goods received at a cost far from what they cost until now"
+applies_to = "command:stock.receive"
+effect = "warn" # a manager's receipt
+condition = "cost_moved > 2" # a manager's receipt
+roles = ["manager", "owner"] # a manager's receipt
+
+[[rules]]
+code = "opening-cost-far-told"
+words = "goods opened at a cost far from what they cost until now"
+applies_to = "command:stock.open"
+effect = "warn" # an opening
+condition = "cost_moved > 2" # an opening
+roles = ["manager", "owner"] # an opening
+
+# A receipt undone was none, so who undoes one takes away what the next is measured by. An agent holds the journals' commands, and
+# `event reverse` among them; staff don't. The sales pack has the same rule for every paper of trade; a business may have stock alone.
+[[rules]]
+code = "agent-undoes-stock"
+words = "an agent undoing goods received or counted, or a sale"
+applies_to = "command:event.reverse"
+effect = "approval" # an agent's undoing
+condition = "actor.kind == \"agent\" && undoes_trade > 0" # an agent's undoing
+
+# Stock on hand as of a day (decision 0013, item 3: a balance as of a day is asked with a period that has no start).
+# The locations are the quantity accounts, and the boundaries are not, so `account_kind = quantity` is the locations.
+[[measures]]
+code = "on_hand_start"
+subject = "journal_line"
+aggregate = "sum"
+column = "quantity"
+value_kind = "quantity"
+filter = "account_kind = quantity" # the locations, before the period
+window = "before_period"
+label = "In stock before"
+unit = "pieces"
+
+[[measures]]
+code = "on_hand_change"
+subject = "journal_line"
+aggregate = "sum"
+column = "quantity"
+value_kind = "quantity"
+filter = "account_kind = quantity" # the locations, in the period
+label = "Change"
+unit = "pieces"
+
+[[business_measures]]
+code = "on_hand_end"
+expression = "on_hand_start + on_hand_change"
+places = 4 # half a metre is half a metre, also in the sum
+label = "In stock"
+unit = "pieces"
+
+# On hand now, as saved (a period needs a first day for on_hand_start); as of a day, asked
+# with that day as the period: `tql report run --code stock-on-hand --period 2027-01-31`.
+[[reports]]
+code = "stock-on-hand"
+name = "Stock on hand"
+measures = ["on_hand_end"]
+group_by = ["account", "item"]
+period = "last:90d"
+heads = "account = Place"

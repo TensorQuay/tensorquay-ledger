@@ -1,0 +1,54 @@
+# evidence: on-their-way (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test late || r=1; exit $r
+# when: 2026-12-29T12:06:59Z
+# commit: fd52fb6f3 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 3.50s
+     Running tests/late.rs (target/debug/build/ledgerd/7249375163802a0e/out/late-7249375163802a0e)
+
+running 4 tests
+test stk_041_it_closes_itself_and_comes_again ... FAILED
+test stk_040_sent_and_not_arrived ... FAILED
+test stk_043_taken_in_somewhere_else ... FAILED
+test stk_042_many_are_one_list ... FAILED
+
+failures:
+
+---- stk_041_it_closes_itself_and_comes_again stdout ----
+
+thread 'stk_041_it_closes_itself_and_comes_again' (3137066) panicked at crates/ledgerd/tests/late.rs:78:18:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- stk_040_sent_and_not_arrived stdout ----
+
+thread 'stk_040_sent_and_not_arrived' (3137065) panicked at crates/ledgerd/tests/late.rs:78:18:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- stk_043_taken_in_somewhere_else stdout ----
+
+thread 'stk_043_taken_in_somewhere_else' (3137165) panicked at crates/ledgerd/tests/late.rs:78:18:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- stk_042_many_are_one_list stdout ----
+
+thread 'stk_042_many_are_one_list' (3137162) panicked at crates/ledgerd/tests/late.rs:78:18:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+
+failures:
+    stk_040_sent_and_not_arrived
+    stk_041_it_closes_itself_and_comes_again
+    stk_042_many_are_one_list
+    stk_043_taken_in_somewhere_else
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+
+error: test failed, to rerun pass `-p ledgerd --test late`
+error: 1 target failed:
+    `-p ledgerd --test late`
+# ----
+# exit code: 1

@@ -101,12 +101,13 @@ pub const MOVES_STOCK: [&str; 17] = [
     "calculation.recheck",
 ];
 
-/// What an action is about, for its key: the task it closes, or the goods and the place it opens one for. One event may
+/// What an action is about, for its key: the task it closes, the transfer that is late, or the goods and the place it opens one for. One event may
 /// make several, and after a crash between two only the second is left to do.
 pub(crate) fn about(command: &str, inputs: &Value) -> String {
     let of = |name: &str| inputs[name].as_str().unwrap_or_default();
     match command {
         "task.close" => format!("close-{}", of("task")),
+        "transfer.flag" => format!("{command}-{}{}", of("transfer"), of("to")),
         _ => format!("{command}-{}@{}", of("sku"), of("location")),
     }
 }
@@ -162,6 +163,9 @@ impl Job for Nightly {
                 .await?;
             let mut due = actions(&rows, "the nightly check");
             due.extend(crate::uncosted::actions(&uncosted, true));
+            // and what was sent and never came
+            let late = gate.feed_read(self.kind(), "stock.late", json!({})).await?;
+            due.extend(crate::late::actions(&late));
             for (command, inputs) in due {
                 let what = about(command, &inputs);
                 let request = CommandRequest {
@@ -198,5 +202,11 @@ mod tests {
         let run = "01a2b5a4-f0a2-729e-ba63-3c6c19713578";
         assert!(format!("{}-{run}-{what}", Nightly.kind()).len() <= 200);
         assert_eq!(what, format!("reorder.flag-{sku}@{location}"));
+        // two late transfers of one night are two commands
+        let late = |number: &str| about("transfer.flag", &json!({"transfer": number}));
+        assert_ne!(late("SM-000001"), late("SM-000002"));
+        // and so are the lists of two shops
+        let many = |to: &str| about("transfer.flag", &json!({"to": to}));
+        assert_ne!(many("LOC-A"), many("LOC-B"));
     }
 }

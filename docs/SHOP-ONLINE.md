@@ -18,7 +18,7 @@ write `scripts/ledgerd --name <your install>` for it.
 
 ```sh
 ledgerd pack install packs/country/sg-1.2.toml
-ledgerd pack install packs/domain/stock-1.5.toml
+ledgerd pack install packs/domain/stock-1.6.toml
 ledgerd pack install packs/domain/customers-1.2.toml
 ledgerd pack install packs/domain/sales-1.5.toml
 ledgerd pack install packs/trade/fashion-retail-1.1.toml

@@ -1108,9 +1108,17 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
   - A delivery or a loss that waited stands on the day it was asked, no longer on the day somebody said yes.
   - **Not a delivery of before you opened your stock:** what lay there on that day was counted by `tql stock open`, so it would be there twice.
   - A loss is checked against what lies there now, not on that day. Undone, a delivery goes back today, not on its day.
+- **Goods sent and not arrived after 7 days** are a task of the shop they were going to, with what is missing: take them in, or write off what was
+  lost. `tql stock late` lists them. Closed by hand while some are missing, it comes again after as many days. Another number of days:
+  `tql setting set --code stock.transit_days --value 14` (version 1.6 of the stock pack; 7 without it).
+  - After the upgrade look once: old ones all come the first night. More than ten for one shop are one task of that
+    shop: it says how many, and `tql stock late` lists them.
+  - **Sent to the wrong shop, or turned up at another:** `tql stock move --of SM-000012 --to LOC-BUGIS` takes it in there. Who sent it calls it
+    back so. Nobody tells the shop it was meant for.
+  - An arrival isn't undone. Taken in at the wrong place, move the goods on from there.
 - **Closing a shop** (core migration 0088): it closes only when it is empty: no goods in it or on their way to it, no open count, no hold. The
   refusal names what is in the way. Before, goods in a closed shop could not be got out, and could still be sent into it.
-  Its answer says how many of its invoices are not paid, and how many requests wait there: approved now, they are refused. What it had sent to another shop still arrives there; it can't be taken back.
+  Its answer says how many of its invoices are not paid, and how many requests wait there: approved now, they are refused. What it had sent to another shop still arrives there, or at a third (`--to`); not back in the closed one.
 - **What a closed shop has sold** (core migration 0112): any shop refunds or exchanges it, by the number on the receipt and with its own
   location: `tql refund record --of S-000012 --location LOC-BUGIS …`. The refund is that shop's paper, under its people's limits, whether the goods
   come back or not; without a location it is the owner's. Money back without the goods waits for that shop's manager above 20.00, as with any sale
