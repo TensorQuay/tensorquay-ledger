@@ -1,0 +1,34 @@
+# evidence: many-articles-breaks-1-3 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/many-articles-mutations.sh the money that moved is asked for each entry whose event it is a cost that must fit is asked for each entry whose event it is what an undoing put right is asked for each entry whose event it is the entry of an undone sale or invoice is looked for by the text of its key the entry an undoing wrote is looked for by the text of its key what a receipt settled is asked for each entry what may be undone is looked for by its id too a sale's papers are taken for a thousand the ways it was paid are taken for a thousand a customer's record reads every paper
+# when: 2026-12-29T16:16:25Z
+# commit: 4f0db4c1 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/many-articles-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   the money that moved is asked for each entry whose event it is: 2 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+           no_function_asks_the_events_id_for_each_row
+CAUGHT   a cost that must fit is asked for each entry whose event it is: 1 test(s) fail (asked every test)
+           no_function_asks_the_events_id_for_each_row
+CAUGHT   what an undoing put right is asked for each entry whose event it is: 2 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+           no_function_asks_the_events_id_for_each_row
+CAUGHT   the entry of an undone sale or invoice is looked for by the text of its key: 1 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+CAUGHT   the entry an undoing wrote is looked for by the text of its key: 1 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+CAUGHT   what a receipt settled is asked for each entry: 1 test(s) fail (asked every test)
+           no_function_asks_the_events_id_for_each_row
+CAUGHT   what may be undone is looked for by its id too: 1 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+CAUGHT   a sale's papers are taken for a thousand: 2 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+           no_function_asks_the_events_id_for_each_row
+CAUGHT   the ways it was paid are taken for a thousand: 1 test(s) fail (asked every test)
+           no_function_asks_the_events_id_for_each_row
+CAUGHT   a customer's record reads every paper: 1 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

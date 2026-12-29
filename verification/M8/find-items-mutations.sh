@@ -20,7 +20,8 @@ G=crates/ledger-gate/src/imports.rs
 P=packs/domain/sales-1.5.toml
 Y=crates/ledger-mod-sales/migrations/0012_products.sql
 Z=migrations/0093_products.sql
-files="$Y $Z $F $O $E $S $C $G $P"
+MANY=crates/ledger-mod-sales/migrations/0017_many_articles.sql
+files="$Y $Z $F $O $E $S $C $G $P $MANY"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -66,34 +67,34 @@ breaks() {
   fi
 }
 
-breaks 'the platform'\''s id is not looked for' $Y \
+breaks 'the platform'\''s id is not looked for' $MANY \
   'mod_sales.answered(m ->> '\''source'\'', t.item_id) x' \
   'mod_sales.answered(m ->> '\''source'\'', null) x'
-breaks 'a SKU of theirs is not looked for' $Y \
+breaks 'a SKU of theirs is not looked for' $MANY \
   'mod_sales.answered((m ->> '\''source'\'') || '\''.sku'\'', pg_catalog.upper(t.sku)) x' \
   'mod_sales.answered((m ->> '\''source'\'') || '\''.sku'\'', null) x'
-breaks 'our SKU goes before what a person said' $Y \
+breaks 'our SKU goes before what a person said' $MANY \
   'select 4, v.sku, '\''sku'\'', null' \
   'select 0, v.sku, '\''sku'\'', null'
-breaks 'a SKU of several things is an article'\''s' $Y \
+breaks 'a SKU of several things is an article'\''s' $MANY \
   'where not t.sku_many and v.business_id' \
   'where v.business_id'
-breaks 'two ids under one SKU are not seen' $Y \
+breaks 'two ids under one SKU are not seen' $MANY \
   'pg_catalog.count(distinct l.item_id) + pg_catalog.count(distinct l.words) filter (where l.item_id is null) > 1' \
   'pg_catalog.count(distinct l.words) filter (where l.item_id is null) > 1'
-breaks 'two words under one SKU are not seen' $Y \
+breaks 'two words under one SKU are not seen' $MANY \
   'pg_catalog.count(distinct l.item_id) + pg_catalog.count(distinct l.words) filter (where l.item_id is null) > 1' \
   'pg_catalog.count(distinct l.item_id) > 1'
 breaks 'what stood for several is forgotten once it is booked' $O \
   '.filter_map(|order| order["many"].as_array())' \
   '.filter_map(|order| order["none"].as_array())'
-breaks 'a SKU remembered as several'\''s is taken again' $Y \
+breaks 'a SKU remembered as several'\''s is taken again' $MANY \
   'or mod_sales.word_digest(l.sku) in (select r.digest from remembered r where r.what = '\''sku'\'') as many' \
   'as many'
-breaks 'words remembered as several'\''s are taken again' $Y \
+breaks 'words remembered as several'\''s are taken again' $MANY \
   'or mod_sales.word_digest(l.words) in (select r.digest from remembered r where r.what = '\''words'\'') as many' \
   'as many'
-breaks 'an id nobody answered goes by words that two ids have' $Y \
+breaks 'an id nobody answered goes by words that two ids have' $MANY \
   'where not (t.item_id is not null and t.words_many)' \
   'where true'
 breaks 'two products of one name are one by their words' $F \

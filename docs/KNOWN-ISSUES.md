@@ -16,5 +16,4 @@ sales a day. Each fix is written, with a test that fails without it. A line goes
 
 | What | Until it is fixed |
 |---|---|
-| **A shop with many articles, about 8,000 or more in one place:** the nightly comparison of the books runs into the time limit, and a delivery of many new articles may too | The status says that the comparison failed. Smaller deliveries, up to twenty new articles each |
 | **The report "Stock on hand" adds up every movement since the first day:** after some 180,000 sales it runs into the time limit and gives nothing | `tql stock list` and `tql balance list` answer at once |

@@ -17,6 +17,7 @@ use ledger_kernel::Role;
 use ledger_kernel::testing::TestDb;
 use ledger_services::packs::{Manifest, Outcome, install, upgrade};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::process::Command;
 use std::sync::Arc;
 
@@ -1487,5 +1488,261 @@ async fn describe_lists_the_facts() {
             .unwrap()
             .get("facts")
             .is_none()
+    );
+}
+
+/// The service's own connections to this shop, two at most, whose plans are made once for any value, as a service that has run for a day has them.
+async fn old_hands(db: &TestDb) -> sqlx::PgPool {
+    let sql = "do $$ begin execute format('alter database %I set plan_cache_mode = force_generic_plan', current_database()); end $$";
+    sqlx::raw_sql(sql).execute(&db.owner).await.unwrap();
+    signed_in(db, Role::App, 2).await
+}
+
+async fn signed_in(db: &TestDb, role: Role, most: u32) -> sqlx::PgPool {
+    let values = db.env(role);
+    let settings = ledger_kernel::Settings::from_lookup(role, |name| {
+        values
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| v.clone())
+    })
+    .unwrap();
+    ledger_kernel::connect(&settings, most).await.unwrap()
+}
+
+/// The rows the service has read so far of each table that is big: each of its connections says at once what it has counted.
+async fn rows_of_big_tables(db: &TestDb, app: &sqlx::PgPool) -> BTreeMap<String, i64> {
+    let mut all = Vec::new();
+    for _ in 0..2 {
+        all.push(app.acquire().await.unwrap());
+    }
+    for one in &mut all {
+        sqlx::query("select pg_stat_force_next_flush()")
+            .execute(&mut **one)
+            .await
+            .unwrap();
+    }
+    sqlx::query_as::<_, (String, i64)>(
+        "select s.schemaname || '.' || s.relname, coalesce(s.seq_tup_read, 0) + coalesce(s.idx_tup_fetch, 0) \
+           from pg_stat_user_tables s join pg_class c on c.oid = s.relid where c.reltuples > 3000",
+    )
+    .fetch_all(&db.owner)
+    .await
+    .unwrap()
+    .into_iter()
+    .collect()
+}
+
+/// A shop with years of papers (SAL-014). Of each kind of command one, and the reads a till or an agent asks all day: none reads more than some
+/// hundred rows of a table that has thousands, whatever the shop has sold before. The past is one sale, laid five thousand times by SQL, each
+/// to a customer of its own, and of five always one undoes the one before.
+#[tokio::test]
+async fn an_old_shop_is_not_read_through_for_one_command() {
+    let s = shop(SALES).await;
+    ok(
+        &s.g,
+        "owner",
+        "sale.record",
+        sold("50.00", vec![pay("cash", "50.00")]),
+        "past",
+    )
+    .await;
+    let admin = signed_in(&s.db, Role::Admin, 1).await;
+    let mut tx = admin.begin().await.unwrap();
+    for (what, laid, sql) in [
+        (
+            "no trigger",
+            0,
+            "set local session_replication_role = replica",
+        ),
+        (
+            "papers",
+            5000,
+            "create temporary table past on commit drop as select g, uuidv7() as id, uuidv7() as event, d.id as was, d.created_event_id as was_event \
+               from generate_series(1, 5000) g, kernel.document d where d.doc_type = 'sale'",
+        ),
+        (
+            "their entries",
+            10_000,
+            "create temporary table booked on commit drop as select p.g, uuidv7() as id, p.id as paper, p.event, e.id as was \
+               from past p join kernel.entry e on e.document_id = p.was",
+        ),
+        (
+            "events",
+            5000,
+            "insert into kernel.event select (jsonb_populate_record(e, jsonb_build_object('id', p.event, 'seq', 1000000 + p.g, \
+                    'idempotency_key', 'past-' || p.g))).* from past p join kernel.event e on e.id = p.was_event",
+        ),
+        (
+            "documents",
+            5000,
+            "insert into kernel.document select (jsonb_populate_record(d, jsonb_build_object('id', p.id, 'number', 'P-' || p.g, \
+                    'created_event_id', p.event, 'party_id', uuidv7()))).* from past p join kernel.document d on d.id = p.was",
+        ),
+        (
+            "document lines",
+            5000,
+            "insert into kernel.document_line select (jsonb_populate_record(l, jsonb_build_object('document_id', p.id))).* \
+               from past p join kernel.document_line l on l.document_id = p.was",
+        ),
+        (
+            "entries",
+            10_000,
+            "insert into kernel.entry select (jsonb_populate_record(e, jsonb_build_object('id', b.id, 'event_id', b.event, \
+                    'document_id', b.paper, 'reverses_entry_id', w.id))).* from booked b join kernel.entry e on e.id = b.was \
+               left join booked w on w.was = b.was and w.g = b.g - 1 and b.g % 5 = 0",
+        ),
+        (
+            "",
+            0,
+            "insert into kernel.entry_line select (jsonb_populate_record(l, jsonb_build_object('entry_id', b.id))).* \
+               from booked b join kernel.entry_line l on l.entry_id = b.was",
+        ),
+        (
+            "",
+            0,
+            "insert into kernel.document_status select (jsonb_populate_record(d, jsonb_build_object('document_id', p.id, 'event_id', p.event))).* \
+               from past p join kernel.document_status d on d.document_id = p.was",
+        ),
+    ] {
+        let done = sqlx::raw_sql(sql).execute(&mut *tx).await.unwrap();
+        assert!(
+            laid == 0 || done.rows_affected() == laid,
+            "{what}: {done:?}"
+        );
+    }
+    tx.commit().await.unwrap();
+    sqlx::raw_sql("analyze").execute(&admin).await.unwrap();
+    admin.close().await;
+
+    let app = old_hands(&s.db).await;
+    let g = Gate::open(app.clone())
+        .await
+        .unwrap()
+        .with_modules(modules());
+    let two = json!([{"sku": "NEW-1"}, {"sku": "NEW-2"}]);
+    let cash = |amount: &str| vec![pay("cash", amount)];
+    let mut read = Vec::new();
+    let mut before = rows_of_big_tables(&s.db, &app).await;
+    assert!(
+        before.len() >= 5,
+        "the tables that are big: {:?}",
+        before.keys()
+    );
+    // `{key}` stands for the paper that the command of this key made
+    let mut made: BTreeMap<&str, String> = BTreeMap::new();
+    for (key, command, mut inputs) in [
+        (
+            "item",
+            "item.add",
+            json!({"code": "NEW", "name": "New", "kind": "good", "variants": two}),
+        ),
+        (
+            "came",
+            "stock.receive",
+            json!({"location": "LOC-BUGIS", "supplier": "P-SUPPLY", "lines": [{"sku": "NEW-1", "quantity": "5", "unit_cost": "9.00"}]}),
+        ),
+        ("again", "stock.receive", received(5)),
+        (
+            "lost",
+            "stock.adjust",
+            json!({"location": "LOC-BUGIS", "reason": "damaged", "lines": [{"sku": "SHOE-38", "quantity": "1"}]}),
+        ),
+        (
+            "moved",
+            "stock.move",
+            json!({"from": "LOC-BUGIS", "to": "LOC-BACK", "lines": [{"sku": "SHOE-38", "quantity": "1"}]}),
+        ),
+        ("one", "sale.record", sold("50.00", cash("50.00"))),
+        ("two", "sale.record", sold("50.00", cash("50.00"))),
+        ("three", "sale.record", sold("50.00", cash("50.00"))),
+        ("four", "sale.record", sold("50.00", cash("50.00"))),
+        ("back", "refund.record", back("{one}", "1", cash("50.00"))),
+        (
+            "back-by-key",
+            "refund.record",
+            back("two", "1", cash("50.00")),
+        ),
+        ("not-back", "refund.reverse", json!({"refund": "{back}"})),
+        (
+            "swapped",
+            "exchange.record",
+            swap("{three}", "50.00", pay("cash", "0.00")),
+        ),
+        ("undone", "event.reverse", json!({"event": "four"})),
+        ("bill", "invoice.issue", invoiced("1", "50.00")),
+        (
+            "paid",
+            "payment.record",
+            json!({"invoice": "{bill}", "method": "cash", "amount": "50.00"}),
+        ),
+        ("unpaid", "payment.reverse", json!({"payment": "{paid}"})),
+        ("void", "invoice.void", json!({"invoice": "{bill}"})),
+        ("paper", "document.get", json!({"number": "{one}"})),
+        ("person", "customer.get", json!({"party": "P-AMY"})),
+        ("what", "business.describe", json!({})),
+        ("due", "", json!({})),
+    ] {
+        for value in inputs.as_object_mut().unwrap().values_mut() {
+            let name = value
+                .as_str()
+                .and_then(|v| v.strip_prefix('{'))
+                .and_then(|v| v.strip_suffix('}'));
+            if let Some(paper) = name.map(|name| made[name].clone()) {
+                *value = json!(paper);
+            }
+        }
+        if command.is_empty() {
+            assert_eq!(g.expire_due().await.unwrap(), 0);
+        } else if command.ends_with(".get") || command == "business.describe" {
+            let reply = g
+                .read_as(&who("owner"), command, inputs.as_object().unwrap())
+                .await;
+            assert!(reply.is_ok(), "{command}: {reply:?}");
+        } else {
+            let answer = ok(&g, "owner", command, inputs, key).await;
+            if let Some(number) = answer["document"].as_str() {
+                made.insert(key, number.to_string());
+            }
+        }
+        let after = rows_of_big_tables(&s.db, &app).await;
+        for (table, rows) in &after {
+            let rows = rows - before.get(table).copied().unwrap_or(0);
+            if rows > 500 {
+                read.push(format!("{key} {command}: {rows} rows of {table}"));
+            }
+        }
+        before = after;
+    }
+    assert!(read.is_empty(), "one command, of an old shop: {read:#?}");
+}
+
+/// Two ways a function comes to read a whole table that no plan of a small shop shows (SAL-015): a column compared with the event's id where
+/// that is asked for each row, and a function of a few rows that the planner takes for a thousand.
+#[tokio::test]
+async fn no_function_asks_the_events_id_for_each_row() {
+    let db = support::fresh().await;
+    let each: Vec<String> = sqlx::query_scalar(
+        "select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace \
+          where n.nspname in ('kernel', 'control', 'foundation', 'mod_stock', 'mod_sales', 'mod_customers') \
+            and p.prosrc ~ '\\m(where|and|on|or)\\s+(?!new\\.)[a-z]+\\.[a-z_]*event_id\\s*=\\s*kernel\\.current_event_id\\(\\)' order by 1",
+    )
+    .fetch_all(&db.owner)
+    .await
+    .unwrap();
+    assert!(each.is_empty(), "{each:?}");
+    let told: Vec<(String, f32)> = sqlx::query_as(
+        "select p.proname::text, p.prorows from pg_proc p where p.oid in ('mod_sales.paper_family(uuid)'::regprocedure, \
+                'mod_sales.ways_of(uuid, boolean)'::regprocedure) order by 1",
+    )
+    .fetch_all(&db.owner)
+    .await
+    .unwrap();
+    assert_eq!(
+        told,
+        [
+            ("paper_family".to_string(), 3.0),
+            ("ways_of".to_string(), 3.0)
+        ]
     );
 }

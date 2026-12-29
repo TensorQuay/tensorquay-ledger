@@ -23,7 +23,8 @@ N=migrations/0032_nightly.sql
 L0059=migrations/0059_valuation.sql
 # restated where what an undoing leaves is put right (M8)
 L0104=migrations/0104_undone_goods.sql
-files="$L0104 $J $G $S $N migrations/0059_valuation.sql migrations/0087_last_job_runs.sql"
+MANY=migrations/0113_many_articles.sql
+files="$L0104 $J $G $S $N migrations/0059_valuation.sql migrations/0087_last_job_runs.sql $MANY"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -56,13 +57,13 @@ breaks() { # description, file, the text as it is (one line), the text broken
   fi
 }
 
-breaks "posted money is not reconciled" $L0104 \
+breaks "posted money is not reconciled" $MANY \
   '        or coalesce(c.amount_posted_minor, 0) <> coalesce(c.posted_m, 0)' '        or false'
-breaks "posted quantities are not reconciled" $L0104 \
+breaks "posted quantities are not reconciled" $MANY \
   '   where coalesce(c.quantity_posted, 0) <> coalesce(c.posted_q, 0)' '   where false'
-breaks "pending-out money is not reconciled" $L0104 \
+breaks "pending-out money is not reconciled" $MANY \
   '        or coalesce(c.amount_pending_out_minor, 0) <> coalesce(c.pending_m, 0))' '        or false)'
-breaks "a resolved hold still counts as open" $L0104 \
+breaks "a resolved hold still counts as open" $MANY \
   '       and not exists (select 1 from kernel.entry r where r.business_id = e.business_id and r.resolves_entry_id = e.id)' '       and true'
 breaks "clean data writes a report" $J \
   '        if count == 0 {' '        if count == usize::MAX {'

@@ -16,7 +16,8 @@ S=crates/ledger-mod-sales/migrations/0012_products.sql
 K=crates/ledger-mod-stock/migrations/0010_shelf_without_skus.sql
 R=crates/ledger-mod-sales/src/products.rs
 F=crates/ledger-mod-stock/src/files.rs
-files="$C $S $K $R $F"
+MANY=crates/ledger-mod-sales/migrations/0017_many_articles.sql
+files="$C $S $K $R $F $MANY"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -65,16 +66,16 @@ breaks() {
 breaks 'a code we make takes a SKU of the file' $S \
   '(m ->> '\''sku'\'')::int - 1))) = c.code)' \
   '(m ->> '\''sku'\'')::int - 1))) = c.code || '\''?'\'')'
-breaks 'one SKU on all sizes is each one'\''s own' $S \
+breaks 'one SKU on all sizes is each one'\''s own' $MANY \
   'a.skus > 1 or exists' \
   'false or exists'
 breaks 'a SKU seen on several is forgotten' $R \
   '                    twice.push(json!({"what": what, "value": value}));' \
   '                    let _ = (what, value, &mut twice as &mut Vec<Value>);'
-breaks 'the words of two products are one'\''s' $S \
+breaks 'the words of two products are one'\''s' $MANY \
   'a.alike > 1 or exists' \
   'false or exists'
-breaks 'a barcode on all sizes is each one'\''s' $S \
+breaks 'a barcode on all sizes is each one'\''s' $MANY \
   'a.barcodes > 1 or exists' \
   'false or exists'
 breaks 'a further picture is an article' $S \
@@ -144,22 +145,22 @@ breaks 'nobody says whose handles they are' $F \
   'if outside_columns(&LEVELS, mapping).is_some() || has("sku") {' \
   'if outside_columns(&LEVELS, mapping).is_some() || has("sku") || has("handle") {'
 
-breaks 'a name of the file'\''s stays an answer when a second product has it' $S \
+breaks 'a name of the file'\''s stays an answer when a second product has it' $MANY \
   '                  or kernel.person_answered(x.seq))' \
   '                  or true)'
-breaks 'a person'\''s answer goes the same way' $S \
+breaks 'a person'\''s answer goes the same way' $MANY \
   '                  or kernel.person_answered(x.seq))' \
   '                  or false)'
 breaks 'an agent'\''s word is a person'\''s' $C \
   'and a.kind = '\''person'\'')' \
   ')'
-breaks 'a new SKU of an old title sells the old article' $S \
+breaks 'a new SKU of an old title sells the old article' $MANY \
   'and (kernel.person_answered(x.seq) or pg_catalog.upper(x.sku) = pg_catalog.upper(t.sku))) f' \
   ') f'
-breaks 'our own code on the platform is asked about' $S \
+breaks 'our own code on the platform is asked about' $MANY \
   'and (kernel.person_answered(x.seq) or pg_catalog.upper(x.sku) = pg_catalog.upper(t.sku))) f' \
   'and kernel.person_answered(x.seq)) f'
-breaks 'a code of ours is a SKU of a platform'\''s in an order' $S \
+breaks 'a code of ours is a SKU of a platform'\''s in an order' $MANY \
   'k.record_id = v.id and k.source like '\''%.made'\'')' \
   'k.record_id = v.id and k.source like '\''%.nowhere'\'')'
 breaks 'a code of ours is a SKU of a platform'\''s on the shelf' $K \
@@ -171,16 +172,16 @@ breaks 'a size renamed is new goods' $R \
 breaks 'two SKUs of the platform'\''s are asked about' $R \
   'article.is("lost_made") || article.text("sku").is_none()' \
   '!article.is("nobody")'
-breaks 'nobody can say no to a size' $S \
+breaks 'nobody can say no to a size' $MANY \
   'where k.status <> '\''closed'\'' and coalesce(m ->> '\''renamed'\'', '\'''\'') <> '\''no'\''' \
   'where k.status <> '\''closed'\'''
-breaks 'nobody can say no to a handle' $S \
+breaks 'nobody can say no to a handle' $MANY \
   'not w.words_twice and coalesce(m ->> '\''renamed'\'', '\'''\'') <> '\''no'\''' \
   'not w.words_twice'
-breaks 'each size of a changed handle is asked' $S \
+breaks 'each size of a changed handle is asked' $MANY \
   'case when w.gone and w.follows then w.by_words end' \
   'null'
-breaks 'a small letter makes another size' $S \
+breaks 'a small letter makes another size' $MANY \
   'pg_catalog.upper(x.external_id) = pg_catalog.upper(a.key)' \
   'x.external_id = a.key'
 breaks 'a small letter makes another size on the shelf' $K \

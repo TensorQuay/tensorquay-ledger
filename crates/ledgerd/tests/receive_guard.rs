@@ -819,3 +819,147 @@ async fn an_upgrade_from_1_2() {
         );
     }
 }
+
+/// The database's administrator, who alone may leave the checks out while rows are laid by SQL.
+async fn admin(db: &TestDb) -> sqlx::PgPool {
+    let values = db.env(Role::Admin);
+    let settings = ledger_kernel::Settings::from_lookup(Role::Admin, |name| {
+        values
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| v.clone())
+    })
+    .unwrap();
+    ledger_kernel::connect(&settings, 1).await.unwrap()
+}
+
+/// The shop with `there` more articles that came in with SHOE-38, and `never` more that never did, laid by SQL in the transaction given back.
+async fn with_many(s: &Shop, there: i32, never: i32) -> sqlx::Transaction<'static, sqlx::Postgres> {
+    let mut tx = admin(&s._db).await.begin().await.unwrap();
+    let many = format!(
+        "create temporary table many on commit drop as \
+         select uuidv7() as id, 'M-' || g as sku, true as came from generate_series(1, {there}) g \
+         union all select uuidv7(), 'N-' || g, false from generate_series(1, {never}) g"
+    );
+    sqlx::raw_sql(sqlx::AssertSqlSafe(many))
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    for (what, sql) in [
+        ("", "set local session_replication_role = replica"),
+        (
+            "their variants",
+            "insert into kernel.item_variant select (jsonb_populate_record(v, jsonb_build_object('id', m.id, 'sku', m.sku))).* \
+               from kernel.item_variant v cross join many m where v.sku = 'SHOE-38'",
+        ),
+        (
+            "their lines",
+            "insert into kernel.entry_line select (jsonb_populate_record(l, jsonb_build_object('line_no', l.line_no + 10 * m.g, 'variant_id', m.id))).* \
+               from kernel.entry_line l join kernel.item_variant v on v.id = l.variant_id \
+              cross join (select id, row_number() over () as g from many where came) m where v.sku = 'SHOE-38'",
+        ),
+        (
+            "their balances",
+            "insert into kernel.balance select (jsonb_populate_record(k, jsonb_build_object('variant_id', m.id))).* \
+               from kernel.balance k join kernel.item_variant v on v.id = k.variant_id cross join many m where v.sku = 'SHOE-38' and m.came",
+        ),
+        (
+            "their worth",
+            "insert into kernel.valuation select (jsonb_populate_record(x, jsonb_build_object('variant_id', m.id))).* \
+               from kernel.valuation x join kernel.item_variant v on v.id = x.variant_id cross join many m where v.sku = 'SHOE-38' and m.came",
+        ),
+        ("", "analyze"),
+        ("", "set local session_replication_role = origin"),
+        (
+            "",
+            "select set_config('ledger.business_id', b.id::text, true), set_config('ledger.scope', 'all', true), \
+                    set_config('ledger.actor_id', a.id::text, true) \
+               from foundation.business b join foundation.actor a on a.business_id = b.id where a.code = 'sam'",
+        ),
+    ] {
+        let done = sqlx::raw_sql(sql).execute(&mut *tx).await.unwrap();
+        assert!(
+            what.is_empty() || done.rows_affected() >= there as u64,
+            "{what}: {done:?}"
+        );
+    }
+    tx
+}
+
+/// A delivery of a hundred new articles in a shop that has two thousand: the guard asks of each whether it moved before, and reads no line of the
+/// others to tell (STK-046). It read them all for each, and a shop with many articles could receive nothing new.
+#[tokio::test]
+async fn new_goods_are_told_without_reading_the_shop() {
+    let s = shop(STOCK).await;
+    let mut tx = with_many(&s, 2000, 100).await;
+    let read = "select coalesce(sum(coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0)), 0)::bigint from pg_stat_xact_user_tables \
+                where schemaname = 'kernel' and relname in ('entry', 'entry_line')";
+    let new: Vec<Value> = (1..=100)
+        .map(|n| json!({"sku": format!("N-{n}"), "quantity": "6", "unit_cost": "20.00"}))
+        .collect();
+    let before: i64 = sqlx::query_scalar(read).fetch_one(&mut *tx).await.unwrap();
+    let known: Value = sqlx::query_scalar("select mod_stock.known($1)")
+        .bind(json!({"lines": new}))
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    let after: i64 = sqlx::query_scalar(read).fetch_one(&mut *tx).await.unwrap();
+    assert_eq!(known, json!({"cost_moved": "0", "first_cost": "0"}));
+    assert!(
+        after - before <= 1000,
+        "lines and entries read for a hundred new articles: {}",
+        after - before
+    );
+}
+
+/// What stands without a cost is asked after every sale. With eight thousand articles that have one and six thousand that never came in the
+/// list is made in one pass (STK-047): each of these looked for among all of those took five seconds a sale. After a sale or a delivery only
+/// its own articles are looked at, by the same rule.
+#[tokio::test]
+async fn goods_without_a_cost_are_told_in_one_pass() {
+    let s = shop(STOCK).await;
+    let mut tx = with_many(&s, 8000, 6000).await;
+    sqlx::query("set local statement_timeout = '2s'")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let came: i64 =
+        sqlx::query_scalar("select max(seq) from kernel.event where command = 'stock.receive'")
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+    let read = "select coalesce(sum(coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0)), 0)::bigint from pg_stat_xact_user_tables \
+                where schemaname = 'kernel' and relname in ('balance', 'valuation', 'item_variant')";
+    for (event, without, most) in [
+        (None, vec!["GIFT", "PIN"], i64::MAX),
+        (Some(came), vec![], 200),
+    ] {
+        let before: i64 = sqlx::query_scalar(read).fetch_one(&mut *tx).await.unwrap();
+        let seen: Value = sqlx::query_scalar("select mod_stock.uncosted_seen($1)")
+            .bind(event)
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+        let after: i64 = sqlx::query_scalar(read).fetch_one(&mut *tx).await.unwrap();
+        let skus: Vec<&str> = seen["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["sku"].as_str().unwrap())
+            .collect();
+        assert_eq!(skus, without, "{seen}");
+        assert!(
+            after - before <= most,
+            "rows read for one delivery: {}",
+            after - before
+        );
+    }
+    let each: Vec<String> = sqlx::query_scalar(
+        "select u.sku from kernel.item_variant v cross join lateral mod_stock.uncosted_of(v.business_id, v.id) u \
+          where v.sku in ('GIFT', 'PIN', 'SHOE-38', 'M-1', 'N-1') order by 1",
+    )
+    .fetch_all(&mut *tx)
+    .await
+    .unwrap();
+    assert_eq!(each, ["GIFT", "PIN"], "each by itself, as in the list");
+}

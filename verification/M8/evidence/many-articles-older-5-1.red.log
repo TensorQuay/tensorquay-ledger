@@ -1,0 +1,13 @@
+# evidence: many-articles-older-5-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M6/T2-nightly-mutations.sh posted quantities are not reconciled
+# when: 2026-12-29T16:29:21Z
+# commit: 4f0db4c1 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M6/T2-nightly-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   posted quantities are not reconciled: 1 test(s) fail (asked the tests of last time)
+           a_tampered_quantity_is_found
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

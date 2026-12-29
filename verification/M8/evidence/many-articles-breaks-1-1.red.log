@@ -1,0 +1,38 @@
+# evidence: many-articles-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/many-articles-mutations.sh the lines of one article have no index an outside code is not found by its record an item's variants are not found by it the rebuild lays the parties together the rebuild forgets what only the lines have the rebuild forgets what is promised the rebuild takes the money for the units the guard reads the lines of the whole account the guard takes a receipt undone for a movement the guard takes the delivery itself for a movement
+# when: 2026-12-29T15:43:04Z
+# commit: 4f0db4c1 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/many-articles-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   the lines of one article have no index: 2 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+           new_goods_are_told_without_reading_the_shop
+CAUGHT   an outside code is not found by its record: 1 test(s) fail (asked every test)
+           a_file_finds_its_articles_without_reading_the_shop
+CAUGHT   an item's variants are not found by it: 1 test(s) fail (asked every test)
+           a_file_finds_its_articles_without_reading_the_shop
+CAUGHT   the rebuild lays the parties together: 1 test(s) fail (asked every test)
+           stk_045_the_rebuild_finds_a_difference_of_each_kind
+CAUGHT   the rebuild forgets what only the lines have: 3 test(s) fail (asked every test)
+           stk_007_the_rebuild_finds_a_changed_valuation
+           stk_044_the_rebuild_of_many_articles_is_one_pass
+           stk_045_the_rebuild_finds_a_difference_of_each_kind
+CAUGHT   the rebuild forgets what is promised: 1 test(s) fail (asked every test)
+           stk_045_the_rebuild_finds_a_difference_of_each_kind
+CAUGHT   the rebuild takes the money for the units: 3 test(s) fail (asked every test)
+           stk_007_the_rebuild_finds_a_changed_valuation
+           stk_044_the_rebuild_of_many_articles_is_one_pass
+           stk_045_the_rebuild_finds_a_difference_of_each_kind
+CAUGHT   the guard reads the lines of the whole account: 2 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+           new_goods_are_told_without_reading_the_shop
+CAUGHT   the guard takes a receipt undone for a movement: 1 test(s) fail (asked every test)
+           a_first_cost_undone_leaves_them_new
+CAUGHT   the guard takes the delivery itself for a movement: 2 test(s) fail (asked every test)
+           a_first_cost_undone_leaves_them_new
+           one_who_receives_alone_is_measured_by_their_first
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

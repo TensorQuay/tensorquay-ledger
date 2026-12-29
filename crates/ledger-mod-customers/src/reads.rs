@@ -72,12 +72,18 @@ impl ReadHandler for CustomerGet {
 
 // The last 20 documents of the named party's survivor (and so of every duplicate merged into it), newest first, and
 // the four measures over all of them: from `reporting.purchase`, which reads only the units the caller may see.
+// Asked for their papers by id: by the party alone the view reads every paper of the shop.
 const PURCHASES: &str = r#"
     with whose as (
         select mod_customers.survivor(p.id) as id from kernel.party p
          where foundation.session_business_is(p.business_id) and upper(p.code) = upper($1)
+    ), papers as (
+        select d.id from whose w
+          join kernel.party p on foundation.session_business_is(p.business_id) and (p.id = w.id or p.merged_into_id = w.id)
+          join kernel.document d on d.business_id = p.business_id and d.party_id = p.id
     ), rows as (
         select r.* from reporting.purchase r join whose w on r.party_id = w.id
+         where r.document_id = any (array(select d.id from papers d))
     ), documents as (
         select r.document, r.day, r.doc_type, sum(r.total_minor) as total_minor, sum(r.tax_minor) as tax_minor,
                count(*) as lines
