@@ -352,6 +352,10 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | STK-041 | It closes itself, and comes again (M8) | Late ones that arrive, are written off, or are forgotten | The nights after | The first two are closed; one closed by hand rests as many days, then comes again | 2 | P |
 | STK-042 | Many at once (M8) | Eleven late ones to one shop, as after an upgrade, and one to another | The night, then one arrives | One task with their number and the oldest, for that shop and the owner alone, and the other shop's own; then one each | 2 | P |
 | STK-043 | Taken in somewhere else (M8) | A transfer from A to B; its sender, the owner, a third shop | `stock.move` `of` it with `to` another place | Back at A by its sender, at C by the owner, each named with the place it was meant for; nothing for the third shop; `from` or the in-transit place beside it: refused | 2 | S |
+| STK-044 | The nightly rebuild of many articles | 8,000 articles received into one place | The comparison of balances and lines | No difference, within two seconds | 1 | B |
+| STK-045 | A difference of each kind | Two articles received; then, behind Ledger's back: a balance changed, a balance gone, a line gone, money, a party's apart from nobody's, units promised by nobody, a hold no balance says | The same | Each said once, with both figures | 1 | B |
+| STK-046 | A delivery of new articles in a big shop | 2,000 articles there, a hundred that never came in | What the guard asks before the receipt | None moved before; at most 1,000 lines and entries read for the hundred | 2 | P |
+| STK-047 | Goods without a cost in a big shop | 8,000 articles with a cost, 6,000 that never came in, two that stand without one | What the feed asks after a sale, and the night's list | Nothing, and the two; each within two seconds. For a delivery at most 200 rows of articles, balances and values are read, and each article by itself is judged as in the list | 2 | P |
 
 ## 14. Sales and invoices (P1-03, decision 0015)
 
@@ -370,6 +374,8 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | SAL-011 | A sale of S$100.00 | Paid S$40.00 cash and S$60.00 card | Two money lines under one document | 2 | P |
 | SAL-012 | A payout whose net differs from its transactions by S$1.00 | `payout record` | Refused (exit 4), naming the difference | 2 | N |
 | SAL-013 | An invoice with a payment | `invoice void` | Refused (exit 2): refund it instead | 2 | N |
+| SAL-014 | An old shop | 5,000 sales in the books, and a service whose plans are made for any value | One command of each kind: goods in, moved, written off; a sale, a refund by number and by key, an exchange, an undoing; an invoice, its payment, both undone; and the reads of a paper, a customer and the business | Each reads at most 500 rows of any table that has thousands | 2 | P |
+| SAL-015 | No function reads a whole table by its words | All of Ledger's functions | Their texts, and what the planner is told of two of them | None compares a column with the event's id asked anew for each row; the two say that they give a handful | 2 | P |
 
 ## 15. An online shop's files (P1-09 in M8)
 
@@ -390,6 +396,7 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | IMP-027 | What the platform owed isn't in the books; an old order given back whole | The same shop without the 840.00; a charge of last week and its whole refund since in one payout | The payouts | The first is asked about once, with the sum, until it is posted. The refund is asked about, though the two come to nothing | 2 | B |
 | IMP-028 | Which day is the first | Two shelves opened on two days; a shop that sold before it opened a forgotten article; an opening undone | A week's file, brought in late; a sale by hand of an earlier day | Each order goes by its own shelf and the shop's own midnight; the running shop has no first day; the undone opening tells none; the sale by hand is booked | 2 | B |
 | IMP-029 | The first day is found without reading the shop | 41 openings and 1,001 sales on the shelf | `before_first_day` for an ordinary day and for a day of before; one payout | At most 40, 900 and 100 rows of papers and entries are read | 2 | P |
+| IMP-030 | A file in a shop with many articles | 3,000 articles with a platform's codes | A page of a hundred, as orders and as products | Each row finds its article; its own codes are read, not everybody's | 2 | P |
 
 ## 16. Customers (P1-04)
 

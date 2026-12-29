@@ -1092,6 +1092,9 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
 
 - **An install:** back up (`scripts/backup --name <name>`), then run the same `scripts/install` again: it makes the
   image from the new build, migrates and replaces the service.
+- **A shop with many articles, or with years of papers** (core migration 0113): deliveries, refunds, a customer's record, files and the nightly comparison no longer
+  slow down with what the shop has. The upgrade makes ten indexes; tried with 200,000 papers and 840,000 lines of entries it took under two seconds
+  and 31 MB. Nothing is written meanwhile, so upgrade after closing time.
 - **Names in Tamil on an install made before 25 December 2026:** the fonts folder is yours, so an upgrade adds nothing to it. Once:
   `cp /usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf ~/.ledger/<name>/fonts/` (Debian and Ubuntu: the package
   `fonts-noto-core`). It is used at once.

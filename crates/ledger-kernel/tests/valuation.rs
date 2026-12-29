@@ -506,6 +506,169 @@ async fn stk_007_the_rebuild_finds_a_changed_valuation() {
     db.drop().await;
 }
 
+/// The database's administrator, who alone may leave the checks out while rows are laid by SQL.
+async fn admin(db: &TestDb) -> PgPool {
+    let values = db.env(Role::Admin);
+    let settings = Settings::from_lookup(Role::Admin, |name| {
+        values
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| v.clone())
+    })
+    .unwrap();
+    ledger_kernel::connect(&settings, 1).await.unwrap()
+}
+
+/// What the nightly rebuild says of a shop, as short lines: account, article or currency, figure, what the balance says and what its lines add up to.
+async fn rebuilt(tx: &mut Transaction<'_, Postgres>, b: &str) -> Vec<String> {
+    let found: Value = sqlx::query("select kernel.reconcile($1::uuid)")
+        .bind(b)
+        .fetch_one(&mut **tx)
+        .await
+        .unwrap()
+        .get(0);
+    let word = |d: &Value, name: &str| d[name].as_str().unwrap_or_default().to_string();
+    found
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| {
+            let of = word(d, "sku") + &word(d, "currency");
+            let (account, figure) = (word(d, "account"), word(d, "figure"));
+            let (said, summed) = (word(d, "balance"), word(d, "lines"));
+            format!("{account} {of} {figure} {said} {summed}")
+        })
+        .collect()
+}
+
+/// Eight thousand articles in one place are rebuilt in one pass (STK-044). Each compared with every other took eight seconds for as many, and
+/// the job has ten. They are laid by SQL beside one that was received.
+#[tokio::test]
+async fn stk_044_the_rebuild_of_many_articles_is_one_pass() {
+    let db = TestDb::fresh().await;
+    let b = shop(&db).await;
+    receive(&db.owner, &b, "r1", "LOC-BUGIS", "SHOE-43", 10, 20000).await;
+    let admin = admin(&db).await;
+    let mut t = tx(&admin, &b).await;
+    for (what, laid, sql) in [
+        (
+            "no trigger",
+            0,
+            "set local session_replication_role = replica",
+        ),
+        (
+            "articles",
+            8000,
+            "create temporary table many on commit drop as select uuidv7() as id, g from generate_series(1, 8000) g",
+        ),
+        (
+            "their variants",
+            8000,
+            "insert into kernel.item_variant select (jsonb_populate_record(v, jsonb_build_object('id', m.id, 'sku', 'M-' || m.g))).* \
+             from kernel.item_variant v cross join many m where v.sku = 'SHOE-43'",
+        ),
+        (
+            "their lines",
+            16000,
+            "insert into kernel.entry_line select (jsonb_populate_record(l, jsonb_build_object('line_no', l.line_no + 10 * m.g, 'variant_id', m.id))).* \
+             from kernel.entry_line l join kernel.item_variant v on v.id = l.variant_id cross join many m where v.sku = 'SHOE-43'",
+        ),
+        (
+            "their balances",
+            16000,
+            "insert into kernel.balance select (jsonb_populate_record(k, jsonb_build_object('variant_id', m.id))).* \
+             from kernel.balance k join kernel.item_variant v on v.id = k.variant_id cross join many m where v.sku = 'SHOE-43'",
+        ),
+        ("the planner's figures", 0, "analyze"),
+        ("a limit", 0, "set local statement_timeout = '2s'"),
+    ] {
+        let done = sqlx::raw_sql(sql).execute(&mut *t).await.unwrap();
+        assert!(
+            laid == 0 || done.rows_affected() == laid,
+            "{what}: {done:?}"
+        );
+    }
+    assert!(rebuilt(&mut t, &b).await.is_empty());
+    t.rollback().await.unwrap();
+    admin.close().await;
+    db.drop().await;
+}
+
+/// A difference of each kind, each said once and with both figures (STK-045): a balance changed, one that is gone, one whose lines are gone,
+/// money, a party's apart from nobody's, and what is promised, said too high and not said at all.
+#[tokio::test]
+async fn stk_045_the_rebuild_finds_a_difference_of_each_kind() {
+    let db = TestDb::fresh().await;
+    let b = shop(&db).await;
+    receive(&db.owner, &b, "r1", "LOC-BUGIS", "SHOE-43", 10, 20000).await;
+    receive(&db.owner, &b, "r2", "LOC-BUGIS", "SHOE-44", 10, 30000).await;
+    let admin = admin(&db).await;
+    let mut t = tx(&admin, &b).await;
+    assert!(rebuilt(&mut t, &b).await.is_empty());
+    for (what, sql) in [
+        ("", "set local session_replication_role = replica"),
+        (
+            "a balance one too high, and two promised by nobody",
+            "update kernel.balance k set quantity_posted = 11, quantity_pending_out = 2 from kernel.account a, kernel.item_variant v \
+              where a.id = k.account_id and a.code = 'LOC-BUGIS' and v.id = k.variant_id and v.sku = 'SHOE-43'",
+        ),
+        (
+            "a balance gone",
+            "delete from kernel.balance k using kernel.account a, kernel.item_variant v \
+              where a.id = k.account_id and a.code = 'BND-SUPPLIERS' and v.id = k.variant_id and v.sku = 'SHOE-44'",
+        ),
+        (
+            "a line gone",
+            "delete from kernel.entry_line l using kernel.account a, kernel.item_variant v \
+              where a.id = l.account_id and a.code = 'LOC-BUGIS' and v.id = l.variant_id and v.sku = 'SHOE-44'",
+        ),
+        (
+            "money",
+            "update kernel.balance k set amount_posted_minor = amount_posted_minor - 5 from kernel.account a \
+              where a.id = k.account_id and a.code = 'RNB'",
+        ),
+        (
+            "the same account, of somebody",
+            "insert into kernel.balance select (jsonb_populate_record(k, jsonb_build_object('party_id', uuidv7(), 'amount_posted_minor', 7))).* \
+               from kernel.balance k join kernel.account a on a.id = k.account_id where a.code = 'RNB'",
+        ),
+        (
+            "a hold nothing says",
+            "insert into kernel.entry select (jsonb_populate_record(e, jsonb_build_object('id', uuidv7(), 'phase', 'pending'))).* from kernel.entry e \
+              where e.id = (select l.entry_id from kernel.entry_line l join kernel.item_variant v on v.id = l.variant_id where v.sku = 'SHOE-44')",
+        ),
+        (
+            "and its line",
+            "insert into kernel.entry_line (business_id, entry_id, line_no, account_id, org_unit_id, variant_id, quantity) \
+             select e.business_id, e.id, 1, a.id, e.org_unit_id, v.id, -3 from kernel.entry e, kernel.account a, kernel.item_variant v \
+              where e.phase = 'pending' and a.code = 'LOC-BUGIS' and v.sku = 'SHOE-44'",
+        ),
+    ] {
+        let done = sqlx::raw_sql(sql).execute(&mut *t).await.unwrap();
+        assert!(
+            what.is_empty() || done.rows_affected() == 1,
+            "{what}: {done:?}"
+        );
+    }
+    let mut found = rebuilt(&mut t, &b).await;
+    found.sort();
+    assert_eq!(
+        found,
+        [
+            "BND-SUPPLIERS SHOE-44 posted 0 -10.0000",
+            "LOC-BUGIS SHOE-43 pending_out 2.0000 0",
+            "LOC-BUGIS SHOE-43 posted 11.0000 10.0000",
+            "LOC-BUGIS SHOE-44 pending_out 0.0000 3.0000",
+            "LOC-BUGIS SHOE-44 posted 10.0000 0",
+            "RNB SGD posted -50005 -50000",
+            "RNB SGD posted 7 0",
+        ]
+    );
+    t.rollback().await.unwrap();
+    admin.close().await;
+    db.drop().await;
+}
+
 /// STK-008: a valued line on an account not flagged, and a flagged account's line with no variant, are refused.
 #[tokio::test]
 async fn stk_008_only_a_flagged_account_is_valued_and_always_with_its_variant() {

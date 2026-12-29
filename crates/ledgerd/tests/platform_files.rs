@@ -2298,3 +2298,130 @@ async fn the_first_day_is_found_without_reading_the_shop() {
         "rows read, and the most there may be, with 41 openings and 1,001 sales: {counted:?}"
     );
 }
+
+/// A file of a hundred articles brought into a shop that knows three thousand: each row is found by its own codes, not by reading everybody's
+/// (IMP-030). And two lines that differ in one word are two, each there once. The shop's articles and the file are laid by SQL.
+#[tokio::test]
+async fn a_file_finds_its_articles_without_reading_the_shop() {
+    let s = first_day().await;
+    let mut tx = admin(&s.db).await.begin().await.unwrap();
+    for (what, laid, sql) in [
+        (
+            "no trigger",
+            0,
+            "set local session_replication_role = replica",
+        ),
+        (
+            "articles",
+            3000,
+            "create temporary table many on commit drop as select uuidv7() as id, uuidv7() as item, g from generate_series(1, 3000) g",
+        ),
+        (
+            "their items",
+            3000,
+            "insert into kernel.item select (jsonb_populate_record(i, jsonb_build_object('id', m.item, 'code', 'M-' || m.g))).* \
+               from kernel.item i cross join many m where i.code = 'SHOE'",
+        ),
+        (
+            "their names",
+            3000,
+            "insert into kernel.item_version select (jsonb_populate_record(n, jsonb_build_object('item_id', m.item))).* \
+               from kernel.item_version n join kernel.item i on i.id = n.item_id cross join many m where i.code = 'SHOE'",
+        ),
+        (
+            "their variants",
+            3000,
+            "insert into kernel.item_variant select (jsonb_populate_record(v, jsonb_build_object('id', m.id, 'item_id', m.item, 'sku', 'M-' || m.g))).* \
+               from kernel.item_variant v cross join many m where v.sku = 'SHOE-42'",
+        ),
+        (
+            "the platform's codes",
+            3000,
+            "insert into kernel.external_id (business_id, source, external_id, record_type, record_id, record_code, created_event_id) \
+             select v.business_id, 'web.variant', 'm-' || m.g || ' - ' || m.g, 'variant', m.id, v.sku, v.created_event_id \
+               from many m join kernel.item_variant v on v.id = m.id",
+        ),
+        (
+            "a file",
+            100,
+            "insert into control.import_row (business_id, batch_code, row_no, cells) \
+             select v.business_id, 'IMP-900001', m.g, jsonb_build_array('m-' || m.g, 'Shoe ' || m.g, m.g::text, 'M-' || m.g, '1') \
+               from many m join kernel.item_variant v on v.id = m.id where m.g <= 100",
+        ),
+        (
+            "and two lines with one SKU, or none",
+            2,
+            "insert into control.import_row (business_id, batch_code, row_no, cells) \
+             select b.id, 'IMP-900002', x.n, x.cells from foundation.business b, \
+                    (values (1, '[\"a\", \"Red\", null, null, \"1\"]'::jsonb), (2, '[\"a\", \"Blue\", null, null, \"1\"]')) x(n, cells)",
+        ),
+        ("the planner's figures", 0, "analyze"),
+        ("back", 0, "set local session_replication_role = origin"),
+        (
+            "the session",
+            1,
+            "select set_config('ledger.business_id', id::text, true), set_config('ledger.scope', 'all', true) from foundation.business",
+        ),
+    ] {
+        let done = sqlx::raw_sql(sql).execute(&mut *tx).await.unwrap();
+        assert!(
+            laid == 0 || done.rows_affected() == laid,
+            "{what}: {done:?}"
+        );
+    }
+    let asked = |batch: &str, more: Value| {
+        let mut asked = json!({"batch": batch, "source": "web", "sku": 4});
+        for (name, value) in more.as_object().unwrap() {
+            asked[name] = value.clone();
+        }
+        asked
+    };
+    let lines = json!({"order": 1, "item_words": 2, "quantity": 5});
+    let rows: Vec<i64> = (1..=100).collect();
+    let products = json!({"handle": 1, "title": 2, "option1": 3, "rows": rows});
+    let read = "select coalesce(sum(coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0)), 0)::bigint from pg_stat_xact_user_tables \
+                where schemaname = 'kernel' and relname in ('external_id', 'item_variant')";
+    let mut counted = Vec::new();
+    // what is asked, how many answers there are, and the most rows read. A page of products reads the platform's codes once as a whole
+    for (sql, about, answers, most) in [
+        (
+            "select count(*) from mod_sales.file_items($1) where ours is not null",
+            asked("IMP-900001", lines.clone()),
+            100,
+            1000,
+        ),
+        (
+            "select count(*) from mod_sales.file_items($1)",
+            asked("IMP-900002", lines),
+            2,
+            1000,
+        ),
+        (
+            "select count(*) from jsonb_each(mod_sales.products_known($1) -> 'rows') r where r.value #>> '{known,sku}' = 'M-' || r.key",
+            asked("IMP-900001", products),
+            100,
+            20_000,
+        ),
+        (
+            "select count(*) from kernel.item_variant v join kernel.item i on i.business_id = v.business_id and i.id = v.item_id \
+              where i.business_id = foundation.current_business() and upper(i.code) = $1 ->> 'item'",
+            json!({"item": "M-7"}),
+            1,
+            10,
+        ),
+    ] {
+        let before: i64 = sqlx::query_scalar(read).fetch_one(&mut *tx).await.unwrap();
+        let there: i64 = sqlx::query_scalar(sql)
+            .bind(&about)
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+        let after: i64 = sqlx::query_scalar(read).fetch_one(&mut *tx).await.unwrap();
+        assert_eq!(there, answers, "{sql}");
+        counted.push((after - before, most));
+    }
+    assert!(
+        counted.iter().all(|(rows, most)| rows <= most),
+        "rows read, and the most there may be, with three thousand articles: {counted:?}"
+    );
+}

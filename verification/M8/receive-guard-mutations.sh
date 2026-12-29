@@ -16,7 +16,8 @@ P=packs/domain/stock-1.3.toml
 A=crates/ledger-mod-stock/src/lib.rs
 # mod_stock.cost_until_now is restated where goods got a day of their own
 DAY=crates/ledger-mod-stock/migrations/0012_earlier_day.sql
-files="$DAY $K $P $A"
+MANY=crates/ledger-mod-stock/migrations/0017_many_articles.sql
+files="$DAY $K $P $A $MANY"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -110,10 +111,10 @@ breaks 'a first cost: new goods are asked about' $K \
 breaks 'a first cost: goods with a cost are asked about' $K \
   'filter (where x.until_now is null and mod_stock.moved_before(x.sku))' \
   'filter (where mod_stock.moved_before(x.sku))'
-breaks 'a first cost: the undoing itself moved them' $K \
+breaks 'a first cost: the undoing itself moved them' $MANY \
   'e.phase = '\''posted'\'' and e.reverses_entry_id is null' \
   'e.phase = '\''posted'\'''
-breaks 'a first cost: what was undone moved them' $K \
+breaks 'a first cost: what was undone moved them' $MANY \
   'and not exists (select 1 from kernel.entry r where r.business_id = e.business_id and r.reverses_entry_id = e.id)' \
   'and true'
 breaks 'a receipt waits only from three times' $P \

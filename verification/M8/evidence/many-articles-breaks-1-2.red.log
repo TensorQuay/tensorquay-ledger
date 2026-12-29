@@ -1,0 +1,31 @@
+# evidence: many-articles-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/many-articles-mutations.sh the guard finds nothing that moved what has a cost is listed too what is there without a cost is left out two lines of a file are one by their SKU a paper is not found by its number a paper's entries are not found by it what came in is looked for among all that was sold the holds are looked for among all entries the last checkpoint is looked for among all events a customer's papers are not found by them
+# when: 2026-12-29T16:00:46Z
+# commit: 4f0db4c1 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/many-articles-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   the guard finds nothing that moved: 1 test(s) fail (asked every test)
+           the_first_cost_of_goods_that_moved_before_waits
+CAUGHT   what has a cost is listed too: 1 test(s) fail (asked every test)
+           goods_without_a_cost_are_told_in_one_pass
+CAUGHT   what is there without a cost is left out: 1 test(s) fail (asked every test)
+           goods_without_a_cost_are_told_in_one_pass
+CAUGHT   two lines of a file are one by their SKU: 1 test(s) fail (asked every test)
+           a_file_finds_its_articles_without_reading_the_shop
+CAUGHT   a paper is not found by its number: 1 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+CAUGHT   a paper's entries are not found by it: 1 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+CAUGHT   what came in is looked for among all that was sold: 1 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+CAUGHT   the holds are looked for among all entries: 1 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+CAUGHT   the last checkpoint is looked for among all events: 1 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+CAUGHT   a customer's papers are not found by them: 1 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

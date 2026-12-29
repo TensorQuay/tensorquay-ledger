@@ -18,7 +18,8 @@ L0109=migrations/0109_tax_of_goods_received.sql
 J=crates/ledger-gate/src/handlers/journal.rs
 # M8: what a closed shop sold; it restates functions of the files above, and their breaks point there
 L0112=migrations/0112_closed_shops_sales.sql
-files="$L0109 $K $J $L0112"
+MANY=migrations/0113_many_articles.sql
+files="$L0109 $K $J $L0112 $MANY"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -113,7 +114,7 @@ breaks 'a settling is taken back before it was there' $K \
 breaks 'the answer says nothing of it' $K \
   '  if righted is not null then' \
   '  if righted is null and false then'
-breaks 'the night doesn'\''t ask what is short' $K \
+breaks 'the night doesn'\''t ask what is short' $MANY \
   '        or (t.units < 0 and pg_catalog.abs(' \
   '        or (false and pg_catalog.abs('
 breaks 'the cost put right is told to everybody' $J \
