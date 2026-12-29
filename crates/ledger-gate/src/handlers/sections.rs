@@ -346,6 +346,7 @@ fn info_template_define() -> CommandInfo {
             InputSpec::new("text", InputKind::Texts, false, "Fixed lines of text at its foot"),
             InputSpec::new("requires", InputKind::Texts, false, "Those of its header it is never drawn without; a customer's where it names one"),
             text("tax_name", false, "What the tax is called on it, such as GST; Tax when not given"),
+            InputSpec::new("issue_within", InputKind::Integer, false, "The days after the document's own by which it has to be issued: said while something is missing"),
         ],
     }
 }

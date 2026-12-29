@@ -585,7 +585,7 @@ pub struct Found {
 
 /// A country's pack, the pack of its papers for who is registered for tax, and that one's file.
 pub const PAPERS: &[(&str, &str, &str)] =
-    &[("sg", "sg-papers", "packs/country/sg-papers-1.0.toml")];
+    &[("sg", "sg-papers", "packs/country/sg-papers-1.1.toml")];
 
 /// A setting that has no value yet.
 #[derive(Debug, Clone, PartialEq, Eq)]

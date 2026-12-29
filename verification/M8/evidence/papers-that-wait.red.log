@@ -1,0 +1,325 @@
+# evidence: papers-that-wait (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test papers || r=1; scripts/capped cargo test --no-fail-fast -p tql --test tql the_report_as_a_table_says || r=1; exit $r
+# when: 2026-12-29T05:38:43Z
+# commit: f01d430d with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 8.58s
+     Running tests/papers.rs (target/debug/build/ledgerd/216f6f9697c688fb/out/papers-216f6f9697c688fb)
+
+running 44 tests
+test a_credit_note_waits_only_where_its_invoice_did ... FAILED
+test a_credit_note_names_its_invoice ... FAILED
+test a_discount_on_a_tax_invoice ... FAILED
+test a_full_invoice_needs_the_address ... FAILED
+test a_paper_without_gst_is_plain ... FAILED
+test a_paper_that_needs_nothing_is_not_spoken_of ... FAILED
+test a_reader_without_the_class ... FAILED
+test a_receipt_says_how_it_was_paid ... ok
+test a_refund_names_what_it_gives_back ... ok
+test a_registered_shop_is_told_of_a_paper_without_its_number ... FAILED
+test a_sale_a_refund_and_an_exchange_say_it_too ... FAILED
+test a_shop_without_a_country_pack ... ok
+test a_slip_in_an_address_is_put_right ... FAILED
+test a_voided_invoice_says_so ... ok
+test a_voided_tax_invoice_says_so ... FAILED
+test a_walk_in_sale_over_a_thousand ... FAILED
+test an_address_field_of_its_own ... FAILED
+test an_erased_customer_s_papers_still_print ... FAILED
+test an_exchange_prints_two ... FAILED
+test an_invoice_says_at_once_that_its_paper_waits ... FAILED
+test an_upgrade_brings_the_days ... FAILED
+test both_rounding_methods ... FAILED
+test every_field_the_authority_asks_for ... FAILED
+test due_on_is_printed ... ok
+test every_line_says_what_it_is ... ok
+test every_refund_of_a_discounted_order_adds_up ... ok
+test long_names_and_forty_lines ... FAILED
+test no_paper_without_the_shop_s_address ... FAILED
+test not_registered_says_nothing_of_gst ... FAILED
+test papers_to_look_at ... ignored
+test other_supplies_are_stated_apart ... FAILED
+test registered_papers_to_look_at ... ignored
+test registered_from_1_march ... FAILED
+test sgp_004_simplified_then_full ... FAILED
+test the_authority_s_sample ... FAILED
+test the_country_comes_first ... ok
+test the_guides_name_the_pack ... ok
+test the_guides_say_what_an_owner_meets ... ok
+test the_papers_come_after_the_sales_pack ... FAILED
+test the_figures_of_a_paper_add_up ... ok
+test the_read_is_logged_once ... FAILED
+test the_shop_s_own_address_is_said_with_the_invoice ... FAILED
+test what_stood_on_that_day ... FAILED
+test who_may_not_see_it_and_who_says_yes ... FAILED
+
+failures:
+
+---- a_credit_note_waits_only_where_its_invoice_did stdout ----
+
+thread 'a_credit_note_waits_only_where_its_invoice_did' (2280181) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_credit_note_names_its_invoice stdout ----
+
+thread 'a_credit_note_names_its_invoice' (2280180) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- a_discount_on_a_tax_invoice stdout ----
+
+thread 'a_discount_on_a_tax_invoice' (2280646) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- a_full_invoice_needs_the_address stdout ----
+
+thread 'a_full_invoice_needs_the_address' (2280648) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- a_paper_without_gst_is_plain stdout ----
+
+thread 'a_paper_without_gst_is_plain' (2281065) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- a_paper_that_needs_nothing_is_not_spoken_of stdout ----
+
+thread 'a_paper_that_needs_nothing_is_not_spoken_of' (2281062) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- a_reader_without_the_class stdout ----
+
+thread 'a_reader_without_the_class' (2281472) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- a_registered_shop_is_told_of_a_paper_without_its_number stdout ----
+
+thread 'a_registered_shop_is_told_of_a_paper_without_its_number' (2282031) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- a_sale_a_refund_and_an_exchange_say_it_too stdout ----
+
+thread 'a_sale_a_refund_and_an_exchange_say_it_too' (2282514) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- a_slip_in_an_address_is_put_right stdout ----
+
+thread 'a_slip_in_an_address_is_put_right' (2283044) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- a_voided_tax_invoice_says_so stdout ----
+
+thread 'a_voided_tax_invoice_says_so' (2283484) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- a_walk_in_sale_over_a_thousand stdout ----
+
+thread 'a_walk_in_sale_over_a_thousand' (2283567) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- an_address_field_of_its_own stdout ----
+
+thread 'an_address_field_of_its_own' (2283925) panicked at crates/ledgerd/tests/papers.rs:954:9:
+field party.address: there already, kept: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- an_erased_customer_s_papers_still_print stdout ----
+
+thread 'an_erased_customer_s_papers_still_print' (2284021) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- an_exchange_prints_two stdout ----
+
+thread 'an_exchange_prints_two' (2284363) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- an_invoice_says_at_once_that_its_paper_waits stdout ----
+
+thread 'an_invoice_says_at_once_that_its_paper_waits' (2284442) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- an_upgrade_brings_the_days stdout ----
+
+thread 'an_upgrade_brings_the_days' (2284800) panicked at crates/ledgerd/tests/papers.rs:2130:34:
+index out of bounds: the len is 0 but the index is 0
+
+---- both_rounding_methods stdout ----
+
+thread 'both_rounding_methods' (2284851) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- every_field_the_authority_asks_for stdout ----
+
+thread 'every_field_the_authority_asks_for' (2285343) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- long_names_and_forty_lines stdout ----
+
+thread 'long_names_and_forty_lines' (2286603) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- no_paper_without_the_shop_s_address stdout ----
+
+thread 'no_paper_without_the_shop_s_address' (2286696) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- not_registered_says_nothing_of_gst stdout ----
+
+thread 'not_registered_says_nothing_of_gst' (2287065) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- other_supplies_are_stated_apart stdout ----
+
+thread 'other_supplies_are_stated_apart' (2287155) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- registered_from_1_march stdout ----
+
+thread 'registered_from_1_march' (2287516) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- sgp_004_simplified_then_full stdout ----
+
+thread 'sgp_004_simplified_then_full' (2287562) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- the_authority_s_sample stdout ----
+
+thread 'the_authority_s_sample' (2287918) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- the_papers_come_after_the_sales_pack stdout ----
+
+thread 'the_papers_come_after_the_sales_pack' (2288546) panicked at crates/ledgerd/tests/papers.rs:954:9:
+it requires sales 1.x: it is not installed: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- the_read_is_logged_once stdout ----
+
+thread 'the_read_is_logged_once' (2288680) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- the_shop_s_own_address_is_said_with_the_invoice stdout ----
+
+thread 'the_shop_s_own_address_is_said_with_the_invoice' (2288919) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- what_stood_on_that_day stdout ----
+
+thread 'what_stood_on_that_day' (2289178) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+---- who_may_not_see_it_and_who_says_yes stdout ----
+
+thread 'who_may_not_see_it_and_who_says_yes' (2289353) panicked at crates/ledgerd/tests/papers.rs:62:5:
+["install", "./crates/ledgerd/../../packs/country/sg-papers-1.1.toml"]: ledgerd: the file ./crates/ledgerd/../../packs/country/sg-papers-1.1.toml cannot be read: No such file or directory (os error 2)
+
+
+
+failures:
+    a_credit_note_names_its_invoice
+    a_credit_note_waits_only_where_its_invoice_did
+    a_discount_on_a_tax_invoice
+    a_full_invoice_needs_the_address
+    a_paper_that_needs_nothing_is_not_spoken_of
+    a_paper_without_gst_is_plain
+    a_reader_without_the_class
+    a_registered_shop_is_told_of_a_paper_without_its_number
+    a_sale_a_refund_and_an_exchange_say_it_too
+    a_slip_in_an_address_is_put_right
+    a_voided_tax_invoice_says_so
+    a_walk_in_sale_over_a_thousand
+    an_address_field_of_its_own
+    an_erased_customer_s_papers_still_print
+    an_exchange_prints_two
+    an_invoice_says_at_once_that_its_paper_waits
+    an_upgrade_brings_the_days
+    both_rounding_methods
+    every_field_the_authority_asks_for
+    long_names_and_forty_lines
+    no_paper_without_the_shop_s_address
+    not_registered_says_nothing_of_gst
+    other_supplies_are_stated_apart
+    registered_from_1_march
+    sgp_004_simplified_then_full
+    the_authority_s_sample
+    the_papers_come_after_the_sales_pack
+    the_read_is_logged_once
+    the_shop_s_own_address_is_said_with_the_invoice
+    what_stood_on_that_day
+    who_may_not_see_it_and_who_says_yes
+
+test result: FAILED. 11 passed; 31 failed; 2 ignored; 0 measured; 0 filtered out; finished in 54.79s
+
+error: test failed, to rerun pass `-p ledgerd --test papers`
+error: 1 target failed:
+    `-p ledgerd --test papers`
+   Compiling base64 v0.22.1
+   Compiling tql v0.1.0 (./crates/tql)
+   Compiling pem v3.0.6
+   Compiling rcgen v0.13.2
+    Finished `test` profile [unoptimized] target(s) in 1.38s
+     Running tests/tql.rs (target/debug/build/tql/e3744a1046d30543/out/tql-e3744a1046d30543)
+
+running 1 test
+test the_report_as_a_table_says_a_line_s_warnings_under_it ... FAILED
+
+failures:
+
+---- the_report_as_a_table_says_a_line_s_warnings_under_it stdout ----
+
+thread 'the_report_as_a_table_says_a_line_s_warnings_under_it' (2289973) panicked at crates/tql/tests/tql.rs:1588:5:
+assertion `left == right` failed: line  outcome  words                                                    message
+1     done     account add --code W1 --name Account W1 --kind quantity
+2     done     account add --code T1 --name Account T1 --kind quantity
+counts: done 2
+
+  left: 4
+ right: 7
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_report_as_a_table_says_a_line_s_warnings_under_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 58 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p tql --test tql`
+error: 1 target failed:
+    `-p tql --test tql`
+# ----
+# exit code: 1

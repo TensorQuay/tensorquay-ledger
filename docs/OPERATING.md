@@ -454,7 +454,7 @@ On an install, each goes through `scripts/ledgerd --name bugis`, with the pack f
     `tql setting set --code tax.registration_no --value <number> --valid-from <day>`, then
     `tql setting set --code tax.registered --value true --valid-from <day>`. Each line names its code, and `NR` is refused.
     While it is registered, the number can't be taken away.
-  - **Registered: install `packs/country/sg-papers-1.0.toml` after the Sales pack,** before your first sale with GST. On version 1.0 of
+  - **Registered: install `packs/country/sg-papers-1.1.toml` after the Sales pack,** before your first sale with GST. On version 1.0 of
     Singapore's pack, first `ledgerd pack upgrade packs/country/sg-1.2.toml`: 1.0 can't say that you are registered, so the papers would stay plain. It brings the tax invoice, the
     receipt and the credit note with your GST number, and needs your address:
     `tql setting set --code tax.business_address --value "<address>" --valid-from <day>`. Without that pack a customer gets the plain paper,
@@ -835,12 +835,13 @@ tql export entries --from 2026-11-01 --to 2026-11-30 --unit BUGIS --file bugis.c
     `document get` shows other figures by line.
   - **What was sold** is the item's name on that day, then its size and colour where the business has such fields. A
     field that not everybody may read is never printed.
-  - **They are not tax invoices.** A business registered for GST in Singapore installs `packs/country/sg-papers-1.0.toml` too:
+  - **They are not tax invoices.** A business registered for GST in Singapore installs `packs/country/sg-papers-1.1.toml` too:
     - An invoice up to S$1,000 with GST is a simplified tax invoice, over it a full one. A sale is a receipt; one over S$1,000 to a customer
       whose address or UEN you have is a full tax invoice. A refund is a credit note. A paper with no GST on it, and one of a day before the registration, stays plain.
     - **A paper with a gap in it isn't printed.** A full tax invoice, and the credit note for one, need the customer's address:
       `party update` with the address, and the paper's moment as `--effective-at`. The refusal gives the whole command.
-      The sale stands all the same. **A slip in the address?** The same command again, with the right one: the paper shows it from then on. If
+      The sale stands all the same. **You hear it when you book:** the answer of the invoice, the sale, the refund or the exchange warns that its paper
+      waits, what it needs, and for a tax invoice by when it has to be issued: 30 days. **A slip in the address?** The same command again, with the right one: the paper shows it from then on. If
       you typed the wrong one without `--effective-at`, give the right one once more without it: else your next papers have the slip.
     - **A receipt can become a tax invoice:** a customer comes back and says they are registered. Give their address, and the sale over S$1,000
       prints as a tax invoice, with the same number. Take the receipt back.

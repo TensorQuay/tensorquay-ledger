@@ -143,6 +143,12 @@ pub trait Handler: Send + Sync {
         Vec::new()
     }
 
+    /// The names in its answer of the papers it makes, each a document's number: what one of them can't be printed without is said with the
+    /// answer (M8).
+    fn papers(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     /// What it knows once it has run, for its rules (M8). Its names are its inputs' neighbours: `Modules::new` refuses one that
     /// an input or a fact of the core has.
     fn facts(&self) -> Vec<Fact> {

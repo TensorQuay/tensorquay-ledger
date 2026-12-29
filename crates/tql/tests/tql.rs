@@ -1566,6 +1566,39 @@ fn a_line_keeps_its_own_key_a_preview_and_a_read_send_none() {
     assert!(sent[2].method == "GET" && sent[2].target.starts_with("/v1/reads/balance.list"));
 }
 
+/// What a command warns of is as much for who runs a file of them: under its line, in its words, with what to run. A line that warns of
+/// nothing has nothing under it.
+#[test]
+fn the_report_as_a_table_says_a_line_s_warnings_under_it() {
+    let fake = Fake::start(|seen: &Seen| {
+        let body: Value = serde_json::from_str(&seen.body).unwrap_or(Value::Null);
+        let mut reply = Reply::result("c-1", json!({"account": body["inputs"]["code"]}));
+        if body["inputs"]["code"] == "W1" {
+            reply = reply
+                .with_warning(json!("a plain one"))
+                .with_warning(json!({"warning": "x", "message": "its paper waits", "instead": ["tql party update --code P-1"]}));
+        }
+        (200, reply.to_json())
+    });
+    let path = file("warned", &format!("{}{}", add("W1"), add("T1")));
+    let out = apply(&fake, &path, &["--output", "table"]);
+    assert_eq!(out.status.code(), Some(0));
+    let shown = self::text(&out);
+    let rows: Vec<&str> = shown.lines().collect();
+    assert_eq!(rows.len(), 7, "{shown}");
+    assert!(rows[1].starts_with("1 "), "{shown}");
+    assert_eq!(
+        rows[2..5],
+        [
+            "      warning: a plain one",
+            "      warning: its paper waits",
+            "        tql party update --code P-1"
+        ],
+        "{shown}"
+    );
+    assert!(rows[5].starts_with("2 "), "{shown}");
+}
+
 #[test]
 fn the_report_as_a_table_is_a_row_a_line_then_the_counts() {
     let fake = Fake::start(outcomes());

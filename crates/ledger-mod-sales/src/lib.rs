@@ -181,6 +181,10 @@ impl Handler for Record {
         Some(Dates::Entry)
     }
 
+    fn papers(&self) -> &'static [&'static str] {
+        &["document"]
+    }
+
     /// The sale's total, with its tax.
     fn moves(&self) -> Moves {
         Moves::Document
@@ -406,6 +410,14 @@ impl Handler for Call {
     fn shown_too(&self) -> &'static [&'static str] {
         match (self.info)().name.as_str() {
             "refund.record" => &["lines.sku", "lines.quantity"],
+            _ => &[],
+        }
+    }
+
+    fn papers(&self) -> &'static [&'static str] {
+        match (self.info)().name.as_str() {
+            "invoice.issue" | "quote.accept" | "refund.record" => &["document"],
+            "exchange.record" => &["refund", "sale"],
             _ => &[],
         }
     }

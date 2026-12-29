@@ -172,8 +172,8 @@ breaks 'a refund does not say what it gives back' $S \
   'header = ["business_name", "number", "date", "credit_of", "customer"]' \
   'header = ["business_name", "number", "date", "customer"]'
 breaks 'the sale is named only to who would find it' $G \
-  '= self.credit_of(number).await? {' \
-  '= if principal.actor == "owner" { self.credit_of(number).await? } else { None } {'
+  'let doc_type = trade["doc_type"].as_str().unwrap_or_default().to_string();' \
+  'if principal.actor != "owner" { trade["credit_of"] = Value::Null; } let doc_type = trade["doc_type"].as_str().unwrap_or_default().to_string();'
 breaks 'any link of a document is taken for a refund'\''s' $G \
   '                and k.kind = '\''refund_of'\'' \' \
   '                and k.kind <> '\''refund_of'\'' \'

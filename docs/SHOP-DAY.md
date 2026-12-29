@@ -64,7 +64,7 @@ tql setting set --code tax.registered --value false --valid-from 2026-12-14 --ke
 ```
 
 **You are registered for GST?** Give the number and the day instead, and `tax_code=SR` on each line you sell: [Singapore's pack](OPERATING.md#packs).
-Install `packs/country/sg-papers-1.0.toml` as well, and give your address (`tax.business_address`): your receipts and invoices then show both, as the
+Install `packs/country/sg-papers-1.1.toml` as well, and give your address (`tax.business_address`): your receipts and invoices then show both, as the
 tax authority asks.
 
 **3. What you sell.** An item is a style; each size is a variant with a code (`sku`) of its own:

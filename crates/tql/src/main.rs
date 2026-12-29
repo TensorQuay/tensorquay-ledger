@@ -1747,10 +1747,10 @@ fn shell_words(line: &str) -> Result<Vec<String>, String> {
 }
 
 /// A report of a file as a person reads it: a row a line (its number, its outcome, its words cut to 60 characters,
-/// the rule or the message), then where it stopped, then the counts.
+/// the rule or the message) with its warnings under it, then where it stopped, then the counts.
 fn apply_table(report: &Value) -> String {
     let columns = ["line", "outcome", "words", "message"].map(String::from);
-    let mut cells = Vec::new();
+    let (mut cells, mut under) = (Vec::new(), Vec::new());
     for line in report["lines"].as_array().into_iter().flatten() {
         let exit = line["exit"].as_u64().unwrap_or(1) as u8;
         let words = line["words"]
@@ -1773,8 +1773,14 @@ fn apply_table(report: &Value) -> String {
             words,
             message,
         ]);
+        under.push(warnings_under(&line["reply"]));
     }
-    let mut shown = grid(&columns, &cells);
+    let mut rows = grid_rows(&columns, &cells).into_iter();
+    let mut shown = rows.next().unwrap_or_default();
+    for (row, warnings) in rows.zip(under) {
+        shown.push_str(&row);
+        shown.push_str(&warnings);
+    }
     if let Some(at) = report["stopped_at"].as_u64() {
         shown.push_str(&format!("stopped at line {at} (--stop-on-error)\n"));
     }
@@ -1789,8 +1795,24 @@ fn apply_table(report: &Value) -> String {
     shown
 }
 
+/// The warnings of a line's answer as the command by itself says them, set in under its row.
+fn warnings_under(reply: &Value) -> String {
+    let all = |value: &Value| value.as_array().cloned().unwrap_or_default();
+    let mut said: String = all(&reply["result"]["warnings"])
+        .iter()
+        .map(|warning| format!("warning: {}\n", cell(warning)))
+        .collect();
+    said.extend(all(&reply["warnings"]).iter().map(warned));
+    said.lines().map(|line| format!("      {line}\n")).collect()
+}
+
 /// Columns of text, each as wide as its widest cell.
 fn grid(columns: &[String], cells: &[Vec<String>]) -> String {
+    grid_rows(columns, cells).concat()
+}
+
+/// The same row by row, the columns' names first.
+fn grid_rows(columns: &[String], cells: &[Vec<String>]) -> Vec<String> {
     let widths: Vec<usize> = columns
         .iter()
         .enumerate()
@@ -1814,10 +1836,8 @@ fn grid(columns: &[String], cells: &[Vec<String>]) -> String {
             .to_string()
             + "\n"
     };
-    let mut shown = line(columns);
-    for row in cells {
-        shown.push_str(&line(row));
-    }
+    let mut shown = vec![line(columns)];
+    shown.extend(cells.iter().map(|row| line(row)));
     shown
 }
 
@@ -1924,14 +1944,19 @@ fn table(text: &str, name: &str) -> String {
         }
     }
     for warning in reply.warnings() {
-        match (warning["message"].as_str(), warning.get("instead")) {
-            (Some(message), Some(instead)) => {
-                shown.push_str(&format!("warning: {message}\n{}", to_run(instead)));
-            }
-            _ => shown.push_str(&format!("warning: {}\n", cell(warning))),
-        }
+        shown.push_str(&warned(warning));
     }
     shown
+}
+
+/// A warning beside an answer, as a person reads it: its words and what to run instead, else the whole of it.
+fn warned(warning: &Value) -> String {
+    match (warning["message"].as_str(), warning.get("instead")) {
+        (Some(message), Some(instead)) => {
+            format!("warning: {message}\n{}", to_run(instead))
+        }
+        _ => format!("warning: {}\n", cell(warning)),
+    }
 }
 
 /// The commands an answer says to run instead, a line each, as they are typed (M8).
