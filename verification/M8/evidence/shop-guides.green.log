@@ -1,0 +1,53 @@
+# evidence: shop-guides (green)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test papers || r=1; exit $r
+# when: 2026-12-29T05:05:03Z
+# commit: c059b851 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+    Finished `test` profile [unoptimized] target(s) in 0.07s
+     Running tests/papers.rs (target/debug/build/ledgerd/216f6f9697c688fb/out/papers-216f6f9697c688fb)
+
+running 38 tests
+test a_credit_note_names_its_invoice ... ok
+test a_credit_note_waits_only_where_its_invoice_did ... ok
+test a_discount_on_a_tax_invoice ... ok
+test a_full_invoice_needs_the_address ... ok
+test a_paper_without_gst_is_plain ... ok
+test a_reader_without_the_class ... ok
+test a_receipt_says_how_it_was_paid ... ok
+test a_refund_names_what_it_gives_back ... ok
+test a_shop_without_a_country_pack ... ok
+test a_registered_shop_is_told_of_a_paper_without_its_number ... ok
+test a_voided_invoice_says_so ... ok
+test a_slip_in_an_address_is_put_right ... ok
+test a_voided_tax_invoice_says_so ... ok
+test a_walk_in_sale_over_a_thousand ... ok
+test an_address_field_of_its_own ... ok
+test an_exchange_prints_two ... ok
+test an_erased_customer_s_papers_still_print ... ok
+test due_on_is_printed ... ok
+test both_rounding_methods ... ok
+test every_field_the_authority_asks_for ... ok
+test every_line_says_what_it_is ... ok
+test every_refund_of_a_discounted_order_adds_up ... ok
+test long_names_and_forty_lines ... ok
+test no_paper_without_the_shop_s_address ... ok
+test not_registered_says_nothing_of_gst ... ok
+test papers_to_look_at ... ignored
+test other_supplies_are_stated_apart ... ok
+test registered_papers_to_look_at ... ignored
+test registered_from_1_march ... ok
+test sgp_004_simplified_then_full ... ok
+test the_authority_s_sample ... ok
+test the_country_comes_first ... ok
+test the_guides_name_the_pack ... ok
+test the_guides_say_what_an_owner_meets ... ok
+test the_figures_of_a_paper_add_up ... ok
+test the_read_is_logged_once ... ok
+test the_papers_come_after_the_sales_pack ... ok
+test what_stood_on_that_day ... ok
+
+test result: ok. 36 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 67.40s
+
+# ----
+# exit code: 0

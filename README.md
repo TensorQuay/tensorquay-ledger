@@ -61,7 +61,7 @@ what one takes. When you are done, `kill %1` stops the service, and `scripts/dev
 **To see it as a shop does,** go on with [a shop's first day](docs/SHOP-DAY.md): goods with sizes, a delivery, sales, a return,
 an invoice, the evening's drawer, a count. Leave out the two accounts and the journal above: the shop's packs bring theirs.
 
-Every answer is JSON. A command sent again with the same key is answered from the record, not done twice.
+An answer is a table on your screen and JSON to a program. A command sent again with the same key is answered from the record, not done twice.
 
 `scripts/check` runs every test. `scripts/end-to-end --draft` runs a whole shop through what you built, in about two minutes, and
 compares it with sums worked out by hand ([how](CONTRIBUTING.md#before-you-open-a-pull-request)). The [operator notes](docs/OPERATING.md) say how to run Ledger for a business:

@@ -1,0 +1,25 @@
+# evidence: shop-guides-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/shop-guides-mutations.sh the readme says every answer is JSON the code of a line is not named another machine without https PayNow is not on the page the supplier is paid, and it says not which the GST in the fees is not spoken of goods sent abroad have no code
+# when: 2026-12-29T05:03:53Z
+# commit: c059b851 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/shop-guides-mutations.sh: 7 break(s), 0 with tests that saw them last time
+CAUGHT   the readme says every answer is JSON: 1 test(s) fail (asked every test)
+           the_guides_say_what_an_owner_meets
+CAUGHT   the code of a line is not named: 1 test(s) fail (asked every test)
+           the_guides_say_what_an_owner_meets
+CAUGHT   another machine without https: 1 test(s) fail (asked every test)
+           the_guides_say_what_an_owner_meets
+CAUGHT   PayNow is not on the page: 1 test(s) fail (asked every test)
+           the_guides_say_what_an_owner_meets
+CAUGHT   the supplier is paid, and it says not which: 1 test(s) fail (asked every test)
+           the_guides_say_what_an_owner_meets
+CAUGHT   the GST in the fees is not spoken of: 1 test(s) fail (asked every test)
+           the_guides_say_what_an_owner_meets
+CAUGHT   goods sent abroad have no code: 1 test(s) fail (asked every test)
+           the_guides_say_what_an_owner_meets
+restored: the tests pass again on the code as it is
+breaks: 7 caught (0 by the tests of last time, 7 by every test), 0 missed or not run
+# ----
+# exit code: 1

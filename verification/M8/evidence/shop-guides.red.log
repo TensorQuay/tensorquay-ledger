@@ -1,0 +1,33 @@
+# evidence: shop-guides (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test papers the_guides || r=1; exit $r
+# when: 2026-12-29T05:03:47Z
+# commit: c059b851 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.84s
+     Running tests/papers.rs (target/debug/build/ledgerd/216f6f9697c688fb/out/papers-216f6f9697c688fb)
+
+running 2 tests
+test the_guides_say_what_an_owner_meets ... FAILED
+test the_guides_name_the_pack ... ok
+
+failures:
+
+---- the_guides_say_what_an_owner_meets stdout ----
+
+thread 'the_guides_say_what_an_owner_meets' (1308634) panicked at crates/ledgerd/tests/papers.rs:1899:9:
+README.md
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_guides_say_what_an_owner_meets
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 36 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ledgerd --test papers`
+error: 1 target failed:
+    `-p ledgerd --test papers`
+# ----
+# exit code: 1
