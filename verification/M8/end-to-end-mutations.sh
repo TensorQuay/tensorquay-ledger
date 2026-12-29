@@ -11,7 +11,7 @@ set -u
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
-G=packs/domain/sales-1.3.toml
+G=packs/domain/sales-1.5.toml
 E=verification/end-to-end
 files="$G $E/run.py $E/made.py $E/installs.py $E/erased_and_the_books.py"
 for f in $files; do

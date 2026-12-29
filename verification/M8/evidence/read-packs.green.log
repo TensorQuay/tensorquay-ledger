@@ -1,0 +1,21 @@
+# evidence: read-packs (green)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/tests/read_packs_test.sh || r=1; exit $r
+# when: 2026-12-29T18:44:49Z
+# commit: 451d9e0fd clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   BLD-031 a break on an older version than its tests read is named
+ok   BLD-031 version 1.10 is newer than 1.5
+ok   BLD-031 so it is when one of two programs names none
+ok   BLD-031 a break on the version its tests read is accepted
+ok   BLD-031 and one on an older version that they read too
+ok   BLD-031 and one on a newer version than they name: a test may take the newest
+ok   BLD-031 tests that name no version are not judged
+ok   BLD-031 a pack whose name only ends alike is another
+ok   BLD-031 a version in a constant of the pack's name is read too
+ok   BLD-031 and the same version there is accepted
+ok   BLD-031 a list of the walk breaks the newest version
+ok   BLD-031 and is accepted with that
+12 passed, 0 failed
+# ----
+# exit code: 0

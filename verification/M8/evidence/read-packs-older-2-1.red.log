@@ -1,0 +1,18 @@
+# evidence: read-packs-older-2-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/end-to-end-mutations.sh the counter's agent gives money back by itself
+# when: 2026-12-29T18:50:44Z
+# commit: 451d9e0fd clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/end-to-end-mutations.sh: 1 break(s), 0 with tests that saw them last time
+CAUGHT   the counter's agent gives money back by itself: 5 line(s) say so (asked every test)
+           a refund it only proposes
+           a whole run has 685 checks, and this one 657: what went wrong ended a step early
+           agents_sell didn't run to its end
+           all 39 balances equal the hand-made key
+           the run ends with 1
+
+restored: the run holds again on the code as it is
+breaks: 1 caught (0 by the tests of last time, 1 by every test), 0 missed or not run
+# ----
+# exit code: 1

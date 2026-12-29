@@ -1,0 +1,35 @@
+# evidence: read-packs-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/read-packs-mutations.sh a list that breaks an old version goes by a list on an older version that is read too is refused a list on a newer version is refused version 1.10 counts as older than 1.5 a pack whose name only ends alike counts only the first program of a list is looked at a version in a constant goes by a list of the walk goes by the walk is taken to read the oldest
+# when: 2026-12-29T18:44:47Z
+# commit: 451d9e0fd clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/read-packs-mutations.sh: 9 break(s), 0 with tests that saw them last time
+CAUGHT   a list that breaks an old version goes by: 5 test(s) fail (asked every test)
+           BLD-031 a break on an older version than its tests read is named
+           BLD-031 a list of the walk breaks the newest version
+           BLD-031 a version in a constant of the pack's name is read too
+           BLD-031 so it is when one of two programs names none
+           BLD-031 version 1.10 is newer than 1.5
+CAUGHT   a list on an older version that is read too is refused: 1 test(s) fail (asked every test)
+           BLD-031 and one on an older version that they read too
+CAUGHT   a list on a newer version is refused: 1 test(s) fail (asked every test)
+           BLD-031 and one on a newer version than they name: a test may take the newest
+CAUGHT   version 1.10 counts as older than 1.5: 3 test(s) fail (asked every test)
+           BLD-031 a list of the walk breaks the newest version
+           BLD-031 and one on a newer version than they name: a test may take the newest
+           BLD-031 version 1.10 is newer than 1.5
+CAUGHT   a pack whose name only ends alike counts: 1 test(s) fail (asked every test)
+           BLD-031 a pack whose name only ends alike is another
+CAUGHT   only the first program of a list is looked at: 1 test(s) fail (asked every test)
+           BLD-031 so it is when one of two programs names none
+CAUGHT   a version in a constant goes by: 1 test(s) fail (asked every test)
+           BLD-031 a version in a constant of the pack's name is read too
+CAUGHT   a list of the walk goes by: 1 test(s) fail (asked every test)
+           BLD-031 a list of the walk breaks the newest version
+CAUGHT   the walk is taken to read the oldest: 1 test(s) fail (asked every test)
+           BLD-031 a list of the walk breaks the newest version
+restored: the tests pass again on the tool as it is
+breaks: 9 caught (0 by the tests of last time, 9 by every test), 0 missed or not run
+# ----
+# exit code: 1
