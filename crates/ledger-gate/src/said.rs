@@ -50,7 +50,7 @@ fn share(part: i128, whole: i128) -> Option<String> {
 }
 
 /// A quantity as written, in ten-thousandths.
-fn pieces(value: &Value) -> Option<i128> {
+pub(crate) fn pieces(value: &Value) -> Option<i128> {
     let text = value.as_str()?;
     let (whole, places) = text.split_once('.').unwrap_or((text, ""));
     let digits = |text: &str| text.bytes().all(|b| b.is_ascii_digit());

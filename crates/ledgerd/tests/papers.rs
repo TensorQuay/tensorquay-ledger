@@ -1715,6 +1715,24 @@ async fn registered_from_1_march() {
     has(&text(&s, &after), &[NUMBER]);
 }
 
+/// A registration that has ended since: the paper of a day when it stood is as it was.
+#[tokio::test]
+async fn a_registration_that_ended_leaves_its_papers() {
+    let s = in_singapore().await;
+    set(&s, "tax.business_address", ADDRESS, "2024-03-01");
+    set(&s, "tax.registration_no", NUMBER, "2024-03-01");
+    set(&s, "tax.registered", "true", "2024-03-01");
+    let sold = till(
+        &s,
+        "109.00",
+        json!({"lines": [one("SHIRT-M", "109.00", "SR")], "effective_at": "2024-03-01T10:00:00+08:00"}),
+        "sold",
+    );
+    set(&s, "tax.registered", "false", "2025-01-01");
+    assert_eq!(drawn_by(&s, &sold), "sg-receipt");
+    has(&text(&s, &sold), &[NUMBER]);
+}
+
 /// Not registered: none of the plain papers says anything of GST, though the pack is there, its number and its address too.
 #[tokio::test]
 async fn not_registered_says_nothing_of_gst() {
@@ -2308,6 +2326,14 @@ async fn registered_papers_to_look_at() {
     keep(
         &given_back(&s, &sold, Some("109.00"), "sold-back"),
         "credit-note-small.pdf",
+    );
+    // forty halves are twenty shirts, and some are sold already
+    run(
+        &s,
+        "stock.receive",
+        json!({"location": "LOC-BUGIS", "supplier": "P-SUPPLY",
+               "lines": [{"sku": "SHIRT-M", "quantity": "40", "unit_cost": "20.00"}]}),
+        "more",
     );
     let lines: Vec<Value> = (0..40)
         .map(|n| {

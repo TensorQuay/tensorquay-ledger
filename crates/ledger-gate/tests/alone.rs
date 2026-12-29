@@ -609,3 +609,75 @@ async fn the_list_and_the_description_say_it() {
     );
     assert!(read(&owner, "business.describe").await["held_by_note"].is_null());
 }
+
+/// What is like a request, in the sentences somebody reads with it.
+async fn like(g: &Gate, who: &Principal, number: &str) -> Vec<String> {
+    let asked = json!({"request": number});
+    let reply = g
+        .read_as(who, "approval.get", asked.as_object().unwrap())
+        .await;
+    assert!(reply.is_ok(), "{reply:?}");
+    let found = reply.result_value().unwrap()["like"].clone();
+    let each = found.as_array().into_iter().flatten();
+    each.map(|one| one["words"].as_str().unwrap().to_string())
+        .collect()
+}
+
+/// In a business of one the owner's no is the only no there is. The agent asks again under another key: both are told of it. What the agent
+/// took back itself is told to nobody.
+#[tokio::test]
+async fn an_owner_s_own_no_is_told() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    alone(&g).await;
+    let (owner, bot) = (person("owner"), agent("owner-agent", "owner"));
+    let (first, _) = held(&g, "owner", 60_000, "j1").await;
+    ok(&g, "approval.reject", json!({"request": first}), "no").await;
+    let (second, _) = held(&g, "owner", 60_000, "j2").await;
+    for who in [&owner, &bot] {
+        let told = like(&g, who, &second).await;
+        assert!(
+            told.len() == 1
+                && told[0].starts_with(&format!("Like {first}, rejected by owner today at ")),
+            "{}: {told:?}",
+            who.actor
+        );
+    }
+    let back = request(json!({"request": second}));
+    let back = g
+        .run_as(&bot, "approval.reject", &back, Some("back"), false)
+        .await;
+    assert!(back.is_ok(), "{back:?}");
+    let (third, _) = held(&g, "owner", 60_000, "j3").await;
+    let told = like(&g, &owner, &third).await;
+    assert!(told.len() == 1 && told[0].contains(&first), "{told:?}");
+}
+
+/// What is like it is a courtesy: where it can't be asked, the request is kept all the same, and its asker reads the number.
+#[tokio::test]
+async fn a_look_that_fails_keeps_the_request() {
+    let db = TestDb::fresh().await;
+    let g = gate(&db).await;
+    alone(&g).await;
+    held(&g, "owner", 60_000, "j1").await;
+    // only the look reads the papers here
+    sqlx::query("revoke select on kernel.document from ledger_app")
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    let bot = agent("owner-agent", "owner");
+    let asked = request(cash(60_000));
+    let reply = g
+        .run_as(&bot, "journal.post", &asked, Some("j2"), false)
+        .await;
+    assert_eq!(reply.exit_code(), 3, "{reply:?}");
+    let facts = &reply.error_body().unwrap().facts;
+    assert_eq!(facts["request"], json!("APR-000002"), "{facts:?}");
+    assert!(facts.get("like").is_none(), "{facts:?}");
+    let waits: i64 =
+        sqlx::query_scalar("select count(*) from control.pending_command where status = 'pending'")
+            .fetch_one(&db.owner)
+            .await
+            .unwrap();
+    assert_eq!(waits, 2);
+}

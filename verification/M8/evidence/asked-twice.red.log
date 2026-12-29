@@ -1,0 +1,269 @@
+# evidence: asked-twice (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledger-gate --test approval_list --test alone || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test asked_twice --test approval_page || r=1; exit $r
+# when: 2026-12-29T20:57:48Z
+# commit: 82bd693f8 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 4.50s
+     Running tests/alone.rs (target/debug/build/ledger-gate/17bb87f8b13cb617/out/alone-17bb87f8b13cb617)
+
+running 14 tests
+test a_look_that_fails_keeps_the_request ... ok
+test a_person_s_own_word_counts_where_there_is_nobody_else ... ok
+test a_rule_that_refuses_refuses_the_owner_too ... ok
+test a_proposal_that_a_rule_holds_too_is_another_s ... ok
+test an_agent_whose_role_has_gone_records_nothing ... ok
+test an_agent_of_a_manager_waits_for_the_owner ... ok
+test an_owner_s_own_no_is_told ... FAILED
+test as_soon_as_there_is_somebody_it_is_theirs ... ok
+test nobody_below_the_owner_is_ever_alone ... ok
+test the_list_and_the_description_say_it ... ok
+test the_owner_decides_what_their_own_agent_asks ... ok
+test the_owner_s_own_waits_only_for_who_could ... ok
+test who_may_approve_nothing_is_not_asked ... ok
+test who_may_approve_but_not_run_it_is_nobody ... ok
+
+failures:
+
+---- an_owner_s_own_no_is_told stdout ----
+
+thread 'an_owner_s_own_no_is_told' (3340419) panicked at crates/ledger-gate/tests/alone.rs:639:9:
+owner: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_owner_s_own_no_is_told
+
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.62s
+
+error: test failed, to rerun pass `-p ledger-gate --test alone`
+     Running tests/approval_list.rs (target/debug/build/ledger-gate/d30135807f393f90/out/approval_list-d30135807f393f90)
+
+running 15 tests
+test a_paper_is_named_to_who_may_read_it ... FAILED
+test a_request_of_an_unknown_command_hides_nothing_and_can_be_ended ... ok
+test a_role_given_or_taken_later_counts ... ok
+test an_agent_gives_away_no_request_it_may_not_see ... ok
+test an_agent_says_what_waits_for_its_person ... ok
+test another_s_request_is_named_to_who_finds_it ... FAILED
+test inputs_that_cannot_be_counted_are_a_no ... ok
+test status_and_describe_say_how_many_wait ... ok
+test the_first_to_expire_is_on_top_and_a_page_goes_on ... ok
+test the_list_gives_no_input_away ... ok
+test the_list_holds_what_approval_get_answers ... ok
+test what_the_status_costs ... ignored, a measurement
+test the_status_looks_at_the_first_and_the_description_at_all ... ok
+test what_was_not_looked_at_is_not_called_nothing ... ok
+test yours_is_what_the_gate_would_say ... ok
+
+failures:
+
+---- a_paper_is_named_to_who_may_read_it stdout ----
+
+thread 'a_paper_is_named_to_who_may_read_it' (3340918) panicked at crates/ledger-gate/tests/approval_list.rs:958:5:
+assertion `left == right` failed: []
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- another_s_request_is_named_to_who_finds_it stdout ----
+
+thread 'another_s_request_is_named_to_who_finds_it' (3341261) panicked at crates/ledger-gate/tests/approval_list.rs:936:5:
+0
+
+
+failures:
+    a_paper_is_named_to_who_may_read_it
+    another_s_request_is_named_to_who_finds_it
+
+test result: FAILED. 12 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.12s
+
+error: test failed, to rerun pass `-p ledger-gate --test approval_list`
+error: 2 targets failed:
+    `-p ledger-gate --test alone`
+    `-p ledger-gate --test approval_list`
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 8.75s
+     Running tests/approval_page.rs (target/debug/build/ledgerd/6e283828d566f3b7/out/approval_page-6e283828d566f3b7)
+
+running 55 tests
+test a_code_works_once ... ok
+test a_browsers_own_forms_are_taken ... ok
+test a_connect_sign_in_serves_the_connect_page_only ... ok
+test a_committed_approval_sent_again_with_its_key_gives_its_first_answer ... ok
+test a_dry_run_rejection_through_tql_leaves_the_request_pending ... ok
+test a_dry_run_approval_through_tql_leaves_the_request_pending ... ok
+test a_key_file_not_of_64_hexadecimal_digits_stops_the_service ... ok
+test a_held_answer_carries_the_link_when_the_address_is_set ... ok
+test a_lost_key_is_taken_back_on_the_connect_page ... ok
+test a_new_enrolment_ends_the_old_one_s_sessions ... ok
+test a_new_rule_is_read_and_then_approved_in_the_same_session ... ok
+test a_page_read_before_a_rule_was_added_does_not_approve_it ... ok
+test a_page_shown_again_decides_whatever_came_since ... FAILED
+test a_page_that_is_printed_keeps_its_key ... ok
+test a_page_that_does_not_say_what_was_booked_since_approves_nothing ... FAILED
+test a_paper_the_asker_may_not_see_ends_the_press_too ... FAILED
+test a_person_makes_a_key_for_their_own_agent_shown_once ... ok
+test a_post_from_another_site_or_without_the_forms_token_decides_nothing ... ok
+test a_public_address_with_more_than_https_and_a_host_stops_the_service ... ok
+test a_revoked_enrolment_stops_at_once ... ok
+test a_request_says_money_and_time_as_a_person_does ... ok
+test a_revoked_sign_in_ends_its_open_sessions ... ok
+test a_role_at_one_shop_does_not_list_everybody_s_sign_in ... ok
+test a_second_press_after_a_refused_approval_gives_the_first_answer ... ok
+test a_second_reject_press_says_rejected_again ... ok
+test a_secret_moved_to_another_persons_row_signs_no_one_in ... ok
+test a_session_serves_one_person_one_request_for_10_minutes ... ok
+test an_agent_a_job_and_a_disabled_person_cannot_be_enrolled ... ok
+test after_a_new_rule_the_same_session_may_reject ... ok
+test an_approval_from_the_page_is_the_gates_own ... ok
+test an_approval_refused_and_sent_again_with_its_key_gives_the_first_refusal ... ok
+test an_enrolment_counts_once_a_code_confirms_it ... ok
+test an_approval_with_a_reason_asks_which_it_is ... ok
+test every_decimal_input_is_money_or_goods ... ok
+test an_enrolment_link_works_once_for_24_hours ... ok
+test five_wrong_codes_lock_the_person_out_for_15_minutes ... ok
+test nothing_of_the_request_shows_before_sign_in ... ok
+test of_two_presses_at_once_the_second_is_shown_the_first ... FAILED
+test one_made_a_manager_since_decides_on_the_page ... ok
+test one_of_an_unknown_command_is_rejected_on_the_page ... ok
+test one_past_its_time_is_still_shown_to_its_approver ... ok
+test one_who_finds_the_request_and_may_not_decide_it_is_told_so ... ok
+test only_a_person_makes_a_key_and_only_for_their_own_agent ... ok
+test the_agents_person_withdraws_on_the_page ... ok
+test the_database_counts_each_code_once_and_keeps_the_lock_whoever_asks ... ok
+test the_database_keeps_its_own_guards ... ok
+test the_page_says_the_day_and_the_agents_person_decides ... ok
+test the_page_names_every_rule_that_holds_it ... ok
+test the_page_says_the_rules_sentence ... ok
+test the_proposer_and_the_agents_person_are_refused_and_others_see_nothing ... ok
+test what_their_own_agent_proposed_is_decided_on_the_page ... FAILED
+test the_page_says_what_a_sale_comes_to_and_who_can_approve_it ... ok
+test which_agent_is_a_choice ... ok
+test who_is_alone_decides_on_the_page ... ok
+test without_a_key_no_one_is_enrolled ... ok
+
+failures:
+
+---- a_page_shown_again_decides_whatever_came_since stdout ----
+
+thread 'a_page_shown_again_decides_whatever_came_since' (3349526) panicked at crates/ledgerd/tests/approval_page.rs:3630:5:
+assertion `left == right` failed: <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Approved - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{overflow-wrap:anywhere;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}select{font-size:1.1rem;padding:.4rem;max-width:100%}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.lead{font-size:1.15rem;margin:.4rem 0}.note{color:#5a6372;font-size:.9rem;font-weight:400}form+details{margin-top:1.8rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}@media (max-width:40rem){table,tbody,tr,th,td{display:block}table{overflow:visible}th,td{border:0;padding:.2rem 0;overflow-wrap:anywhere}tr{border-top:1px solid #d5d9e0;padding:.3rem 0}.lines{margin:0}.lines .names,.lines td:empty{display:none}.lines tr:nth-child(2){border-top:0}.lines td{padding-left:7.5rem}.lines td::before{content:attr(data-name);float:left;width:7rem;margin-left:-7.5rem;color:#5a6372}.lines td::after{content:"";display:block;clear:both}}</style></head><body><h1>Approved</h1><p>APR-000001 is approved, and its command is recorded.</p></body></html>
+  left: 200
+ right: 409
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_page_that_does_not_say_what_was_booked_since_approves_nothing stdout ----
+
+thread 'a_page_that_does_not_say_what_was_booked_since_approves_nothing' (3349849) panicked at crates/ledgerd/tests/approval_page.rs:3574:9:
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Request APR-000001 - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{overflow-wrap:anywhere;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}select{font-size:1.1rem;padding:.4rem;max-width:100%}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.lead{font-size:1.15rem;margin:.4rem 0}.note{color:#5a6372;font-size:.9rem;font-weight:400}form+details{margin-top:1.8rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}@media (max-width:40rem){table,tbody,tr,th,td{display:block}table{overflow:visible}th,td{border:0;padding:.2rem 0;overflow-wrap:anywhere}tr{border-top:1px solid #d5d9e0;padding:.3rem 0}.lines{margin:0}.lines .names,.lines td:empty{display:none}.lines tr:nth-child(2){border-top:0}.lines td{padding-left:7.5rem}.lines td::before{content:attr(data-name);float:left;width:7rem;margin-left:-7.5rem;color:#5a6372}.lines td::after{content:"";display:block;clear:both}}</style></head><body><h1>Request APR-000001</h1><p>Post an entry that balances for each item and in each currency</p><p>It waits, because of: <b>sale.big: a journal command over a quantity of 2 by a manager needs approval</b> <span class="note">(<code>sale.big</code>)</span></p><p>Asked by <b>mei-agent</b>, the agent of <b>mei</b>. What follows is what the agent wrote, not the ledger:</p><table><tr><th>Kind<br><span class="note">What the entry moves</span></th><td>quantity</td></tr><tr><th>Lines<br><span class="note">The lines, at least two</span></th><td><table class="lines"><tr class="names"><th>Account</th><th>Article</th><th>Quantity</th></tr><tr><td data-name="Account">LOC-BUGIS<br><span class="note">Bugis</span></td><td data-name="Article">SHOE-38-BLK<br><span class="note">Shoe</span></td><td data-name="Quantity">-3</td></tr><tr><td data-name="Account">BND-CUSTOMERS<br><span class="note">Customers</span></td><td data-name="Article">SHOE-38-BLK<br><span class="note">Shoe</span></td><td data-name="Quantity">3</td></tr></table></td></tr></table><p>It waits until 6 January 2027, 04:57.</p><form method="post" action="/approve/APR-000001/decision"><button type="submit" disabled hidden></button><input type="hidden" name="form" value="b55676b00b358309db07913a3d877e68916f2abbe157345334f6a0b17a874be0"><input type="hidden" name="rules" value="1"><label for="reason">A reason, for a rejection</label><input id="reason" name="reason" maxlength="500" value=""><br><button type="submit" name="decision" value="approve">Approve</button> <button type="submit" name="decision" value="reject">Reject</button></form><details><summary>As it was sent</summary><p>Post an entry that balances for each item and in each currency (<code>journal.post</code>)</p><table><tr><th>kind</th><td>quantity</td></tr><tr><th>lines</th><td><table class="lines"><tr class="names"><th>account</th><th>quantity</th><th>sku</th></tr><tr><td data-name="account">LOC-BUGIS</td><td data-name="quantity">-3</td><td data-name="sku">SHOE-38-BLK</td></tr><tr><td data-name="account">BND-CUSTOMERS</td><td data-name="quantity">3</td><td data-name="sku">SHOE-38-BLK</td></tr></table></td></tr></table></details></body></html>
+
+---- a_paper_the_asker_may_not_see_ends_the_press_too stdout ----
+
+thread 'a_paper_the_asker_may_not_see_ends_the_press_too' (3350089) panicked at crates/ledgerd/tests/approval_page.rs:3721:5:
+assertion `left == right` failed: <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Approved - TensorQuay Ledger</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1d2433;background:#fbfaf7}h1{font-size:1.4rem}code{overflow-wrap:anywhere;background:#eef0f3;padding:.1rem .3rem}.qr{max-width:16rem}.qr svg{width:100%;height:auto}label{display:block;margin:.8rem 0 .3rem}*{box-sizing:border-box}input{font-size:1.4rem;letter-spacing:.2rem;width:9rem;padding:.3rem}select{font-size:1.1rem;padding:.4rem;max-width:100%}button{font-size:1rem;padding:.5rem 1.2rem;margin-top:.8rem}.lead{font-size:1.15rem;margin:.4rem 0}.note{color:#5a6372;font-size:.9rem;font-weight:400}form+details{margin-top:1.8rem}#reason{letter-spacing:0;width:100%;font-size:1rem}table{border-collapse:collapse;margin:.6rem 0;max-width:100%;display:block;overflow-x:auto}th,td{border:1px solid #d5d9e0;padding:.2rem .4rem;text-align:left;vertical-align:top}@media (max-width:40rem){table,tbody,tr,th,td{display:block}table{overflow:visible}th,td{border:0;padding:.2rem 0;overflow-wrap:anywhere}tr{border-top:1px solid #d5d9e0;padding:.3rem 0}.lines{margin:0}.lines .names,.lines td:empty{display:none}.lines tr:nth-child(2){border-top:0}.lines td{padding-left:7.5rem}.lines td::before{content:attr(data-name);float:left;width:7rem;margin-left:-7.5rem;color:#5a6372}.lines td::after{content:"";display:block;clear:both}}</style></head><body><h1>Approved</h1><p>APR-000002 is approved, and its command is recorded.</p></body></html>
+  left: 200
+ right: 409
+
+---- of_two_presses_at_once_the_second_is_shown_the_first stdout ----
+
+thread 'of_two_presses_at_once_the_second_is_shown_the_first' (3354427) panicked at crates/ledgerd/tests/approval_page.rs:3687:5:
+assertion `left == right` failed
+  left: [200, 200]
+ right: [200, 409]
+
+---- what_their_own_agent_proposed_is_decided_on_the_page stdout ----
+
+thread 'what_their_own_agent_proposed_is_decided_on_the_page' (3357705) panicked at crates/ledgerd/tests/approval_page.rs:3779:5:
+assertion `left == right` failed: {"correlation_id":"approval.approve-18f5d508a36c2f38","idempotency_key":"d1","ok":true,"result":{"balances":[{"account":"BND-CUSTOMERS","available":"1.0000","pending_out":"0.0000","quantity":"1.0000","sku":"SHOE-38-BLK"},{"account":"LOC-BUGIS","available":"4.0000","pending_out":"0.0000","quantity":"4.0000","sku":"SHOE-38-BLK"}],"because":"the request named no day: it stands on the day it was asked","document":"J-000002","entry_id":"01a2c398-2ade-728a-90fb-cce58f5f0a52","recorded_for":"2026-12-30","unit":"ROOT"},"schema_version":1,"state_token":null,"type":"result","warnings":[]}
+  left: 0
+ right: 2
+
+
+failures:
+    a_page_shown_again_decides_whatever_came_since
+    a_page_that_does_not_say_what_was_booked_since_approves_nothing
+    a_paper_the_asker_may_not_see_ends_the_press_too
+    of_two_presses_at_once_the_second_is_shown_the_first
+    what_their_own_agent_proposed_is_decided_on_the_page
+
+test result: FAILED. 50 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.73s
+
+error: test failed, to rerun pass `-p ledgerd --test approval_page`
+     Running tests/asked_twice.rs (target/debug/build/ledgerd/433e1a90d609b7c9/out/asked_twice-433e1a90d609b7c9)
+
+running 8 tests
+test a_delivery_at_another_cost_is_like_it_for_every_reader ... FAILED
+test a_day_is_the_shop_s ... FAILED
+test an_order_rejected_before_says_so ... FAILED
+test one_booked_without_a_question_is_named_by_its_paper ... FAILED
+test one_undone_is_not_like_it ... ok
+test one_sale_under_two_keys_is_told_to_both ... FAILED
+test what_waits_since_yesterday_counts_and_what_was_rejected_then_does_not ... FAILED
+test the_sum_alone_is_not_like_it ... FAILED
+
+failures:
+
+---- a_delivery_at_another_cost_is_like_it_for_every_reader stdout ----
+
+thread 'a_delivery_at_another_cost_is_like_it_for_every_reader' (3358784) panicked at crates/ledgerd/tests/asked_twice.rs:640:5:
+[]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_day_is_the_shop_s stdout ----
+
+thread 'a_day_is_the_shop_s' (3358783) panicked at crates/ledgerd/tests/asked_twice.rs:515:5:
+[]
+
+---- an_order_rejected_before_says_so stdout ----
+
+thread 'an_order_rejected_before_says_so' (3359801) panicked at crates/ledgerd/tests/asked_twice.rs:579:5:
+[]
+
+---- one_booked_without_a_question_is_named_by_its_paper stdout ----
+
+thread 'one_booked_without_a_question_is_named_by_its_paper' (3359804) panicked at crates/ledgerd/tests/asked_twice.rs:420:5:
+[]
+
+---- one_sale_under_two_keys_is_told_to_both stdout ----
+
+thread 'one_sale_under_two_keys_is_told_to_both' (3360270) panicked at crates/ledgerd/tests/asked_twice.rs:352:36:
+no entry found for key
+
+---- what_waits_since_yesterday_counts_and_what_was_rejected_then_does_not stdout ----
+
+thread 'what_waits_since_yesterday_counts_and_what_was_rejected_then_does_not' (3360714) panicked at crates/ledgerd/tests/asked_twice.rs:544:5:
+[]
+
+---- the_sum_alone_is_not_like_it stdout ----
+
+thread 'the_sum_alone_is_not_like_it' (3360712) panicked at crates/ledgerd/tests/asked_twice.rs:481:5:
+assertion `left == right` failed: and Ben's, which waits
+  left: 0
+ right: 3
+
+
+failures:
+    a_day_is_the_shop_s
+    a_delivery_at_another_cost_is_like_it_for_every_reader
+    an_order_rejected_before_says_so
+    one_booked_without_a_question_is_named_by_its_paper
+    one_sale_under_two_keys_is_told_to_both
+    the_sum_alone_is_not_like_it
+    what_waits_since_yesterday_counts_and_what_was_rejected_then_does_not
+
+test result: FAILED. 1 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.20s
+
+error: test failed, to rerun pass `-p ledgerd --test asked_twice`
+error: 2 targets failed:
+    `-p ledgerd --test approval_page`
+    `-p ledgerd --test asked_twice`
+# ----
+# exit code: 1

@@ -220,7 +220,9 @@ What waits for its person waits for a manager or the owner where that person may
 else who could give it, that is you. What you do yourself isn't held: the answer says which rule would have asked another person. As soon as
 somebody else could approve it, such as a manager, both wait for them. One whose own limit is lower than the amount could not, so it stays yours.
 - **You decide it on the approval page,** where there is one and you are enrolled: `tql approval approve` then gives you the link and decides nothing.
-  Without a page your key alone decides, and the answer says so. **Keep your own key away from your agent:** whoever holds it decides in your name.
+  So it is with whatever your own agent may only ask for, also where others could decide it.
+  Without a page your key alone decides, and the answer says so. **Keep your own key away from your agent:** whoever holds it decides in your name,
+  and need not even ask. The surest is a computer, or a user of the computer, of the agent's own.
 - **Two names of your own?** If you work as `mei` and keep `owner` for the settings, you aren't alone for the ledger: what Mei's agent asks waits
   for the owner. Sign in as the owner to decide it.
 
@@ -247,6 +249,17 @@ paid". Whoever set the rule wrote that sentence; "The rule, word for word" under
 shop's packs bring theirs from Sales 1.3 and Stock 1.2: an earlier install gets them with `ledgerd pack upgrade`.
 The decision is the same as `tql approval approve`, with the same checks: the person who asked, or the person an agent
 asked for, does not decide, unless [nobody else could](#what-your-agent-may-do).
+
+**The same asked twice.** An agent that sends a command again under another key, or two people who enter one sale, make two requests. Under the sum the
+page then says "Like APR-000012, approved by mei today at 14:02 (S-000123)", and so do `tql approval list` and `tql approval get`. The agent reads it in the answer to
+its command, with the way to take it back. It is a sentence and no refusal: two customers do buy the same shoe on one day.
+- **Like it** is the same command at the same place, for the same sum and the same goods, on the same day. How it is paid, a note or a discount written otherwise don't
+  count. Two customers, two orders or two bank references are two things. What still waits counts from any day. A delivery goes by its goods alone.
+- **An order that was rejected before** and stands in the next file again is asked again: "This order was rejected by mei on 27 December 2026 at 14:02 (APR-000031)".
+  Your own no to your agent is told as well; what the agent took back itself isn't.
+- **When one like it is booked while your page is open,** Approve decides nothing yet: the page shows it, and the next press decides, whatever is booked in between.
+- **From ten booked on, one line stands for all:** "Like it 200 times the same day, last S-000812 today at 14:02". What waits still is named beside it.
+- **You are told of what you may see,** and only while a request waits. What an agent books without asking, within its limits, isn't compared.
 
 **What is approved later stands on the day it was asked.** A refund asked on Monday and approved on Wednesday is recorded on Monday, where the
 command takes a day and the request named none; the page, `tql approval list` and `tql approval get` say the day while it waits. The

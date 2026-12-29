@@ -9,6 +9,7 @@
 //!   a request this version can't run has `problem`, why, and is nobody's to approve; it can be rejected
 //!   status.get, business.describe: `waiting`, how many are yours; `waiting_for_your_person` for an agent; not there when none is;
 //!   `waiting_or_more` beside it when not all were looked at
+//!   `like` on a line that waits, as in `approval.get`: what is like it, as far as the reader finds it
 
 use ledger_api::{CommandRequest, ErrorCode, Reply};
 use ledger_gate::{Gate, Principal};
@@ -885,4 +886,125 @@ async fn what_the_status_costs() {
             );
         }
     }
+}
+
+/// The sentences and the numbers of what is like a request, as `approval.get` tells somebody.
+async fn like(g: &Gate, who: &Principal, number: &str) -> Vec<Value> {
+    let asked = json!({"request": number});
+    let reply = g
+        .read_as(who, "approval.get", asked.as_object().unwrap())
+        .await;
+    assert!(reply.is_ok(), "{} {number}: {reply:?}", who.actor);
+    let found = reply.result_value().unwrap()["like"].clone();
+    found.as_array().cloned().unwrap_or_default()
+}
+
+/// Asked twice, and each reader is named only what they find themselves: every request with `approval.get`. The list says the same.
+#[tokio::test]
+async fn another_s_request_is_named_to_who_finds_it() {
+    let db = TestDb::fresh().await;
+    let g = shop(&db).await;
+    // what agent-b asked for already, asked by its person too; and mgr's own, a second time
+    for (who, inputs, key) in [
+        (person("mgr-b"), cash_at("SHOP-B", 70_000), "twice-1"),
+        (person("mgr"), cash_at("ROOT", 123_456), "twice-2"),
+    ] {
+        let reply = run(&g, &who, "journal.post", inputs, key).await;
+        assert_eq!(reply.exit_code(), 3, "{reply:?}");
+    }
+    let (mut named, mut kept_back) = (0, 0);
+    for who in everybody() {
+        let answer = listed(&g, &who, json!({})).await;
+        let finds = numbers(&answer);
+        for line in answer["requests"].as_array().unwrap() {
+            let number = line["request"].as_str().unwrap();
+            let found = like(&g, &who, number).await;
+            let on_the_line = line["like"].as_array().cloned().unwrap_or_default();
+            assert_eq!(on_the_line, found, "{} {number}", who.actor);
+            for one in &found {
+                let other = one["request"].as_str().unwrap().to_string();
+                assert!(finds.contains(&other), "{} is told of {other}", who.actor);
+                named += 1;
+            }
+            // four of the seven have their like one
+            let has_one =
+                ["APR-000001", "APR-000004", "APR-000006", "APR-000007"].contains(&number);
+            assert!(has_one || found.is_empty(), "{number}: {found:?}");
+            kept_back += usize::from(has_one && found.is_empty());
+        }
+    }
+    assert!(named >= 4, "{named}");
+    // agent-b finds its own request alone, and not that its person asked the same
+    assert!(kept_back >= 1);
+    assert_eq!(
+        like(&g, &agent("agent-b", "mgr-b"), "APR-000004").await,
+        Vec::<Value>::new()
+    );
+    assert_eq!(like(&g, &person("mgr-b"), "APR-000004").await.len(), 1);
+}
+
+/// A paper is named to who may read it. To anybody else the answer is as if there were none.
+#[tokio::test]
+async fn a_paper_is_named_to_who_may_read_it() {
+    let db = TestDb::fresh().await;
+    let g = shop(&db).await;
+    let theirs = person("mgr-b");
+    let before = like(&g, &theirs, "APR-000002").await;
+    assert!(before.is_empty(), "{before:?}");
+    let paper = ok(&g, "journal.post", cash_at("SHOP-B", 60_000), "booked").await;
+    // at the other shop, the same sum is another entry
+    ok(&g, "journal.post", cash_at("SHOP-A", 60_000), "elsewhere").await;
+    let told = like(&g, &theirs, "APR-000002").await;
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert_eq!(
+        (&told[0]["document"], &told[0]["status"], &told[0]["by"]),
+        (&paper["document"], &json!("recorded"), &json!("owner")),
+        "{told:?}"
+    );
+    // cora decides and sees the shops, and may not read papers: neither a paper by itself nor one beside its request is named
+    let cora = one_with_a_limit(&g, json!({"amount_minor": "10000000", "currency": "SGD"})).await;
+    let mut twins = Vec::new();
+    for key in ["twin-1", "twin-2"] {
+        let reply = run(&g, &theirs, "journal.post", cash_at("SHOP-B", 90_000), key).await;
+        let held = reply.error_body().unwrap().facts["request"].clone();
+        twins.push(held.as_str().unwrap().to_string());
+    }
+    let yes = json!({"request": twins[0]});
+    let approved = ok(&g, "approval.approve", yes, "twin-yes").await;
+    let read = json!({"number": paper["document"]});
+    let reply = g
+        .read_as(&cora, "document.get", read.as_object().unwrap())
+        .await;
+    assert_eq!(
+        reply.error_body().unwrap().code,
+        ErrorCode::Forbidden,
+        "{reply:?}"
+    );
+    assert_eq!(like(&g, &cora, "APR-000002").await, Vec::<Value>::new());
+    let told = like(&g, &cora, &twins[1]).await;
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert_eq!(
+        (&told[0]["request"], &told[0]["document"]),
+        (&json!(twins[0]), &Value::Null),
+        "{told:?}"
+    );
+    let reads = json!({"role": "counter", "resource": "read:document.get", "scope": "all"});
+    ok(&g, "permission.set", reads, "reads").await;
+    let told = like(&g, &cora, "APR-000002").await;
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert_eq!(told[0]["document"], paper["document"], "{told:?}");
+    let told = like(&g, &cora, &twins[1]).await;
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert!(told[0]["document"].is_string(), "{told:?} {approved}");
+    // the role goes: their own request they find still, the paper no more
+    let grant: String = sqlx::query_scalar(
+        "select g.id::text from control.role_grant g join foundation.actor a on a.business_id = g.business_id and a.id = g.actor_id \
+          where a.code = 'mgr-b'",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    ok(&g, "role.revoke", json!({"grant": grant}), "gone").await;
+    assert_eq!(like(&g, &theirs, "APR-000002").await, Vec::<Value>::new());
+    assert_eq!(like(&g, &person("owner"), "APR-000002").await.len(), 1);
 }

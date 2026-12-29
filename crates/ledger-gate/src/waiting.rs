@@ -213,6 +213,7 @@ impl Gate {
         let rules = self.rules().await?;
         let (mut shown, mut looked_at, mut more) = (Vec::new(), 0, false);
         let others = Others::default();
+        let reader = self.reader(principal).await?;
         'pages: loop {
             let page = self.requests_after(status, after.as_deref()).await?;
             let last = (page.len() as i64) < STEP;
@@ -228,7 +229,10 @@ impl Gate {
                     .found(principal, "approval.get", &one.number, &one.whose)
                     .await?;
                 if theirs {
-                    shown.push(self.request_line(principal, &one, &rules, &others).await?);
+                    shown.push(
+                        self.request_line(&reader, principal, &one, &rules, &others)
+                            .await?,
+                    );
                 }
             }
             if last {
@@ -248,6 +252,7 @@ impl Gate {
     /// One request, as the list says it.
     async fn request_line(
         &self,
+        reader: &alike::Reader,
         principal: &Principal,
         one: &Listed,
         rules: &Value,
@@ -261,6 +266,7 @@ impl Gate {
             .map(|code| rule_said(a_list(&rules["rules"]).map_or(&[][..], Vec::as_slice), code))
             .collect();
         let mut tx = self.session(principal).await?;
+        let like = self.like_ones(&mut tx, reader, &one.number).await?;
         // a day nobody can read is the approval's to refuse, not the list's
         let inputs = match self.catalogue().command(command) {
             // the day it will stand on, also where the request named none
@@ -312,6 +318,7 @@ impl Gate {
         if let Some(day) = day {
             line["day"] = json!(day.words);
         }
+        alike::tell(&like, &mut line);
         if waits && let Some(public) = &self.public {
             line["approval_url"] = json!(format!("{public}/approve/{}", one.number));
         }

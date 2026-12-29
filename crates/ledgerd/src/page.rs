@@ -15,7 +15,8 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use ledger_gate::handlers::NO_PAGE_KEY;
 use ledger_gate::{
-    CONNECT, Confirmation, Enrolment, PageConnect, PageDecision, PageSignIn, PageView, page_form_of,
+    CONNECT, Confirmation, Enrolment, PageConnect, PageDecision, PageSignIn, PageView, READ_AGAIN,
+    page_form_of,
 };
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -550,6 +551,14 @@ fn request_page(request: &Value, token: &str) -> String {
         };
         format!("<p class=\"lead\"><b>{}</b></p>{then}", escaped(glance))
     });
+    // the same asked twice: before anything else of it, as on a phone it has to stand on the first screen (M8)
+    for like in request["like"].as_array().into_iter().flatten() {
+        let words = like["words"].as_str().unwrap_or_default();
+        body.push_str(&format!("<p class=\"like\"><b>{}.</b></p>", escaped(words)));
+    }
+    if let Some(more) = request["like_more"].as_u64() {
+        body.push_str(&format!("<p class=\"like\">And {more} more like it.</p>"));
+    }
     if let Some(line) = request["most_off"].as_str() {
         body.push_str(&format!("<p>The most off one line: {}</p>", escaped(line)));
     }
@@ -703,12 +712,13 @@ fn request_page(request: &Value, token: &str) -> String {
             // decides nothing (M8)
             body.push_str(&format!(
             "<form method=\"post\" action=\"/approve/{number}/decision\"><button type=\"submit\" disabled hidden></button><input type=\"hidden\" name=\"form\" \
-             value=\"{form}\"><input type=\"hidden\" name=\"rules\" value=\"{named}\"><label for=\"reason\">{reason}</label><input id=\"reason\" \
+             value=\"{form}\"><input type=\"hidden\" name=\"rules\" value=\"{named}\"><input type=\"hidden\" name=\"like\" value=\"{like}\"><label for=\"reason\">{reason}</label><input id=\"reason\" \
              name=\"reason\" maxlength=\"500\" value=\"{written}\"><br>\
              {approve}\
              <button type=\"submit\" name=\"decision\" value=\"reject\">{reject}</button></form>",
             number = escaped(&number),
             named = request["rules"].as_array().map_or(1, Vec::len),
+            like = escaped(request["like_booked"].as_str().unwrap_or_default()),
             written = escaped(request["reason_written"].as_str().unwrap_or_default()),
             form = page_form_of(token),
         ));
@@ -881,6 +891,14 @@ pub(crate) async fn decision_post(
     let rules_shown = field(&body, "rules")
         .and_then(|shown| shown.parse().ok())
         .unwrap_or(1);
+    // and which like it as booked; a page that doesn't say named none
+    let like_shown: Vec<String> = field(&body, "like")
+        .unwrap_or_default()
+        .split_whitespace()
+        .map(str::to_string)
+        .collect();
+    // a page that was shown again for one like it stays one, whatever sends it back next
+    let again = like_shown.iter().any(|seen| seen == READ_AGAIN);
     match service
         .gate
         .decide_on_page(
@@ -890,14 +908,23 @@ pub(crate) async fn decision_post(
             approve,
             reason.as_deref(),
             rules_shown,
+            &like_shown,
         )
         .await
     {
         Ok(PageDecision::LookAgain) => {
-            shown_again(&service, request, &token, ANOTHER_RULE, None).await
+            shown_again(&service, request, &token, ANOTHER_RULE, None, again).await
         }
         Ok(PageDecision::WhichIsIt) => {
-            shown_again(&service, request, &token, WHICH_IS_IT, reason.as_deref()).await
+            shown_again(
+                &service,
+                request,
+                &token,
+                WHICH_IS_IT,
+                reason.as_deref(),
+                again,
+            )
+            .await
         }
         Ok(PageDecision::Done(reply)) => {
             if approve
@@ -905,7 +932,13 @@ pub(crate) async fn decision_post(
                     .error_body()
                     .is_some_and(|error| error.code == ledger_api::ErrorCode::NeedsApproval)
             {
-                shown_again(&service, request, &token, ANOTHER_RULE, None).await
+                shown_again(&service, request, &token, ANOTHER_RULE, None, again).await
+            } else if reply
+                .error_body()
+                .and_then(|error| error.rule.as_ref())
+                .is_some_and(|rule| rule.id == ledger_gate::LIKE_ONE_SINCE)
+            {
+                shown_again(&service, request, &token, LIKE_ONE, None, true).await
             } else if reply.is_ok() {
                 let what = if approve {
                     format!("{request} is approved, and its command is recorded.")
@@ -1006,17 +1039,19 @@ async fn closed(service: &Shared, request: &str, token: &str, why: &str) -> Opti
 
 const ANOTHER_RULE: &str =
     "Not approved yet: another rule holds this now. Read the rules below, and decide again.";
+const LIKE_ONE: &str = "Not approved yet: one like it was booked since this page was opened. Read it below: your next press decides.";
 const WHICH_IS_IT: &str = "Nothing is decided yet. You wrote a reason and pressed Approve: which is it? A reason goes with a rejection. \
                            To approve, empty the field and press Approve again.";
 
 /// The request again, for the same session to decide, and why: one more rule held it than the page named, or it can't be told what
-/// was meant; then with the reason that was written (M8).
+/// was meant; then with the reason that was written (M8). `again`: it was shown again for one like it, and its next press decides.
 async fn shown_again(
     service: &Shared,
     request: &str,
     token: &str,
     why: &str,
     written: Option<&str>,
+    again: bool,
 ) -> Response {
     let session = match service.gate.page_session(token, request, None).await {
         Ok(Some(session)) => session,
@@ -1036,6 +1071,10 @@ async fn shown_again(
     {
         Ok(PageView::Request(mut shown)) => {
             shown["reason_written"] = Value::from(written);
+            if again {
+                let booked = shown["like_booked"].as_str().unwrap_or_default();
+                shown["like_booked"] = Value::from(format!("{booked} {READ_AGAIN}"));
+            }
             page(
                 StatusCode::CONFLICT,
                 &format!("Request {request}"),

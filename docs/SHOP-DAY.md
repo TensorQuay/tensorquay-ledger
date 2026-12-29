@@ -158,6 +158,9 @@ tql approval list
 tql approval approve --request <its number>
 ```
 
+If you are enrolled on the page, what your own agent asked is decided there only: the answer gives you the link, and so does
+`tql approval list` for each that waits (`approval_url`).
+
 ## Money that isn't a sale
 
 Three things the till doesn't see. Each is an entry of its own, in cents: what comes in, and the same with a minus where it goes out.

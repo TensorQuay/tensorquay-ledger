@@ -65,8 +65,8 @@ breaks "the held answer without the sentence" $G \
   '        let judged = self.with_sentences(&mut tx, judged).await?;' \
   '        let _ = self.with_sentences(&mut tx, judged.clone()).await?;'
 breaks "the rule list without the sentence" $G \
-  "'condition', x.condition ->> 'text', 'sentence', v.inputs ->> 'words')" \
-  "'condition', x.condition ->> 'text', 'sentence', v.inputs ->> 'no')"
+  "'condition', x.condition ->> 'text', 'sentence', (select v.inputs ->> 'words' from" \
+  "'condition', x.condition ->> 'text', 'sentence', (select v.inputs ->> 'no' from"
 breaks "what a rule really does left out of the list" $G \
   'rule["worked_out"] = json!(rules::worked_out(&rule));' \
   'rule["worked_out"] = json!(rules::words(&rule));'

@@ -80,8 +80,8 @@ breaks 'what somebody asked themselves is never theirs' $G \
   'if own && proposed {' \
   'if own {'
 breaks 'a key decides where there is a page' $G \
-  'if alone && !on_page {' \
-  'if alone && on_page {'
+  'if (alone || their_agents) && on_page.is_none() {' \
+  'if (alone || their_agents) && on_page.is_some() {'
 breaks 'the answer doesn'\''t say that a key decided' $G \
   'done.warnings.extend(by_key);' \
   'let _ = by_key;'

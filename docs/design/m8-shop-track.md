@@ -1138,9 +1138,9 @@ verification report; one pull request.
 | T11 | A business of one person and a rule that asks for approval (section 34) | GAT-031 to GAT-033 |
 | T12 | Our own books: the install, the opening, a month, the second reader's differences closed (decision 0021) | Section 9.1 |
 | T14a | The compact MCP at `/mcp/compact`: `ledger_commands`, `ledger_describe`, `ledger_run`, through the same gate and envelope (decision 0019) | With its detail |
-| T14b | The reference generator: `reference/<area>.md` from `describe`, written again when a pack or a module changes | With its detail |
+| T14b | The reference generator: `reference/<area>.md` from `describe`. **Not built:** `ledger_describe` and `tql describe` answer it from the installed Ledger (decision 0019, the note at point 4) | None |
 | T14c | `scripts/agent-plugin` through the Agent's admin API (a dry run against a recorded copy of it); the static `tql` and the environment image | With its detail |
-| T14d | The owner bound at install from their Agent account; "Connect my agent" on the approval page | With its detail |
+| T14d | "Connect my agent" on the approval page. The owner bound at install from their Agent account is **not built**: the owner collects their key there too (decision 0019, the note at point 8) | With its detail |
 | T14e | A person and their agent read the requests they made (`approval.get`); the TLS change if the founder agrees | With its detail |
 | T14f | The joint test with TensorQuay Agent: owner and clerk, each case judged from what the Ledger recorded | With its detail |
 | T13 | Exit: DEP-003 (each module alone), the summary, the hand-check sheet rehearsed, the re-estimate | DEP-003 |
@@ -5243,7 +5243,7 @@ and a test names both.
 ### 34.4 Not in it
 
 - **The answer to a held command** names who may approve by their role; whether their limit is enough is asked when it is decided, and the list and the page name only who could.
-- **A second look at a request that was asked twice** (an agent under two keys): nobody else looks here.
+- **A second look at a request that was asked twice** (an agent under two keys): section 37.
 - **A page that shows what would happen now,** the result of a dry run beside the inputs.
 - **A question in the guided set-up:** "From what amount do you want to be asked before your agent moves money?" The manual gives the rule.
 
@@ -5266,3 +5266,34 @@ An undoing takes back what a line moved. Where goods were sold in between at an 
 - **The bound:** the costs of the deliveries that stand (`kernel.paid_for`), a unit each, with half a cent a unit for rounding. Within it nothing is touched, so undoing the last thing done gives the books back to the cent.
 - **An entry of its own,** without a paper (section 35), as a line that undoes is the exact opposite of its line, and only after the last one is what is left known. On the undoing's day, or at the last moment the variant was valued, if that is later.
 - **Locks:** the money balances it may write are taken before the first entry, in the order every entry takes them.
+
+## 37. The same asked twice
+
+A second command under another key is a second command, and right so. But who says yes to the second should hear of the first: somebody who decides alone confirmed one sale twice.
+
+- **The sum alone says "like" to nearly everything:** in a made-up shop with 500 sales a day, 98 of 100 sales have another of the same sum that day. With the same goods it is 3 of 100, and from S$150.00 on 2 of 1,000. A sentence that stands everywhere is read by nobody.
+- **Like it** (`ledger-gate`, `alike.rs`): the same command, place and sum, the same day by the shop's clock, and the same goods by SKU and quantity. A command without goods goes by its inputs. Free words, the day and the way it is paid don't count. What names something must not contradict: named on one side only is like.
+- **What still waits counts from any day,** as both can be booked today. Not what ran out, was undone, or was taken back by its asker itself. The no of a person to their own agent is told: in a business of one there is no other.
+- **The look comes after the request is kept,** in a session of its own: one that fails costs the sentence and not the request.
+- **A sum that is a cost is left out for every reader** (a delivery, a loss): if the owner's answer differed from the clerk's, the difference would tell the cost.
+- **Named is what the reader finds anyway,** a request by `approval.get` and a paper by `document.get`, and nothing hints at the rest.
+- **Told, never refused:** on the page under the sum, in `approval.get` and `approval.list`, and in the answer to who asks, with the command that takes it back.
+- **The press is judged where it is booked.** The page's form carries the numbers of what it named as booked. Under the business's write lock, in the transaction that books, the look is taken again, as the person sees; what the page didn't name ends the press (`approval.like-one-since`), the request stays open and the page is shown again.
+- **Sent back once.** A counter with ten products sells the same every minute, so a press sent back each time would never get through. The page shown again carries a mark in its form, and its press decides.
+- **From ten booked on, one line stands for all of them,** with their number; what waits still is named beside it.
+- **A file's own rows don't look:** the import tells of a held row by its number alone, so nobody would read it.
+- **The person's own agent:** what an agent may only propose is decided on the page as well, where there is one and the person is enrolled (section 34 had it for who is alone).
+
+**Not in it.**
+- An approval by `tql approval approve` is not sent back for one booked since: no page showed anything.
+- An agent that books the same twice within its limits: nobody is asked, so nobody reads.
+- The same thing by two commands, a sale and an invoice, isn't compared; nor is a paper that one side names by its number and the other by its key.
+- Who holds the person's key need not ask at all. No page mends that; the manual says to keep it away from the agent.
+
+| Case | What | Test |
+|---|---|---|
+| GAT-035 | one sale under two keys, told to who asks and who decides | `asked_twice.rs`, `one_sale_under_two_keys_is_told_to_both` |
+| GAT-035 | booked without a question; undone; the sum alone; a day; what waits; a rejected order; a delivery's cost | `asked_twice.rs` |
+| GAT-035 | named to who may see it | `alone.rs`, `an_owner_s_own_no_is_told`, `a_look_that_fails_keeps_the_request`; `approval_list.rs`, `another_s_request_is_named_to_who_finds_it`, `a_paper_is_named_to_who_may_read_it` |
+| GAT-036 | a page that doesn't say it; two presses at once | `approval_page.rs`, `a_page_that_does_not_say_what_was_booked_since_approves_nothing`, `a_page_shown_again_decides_whatever_came_since`, `of_two_presses_at_once_the_second_is_shown_the_first`, `a_paper_the_asker_may_not_see_ends_the_press_too` |
+| GAT-037 | their own agent's proposal, on the page | `approval_page.rs`, `what_their_own_agent_proposed_is_decided_on_the_page` |

@@ -7,7 +7,7 @@
 // approved, 1 otherwise.
 //
 // More requests after these are only looked at, on a screen 360 px wide: for each it prints a line `at 360 px: {...}` with
-// what stands out over the edge, or has to be scrolled sideways. It decides nothing about them. One that begins with a
+// what stands out over the edge, or has to be scrolled sideways, and where the sentence of what is like it stands. It decides nothing about them. One that begins with a
 // slash is a page of the service, `/connect`: its line begins with that address.
 //
 //   node owner-browser.js <folder> <enrol-link-file> <https-address> <request> <spki-sha256-base64> [<request or /page>...]
@@ -80,7 +80,9 @@ const tooWide = `(() => {
     const r = e.getBoundingClientRect(), inside = getComputedStyle(e).display !== 'inline' && !e.matches('input,select,textarea');
     return r.right > screen + 0.5 || r.left < -0.5 || (inside && e.scrollWidth > e.clientWidth + 1);
   });
-  return JSON.stringify({ screen, page: document.documentElement.scrollWidth, elements: seen.length,
+  const like = document.querySelector('p.like'), approve = document.querySelector('button[value=approve]');
+  const edge = (e, side) => e ? Math.round(e.getBoundingClientRect()[side] + scrollY) : null;
+  return JSON.stringify({ screen, tall: innerHeight, like_ends: edge(like, 'bottom'), approve_begins: edge(approve, 'top'), page: document.documentElement.scrollWidth, elements: seen.length,
     text: document.body.innerText.replace(/\\s+/g, ' '), too_wide: out.slice(0, 8).map(e => e.tagName + ' ' + e.innerText.slice(0, 40)) });
 })()`;
 

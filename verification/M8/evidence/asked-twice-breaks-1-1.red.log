@@ -1,0 +1,41 @@
+# evidence: asked-twice-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/asked-twice-mutations.sh the list of the rules reads every event the sum alone is like it two customers are one one that is named and one that is not are two a free word makes it another why goods went is a free word another sum is like it what a delivery cost counts what waits since yesterday is not like it what was decided on another day is like it
+# when: 2026-12-29T21:11:39Z
+# commit: 82bd693f8 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/asked-twice-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   the list of the rules reads every event: 1 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+CAUGHT   the sum alone is like it: 3 test(s) fail (asked every test)
+           a_delivery_at_another_cost_is_like_it_for_every_reader
+           alike::tests::a_sale_is_known_by_its_goods
+           the_sum_alone_is_not_like_it
+CAUGHT   two customers are one: 5 test(s) fail (asked every test)
+           alike::tests::a_sale_is_known_by_its_goods
+           alike::tests::all_that_is_left_of_a_paper_is_like_its_lines
+           alike::tests::two_that_name_something_else_are_two
+           an_order_rejected_before_says_so
+           the_sum_alone_is_not_like_it
+CAUGHT   one that is named and one that is not are two: 3 test(s) fail (asked every test)
+           alike::tests::a_sale_is_known_by_its_goods
+           alike::tests::without_goods_the_inputs_decide_but_no_free_words
+           the_sum_alone_is_not_like_it
+CAUGHT   a free word makes it another: 2 test(s) fail (asked every test)
+           alike::tests::an_entry_is_known_by_its_lines_in_any_order
+           alike::tests::without_goods_the_inputs_decide_but_no_free_words
+CAUGHT   why goods went is a free word: 1 test(s) fail (asked every test)
+           alike::tests::two_that_name_something_else_are_two
+CAUGHT   another sum is like it: 1 test(s) fail (asked every test)
+           the_sum_alone_is_not_like_it
+CAUGHT   what a delivery cost counts: 2 test(s) fail (asked every test)
+           a_delivery_at_another_cost_is_like_it_for_every_reader
+           a_paper_is_named_to_who_may_read_it
+CAUGHT   what waits since yesterday is not like it: 1 test(s) fail (asked every test)
+           what_waits_since_yesterday_counts_and_what_was_rejected_then_does_not
+CAUGHT   what was decided on another day is like it: 1 test(s) fail (asked every test)
+           what_waits_since_yesterday_counts_and_what_was_rejected_then_does_not
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1
