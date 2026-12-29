@@ -822,6 +822,91 @@ async fn orders_the_books_don_t_have() {
     assert_eq!(about_the_payout(&s).await, None, "every row has its order");
 }
 
+/// An order cancelled before any file had it is never booked: its charge and its refund come to nothing, and nobody is asked for a file
+/// that would change nothing. What stands beside them is asked about as ever.
+#[tokio::test]
+async fn an_order_that_came_to_nothing_asks_nobody() {
+    let s = shop().await;
+    let cells = [
+        moved("P1", "charge", "#1001", "109.00", "3.00", "106.00"),
+        moved("P1", "refund", "#1001", "-109.00", "0.00", "-109.00"),
+        moved("P1", "charge", "#1002", "109.00", "3.00", "106.00"),
+        moved("P1", "refund", "#1002", "-108.99", "0.00", "-108.99"),
+        moved("P1", "charge", "#1003", "218.00", "0.00", "218.00"),
+    ];
+    let (seen, done) = payouts(&s, &cells, json!({}), "a").await;
+    assert_eq!(done["counts"], json!({"applied": 5}), "{done}");
+    // the preview names it, and announces no question that doesn't come
+    let row = &seen["rows"][0];
+    assert!(row["note"].as_str().unwrap().contains("#1001"), "{seen}");
+    let announced = row["asks"].as_str().unwrap();
+    assert!(
+        announced.contains("#1002") && !announced.contains("#1001"),
+        "{seen}"
+    );
+    let asked = about_the_payout(&s).await.unwrap();
+    assert!(
+        asked.contains("charge #1002 109.00, refund #1002 -108.99, charge #1003 218.00")
+            && !asked.contains("#1001"),
+        "a cent is not nothing: {asked}"
+    );
+    // the fee the platform kept is a cost all the same: 6.00, less the tax in it
+    assert_eq!(minor(&s, "FEES").await, 550);
+}
+
+/// The charge comes with one payout and the refund with the next: asked about until then, and then no more. Another platform's order of the
+/// same name is another order.
+#[tokio::test]
+async fn the_refund_comes_with_a_later_payout() {
+    let s = shop().await;
+    let charge = [moved("P1", "charge", "#1001", "109.00", "0.00", "109.00")];
+    payouts(&s, &charge, json!({}), "a").await;
+    assert!(
+        about_the_payout(&s)
+            .await
+            .unwrap()
+            .contains("charge #1001 109.00")
+    );
+    let refund = |payout| {
+        [
+            moved(payout, "refund", "#1001", "-109.00", "0.00", "-109.00"),
+            moved(payout, "charge", "#1004", "327.00", "0.00", "327.00"),
+        ]
+    };
+    payouts(&s, &refund("M1"), json!({"source": "market"}), "b").await;
+    let asked: Vec<String> = sqlx::query_scalar(
+        "select sentence from control.task where status = 'open' and subject_key like 'sales.payout:%' order by subject_key",
+    )
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap();
+    assert!(
+        asked.len() == 2
+            && asked[0].contains("charge #1001 109.00")
+            && asked[1].contains("refund #1001 -109.00"),
+        "{asked:?}"
+    );
+    let (seen, _) = payouts(&s, &refund("P2"), json!({}), "c").await;
+    let announced = seen["rows"][0]["asks"].as_str().unwrap();
+    assert!(
+        announced.contains("#1004") && !announced.contains("#1001"),
+        "{seen}"
+    );
+    let asked: Vec<String> = sqlx::query_scalar(
+        "select sentence from control.task where status = 'open' and subject_key like 'sales.payout:%' order by subject_key",
+    )
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap();
+    assert!(
+        asked.len() == 2
+            && asked[0].contains("refund #1001 -109.00")
+            && asked[1].contains("charge #1004 327.00")
+            && !asked[1].contains("#1001"),
+        "the first payout asks nothing any more, and the third of its other order: {asked:?}"
+    );
+}
+
 /// A sale recorded once more takes the payout rows of the one it stands for, and its question.
 #[tokio::test]
 async fn an_order_recorded_again_keeps_its_payouts() {

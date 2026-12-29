@@ -127,6 +127,8 @@ pub struct Week {
     pub waits: Vec<String>,
     /// Orders of which money was given back without goods: a person is asked, until somebody answers.
     pub without_goods: Vec<String>,
+    /// Orders the books never had, whose money stands in the payouts so far and doesn't come to nothing: a person is asked about them there too.
+    pub paid_unbooked: Vec<String>,
 }
 
 /// Rounded half up; both above zero.
@@ -510,10 +512,8 @@ impl Platform {
                 books.returned.insert(n);
                 self.comes_back(&self.refunds[n], &day, &mut books)?;
             }
-            files.insert(
-                "payouts.csv".to_string(),
-                self.payouts_file(now, &day, &mut books),
-            );
+            let (payouts, paid_unbooked) = self.payouts_file(now, &day, &mut books);
+            files.insert("payouts.csv".to_string(), payouts);
             let mut accounts = books.accounts.clone();
             let worth = |article: &Article| books.goods.value(&article.code);
             accounts.insert("INVENTORY".into(), self.articles.iter().map(worth).sum());
@@ -543,6 +543,7 @@ impl Platform {
                     .count(),
                 not_booked: asked,
                 waits,
+                paid_unbooked,
                 without_goods: (self.orders.iter())
                     .filter(|order| order.late.is_some_and(|(at, _)| at <= now))
                     .map(|order| format!("#{}", order.number))
@@ -791,7 +792,12 @@ impl Platform {
     }
 
     /// Every movement of money so far. What moved in one week reaches the bank on the Wednesday after it, as one payout.
-    fn payouts_file(&self, now: i64, day: &impl Fn(i64) -> String, books: &mut Books) -> String {
+    fn payouts_file(
+        &self,
+        now: i64,
+        day: &impl Fn(i64) -> String,
+        books: &mut Books,
+    ) -> (String, Vec<String>) {
         // when, what, whose, how much, the platform's fee
         let mut moved: Vec<(i64, &str, i64, i64, i64)> = Vec::new();
         for order in &self.orders {
@@ -829,6 +835,7 @@ impl Platform {
             "Transaction Date,Type,Order,Payout Status,Payout Date,Payout ID,Amount,Fee,Net,Currency",
         )];
         let mut paid_out = BTreeSet::new();
+        let mut came: BTreeMap<i64, i64> = BTreeMap::new();
         for (at, kind, order, amount, fee) in moved {
             let week = at.div_euclid(WEEK);
             let bank = (week + 1) * WEEK + 2 * DAY + 6 * 60;
@@ -849,6 +856,9 @@ impl Platform {
                 money(fee),
                 money(amount - fee)
             ));
+            if there {
+                *came.entry(order).or_default() += amount;
+            }
             if there && !books.paid_out.contains(&week) {
                 paid_out.insert(week);
                 books.add("PLATFORM-CLEARING", -amount);
@@ -857,7 +867,15 @@ impl Platform {
             }
         }
         books.paid_out.extend(paid_out);
-        rows.join("\n") + "\n"
+        let never_booked = |number: i64| {
+            let place = self.orders.iter().position(|order| order.number == number);
+            place.is_some_and(|place| !books.sales.contains_key(&place))
+        };
+        let unbooked = (came.iter())
+            .filter(|(number, came)| **came != 0 && never_booked(**number))
+            .map(|(number, _)| format!("#{number}"))
+            .collect();
+        (rows.join("\n") + "\n", unbooked)
     }
 }
 

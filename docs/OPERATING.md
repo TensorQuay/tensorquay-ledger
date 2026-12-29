@@ -712,7 +712,9 @@ A file is brought in by steps: upload, map, preview, apply (M7, tasks 6a to 6d).
 - **A platform's payouts:** `--kind payout_transactions`, the export of all transactions. Each payout becomes one record; rows
   not paid out yet are skipped. The file can't show whether rows are missing: compare the net the preview says with your bank,
   or give it, for a file of one payout: `--fixed "bank_net:119.45"`. A chargeback, a fee or a repayment is booked, and a task
-  asks what it was. So is a row whose order Ledger doesn't have: bring in the orders file, and the row finds it.
+  asks what it was. So is a row whose order Ledger doesn't have: bring in the orders file, and the row finds it. An order that was charged and
+  given back whole before any file had it is not booked and not asked about. If it had been sent, its goods are missing: so bring in the
+  orders before the payouts, and old orders too when the preview's note names some.
 - **Money the platform gave back and the books don't have** opens one task a sale. Record the refund (`tql refund record`) and
   it closes itself. If no goods came back into it, the task says which journal to post; then the owner closes it.
 - **Refunds you keep a list of:** `--kind refunds`, with the columns `refund` (its own id), `order`, `refunded_at`, `sku`,

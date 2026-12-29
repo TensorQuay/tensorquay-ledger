@@ -14,13 +14,14 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0091_platform_files.sql
 M=crates/ledger-mod-sales/migrations/0010_files.sql
+NP=crates/ledger-mod-sales/migrations/0015_nothing_to_place.sql
 N=crates/ledger-mod-stock/migrations/0008_files.sql
 P=crates/ledger-mod-sales/src/payouts.rs
 R=crates/ledger-mod-sales/src/refunds.rs
 L=crates/ledger-mod-stock/src/files.rs
 C=crates/ledger-mod-sales/src/cells.rs
 G=crates/ledger-gate/src/imports.rs
-files="$K $M $N $P $R $L $C $G"
+files="$K $M $NP $N $P $R $L $C $G"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -93,12 +94,12 @@ breaks 'two dates in one payout' $C \
 breaks 'a row without a payout is a fault though it waits' $G \
   '            match columns.nameless(page.kind.kind, &values) {' \
   '            match columns.nameless(page.kind.kind, &values).filter(|_| false) {'
-breaks 'a payout'\''s rows ask nobody' $M \
+breaks 'a payout'\''s rows ask nobody' $NP \
   '  perform mod_sales.payout_settle((r ->> '\''document_id'\'')::uuid, true);' \
   '  perform 1;'
-breaks 'a row without its order left out of the task' $M \
-  '             and (x.kind = '\''adjustment'\'' or (x.order_ref is not null and x.order_document_id is null))) t;' \
-  '             and x.kind = '\''adjustment'\'') t;'
+breaks 'a row without its order left out of the task' $NP \
+  'or (x.order_ref is not null and x.order_document_id is null' \
+  'or (x.order_ref is null and x.order_document_id is null'
 breaks 'a row without its order not said in the preview' $P \
   '    if !unfound.is_empty() {' \
   '    if false {'
@@ -108,7 +109,7 @@ breaks 'an order that comes later takes no row' $M \
 breaks 'an order recorded again leaves its payouts behind' $M \
   '    update mod_sales.payout_transaction t set order_document_id = sale where t.business_id = b and t.order_document_id = instead_of;' \
   '    perform 1;'
-breaks 'a payout under another source is booked twice' $M \
+breaks 'a payout under another source is booked twice' $NP \
   'd.source is distinct from ours and d.status not in' \
   'false and d.status not in'
 breaks 'another platform'\''s payout of that number is this one' $P \
@@ -117,10 +118,10 @@ breaks 'another platform'\''s payout of that number is this one' $P \
 breaks 'a GST column unread in silence' $P \
   '            .any(|header| matches!(plain_word(header).as_str(), "gst" | "vat"));' \
   '            .any(|_| false);'
-breaks 'the platform'\''s reserve asks a person' $M \
+breaks 'the platform'\''s reserve asks a person' $NP \
   '   where x.business_id = b and x.document_id = payout and x.platform_type is not null and x.platform_type <> '\''reserved_funds'\''' \
   '   where x.business_id = b and x.document_id = payout and x.platform_type is not null'
-breaks 'the platform'\''s word dropped' $M \
+breaks 'the platform'\''s word dropped' $NP \
   '            m -> '\''transactions'\'' -> ((t ->> '\''line'\'')::integer - 1) ->> '\''platform_type'\'');' \
   '            null);'
 breaks 'the two figures added up' $M \
@@ -228,7 +229,7 @@ breaks 'r1 is another refund than R1' $M \
 breaks 'a payout by hand is booked again by the file' $P \
   '.find(|other| other["net_minor"].as_i64() == Some(net))' \
   '.find(|_| false)'
-breaks 'a payout without a source isn'\''t looked for' $M \
+breaks 'a payout without a source isn'\''t looked for' $NP \
   'd.source is distinct from ours and d.status not in' \
   'd.source <> ours and d.source <> '\''payouts'\'' and d.status not in'
 

@@ -1,0 +1,106 @@
+# evidence: nothing-to-place (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledgerd --test platform_files || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test online_world || r=1; exit $r
+# when: 2026-12-29T12:59:06Z
+# commit: 5ef5cff3 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 4.05s
+     Running tests/platform_files.rs (target/debug/build/ledgerd/f4144c93182e50bb/out/platform_files-f4144c93182e50bb)
+
+running 30 tests
+test a_chargeback_asks_a_person ... ok
+test a_file_of_two_payouts ... ok
+test a_payout_by_hand_is_not_booked_again_by_the_file ... ok
+test a_gst_column_is_said_to_be_unread ... ok
+test a_payout_the_file_can_t_vouch_for ... ok
+test a_payout_cut_short_then_whole ... ok
+test a_payout_under_another_source ... ok
+test a_refund_by_hand_is_not_booked_again_by_the_list ... ok
+test a_shelf_list_made_by_hand ... ok
+test an_exchange_hides_no_refund ... ok
+test an_order_recorded_again_keeps_its_payouts ... ok
+test an_id_is_one_refund_s ... ok
+test an_order_that_came_to_nothing_asks_nobody ... FAILED
+test costs_need_every_shop ... ok
+test nothing_is_opened_on_its_way ... ok
+test imp_020_the_opening ... ok
+test orders_the_books_don_t_have ... ok
+test refunds_by_file ... ok
+test rows_not_paid_out_yet ... ok
+test sal_012_by_file ... ok
+test sim_019_not_restocked_and_two_refunds_in_one ... ok
+test sim_021_a_payout_with_a_refunded_order ... ok
+test the_first_stock_once_more ... ok
+test the_question_about_a_cost_stays_until_there_is_one ... ok
+test the_question_is_not_asked_twice ... ok
+test the_refund_closes_the_question ... ok
+test the_refund_comes_with_a_later_payout ... FAILED
+test two_files_as_exported ... ok
+test units_without_a_cost_are_said_to_be ... ok
+test what_an_inventory_file_can_t_say ... ok
+
+failures:
+
+---- an_order_that_came_to_nothing_asks_nobody stdout ----
+
+thread 'an_order_that_came_to_nothing_asks_nobody' (477467) panicked at crates/ledgerd/tests/platform_files.rs:843:5:
+{"batch":"IMP-000001","counts":{"would_be_done":5},"from":1,"groups":1,"kind":"payout_transactions","mapped_by":"owner","mapping_digest":"6959dde19c9d66031e44861902a01f29c8cdda38720bb493e5a89e8ab862fce57753cd7cb7bc6df5ab0a7982126536515e8ca906177f01d515eb7bffbce9b1ae","more":false,"note":null,"rows":[{"asks":"What were these? charge #1001 109.00, refund #1001 -109.00, charge #1002 109.00, refund #1002 -108.99, charge #1003 218.00","command":"payout.record","name":"P1","note":"paid 2026-01-10: 5 rows, gross 218.01, fees 6.00, net 212.01. Compare 212.01 with your bank: this file can't show whether rows are missing. 5 of its rows name orders the books don't have (#1001 109.00, #1001 -109.00, #1002 109.00, #1002 -108.99, #1003 218.00): bring in the orders file first","outcome":"would_be_done","row":1,"rows":[1,2,3,4,5]}],"state":"previewed","through":5,"total_rows":5,"uploaded_by":"owner"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_refund_comes_with_a_later_payout stdout ----
+
+thread 'the_refund_comes_with_a_later_payout' (480547) panicked at crates/ledgerd/tests/platform_files.rs:891:5:
+{"batch":"IMP-000003","counts":{"would_be_done":2},"from":1,"groups":1,"kind":"payout_transactions","mapped_by":"owner","mapping_digest":"6959dde19c9d66031e44861902a01f29c8cdda38720bb493e5a89e8ab862fce57753cd7cb7bc6df5ab0a7982126536515e8ca906177f01d515eb7bffbce9b1ae","more":false,"note":null,"rows":[{"asks":"What were these? refund #1001 -109.00, charge #1004 327.00","command":"payout.record","name":"P2","note":"paid 2026-01-10: 2 rows, gross 218.00, fees 0.00, net 218.00. Compare 218.00 with your bank: this file can't show whether rows are missing. 2 of its rows name orders the books don't have (#1001 -109.00, #1004 327.00): bring in the orders file first","outcome":"would_be_done","row":1,"rows":[1,2]}],"state":"previewed","through":2,"total_rows":2,"uploaded_by":"owner"}
+
+
+failures:
+    an_order_that_came_to_nothing_asks_nobody
+    the_refund_comes_with_a_later_payout
+
+test result: FAILED. 28 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.00s
+
+error: test failed, to rerun pass `-p ledgerd --test platform_files`
+error: 1 target failed:
+    `-p ledgerd --test platform_files`
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 0.56s
+     Running tests/online_world.rs (target/debug/build/ledgerd/a58c5b2cffc6092f/out/online_world-a58c5b2cffc6092f)
+
+running 3 tests
+test and_one_that_is_registered_for_tax ... FAILED
+test an_online_shop_agrees_with_its_platform_every_week ... FAILED
+test and_one_that_sells_what_it_has_not_got ... FAILED
+
+failures:
+
+---- and_one_that_is_registered_for_tax stdout ----
+
+thread 'and_one_that_is_registered_for_tax' (481097) panicked at crates/ledgerd/tests/online_world.rs:461:54:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_online_shop_agrees_with_its_platform_every_week stdout ----
+
+thread 'an_online_shop_agrees_with_its_platform_every_week' (481096) panicked at crates/ledgerd/tests/online_world.rs:461:54:
+called `Option::unwrap()` on a `None` value
+
+---- and_one_that_sells_what_it_has_not_got stdout ----
+
+thread 'and_one_that_sells_what_it_has_not_got' (482874) panicked at crates/ledgerd/tests/online_world.rs:461:54:
+called `Option::unwrap()` on a `None` value
+
+
+failures:
+    an_online_shop_agrees_with_its_platform_every_week
+    and_one_that_is_registered_for_tax
+    and_one_that_sells_what_it_has_not_got
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.88s
+
+error: test failed, to rerun pass `-p ledgerd --test online_world`
+error: 1 target failed:
+    `-p ledgerd --test online_world`
+# ----
+# exit code: 1

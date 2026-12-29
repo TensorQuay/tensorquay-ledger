@@ -20,7 +20,7 @@ The test is an owner's morning: each file is uploaded, mapped as proposed, looke
 - what was sold on each day;
 - how many orders were booked, and how many of them have no day of sending, those that were cancelled among them;
 - which orders are refused the first time, as their goods are still on their way back;
-- what a person is asked, by its order, and that nothing else is open but for payouts (see "Not done").
+- what a person is asked, by its order, and that nothing else is open.
 
 **Three shops, six weeks each:** one not registered for GST, one registered, and one that sells on when its shelf is empty. Each week's file of orders overlaps the weeks before, and each file comes twice.
 
@@ -34,7 +34,7 @@ Orders not paid, or paid a day later; cancelled before the file was read and aft
 |---|---|
 | An order refused as its goods weren't there yet was refused for ever, also once they had come | mended, `row-tried-again.md` |
 | Each known order of a file read every order of the shop: in the fourth week the file could not be applied any more | mended, `known-orders.md` |
-| An order cancelled before any file had it is never booked, but its charge and its refund stand in a payout. A person is asked to bring in its file, which changes nothing: the two come to nothing | open, see "Not done" |
+| An order cancelled before any file had it is never booked, but its charge and its refund stand in a payout. A person was asked to bring in its file, which changed nothing: the two come to nothing | mended, `nothing-to-place.md` |
 | The platform lists the newest order first. What one buyer sent back and the next one bought is refused in the first pass, as the refund stands in another file | the same files once more, and it is booked. The key says which orders wait; the test holds that no other does, and none after the second time |
 
 ## Evidence
@@ -49,7 +49,6 @@ Orders not paid, or paid a day later; cancelled before the file was read and aft
 
 ## Not done
 
-- **A payout with an order that was cancelled before any file had it** leaves a question nobody can answer. The world leaves the questions about payouts out until that is mended.
 - **It is our platform, not a real one.** The columns are as their makers describe them. That a real shop's files are read is known when one is.
 - **The order of the files matters to the average cost,** as in any ledger that books what it is told when it is told. The key books in the ledger's order.
 - **No report counts the orders not shipped.** The books keep the day of each; the platform itself shows what waits.
