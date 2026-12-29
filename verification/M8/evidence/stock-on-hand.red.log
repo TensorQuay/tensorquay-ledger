@@ -1,0 +1,244 @@
+# evidence: stock-on-hand (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/capped cargo test --no-fail-fast -p ledger-kernel --test test_databases || r=1; scripts/capped cargo test --no-fail-fast -p ledger-gate --test measure_windows --test holds || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test till_guard --test fashion || r=1; exit $r
+# when: 2026-12-29T17:23:06Z
+# commit: b67f29c90 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+    Finished `test` profile [unoptimized] target(s) in 0.77s
+     Running tests/test_databases.rs (target/debug/build/ledger-kernel/47b0e7ecb481a955/out/test_databases-47b0e7ecb481a955)
+
+running 4 tests
+test each_half_of_the_cleanup_rule_keeps_what_is_not_a_stale_test_database ... ok
+test a_test_database_is_dropped_when_its_test_is_done ... ok
+test no_statement_is_compiled_first ... FAILED
+test making_a_test_database_drops_no_template ... ok
+
+failures:
+
+---- no_statement_is_compiled_first stdout ----
+
+thread 'no_statement_is_compiled_first' (2288120) panicked at crates/ledger-kernel/tests/test_databases.rs:154:9:
+assertion `left == right` failed
+  left: "on"
+ right: "off"
+
+
+failures:
+    no_statement_is_compiled_first
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.18s
+
+error: test failed, to rerun pass `-p ledger-kernel --test test_databases`
+error: 1 target failed:
+    `-p ledger-kernel --test test_databases`
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+    Finished `test` profile [unoptimized] target(s) in 5.63s
+     Running tests/holds.rs (target/debug/build/ledger-gate/a053e7cb4425a286/out/holds-a053e7cb4425a286)
+
+running 13 tests
+test a_dry_run_of_a_hold_post_writes_nothing ... ok
+test a_hold_that_does_not_exist_is_named_and_a_part_of_uneven_lines_is_refused ... ok
+test a_whole_post_posts_every_line_as_held_and_money_is_held_alike ... ok
+test ker_013_a_hold_reserves_what_it_takes_and_posts_nothing ... ok
+test ker_014_a_part_post_releases_the_rest_and_a_void_releases_all ... ok
+test ker_015_a_posted_entry_may_not_take_what_a_hold_reserved ... ok
+test ker_015_two_callers_and_the_last_item ... ok
+test ker_019_a_hold_beyond_what_is_available_is_refused ... ok
+test ker_020_posting_more_than_the_hold_is_refused_and_the_hold_is_unchanged ... ok
+test ker_021_a_hold_is_resolved_once ... ok
+test ker_014_expiry_is_an_event_of_the_job_actor_and_the_hold_counts_until_then ... ok
+test ker_026_two_entries_locking_the_same_balances_in_opposite_order_both_finish ... ok
+test the_service_role_may_call_exactly_the_kernel_doors ... FAILED
+
+failures:
+
+---- the_service_role_may_call_exactly_the_kernel_doors stdout ----
+
+thread 'the_service_role_may_call_exactly_the_kernel_doors' (2290590) panicked at crates/ledger-gate/tests/holds.rs:535:5:
+assertion `left == right` failed
+  left: ["control.add_follow_up", "control.add_role", "control.applied_profile", "control.apply_import", "control.approvers", "control.calculation_context", "control.calculation_schema", "control.cancel_import", "control.cannot_be_made", "control.clear_job_runs", "control.close_follow_up", "control.close_import", "control.close_request", "control.close_task", "control.command_context", "control.credentials", "control.define_calculation", "control.define_measure", "control.define_named_field", "control.define_named_measure", "control.define_rate_table", "control.due_follow_ups", "control.due_requests", "control.expire_request", "control.explain", "control.expression_rules", "control.feed_cursor_of", "control.find_rate_row", "control.flag_value", "control.follow_up_done", "control.follow_up_held", "control.follow_up_of_request", "control.grant_role", "control.hold_by_more", "control.hold_command", "control.import_groups", "control.import_page", "control.install_named_measure", "control.install_named_subject", "control.job_begin", "control.job_end", "control.job_runs", "control.judge", "control.keep_refusal", "control.last_job_runs", "control.lock_value", "control.log_access", "control.log_read", "control.map_import", "control.may_set_field", "control.module_pack_held", "control.move_feed_cursor", "control.moves_of_request", "control.nightly_due", "control.open_request", "control.open_task", "control.pack_object_use", "control.preview_import", "control.profile_of", "control.profile_settings", "control.recheck_values", "control.record_checkpoint", "control.record_derivation", "control.record_fields_on", "control.refusal_of", "control.report_differences", "control.report_guessing", "control.request_end", "control.request_moves", "control.retire_measure", "control.retire_report", "control.retire_rule", "control.revoke_grant", "control.row_tries", "control.save_report", "control.set_any_rule", "control.set_permission", "control.set_rate_row", "control.set_rule", "control.set_setting", "control.setting_in_force", "control.setting_labels", "control.setting_on", "control.sign_ins", "control.task_in_reach", "control.there", "control.unfinished_imports", "control.unset_setting", "control.upload_import", "foundation.credential_used", "foundation.decide_page_session", "foundation.enrolment_waiting", "foundation.holds_class", "foundation.open_enrolment", "foundation.open_page_session", "foundation.page_session_of", "foundation.record_sign_in", "foundation.schema_version", "foundation.sees_own_event", "foundation.sees_unit", "foundation.session_business_is", "foundation.sign_in_code_of", "foundation.verify_credential", "kernel.add_account", "kernel.add_actor", "kernel.add_dimension_value", "kernel.add_field", "kernel.add_item", "kernel.add_record", "kernel.add_unit", "kernel.add_variants", "kernel.add_version", "kernel.answer_external_id", "kernel.append_event", "kernel.attributes_seen", "kernel.bought_from", "kernel.change_field", "kernel.check_custom", "kernel.close_dimension_value", "kernel.close_unit", "kernel.close_variant", "kernel.confirm_sign_in", "kernel.custom_seen", "kernel.define_dimension", "kernel.define_field", "kernel.disable_actor", "kernel.done_today_at", "kernel.enrol_sign_in", "kernel.entry_lands", "kernel.erase_person", "kernel.erasure_says", "kernel.event_listed", "kernel.issue_credential", "kernel.lock_versions", "kernel.may_be_reversed", "kernel.merge_party", "kernel.money_moved", "kernel.move_unit", "kernel.never_costed", "kernel.open_unit", "kernel.post_entry", "kernel.reconcile", "kernel.rename_field", "kernel.resolve_hold", "kernel.restore_field", "kernel.retire_dimension", "kernel.retire_field", "kernel.reverse_event", "kernel.revoke_credential", "kernel.revoke_sign_in", "kernel.same_inputs", "kernel.set_custom", "kernel.set_custom_personal", "kernel.set_document_status", "kernel.set_line_custom", "kernel.take_back_credential", "kernel.undo", "kernel.units_written", "kernel.update_dimension_value", "kernel.update_field", "kernel.update_record", "kernel.update_unit", "kernel.verify_chain", "kernel.verify_chain_part", "kernel.verify_rows"]
+ right: ["control.add_follow_up", "control.add_role", "control.applied_profile", "control.apply_import", "control.approvers", "control.balances_in_doubt", "control.calculation_context", "control.calculation_schema", "control.cancel_import", "control.cannot_be_made", "control.clear_job_runs", "control.close_follow_up", "control.close_import", "control.close_request", "control.close_task", "control.command_context", "control.credentials", "control.define_calculation", "control.define_measure", "control.define_named_field", "control.define_named_measure", "control.define_rate_table", "control.due_follow_ups", "control.due_requests", "control.expire_request", "control.explain", "control.expression_rules", "control.feed_cursor_of", "control.find_rate_row", "control.flag_value", "control.follow_up_done", "control.follow_up_held", "control.follow_up_of_request", "control.grant_role", "control.hold_by_more", "control.hold_command", "control.import_groups", "control.import_page", "control.install_named_measure", "control.install_named_subject", "control.job_begin", "control.job_end", "control.job_runs", "control.judge", "control.keep_refusal", "control.last_job_runs", "control.lock_value", "control.log_access", "control.log_read", "control.map_import", "control.may_set_field", "control.module_pack_held", "control.move_feed_cursor", "control.moves_of_request", "control.nightly_due", "control.open_request", "control.open_task", "control.pack_object_use", "control.preview_import", "control.profile_of", "control.profile_settings", "control.recheck_values", "control.record_checkpoint", "control.record_derivation", "control.record_fields_on", "control.refusal_of", "control.report_differences", "control.report_guessing", "control.request_end", "control.request_moves", "control.retire_measure", "control.retire_report", "control.retire_rule", "control.revoke_grant", "control.row_tries", "control.save_report", "control.set_any_rule", "control.set_permission", "control.set_rate_row", "control.set_rule", "control.set_setting", "control.setting_in_force", "control.setting_labels", "control.setting_on", "control.sign_ins", "control.task_in_reach", "control.there", "control.unfinished_imports", "control.unset_setting", "control.upload_import", "foundation.credential_used", "foundation.decide_page_session", "foundation.enrolment_waiting", "foundation.holds_class", "foundation.open_enrolment", "foundation.open_page_session", "foundation.page_session_of", "foundation.record_sign_in", "foundation.schema_version", "foundation.sees_own_event", "foundation.sees_unit", "foundation.session_business_is", "foundation.sign_in_code_of", "foundation.verify_credential", "kernel.add_account", "kernel.add_actor", "kernel.add_dimension_value", "kernel.add_field", "kernel.add_item", "kernel.add_record", "kernel.add_unit", "kernel.add_variants", "kernel.add_version", "kernel.answer_external_id", "kernel.append_event", "kernel.attributes_seen", "kernel.bought_from", "kernel.change_field", "kernel.check_custom", "kernel.close_dimension_value", "kernel.close_unit", "kernel.close_variant", "kernel.confirm_sign_in", "kernel.custom_seen", "kernel.define_dimension", "kernel.define_field", "kernel.disable_actor", "kernel.done_today_at", "kernel.enrol_sign_in", "kernel.entry_lands", "kernel.erase_person", "kernel.erasure_says", "kernel.event_listed", "kernel.issue_credential", "kernel.lock_versions", "kernel.may_be_reversed", "kernel.merge_party", "kernel.money_moved", "kernel.move_unit", "kernel.nearer_now", "kernel.never_costed", "kernel.open_unit", "kernel.post_entry", "kernel.reconcile", "kernel.rename_field", "kernel.resolve_hold", "kernel.restore_field", "kernel.retire_dimension", "kernel.retire_field", "kernel.reverse_event", "kernel.revoke_credential", "kernel.revoke_sign_in", "kernel.same_inputs", "kernel.set_custom", "kernel.set_custom_personal", "kernel.set_document_status", "kernel.set_line_custom", "kernel.take_back_credential", "kernel.undo", "kernel.units_written", "kernel.update_dimension_value", "kernel.update_field", "kernel.update_record", "kernel.update_unit", "kernel.verify_chain", "kernel.verify_chain_part", "kernel.verify_rows"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_service_role_may_call_exactly_the_kernel_doors
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.35s
+
+error: test failed, to rerun pass `-p ledger-gate --test holds`
+     Running tests/measure_windows.rs (target/debug/build/ledger-gate/f50699e0a14bffa6/out/measure_windows-f50699e0a14bffa6)
+
+running 16 tests
+test a_window_ends_today_while_the_period_is_running ... ok
+test a_window_needs_its_days_and_gives_one_figure ... ok
+test measure_install_checks_its_filter_and_window ... ok
+test rpt_016_sell_through_for_a_season_equals_the_key ... ok
+test rpt_017_no_stock_and_nothing_received_is_not_an_error ... ok
+test rpt_018_a_fixed_filter_never_widens_the_scope ... ok
+test rpt_019_before_period_with_nothing_before_is_zero ... ok
+test rpt_020_an_exchange_of_sizes_nets_to_zero_for_the_item ... ok
+test rpt_024_in_stock_on_a_day_is_the_balance_less_what_came_after ... ok
+test rpt_025_the_balances_give_what_the_lines_add_up_to ... ok
+test rpt_027_the_answer_says_when_the_balances_are_in_doubt ... FAILED
+test rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines ... FAILED
+test the_database_checks_a_filter_and_window_whatever_calls ... ok
+test rpt_029_the_way_from_the_beginning_gives_what_the_lines_add_up_to ... ok
+test trailing_28_days_ends_on_the_periods_last_day ... ok
+test timing_of_a_before_period_question ... ok
+
+failures:
+
+---- rpt_027_the_answer_says_when_the_balances_are_in_doubt stdout ----
+
+thread 'rpt_027_the_answer_says_when_the_balances_are_in_doubt' (2291648) panicked at crates/ledger-gate/tests/measure_windows.rs:1194:5:
+assertion `left == right` failed
+  left: None
+ right: Some("These figures may be wrong: they are made from the balances, and the last nightly comparison of the balances with the entries, of 30 December 2026, found 1 difference in the whole business")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines stdout ----
+
+thread 'rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines' (2291646) panicked at crates/ledger-gate/tests/measure_windows.rs:1147:9:
+assertion `left == right` failed: ("owner", "on_hand_start", "account", None, "2083-01", true): [{"account":"LOC-A","on_hand_start":"22.0000"},{"account":"LOC-B","on_hand_start":"6.0000"}], then [{"account":"LOC-A","on_hand_start":"22.0000"},{"account":"LOC-B","on_hand_start":"6.0000"}]
+  left: false
+ right: true
+
+
+failures:
+    rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines
+    rpt_027_the_answer_says_when_the_balances_are_in_doubt
+
+test result: FAILED. 14 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.76s
+
+error: test failed, to rerun pass `-p ledger-gate --test measure_windows`
+error: 2 targets failed:
+    `-p ledger-gate --test holds`
+    `-p ledger-gate --test measure_windows`
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 10.21s
+     Running tests/fashion.rs (target/debug/build/ledgerd/683c40d75bce699e/out/fashion-683c40d75bce699e)
+
+running 40 tests
+test a_business_does_not_change_the_core_s_words ... ok
+test a_customers_name_is_never_on_a_report ... ok
+test a_file_of_doubtful_figures_comes_with_a_word ... FAILED
+test a_measure_of_the_business_with_and_without_a_label ... ok
+test a_percentage_of_a_percentage_is_warned_of ... ok
+test a_page_says_the_last_day_it_counts ... ok
+test a_refusal_takes_no_number ... ok
+test a_place_out_of_reach_has_no_name ... ok
+test a_retired_variant_field_is_not_read ... ok
+test a_subject_s_variant_column_is_checked_and_groups ... ok
+test a_variant_field_grouping_respects_scope ... ok
+test a_unit_goes_with_the_meaning ... ok
+test a_variant_field_of_a_class_not_held ... ok
+test a_variant_without_the_attribute ... ok
+test an_item_has_its_name_in_the_journal_and_in_the_purchases ... ok
+test an_item_named_anew_has_its_new_name ... ok
+test an_upgrade_keeps_a_report_of_the_business_s_own ... ok
+test an_upgrade_stops_at_a_measure_of_the_business_s_own_before_it_begins ... ok
+test another_item_unless_set ... ok
+test every_report_of_every_pack_is_a_page_for_a_person ... ok
+test fsh_001_an_exchange_after_the_window ... ok
+test fsh_002_an_exchange_for_another_item ... ok
+test fsh_003_an_exchange_to_a_dearer_size ... ok
+test fsh_004_an_exchange_to_a_cheaper_size ... ok
+test fsh_008_the_window_30_from_1_march ... ok
+test fsh_006_the_pack_removed_while_items_hold_a_season ... ok
+test grouped_by_a_variant_field ... ok
+test half_a_metre_is_not_rounded_away ... ok
+test item_code_is_a_grouping ... ok
+test no_variant_column_no_variant_grouping ... ok
+test names_are_for_who_may_read_the_list ... ok
+test no_window_unless_set ... ok
+test rpt_020_an_exchange_by_size_and_item ... ok
+test the_pack_s_measures_answer ... ok
+test the_pack_installs_and_goes ... ok
+test the_stock_of_the_first_day_is_there_to_sell ... ok
+test the_window_read_on_the_exchange_s_day ... ok
+test the_words_count_the_record_type ... ok
+test the_window_s_bounds ... ok
+test today_is_the_business_s_own_day ... ok
+
+failures:
+
+---- a_file_of_doubtful_figures_comes_with_a_word stdout ----
+
+thread 'a_file_of_doubtful_figures_comes_with_a_word' (2295570) panicked at crates/ledgerd/tests/fashion.rs:1716:5:
+["", ""]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_file_of_doubtful_figures_comes_with_a_word
+
+test result: FAILED. 39 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 52.62s
+
+error: test failed, to rerun pass `-p ledgerd --test fashion`
+     Running tests/till_guard.rs (target/debug/build/ledgerd/acd45ef4f2397b18/out/till_guard-acd45ef4f2397b18)
+
+running 29 tests
+test a_chain_of_exchanges_is_one_paper ... ok
+test a_clerk_and_their_agent_share_the_number ... ok
+test a_clerk_learns_no_cost ... ok
+test a_figure_in_a_time_is_none ... ok
+test a_credit_is_judged_like_money_back ... ok
+test a_manager_is_warned_not_stopped ... ok
+test a_refund_that_keeps_the_goods ... ok
+test a_void_is_a_credit ... ok
+test an_agent_undoes_no_sale ... ok
+test an_exchange_does_not_wash_the_way ... ok
+test an_exchange_has_its_discount_judged ... ok
+test an_invoice_s_payments_are_its_ways ... ok
+test an_old_shop_is_not_read_through_for_one_command ... FAILED
+test an_upgrade_from_1_3 ... ok
+test describe_lists_the_facts ... ok
+test money_goes_back_the_way_it_came ... ok
+test no_function_asks_the_events_id_for_each_row ... ok
+test no_cost_says_nothing ... ok
+test the_discounts_together ... ok
+test staff_have_a_number_a_day ... ok
+test the_words_say_the_whole ... ok
+test two_halves_are_one ... ok
+test under_cost_every_way ... ok
+test under_its_cost ... ok
+test undone_and_given_again ... ok
+test undoing_has_a_number_a_day ... ok
+test what_a_sale_s_entry_holds ... ok
+test voids_have_a_number_a_day ... ok
+test who_decides_reads_the_loss ... ok
+
+failures:
+
+---- an_old_shop_is_not_read_through_for_one_command stdout ----
+
+thread 'an_old_shop_is_not_read_through_for_one_command' (2310144) panicked at crates/ledgerd/tests/till_guard.rs:1730:5:
+one command, of an old shop: [
+    "stock report.run: 15058 rows of kernel.entry",
+    "stock report.run: 40135 rows of kernel.entry_line",
+]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_old_shop_is_not_read_through_for_one_command
+
+test result: FAILED. 28 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.42s
+
+error: test failed, to rerun pass `-p ledgerd --test till_guard`
+error: 2 targets failed:
+    `-p ledgerd --test fashion`
+    `-p ledgerd --test till_guard`
+# ----
+# exit code: 1

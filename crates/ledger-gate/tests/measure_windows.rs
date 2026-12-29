@@ -753,3 +753,474 @@ async fn the_database_checks_a_filter_and_window_whatever_calls() {
         assert!(refused.contains(words), "{filter} / {window}: {refused}");
     }
 }
+
+/// Days counted from the business's today, as it writes them.
+async fn days_from_today(db: &TestDb, days: &[i32]) -> Vec<String> {
+    sqlx::query_scalar(
+        "select to_char((now() at time zone 'Asia/Singapore')::date + n, 'YYYY-MM-DD') from unnest($1::int[]) with ordinality x(n, at) order by at",
+    )
+    .bind(days)
+    .fetch_all(&db.owner)
+    .await
+    .unwrap()
+}
+
+/// `n` scarves from the suppliers to SHOP-A's place on a day; below zero, back. Half an hour into the day, which is the day before in
+/// Greenwich.
+async fn scarves(g: &Gate, day: &str, n: i64) {
+    ok(
+        g,
+        "journal.post",
+        json!({"kind": "quantity", "unit": "SHOP-A", "effective_at": format!("{day}T00:30:00+08:00"), "lines": [
+            {"account": "BND-SUPPLIERS", "sku": "SCARF-1", "quantity": (-n).to_string()},
+            {"account": "LOC-A", "sku": "SCARF-1", "quantity": n.to_string()}]}),
+        &format!("scarf-{day}"),
+    )
+    .await;
+}
+
+/// Ten scarves came 27 days ago, three went 23 days ago, two are booked ahead in 13 days, so the balance is nine from now on (RPT-024). In
+/// stock are ten on the day after they came, seven today, nine on the day the two come.
+#[tokio::test]
+async fn rpt_024_in_stock_on_a_day_is_the_balance_less_what_came_after() {
+    let db = TestDb::fresh().await;
+    let (g, _installer) = shop(&db).await;
+    let days = days_from_today(&db, &[-27, -26, -23, -22, 0, 12, 13]).await;
+    for (day, n) in [(&days[0], 10), (&days[2], -3), (&days[6], 2)] {
+        scarves(&g, day, n).await;
+    }
+    for (day, there) in days.iter().zip([10, 10, 7, 7, 7, 7, 9]) {
+        let got = answer(
+            &g,
+            "owner",
+            json!({"measures": ["on_hand_end"], "where": "item = SCARF-1", "period": day}),
+        )
+        .await;
+        assert_eq!(
+            one(&got)["on_hand_end"],
+            json!(there.to_string()),
+            "{day}: {got}"
+        );
+    }
+}
+
+/// What the lines themselves add up to, for each place and article: before a day, and from it to another. `unit` and `actor` keep it to the
+/// places of one shop, or to what one person posted.
+async fn by_the_lines(
+    db: &TestDb,
+    from: &str,
+    to: &str,
+    unit: Option<&str>,
+    actor: Option<&str>,
+) -> Vec<(String, String, String, String)> {
+    sqlx::query_as(
+        "select a.code, v.sku, coalesce(sum(l.quantity) filter (where d.day < $1::date), 0)::numeric(28, 4)::text, \
+                coalesce(sum(l.quantity) filter (where d.day >= $1::date), 0)::numeric(28, 4)::text \
+           from kernel.entry e join kernel.entry_line l on l.entry_id = e.id join kernel.account a on a.id = l.account_id \
+           join kernel.item_variant v on v.id = l.variant_id join foundation.org_unit u on u.id = a.org_unit_id \
+           join kernel.event n on n.id = e.event_id join foundation.actor w on w.id = n.actor_id \
+          cross join lateral (select (e.effective_at at time zone 'Asia/Singapore')::date as day) d \
+          where e.phase = 'posted' and a.kind = 'quantity' and d.day <= $2::date \
+            and ($3::text is null or u.code = $3) and ($4::text is null or w.code = $4) \
+          group by 1, 2 \
+         having count(*) filter (where d.day >= $1::date) > 0 or coalesce(sum(l.quantity) filter (where d.day < $1::date), 0) <> 0 \
+          order by 1, 2",
+    )
+    .bind(from)
+    .bind(to)
+    .bind(unit)
+    .bind(actor)
+    .fetch_all(&db.owner)
+    .await
+    .unwrap()
+}
+
+/// A person who sees only what they posted themselves, with two entries of their own, one before 2083.
+async fn mover(g: &Gate) {
+    for (command, inputs, key) in [
+        (
+            "role.add",
+            json!({"code": "mover", "name": "Mover", "for_kind": "person"}),
+            "mo-1",
+        ),
+        (
+            "permission.set",
+            json!({"role": "mover", "resource": "command:journal.post", "scope": "all"}),
+            "mo-2",
+        ),
+        (
+            "permission.set",
+            json!({"role": "mover", "resource": "read:report.query", "scope": "own"}),
+            "mo-3",
+        ),
+        ("actor.add", json!({"code": "mo", "kind": "person"}), "mo-4"),
+        (
+            "role.grant",
+            json!({"actor": "mo", "role": "mover"}),
+            "mo-5",
+        ),
+    ] {
+        ok(g, command, inputs, key).await;
+    }
+    for (day, n) in [("2082-12-10", 2), ("2083-01-12", 1)] {
+        let moved = json!({"kind": "quantity", "effective_at": format!("{day}T10:00:00+08:00"), "lines": [
+            {"account": "LOC-A", "sku": "SHOE-38", "quantity": format!("-{n}")},
+            {"account": "LOC-B", "sku": "SHOE-38", "quantity": n.to_string()}]});
+        let made = g
+            .run_as(
+                &person("mo"),
+                "journal.post",
+                &request(moved, None),
+                Some(&format!("moved-{day}")),
+                false,
+            )
+            .await;
+        assert!(made.is_ok(), "{made:?}");
+    }
+}
+
+/// Goods from SHOP-B to SHOP-A. Such an entry is of neither shop, but of the unit above both: who sees SHOP-A alone gets what came to its
+/// place all the same, and not where it came from.
+async fn sent_to_a(g: &Gate, day: &str, n: i64, key: &str) {
+    ok(
+        g,
+        "journal.post",
+        json!({"kind": "quantity", "effective_at": format!("{day}T11:00:00+08:00"), "lines": [
+            {"account": "LOC-B", "sku": "SHOE-38", "quantity": (-n).to_string()},
+            {"account": "LOC-A", "sku": "SHOE-38", "quantity": n.to_string()}]}),
+        key,
+    )
+    .await;
+}
+
+/// The report of stock asked by who sees all, one shop, or only what they posted: each answer is what the lines add up to for them.
+async fn every_reader_gets_the_lines(db: &TestDb, g: &Gate, periods: &[(&str, &str)]) {
+    for (from, to) in periods {
+        for (reader, unit, actor) in [
+            ("owner", None, None),
+            ("shopa", Some("SHOP-A"), None),
+            ("mo", None, Some("mo")),
+        ] {
+            let got = answer(
+                g,
+                reader,
+                json!({"measures": ["on_hand_start", "on_hand_change"], "group_by": ["account", "item"],
+                       "period": format!("{from}..{to}")}),
+            )
+            .await;
+            let expected: Vec<Value> = by_the_lines(db, from, to, unit, actor)
+                .await
+                .into_iter()
+                .map(|(account, item, start, change)| {
+                    json!({"account": account, "item": item, "on_hand_start": start, "on_hand_change": change})
+                })
+                .collect();
+            assert_eq!(
+                got["rows"],
+                json!(expected),
+                "{reader}, {from} to {to}: {got}"
+            );
+        }
+    }
+}
+
+/// The report of stock is what the lines add up to (RPT-025): for each day of the world, with goods moved between two shops both ways, entries
+/// undone and goods only held; for who sees all, one shop, or only what they posted.
+#[tokio::test]
+async fn rpt_025_the_balances_give_what_the_lines_add_up_to() {
+    let db = TestDb::fresh().await;
+    let (g, _installer) = shop(&db).await;
+    mover(&g).await;
+    ok(&g, "event.reverse", json!({"event": "m8"}), "undone").await;
+    sent_to_a(&g, "2082-12-12", 1, "sent-1").await;
+    sent_to_a(&g, "2083-01-11", 2, "sent-2").await;
+    ok(
+        &g,
+        "event.reverse",
+        json!({"event": "sent-2", "effective_at": "2083-01-14T10:00:00+08:00"}),
+        "sent-2-undone",
+    )
+    .await;
+    ok(
+        &g,
+        "journal.post",
+        json!({"kind": "quantity", "unit": "SHOP-A", "pending": true, "effective_at": "2083-01-02T10:00:00+08:00", "lines": [
+            {"account": "LOC-A", "sku": "SHOE-39", "quantity": "-1"},
+            {"account": "BND-CUSTOMERS", "sku": "SHOE-39", "quantity": "1"}]}),
+        "held",
+    )
+    .await;
+    let periods = [
+        ("2082-11-30", "2082-11-30"),
+        ("2082-12-01", "2082-12-01"),
+        ("2082-12-03", "2082-12-20"),
+        ("2082-12-10", "2082-12-10"),
+        ("2082-12-13", "2082-12-13"),
+        ("2083-01-01", "2083-01-31"),
+        ("2083-01-10", "2083-01-10"),
+        ("2083-01-12", "2083-01-13"),
+        ("2083-01-15", "2083-01-15"),
+        ("2083-01-31", "2083-02-28"),
+        ("2083-03-01", "2083-03-01"),
+    ];
+    every_reader_gets_the_lines(&db, &g, &periods).await;
+}
+
+/// The same for a day of long ago, which is added up from the beginning (RPT-029): goods between two shops both ways, entries undone and goods
+/// only held two months ago, and a long way after them one entry of today. Every balance is made wrong first: none is asked.
+#[tokio::test]
+async fn rpt_029_the_way_from_the_beginning_gives_what_the_lines_add_up_to() {
+    let db = TestDb::fresh().await;
+    let (g, _installer) = shop(&db).await;
+    mover(&g).await;
+    let days = days_from_today(&db, &[-60, -57, -56, -55, -54, -53, -50, -40, 0]).await;
+    for (place, unit, n) in [("LOC-A", "SHOP-A", 5), ("LOC-B", "SHOP-B", 9)] {
+        ok(
+            &g,
+            "journal.post",
+            json!({"kind": "quantity", "unit": unit, "effective_at": format!("{}T10:00:00+08:00", days[0]), "lines": [
+                {"account": "BND-SUPPLIERS", "sku": "SHOE-38", "quantity": (-n).to_string()},
+                {"account": place, "sku": "SHOE-38", "quantity": n.to_string()}]}),
+            &format!("long-ago-{place}"),
+        )
+        .await;
+    }
+    sent_to_a(&g, &days[1], 2, "long-ago-sent-1").await;
+    sent_to_a(&g, &days[2], 3, "long-ago-sent-2").await;
+    ok(
+        &g,
+        "event.reverse",
+        json!({"event": "long-ago-sent-2", "effective_at": format!("{}T10:00:00+08:00", days[4])}),
+        "long-ago-undone",
+    )
+    .await;
+    // one that a person who sees only their own posted: from A to B
+    let moved = json!({"kind": "quantity", "effective_at": format!("{}T10:00:00+08:00", days[3]), "lines": [
+        {"account": "LOC-A", "sku": "SHOE-38", "quantity": "-1"},
+        {"account": "LOC-B", "sku": "SHOE-38", "quantity": "1"}]});
+    let made = g
+        .run_as(
+            &person("mo"),
+            "journal.post",
+            &request(moved, None),
+            Some("long-ago-moved"),
+            false,
+        )
+        .await;
+    assert!(made.is_ok(), "{made:?}");
+    ok(
+        &g,
+        "journal.post",
+        json!({"kind": "quantity", "unit": "SHOP-A", "pending": true, "effective_at": format!("{}T10:00:00+08:00", days[5]), "lines": [
+            {"account": "LOC-A", "sku": "SHOE-38", "quantity": "-1"},
+            {"account": "BND-CUSTOMERS", "sku": "SHOE-38", "quantity": "1"}]}),
+        "long-ago-held",
+    )
+    .await;
+    scarves(&g, &days[8], 1).await;
+    sqlx::query("update kernel.balance set quantity_posted = quantity_posted + 1000")
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    // before the goods moved, between a sending and its undoing, after all of them, and over the days themselves
+    let periods = [
+        (days[1].as_str(), days[1].as_str()),
+        (&days[2], &days[2]),
+        (&days[3], &days[4]),
+        (&days[6], &days[6]),
+        (&days[2], &days[7]),
+        (&days[7], &days[7]),
+    ];
+    every_reader_gets_the_lines(&db, &g, &periods).await;
+}
+
+/// Which questions take what was there from the balances, and which from the lines (RPT-026): every balance is made wrong by a thousand, and
+/// the first show it. The others can't be told from a balance, by this reader, or not by the shorter way.
+#[tokio::test]
+async fn rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines() {
+    let db = TestDb::fresh().await;
+    let (g, installer) = shop(&db).await;
+    mover(&g).await;
+    let days = days_from_today(&db, &[-27, -26, 0]).await;
+    scarves(&g, &days[0], 10).await;
+    ok(
+        &g,
+        "field.add",
+        json!({"record_type": "line", "name": "shelf", "data_type": "text"}),
+        "f-shelf",
+    )
+    .await;
+    for (code, aggregate, sign, kind) in [
+        ("there", "sum", "any", "quantity"),
+        ("came_before", "sum", "positive", "quantity"),
+        ("lines_before", "count", "any", "number"),
+    ] {
+        let mut inputs = json!({"code": code, "subject": "journal_line", "aggregate": aggregate, "sign": sign,
+                                "value_kind": kind, "window": "before_period"});
+        if aggregate == "sum" {
+            inputs["column"] = json!("quantity");
+        }
+        let made = installed(
+            &installer,
+            "measure.install",
+            inputs,
+            &format!("measure:{code}"),
+        )
+        .await;
+        assert!(made.is_ok(), "{code}: {made:?}");
+    }
+    let customers = Some("account = BND-CUSTOMERS");
+    let questions = [
+        // reader, measure, grouping, filter, period, whether the balances tell it
+        ("owner", "on_hand_start", "account", None, "2083-01", true),
+        (
+            "owner",
+            "on_hand_start",
+            "item.season",
+            None,
+            "2083-01",
+            true,
+        ),
+        ("owner", "on_hand_start", "unit", None, "2083-01", true),
+        ("shopa", "on_hand_start", "account", None, "2083-01", true),
+        ("owner", "there", "account", customers, "2083-01", true),
+        (
+            "owner",
+            "on_hand_start",
+            "account",
+            None,
+            days[2].as_str(),
+            true,
+        ),
+        // a day of long ago: the way from the beginning is the shorter one
+        (
+            "owner",
+            "on_hand_start",
+            "account",
+            None,
+            days[1].as_str(),
+            false,
+        ),
+        // an account of no place: its entries say which unit it was, and who may see it
+        ("owner", "there", "unit", customers, "2083-01", false),
+        ("shopa", "there", "account", customers, "2083-01", false),
+        ("mo", "there", "account", None, "2083-01", false),
+        // what stands on the line only
+        ("owner", "on_hand_start", "document", None, "2083-01", false),
+        (
+            "owner",
+            "on_hand_start",
+            "line.shelf",
+            None,
+            "2083-01",
+            false,
+        ),
+        ("owner", "came_before", "account", None, "2083-01", false),
+        ("owner", "lines_before", "account", None, "2083-01", false),
+    ];
+    let ask = async |(reader, measure, grouping, filter, period, _): (
+        &str,
+        &str,
+        &str,
+        Option<&str>,
+        &str,
+        bool,
+    )| {
+        let mut inputs = json!({"measures": [measure], "group_by": [grouping], "period": period});
+        if let Some(filter) = filter {
+            inputs["where"] = json!(filter);
+        }
+        answer(&g, reader, inputs).await["rows"].clone()
+    };
+    let mut before = Vec::new();
+    for question in questions {
+        let rows = ask(question).await;
+        assert!(!rows.as_array().unwrap().is_empty(), "{question:?}");
+        before.push(rows);
+    }
+    sqlx::query("update kernel.balance set quantity_posted = quantity_posted + 1000")
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    for (question, before) in questions.into_iter().zip(before) {
+        let after = ask(question).await;
+        assert_eq!(
+            after != before,
+            question.5,
+            "{question:?}: {before}, then {after}"
+        );
+    }
+}
+
+/// A figure that may be wrong doesn't look like any other (RPT-027): when the last nightly comparison found a difference or didn't end, the
+/// answer says so in one line, if it was made from the balances; when it found none, nothing.
+#[tokio::test]
+async fn rpt_027_the_answer_says_when_the_balances_are_in_doubt() {
+    let db = TestDb::fresh().await;
+    let (g, _installer) = shop(&db).await;
+    let days = days_from_today(&db, &[-27, -26]).await;
+    scarves(&g, &days[0], 10).await;
+    let ask = async |measure: &str, period: &str| {
+        let got = answer(
+            &g,
+            "owner",
+            json!({"measures": [measure], "period": period}),
+        )
+        .await;
+        got["doubt"].as_str().map(str::to_string)
+    };
+    let set = async |sql: &'static str| {
+        sqlx::raw_sql(sql).execute(&db.owner).await.unwrap();
+    };
+    assert_eq!(ask("on_hand_start", "2083-01").await, None, "no night yet");
+    g.run_job("reconcile", "night").await.unwrap();
+    assert_eq!(ask("on_hand_start", "2083-01").await, None, "a good night");
+
+    set("update kernel.balance k set quantity_posted = quantity_posted + 1 from kernel.account a, kernel.item_variant v \
+          where a.id = k.account_id and a.code = 'LOC-A' and v.id = k.variant_id and v.sku = 'SHOE-38'").await;
+    g.run_job("reconcile", "night").await.unwrap();
+    let night: String = sqlx::query_scalar(
+        "select to_char(max(started_at) at time zone 'Asia/Singapore', 'FMDD FMMonth YYYY') from control.job_run where kind = 'reconcile'",
+    )
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    let words = |what: &str| {
+        Some(format!(
+            "These figures may be wrong: they are made from the balances, and the last nightly comparison of the balances with \
+             the entries, of {night}, {what}"
+        ))
+    };
+    assert_eq!(
+        ask("on_hand_start", "2083-01").await,
+        words("found 1 difference in the whole business")
+    );
+    // made from the lines: nothing to doubt
+    assert_eq!(ask("on_hand_change", "2083-01").await, None);
+    assert_eq!(ask("on_hand_start", &days[1]).await, None);
+
+    set("update control.job_run set outcome = '{\"count\": 3}' where kind = 'reconcile'").await;
+    assert_eq!(
+        ask("on_hand_start", "2083-01").await,
+        words("found 3 differences in the whole business")
+    );
+    set("update control.job_run set status = 'failed', outcome = '{\"error\": \"the disk is full\"}' where kind = 'reconcile'").await;
+    assert_eq!(ask("on_hand_start", "2083-01").await, words("did not end"));
+
+    // it ended well since, and one runs now: that one has said nothing yet. Then nobody runs it: it was cut off
+    set("update control.job_run set status = 'done', outcome = '{\"count\": 0}' where kind = 'reconcile'; \
+         insert into control.job_run (business_id, kind, worker) select id, 'reconcile', 'night' from foundation.business").await;
+    let mut runs = db.owner.acquire().await.unwrap();
+    for (lock, said) in [
+        ("pg_advisory_lock", None),
+        ("pg_advisory_unlock", words("did not end")),
+    ] {
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "select {lock}(hashtextextended('ledger-job:' || id || ':reconcile', 0)) from foundation.business"
+        )))
+        .execute(&mut *runs)
+        .await
+        .unwrap();
+        assert_eq!(ask("on_hand_start", "2083-01").await, said, "{lock}");
+    }
+}

@@ -342,6 +342,13 @@ pub fn layout(
             lines.push(line(m, y, size, part));
         }
     }
+    // a figure that may be wrong must not look like any other: said above the figures, not under them
+    if let Some(words) = answer["doubt"].as_str() {
+        for part in wrap(fonts, words, size, right - m)? {
+            y -= leading;
+            lines.push(line(m, y, size, part));
+        }
+    }
     if let Some(words) = answer["window_words"].as_str() {
         y -= leading;
         lines.push(line(m, y, size, format!("Counted over: {words}")));
@@ -676,9 +683,11 @@ mod tests {
         asked["fields_as_of"] = json!("2026-12-31");
         asked["window_words"] = json!("4 weeks to 24 December 2026");
         asked["notes"] = json!([{"measure": "avg_line", "rows": 2, "why": "division by zero"}]);
+        asked["doubt"] = json!("These figures may be wrong: the last comparison did not end");
         let text = text_of(&page(&both(), &status(), &asked).unwrap());
         for row in [
             "Only: account CASH; channel WEB, SHOP",
+            "These figures may be wrong: the last comparison did not end",
             "Counted over: 4 weeks to 24 December 2026",
             "What each thing is, as it was on 31 December 2026",
             "Note: avg line was not worked out for 2 rows: division by zero",

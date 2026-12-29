@@ -141,3 +141,16 @@ async fn a_test_database_is_dropped_when_its_test_is_done() {
         "dropped when the test fails too"
     );
 }
+
+/// Whoever signs in for us, the database compiles no statement before it runs it (M8).
+#[tokio::test]
+async fn no_statement_is_compiled_first() {
+    let db = TestDb::fresh().await;
+    for pool in [&db.app, &db.owner] {
+        let jit: String = sqlx::query_scalar("show jit")
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        assert_eq!(jit, "off");
+    }
+}

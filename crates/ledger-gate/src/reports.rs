@@ -11,6 +11,21 @@ use ledger_control::reports::{Model, Question, build};
 use serde_json::{Map, Value, json};
 use sqlx::{Postgres, Row, Transaction};
 
+/// The one line about figures made from balances that the last nightly comparison left in doubt.
+fn doubt_words(doubt: &Value) -> String {
+    let day = doubt["day"].as_str().unwrap_or_default();
+    let day = ledger_control::reports::day_words(day).unwrap_or_else(|| day.to_string());
+    let what = match doubt["found"].as_i64() {
+        Some(1) => "found 1 difference in the whole business".to_string(),
+        Some(found) => format!("found {found} differences in the whole business"),
+        None => "did not end".to_string(),
+    };
+    format!(
+        "These figures may be wrong: they are made from the balances, and the last nightly comparison of the balances with the \
+         entries, of {day}, {what}"
+    )
+}
+
 /// The model of a business as one JSON value: its subjects, each with its live measures and its groupings, and
 /// the business's dimensions and the fields of its dictionary on parties, items, variants and lines. A dimension groups whatever its
 /// status: the lines of the past still carry its values.
@@ -486,6 +501,18 @@ impl Gate {
             ),
             _ => None,
         };
+        // figures made from the balances are as good as the balances: when the last night's comparison left a doubt, the answer
+        // says so (M8). Asked for a day of long ago, the lines are read, and nothing hangs on a balance.
+        let doubt: Option<Value> = match &statement.standing {
+            Some(first) => sqlx::query_scalar(
+                "select case when kernel.nearer_now($1::date) then control.balances_in_doubt() end",
+            )
+            .bind(first)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(database)?,
+            None => None,
+        };
         tx.rollback().await.map_err(database)?;
 
         let more = found.len() > statement.limit;
@@ -561,7 +588,7 @@ impl Gate {
                 (code, said)
             })
             .collect();
-        Ok(json!({
+        let mut answer = json!({
             "subject": statement.subject,
             "as_of": as_of,
             "period": period,
@@ -581,6 +608,10 @@ impl Gate {
             "window_words": window_words,
             // the day a record's fields were read as of
             "fields_as_of": statement.fields_on,
-        }))
+        });
+        if let Some(doubt) = doubt {
+            answer["doubt"] = json!(doubt_words(&doubt));
+        }
+        Ok(answer)
     }
 }

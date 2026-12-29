@@ -450,6 +450,12 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | RPT-019 | No lines before the period | A `before_period` measure | 0 | 2 | B |
 | RPT-020 | An exchange of sizes in the season | Units sold by size, then by item | One return and one sale per size; net zero for the item | 2 | P |
 | RPT-023 | Years of trading | A report of one day | It reads that day's entries by an index, not every entry since the beginning; and a sale half an hour into the day, or before its end, is of that day in any time zone | 2 | B |
+| RPT-024 | Goods that came, went and are booked ahead | In stock asked for a day | The balance less every line after that day: by hand 10, 7 and 9 | 2 | P |
+| RPT-025 | Goods moved between shops both ways, entries undone, goods only held | What was there before a day, for a reader of all, of one shop, of their own entries | What the lines add up to, for each place and article | 2 | P |
+| RPT-026 | Every balance made wrong on purpose | Questions a balance can and can't answer | Only the first show it: by document, by a line's field, by the unit of an account of no place, a count, only what came in, and a day of long ago are read from the lines | 2 | B |
+| RPT-027 | A nightly comparison that found a difference, failed, or was cut off | A report made from the balances | One line says its figures may be wrong and why, in the answer, on the page and beside a file; none after a good night | 2 | S |
+| RPT-028 | An old shop | In stock asked for a day after its last sale | Its past entries aren't read | 2 | B |
+| RPT-029 | The same two months ago, one entry of today, every balance made wrong | What was there before a day of then, for a reader of all, of one shop, of their own entries | What the lines add up to, for each place and article | 2 | P |
 
 ## 19. The shop world (P1-13)
 

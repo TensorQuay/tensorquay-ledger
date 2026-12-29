@@ -1687,6 +1687,38 @@ fn fonts() -> ledger_services::exports::pdf::Fonts {
     .unwrap()
 }
 
+/// A file of rows has no place for a line about them, so the reply beside it says when its figures may be wrong (RPT-027).
+#[tokio::test]
+async fn a_file_of_doubtful_figures_comes_with_a_word() {
+    let s = a_shop_of_today().await;
+    let inputs = json!({"code": "stock-on-hand", "format": "csv", "period": "2083-01"});
+    let mut said = Vec::new();
+    for outcome in ["{\"count\": 0}", "{\"count\": 2}"] {
+        sqlx::query(
+            "insert into control.job_run (business_id, kind, worker, finished_at, status, outcome) \
+             select id, 'reconcile', 'night', now(), 'done', $1::jsonb from foundation.business",
+        )
+        .bind(outcome)
+        .execute(&s.db.owner)
+        .await
+        .unwrap();
+        let reply =
+            ledger_services::exports::report(&s.g, &who("owner"), inputs.as_object().unwrap())
+                .await;
+        let answer = reply
+            .result_value()
+            .unwrap_or_else(|| panic!("{reply:?}"))
+            .clone();
+        assert!(answer["file"].is_object(), "{answer}");
+        said.push(answer["doubt"].as_str().unwrap_or_default().to_string());
+    }
+    assert_eq!(said[0], "");
+    assert!(
+        said[1].ends_with("found 2 differences in the whole business"),
+        "{said:?}"
+    );
+}
+
 /// Every report of every pack of ours is a page for a person (M8): no program's name over a column or in the lines above, no
 /// place that is none, no zeros after a whole number. Red on main for each of them.
 #[tokio::test]

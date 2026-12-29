@@ -129,10 +129,12 @@ pub async fn report(gate: &Gate, principal: &Principal, inputs: &Map<String, Val
     match made {
         Ok((media_type, file_name, bytes)) => {
             let file = FileAnswer::of(media_type, &file_name, &bytes);
-            Reply::result(
-                reply.correlation_id(),
-                json!({"file": file, "rows": answer["row_count"]}),
-            )
+            let mut said = json!({"file": file, "rows": answer["row_count"]});
+            // a file of rows has no place for a line about them: who asks for it is told beside it (M8)
+            if answer["doubt"].is_string() {
+                said["doubt"] = answer["doubt"].clone();
+            }
+            Reply::result(reply.correlation_id(), said)
         }
         Err(problem) => Reply::error(reply.correlation_id(), problem),
     }
