@@ -2325,3 +2325,362 @@ async fn a_shop_that_closes_names_its_unpaid_invoices() {
         "{closed}"
     );
 }
+
+/// SHOP-B sold two pairs at 60.00 and one at 180.00 and issued two invoices of 65.00, then it was emptied and closed: the numbers.
+async fn sold_and_closed(s: &Shop) -> (Vec<String>, Vec<String>) {
+    let (mut sales, mut invoices) = (Vec::new(), Vec::new());
+    for (n, price) in ["60.00", "60.00", "180.00"].into_iter().enumerate() {
+        sales.push(sale(s, "owner", "B", "SHOE-38", price, None, &format!("s-{n}")).await);
+    }
+    for n in 0..2 {
+        let invoice = json!({"party": "P-AMY", "location": "LOC-B", "lines": [line("SHOE-38", "1", "65.00")]});
+        invoices.push(number_of(
+            &ok(&s.g, "owner", "invoice.issue", invoice, &format!("i-{n}")).await,
+        ));
+    }
+    let all = json!({"from": "LOC-B", "to": "LOC-C", "lines": [
+        {"sku": "SHOE-38", "quantity": "5"}, {"sku": "SHOE-39", "quantity": "10"}, {"sku": "BAG-1", "quantity": "10"}]});
+    ok(&s.g, "owner", "stock.move", all, "out").await;
+    ok(
+        &s.g,
+        "owner",
+        "unit.close",
+        json!({"unit": "SHOP-B"}),
+        "closed",
+    )
+    .await;
+    (sales, invoices)
+}
+
+/// A refund of one pair, as its inputs.
+fn one_back(of: &str, location: Option<&str>, restock: bool, paid: Option<&str>) -> Value {
+    let mut inputs =
+        json!({"of": of, "restock": restock, "lines": [{"sku": "SHOE-38", "quantity": "1"}]});
+    if let Some(location) = location {
+        inputs["location"] = json!(location);
+    }
+    if let Some(amount) = paid {
+        inputs["payments"] = json!([{"method": "cash", "amount": amount}]);
+    }
+    inputs
+}
+
+fn refused_as_closed(reply: &Reply, says: &str) {
+    let error = reply.error_body().unwrap_or_else(|| panic!("{reply:?}"));
+    assert_eq!(
+        error.rule.as_ref().map(|r| r.id.as_str()),
+        Some("unit.closed"),
+        "{reply:?}"
+    );
+    assert!(error.message.contains(says), "{reply:?}");
+}
+
+/// The unit a paper stands in.
+async fn unit_of(s: &Shop, number: &str) -> String {
+    sqlx::query_scalar(
+        "select u.code from kernel.document d join foundation.org_unit u on u.id = d.org_unit_id where d.number = $1",
+    )
+    .bind(number)
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap()
+}
+
+/// What a closed shop sold comes back to any shop that takes it, by the number on the receipt: the refund is that shop's paper. While
+/// the shop was open, and of a shop that is, it is found by nobody else; and the sale itself is not shown (M8, finding of 26 December).
+#[tokio::test]
+async fn what_a_closed_shop_sold_comes_back_to_another() {
+    let s = shop().await;
+    let (sales, invoices) = sold_and_closed(&s).await;
+    let open = sale(&s, "owner", "C", "SHOE-38", "60.00", None, "s-open").await;
+    let to_a = |of: &str| one_back(of, Some("LOC-A"), true, Some("60.00"));
+    as_if_none(&s, "ann", "refund.record", &open, &made_up(&open), to_a).await;
+    // by its number, as the customer holds it, not by the key of the command
+    let by_key = run(&s.g, "ann", "refund.record", to_a("s-0"), "k-0").await;
+    assert_eq!(
+        by_key.error_body().unwrap().code,
+        ErrorCode::Invalid,
+        "{by_key:?}"
+    );
+    let back = ok(&s.g, "ann", "refund.record", to_a(&sales[0]), "k-1").await;
+    assert_eq!(unit_of(&s, &number_of(&back)).await, "SHOP-A");
+    // its sales go down for another shop's sale: the answer says whose
+    assert_eq!(back["closed_unit"], "SHOP-B", "{back}");
+    // an exchange the same, both its papers
+    let exchange = json!({"of": sales[1], "location": "LOC-A", "returns": [{"sku": "SHOE-38", "quantity": "1"}],
+                          "lines": [line("SHOE-39", "1", "60.00")], "payments": [{"method": "cash", "amount": "0.00"}]});
+    let exchanged = ok(&s.g, "ann", "exchange.record", exchange, "k-2").await;
+    assert_eq!(exchanged["closed_unit"], "SHOP-B", "{exchanged}");
+    for paper in ["refund", "sale"] {
+        assert_eq!(
+            unit_of(&s, exchanged[paper].as_str().unwrap()).await,
+            "SHOP-A"
+        );
+    }
+    // an invoice nobody paid: what is owed goes
+    let credited = ok(
+        &s.g,
+        "ann",
+        "refund.record",
+        one_back(&invoices[0], Some("LOC-A"), true, None),
+        "k-3",
+    )
+    .await;
+    assert_eq!(credited["owed_minor"], 0, "{credited}");
+    // the shop's own paper is no more seen than before
+    let seen =
+        s.g.read_as(
+            &who("ann"),
+            "document.get",
+            json!({"number": sales[0]}).as_object().unwrap(),
+        )
+        .await;
+    assert!(!seen.is_ok(), "{seen:?}");
+    // what ann took back ann can undo: it is SHOP-A's
+    ok(
+        &s.g,
+        "ann",
+        "refund.reverse",
+        json!({"refund": number_of(&back)}),
+        "k-4",
+    )
+    .await;
+}
+
+/// Goods back on a shelf need the shelf; money back without goods, and without a shop, is the owner's (M8).
+#[tokio::test]
+async fn a_closed_shop_s_refund_without_a_place_is_the_owner_s() {
+    let s = shop().await;
+    let (sales, _) = sold_and_closed(&s).await;
+    let nowhere = one_back(&sales[0], None, true, Some("60.00"));
+    refused_as_closed(
+        &run(&s.g, "owner", "refund.record", nowhere, "k-1").await,
+        "name the location that takes the goods back",
+    );
+    let gone = one_back(&sales[0], None, false, Some("60.00"));
+    let ann = run(&s.g, "ann", "refund.record", gone.clone(), "k-2").await;
+    assert_eq!(
+        ann.error_body().unwrap().code,
+        ErrorCode::Forbidden,
+        "{ann:?}"
+    );
+    let owner = ok(&s.g, "owner", "refund.record", gone, "k-3").await;
+    assert_eq!(unit_of(&s, &number_of(&owner)).await, "ROOT");
+}
+
+/// What a customer owes a closed shop is paid to who takes payments for the unit above it; one that will not be paid is refunded, as
+/// a void would put its goods back into the closed shop (M8).
+#[tokio::test]
+async fn a_closed_shop_s_invoice_is_paid_above_it() {
+    let s = shop().await;
+    let (_, invoices) = sold_and_closed(&s).await;
+    let pay = json!({"invoice": invoices[0], "method": "bank", "amount": "65.00"});
+    as_if_none(
+        &s,
+        "ann",
+        "payment.record",
+        &invoices[0],
+        &made_up(&invoices[0]),
+        |named| json!({"invoice": named, "method": "bank", "amount": "65.00"}),
+    )
+    .await;
+    let paid = ok(&s.g, "owner", "payment.record", pay, "k-1").await;
+    assert_eq!(
+        (&paid["closed_unit"], &paid["invoice_status"]),
+        (&json!("SHOP-B"), &json!("paid"))
+    );
+    assert_eq!(unit_of(&s, &number_of(&paid)).await, "ROOT");
+    ok(
+        &s.g,
+        "owner",
+        "payment.reverse",
+        json!({"payment": number_of(&paid)}),
+        "k-2",
+    )
+    .await;
+    let void = json!({"invoice": invoices[1]});
+    refused_as_closed(
+        &run(&s.g, "owner", "invoice.void", void.clone(), "k-3").await,
+        "Refund it instead",
+    );
+    // opened again it is voided as ever, and its sales are its own again
+    ok(&s.g, "owner", "unit.open", json!({"unit": "SHOP-B"}), "k-4").await;
+    ok(&s.g, "owner", "invoice.void", void, "k-5").await;
+}
+
+/// A limit a day is the person's, whatever shop the papers were of: a closed shop's sale taken back counts with the others (M8).
+#[tokio::test]
+async fn a_closed_shop_s_refund_counts_in_the_day_s_limit() {
+    let s = shop().await;
+    let (sales, _) = sold_and_closed(&s).await;
+    let own = sale(&s, "owner", "A", "SHOE-38", "60.00", None, "s-a").await;
+    let role = json!({"code": "returns", "name": "Returns", "for_kind": "person"});
+    ok(&s.g, "owner", "role.add", role, "r").await;
+    let once = json!({"role": "returns", "resource": "command:refund.record", "scope": "unit",
+                      "limits": {"per_day": "1"}});
+    ok(&s.g, "owner", "permission.set", once, "p").await;
+    let tim = json!({"code": "tim", "kind": "person"});
+    ok(&s.g, "owner", "actor.add", tim, "a").await;
+    let grant = json!({"actor": "tim", "role": "returns", "units": ["SHOP-A"]});
+    ok(&s.g, "owner", "role.grant", grant, "g").await;
+    let to_a = |of: &str| one_back(of, Some("LOC-A"), true, Some("60.00"));
+    let first = ok(&s.g, "tim", "refund.record", to_a(&sales[0]), "k-1").await;
+    assert!(first["closed_unit"] == "SHOP-B", "{first}");
+    let second = run(&s.g, "tim", "refund.record", to_a(&own), "k-2").await;
+    let error = second.error_body().unwrap_or_else(|| panic!("{second:?}"));
+    assert_eq!(
+        error.rule.as_ref().map(|r| r.id.as_str()),
+        Some("access.limit-per-day"),
+        "{second:?}"
+    );
+    // a paper of a shop that is open names no closed one
+    let mine = ok(&s.g, "owner", "refund.record", to_a(&own), "k-3").await;
+    assert!(mine.get("closed_unit").is_none(), "{mine}");
+}
+
+/// What the till guard holds, it holds of a closed shop's sale too, and who decides is of the shop that takes the goods back: not of
+/// the shop that sold (M8).
+#[tokio::test]
+async fn a_closed_shop_s_dear_sale_waits_for_the_manager_who_takes_it_back() {
+    let s = shop().await;
+    managers(&s).await;
+    let (sales, _) = sold_and_closed(&s).await;
+    let dear = one_back(&sales[2], Some("LOC-A"), true, Some("180.00"));
+    let reply = run(&s.g, "ann", "refund.record", dear, "k-1").await;
+    let error = reply.error_body().unwrap_or_else(|| panic!("{reply:?}"));
+    assert_eq!(error.code, ErrorCode::NeedsApproval, "{reply:?}");
+    assert!(
+        error
+            .rule
+            .as_ref()
+            .is_some_and(|rule| rule.id.contains("refund-limit")),
+        "{reply:?}"
+    );
+    // and money back with no goods, over 20.00: nobody of the shop that sold is left to see it
+    let gone = one_back(&sales[0], Some("LOC-A"), false, Some("60.00"));
+    let gone = run(&s.g, "ann", "refund.record", gone, "k-2").await;
+    let held = gone.error_body().unwrap_or_else(|| panic!("{gone:?}"));
+    assert_eq!(held.code, ErrorCode::NeedsApproval, "{gone:?}");
+    assert!(
+        held.rule
+            .as_ref()
+            .is_some_and(|rule| rule.id.contains("refund-goods-not-back")),
+        "{gone:?}"
+    );
+    let number = error.facts["request"].as_str().unwrap().to_string();
+    let named = |number: &str| json!({"request": number});
+    let none = format!("APR-999999{}", &number[9..]);
+    as_if_none(&s, "ben", "approval.approve", &number, &none, named).await;
+    let yes = run(&s.g, "mia", "approval.approve", named(&number), "yes").await;
+    assert!(yes.is_ok(), "{yes:?}");
+    let refund: String = sqlx::query_scalar(
+        "select number from kernel.document where doc_type = 'refund' and status = 'posted'",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(unit_of(&s, &refund).await, "SHOP-A");
+}
+
+/// Shipping given back puts nothing on a shelf, so no place is asked for: without one it is the business's paper (M8).
+#[tokio::test]
+async fn a_closed_shop_s_shipping_goes_back_without_a_place() {
+    let s = shop().await;
+    let account = json!({"code": "sales.shipping_account", "value": "SALES"});
+    ok(&s.g, "owner", "setting.set", account, "ship").await;
+    let sent = json!({"location": "LOC-B", "lines": [line("BAG-1", "1", "60.00")], "shipping": "5.45",
+                      "shipping_tax_code": "SR", "payments": [{"method": "cash", "amount": "65.45"}]});
+    let sold = number_of(&ok(&s.g, "owner", "sale.record", sent, "s").await);
+    let all = json!({"from": "LOC-B", "to": "LOC-C", "lines": [
+        {"sku": "SHOE-38", "quantity": "10"}, {"sku": "SHOE-39", "quantity": "10"}, {"sku": "BAG-1", "quantity": "9"}]});
+    ok(&s.g, "owner", "stock.move", all, "out").await;
+    let close = json!({"unit": "SHOP-B"});
+    ok(&s.g, "owner", "unit.close", close, "closed").await;
+    let shipping = json!({"of": sold, "restock": true, "lines": [{"line": 2}],
+                          "payments": [{"method": "cash", "amount": "5.45"}]});
+    let back = ok(&s.g, "owner", "refund.record", shipping, "back").await;
+    assert_eq!(unit_of(&s, &number_of(&back)).await, "ROOT");
+}
+
+/// What each command that takes a location is given, but for the location itself: the input that names it, and the rest.
+fn at_a_location(command: &str, place: &str) -> Option<Value> {
+    let goods = json!([{"sku": "BAG-1", "quantity": "1"}]);
+    let sold = json!([line("BAG-1", "1", "60.00")]);
+    let cash = json!([{"method": "cash", "amount": "60.00"}]);
+    let mut inputs = match command {
+        "location.set" => json!({"back_orders": true}),
+        "stock.receive" => json!({"supplier": "P-SUPPLY",
+                                  "lines": [{"sku": "BAG-1", "quantity": "1", "unit_cost": "20.00"}]}),
+        "stock.adjust" => json!({"reason": "lost", "lines": goods}),
+        "stockcount.open" => json!({}),
+        "reorder.set" => json!({"sku": "BAG-1", "min_qty": "2", "target_qty": "5"}),
+        "sale.record" => json!({"lines": sold, "payments": cash}),
+        "refund.record" => json!({"of": "S-999999", "lines": goods, "restock": true}),
+        "exchange.record" => {
+            json!({"of": "S-999999", "returns": goods, "lines": sold, "payments": cash})
+        }
+        "invoice.issue" => json!({"party": "P-AMY", "lines": sold}),
+        "quote.create" => json!({"lines": sold, "valid_until": "2099-12-31"}),
+        "quote.accept" => json!({"quote": "Q-999999", "as": "invoice"}),
+        "stock.move" => return Some(json!({"from": place, "to": "LOC-C", "lines": goods})),
+        "stock.open" => {
+            return Some(
+                json!({"lines": [{"location": place, "sku": "BAG-1", "quantity": "1", "unit_cost": "20.00"}]}),
+            );
+        }
+        _ => return None,
+    };
+    inputs["location"] = json!(place);
+    Some(inputs)
+}
+
+/// Every command that takes a location is asked where that location is (M8): whoever has one shop does nothing at another's, and
+/// nothing at the business's own, which is where a location stands that was made without a unit. A new command with a location is
+/// put into `at_a_location`, or this test names it.
+#[tokio::test]
+async fn every_command_with_a_location_lands_there() {
+    let s = shop().await;
+    let own = json!({"code": "LOC-OWN", "name": "The business's own shelf", "kind": "quantity"});
+    ok(&s.g, "owner", "account.add", own, "own").await;
+    let role = json!({"code": "all-at-a", "name": "All at A", "for_kind": "person"});
+    ok(&s.g, "owner", "role.add", role, "role").await;
+    let named = |inputs: &[ledger_api::InputSpec]| {
+        inputs.iter().any(|input| {
+            input.name == "location" || input.fields.iter().any(|field| field.name == "location")
+        })
+    };
+    let commands: Vec<String> =
+        s.g.registry()
+            .commands
+            .iter()
+            .filter(|info| named(&info.inputs) || info.name == "stock.move")
+            // the job's alone
+            .filter(|info| info.name != "reorder.flag")
+            .map(|info| info.name.clone())
+            .collect();
+    assert!(commands.len() >= 13, "{commands:?}");
+    for command in &commands {
+        let may =
+            json!({"role": "all-at-a", "resource": format!("command:{command}"), "scope": "unit"});
+        ok(&s.g, "owner", "permission.set", may, command).await;
+    }
+    let ali = json!({"code": "ali", "kind": "person"});
+    ok(&s.g, "owner", "actor.add", ali, "ali").await;
+    let grant = json!({"actor": "ali", "role": "all-at-a", "units": ["SHOP-A"]});
+    ok(&s.g, "owner", "role.grant", grant, "g-ali").await;
+    let outside = "it lands outside the units of its grants";
+    for command in &commands {
+        for place in ["LOC-B", "LOC-OWN", "LOC-A"] {
+            let inputs = at_a_location(command, place)
+                .unwrap_or_else(|| panic!("{command} takes a location: say what it is given"));
+            let reply = run(&s.g, "ali", command, inputs, &format!("{command}-{place}")).await;
+            let said = reply.error_body().map(|error| error.message.as_str());
+            // at one's own shop it is refused for something else or not at all
+            assert_eq!(
+                said.is_some_and(|said| said.contains(outside)),
+                place != "LOC-A",
+                "{command} at {place}: {reply:?}"
+            );
+        }
+    }
+}

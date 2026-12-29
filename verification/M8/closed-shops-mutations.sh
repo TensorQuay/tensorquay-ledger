@@ -15,7 +15,9 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 K=migrations/0088_closed_shops.sql
 M=crates/ledger-mod-stock/migrations/0006_closed_shops.sql
 L=crates/ledger-mod-stock/src/low.rs
-files="$K $M $L"
+# its function is restated by the change after this one
+L0112=migrations/0112_closed_shops_sales.sql
+files="$K $M $L $L0112"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -73,7 +75,7 @@ breaks 'the rest is not said' $K \
 breaks 'a hold under another paper is not seen' $K \
   'where l.business_id = b and l.entry_id = e.id and a.org_unit_id = closing.id));' \
   'where l.business_id = b and l.entry_id = e.id and false));'
-breaks 'goods go into a closed shop' $K \
+breaks 'goods go into a closed shop' $L0112 \
   "    if the_unit.status = 'closed' then" \
   '    if false then'
 breaks 'a shop closes while it is counted' $M \

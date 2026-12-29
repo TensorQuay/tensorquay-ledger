@@ -30,6 +30,10 @@ pub(super) fn unit_close() -> Call {
     on_the_tree(info_unit_close, "select kernel.close_unit($1)", false)
 }
 
+pub(super) fn unit_open() -> Call {
+    on_the_tree(info_unit_open, "select kernel.open_unit($1)", false)
+}
+
 pub(super) fn dimension_define() -> Call {
     Call::new(
         info_dimension_define,
@@ -552,6 +556,14 @@ fn info_unit_close() -> CommandInfo {
         summary:
             "Close a unit with no open document and no open unit under it; it keeps its history"
                 .into(),
+        inputs: vec![code("unit", true, "The unit's code")],
+    }
+}
+
+fn info_unit_open() -> CommandInfo {
+    CommandInfo {
+        name: "unit.open".into(),
+        summary: "Open a closed unit again; the answer says since when it was closed".into(),
         inputs: vec![code("unit", true, "The unit's code")],
     }
 }

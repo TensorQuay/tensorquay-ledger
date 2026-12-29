@@ -356,6 +356,7 @@ const NO_GOODS: &[&str] = &[
     "unit.close",
     "unit.list",
     "unit.move",
+    "unit.open",
     "unit.update",
     "variant.add",
     "variant.close",

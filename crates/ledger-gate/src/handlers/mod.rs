@@ -509,6 +509,8 @@ impl Catalogue {
             // who holds a key, and a key that guesses (M8)
             Box::new(access::credential_takeback()),
             Box::new(access::key_report()),
+            // a shop closed by mistake (M8)
+            Box::new(configuration::unit_open()),
         ];
         let reads: Vec<Box<dyn ReadHandler>> = vec![
             Box::new(reads::dimension_list()),

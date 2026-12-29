@@ -38,7 +38,11 @@ PK=migrations/0091_platform_files.sql
 PM=crates/ledger-mod-sales/migrations/0010_files.sql
 # restated where what an undoing leaves is put right (M8)
 L0104=migrations/0104_undone_goods.sql
-files="$L0104 $K $K70 $M $M5 $PACK $X $SIM $W $OK $OM $PK $PM"
+# M8: what a closed shop sold; it restates functions of the files above, and their breaks point there
+L0112=migrations/0112_closed_shops_sales.sql
+# M8: what a closed shop sold; it restates functions of the files above, and their breaks point there
+M14=crates/ledger-mod-sales/migrations/0014_closed_shops.sql
+files="$L0104 $K $K70 $M $M5 $PACK $X $SIM $W $OK $OM $PK $PM $L0112 $M14"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -93,75 +97,75 @@ breaks() {
   fi
 }
 
-breaks 'what is left not checked' $L0104 \
+breaks 'what is left not checked' $L0112 \
   '    if q > ol.quantity - r_units then' \
   '    if false then'
-breaks 'part of a line'\''s total rounded on its own (not cumulatively)' $L0104 \
+breaks 'part of a line'\''s total rounded on its own (not cumulatively)' $L0112 \
   '    line_total := pg_catalog.round(ol.total_minor * (r_units + q) / ol.quantity)::bigint - g.total;' \
   '    line_total := pg_catalog.round(ol.total_minor * q / ol.quantity)::bigint;'
-breaks 'part of a line'\''s tax rounded on its own (the last unit'\''s remainder not taken)' $L0104 \
+breaks 'part of a line'\''s tax rounded on its own (the last unit'\''s remainder not taken)' $L0112 \
   '    line_tax := pg_catalog.round(coalesce(ol.tax_minor, 0) * (r_units + q) / ol.quantity)::bigint - g.tax;' \
   '    line_tax := pg_catalog.round(coalesce(ol.tax_minor, 0) * q / ol.quantity)::bigint;'
-breaks 'part of a line'\''s tax divided before it multiplies (an exact half lost)' $L0104 \
+breaks 'part of a line'\''s tax divided before it multiplies (an exact half lost)' $L0112 \
   '    line_tax := pg_catalog.round(coalesce(ol.tax_minor, 0) * (r_units + q) / ol.quantity)::bigint - g.tax;' \
   '    line_tax := pg_catalog.round(coalesce(ol.tax_minor, 0) * ((r_units + q) / ol.quantity))::bigint - g.tax;'
-breaks 'the refund'\''s tax worked out again at today'\''s rate' $L0104 \
+breaks 'the refund'\''s tax worked out again at today'\''s rate' $L0112 \
   '    line_tax := pg_catalog.round(coalesce(ol.tax_minor, 0) * (r_units + q) / ol.quantity)::bigint - g.tax;' \
   '    line_tax := pg_catalog.round(line_total * kernel.tax_rate_on(ol.tax_code, today) / (100 + kernel.tax_rate_on(ol.tax_code, today)))::bigint;'
-breaks 'what posted refunds gave back counts reversed ones' $L0104 \
+breaks 'what posted refunds gave back counts reversed ones' $L0112 \
   '     where k.business_id = b and k.to_document_id = orig.id and k.kind = '\''refund_of'\'' and d.status = '\''posted'\''' \
   '     where k.business_id = b and k.to_document_id = orig.id and k.kind = '\''refund_of'\'''
 breaks 'what is left of a document counts reversed refunds' $K \
   '                                      and l.kind = '\''refund_of'\'' and r.status = '\''posted'\''), 0)::bigint' \
   '                                      and l.kind = '\''refund_of'\''), 0)::bigint'
-breaks 'the restock at today'\''s average, not the line'\''s cost' $L0104 \
+breaks 'the restock at today'\''s average, not the line'\''s cost' $L0112 \
   '        '\''account'\'', inv.code, '\''currency'\'', inv.currency, '\''amount_minor'\'', costs[i],' \
   '        '\''account'\'', inv.code, '\''currency'\'', inv.currency, '\''amount_minor'\'', (select pg_catalog.round(k.amount::numeric / k.on_hand * qtys[i])::bigint from pg_temp.valuation_book k where k.sku = skus[i]),'
-breaks 'the restock written as a receipt (its last cost moved)' $L0104 \
+breaks 'the restock written as a receipt (its last cost moved)' $L0112 \
   '        '\''values'\'', pg_catalog.jsonb_build_object('\''sku'\'', skus[i], '\''quantity'\'', qtys[i]::text, '\''restock'\'', true)));' \
   '        '\''values'\'', pg_catalog.jsonb_build_object('\''sku'\'', skus[i], '\''quantity'\'', qtys[i]::text)));' \
-  'set amount_minor = fits, last_receipt_cost_minor = paid.last_paid, below_zero_cost_minor = short_at,' \
-  'set amount_minor = fits, below_zero_cost_minor = short_at,'
-breaks 'restock ignored: the goods always go back' $L0104 \
+  '  if restock and goods > 0 then' \
+  '  if false then'
+breaks 'restock ignored: the goods always go back' $L0112 \
   '  restock := (r ->> '\''restock'\'') = '\''true'\'';' \
   '  restock := true;'
-breaks 'restocked at the business'\''s shop, not where the goods left' $L0104 \
+breaks 'restocked at the business'\''s shop, not where the goods left' $L0112 \
   '      loc := kernel.refund_location(orig.id);' \
   '      loc := kernel.stock_location('\''LOC-BUGIS'\'');'
-breaks 'the location given for a restock ignored' $L0104 \
+breaks 'the location given for a restock ignored' $L0112 \
   '      loc := kernel.stock_location(r ->> '\''location'\'');' \
   '      loc := kernel.refund_location(orig.id);'
-breaks 'the restock'\''s cost of goods left in cost of goods' $L0104 \
+breaks 'the restock'\''s cost of goods left in cost of goods' $L0112 \
   '      '\''account'\'', cost_code, '\''amount_minor'\'', -cost_sum, '\''currency'\'', inv.currency));' \
   '      '\''account'\'', cost_code, '\''amount_minor'\'', 0, '\''currency'\'', inv.currency));'
-breaks 'the refund'\''s payments not checked' $L0104 \
+breaks 'the refund'\''s payments not checked' $L0112 \
   '  if paid <> paid_back then' \
   '  if false then'
-breaks 'a refund line'\''s price not checked' $L0104 \
+breaks 'a refund line'\''s price not checked' $L0112 \
   '    if asked ->> '\''unit_price'\'' is not null' \
   '    if false'
-breaks 'a refund line'\''s tax code not checked' $L0104 \
+breaks 'a refund line'\''s tax code not checked' $L0112 \
   '    if asked ->> '\''tax_code'\'' is not null and asked ->> '\''tax_code'\'' is distinct from ol.tax_code then' \
   '    if false then'
-breaks 'a SKU on two lines taken without its line' $L0104 \
+breaks 'a SKU on two lines taken without its line' $L0112 \
   '             and pg_catalog.upper(v.sku) = pg_catalog.upper(asked ->> '\''sku'\'')) > 1 then' \
   '             and pg_catalog.upper(v.sku) = pg_catalog.upper(asked ->> '\''sku'\'')) > 99 then'
-breaks 'the refund_of link left out' $L0104 \
+breaks 'the refund_of link left out' $L0112 \
   '  perform kernel.link_documents(doc.id, orig.id, '\''refund_of'\'');' \
   '  perform 1;'
-breaks 'a refund of a reversed sale taken' $K70 \
+breaks 'a refund of a reversed sale taken' $L0112 \
   '  if (d.doc_type = '\''sale'\'' and d.status <> '\''posted'\'')' \
   '  if (false)'
-breaks 'a refund of a refund taken as a sale'\''s' $K70 \
+breaks 'a refund of a refund taken as a sale'\''s' $L0112 \
   '  if d.doc_type = '\''refund'\'' then' \
   '  if false then'
-breaks 'the refund in the root unit, not its document'\''s' $L0104 \
-  '    '\''doc_type'\'', '\''refund'\'', '\''status'\'', coalesce(status, '\''posted'\''), '\''unit'\'', orig.org_unit_id, '\''party'\'', party_code,' \
-  '    '\''doc_type'\'', '\''refund'\'', '\''status'\'', coalesce(status, '\''posted'\''), '\''unit'\'', null, '\''party'\'', party_code,'
-breaks 'a refund lands nowhere (its document'\''s unit not checked)' $M5 \
+breaks 'the refund in the root unit, not its document'\''s' $L0112 \
+  '  lands := orig.org_unit_id;' \
+  '  lands := kernel.root_unit(b);'
+breaks 'a refund lands nowhere (its document'\''s unit not checked)' $M14 \
   '  if named is not null then' \
   '  if false then'
-breaks 'a line without its cost refunded anyway' $L0104 \
+breaks 'a line without its cost refunded anyway' $L0112 \
   '    if ol.cost_minor is null and ol.variant_id is not null then' \
   '    if false then'
 breaks 'a sale'\''s lines keep no cost' $OK \
@@ -170,7 +174,7 @@ breaks 'a sale'\''s lines keep no cost' $OK \
 breaks 'the backfill skips its check of variant and units' $K \
   '     and v.values_variant_id = g.variant_id and v.values_quantity = -g.quantity;' \
   '     and true;'
-breaks 'a credit note pays back first, not what is owed' $L0104 \
+breaks 'a credit note pays back first, not what is owed' $L0112 \
   '    credited := least(total, owed);' \
   '    credited := 0;'
 breaks 'what is owed ignores credit notes' $K \
@@ -179,7 +183,7 @@ breaks 'what is owed ignores credit notes' $K \
 breaks 'an invoice never credited' $K \
   '  select case when all_given_back then '\''credited'\''' \
   '  select case when false then '\''credited'\'''
-breaks 'a refunded invoice voided' $K \
+breaks 'a refunded invoice voided' $L0112 \
   '  if refunded_by is not null then' \
   '  if false then'
 breaks 'a payment of a refunded invoice reversed' $K70 \
@@ -188,19 +192,19 @@ breaks 'a payment of a refunded invoice reversed' $K70 \
 breaks 'a credited invoice not moved back when its refund is undone' $K70 \
   '    standing := kernel.invoice_standing(orig.id, false);' \
   '    standing := orig.status;'
-breaks 'the exchange takes its S- number before its R-' $K \
+breaks 'the exchange takes its S- number before its R-' $L0112 \
   '  -- 2. R-: the returns, restocked at their lines'\'' figures and cost, paid back by the payment'\''s way' \
   '  perform kernel.next_number('\''sale'\'');'
-breaks 'the exchange'\''s difference not checked' $K \
+breaks 'the exchange'\''s difference not checked' $L0112 \
   '  if amount <> sold - returned then' \
   '  if false then'
-breaks 'the exchange'\''s payment sign ignored' $K \
+breaks 'the exchange'\''s payment sign ignored' $L0112 \
   '  amount := kernel.sale_minor(pay ->> '\''amount'\'', '\''payment: amount'\'');' \
   '  amount := pg_catalog.abs(kernel.sale_minor(pay ->> '\''amount'\'', '\''payment: amount'\''));'
-breaks 'the exchange_of link left out' $K \
+breaks 'the exchange_of link left out' $L0112 \
   '  perform kernel.link_documents((made ->> '\''document_id'\'')::uuid, orig.id, '\''exchange_of'\'');' \
   '  perform 1;'
-breaks 'a fault in the exchange'\''s sale leaves its refund written' $K \
+breaks 'a fault in the exchange'\''s sale leaves its refund written' $L0112 \
   '  made := kernel.record_sale(pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object(' \
   '  begin made := kernel.record_sale(pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object(' \
   '                                                                           '\''amount'\'', kernel.sale_money(sold))))));' \

@@ -1,0 +1,15 @@
+# evidence: closed-shops-sales-older-32-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T5c-refunds-mutations.sh the refund's tax worked out again at today's rate
+# when: 2026-12-29T11:22:50Z
+# commit: 03ae804da clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T5c-refunds-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   the refund's tax worked out again at today's rate: 3 test(s) fail (asked the tests of last time)
+           a_discounted_line_refunded
+           a_refund_keeps_the_rounding_of_its_sale
+           part_of_a_line_rounds_a_half_up
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

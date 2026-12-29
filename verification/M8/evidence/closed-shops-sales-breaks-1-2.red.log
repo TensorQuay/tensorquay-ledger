@@ -1,0 +1,32 @@
+# evidence: closed-shops-sales-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/closed-shops-sales-mutations.sh a unit opens under a closed one since when it was closed is another's a close of a closed one counts the first close of all counts a refund doesn't name the closed shop an exchange doesn't name it a unit that is open is opened again a charge alone asks for a place a sale lands nowhere, whatever place it names an opening lands nowhere, whatever places it names
+# when: 2026-12-29T10:58:58Z
+# commit: 03ae804da clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/closed-shops-sales-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   a unit opens under a closed one: 1 test(s) fail (asked every test)
+           org_015_a_closed_unit_is_opened_again
+CAUGHT   since when it was closed is another's: 1 test(s) fail (asked every test)
+           org_015_a_closed_unit_is_opened_again
+CAUGHT   a close of a closed one counts: 1 test(s) fail (asked every test)
+           org_015_a_closed_unit_is_opened_again
+CAUGHT   the first close of all counts: 1 test(s) fail (asked every test)
+           org_015_a_closed_unit_is_opened_again
+CAUGHT   a refund doesn't name the closed shop: 2 test(s) fail (asked every test)
+           a_closed_shop_s_refund_counts_in_the_day_s_limit
+           what_a_closed_shop_sold_comes_back_to_another
+CAUGHT   an exchange doesn't name it: 1 test(s) fail (asked every test)
+           what_a_closed_shop_sold_comes_back_to_another
+CAUGHT   a unit that is open is opened again: 1 test(s) fail (asked every test)
+           org_015_a_closed_unit_is_opened_again
+CAUGHT   a charge alone asks for a place: 1 test(s) fail (asked every test)
+           a_closed_shop_s_shipping_goes_back_without_a_place
+CAUGHT   a sale lands nowhere, whatever place it names: 1 test(s) fail (asked every test)
+           every_command_with_a_location_lands_there
+CAUGHT   an opening lands nowhere, whatever places it names: 1 test(s) fail (asked every test)
+           every_command_with_a_location_lands_there
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

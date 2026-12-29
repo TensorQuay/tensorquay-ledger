@@ -674,6 +674,7 @@ async fn the_service_role_may_call_exactly_the_kernel_doors() {
             "kernel.money_moved",
             "kernel.move_unit",
             "kernel.never_costed",
+            "kernel.open_unit",
             "kernel.post_entry",
             "kernel.reconcile",
             "kernel.rename_field",

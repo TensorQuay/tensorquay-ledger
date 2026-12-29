@@ -1,0 +1,37 @@
+# evidence: closed-shops-sales-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/closed-shops-sales-mutations.sh a closed shop's sale is found by nobody else an open shop's sale is found by everybody it is found by the key of the command too the refund is the business's paper, not the shop's that takes the goods goods back with no place named the refund still asks the rights of the closed shop without a place anybody may a payment stands in the closed unit the closed unit is not named a void has no way on
+# when: 2026-12-29T10:53:37Z
+# commit: 03ae804da clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/closed-shops-sales-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   a closed shop's sale is found by nobody else: 4 test(s) fail (asked every test)
+           a_closed_shop_s_dear_sale_waits_for_the_manager_who_takes_it_back
+           a_closed_shop_s_refund_counts_in_the_day_s_limit
+           a_closed_shop_s_refund_without_a_place_is_the_owner_s
+           what_a_closed_shop_sold_comes_back_to_another
+CAUGHT   an open shop's sale is found by everybody: 1 test(s) fail (asked every test)
+           what_a_closed_shop_sold_comes_back_to_another
+CAUGHT   it is found by the key of the command too: 1 test(s) fail (asked every test)
+           what_a_closed_shop_sold_comes_back_to_another
+CAUGHT   the refund is the business's paper, not the shop's that takes the goods: 2 test(s) fail (asked every test)
+           a_closed_shop_s_dear_sale_waits_for_the_manager_who_takes_it_back
+           what_a_closed_shop_sold_comes_back_to_another
+CAUGHT   goods back with no place named: 1 test(s) fail (asked every test)
+           a_closed_shop_s_refund_without_a_place_is_the_owner_s
+CAUGHT   the refund still asks the rights of the closed shop: 3 test(s) fail (asked every test)
+           a_closed_shop_s_dear_sale_waits_for_the_manager_who_takes_it_back
+           a_closed_shop_s_refund_counts_in_the_day_s_limit
+           what_a_closed_shop_sold_comes_back_to_another
+CAUGHT   without a place anybody may: 1 test(s) fail (asked every test)
+           a_closed_shop_s_refund_without_a_place_is_the_owner_s
+CAUGHT   a payment stands in the closed unit: 1 test(s) fail (asked every test)
+           a_closed_shop_s_invoice_is_paid_above_it
+CAUGHT   the closed unit is not named: 1 test(s) fail (asked every test)
+           a_closed_shop_s_invoice_is_paid_above_it
+CAUGHT   a void has no way on: 1 test(s) fail (asked every test)
+           a_closed_shop_s_invoice_is_paid_above_it
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1
