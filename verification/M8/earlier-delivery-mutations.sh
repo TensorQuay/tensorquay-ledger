@@ -14,6 +14,7 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0102_goods_of_an_earlier_day.sql
 M=crates/ledger-mod-stock/migrations/0012_earlier_day.sql
+ONCE=crates/ledger-mod-stock/migrations/0018_a_price_asked_once.sql
 L=crates/ledger-mod-stock/src/lib.rs
 P=packs/domain/stock-1.5.toml
 B=crates/ledger-sim/src/world/shop_busy.rs
@@ -23,7 +24,7 @@ NOW=crates/ledger-mod-stock/migrations/0013_cost_on_its_day.sql
 L0104=migrations/0104_undone_goods.sql
 # and what is received where goods got their tax
 L0109=migrations/0109_tax_of_goods_received.sql
-files="$L0109 $L0104 $NOW $K $M $L $P $B"
+files="$L0109 $L0104 $NOW $K $M $L $P $B $ONCE"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -91,9 +92,9 @@ breaks 'a loss forgets its day' $M \
 breaks 'a loss on the way forgets its day' $M \
   'mod_stock.accounts(), '\''effective_at'\'', m ->> '\''effective_at'\'', '\''of'\'', d.number,' \
   'mod_stock.accounts(), '\''of'\'', d.number,'
-breaks 'a yes to the day is a yes to the cost' $M \
-  'coalesce(w.approved_by <> $2 and w.about_cost, false) as another' \
-  'coalesce(w.approved_by <> $2, false) as another'
+breaks 'a yes to the day is a yes to the cost' $ONCE \
+  'coalesce((w.approved_by <> $2 or w.nobody_else) and w.about_cost, false) as another' \
+  'coalesce(w.approved_by <> $2 or w.nobody_else, false) as another'
 breaks 'a sale of before that came back hides what was sold since' $NOW \
   '              where k.business_id = b and k.from_document_id = d.id and k.kind = '\''refund_of'\'' and o.effective_at > came))' \
   '              where k.business_id = b and k.from_document_id = d.id and k.kind = '\''refund_of'\''))'

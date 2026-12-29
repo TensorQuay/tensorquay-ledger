@@ -1,0 +1,46 @@
+# evidence: asked-once-older-2-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/receive-guard-mutations.sh only dearer is far only cheaper is far the nearest line counts rounded to the nearest a first cost: new goods are asked about a first cost: goods with a cost are asked about a first cost: the undoing itself moved them a first cost: what was undone moved them a receipt waits only from three times a receipt at twice waits
+# when: 2026-12-29T19:46:44Z
+# commit: 8658aa484 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/receive-guard-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   only dearer is far: 3 test(s) fail (asked the tests of last time)
+           a_clerk_learns_no_cost_by_it
+           another_s_receipt_moves_the_point
+           another_shop_s_receipt_counts_and_is_not_told
+CAUGHT   only cheaper is far: 3 test(s) fail (asked the tests of last time)
+           a_manager_is_warned_beyond_the_bound
+           a_yes_moves_the_point
+           another_s_receipt_moves_the_point
+CAUGHT   the nearest line counts: 3 test(s) fail (asked the tests of last time)
+           lines_of_one_receipt_are_no_steps
+           one_line_is_enough
+           the_first_cost_of_goods_that_moved_before_waits
+CAUGHT   rounded to the nearest: 3 test(s) fail (asked the tests of last time)
+           an_upgrade_from_1_2
+           another_s_receipt_moves_the_point
+           another_shop_s_receipt_counts_and_is_not_told
+CAUGHT   a first cost: new goods are asked about: 2 test(s) fail (asked the tests of last time)
+           a_first_cost_undone_leaves_them_new
+           one_who_receives_alone_is_measured_by_their_first
+CAUGHT   a first cost: goods with a cost are asked about: 3 test(s) fail (asked the tests of last time)
+           a_receipt_undone_is_none
+           a_yes_moves_the_point
+           another_s_receipt_moves_the_point
+CAUGHT   a first cost: the undoing itself moved them: 1 test(s) fail (asked the tests of last time)
+           a_first_cost_undone_leaves_them_new
+CAUGHT   a first cost: what was undone moved them: 1 test(s) fail (asked the tests of last time)
+           a_first_cost_undone_leaves_them_new
+CAUGHT   a receipt waits only from three times: 3 test(s) fail (asked the tests of last time)
+           an_upgrade_from_1_2
+           another_s_receipt_moves_the_point
+           another_shop_s_receipt_counts_and_is_not_told
+CAUGHT   a receipt at twice waits: 3 test(s) fail (asked the tests of last time)
+           a_yes_to_one_s_own_agent_moves_nothing
+           another_s_receipt_moves_the_point
+           cheap_goods_are_judged_like_dear_ones
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

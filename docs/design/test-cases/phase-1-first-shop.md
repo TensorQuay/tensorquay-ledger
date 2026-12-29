@@ -356,6 +356,7 @@ and containers, removed with `--delete-the-record` at the end). `L` 2 throughout
 | STK-045 | A difference of each kind | Two articles received; then, behind Ledger's back: a balance changed, a balance gone, a line gone, money, a party's apart from nobody's, units promised by nobody, a hold no balance says | The same | Each said once, with both figures | 1 | B |
 | STK-046 | A delivery of new articles in a big shop | 2,000 articles there, a hundred that never came in | What the guard asks before the receipt | None moved before; at most 1,000 lines and entries read for the hundred | 2 | P |
 | STK-047 | Goods without a cost in a big shop | 8,000 articles with a cost, 6,000 that never came in, two that stand without one | What the feed asks after a sale, and the night's list | Nothing, and the two; each within two seconds. For a delivery at most 200 rows of articles, balances and values are read, and each article by itself is judged as in the list | 2 | P |
+| STK-048 | A price that moved, in a business of one (M8) | An owner alone and their agent; then staff who may not approve; then a manager; and a rule of the owner's on large deliveries | The agent receives at over twice the cost; the owner says yes; more deliveries | Asked once, then the new price is the known one, for the staff too; the yes to a large delivery says nothing about the cost; beside a manager the owner's own yes is refused | 2 | S |
 
 ## 14. Sales and invoices (P1-03, decision 0015)
 
