@@ -470,6 +470,27 @@ impl Order<'_> {
         let number = known["document"].as_str().unwrap_or_default();
         let cancelled = self.of("cancelled_at").is_some();
         if known["known"] != true {
+            // sold before its shelf was opened: its goods were not counted there, whatever else its rows say
+            if let Some(paid) = known["early"]
+                .as_str()
+                .filter(|_| known["elsewhere"].is_null())
+            {
+                self.sold()?;
+                let first = known["first_day"].as_str().unwrap_or_default();
+                return Err(Stop::Skip(
+                    if known["books"].as_str().is_some_and(|books| paid < books) {
+                        format!(
+                            "paid on {paid}, before your first day, {first}: what the platform owed you on that morning has it"
+                        )
+                    } else {
+                        let place = self.whole("location").unwrap_or_default();
+                        format!(
+                            "paid on {paid}, before {place} was opened on {first}: its goods were not counted there. If the platform still owes it \
+                             to you, its payout asks"
+                        )
+                    },
+                ));
+            }
             let sale = self.sale(currency, None)?;
             // the source is typed for each file, and is half of the key
             if let Some(other) = known["elsewhere"].as_str() {
@@ -815,11 +836,32 @@ impl ImportColumns for Orders {
                 .map(|order| json!({"id": order.id(), "name": order.group.name, "total_minor": order.of("total").and_then(cents),
                     "refunded_minor": order.of("refunded").and_then(cents), "cancelled": order.of("cancelled_at").is_some()}))
                 .collect();
-            let held: Value = sqlx::query_scalar("select mod_sales.orders_known($1)")
+            let mut held: Value = sqlx::query_scalar("select mod_sales.orders_known($1)")
                 .bind(json!({"source": mapping.fixed.get("source"), "orders": named}))
                 .fetch_one(&mut **tx)
                 .await
                 .map_err(database)?;
+            // the day an order was paid, against the day its shelf was opened
+            let paid: Vec<Option<String>> = orders
+                .iter()
+                .map(|order| time(order.of("paid_at").or(order.of("created_at"))?))
+                .collect();
+            let first: Value = sqlx::query_scalar("select mod_sales.before_first_day($1)")
+                .bind(
+                    json!({"location": mapping.fixed.get("location").map(|place| place.trim()),
+                             "moments": paid.iter().flatten().collect::<BTreeSet<_>>()}),
+                )
+                .fetch_one(&mut **tx)
+                .await
+                .map_err(database)?;
+            for (n, at) in paid.iter().enumerate() {
+                if let Some(day) = at.as_ref().and_then(|at| first["before"].get(at)) {
+                    let known = &mut held["orders"][n];
+                    known["early"] = day.clone();
+                    known["first_day"] = first["first_day"].clone();
+                    known["books"] = first["books"].clone();
+                }
+            }
             Ok(orders
                 .iter()
                 .enumerate()

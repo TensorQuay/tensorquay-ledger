@@ -71,13 +71,15 @@ def a_shops_first_day(shop, sums):
 
 
 def an_online_shops_first_days(shop, sums):
-    """The website, from the platform's own files (examples/online-shop). By hand: the payout is 182.00 less 8.55 of fees; order 1004 of
-    64.00 is still to come; what is left on the shelf cost 342.00."""
-    as_the_page_has_it(shop, "6", "docs/SHOP-ONLINE.md", 35, "examples/online-shop", {
-        "BANK": 150000 + 17345,
+    """The website, from the platform's own files (examples/online-shop). By hand: the payout is 182.00 less 8.55 of fees, and
+    52.10 that the platform owed on the first morning, less 10.00 given back of that order since, posted by hand; order 1004 of 64.00 is
+    still to come; what is left on the shelf cost 342.00."""
+    as_the_page_has_it(shop, "6", "docs/SHOP-ONLINE.md", 36, "examples/online-shop", {
+        "BANK": 150000 + 17345 + 5210 - 1000,
         "PLATFORM-CLEARING": 6400,
         "FEES": 855,
-        "SALES": -24600,
+        "SALES": -24600 + 1000,
+        "OPENING": -(150000 + 5210 + 41400),
         "INVENTORY": 34200,
         "GST-OUTPUT": 0,
     }, then=alone_with_an_agent)

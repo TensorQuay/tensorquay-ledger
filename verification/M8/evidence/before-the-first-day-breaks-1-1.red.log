@@ -1,0 +1,72 @@
+# evidence: before-the-first-day-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/before-the-first-day-mutations.sh an old order is booked an order goes by the first shelf of all a shelf is found only by its code as it is written the day of Greenwich, not the shop's: orders the first day itself is before the first day a shop that ran already begins with a forgotten article a sale entered since makes it a shop that ran already an opening that was undone tells the first day every paper of the shop is read for its first day every opening is read on an ordinary day
+# when: 2026-12-29T14:09:04Z
+# commit: e9969870 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/before-the-first-day-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   an old order is booked: 3 test(s) fail (asked every test)
+           a_shop_that_has_sold_before_its_first_day
+           an_article_opened_late_is_no_first_day
+           each_shelf_has_its_first_day
+CAUGHT   an order goes by the first shelf of all: 1 test(s) fail (asked every test)
+           each_shelf_has_its_first_day
+CAUGHT   a shelf is found only by its code as it is written: 37 test(s) fail (asked every test)
+           a_chargeback_asks_a_person
+           a_file_of_two_payouts
+           a_gst_column_is_said_to_be_unread
+           a_payout_by_hand_is_not_booked_again_by_the_file
+           a_payout_cut_short_then_whole
+           a_payout_of_before_the_first_day
+           a_payout_the_file_can_t_vouch_for
+           a_payout_under_another_source
+           a_refund_by_hand_is_not_booked_again_by_the_list
+           a_shelf_list_made_by_hand
+           a_shop_that_has_sold_before_its_first_day
+           an_article_opened_late_is_no_first_day
+           an_exchange_hides_no_refund
+           an_id_is_one_refund_s
+           an_old_order_given_back_whole_is_asked_about
+           an_order_recorded_again_keeps_its_payouts
+           an_order_that_came_to_nothing_asks_nobody
+           costs_need_every_shop
+           each_shelf_has_its_first_day
+           imp_020_the_opening
+           nothing_is_opened_on_its_way
+           orders_the_books_don_t_have
+           refunds_by_file
+           rows_not_paid_out_yet
+           sal_012_by_file
+           sim_019_not_restocked_and_two_refunds_in_one
+           sim_021_a_payout_with_a_refunded_order
+           the_first_day_is_found_without_reading_the_shop
+           the_first_stock_once_more
+           the_question_about_a_cost_stays_until_there_is_one
+           the_question_is_not_asked_twice
+           the_refund_closes_the_question
+           the_refund_comes_with_a_later_payout
+           two_files_as_exported
+           units_without_a_cost_are_said_to_be
+           what_an_inventory_file_can_t_say
+           what_the_platform_owed_is_asked_for_once
+CAUGHT   the day of Greenwich, not the shop's: orders: 1 test(s) fail (asked every test)
+           each_shelf_has_its_first_day
+CAUGHT   the first day itself is before the first day: 2 test(s) fail (asked every test)
+           a_shop_that_has_sold_before_its_first_day
+           each_shelf_has_its_first_day
+CAUGHT   a shop that ran already begins with a forgotten article: 1 test(s) fail (asked every test)
+           an_article_opened_late_is_no_first_day
+CAUGHT   a sale entered since makes it a shop that ran already: 3 test(s) fail (asked every test)
+           a_shop_that_has_sold_before_its_first_day
+           each_shelf_has_its_first_day
+           the_first_day_is_found_without_reading_the_shop
+CAUGHT   an opening that was undone tells the first day: 1 test(s) fail (asked every test)
+           an_article_opened_late_is_no_first_day
+CAUGHT   every paper of the shop is read for its first day: 1 test(s) fail (asked every test)
+           the_first_day_is_found_without_reading_the_shop
+CAUGHT   every opening is read on an ordinary day: 1 test(s) fail (asked every test)
+           the_first_day_is_found_without_reading_the_shop
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -1,0 +1,13 @@
+# evidence: before-the-first-day-breaks-1-3 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/before-the-first-day-mutations.sh last week's payout is in the bank twice
+# when: 2026-12-29T14:33:26Z
+# commit: e9969870 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/before-the-first-day-mutations.sh: 1 break(s), 0 with tests that saw them last time
+CAUGHT   last week's payout is in the bank twice: 1 test(s) fail (asked every test)
+           a_payout_of_before_the_first_day
+restored: the tests pass again on the code as it is
+breaks: 1 caught (0 by the tests of last time, 1 by every test), 0 missed or not run
+# ----
+# exit code: 1

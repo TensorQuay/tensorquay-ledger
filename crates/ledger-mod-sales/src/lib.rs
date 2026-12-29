@@ -35,7 +35,7 @@ use serde_json::{Value, json};
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "9";
+pub const VERSION: &str = "10";
 
 /// The group a permission names: selling, at one's own shop.
 pub const GROUP: &str = "sales";
@@ -625,6 +625,7 @@ fn info_payout_record() -> CommandInfo {
                 decimal("fee", true, "The platform's fee on it, in whole cents"),
                 decimal("net", false, "Its net, as a check: its amount less its fee"),
                 InputSpec::new("platform_type", InputKind::Text, false, "The platform's own word for it, such as chargeback: kept with the row"),
+                InputSpec::new("happened_at", InputKind::Time, false, "When it happened there: a row from before the first day comes out of what the platform owed on that morning"),
             ]),
             decimal("net", true, "What reached the bank: the rows' net together"),
             InputSpec::new(

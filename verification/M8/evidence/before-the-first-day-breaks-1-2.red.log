@@ -1,0 +1,40 @@
+# evidence: before-the-first-day-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/before-the-first-day-mutations.sh last week's row is asked about its fee is a cost of this week its fee isn't kept with the row an old charge and its refund since come to nothing nobody hears that what was owed isn't in the books what was owed is asked for though it is in the books the task doesn't say what to post the preview asks about last week's rows the preview counts an old charge with its refund the preview is silent about what was owed
+# when: 2026-12-29T14:32:02Z
+# commit: e9969870 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/before-the-first-day-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   last week's row is asked about: 3 test(s) fail (asked every test)
+           a_payout_of_before_the_first_day
+           a_shop_that_has_sold_before_its_first_day
+           what_the_platform_owed_is_asked_for_once
+CAUGHT   its fee is a cost of this week: 3 test(s) fail (asked every test)
+           a_shop_that_has_sold_before_its_first_day
+           an_old_order_given_back_whole_is_asked_about
+           what_the_platform_owed_is_asked_for_once
+CAUGHT   its fee isn't kept with the row: 1 test(s) fail (asked every test)
+           a_shop_that_has_sold_before_its_first_day
+CAUGHT   an old charge and its refund since come to nothing: 1 test(s) fail (asked every test)
+           an_old_order_given_back_whole_is_asked_about
+CAUGHT   nobody hears that what was owed isn't in the books: 1 test(s) fail (asked every test)
+           what_the_platform_owed_is_asked_for_once
+CAUGHT   what was owed is asked for though it is in the books: 3 test(s) fail (asked every test)
+           a_payout_of_before_the_first_day
+           a_shop_that_has_sold_before_its_first_day
+           what_the_platform_owed_is_asked_for_once
+CAUGHT   the task doesn't say what to post: 1 test(s) fail (asked every test)
+           a_shop_that_has_sold_before_its_first_day
+CAUGHT   the preview asks about last week's rows: 4 test(s) fail (asked every test)
+           a_payout_of_before_the_first_day
+           a_shop_that_has_sold_before_its_first_day
+           an_old_order_given_back_whole_is_asked_about
+           what_the_platform_owed_is_asked_for_once
+CAUGHT   the preview counts an old charge with its refund: 1 test(s) fail (asked every test)
+           an_old_order_given_back_whole_is_asked_about
+CAUGHT   the preview is silent about what was owed: 1 test(s) fail (asked every test)
+           what_the_platform_owed_is_asked_for_once
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

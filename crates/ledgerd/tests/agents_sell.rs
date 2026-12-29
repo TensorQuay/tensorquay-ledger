@@ -1141,10 +1141,18 @@ async fn every_date_of_a_command_is_known() {
             "invoice.issue due_on",             // when it is to be paid
             "quote.create valid_until",         // the quote's last day
             "quote.accept due_on",              // its invoice's
-            "stock.receive invoiced_on",        // the day on the supplier's tax invoice
-            "stock.invoice invoiced_on",        // the same
+            // when the platform took or gave the money. A day before the first one moves a row's fee, so no agent says it: see below
+            "payout.record transactions.happened_at",
+            "stock.receive invoiced_on", // the day on the supplier's tax invoice
+            "stock.invoice invoiced_on", // the same
         ]
     );
+    let row = json!({"kind": "charge", "order": "1001", "amount": "20.00", "fee": "1.00", "net": "19.00",
+                     "happened_at": "2024-01-02T10:00:00+08:00"});
+    let payout = json!({"reference": "PAY-1", "paid_on": "2024-01-05", "transactions": [row], "net": "19.00"});
+    for agent in [MEI_ASSISTANT, MEI_OFFICE] {
+        forbidden(&s.g, agent, "payout.record", payout.clone()).await;
+    }
 }
 
 /// An agent's file of opening balances for another day is refused once, before any row runs; a person applies it.

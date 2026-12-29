@@ -715,6 +715,11 @@ A file is brought in by steps: upload, map, preview, apply (M7, tasks 6a to 6d).
   asks what it was. So is a row whose order Ledger doesn't have: bring in the orders file, and the row finds it. An order that was charged and
   given back whole before any file had it is not booked and not asked about. If it had been sent, its goods are missing: so bring in the
   orders before the payouts, and old orders too when the preview's note names some.
+- **What a shop had sold before its first day:** give what the platform owed on that morning with the first day's money, `PLATFORM-CLEARING` among `money` and
+  `[opening_cash]`: [the figures of its page added up](SHOP-ONLINE.md#once). The country's pack makes that account, so install the packs before the set-up. The first day is the day the shelf was opened (`tql stock open`, or the file of the first day's stock). An
+  order paid on a day before it isn't booked by a file. Its row in a payout is booked without its fee, which was off that figure already, and
+  asks nobody. Without that figure in the books, the payout's task asks for it, with the sum. What is given back of such an order later is asked about: [post it](SHOP-ONLINE.md#when-the-platform-pays-you).
+  A payout paid before the first day is skipped: the bank's opening figure has it.
 - **Money the platform gave back and the books don't have** opens one task a sale. Record the refund (`tql refund record`) and
   it closes itself. If no goods came back into it, the task says which journal to post; then the owner closes it.
 - **Refunds you keep a list of:** `--kind refunds`, with the columns `refund` (its own id), `order`, `refunded_at`, `sku`,
