@@ -1,0 +1,26 @@
+# evidence: nothing-to-place-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/nothing-to-place-mutations.sh what comes to nothing is asked about most of it given back is all of it the earlier payout goes on asking another platform's order of the same name counts the preview asks what the payout does not the preview forgets the payouts before
+# when: 2026-12-29T13:13:27Z
+# commit: 5ef5cff3 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/nothing-to-place-mutations.sh: 6 break(s), 0 with tests that saw them last time
+CAUGHT   what comes to nothing is asked about: 2 test(s) fail (asked every test)
+           an_order_that_came_to_nothing_asks_nobody
+           the_refund_comes_with_a_later_payout
+CAUGHT   most of it given back is all of it: 2 test(s) fail (asked every test)
+           an_order_that_came_to_nothing_asks_nobody
+           the_refund_comes_with_a_later_payout
+CAUGHT   the earlier payout goes on asking: 1 test(s) fail (asked every test)
+           the_refund_comes_with_a_later_payout
+CAUGHT   another platform's order of the same name counts: 1 test(s) fail (asked every test)
+           the_refund_comes_with_a_later_payout
+CAUGHT   the preview asks what the payout does not: 2 test(s) fail (asked every test)
+           an_order_that_came_to_nothing_asks_nobody
+           the_refund_comes_with_a_later_payout
+CAUGHT   the preview forgets the payouts before: 1 test(s) fail (asked every test)
+           the_refund_comes_with_a_later_payout
+restored: the tests pass again on the code as it is
+breaks: 6 caught (0 by the tests of last time, 6 by every test), 0 missed or not run
+# ----
+# exit code: 1

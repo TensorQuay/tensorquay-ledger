@@ -107,6 +107,24 @@ fn plan(cells: Cells, known: &Value, held: &Value) -> Result<ImportGroupPlan, St
             .flatten()
             .any(|word| word == order)
     };
+    // a charge and its refund, in this payout or with those before it: an order cancelled before any file had it, and nothing to ask
+    let nothing = |order: &str| -> Result<bool, Stop> {
+        let before = &held["before"][order];
+        let (mut total, mut refund) = (
+            before["minor"].as_i64().unwrap_or_default(),
+            before["refund"] == true,
+        );
+        for at in 0..cells.group.rows.len() {
+            let kind = kind_of_row(cells.cell(at, "type")?);
+            if kind != "adjustment"
+                && cells.group.rows[at].1.get("order").map(String::as_str) == Some(order)
+            {
+                total += cells.cell_cents(at, "amount")?;
+                refund |= kind == "refund";
+            }
+        }
+        Ok(total == 0 && refund)
+    };
     let mut unfound = Vec::new();
     let reference = &cells.group.name;
     let mut waiting = 0;
@@ -160,7 +178,9 @@ fn plan(cells: Cells, known: &Value, held: &Value) -> Result<ImportGroupPlan, St
             row["order"] = json!(order);
             if nobodys(order) && kind != "adjustment" {
                 unfound.push(format!("{order} {}", money(amount)));
-                asked.push(format!("{word} {order} {}", money(amount)));
+                if !nothing(order)? {
+                    asked.push(format!("{word} {order} {}", money(amount)));
+                }
             }
         }
         (gross, fees, net) = (gross + amount, fees + fee, net + row_net);

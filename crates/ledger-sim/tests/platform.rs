@@ -84,6 +84,11 @@ fn what_is_planted_is_there() {
         assert_eq!(weeks[1].not_booked.len(), 1, "one order doesn't add up");
         assert_eq!(last.without_goods.len(), 1, "money back for a late parcel");
         assert!(
+            last.paid_unbooked == weeks[1].not_booked,
+            "seed {seed}: the one that doesn't add up is paid out all the same: {:?}",
+            last.paid_unbooked
+        );
+        assert!(
             weeks.iter().any(|week| !week.waits.is_empty()),
             "seed {seed}: no order waits for goods that come back"
         );

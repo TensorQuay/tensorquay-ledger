@@ -448,18 +448,26 @@ async fn agrees(
     .await
     .unwrap();
     assert_eq!(json!(waiting), week["not_shipped"], "{when}: not shipped");
-    // an order that doesn't add up, and money given back without goods: those are asked about, and nothing else is
-    // (but a payout's rows of an order that was cancelled before any file had it: they come to nothing, and are asked about all the same)
+    // an order that doesn't add up, money given back without goods, and a payout with the money of an order that isn't booked: those are
+    // asked about, by the order's name, and nothing else is
     let open: Vec<(String, String)> = sqlx::query_as(
-        "select split_part(t.subject_key, ':', 1), coalesce(t.subject ->> 'order', t.sentence) from control.task t \
-          where t.status = 'open' and t.subject_key not like 'sales.payout:%' order by 1, 2",
+        "select split_part(t.subject_key, ':', 1), coalesce(t.subject ->> 'order', (select string_agg(distinct m[1], ' ') \
+                    from regexp_matches(t.sentence, '(#[0-9]+)', 'g') m), t.sentence) from control.task t \
+          where t.status = 'open' order by 1, 2",
     )
     .fetch_all(&db.owner)
     .await
     .unwrap();
+    let unbooked = (week["paid_unbooked"].as_array().unwrap().iter()).map(|name| {
+        (
+            "sales.payout".to_string(),
+            name.as_str().unwrap().to_string(),
+        )
+    });
+    let asked: BTreeSet<_> = asked.iter().cloned().chain(unbooked).collect();
     assert_eq!(
         open,
-        asked.iter().cloned().collect::<Vec<_>>(),
+        asked.into_iter().collect::<Vec<_>>(),
         "{when}: what a person is asked"
     );
 }
