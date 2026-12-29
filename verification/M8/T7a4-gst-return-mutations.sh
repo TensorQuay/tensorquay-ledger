@@ -179,8 +179,8 @@ breaks 'there are more papers and nobody says so' $G \
   'if count > limit {' \
   'if count < limit {'
 breaks 'what is undone stands in the box of its paper only once' $G \
-  'group by w.day, w.document, w.undone) \' \
-  'group by w.day, w.document, w.undone having min(w.undone) = '\''no'\'') \'
+  'group by w.day, w.document, w.undone), \' \
+  'group by w.day, w.document, w.undone having min(w.undone) = '\''no'\''), \'
 breaks 'a return names a code nobody has' $V \
   'if missing is not null then' \
   'if missing is null and code is null then'

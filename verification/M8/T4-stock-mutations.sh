@@ -33,7 +33,9 @@ OK=migrations/0090_orders.sql
 RS=migrations/0102_goods_of_an_earlier_day.sql
 # restated where what an undoing leaves is put right (M8)
 L0104=migrations/0104_undone_goods.sql
-files="$L0104 $K $M $M3 $LOW $FEED $SEAM $PACK $SIM $OK $RS"
+# and what is received where goods got their tax
+L0109=migrations/0109_tax_of_goods_received.sql
+files="$L0109 $L0104 $K $M $M3 $LOW $FEED $SEAM $PACK $SIM $OK $RS"
 for f in $files; do
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
 done
@@ -112,12 +114,12 @@ breaks "an arrival locks its transfer row after record_stock" $M \
 breaks "the one-open-count index dropped" $M \
   "create unique index count_one_open on mod_stock.count" "create index count_one_open on mod_stock.count"
 # valuation
-breaks "a loss's cost to the account's cost account (values.cost_account ignored)" $L0104 \
+breaks "a loss's cost to the account's cost account (values.cost_account ignored)" $L0109 \
   "                                                  'cost_account', acc ->> 'losses')));" \
   "                                                  'cost_account', null)));"
-breaks "found units taken the receipt way (the last receipt's cost moves)" $L0104 \
+breaks "found units taken the receipt way (the last receipt's cost moves)" $L0109 \
   "'quantity', q::text, 'restock', true," "'quantity', q::text,"
-breaks "a move locks valuations" $L0104 \
+breaks "a move locks valuations" $L0109 \
   "    perform kernel.write_entry(pg_catalog.jsonb_build_object('kind', 'quantity', 'lines', qlines, 'document_id', doc.id), null);" \
   "    locked_n := pg_catalog.jsonb_array_length(kernel.lock_valuations(skus)); perform kernel.write_entry(pg_catalog.jsonb_build_object('kind', 'quantity', 'lines', qlines, 'document_id', doc.id), null);"
 # transfers
@@ -149,10 +151,10 @@ breaks "the consumer moves its cursor before it acts" $FEED \
 breaks "the consumer doesn't close a task when stock comes back" $LOW \
   "        (false, true) => Action::Close," "        (false, true) => Action::Nothing,"
 # receipts
-breaks "the receipt's outside reference left out" $L0104 \
+breaks "the receipt's outside reference left out" $L0109 \
   "    'outside_ref', case when kind = 'receipt' and m ->> 'delivery_ref' is not null" \
   "    'outside_ref', case when false"
-breaks "a zero unit cost taken" $L0104 \
+breaks "a zero unit cost taken" $L0109 \
   "      if cost is null or cost <= 0 then" "      if cost is null or cost < 0 then"
 # approval
 breaks "stock-needs-approval left out of the pack (its condition never holds)" $PACK \

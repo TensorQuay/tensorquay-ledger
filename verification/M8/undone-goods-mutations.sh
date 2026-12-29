@@ -13,8 +13,10 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 K=migrations/0104_undone_goods.sql
+# and what is received where goods got their tax
+L0109=migrations/0109_tax_of_goods_received.sql
 J=crates/ledger-gate/src/handlers/journal.rs
-files="$K $J"
+files="$L0109 $K $J"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -79,16 +81,16 @@ breaks 'goods given back bring a cost undone' $K \
 breaks 'a delivery looks at sizes that are not short' $K \
   '    continue when came is not null and k.on_hand >= 0;' \
   '    continue when false;'
-breaks 'what is short still keeps a cost undone' $K \
+breaks 'what is short still keeps a cost undone' $L0109 \
   '  if kind = '\''receipt'\'' and exists (select 1 from pg_temp.valuation_book k where k.on_hand < 0) then' \
   '  if false then'
-breaks 'a delivery undone is still a cost paid' $K \
+breaks 'a delivery undone is still a cost paid' $L0109 \
   '       and not exists (select 1 from kernel.entry r where r.business_id = e.business_id and r.reverses_entry_id = e.id)' \
   '       and true'
 breaks 'undone as of its day, the difference stands before the sales' $K \
   'select greatest(day, pg_catalog.max(e.effective_at)) into known_at' \
   'select day into known_at'
-breaks 'a delivery'\''s lines all cost what its first did' $K \
+breaks 'a delivery'\''s lines all cost what its first did' $L0109 \
   '               where n.nth = c.nth),' \
   '               where n.nth = 1),'
 breaks 'a cent of rounding is told' $K \

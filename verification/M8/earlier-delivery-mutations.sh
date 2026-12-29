@@ -21,7 +21,9 @@ B=crates/ledger-sim/src/world/shop_busy.rs
 NOW=crates/ledger-mod-stock/migrations/0013_cost_on_its_day.sql
 # restated where what an undoing leaves is put right (M8)
 L0104=migrations/0104_undone_goods.sql
-files="$L0104 $NOW $K $M $L $P $B"
+# and what is received where goods got their tax
+L0109=migrations/0109_tax_of_goods_received.sql
+files="$L0109 $L0104 $NOW $K $M $L $P $B"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -68,19 +70,19 @@ breaks() {
   fi
 }
 
-breaks 'the paper stands on today' $L0104 \
+breaks 'the paper stands on today' $L0109 \
   ''\''unit'\'', loc.org_unit_id, '\''effective_at'\'', effective,' \
   ''\''unit'\'', loc.org_unit_id,'
-breaks 'the goods stand on today' $L0104 \
+breaks 'the goods stand on today' $L0109 \
   ''\''kind'\'', '\''quantity'\'', '\''effective_at'\'', effective,' \
   ''\''kind'\'', '\''quantity'\'','
-breaks 'the money stands on today' $L0104 \
+breaks 'the money stands on today' $L0109 \
   ''\''kind'\'', '\''money'\'', '\''effective_at'\'', effective,' \
   ''\''kind'\'', '\''money'\'','
-breaks 'goods of tomorrow are received' $L0104 \
+breaks 'goods of tomorrow are received' $L0109 \
   '  if effective > pg_catalog.clock_timestamp() then' \
   '  if effective is null then'
-breaks 'a loss on the way before it was sent' $L0104 \
+breaks 'a loss on the way before it was sent' $L0109 \
   '    if effective < of_doc.effective_at then' \
   '    if effective is null then'
 breaks 'a loss forgets its day' $M \

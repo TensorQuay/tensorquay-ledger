@@ -4427,6 +4427,24 @@ pack. IRAS, "Completing GST returns (F5/F8)", last updated 9 December 2026, was 
 - **Nothing is kept of a filing yet.** A paper recorded later changes an old quarter, and the return says so at its head. `reporting.tax_line` has the
   row's `event_seq` ready for it, and whether the business was registered on the paper's day.
 
+### 26.9 As built, the tax of goods received (27 December 2026)
+
+Point 3 of 26.2, in core migration 0109 and `stock.receive`'s `tax_code` on each line. Where it differs or says more:
+
+- **Rounded once for each code of a delivery,** and spread over its lines by their worth, not line by line: a supplier's invoice adds up first, and the
+  input tax claimed is the invoice's. The business's own `tax.rounding` is of its own papers and isn't asked.
+- **By the day the goods came:** the rate, and whether the business was registered. While nobody has said it is or isn't, the tax is claimed, as with a
+  payout's fee.
+- **Registered, `NR` is refused** (`tax.registered`): a supplier without GST needs no code. A code for sales, or an unknown one: `stock.tax-code`.
+- **A receipt with a code has its lines and total on its paper,** the tax in it, and is found by `reporting.tax_line`, which knew its side. Its lines without
+  a code stand there too, and the return counts them. One without any code is as before: no lines, no total.
+- **The guard on a cost far from the last** compares what was typed, before tax. **The tax and what is owed are of the class `cost`:** they tell the cost.
+- **`taxreturn.get --box 5` names the supplier of a receipt** (`kernel.bought_from`), whose invoice it is compared with: an organisation's name to everybody
+  who may read the return, though a party's name is of the class `personal` elsewhere; a person's only to who holds it, and logged.
+- **What was paid for a unit has the tax in it where nobody claimed it** (`kernel.paid_for`): an undoing measures what is left against that. An entry that
+  settles what was sold before its delivery was entered has no paper, so the return counts the delivery's tax once.
+- Not here: imports, returns to a supplier, the supplier's own figure of the tax where it differs, a tax invoice's date and number.
+
 ## 27. Task 9a in detail: the grouped orders import
 
 Section 5.6 gave the import of a platform's orders; this section is what task 9a builds, on main after sections 25 and

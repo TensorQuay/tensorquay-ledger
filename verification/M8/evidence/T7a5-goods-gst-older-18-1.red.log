@@ -1,0 +1,15 @@
+# evidence: T7a5-goods-gst-older-18-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T7a4-gst-return-mutations.sh the papers behind a box are of every box
+# when: 2026-12-29T04:26:41Z
+# commit: f8a84096 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T7a4-gst-return-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   the papers behind a box are of every box: 3 test(s) fail (asked the tests of last time)
+           the_papers_behind_a_box
+           what_can_t_be_asked
+           what_is_undone_leaves_its_box
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1
