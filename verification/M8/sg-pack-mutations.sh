@@ -14,7 +14,7 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 C=migrations/0097_country_packs.sql
 W=migrations/0098_registered_for_tax.sql
-V=migrations/0108_tax_returns.sql
+V=migrations/0111_tax_invoice_of_a_receipt.sql
 G=packs/country/sg-1.0.toml
 H=packs/country/sg-1.1.toml
 O=crates/ledger-mod-sales/src/orders.rs

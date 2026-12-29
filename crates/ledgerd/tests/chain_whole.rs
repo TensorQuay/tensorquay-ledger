@@ -35,7 +35,7 @@ const PACKS: [&str; 5] = [
 ];
 
 /// The tables an event writes the books in.
-const BOOKS: [&str; 7] = [
+const BOOKS: [&str; 8] = [
     "entry",
     "entry_line",
     "line_custom",
@@ -43,6 +43,7 @@ const BOOKS: [&str; 7] = [
     "document_line",
     "document_link",
     "document_status",
+    "purchase_invoice",
 ];
 
 fn who(actor: &str) -> Principal {
@@ -195,6 +196,11 @@ async fn shop() -> Shop {
             "r0",
         ),
         (
+            "stock.invoice",
+            json!({"receipt": "GR-000001", "invoice": "INV-412", "invoiced_on": "2024-01-05"}),
+            "b0",
+        ),
+        (
             "journal.post",
             json!({"kind": "money", "lines": [
             {"account": "CASH", "amount_minor": 50000, "currency": "SGD", "channel": "web"},
@@ -345,6 +351,46 @@ async fn an_amount_changed_in_the_books_and_the_balances_is_found() {
     s.done().await;
 }
 
+/// Somebody with the database moves the day of a supplier's tax invoice, and its tax into another quarter: the chain names the event.
+#[tokio::test]
+async fn the_day_of_a_tax_invoice_moved_is_found() {
+    let s = shop().await;
+    let sound = s.after(&[]).await;
+    assert_eq!(sound["ok"], true, "{sound}");
+    let said = s
+        .after(&["update kernel.purchase_invoice set day = day + 90".to_string()])
+        .await;
+    assert_eq!(said["ok"], false, "{said}");
+    assert_eq!(said["at"], s.seq("b0").await, "{said}");
+    s.done().await;
+}
+
+/// The digest took a table more. An event that wrote nothing in it has the digest it had: a shop of before is as sound as it was.
+#[tokio::test]
+async fn an_event_without_a_tax_invoice_keeps_its_digest() {
+    let s = shop().await;
+    let before = std::fs::read_to_string(format!(
+        "{}/../../migrations/0082_the_chain_whole.sql",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let from = before.find("create function kernel.wrote(").unwrap();
+    let to = from + before[from..].find("\n$$;").unwrap() + 4;
+    let before = before[from..to].replacen("kernel.wrote(", "kernel.wrote_before(", 1);
+    sqlx::query(sqlx::AssertSqlSafe(before))
+        .execute(&s.db.owner)
+        .await
+        .unwrap();
+    let other: Vec<String> = sqlx::query_scalar(
+        "select idempotency_key from kernel.event where kernel.wrote(business_id, id) <> kernel.wrote_before(business_id, id)",
+    )
+    .fetch_all(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(other, ["b0"]);
+    s.done().await;
+}
+
 /// A row that is gone, or put in under an event that is long written, is found at that event.
 #[tokio::test]
 async fn a_row_gone_or_put_in_is_found_at_its_event() {
@@ -411,6 +457,16 @@ async fn a_row_gone_or_put_in_is_found_at_its_event() {
             "s1",
         ),
         (
+            // under the receipt's own event, which wrote none
+            "a tax invoice put in",
+            format!(
+                "insert into kernel.purchase_invoice (business_id, document_id, nth, number, day, event_id) \
+            select business_id, document_id, 2, number, day + 90, {} from kernel.purchase_invoice",
+                of("r0")
+            ),
+            "r0",
+        ),
+        (
             "a document put in",
             format!(
                 "insert into kernel.document (business_id, doc_type, number, status, effective_at, \
@@ -438,6 +494,7 @@ fn another(data_type: &str, column: &str) -> String {
         "smallint" => format!("coalesce({column}, 0) + 1"),
         "numeric" => format!("coalesce({column}, 0) + 0.0001"),
         "jsonb" => format!("coalesce({column}, '{{}}') || '{{\"x\": 1}}'"),
+        "date" => format!("coalesce({column}, '2026-01-01') + 1"),
         "bytea" => format!("sha512(coalesce({column}, ''))"),
         "timestamp with time zone" => {
             format!("coalesce({column}, '2026-01-01') + interval '1 microsecond'")
@@ -653,6 +710,13 @@ async fn a_row_that_belongs_to_no_event_is_found() {
             format!(
                 "insert into kernel.document_link (business_id, from_document_id, to_document_id, kind, event_id) \
             select business_id, to_document_id, from_document_id, kind, {ghost} from kernel.document_link"
+            ),
+        ),
+        (
+            "purchase_invoice",
+            format!(
+                "insert into kernel.purchase_invoice (business_id, document_id, nth, number, day, event_id) \
+            select business_id, document_id, 2, number, day, {ghost} from kernel.purchase_invoice"
             ),
         ),
         (

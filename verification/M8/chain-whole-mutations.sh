@@ -14,9 +14,10 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 M=migrations/0082_the_chain_whole.sql
+I=migrations/0111_tax_invoice_of_a_receipt.sql
 G=crates/ledger-gate/src/lib.rs
 J=crates/ledger-gate/src/jobs.rs
-files="$M $G $J"
+files="$M $I $G $J"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -64,25 +65,25 @@ breaks() {
   fi
 }
 
-breaks 'the phase of an entry is not covered' $M \
+breaks 'the phase of an entry is not covered' $I \
   ''\''phase'\'', e.phase, ' \
   ''
-breaks 'the amount of a line is not covered' $M \
+breaks 'the amount of a line is not covered' $I \
   ''\''amount_minor'\'', l.amount_minor, ' \
   ''
-breaks 'the day of an entry is not covered' $M \
+breaks 'the day of an entry is not covered' $I \
   ''\''effective_at'\'', kernel.moment(e.effective_at)' \
   ''\''effective_at'\'', null'
-breaks 'a line'\''s own field is not covered' $M \
+breaks 'a line'\''s own field is not covered' $I \
   ''\''custom'\'', c.custom' \
   ''\''custom'\'', null'
-breaks 'the total of a document is not covered' $M \
+breaks 'the total of a document is not covered' $I \
   ''\''total_minor'\'', d.total_minor, ' \
   ''
-breaks 'the kind of a link is not covered' $M \
+breaks 'the kind of a link is not covered' $I \
   ''\''kind'\'', k.kind' \
   ''\''kind'\'', null'
-breaks 'the statuses of a document are not covered' $M \
+breaks 'the statuses of a document are not covered' $I \
   ''\''status'\'', s.status' \
   ''\''status'\'', null'
 breaks 'the time of an event is not covered' $M \
@@ -142,34 +143,34 @@ breaks 'any erasure excuses any event' $M \
 breaks 'a form may be taken back' $M \
   '    if form < reached then' \
   '    if false then'
-breaks 'an entry under no event is not looked for' $M \
+breaks 'an entry under no event is not looked for' $I \
   'and v.id = e.event_id) limit 1)' \
   'and v.id = e.event_id) and false limit 1)'
-breaks 'a line under no entry is not looked for' $M \
+breaks 'a line under no entry is not looked for' $I \
   'and e.id = l.entry_id) limit 1)' \
   'and e.id = l.entry_id) and false limit 1)'
-breaks 'a document under no event is not looked for' $M \
+breaks 'a document under no event is not looked for' $I \
   'and v.id = d.created_event_id) limit 1)' \
   'and v.id = d.created_event_id) and false limit 1)'
-breaks 'a line under no document is not looked for' $M \
+breaks 'a line under no document is not looked for' $I \
   'and d.id = l.document_id) limit 1)' \
   'and d.id = l.document_id) and false limit 1)'
-breaks 'a line'\''s own fields under no event are not looked for' $M \
+breaks 'a line'\''s own fields under no event are not looked for' $I \
   'and v.id = c.created_event_id)' \
   'or true)'
-breaks 'a link under no event is not looked for' $M \
+breaks 'a link under no event is not looked for' $I \
   'and v.id = k.event_id)' \
   'or true)'
-breaks 'a status under no event is not looked for' $M \
+breaks 'a status under no event is not looked for' $I \
   'and v.id = s.event_id)' \
   'or true)'
-breaks 'a document'\''s status is not compared with its last' $M \
+breaks 'a document'\''s status is not compared with its last' $I \
   '        and d.status is distinct from (select s.status from kernel.document_status s' \
   '        and false and d.status is distinct from (select s.status from kernel.document_status s'
-breaks 'the answer does not say from where on' $M \
+breaks 'the answer does not say from where on' $I \
   ''\''ok'\'', true, '\''covered_from'\'', first_covered,' \
   ''\''ok'\'', true, '\''covered_from'\'', null,'
-breaks 'the answer does not say what is not covered' $M \
+breaks 'the answer does not say what is not covered' $I \
   '    '\''note'\'', case when before > 0 then' \
   '    '\''note'\'', case when false then'
 breaks 'the night does not look for rows without an event' $J \

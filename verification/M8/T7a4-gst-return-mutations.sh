@@ -13,12 +13,13 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 V=migrations/0108_tax_returns.sql
+W=migrations/0111_tax_invoice_of_a_receipt.sql
 G=crates/ledger-gate/src/tax_returns.rs
 C=crates/ledger-control/src/tax_returns.rs
 P=packs/country/sg-1.2.toml
 L=crates/ledger-services/src/packs/plan.rs
 H=crates/ledger-gate/src/handlers/sections.rs
-files="$V $G $C $P $L $H"
+files="$V $W $G $C $P $L $H"
 for f in $files; do
   if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
   if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
@@ -179,8 +180,8 @@ breaks 'there are more papers and nobody says so' $G \
   'if count > limit {' \
   'if count < limit {'
 breaks 'what is undone stands in the box of its paper only once' $G \
-  'group by w.day, w.document, w.undone), \' \
-  'group by w.day, w.document, w.undone having min(w.undone) = '\''no'\''), \'
+  'group by w.day, w.document, w.undone, w.invoice, w.invoiced_on), \' \
+  'group by w.day, w.document, w.undone, w.invoice, w.invoiced_on having min(w.undone) = '\''no'\''), \'
 breaks 'a return names a code nobody has' $V \
   'if missing is not null then' \
   'if missing is null and code is null then'
@@ -202,7 +203,7 @@ breaks 'a minus is lost' $C \
 breaks 'revenue counts what was sold before the registration' $G \
   'e.effective_at >= ($4::date)::timestamp at time zone z.tz' \
   'e.effective_at >= ($2::date)::timestamp at time zone z.tz'
-breaks 'a row has no place among the events' $V \
+breaks 'a row has no place among the events' $W \
   'ev.seq as event_seq' \
   'null::bigint as event_seq'
 breaks 'the gate takes any return' $H \

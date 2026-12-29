@@ -516,8 +516,14 @@ what the supplier charged. The ledger adds the GST at the rate of the day the go
 | `BL` | GST the tax authority lets nobody claim | part of the cost: 218.00, in no box | the same |
 | none | no GST on it | in no box, and the return counts it | the cost as you type it |
 
-- **Name `TX` only when you hold the tax invoice.** The ledger doesn't ask for it. Anybody who receives goods may name a code.
-- **The invoice came later, or the code was forgotten?** undo the receipt and record it again, both on the day the goods came:
+- **Name `TX` only when you hold the tax invoice, and say its number and day:** `--invoice INV-412 --invoiced-on 2027-04-02`. Its day decides in which
+  return the GST is claimed, not the day the goods came: goods of 31 March with an invoice of 2 April belong to April. The rate stays that of the day
+  the goods came: if the invoice has another, see below.
+- **The invoice comes after the goods?** `tql stock invoice --receipt GR-000007 --invoice INV-412 --invoiced-on 2027-04-02`. Said again, the last one holds.
+  Until then the GST counts on the day the goods came, and the return names the receipt. If that moves GST out of a return you filed already, the answer
+  warns, and so does the return that has it now, with the day it counted on before: compare your copy, or it is claimed twice.
+- **The same number on two receipts of a supplier** is taken and warned of: right for one invoice of two deliveries, wrong if it was typed twice.
+- **The code was forgotten?** undo the receipt and record it again, both on the day the goods came:
   `tql event reverse --event GR-000007 --effective-at <that day>`, then `tql stock receive ... --effective-at <that day>` with the code, and with
   `--again GR-000007` if it had a delivery note's number. What was sold in between keeps its cost. Too few left to undo it? It is refused: then book the
   GST by hand with `tql journal post`. In a quarter you filed already, ask an accountant first. Ten came at 20.00, with GST of 9%, 18.00. What did you type?
@@ -541,10 +547,10 @@ form. `--box 1` lists the papers behind a box; they add up to it. An older shop 
   to do about a difference is the tax authority's rule, and depends on its size: ask it, or an accountant.
 - **Read "Look at this before you file".** It names what stands in no box, with its papers: GST charged, or paid, before the registration or after it ended,
   a tax code the return doesn't know, another currency, entries made by hand on the tax accounts, papers without a code,
-  and takings entered by hand on the sales accounts: those are in box 13 only.
+  and takings entered by hand on the sales accounts: those are in box 13 only. It also names goods received whose tax invoice nobody has said.
 - **Goods you receive claim their GST where the line names a tax code** ([how](#gst-on-what-you-buy)). The return counts the receipts without one, with
   what they are worth: a supplier who charges no GST, or a code somebody forgot. Then you pay too much. `--box 5` names the supplier of each receipt, to
-  compare with the invoices: by code, with the name where the supplier is an organisation or you may read personal details.
+  compare with the invoices: the invoice's number and day, the supplier by code, with the name where the supplier is an organisation or you may read personal details.
 - **What we do where the rule leaves a question.** We don't say that it is right for you:
   - a sale undone or refunded counts on the day that was done, also when its sale was in a return you filed;
   - a paper counts on its own day, although an earlier payment may count first: look at deposits yourself;
@@ -552,7 +558,8 @@ form. `--box 1` lists the papers behind a box; they add up to it. An older shop 
   - GST charged or paid before the registration stands in no box, and each is named by itself;
   - goods given away, or taken for yourself, are not looked at: GST may be due on them, so ask an accountant;
   - box 13 is your sales with shipping, less refunds, and no other income;
-  - a platform's fee counts on the day of its payout, and goods on the day they came, not of the invoice. You need the tax invoice to claim either.
+  - a platform's fee counts on the day of its payout, goods you received on the day of their tax invoice, and
+    on the day they came where nobody has said it. You need the tax invoice to claim either.
 - **It is of the whole business:** the owner and the accountant read it. Who sees only some of the shops is refused, not shown a part.
 - **Not worked out:** boxes 9 to 12 and 14 to 21, which it names with the reason, and what a last return (F8) asks for besides.
 - **A registration that began or ended in those months** shortens the return to its own days. One that ended and began again makes two returns:

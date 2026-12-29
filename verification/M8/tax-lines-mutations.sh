@@ -12,7 +12,7 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
 T=migrations/0089_tax_lines.sql
-W=migrations/0108_tax_returns.sql
+W=migrations/0111_tax_invoice_of_a_receipt.sql
 P=crates/ledger-gate/src/packs.rs
 files="$T $P $W"
 for f in $files; do
@@ -66,11 +66,11 @@ breaks 'what is undone is not in it' $W \
   'where e.phase = '\''posted'\'' and e.kind = '\''money'\''' \
   'where e.phase = '\''posted'\'' and e.kind = '\''money'\'' and e.reverses_entry_id is null'
 breaks 'what is undone goes on the day of its paper' $W \
-  '(e.effective_at at time zone b.time_zone)::date as day,' \
+  '(e.at at time zone b.time_zone)::date as day,' \
   '(first.effective_at at time zone b.time_zone)::date as day,'
 breaks 'the day of the paper is that of its undoing' $W \
   '(first.effective_at at time zone b.time_zone)::date as document_day,' \
-  '(e.effective_at at time zone b.time_zone)::date as document_day,'
+  '(e.at at time zone b.time_zone)::date as document_day,'
 breaks 'what is undone counts a second time' $W \
   '* case when e.reverses_entry_id is null then 1 else -1 end as sign) turned' \
   '* 1 as sign) turned'

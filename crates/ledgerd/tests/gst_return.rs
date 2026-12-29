@@ -1164,6 +1164,445 @@ async fn the_papers_behind_box_5_name_the_supplier() {
     }
 }
 
+/// What an answer warns of about a supplier's tax invoice, by its code.
+fn warned(reply: &Reply) -> Vec<(String, String)> {
+    assert!(reply.is_ok(), "{reply:?}");
+    let of = |one: &Value, name: &str| one[name].as_str().unwrap_or_default().to_string();
+    reply
+        .warnings()
+        .iter()
+        .filter(|one| of(one, "warning").starts_with("stock.invoice"))
+        .map(|one| (of(one, "warning"), of(one, "message")))
+        .collect()
+}
+
+/// Says a receipt's tax invoice, as the owner.
+async fn invoiced(s: &Shop, receipt: &Value, number: &str, day: &str, key: &str) -> Reply {
+    let bill = json!({"receipt": receipt, "invoice": number, "invoiced_on": day});
+    run(&s.g, "owner", "stock.invoice", bill, key).await
+}
+
+/// SGP-013. Goods of New Year's Eve whose tax invoice is of New Year's Day: until somebody says so their GST is in December's return, which
+/// names them; from then on in January's, at December's rate. A receipt whose GST nobody may claim isn't asked about.
+#[tokio::test]
+async fn sgp_013_the_invoice_s_day_is_the_day_it_is_claimed() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    let came = goods(&at("2023-12-31"), &[("10", "20.00", Some("TX"))]);
+    let came = ok(&s.g, "stock.receive", came, "came").await["document"].clone();
+    let blocked = goods(&at("2023-12-31"), &[("1", "20.00", Some("BL"))]);
+    ok(&s.g, "stock.receive", blocked, "blocked").await;
+    let december = the_return(&s, "2023-12").await;
+    boxes(&december, &[("5", 20000, "200"), ("7", 1600, "16.00")]);
+    let named = apart(&december, "no-invoice").unwrap();
+    assert_eq!(
+        (
+            &named["papers"],
+            &named["value_minor"],
+            &named["tax_minor"],
+            &named["documents"]
+        ),
+        (&json!(1), &json!(20000), &json!(1600), &json!([came])),
+        "{named}"
+    );
+    let asks = format!(
+        "tql stock invoice --receipt {} --invoice",
+        came.as_str().unwrap()
+    );
+    assert!(
+        december["text"].as_str().unwrap().contains(&asks),
+        "{december}"
+    );
+
+    let reply = invoiced(&s, &came, " INV-412 ", "2024-01-01", "bill").await;
+    let told = warned(&reply);
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert_eq!(told[0].0, "stock.invoice-moves-tax");
+    assert!(
+        told[0].1.contains("2023-12-31") && told[0].1.contains("2024-01-01"),
+        "{told:?}"
+    );
+    let result = reply.result_value().unwrap();
+    assert_eq!(
+        *result,
+        json!({"document": came, "invoice": "INV-412", "invoiced_on": "2024-01-01"})
+    );
+    let december = the_return(&s, "2023-12").await;
+    boxes(&december, &[("5", 0, "0"), ("7", 0, "0.00")]);
+    let january = the_return(&s, "2024-01").await;
+    boxes(&january, &[("5", 20000, "200"), ("7", 1600, "16.00")]);
+    for answer in [&december, &january] {
+        assert!(apart(answer, "no-invoice").is_none(), "{answer}");
+    }
+    let behind = read(&s, "owner", json!({"period": QUARTER, "box": "5"})).await;
+    let papers = &behind.result_value().unwrap()["papers"];
+    assert_eq!(papers.as_array().unwrap().len(), 1, "{papers}");
+    let paper = &papers[0];
+    assert_eq!(
+        (
+            &paper["document"],
+            &paper["day"],
+            &paper["invoice"],
+            &paper["invoiced_on"],
+            &paper["supplier"]
+        ),
+        (
+            &came,
+            &json!("2024-01-01"),
+            &json!("INV-412"),
+            &json!("2024-01-01"),
+            &json!("P-SUPPLY")
+        ),
+        "{paper}"
+    );
+}
+
+/// The invoice came with the goods, or before them: it is said with them, both its number and its day, and nothing is warned of.
+#[tokio::test]
+async fn the_invoice_is_said_with_the_goods() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    let came = |invoice: Option<&str>, day: Option<&str>| {
+        let mut came = goods(&at("2024-01-02"), &[("10", "20.00", Some("TX"))]);
+        came["invoice"] = json!(invoice);
+        came["invoiced_on"] = json!(day);
+        came.as_object_mut()
+            .unwrap()
+            .retain(|_, value| !value.is_null());
+        came
+    };
+    for (n, (invoice, day, why)) in [
+        (Some("INV-1"), None, "go together"),
+        (None, Some("2023-12-30"), "go together"),
+        (Some("  "), Some("2023-12-30"), "is not text"),
+        (
+            Some("1".repeat(101).as_str()),
+            Some("2023-12-30"),
+            "the number on",
+        ),
+        (Some("INV-1"), Some("2099-01-01"), "still to come"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let reply = run(
+            &s.g,
+            "owner",
+            "stock.receive",
+            came(invoice, day),
+            &format!("no-{n}"),
+        )
+        .await;
+        let said = &reply
+            .error_body()
+            .unwrap_or_else(|| panic!("{why}: {reply:?}"))
+            .message;
+        assert!(said.contains(why), "{why}: {said}");
+    }
+    let reply = run(
+        &s.g,
+        "owner",
+        "stock.receive",
+        came(Some("INV-1"), Some("2023-12-30")),
+        "came",
+    )
+    .await;
+    assert!(warned(&reply).is_empty());
+    assert_eq!(
+        reply.result_value().unwrap()["invoiced_on"],
+        "2023-12-30",
+        "{reply:?}"
+    );
+    boxes(
+        &the_return(&s, "2023-12").await,
+        &[("5", 20000, "200"), ("7", 1800, "18.00")],
+    );
+    boxes(&the_return(&s, "2024-01").await, &[("5", 0, "0")]);
+}
+
+/// Said again, the last one holds, and the goods are claimed once.
+#[tokio::test]
+async fn an_invoice_said_again_is_claimed_once() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    let came = goods(&at("2024-01-02"), &[("10", "20.00", Some("TX"))]);
+    let came = ok(&s.g, "stock.receive", came, "came").await["document"].clone();
+    // in the same month as the goods: no return changes
+    assert!(warned(&invoiced(&s, &came, "INV-1", "2024-01-05", "one").await).is_empty());
+    // from January, where it stood until now, not from the day the goods came
+    let told = warned(&invoiced(&s, &came, "INV-2", "2023-12-30", "two").await);
+    assert!(
+        told.len() == 1 && told[0].1.contains("2024-01-05"),
+        "{told:?}"
+    );
+    boxes(&the_return(&s, "2024-01").await, &[("5", 0, "0")]);
+    boxes(
+        &the_return(&s, QUARTER).await,
+        &[("5", 20000, "200"), ("7", 1800, "18.00")],
+    );
+    let kept: Vec<String> =
+        sqlx::query_scalar("select number from kernel.purchase_invoice order by nth")
+            .fetch_all(&s.db.owner)
+            .await
+            .unwrap();
+    assert_eq!(kept, ["INV-1", "INV-2"]);
+}
+
+/// Undone before the day of its invoice, both stand on the invoice's day; undone after it, the claim stays where it was and goes back on the
+/// day of the undoing. What is undone takes no invoice any more.
+#[tokio::test]
+async fn undone_it_never_leaves_before_it_came() {
+    for (invoice, undone_on, december, january) in [
+        ("2024-01-05", "2023-12-31", 0, 0),
+        ("2023-12-12", "2024-01-03", 20000, -20000),
+    ] {
+        let s = shop().await;
+        registered(&s, true, "2022-01-01").await;
+        let came = goods(&at("2023-12-10"), &[("10", "20.00", Some("TX"))]);
+        let came = ok(&s.g, "stock.receive", came, "came").await["document"].clone();
+        invoiced(&s, &came, "INV-1", invoice, "bill").await;
+        let undone = json!({"event": came, "effective_at": at(undone_on)});
+        ok(&s.g, "event.reverse", undone, "undone").await;
+        for (month, value) in [("2023-12", december), ("2024-01", january)] {
+            let answer = the_return(&s, month).await;
+            assert_eq!(held(&answer, "5").0, value, "{invoice} {month}: {answer}");
+        }
+        let behind = read(&s, "owner", json!({"period": QUARTER, "box": "5"})).await;
+        let papers = &behind.result_value().unwrap()["papers"];
+        assert_eq!(papers.as_array().unwrap().len(), 2, "{papers}");
+        let late = invoiced(&s, &came, "INV-2", "2024-01-06", "late").await;
+        refused_by(&late, "stock.document-status");
+    }
+}
+
+/// Goods without an invoice's day that were undone a month later are named in the month they came, and not where they left.
+#[tokio::test]
+async fn undone_without_an_invoice_it_is_named_where_it_came() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    let came = goods(&at("2023-12-10"), &[("10", "20.00", Some("TX"))]);
+    let came = ok(&s.g, "stock.receive", came, "came").await["document"].clone();
+    let undone = json!({"event": came, "effective_at": at("2024-01-04")});
+    ok(&s.g, "event.reverse", undone, "undone").await;
+    assert!(apart(&the_return(&s, "2023-12").await, "no-invoice").is_some());
+    let january = the_return(&s, "2024-01").await;
+    assert_eq!(held(&january, "5").0, -20000);
+    assert!(apart(&january, "no-invoice").is_none(), "{january}");
+}
+
+/// Goods of 5 March, in the return filed in April; long after, somebody says that their invoice is of 2 June. Who files the second quarter
+/// reads it there, with the day the GST counted on before, though somebody else was warned. Not in a return that has both days, nor where
+/// the invoice was said with the goods, nor before the month it counted in is over.
+#[tokio::test]
+async fn who_files_hears_of_a_tax_that_moved() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    let came = goods(&at("2024-03-05"), &[("4", "20.00", Some("TX"))]);
+    let came = ok(&s.g, "stock.receive", came, "came").await["document"].clone();
+    let mut with = goods(&at("2024-03-05"), &[("1", "20.00", Some("TX"))]);
+    with["invoice"] = json!("INV-2");
+    with["invoiced_on"] = json!("2024-06-03");
+    ok(&s.g, "stock.receive", with, "with").await;
+    boxes(
+        &the_return(&s, "2024-01..2024-03").await,
+        &[("7", 720, "7.20")],
+    );
+    invoiced(&s, &came, "INV-1", "2024-06-02", "bill").await;
+    let second = the_return(&s, "2024-04..2024-06").await;
+    boxes(&second, &[("7", 900, "9.00")]);
+    assert_eq!(
+        *apart(&second, "moved").unwrap(),
+        json!({"what": "moved", "papers": 1, "value_minor": 8000, "tax_minor": 720, "documents": [came], "days": ["2024-03-05"]})
+    );
+    let said = format!("{} on 5 March 2024", came.as_str().unwrap());
+    assert!(second["text"].as_str().unwrap().contains(&said), "{second}");
+    for period in ["2024-01..2024-03", "2024-01..2024-06"] {
+        let answer = the_return(&s, period).await;
+        assert!(apart(&answer, "moved").is_none(), "{period}: {answer}");
+    }
+
+    // goods of today, whose invoice is of last month: this month's return can't be filed yet
+    let (last, month): (String, String) = sqlx::query_as(
+        "select to_char(d, 'YYYY-MM-DD'), to_char(d, 'YYYY-MM') from (select date_trunc('month', now() at time zone 'Asia/Singapore') - interval '1 day' as d) x",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    let mut fresh = goods("", &[("1", "20.00", Some("TX"))]);
+    fresh.as_object_mut().unwrap().remove("effective_at");
+    let fresh = ok(&s.g, "stock.receive", fresh, "fresh").await["document"].clone();
+    invoiced(&s, &fresh, "INV-3", &last, "last").await;
+    let answer = the_return(&s, &month).await;
+    assert_eq!(held(&answer, "5").0, 2000, "{answer}");
+    assert!(apart(&answer, "moved").is_none(), "{answer}");
+}
+
+/// Whatever a return is asked for, each invoice is looked at for its day: counted by the rows the database reads, not by the time. Ten
+/// thousand receipts with invoices of other months are laid beside one.
+#[tokio::test]
+async fn invoices_of_other_months_are_quickly_passed_over() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    let mut came = goods(&at("2024-01-12"), &[("1", "20.00", Some("TX"))]);
+    came["invoice"] = json!("INV-1");
+    came["invoiced_on"] = json!("2024-01-12");
+    let came = ok(&s.g, "stock.receive", came, "came").await["document"].clone();
+    let more = 10_000;
+    // as the database's administrator, who alone may leave the checks out
+    let values = s.db.env(Role::Admin);
+    let settings = ledger_kernel::Settings::from_lookup(Role::Admin, |name| {
+        values
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| v.clone())
+    })
+    .unwrap();
+    let admin = ledger_kernel::connect(&settings, 1).await.unwrap();
+    let mut tx = admin.begin().await.unwrap();
+    sqlx::query("set local session_replication_role = replica")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    // each a paper, its entry, its line and its invoice, under an event of its own that is none; the paper's number leads from one to the next
+    for laid in [
+        "insert into kernel.document select (jsonb_populate_record(d, jsonb_build_object('id', uuidv7(), 'number', 'X-' || g, 'created_event_id', uuidv7(), \
+           'effective_at', '2022-06-01T12:00:00+08:00'))).* from kernel.document d, generate_series(1, $2) g where d.number = $1",
+        "insert into kernel.entry select (jsonb_populate_record(e, jsonb_build_object('id', uuidv7(), 'event_id', x.created_event_id, \
+           'document_id', x.id, 'effective_at', x.effective_at))).* from kernel.document x, kernel.entry e join kernel.document d on d.id = e.document_id \
+          where d.number = $1 and e.kind = 'money' and x.number like 'X-%' and $2 > 0",
+        "insert into kernel.document_line select (jsonb_populate_record(l, jsonb_build_object('document_id', x.id))).* \
+           from kernel.document x, kernel.document_line l join kernel.document d on d.id = l.document_id where d.number = $1 and x.number like 'X-%' and $2 > 0",
+        "insert into kernel.purchase_invoice select (jsonb_populate_record(i, jsonb_build_object('document_id', x.id, 'number', x.number, \
+           'day', '2022-06-01', 'event_id', x.created_event_id))).* from kernel.document x, kernel.purchase_invoice i join kernel.document d on d.id = i.document_id \
+          where d.number = $1 and x.number like 'X-%' and $2 > 0",
+    ] {
+        let laid = sqlx::query(laid)
+            .bind(came.as_str())
+            .bind(more)
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        assert_eq!(laid.rows_affected(), more as u64);
+    }
+    tx.commit().await.unwrap();
+    // as the database does by itself when a table has grown
+    sqlx::query("analyze").execute(&s.db.owner).await.unwrap();
+    let mut tx = s.db.owner.begin().await.unwrap();
+    sqlx::query(
+        "select set_config('ledger.business_id', (select id::text from foundation.business), true), set_config('ledger.scope', 'all', true)",
+    )
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    let read = "select coalesce(sum(coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0)), 0)::bigint from pg_stat_xact_user_tables \
+                where schemaname = 'kernel'";
+    let before: i64 = sqlx::query_scalar(read).fetch_one(&mut *tx).await.unwrap();
+    let found: Vec<String> = sqlx::query_scalar(
+        "select document from reporting.tax_line \
+          where at >= '2024-01-01T00:00:00+08:00'::timestamptz and at < '2024-02-01T00:00:00+08:00'::timestamptz",
+    )
+    .fetch_all(&mut *tx)
+    .await
+    .unwrap();
+    let after: i64 = sqlx::query_scalar(read).fetch_one(&mut *tx).await.unwrap();
+    assert_eq!(found, [came.as_str().unwrap()]);
+    let each = (after - before) / i64::from(more);
+    assert!(
+        each <= 20,
+        "rows read for each invoice of another month: {each}"
+    );
+}
+
+/// The same number of the same supplier on two receipts is one invoice for two deliveries, or a tax claimed twice: it is taken, and said. Not
+/// where the other was undone, and not of another supplier, unless the two were merged since.
+#[tokio::test]
+async fn the_same_invoice_twice_is_said() {
+    let s = shop().await;
+    registered(&s, true, "2022-01-01").await;
+    let other =
+        json!({"code": "P-OTHER", "kind": "organisation", "name": "Other", "roles": ["supplier"]});
+    ok(&s.g, "party.add", other, "other").await;
+    let came = |supplier: &str, invoice: &str| {
+        let mut came = goods(&at("2024-01-12"), &[("1", "20.00", Some("TX"))]);
+        came["supplier"] = json!(supplier);
+        came["invoice"] = json!(invoice);
+        came["invoiced_on"] = json!("2024-01-10");
+        came
+    };
+    let first = ok(&s.g, "stock.receive", came("P-SUPPLY", "INV-1"), "first").await;
+    let theirs = run(
+        &s.g,
+        "owner",
+        "stock.receive",
+        came("P-OTHER", "INV-1"),
+        "theirs",
+    )
+    .await;
+    assert!(warned(&theirs).is_empty());
+    let second = run(
+        &s.g,
+        "owner",
+        "stock.receive",
+        came("P-SUPPLY", "inv-1"),
+        "second",
+    )
+    .await;
+    let told = warned(&second);
+    assert_eq!(told.len(), 1, "{told:?}");
+    let number = first["document"].as_str().unwrap();
+    assert!(
+        told[0].0 == "stock.invoice-again"
+            && told[0].1.contains(&format!("stands on {number} too")),
+        "{told:?}"
+    );
+    for (n, done) in [&first, second.result_value().unwrap()]
+        .into_iter()
+        .enumerate()
+    {
+        let undone = json!({"event": done["document"], "effective_at": at("2024-01-12")});
+        ok(&s.g, "event.reverse", undone, &format!("undone-{n}")).await;
+    }
+    let third = run(
+        &s.g,
+        "owner",
+        "stock.receive",
+        came("P-SUPPLY", "INV-1"),
+        "third",
+    )
+    .await;
+    assert!(warned(&third).is_empty());
+    // the two suppliers were one all along
+    let one = json!({"survivor": "P-SUPPLY", "duplicate": "P-OTHER"});
+    ok(&s.g, "party.merge", one, "one").await;
+    let mut fourth = came("P-SUPPLY", "INV-1");
+    fourth["effective_at"] = json!(at("2024-01-13"));
+    let told = warned(&run(&s.g, "owner", "stock.receive", fourth, "fourth").await);
+    let number = theirs.result_value().unwrap()["document"].as_str().unwrap();
+    assert!(told.len() == 1 && told[0].1.contains(number), "{told:?}");
+}
+
+/// Goods of after the registration with an invoice of before it: no return has the GST, and whoever says the invoice hears it.
+#[tokio::test]
+async fn an_invoice_of_before_the_registration_is_said() {
+    let s = shop().await;
+    registered(&s, false, "2022-01-01").await;
+    registered(&s, true, "2024-01-01").await;
+    let came = goods(&at("2024-01-03"), &[("10", "20.00", Some("TX"))]);
+    let came = ok(&s.g, "stock.receive", came, "came").await["document"].clone();
+    let told = warned(&invoiced(&s, &came, "INV-1", "2023-12-20", "bill").await);
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert_eq!(told[0].0, "stock.invoice-not-registered");
+    let answer = the_return(&s, QUARTER).await;
+    boxes(&answer, &[("5", 0, "0")]);
+    let paid = apart(&answer, "bought-before-registration").unwrap();
+    assert_eq!(paid["tax_minor"], 1800, "{paid}");
+    // put right, it counted in no return before
+    invoiced(&s, &came, "INV-1", "2024-01-05", "right").await;
+    let answer = the_return(&s, "2024-01").await;
+    boxes(&answer, &[("5", 20000, "200")]);
+    assert!(apart(&answer, "moved").is_none(), "{answer}");
+}
+
 /// Goods sold before their delivery was entered: the difference in cost is settled on the day of the sale, by an entry without a paper, so
 /// the return has the delivery's GST once. One cap at 10.00, three sold, then four of an earlier day at 20.00: two of them are settled.
 #[tokio::test]

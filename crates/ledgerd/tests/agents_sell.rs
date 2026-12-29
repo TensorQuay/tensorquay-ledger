@@ -1141,6 +1141,8 @@ async fn every_date_of_a_command_is_known() {
             "invoice.issue due_on",             // when it is to be paid
             "quote.create valid_until",         // the quote's last day
             "quote.accept due_on",              // its invoice's
+            "stock.receive invoiced_on",        // the day on the supplier's tax invoice
+            "stock.invoice invoiced_on",        // the same
         ]
     );
 }

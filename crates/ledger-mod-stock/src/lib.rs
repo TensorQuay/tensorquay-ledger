@@ -26,7 +26,7 @@ pub mod uncosted;
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Its registry version: changed whenever its commands or their inputs change (`tests/registry_version.rs`).
-pub const VERSION: &str = "8";
+pub const VERSION: &str = "9";
 
 /// The groups a permission names: the day's stock work (staff, at their own location), what staff may only propose
 /// (the stock pack's rule `stock-needs-approval` holds it), the set-up of locations and reorder points, and the job's.
@@ -175,6 +175,8 @@ impl Module for Stock {
 
 /// Opening stock names a location on each line, not one for the whole.
 const OPEN: &str = "stock.open";
+/// The supplier's tax invoice of a receipt, said after the goods came.
+const INVOICE: &str = "stock.invoice";
 
 /// How far a cost somebody typed is from what the goods cost until now (`mod_stock.known`, migration 0007). Only a receipt and an
 /// opening bring one in: whatever else moves goods takes the cost they have. It warns by a pack's rule, so that
@@ -326,7 +328,7 @@ impl Handler for Command {
                 set.balance(location, Some(sku), None, None);
             }
         }
-        for name in ["count", "of"] {
+        for name in ["count", "of", "receipt"] {
             if let Some(document) = inputs[name].as_str() {
                 set.document(document);
             }
@@ -338,14 +340,20 @@ impl Handler for Command {
         Box::pin(async move {
             let asked = priced(inputs)
                 .map_err(|why| ErrorBody::new(ledger_api::ErrorCode::Invalid, why))?;
-            let result = kernel_call(step.tx, self.sql, asked).await?;
+            let mut result = kernel_call(step.tx, self.sql, asked).await?;
             // an opening of goods that were sold before it: what is missing is said, and is the owner's to post
-            let warnings = result["sold_at_no_cost"]
+            let mut warnings: Vec<Value> = result["sold_at_no_cost"]
                 .as_array()
                 .into_iter()
                 .flatten()
                 .map(uncosted::missing)
                 .collect();
+            // what there is to look at about a supplier's tax invoice, in the database's words
+            if let Some(Value::Array(told)) =
+                result.as_object_mut().and_then(|all| all.remove("told"))
+            {
+                warnings.extend(told);
+            }
             let mut done = Done::of(result);
             done.warnings = warnings;
             Ok(done)
@@ -359,6 +367,13 @@ impl Handler for Command {
             let name = (self.info)().name;
             if name == OPEN {
                 return lines_land(step, inputs).await;
+            }
+            if name == INVOICE {
+                return sqlx::query_scalar("select unnest(mod_stock.receipt_lands($1))")
+                    .bind(inputs)
+                    .fetch_all(&mut **step.tx)
+                    .await
+                    .map_err(database);
             }
             let units: Vec<String> = sqlx::query_scalar("select unnest(mod_stock.landing($1, $2))")
                 .bind(name)
@@ -471,7 +486,8 @@ pub fn commands() -> Vec<Command> {
             GROUP_ADMIN,
             "select mod_stock.set_location($1)",
         ),
-        command(info_receive, GROUP, "select mod_stock.receive($1)"),
+        command(info_receive, GROUP, "select mod_stock.receive_invoiced($1)"),
+        command(info_invoice, GROUP, "select mod_stock.invoice($1)"),
         command(info_open, GROUP_ADMIN, "select mod_stock.open($1)"),
         command(info_move, GROUP, "select mod_stock.move($1)"),
         command(info_adjust, GROUP_LOSSES, "select mod_stock.adjust($1)"),
@@ -638,6 +654,40 @@ fn info_receive() -> CommandInfo {
             effective_at(
                 "When it arrived, if not now: never in the future (an earlier day by staff waits for approval)",
             ),
+            the_invoice(false),
+            invoiced_on(false),
+        ],
+    }
+}
+
+/// The number on the supplier's tax invoice.
+fn the_invoice(required: bool) -> InputSpec {
+    InputSpec::new(
+        "invoice",
+        InputKind::Text,
+        required,
+        "The number on the supplier's tax invoice; with invoiced_on",
+    )
+}
+
+/// Its day: the one a tax return claims by.
+fn invoiced_on(required: bool) -> InputSpec {
+    InputSpec::new(
+        "invoiced_on",
+        InputKind::Date,
+        required,
+        "The day on the supplier's tax invoice, never one to come: its tax is claimed in the return of that day",
+    )
+}
+
+fn info_invoice() -> CommandInfo {
+    CommandInfo {
+        name: INVOICE.into(),
+        summary: "Say which tax invoice a receipt of goods belongs to, when it comes later or was wrong: no money moves".into(),
+        inputs: vec![
+            code("receipt", true, "The receipt, by its number"),
+            the_invoice(true),
+            invoiced_on(true),
         ],
     }
 }

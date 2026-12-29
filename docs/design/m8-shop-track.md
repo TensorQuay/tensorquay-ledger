@@ -4443,7 +4443,25 @@ Point 3 of 26.2, in core migration 0109 and `stock.receive`'s `tax_code` on each
   who may read the return, though a party's name is of the class `personal` elsewhere; a person's only to who holds it, and logged.
 - **What was paid for a unit has the tax in it where nobody claimed it** (`kernel.paid_for`): an undoing measures what is left against that. An entry that
   settles what was sold before its delivery was entered has no paper, so the return counts the delivery's tax once.
-- Not here: imports, returns to a supplier, the supplier's own figure of the tax where it differs, a tax invoice's date and number.
+- Not here: imports, returns to a supplier, the supplier's own figure of the tax where it differs. A tax invoice's day and number: 26.10.
+
+### 26.10 As built, the tax invoice of a receipt (28 December 2026)
+
+IRAS, "Claim Input Tax in the Correct Accounting Period", last updated 24 June 2026, read on 28 December: input tax is claimed "in the accounting period
+corresponding to the date shown on the tax invoice". 26.9 claimed it on the day the goods came. Core migration 0111 and the stock module's 0015:
+
+- **`stock.receive` takes `invoice` and `invoiced_on`,** both or neither; **`stock.invoice`** says them later or puts them right. No money moves, so no approval
+  is asked. `kernel.purchase_invoice` keeps each, and the last one holds.
+- **The table is under the audit chain:** `kernel.wrote` has a part for it, only where the event wrote a row, so that older events keep their digest;
+  `kernel.verify_rows` looks for rows of no event.
+- **`reporting.tax_line` stands a receipt on its invoice's day,** at its first moment where the business is. What undoes it stands on its own day, or on the
+  invoice's where that is later: a claim never goes back before it came. `document_day` stays the goods' day, as rate and registration do.
+- **Without an invoice's day the day the goods came counts,** as before, and the return names the receipts (`no-invoice`), by number and with their tax.
+- **Warned of, never refused:** the same number of the same supplier on another receipt; a tax that moves to another month; an invoice of a day without a
+  registration, whose tax no return has.
+- **The return names a tax that moved** (`moved`): it counted on a day outside the return until its invoice was said, and that day's month was over by then. The
+  person who files hears it, who seldom is the one who typed. Each with its number and that day; nothing is known of what was filed.
+- Not here: several invoices for one receipt, import permits, a platform's fees (the day of the payout counts), and what was filed.
 
 ## 27. Task 9a in detail: the grouped orders import
 

@@ -1,0 +1,13 @@
+# evidence: T7a6-tax-invoice-older-24-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/sg-pack-mutations.sh the return claims it all the same
+# when: 2026-12-29T08:58:57Z
+# commit: 284d06dd9 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/sg-pack-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   the return claims it all the same: 1 test(s) fail (asked the tests of last time)
+           a_fee_s_gst_is_claimed_by_who_is_registered
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1
