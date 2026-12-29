@@ -1,0 +1,15 @@
+# evidence: asked-once-older-2-4 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/receive-guard-mutations.sh an opening tells no fact
+# when: 2026-12-29T19:47:46Z
+# commit: 8658aa484 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/receive-guard-mutations.sh: 1 break(s), 1 with tests that saw them last time
+CAUGHT   an opening tells no fact: 3 test(s) fail (asked the tests of last time)
+           a_clerk_learns_no_cost_by_it
+           a_first_cost_undone_leaves_them_new
+           a_manager_is_warned_beyond_the_bound
+restored: the tests pass again on the code as it is
+breaks: 1 caught (1 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

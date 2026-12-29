@@ -1215,6 +1215,7 @@ scripts/install --from-backup bugis-2026-12-05.dump --page-key page --name bugis
   gets this with `ledgerd pack upgrade`.
   - By staff or the back-office agent: goods received at under half or over twice what they cost until now wait for a person. That is
     the cost typed on the last receipt somebody else made, or another person approved; where nobody else ever received them, on one's own first.
+    Where nobody else may say yes, as in a business of one person, the owner's own yes to their agent counts: a price that moved for good is asked about once, not at every delivery.
     What a clerk's agent receives is the clerk's.
   - So does the first cost of goods that were counted without one and are sold out since. Where some are still there, `stock open` gives
     them their cost, for everybody. Goods new to the ledger pass: whoever receives them first sets their cost. Look at it.

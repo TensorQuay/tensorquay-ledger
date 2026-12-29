@@ -1,0 +1,21 @@
+# evidence: asked-once-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/asked-once-mutations.sh the yes of an owner alone counts for nothing their yes to something else is a yes to the cost the gate does not write that nobody else may decide
+# when: 2026-12-29T19:42:27Z
+# commit: 8658aa484 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/asked-once-mutations.sh: 3 break(s), 0 with tests that saw them last time
+CAUGHT   the yes of an owner alone counts for nothing: 3 test(s) fail (asked every test)
+           an_owner_alone_is_asked_once
+           an_owner_alone_is_asked_once_for_yesterday_s_delivery
+           staff_who_join_an_owner_alone_have_the_new_price
+CAUGHT   their yes to something else is a yes to the cost: 1 test(s) fail (asked every test)
+           an_owner_s_yes_to_a_large_delivery_moves_nothing
+CAUGHT   the gate does not write that nobody else may decide: 3 test(s) fail (asked every test)
+           an_owner_alone_is_asked_once
+           an_owner_alone_is_asked_once_for_yesterday_s_delivery
+           staff_who_join_an_owner_alone_have_the_new_price
+restored: the tests pass again on the code as it is
+breaks: 3 caught (0 by the tests of last time, 3 by every test), 0 missed or not run
+# ----
+# exit code: 1

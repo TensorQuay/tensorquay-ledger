@@ -1,0 +1,35 @@
+# evidence: asked-once-older-2-3 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/receive-guard-mutations.sh an agent far from the cost passes staff far from the cost are only warned a first cost passes an agent gives a first cost a manager is stopped a manager is warned at each receipt the owner is not warned an opening is not warned of an agent undoes a receipt how far it is, is of no class
+# when: 2026-12-29T19:47:33Z
+# commit: 8658aa484 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/receive-guard-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   an agent far from the cost passes: 1 test(s) fail (asked the tests of last time)
+           half_and_twice_pass_and_a_cent_beyond_waits
+CAUGHT   staff far from the cost are only warned: 3 test(s) fail (asked the tests of last time)
+           a_clerk_learns_no_cost_by_it
+           another_s_receipt_moves_the_point
+           another_shop_s_receipt_counts_and_is_not_told
+CAUGHT   a first cost passes: 1 test(s) fail (asked the tests of last time)
+           the_first_cost_of_goods_that_moved_before_waits
+CAUGHT   an agent gives a first cost: 1 test(s) fail (asked the tests of last time)
+           the_first_cost_of_goods_that_moved_before_waits
+CAUGHT   a manager is stopped: 3 test(s) fail (asked the tests of last time)
+           a_manager_is_warned_beyond_the_bound
+           a_receipt_undone_is_none
+           another_s_receipt_moves_the_point
+CAUGHT   a manager is warned at each receipt: 1 test(s) fail (asked the tests of last time)
+           a_manager_is_warned_beyond_the_bound
+CAUGHT   the owner is not warned: 1 test(s) fail (asked the tests of last time)
+           a_manager_is_warned_beyond_the_bound
+CAUGHT   an opening is not warned of: 1 test(s) fail (asked the tests of last time)
+           opened_far_from_its_cost_is_warned_of
+CAUGHT   an agent undoes a receipt: 1 test(s) fail (asked the tests of last time)
+           an_agent_undoes_no_receipt
+CAUGHT   how far it is, is of no class: 1 test(s) fail (asked the tests of last time)
+           a_clerk_learns_no_cost_by_it
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

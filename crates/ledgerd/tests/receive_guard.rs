@@ -94,6 +94,37 @@ struct Shop {
 /// each has a back-office agent. SHOE-38 came in once, forty at 26.00, from the owner. SHOE-39 and BEAD never did; five GIFTs
 /// and a PIN were counted without a cost.
 async fn shop(version: &str) -> Shop {
+    let s = nobody_but_the_owner(version).await;
+    for (person, role, unit) in [
+        ("mei", "manager", "ROOT"),
+        ("sam", "staff", "SHOP-BUGIS"),
+        ("sue", "staff", "SHOP-BUGIS"),
+        ("tim", "staff", "SHOP-TAMP"),
+    ] {
+        joins(&s, person, role, unit).await;
+    }
+    s
+}
+
+/// A person with a role at a unit, and their back-office agent.
+async fn joins(s: &Shop, person: &str, role: &str, unit: &str) {
+    let who = json!({"code": person, "kind": "person"});
+    ok(&s.g, "owner", "actor.add", who, &format!("a-{person}")).await;
+    let grant = json!({"actor": person, "role": role, "units": [unit]});
+    ok(&s.g, "owner", "role.grant", grant, &format!("g-{person}")).await;
+    has_an_agent(s, person, unit).await;
+}
+
+async fn has_an_agent(s: &Shop, person: &str, unit: &str) {
+    let agent = format!("{person}-office");
+    let who = json!({"code": agent, "kind": "agent", "for": person});
+    ok(&s.g, "owner", "actor.add", who, &format!("a-{agent}")).await;
+    let grant = json!({"actor": agent, "role": "back-office-agent", "units": [unit]});
+    ok(&s.g, "owner", "role.grant", grant, &format!("g-{agent}")).await;
+}
+
+/// The same shops and goods, and a business of one person.
+async fn nobody_but_the_owner(version: &str) -> Shop {
     let db = support::fresh().await;
     let init = Command::new(env!("CARGO_BIN_EXE_ledgerd"))
         .args(["init", "--business", "Bugis Shoes"])
@@ -173,27 +204,6 @@ async fn shop(version: &str) -> Shop {
         "first",
     )
     .await;
-    for (person, role, unit) in [
-        ("mei", "manager", "ROOT"),
-        ("sam", "staff", "SHOP-BUGIS"),
-        ("sue", "staff", "SHOP-BUGIS"),
-        ("tim", "staff", "SHOP-TAMP"),
-    ] {
-        let agent = format!("{person}-office");
-        let actors = [
-            (json!({"code": person, "kind": "person"}), person, role),
-            (
-                json!({"code": agent, "kind": "agent", "for": person}),
-                agent.as_str(),
-                "back-office-agent",
-            ),
-        ];
-        for (actor, code, role) in actors {
-            own("actor.add", actor, &format!("a-{code}")).await;
-            let grant = json!({"actor": code, "role": role, "units": [unit]});
-            own("role.grant", grant, &format!("g-{code}")).await;
-        }
-    }
     Shop {
         _db: db,
         g,
@@ -359,6 +369,105 @@ async fn a_yes_moves_the_point() {
     approved(&s, &request, "yes").await;
     ok(&s.g, "sam", "stock.receive", many, "again").await;
     waits(&s, "sam", "26.00", "as-before").await;
+}
+
+/// An owner alone: nobody else may say yes, so their own is the one there is (M8). A price that moved for good is asked about once, and
+/// not at every delivery; and a receipt that passes unasked is no step, as everywhere.
+#[tokio::test]
+async fn an_owner_alone_is_asked_once() {
+    let s = nobody_but_the_owner(STOCK).await;
+    has_an_agent(&s, "owner", "ROOT").await;
+    let agent = "owner-office for owner";
+    let request = waits(&s, agent, "60.00", "dear").await;
+    let yes = json!({"request": request});
+    ok(&s.g, "owner", "approval.approve", yes, "yes").await;
+    takes(&s, agent, "60.00", "next").await;
+    takes(&s, agent, "120.00", "twice").await;
+    waits(&s, agent, "120.01", "over-twice").await;
+    waits(&s, agent, "29.99", "under-half").await;
+}
+
+/// Yesterday's delivery, typed in by the agent today, at a price that moved: held for its day and for its cost, one yes answers both, and
+/// the price has moved.
+#[tokio::test]
+async fn an_owner_alone_is_asked_once_for_yesterday_s_delivery() {
+    let s = nobody_but_the_owner("1.5").await;
+    has_an_agent(&s, "owner", "ROOT").await;
+    let agent = "owner-office for owner";
+    let yesterday: String = sqlx::query_scalar(
+        "select to_char((now() at time zone 'Asia/Singapore')::date - 1, 'YYYY-MM-DD') || 'T12:00:00+08:00'",
+    )
+    .fetch_one(&s._db.owner)
+    .await
+    .unwrap();
+    let mut came = comes(&[("SHOE-38", "1", "60.00")]);
+    came["effective_at"] = json!(yesterday);
+    let (_, request) = held(&s.g, agent, "stock.receive", came, "yesterday").await;
+    let rules: Vec<String> =
+        sqlx::query_scalar("select unnest(rules) from control.pending_command where number = $1")
+            .bind(&request)
+            .fetch_all(&s._db.owner)
+            .await
+            .unwrap();
+    for rule in ["agent-other-day", FAR] {
+        assert!(rules.iter().any(|one| one == rule), "{rule}: {rules:?}");
+    }
+    let yes = json!({"request": request});
+    ok(&s.g, "owner", "approval.approve", yes, "yes").await;
+    takes(&s, agent, "60.00", "today").await;
+    waits(&s, agent, "120.01", "over-twice").await;
+}
+
+/// And staff who may not approve join: they are measured against the new price too, and the owner's yes still counts.
+#[tokio::test]
+async fn staff_who_join_an_owner_alone_have_the_new_price() {
+    let s = nobody_but_the_owner(STOCK).await;
+    has_an_agent(&s, "owner", "ROOT").await;
+    let agent = "owner-office for owner";
+    let request = waits(&s, agent, "60.00", "dear").await;
+    let yes = json!({"request": request});
+    ok(&s.g, "owner", "approval.approve", yes, "yes").await;
+    joins(&s, "sam", "staff", "SHOP-BUGIS").await;
+    waits(&s, "sam", "26.00", "as-before").await;
+    takes(&s, "sam", "60.00", "as-now").await;
+    let request = waits(&s, agent, "130.00", "dearer").await;
+    let yes = json!({"request": request});
+    ok(&s.g, "owner", "approval.approve", yes, "yes-again").await;
+    takes(&s, agent, "130.00", "dearer-again").await;
+}
+
+/// The owner's yes to something else than the cost says nothing about the cost: here to a large delivery, by a rule of their own.
+#[tokio::test]
+async fn an_owner_s_yes_to_a_large_delivery_moves_nothing() {
+    let s = nobody_but_the_owner(STOCK).await;
+    has_an_agent(&s, "owner", "ROOT").await;
+    let agent = "owner-office for owner";
+    let rule = json!({"code": "large", "applies_to": "command:stock.receive", "effect": "approval",
+                      "condition": "lines.any(l, l.quantity > 500)", "roles": ["back-office-agent"]});
+    ok(&s.g, "owner", "rule.set", rule, "large").await;
+    let many = comes(&[("SHOE-38", "1000", "13.00")]);
+    let (rule, request) = held(&s.g, agent, "stock.receive", many, "many").await;
+    assert_eq!(rule, "large");
+    let yes = json!({"request": request});
+    ok(&s.g, "owner", "approval.approve", yes, "yes").await;
+    waits(&s, agent, "12.99", "under-half").await;
+}
+
+/// As soon as somebody else may decide, the owner's yes to their own agent is refused, and nothing has moved.
+#[tokio::test]
+async fn beside_a_manager_the_owner_s_own_yes_is_none() {
+    let s = shop(STOCK).await;
+    has_an_agent(&s, "owner", "ROOT").await;
+    let agent = "owner-office for owner";
+    let request = waits(&s, agent, "60.00", "dear").await;
+    let yes = json!({"request": request});
+    let reply = run(&s.g, "owner", "approval.approve", yes, "own-yes").await;
+    let error = reply.error_body().unwrap_or_else(|| panic!("{reply:?}"));
+    assert!(
+        error.message.contains("another person decides"),
+        "{error:?}"
+    );
+    waits(&s, agent, "60.00", "again").await;
 }
 
 /// An agent that may only propose is decided by its own person, where that person may decide. That yes is no other's, and moves nothing.
