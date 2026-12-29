@@ -1,0 +1,49 @@
+# evidence: stock-on-hand-breaks-1-3 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/stock-on-hand-mutations.sh one that runs now is taken for one cut off one cut off leaves no doubt only what came is asked of a balance a count of lines is asked of a balance a dimension is asked of a balance a document is asked of a balance a window that begins before the period loses its first days the kinds asked for are forgotten a question by unit does not say so a measure of one unit does not say so
+# when: 2026-12-29T17:43:44Z
+# commit: b67f29c90 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/stock-on-hand-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   one that runs now is taken for one cut off: 1 test(s) fail (asked every test)
+           rpt_027_the_answer_says_when_the_balances_are_in_doubt
+CAUGHT   one cut off leaves no doubt: 1 test(s) fail (asked every test)
+           rpt_027_the_answer_says_when_the_balances_are_in_doubt
+CAUGHT   only what came is asked of a balance: 2 test(s) fail (asked every test)
+           rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines
+           what_was_there_comes_from_the_balances_where_they_can_tell_it
+CAUGHT   a count of lines is asked of a balance: 1 test(s) fail (asked every test)
+           what_was_there_comes_from_the_balances_where_they_can_tell_it
+CAUGHT   a dimension is asked of a balance: 2 test(s) fail (asked every test)
+           rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines
+           what_was_there_comes_from_the_balances_where_they_can_tell_it
+CAUGHT   a document is asked of a balance: 11 test(s) fail (asked every test)
+           a_file_of_doubtful_figures_comes_with_a_word
+           an_old_shop_is_not_read_through_for_one_command
+           rpt_016_sell_through_for_a_season_equals_the_key
+           rpt_017_no_stock_and_nothing_received_is_not_an_error
+           rpt_019_before_period_with_nothing_before_is_zero
+           rpt_024_in_stock_on_a_day_is_the_balance_less_what_came_after
+           rpt_025_the_balances_give_what_the_lines_add_up_to
+           rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines
+           rpt_027_the_answer_says_when_the_balances_are_in_doubt
+           rpt_029_the_way_from_the_beginning_gives_what_the_lines_add_up_to
+           timing_of_a_before_period_question
+CAUGHT   a window that begins before the period loses its first days: 1 test(s) fail (asked every test)
+           what_was_there_comes_from_the_balances_where_they_can_tell_it
+CAUGHT   the kinds asked for are forgotten: 6 test(s) fail (asked every test)
+           rpt_016_sell_through_for_a_season_equals_the_key
+           rpt_019_before_period_with_nothing_before_is_zero
+           rpt_024_in_stock_on_a_day_is_the_balance_less_what_came_after
+           rpt_025_the_balances_give_what_the_lines_add_up_to
+           rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines
+           rpt_029_the_way_from_the_beginning_gives_what_the_lines_add_up_to
+CAUGHT   a question by unit does not say so: 2 test(s) fail (asked every test)
+           rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines
+           what_was_there_comes_from_the_balances_where_they_can_tell_it
+CAUGHT   a measure of one unit does not say so: 1 test(s) fail (asked every test)
+           what_was_there_comes_from_the_balances_where_they_can_tell_it
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

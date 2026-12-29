@@ -1,0 +1,41 @@
+# evidence: stock-on-hand-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/stock-on-hand-mutations.sh what came after a day is not taken off goods only held come off as well a day begins in Greenwich, going back a day begins in Greenwich, from the beginning the day itself stood before it the day itself stood before it, for who sees a part from the beginning, who sees one shop gets every place going back, goods that another shop sent stay in from the beginning, goods that another shop sent are missing the lines from the day on are left out
+# when: 2026-12-29T17:30:22Z
+# commit: b67f29c90 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/stock-on-hand-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   what came after a day is not taken off: 4 test(s) fail (asked every test)
+           rpt_016_sell_through_for_a_season_equals_the_key
+           rpt_019_before_period_with_nothing_before_is_zero
+           rpt_024_in_stock_on_a_day_is_the_balance_less_what_came_after
+           rpt_025_the_balances_give_what_the_lines_add_up_to
+CAUGHT   goods only held come off as well: 1 test(s) fail (asked every test)
+           rpt_025_the_balances_give_what_the_lines_add_up_to
+CAUGHT   a day begins in Greenwich, going back: 1 test(s) fail (asked every test)
+           rpt_024_in_stock_on_a_day_is_the_balance_less_what_came_after
+CAUGHT   a day begins in Greenwich, from the beginning: 1 test(s) fail (asked every test)
+           rpt_024_in_stock_on_a_day_is_the_balance_less_what_came_after
+CAUGHT   the day itself stood before it: 2 test(s) fail (asked every test)
+           rpt_024_in_stock_on_a_day_is_the_balance_less_what_came_after
+           rpt_029_the_way_from_the_beginning_gives_what_the_lines_add_up_to
+CAUGHT   the day itself stood before it, for who sees a part: 2 test(s) fail (asked every test)
+           rpt_025_the_balances_give_what_the_lines_add_up_to
+           rpt_029_the_way_from_the_beginning_gives_what_the_lines_add_up_to
+CAUGHT   from the beginning, who sees one shop gets every place: 1 test(s) fail (asked every test)
+           rpt_029_the_way_from_the_beginning_gives_what_the_lines_add_up_to
+CAUGHT   going back, goods that another shop sent stay in: 1 test(s) fail (asked every test)
+           rpt_025_the_balances_give_what_the_lines_add_up_to
+CAUGHT   from the beginning, goods that another shop sent are missing: 1 test(s) fail (asked every test)
+           rpt_029_the_way_from_the_beginning_gives_what_the_lines_add_up_to
+CAUGHT   the lines from the day on are left out: 6 test(s) fail (asked every test)
+           rpt_016_sell_through_for_a_season_equals_the_key
+           rpt_019_before_period_with_nothing_before_is_zero
+           rpt_024_in_stock_on_a_day_is_the_balance_less_what_came_after
+           rpt_025_the_balances_give_what_the_lines_add_up_to
+           rpt_029_the_way_from_the_beginning_gives_what_the_lines_add_up_to
+           what_was_there_comes_from_the_balances_where_they_can_tell_it
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

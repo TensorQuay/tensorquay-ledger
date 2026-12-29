@@ -1,0 +1,20 @@
+# evidence: stock-on-hand-breaks-1-4 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/stock-on-hand-mutations.sh a figure made from the lines is doubted the answer does not say it is in doubt a file comes without the word a page does not say it
+# when: 2026-12-29T17:46:08Z
+# commit: b67f29c90 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/stock-on-hand-mutations.sh: 4 break(s), 0 with tests that saw them last time
+CAUGHT   a figure made from the lines is doubted: 1 test(s) fail (asked every test)
+           rpt_027_the_answer_says_when_the_balances_are_in_doubt
+CAUGHT   the answer does not say it is in doubt: 2 test(s) fail (asked every test)
+           a_file_of_doubtful_figures_comes_with_a_word
+           rpt_027_the_answer_says_when_the_balances_are_in_doubt
+CAUGHT   a file comes without the word: 1 test(s) fail (asked every test)
+           a_file_of_doubtful_figures_comes_with_a_word
+CAUGHT   a page does not say it: 1 test(s) fail (asked every test)
+           exports::page::tests::the_filters_the_fields_day_and_the_notes_are_on_the_page
+restored: the tests pass again on the code as it is
+breaks: 4 caught (0 by the tests of last time, 4 by every test), 0 missed or not run
+# ----
+# exit code: 1

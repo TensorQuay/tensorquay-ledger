@@ -1,0 +1,37 @@
+# evidence: stock-on-hand-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/stock-on-hand-mutations.sh who sees one shop gets the balance of an account of no place an account of no place by unit comes from its balance who sees only their own gets the balance of the whole place who sees only their own has no goods from before every day is read from the beginning a day of long ago goes back from today a statement is compiled before it runs one entry dated far ahead makes every day an old one a difference leaves no doubt a comparison that failed leaves no doubt
+# when: 2026-12-29T17:37:05Z
+# commit: b67f29c90 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/stock-on-hand-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   who sees one shop gets the balance of an account of no place: 1 test(s) fail (asked every test)
+           rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines
+CAUGHT   an account of no place by unit comes from its balance: 1 test(s) fail (asked every test)
+           rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines
+CAUGHT   who sees only their own gets the balance of the whole place: 3 test(s) fail (asked every test)
+           rpt_025_the_balances_give_what_the_lines_add_up_to
+           rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines
+           rpt_029_the_way_from_the_beginning_gives_what_the_lines_add_up_to
+CAUGHT   who sees only their own has no goods from before: 2 test(s) fail (asked every test)
+           rpt_025_the_balances_give_what_the_lines_add_up_to
+           rpt_029_the_way_from_the_beginning_gives_what_the_lines_add_up_to
+CAUGHT   every day is read from the beginning: 2 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+           rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines
+CAUGHT   a day of long ago goes back from today: 2 test(s) fail (asked every test)
+           rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines
+           rpt_029_the_way_from_the_beginning_gives_what_the_lines_add_up_to
+CAUGHT   a statement is compiled before it runs: 1 test(s) fail (asked every test)
+           no_statement_is_compiled_first
+CAUGHT   one entry dated far ahead makes every day an old one: 1 test(s) fail (asked every test)
+           rpt_026_what_a_balance_cannot_tell_is_read_from_the_lines
+CAUGHT   a difference leaves no doubt: 2 test(s) fail (asked every test)
+           a_file_of_doubtful_figures_comes_with_a_word
+           rpt_027_the_answer_says_when_the_balances_are_in_doubt
+CAUGHT   a comparison that failed leaves no doubt: 1 test(s) fail (asked every test)
+           rpt_027_the_answer_says_when_the_balances_are_in_doubt
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

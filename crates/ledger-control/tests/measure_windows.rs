@@ -720,3 +720,112 @@ fn the_rows_are_added_up_where_they_may_be() {
         "two currencies are never one sum, and one row of yen is its own"
     );
 }
+
+/// What was there before the period is taken from the balances where they can tell it (M8), and only there; each question with the day it
+/// asks the balances for, the kinds of account, and whether it names a unit.
+#[test]
+fn what_was_there_comes_from_the_balances_where_they_can_tell_it() {
+    let before = |code: &str, aggregate: &str, column: Value, sign: &str| {
+        json!({"code": code, "version": 1, "aggregate": aggregate, "column": column, "sign": sign, "value_kind": "quantity",
+               "window": "before_period"})
+    };
+    let mut in_a_shop = before("in_a_shop", "sum", json!("quantity"), "any");
+    in_a_shop["filter"] = json!("unit = SHOP-A");
+    let mut goods = before("goods", "sum", json!("quantity"), "any");
+    goods["filter"] = json!("account_kind = quantity");
+    let model = model_of(vec![
+        goods,
+        in_a_shop,
+        before("all", "sum", json!("quantity"), "any"),
+        before("came", "sum", json!("quantity"), "positive"),
+        before("lines", "count", Value::Null, "any"),
+        before("least", "min", json!("quantity"), "any"),
+        json!({"code": "sold_4w", "version": 1, "aggregate": "sum", "column": "quantity", "sign": "any",
+               "value_kind": "quantity", "filter": "account = BND-CUSTOMERS", "window": "trailing:28d"}),
+    ])
+    .unwrap();
+    let first = "2027-01-10";
+    for (measures, group_by, filter, asked) in [
+        (
+            vec!["goods"],
+            vec!["account", "item"],
+            None,
+            Some((first, "array[", false)),
+        ),
+        // the period's own lines are read as they are, whatever is asked of them
+        (
+            vec!["goods", "quantity_total", "line_count"],
+            vec![],
+            None,
+            Some((first, "array[", false)),
+        ),
+        // each account's past, when one measure doesn't say which
+        (
+            vec!["goods", "all"],
+            vec!["currency"],
+            Some("account = CASH"),
+            Some((first, "null", false)),
+        ),
+        // 28 days to 31 January begin on the 4th, before the period
+        (
+            vec!["goods", "sold_4w"],
+            vec!["item"],
+            None,
+            Some(("2027-01-04", "array[", false)),
+        ),
+        // a unit is named: to group by, to filter by, in a measure
+        (
+            vec!["goods"],
+            vec!["unit"],
+            None,
+            Some((first, "array[", true)),
+        ),
+        (
+            vec!["goods"],
+            vec![],
+            Some("unit = SHOP-A"),
+            Some((first, "array[", true)),
+        ),
+        (vec!["in_a_shop"], vec![], None, Some((first, "null", true))),
+        // what a balance can't tell
+        (vec!["goods"], vec!["channel"], None, None),
+        (vec!["goods"], vec![], Some("channel = shop"), None),
+        (vec!["goods"], vec![], Some("month = 2027-01"), None),
+        (vec!["came"], vec![], None, None),
+        (vec!["lines"], vec![], None, None),
+        (vec!["least"], vec![], None, None),
+        (vec!["goods", "lines"], vec![], None, None),
+        // nothing of before is asked
+        (vec!["quantity_total", "sold_4w"], vec![], None, None),
+    ] {
+        let mut inputs =
+            json!({"measures": measures, "group_by": group_by, "period": "2027-01-10..2027-01-31"});
+        if let Some(filter) = filter {
+            inputs["where"] = json!(filter);
+        }
+        let made = built(&model, inputs.clone());
+        assert_eq!(
+            made.standing.as_deref(),
+            asked.map(|(first, _, _)| first),
+            "{inputs}"
+        );
+        let (_, source) = made.sql.split_once(" from ").unwrap();
+        let (source, _) = source.split_once(" l where ").unwrap();
+        match asked {
+            Some((_, kinds, by_unit)) => {
+                let (lines, stood) = source.split_once(" union all ").unwrap();
+                assert!(
+                    lines.contains(" from reporting.\"journal_line\" where day >= $"),
+                    "{lines}"
+                );
+                let (_, stood) = stood.split_once("\"journal_line_standing\"(").unwrap();
+                assert!(
+                    stood.contains(&format!("::date, {kinds}"))
+                        && stood.ends_with(&format!("{by_unit}))")),
+                    "{inputs}: {stood}"
+                );
+            }
+            None => assert_eq!(source, "reporting.\"journal_line\"", "{inputs}"),
+        }
+    }
+}

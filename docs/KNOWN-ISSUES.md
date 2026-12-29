@@ -7,13 +7,3 @@ install, 22 December 2026. An issue leaves this list in the pull request that fi
 |---|---|
 | **A backup is not encrypted.** It holds everything, customers' phone numbers too. | Keep it on an encrypted disk, or encrypt it yourself |
 | **A change made directly in the database isn't always found.** The audit chain covers every event and what it wrote in the books from core migration 0082 on. A change to the books of earlier events, something added to them, or a change to their reason, source or time isn't found; nor is one to a customer, an item, a setting, a rule, a permission or a key. And somebody with the administrator's password can work out the whole chain anew | `tql audit verify` says from which event on the books are covered (`covered_from`). Note a `latest_hash` outside the machine now and then (OPERATING.md, "The nightly checks"). Keep the database's password to yourself, and compare a backup when in doubt; the fix is planned |
-
-
-## Being fixed now
-
-Found in the last days of December 2026, by working shops' weeks through by hand, through their platform's files, and for two years with 500
-sales a day. Each fix is written, with a test that fails without it. A line goes when its fix is on `main`.
-
-| What | Until it is fixed |
-|---|---|
-| **The report "Stock on hand" adds up every movement since the first day:** after some 180,000 sales it runs into the time limit and gives nothing | `tql stock list` and `tql balance list` answer at once |

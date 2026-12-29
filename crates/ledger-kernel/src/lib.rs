@@ -170,6 +170,9 @@ impl Settings {
             .password(&self.password)
             .database(&self.database)
             .application_name("tensorquay-ledger")
+            // the database doesn't compile a statement before it runs it: on two years of a busy shop no question of ours gained
+            // by it more than one part in twenty (M8)
+            .options([("jit", "off")])
     }
 }
 

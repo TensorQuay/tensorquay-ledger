@@ -1622,6 +1622,11 @@ async fn an_old_shop_is_not_read_through_for_one_command() {
         .with_modules(modules());
     let two = json!([{"sku": "NEW-1"}, {"sku": "NEW-2"}]);
     let cash = |amount: &str| vec![pay("cash", amount)];
+    let soon: String =
+        sqlx::query_scalar("select to_char(now() + interval '6 days', 'YYYY-MM-DD')")
+            .fetch_one(&s.db.owner)
+            .await
+            .unwrap();
     let mut read = Vec::new();
     let mut before = rows_of_big_tables(&s.db, &app).await;
     assert!(
@@ -1681,6 +1686,12 @@ async fn an_old_shop_is_not_read_through_for_one_command() {
         ("paper", "document.get", json!({"number": "{one}"})),
         ("person", "customer.get", json!({"party": "P-AMY"})),
         ("what", "business.describe", json!({})),
+        // what is in stock on a day after the last sale: from the balances, not from every line since the beginning (RPT-028)
+        (
+            "stock",
+            "report.run",
+            json!({"code": "stock-on-hand", "period": soon}),
+        ),
         ("due", "", json!({})),
     ] {
         for value in inputs.as_object_mut().unwrap().values_mut() {
@@ -1694,7 +1705,9 @@ async fn an_old_shop_is_not_read_through_for_one_command() {
         }
         if command.is_empty() {
             assert_eq!(g.expire_due().await.unwrap(), 0);
-        } else if command.ends_with(".get") || command == "business.describe" {
+        } else if command.ends_with(".get")
+            || ["business.describe", "report.run"].contains(&command)
+        {
             let reply = g
                 .read_as(&who("owner"), command, inputs.as_object().unwrap())
                 .await;

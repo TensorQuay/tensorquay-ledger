@@ -360,6 +360,8 @@ pub struct Statement {
     pub fields_on: Option<String>,
     /// The fields the question reads, each with the class its asker must hold.
     pub needs: Vec<(String, String)>,
+    /// The day before which the statement takes what was there from the balances, not from the lines since the beginning.
+    pub standing: Option<String>,
     /// How many of the columns are groupings: they come first in a row of the database.
     groupings: usize,
     /// The base measures the statement sums, in the order of a row of the database after the groupings; and whether
@@ -1000,7 +1002,21 @@ fn last_day_there_is((from, to): &(Option<String>, Option<String>), today: &str)
 
 /// The days that windows count, in words: `4 weeks to 24 December 2026`.
 pub fn window_words(days: &[u32], to: &str) -> Option<String> {
-    let ((year, month, day), _) = days_of(to)?;
+    let to = day_words(to)?;
+    let spans: Vec<String> = days
+        .iter()
+        .map(|days| match days {
+            1 => "1 day".to_string(),
+            n if n % 7 == 0 && *n > 7 => format!("{} weeks", n / 7),
+            n => format!("{n} days"),
+        })
+        .collect();
+    (!spans.is_empty()).then(|| format!("{} to {to}", spans.join(", ")))
+}
+
+/// A day in words: `24 December 2026`.
+pub fn day_words(day: &str) -> Option<String> {
+    let ((year, month, day), _) = days_of(day)?;
     let month = [
         "January",
         "February",
@@ -1016,15 +1032,7 @@ pub fn window_words(days: &[u32], to: &str) -> Option<String> {
         "December",
     ]
     .get(month as usize - 1)?;
-    let spans: Vec<String> = days
-        .iter()
-        .map(|days| match days {
-            1 => "1 day".to_string(),
-            n if n % 7 == 0 && *n > 7 => format!("{} weeks", n / 7),
-            n => format!("{n} days"),
-        })
-        .collect();
-    (!spans.is_empty()).then(|| format!("{} to {day} {month} {year}", spans.join(", ")))
+    Some(format!("{day} {month} {year}"))
 }
 
 fn days_before(text: &str, back: u32) -> Option<String> {
@@ -1582,6 +1590,99 @@ pub fn moments(at: &str, from: Option<&str>, to: Option<&str>) -> Vec<String> {
     first.into_iter().chain(last).collect()
 }
 
+/// The columns of `reporting.journal_line` that a balance knows too (core migration 0114). A line's document, its dimensions
+/// and its own fields are not among them: what was there before a day can't be told by those from a balance.
+const OF_A_BALANCE: [&str; 12] = [
+    "account",
+    "account_kind",
+    "item",
+    "item_code",
+    "party",
+    "units",
+    "currency",
+    "amount_minor",
+    "quantity",
+    "party_id",
+    "item_id",
+    "variant_id",
+];
+
+/// Whether a grouping or a filter asks for what a balance knows. A day, a month or a year it doesn't.
+fn of_a_balance(found: &Found<'_>) -> bool {
+    match found {
+        Found::Own(grouping) => OF_A_BALANCE.contains(&grouping.column.as_str()),
+        Found::Field(_, column) => OF_A_BALANCE.contains(column),
+        Found::Dimension(_) | Found::LineField(..) => false,
+    }
+}
+
+/// Whether a measure can be worked out from the balances and the lines since a day: what was there before is a sum of amounts or
+/// of quantities, whatever their sign, and every column read is one a balance knows.
+fn from_balances(subject: &Subject, one: &Measure) -> bool {
+    let known = |column: &str| OF_A_BALANCE.contains(&column);
+    let filter = one.filter.as_ref().is_none_or(|own| {
+        subject
+            .groupings
+            .iter()
+            .any(|g| g.code == own.filter.grouping && of_a_balance(&Found::Own(g)))
+    });
+    let read = one.field.is_none() && one.column.as_deref().is_none_or(known);
+    let past = one.window != Window::BeforePeriod
+        || (one.aggregate == Aggregate::Sum
+            && one.sign == Sign::Any
+            && matches!(one.column.as_deref(), Some("quantity" | "amount_minor")));
+    filter && read && past
+}
+
+/// The day before which a question takes what was there from the balances; none when it asks for nothing before its period, or
+/// for what a balance can't tell. A window that counts back may begin before the period: from its first day on, each line is
+/// read as it is.
+fn standing_from(
+    subject: &Subject,
+    measures: &[&Measure],
+    named: &[Found<'_>],
+    from: Option<&str>,
+    last_day: &str,
+) -> Option<String> {
+    let past = |one: &&Measure| one.window == Window::BeforePeriod;
+    if subject.view != "journal_line"
+        || !measures.iter().any(past)
+        || !measures.iter().all(|one| from_balances(subject, one))
+        || !named.iter().all(of_a_balance)
+    {
+        return None;
+    }
+    let mut first = from?.to_string();
+    for one in measures {
+        if let Window::Trailing(back) = one.window {
+            first = first.min(days_before(last_day, back - 1)?);
+        }
+    }
+    Some(first)
+}
+
+/// The kinds of account whose past the measures ask for, when each of them names its own: the others' are not read.
+fn kinds_before(subject: &Subject, measures: &[&Measure]) -> Option<Vec<String>> {
+    let mut kinds = Vec::new();
+    for one in measures {
+        if one.window != Window::BeforePeriod {
+            continue;
+        }
+        let own = &one.filter.as_ref()?.filter;
+        let by_kind = subject
+            .groupings
+            .iter()
+            .any(|g| g.code == own.grouping && g.column == "account_kind");
+        if !by_kind || own.operator == "between" {
+            return None;
+        }
+        kinds.extend(own.values.iter().cloned());
+    }
+    kinds.sort_unstable();
+    kinds.dedup();
+    Some(kinds)
+}
+
 pub fn build(
     model: &Model,
     question: &Question,
@@ -2123,10 +2224,44 @@ pub fn build(
     window_days.sort_unstable();
     window_days.dedup();
     let ordinals: Vec<String> = (1..=groupings).map(|n| n.to_string()).collect();
+    // what was there before the period: from the balances where they can tell it, not from every line since the beginning (M8)
+    let mut source = format!("reporting.\"{}\"", subject.view);
+    let named: Vec<Found<'_>> = asked
+        .iter()
+        .chain(question.filters.iter().map(|filter| &filter.grouping))
+        .filter_map(|code| find(code))
+        .collect();
+    let standing = standing_from(subject, &measures, &named, from.as_deref(), &last_day);
+    if let Some(first) = &standing {
+        let kinds = kinds_before(subject, &measures).map_or("null".to_string(), |kinds| {
+            let placed: Vec<String> = kinds.iter().map(|kind| binds.add(kind)).collect();
+            format!("array[{}]", placed.join(", "))
+        });
+        // an account of no place stands under the units of its entries, which its balance doesn't know
+        let by_unit = named
+            .iter()
+            .any(|found| matches!(found, Found::Own(g) if g.kind == GroupingKind::Unit))
+            || measures
+                .iter()
+                .filter_map(|measure| measure.filter.as_ref())
+                .any(|own| {
+                    subject
+                        .groupings
+                        .iter()
+                        .any(|g| g.code == own.filter.grouping && g.kind == GroupingKind::Unit)
+                });
+        // from that day on each line as it is, through the view, where the question's own conditions find them; and on a day before all
+        // others what stood when it began
+        let (day, columns) = (binds.add(first), OF_A_BALANCE.join(", "));
+        let columns = format!("business_id, day, at, {columns}");
+        source = format!(
+            "(select {columns} from reporting.\"journal_line\" where day >= {day}::date and at >= ({day}::date - 2)::timestamptz \
+             union all select {columns} from reporting.\"journal_line_standing\"({day}::date, {kinds}::text[], {by_unit}))"
+        );
+    }
     let mut sql = format!(
-        "select {} from reporting.\"{}\" l{} where {}",
+        "select {} from {source} l{} where {}",
         selected.join(", "),
-        subject.view,
         joins.concat(),
         conditions.join(" and ")
     );
@@ -2173,6 +2308,7 @@ pub fn build(
         window_days,
         fields_on: dated.then_some(last_day),
         needs,
+        standing,
         groupings,
         summed: measures
             .iter()
