@@ -1,0 +1,41 @@
+# evidence: asked-twice-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/asked-twice-mutations.sh an order rejected before is not told what its asker took back is like it the no of a person to their own agent is not told a look reads every paper of the shop a look that fails loses the answer a day begins in Greenwich a paper that was undone is like it a paper is told beside its request another's request is told a paper is told to who may not read it
+# when: 2026-12-29T21:18:51Z
+# commit: 82bd693f8 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/asked-twice-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   an order rejected before is not told: 1 test(s) fail (asked every test)
+           an_order_rejected_before_says_so
+CAUGHT   what its asker took back is like it: 2 test(s) fail (asked every test)
+           an_owner_s_own_no_is_told
+           one_sale_under_two_keys_is_told_to_both
+CAUGHT   the no of a person to their own agent is not told: 2 test(s) fail (asked every test)
+           an_order_rejected_before_says_so
+           an_owner_s_own_no_is_told
+CAUGHT   a look reads every paper of the shop: 1 test(s) fail (asked every test)
+           an_old_shop_is_not_read_through_for_one_command
+CAUGHT   a look that fails loses the answer: 1 test(s) fail (asked every test)
+           a_look_that_fails_keeps_the_request
+CAUGHT   a day begins in Greenwich: 6 test(s) fail (asked every test)
+           a_day_is_the_shop_s
+           a_page_shown_again_decides_whatever_came_since
+           a_paper_is_named_to_who_may_read_it
+           a_paper_the_asker_may_not_see_ends_the_press_too
+           one_booked_without_a_question_is_named_by_its_paper
+           the_sum_alone_is_not_like_it
+CAUGHT   a paper that was undone is like it: 1 test(s) fail (asked every test)
+           one_undone_is_not_like_it
+CAUGHT   a paper is told beside its request: 4 test(s) fail (asked every test)
+           a_page_that_does_not_say_what_was_booked_since_approves_nothing
+           a_paper_is_named_to_who_may_read_it
+           one_sale_under_two_keys_is_told_to_both
+           the_sum_alone_is_not_like_it
+CAUGHT   another's request is told: 1 test(s) fail (asked every test)
+           another_s_request_is_named_to_who_finds_it
+CAUGHT   a paper is told to who may not read it: 1 test(s) fail (asked every test)
+           a_paper_is_named_to_who_may_read_it
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

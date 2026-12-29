@@ -9,7 +9,8 @@ from harness import outcome
 from installs import output
 from the_upgrade import BALANCES
 
-ON_A_PHONE = "on a phone 360 px wide the page shows both of them whole, nothing beyond its edge"
+ON_A_PHONE = "on a phone 360 px wide the page shows each of them whole, nothing beyond its edge"
+ASKED_TWICE = "there the sentence that the same was asked twice stands on the first screen, above the button"
 ITS_KEYS = "and the connect page the owner's two keys, one of them resting, each with its button"
 
 
@@ -94,6 +95,7 @@ def the_approval_page(shop, sums):
         shop.not_run("the owner enrols, signs in, reads the request and presses Approve", why)
         shop.not_run("the page says the money as a person does: S$1,234.00, not only the number of cents", why)
         shop.not_run(ON_A_PHONE, why)
+        shop.not_run(ASKED_TWICE, why)
         shop.not_run(ITS_KEYS, why)
         shop.not_run("the enrolment link works once only", why)
         shop.not_run("who is enrolled is listed: the owner", why)
@@ -108,20 +110,20 @@ def the_approval_page(shop, sums):
 
 
 def on_a_small_phone(shop):
-    """Two requests with much in them: a sale of two lines, one with a discount, and an item with a pack's fields."""
+    """Requests with much in them: a sale of two lines, one with a discount, an item with a pack's fields, and the sale once more."""
     shop.do(
         "rule set --code page.item --applies-to command:item.add --effect approval --condition 'true' "
         "--roles back-office-agent",
         what="a rule: an agent's new item waits",
     )
     day = shop.day(-1)
+    sale = (
+        "sale record --location LOC-BUGIS --line sku=SHOE-38-BLK,quantity=1,unit_price=59.00,tax_code=SR "
+        "--line sku=SHOE-39-BLK,quantity=1,unit_price=59.00,tax_code=SR,discount=5.00 "
+        f"--payment method=cash,amount=113.00 --effective-at {day}T10:00:00+08:00"
+    )
     asked = (
-        (
-            "sale record --location LOC-BUGIS --line sku=SHOE-38-BLK,quantity=1,unit_price=59.00,tax_code=SR "
-            "--line sku=SHOE-39-BLK,quantity=1,unit_price=59.00,tax_code=SR,discount=5.00 "
-            f"--payment method=cash,amount=113.00 --effective-at {day}T10:00:00+08:00",
-            "its sale of two lines, of yesterday, waits",
-        ),
+        (sale, "its sale of two lines, of yesterday, waits"),
         (
             "item add --code BOOT --name 'A boot with a long name for a narrow screen' --kind good "
             "--variant sku=BOOT-38-BLACK-LEATHER,attributes=size:38;colour:black "
@@ -129,6 +131,7 @@ def on_a_small_phone(shop):
             "--category footwear --season core",
             "its new item with the fields of a pack waits",
         ),
+        (sale, "the same sale under another key waits too"),
     )
     held = [shop.do(line, who="mgr-agent", code=3, what=what) for line, what in asked]
     return [one["facts"]["request"] for one in held if "request" in one.get("facts", {})]
@@ -196,11 +199,19 @@ def in_the_browser(shop, folder, request, others):
     pages = [json.loads(line.split(": ", 1)[1]) for line in done.stdout.splitlines() if line.startswith("at 360 px: ")]
     shop.check(
         ON_A_PHONE,
-        len(pages) == 2
+        len(pages) == 3
         and all(page["screen"] == page["page"] == 360 and not page["too_wide"] for page in pages)
         and "113.00" in pages[0]["text"]
         and "BOOT-39-BLACK-LEATHER" in pages[1]["text"],
         pages or done.stdout[-500:],
+    )
+    twice = pages[2] if len(pages) == 3 else {}
+    shop.check(
+        ASKED_TWICE,
+        f"Like {others[0]}, asked by mgr-agent today at" in twice.get("text", "")
+        and 0 < (twice["like_ends"] or 0) < min(twice["tall"], twice["approve_begins"] or 0)
+        and pages[1]["like_ends"] is None,
+        twice or done.stdout[-500:],
     )
     begins = "/connect at 360 px: "
     keys = [json.loads(line[len(begins):]) for line in done.stdout.splitlines() if line.startswith(begins)]

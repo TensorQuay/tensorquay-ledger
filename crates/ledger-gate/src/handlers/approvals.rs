@@ -118,6 +118,7 @@ impl ReadHandler for GetRequest {
             let mut said = gate.request_said(principal, request).await?;
             // `rules` stays the codes, as programs read it; what each says is told beside it (M8)
             said["held_by"] = gate.rules_told(&said["rules"]).await;
+            crate::alike::tell(&gate.like_ones_of(principal, number).await?, &mut said);
             Ok(said)
         })
     }

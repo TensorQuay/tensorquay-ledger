@@ -1,0 +1,38 @@
+# evidence: asked-twice-older-2-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/alone-mutations.sh who decides is not asked again: nobody else is taken for granted nobody ever decides what their own agent asked whoever may approve counts, able to run it or not what somebody asked themselves is never theirs a key decides where there is a page the answer doesn't say that a key decided the history doesn't say that there was no other the list doesn't say that nobody else could the page doesn't say why it is theirs who may approve nothing is asked where it lands in no shop
+# when: 2026-12-29T21:41:05Z
+# commit: dab66f38f clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/alone-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   who decides is not asked again: nobody else is taken for granted: 3 test(s) fail (asked the tests of last time)
+           a_proposal_that_a_rule_holds_too_is_another_s
+           an_agent_of_a_manager_waits_for_the_owner
+           as_soon_as_there_is_somebody_it_is_theirs
+CAUGHT   nobody ever decides what their own agent asked: 3 test(s) fail (asked the tests of last time)
+           as_soon_as_there_is_somebody_it_is_theirs
+           the_list_and_the_description_say_it
+           who_is_alone_decides_on_the_page
+CAUGHT   whoever may approve counts, able to run it or not: 2 test(s) fail (asked the tests of last time)
+           the_owner_s_own_waits_only_for_who_could
+           who_may_approve_but_not_run_it_is_nobody
+CAUGHT   what somebody asked themselves is never theirs: 1 test(s) fail (asked the tests of last time)
+           the_owner_s_own_waits_only_for_who_could
+CAUGHT   a key decides where there is a page: 2 test(s) fail (asked the tests of last time)
+           the_owner_s_own_waits_only_for_who_could
+           who_is_alone_decides_on_the_page
+CAUGHT   the answer doesn't say that a key decided: 1 test(s) fail (asked the tests of last time)
+           the_owner_s_own_waits_only_for_who_could
+CAUGHT   the history doesn't say that there was no other: 2 test(s) fail (asked the tests of last time)
+           the_owner_s_own_waits_only_for_who_could
+           who_is_alone_decides_on_the_page
+CAUGHT   the list doesn't say that nobody else could: 1 test(s) fail (asked the tests of last time)
+           the_list_and_the_description_say_it
+CAUGHT   the page doesn't say why it is theirs: 1 test(s) fail (asked the tests of last time)
+           who_is_alone_decides_on_the_page
+CAUGHT   who may approve nothing is asked where it lands in no shop: 1 test(s) fail (asked the tests of last time)
+           who_may_approve_nothing_is_not_asked
+restored: the tests pass again on the code as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

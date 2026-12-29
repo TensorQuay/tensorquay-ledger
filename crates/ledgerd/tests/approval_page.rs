@@ -3503,3 +3503,317 @@ async fn who_is_alone_decides_on_the_page() {
     assert!(done.status < 400, "{}", done.text);
     assert_eq!(recorded().await, [serde_json::json!(true)]);
 }
+
+/// A command of `tql`, its words apart by single spaces: how it ended, and its answer.
+fn words_of(service: &Service, credential: &str, line: &str) -> (i32, Value) {
+    let words: Vec<&str> = line.split(' ').collect();
+    let (code, reply, _) = tql(service, credential, &words);
+    (code, reply)
+}
+
+/// The first sale of the shop asked for again, under another key: APR-000002. There are goods for both. `kim` owns the shop as well, so
+/// that two people can decide at once.
+async fn asked_twice() -> (TestDb, Service, HashMap<String, Vec<u8>>, tempfile_dir::Dir) {
+    let (db, service, owner, seeds, folder) = shop_with_request().await;
+    for line in [
+        "journal post --kind quantity --key more --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=10 \
+         --line account=BND-SUPPLIERS,sku=SHOE-38-BLK,quantity=-10",
+        "role grant --actor kim --role owner --units ROOT --key too",
+    ] {
+        let (code, reply) = words_of(
+            &service,
+            &owner,
+            &line.split_whitespace().collect::<Vec<_>>().join(" "),
+        );
+        assert_eq!(code, 0, "{line}: {reply}");
+    }
+    let agent = db.credential("mei-agent").await;
+    let (code, held) = words_of(
+        &service,
+        &agent,
+        "journal post --kind quantity --key sale-2 --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-3 \
+         --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=3",
+    );
+    assert_eq!(code, 3, "{held}");
+    assert_eq!(held["error"]["facts"]["request"], "APR-000002", "{held}");
+    (db, service, seeds, folder)
+}
+
+/// What the page's form says is booked and like it.
+fn like_on(page: &Answer) -> String {
+    let (_, rest) = page
+        .text
+        .split_once("name=\"like\" value=\"")
+        .unwrap_or_else(|| panic!("the form names what is like it: {}", page.text));
+    rest.split('"').next().unwrap_or_default().replace(' ', "+")
+}
+
+fn approve_with(service: &Service, request: &str, cookie: &str, form: &str, like: &str) -> Answer {
+    http_with(
+        service,
+        "POST",
+        &format!("/approve/{request}/decision"),
+        &[("Cookie", cookie)],
+        Some(&format!("form={form}&rules=1&like={like}&decision=approve")),
+    )
+}
+
+const SOLD: &str =
+    "select count(*) from kernel.event where command = 'journal.post' and approved_by is not null";
+
+/// Two pages open, of one sale asked twice. Each says that the other waits; when one is approved, the page that doesn't know approves
+/// nothing: it is shown again with what was booked, above everything it is about, and the next press decides.
+#[tokio::test]
+async fn a_page_that_does_not_say_what_was_booked_since_approves_nothing() {
+    let (db, service, seeds, _folder) = asked_twice().await;
+    let (one, two) = ("APR-000001", "APR-000002");
+    let (cookie, form, first) = session(&service, one, "owner", &next_code(&seeds["owner"]));
+    let (theirs, their_form, second) = session(&service, two, "kim", &next_code(&seeds["kim"]));
+    for (page, other) in [(&first, two), (&second, one)] {
+        let said = format!("<b>Like {other}, asked by mei-agent today at ");
+        assert!(
+            page.text.contains(&said) && page.text.contains(": it waits too.</b>"),
+            "{}",
+            page.text
+        );
+        assert_eq!(like_on(page), "", "nothing is booked");
+    }
+    let done = approve_with(&service, one, &cookie, &form, "");
+    assert_eq!(done.status, 200, "{}", done.text);
+    assert_eq!(count(&db, SOLD).await, 1);
+    // pressed on the old page, twice
+    for _ in 0..2 {
+        let told = approve_with(&service, two, &theirs, &their_form, "");
+        assert_eq!(told.status, 409, "{}", told.text);
+        assert!(
+            told.text.contains("one like it was booked since"),
+            "{}",
+            told.text
+        );
+        assert_eq!(like_on(&told), format!("{one}+*"));
+        let said = told
+            .text
+            .find(&format!("<b>Like {one}, approved by owner today at "))
+            .unwrap_or_else(|| panic!("{}", told.text));
+        for below in ["because of", "<table>", "value=\"approve\""] {
+            let there = told
+                .text
+                .find(below)
+                .unwrap_or_else(|| panic!("{below}: {}", told.text));
+            assert!(said < there, "{below} stands under it: {}", told.text);
+        }
+        assert_eq!(count(&db, SOLD).await, 1, "nothing booked unread");
+    }
+    // read, and approved all the same: two customers buy the same shoe
+    let done = approve_with(&service, two, &theirs, &their_form, one);
+    assert_eq!(done.status, 200, "{}", done.text);
+    assert_eq!(count(&db, SOLD).await, 2);
+}
+
+/// At a busy counter the same is sold again while the page is read. It is shown again once, and says that the next press decides: it does.
+#[tokio::test]
+async fn a_page_shown_again_decides_whatever_came_since() {
+    let (db, service, seeds, _folder) = asked_twice().await;
+    let owner = db.credential("owner").await;
+    let sells = |key: &str| {
+        let sale = format!(
+            "journal post --kind quantity --key {key} --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-3 \
+             --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=3"
+        );
+        let (code, booked) = words_of(&service, &owner, &sale);
+        assert_eq!(code, 0, "{booked}");
+        booked["result"]["document"].as_str().unwrap().to_string()
+    };
+    let (cookie, form, _) = session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    let first = sells("till-1");
+    let told = approve_with(&service, "APR-000001", &cookie, &form, "");
+    assert_eq!(told.status, 409, "{}", told.text);
+    assert!(
+        told.text.contains("your next press decides"),
+        "{}",
+        told.text
+    );
+    assert_eq!(like_on(&told), format!("{first}+*"));
+    sells("till-2");
+    assert_eq!(count(&db, SOLD).await, 0);
+    let done = approve_with(&service, "APR-000001", &cookie, &form, &like_on(&told));
+    assert_eq!(done.status, 200, "{}", done.text);
+    assert_eq!(count(&db, SOLD).await, 1);
+}
+
+/// Two people press in one second, each on their page, and neither page says that anything is booked. Both presses are held where the
+/// decision takes the business's lock: the second to pass it sees what the first booked.
+#[tokio::test]
+async fn of_two_presses_at_once_the_second_is_shown_the_first() {
+    let (db, service, seeds, _folder) = asked_twice().await;
+    let (cookie, form, _) = session(&service, "APR-000001", "owner", &next_code(&seeds["owner"]));
+    let (theirs, their_form, _) = session(&service, "APR-000002", "kim", &next_code(&seeds["kim"]));
+    let service = std::sync::Arc::new(service);
+    let mut held = db.owner.begin().await.unwrap();
+    sqlx::query("select pg_advisory_xact_lock(hashtextextended(b.id::text, 726500118)) from foundation.business b")
+        .execute(&mut *held)
+        .await
+        .unwrap();
+    let presses: Vec<_> = [
+        ("APR-000001", cookie, form),
+        ("APR-000002", theirs, their_form),
+    ]
+    .into_iter()
+    .map(|(request, cookie, form)| {
+        let service = service.clone();
+        std::thread::spawn(move || approve_with(&service, request, &cookie, &form, "").status)
+    })
+    .collect();
+    let waiting = "select count(*) from pg_locks l join pg_database d on d.oid = l.database \
+                    where d.datname = current_database() and l.locktype = 'advisory' and not l.granted";
+    let mut both = 0;
+    for _ in 0..200 {
+        both = sqlx::query_scalar::<_, i64>(waiting)
+            .fetch_one(&mut *held)
+            .await
+            .unwrap();
+        if both == 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(both, 2, "both presses wait at the lock");
+    held.commit().await.unwrap();
+    let mut answers: Vec<u16> = presses
+        .into_iter()
+        .map(|press| press.join().unwrap())
+        .collect();
+    answers.sort_unstable();
+    assert_eq!(answers, [200, 409]);
+    assert_eq!(count(&db, SOLD).await, 1);
+    // the other waits still
+    let waits = "select count(*) from control.pending_command where status = 'pending'";
+    assert_eq!(count(&db, waits).await, 1);
+}
+
+/// Who asks may see less than who decides. The press is judged by what the person at the page may see, not by what the asker may: a paper
+/// that somebody whose role only posts can't read ends it as well.
+#[tokio::test]
+async fn a_paper_the_asker_may_not_see_ends_the_press_too() {
+    let (db, service, owner, seeds, _folder) = shop_with_request().await;
+    let sale = "--kind quantity --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-2 --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity=2";
+    for line in [
+        "journal post --kind quantity --key more --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=10 --line account=BND-SUPPLIERS,sku=SHOE-38-BLK,quantity=-10",
+        "role add --code typist --name Typist --for-kind person --key t1",
+        "permission set --role typist --resource command:journal.post --scope unit --key t2",
+        "actor add --code sam --kind person --key t3",
+        "role grant --actor sam --role typist --units ROOT --key t4",
+        "rule set --code typist.asks --applies-to command:journal.post --effect approval --condition true --roles typist --key t5",
+    ] {
+        let (code, reply) = words_of(&service, &owner, line);
+        assert_eq!(code, 0, "{line}: {reply}");
+    }
+    let sam = db.credential("sam").await;
+    let (code, held) = words_of(&service, &sam, &format!("journal post --key sam-1 {sale}"));
+    assert_eq!(code, 3, "{held}");
+    let request = held["error"]["facts"]["request"].as_str().unwrap();
+    let (cookie, form, page) = session(&service, request, "owner", &next_code(&seeds["owner"]));
+    assert!(!page.text.contains("<b>Like "), "{}", page.text);
+    let (code, booked) = words_of(&service, &owner, &format!("journal post --key till {sale}"));
+    assert_eq!(code, 0, "{booked}");
+    let paper = booked["result"]["document"].as_str().unwrap();
+    let told = approve_with(&service, request, &cookie, &form, "");
+    assert_eq!(told.status, 409, "{}", told.text);
+    assert_eq!(like_on(&told), format!("{paper}+*"));
+    assert_eq!(count(&db, SOLD).await, 0);
+    // sam hears nothing of it: they may not read papers
+    let (code, theirs) = words_of(&service, &sam, &format!("approval get --request {request}"));
+    assert_eq!(code, 0, "{theirs}");
+    assert!(theirs["result"]["like"].is_null(), "{theirs}");
+    let done = approve_with(&service, request, &cookie, &form, paper);
+    assert_eq!(done.status, 200, "{}", done.text);
+    assert_eq!(count(&db, SOLD).await, 1);
+}
+
+/// What an agent may only propose is its own person's to decide, also where others could. A stored key, which may lie beside the agent's,
+/// doesn't: the person does, on the page. Who isn't enrolled there decides by key, as before.
+#[tokio::test]
+async fn what_their_own_agent_proposed_is_decided_on_the_page() {
+    let (db, service, owner, seeds, _folder, _) =
+        shop_with_request_at(Some("https://ledger.test:7443")).await;
+    for (n, resource) in ["group:journal", "command:journal.post"].iter().enumerate() {
+        let (code, reply, text) = tql(
+            &service,
+            &owner,
+            &[
+                "permission",
+                "set",
+                "--role",
+                "back-office-agent",
+                "--resource",
+                resource,
+                "--scope",
+                "unit",
+                "--propose",
+                "--key",
+                &format!("only-{n}"),
+            ],
+        );
+        assert_eq!(code, 0, "{reply} {text}");
+    }
+    let (agent, mei) = (db.credential("mei-agent").await, db.credential("mei").await);
+    let proposes = |quantity: u32, key: &str| -> String {
+        let line = format!(
+            "journal post --kind quantity --key {key} --line account=LOC-BUGIS,sku=SHOE-38-BLK,quantity=-{quantity} \
+             --line account=BND-CUSTOMERS,sku=SHOE-38-BLK,quantity={quantity}"
+        );
+        let (code, held) = words_of(&service, &agent, &line);
+        assert_eq!(code, 3, "{held}");
+        assert_eq!(held["error"]["rule"]["id"], "propose-only", "{held}");
+        held["error"]["facts"]["request"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    let number = proposes(1, "small-1");
+    let (code, by_key) = words_of(
+        &service,
+        &mei,
+        &format!("approval approve --request {number} --key d1"),
+    );
+    assert_eq!(code, 2, "{by_key}");
+    let error = &by_key["error"];
+    assert_eq!(error["rule"]["id"], "approval.on-the-page", "{by_key}");
+    assert_eq!(
+        error["facts"]["approval_url"],
+        format!("https://ledger.test:7443/approve/{number}").as_str(),
+        "{by_key}"
+    );
+    assert!(
+        error["message"]
+            .as_str()
+            .unwrap()
+            .starts_with("your own agent asks for "),
+        "{by_key}"
+    );
+    assert_eq!(count(&db, SOLD).await, 0);
+    let (cookie, form, _) = session(&service, &number, "mei", &next_code(&seeds["mei"]));
+    let done = decide(&service, &number, &cookie, &form, "approve");
+    assert_eq!(done.status, 200, "{}", done.text);
+    assert_eq!(count(&db, SOLD).await, 1);
+    // somebody else's key decides, as before
+    let another = proposes(2, "small-2");
+    let (code, reply) = words_of(
+        &service,
+        &owner,
+        &format!("approval approve --request {another} --key d2"),
+    );
+    assert_eq!(code, 0, "{reply}");
+    // and mei's does once they have no sign-in
+    let (code, reply) = words_of(&service, &owner, "signin revoke --actor mei --key gone");
+    assert_eq!(code, 0, "{reply}");
+    let (code, reply) = words_of(
+        &service,
+        &mei,
+        &format!(
+            "approval approve --request {} --key d3",
+            proposes(1, "small-3")
+        ),
+    );
+    assert_eq!(code, 0, "{reply}");
+}

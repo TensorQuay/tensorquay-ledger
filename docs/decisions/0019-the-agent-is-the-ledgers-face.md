@@ -61,6 +61,11 @@ What TensorQuay Agent has, read in its 18.5.0 code and confirmed by its team on 
    into the skill folder from the installed Ledger's `describe`, one file per area (money, stock, sales, customers,
    people, set-up). It writes them again when a pack or a module is installed, upgraded or removed. The skill points
    at them and at `tql describe`, which is always exact.
+
+   **Not built (note of 28 December 2026).** The compact MCP of point 3 came first. An agent asks for a command's exact
+   words when it needs them, with `ledger_describe` or `tql describe`; both answer from the installed Ledger, with its
+   packs, and show only what this person may use. A file would be a second copy: out of date after an upgrade, and the
+   same for everybody. If the joint test (T14f) shows an agent looking for names in vain, `ledger_commands` is mended.
 5. **`tql` in the Agent's environment.**
    - The image is built `FROM` the Agent's runtime image. The binary, a static build, goes in
      `/usr/local/lib/tensorquay-ledger/`, and `/usr/local/bin/tql` is a wrapper that sets `LEDGER_URL` from a build
@@ -86,6 +91,8 @@ What TensorQuay Agent has, read in its 18.5.0 code and confirmed by its team on 
      - It saves that key into the owner's own Agent keys: the connector credential for MCP, and a key for the Ledger's
        exact https address, named `LEDGER_CREDENTIAL`, for `tql`.
      - The key is never shown. The one manual step is the owner's authenticator, for approvals.
+     - **Not built (note of 28 December 2026).** The Agent takes a person's key from their own signed-in browser only, and
+       no longer by a token (read in its 18.6.4). The owner collects their agent's key at `/connect`, like everybody.
    - **People are added by the owner's agent, under the Ledger's roles:** `actor.add`, `role.grant` with units and
      limits, and an agent actor for the person. Every access change is proposed by the agent and approved by the
      owner (F-AG-5). Then `signin.enrol` gives the person a sign-in link.

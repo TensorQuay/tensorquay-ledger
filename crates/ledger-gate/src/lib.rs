@@ -16,6 +16,7 @@ use sqlx::postgres::PgDatabaseError;
 use sqlx::{PgPool, Postgres, Row, Transaction};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+mod alike;
 mod classed;
 mod describe;
 mod dictionary;
@@ -84,6 +85,7 @@ pub const DEFAULT_STATEMENT_TIMEOUT: std::time::Duration = std::time::Duration::
 /// machine, well within the statement limit.
 pub const DEFAULT_VERIFY_PART: i32 = 2_000;
 
+pub use alike::{LIKE_ONE_SINCE, READ_AGAIN};
 use ledger_control::rules::{self, Verdict};
 pub use ledger_control::{Permit, Principal, Reach};
 
@@ -102,6 +104,8 @@ struct Approval {
     given: bool,
     /// The approver asked for it themselves, or their agent did, and nobody else could decide it (M8).
     alone: bool,
+    /// Pressed on the approval page: what it showed (M8).
+    pressed: Option<alike::Pressed>,
 }
 
 /// What a held command runs with once it is approved (M8): its inputs, and where it takes a moment and named none, the
@@ -949,8 +953,18 @@ impl Gate {
     ) -> Result<Transaction<'static, Postgres>, ErrorBody> {
         let (holdings, now) = self.holdings(principal).await?;
         let sight = ledger_control::sight_on(&holdings, now, principal);
-        let units: Vec<&str> = sight.reach.units.iter().map(String::as_str).collect();
         let mut tx = self.pool.begin().await.map_err(database)?;
+        self.seen_as(&mut tx, &sight).await?;
+        Ok(tx)
+    }
+
+    /// The transaction sees what this sight reaches, until it ends.
+    async fn seen_as(
+        &self,
+        tx: &mut Transaction<'static, Postgres>,
+        sight: &ledger_control::Sight,
+    ) -> Result<(), ErrorBody> {
+        let units: Vec<&str> = sight.reach.units.iter().map(String::as_str).collect();
         // the time limit of every statement in this transaction (M4, task 7), with who is asking
         sqlx::query(
             "select set_config('ledger.business_id', $1, true), set_config('ledger.actor_id', $2, true), \
@@ -965,10 +979,10 @@ impl Gate {
         .bind(if sight.own { "yes" } else { "" })
         .bind(sight.classes.iter().map(String::as_str).collect::<Vec<_>>().join(","))
         .bind(self.limit())
-        .execute(&mut *tx)
+        .execute(&mut **tx)
         .await
         .map_err(database)?;
-        Ok(tx)
+        Ok(())
     }
 
     /// A session that will write: the business's write lock is taken first (M6, task 3). It is the lock the kernel
@@ -1609,6 +1623,10 @@ impl Gate {
         self.parties_said(&person, &mut shown).await?;
         // what this person can do with it, by the gate's own answer; and who can approve it, where they can't
         if decides.is_some() {
+            // what is like it: a yes would book the same again (M8)
+            let like = self.like_ones_of(&person, number).await?;
+            alike::tell(&like, &mut shown);
+            shown["like_booked"] = json!(alike::booked(&like).join(" "));
             let runs = shown["problem"].is_null();
             let asked_for_it = self.made_request(&person, number).await?;
             let approves = decides == Some(true) && runs;
@@ -1697,6 +1715,7 @@ impl Gate {
         )))
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub async fn decide_on_page(
         &self,
         token: &str,
@@ -1705,6 +1724,7 @@ impl Gate {
         approve: bool,
         reason: Option<&str>,
         rules_shown: usize,
+        like_shown: &[String],
     ) -> Result<PageDecision, ErrorBody> {
         let Some(session) = self.page_session(token, request, Some(form)).await? else {
             return Ok(PageDecision::NoSession);
@@ -1779,8 +1799,15 @@ impl Gate {
         // is another
         let key = format!("page-{}-{decision}-{rules_shown}", session.id);
         Ok(PageDecision::Done(Box::new(
-            self.run_by(&session.principal, command, &asked, Some(&key), false, true)
-                .await,
+            self.run_by(
+                &session.principal,
+                command,
+                &asked,
+                Some(&key),
+                false,
+                Some(like_shown),
+            )
+            .await,
         )))
     }
 
@@ -2126,11 +2153,12 @@ impl Gate {
         key: Option<&str>,
         dry_run: bool,
     ) -> Reply {
-        self.run_by(principal, command, request, key, dry_run, false)
+        self.run_by(principal, command, request, key, dry_run, None)
             .await
     }
 
-    /// `run_as`, and whether it is a press on the approval page, where the authenticator's code stands behind it (M8).
+    /// `run_as`; and of a press on the approval page, where the authenticator's code stands behind it, what the page named as booked and
+    /// like it (M8).
     async fn run_by(
         &self,
         principal: &Principal,
@@ -2138,7 +2166,7 @@ impl Gate {
         request: &CommandRequest,
         key: Option<&str>,
         dry_run: bool,
-        on_page: bool,
+        on_page: Option<&[String]>,
     ) -> Reply {
         let whole = self
             .run_whole(principal, command, request, key, dry_run, on_page)
@@ -2180,7 +2208,7 @@ impl Gate {
         request: &CommandRequest,
         key: Option<&str>,
         dry_run: bool,
-        on_page: bool,
+        on_page: Option<&[String]>,
     ) -> Reply {
         let correlation = correlation_id(command);
         let Some(handler) = self.catalogue().command(command) else {
@@ -3196,6 +3224,11 @@ impl Gate {
             if asked["active"] != json!(true) {
                 return Err(disabled(&asked));
             }
+            // here too: of two presses in one second, on two pages, the second has to see what the first booked
+            if let Some(pressed) = &approval.pressed {
+                self.nothing_like_it_since(&mut tx, pressed, &approval.request)
+                    .await?;
+            }
         }
         let inputs_digest = token::digest(&request.inputs);
         if !dry_run && let Some(carried) = &request.state_token {
@@ -3719,6 +3752,19 @@ impl Gate {
                 if let Some(day) = day {
                     held = held.with_fact("recorded_for", day);
                 }
+                // asked twice by mistake: who asked hears it first, before anybody is asked to decide. The request is kept by now, and stays
+                // so where the look fails (M8)
+                let its_number = request.as_str().unwrap_or_default();
+                // a file brought in tells of its held rows by their numbers alone, so it doesn't look for each of them: who decides reads it
+                if !ledger_control::imports::is_row_key(key) {
+                    match self.like_ones_of(principal, its_number).await {
+                        Ok(like) => held = alike::with_like_ones(held, &like, its_number),
+                        Err(problem) => eprintln!(
+                            "ledger: what is like {its_number} can't be asked, so its answer goes without: {}",
+                            problem.message
+                        ),
+                    }
+                }
                 self.linked(held, &request)
             }
             Err(error) => error,
@@ -3738,7 +3784,7 @@ impl Gate {
         key: &str,
         correlation: &str,
         digest: Option<&str>,
-        on_page: bool,
+        on_page: Option<&[String]>,
     ) -> Reply {
         let number = request
             .inputs
@@ -3782,7 +3828,7 @@ impl Gate {
         key: &str,
         correlation: &str,
         sent_digest: Option<&str>,
-        on_page: bool,
+        on_page: Option<&[String]>,
     ) -> Result<Executed, ErrorBody> {
         // a dry run has no digest (as in execute()): it checks all, and writes nothing (H4: it decided for real)
         let dry_run = sent_digest.is_none();
@@ -3830,22 +3876,27 @@ impl Gate {
         }
 
         // nobody else stands between who asked and the books: then it is the person at that moment who decides, not a stored key,
-        // which may lie beside their agent's. Where there is a page and they are enrolled, only there (M8)
+        // which may lie beside their agent's. Where there is a page and they are enrolled, only there (M8). The same where their agent
+        // may only propose, and others could decide as well
         let mut by_key = None;
-        if alone && !on_page {
+        let their_agents = asked["person"] == json!(principal.actor);
+        if (alone || their_agents) && on_page.is_none() {
             let page = self.page.is_some() && self.public.is_some();
             if page && self.is_enrolled(principal).await? {
+                let why = if alone {
+                    format!("nobody else could approve {number}, so it is yours to decide")
+                } else {
+                    format!("your own agent asks for {number}, so you decide it")
+                };
                 let there = ErrorBody::new(
                     ledger_api::ErrorCode::Refused,
-                    format!(
-                        "nobody else could approve {number}, so it is yours to decide, on the approval page: a key alone doesn't"
-                    ),
+                    format!("{why}, on the approval page: a key alone doesn't"),
                 )
                 .with_rule("approval.on-the-page", "access")
                 .with_fact("request", number);
                 return Err(self.linked(there, &json!(number)));
             }
-            by_key = Some(json!({
+            by_key = alone.then(|| json!({
                 "warning": "approval.by-a-key",
                 "message": if page {
                     format!(
@@ -3885,6 +3936,13 @@ impl Gate {
             source: None,
             state_token: None,
         };
+        let mut pressed = None;
+        if let Some(shown) = on_page {
+            pressed = Some(alike::Pressed {
+                reader: self.reader(principal).await?,
+                shown: shown.to_vec(),
+            });
+        }
         let approval = Approval {
             request: number.to_string(),
             rules: asked["rules"]
@@ -3897,6 +3955,7 @@ impl Gate {
             asked: asked_then.on,
             given: asked_then.given,
             alone,
+            pressed,
         };
         let digest = self.digest(&asked["inputs"]).await?;
         let may = self
@@ -3926,13 +3985,12 @@ impl Gate {
                 done.warnings.extend(by_key);
                 Ok(done)
             }
-            // a fault of the service, or another decision first: the request is as it was
+            // a fault of the service, another decision first, or one like it that the page didn't show: the request is as it was
             Err(error)
                 if error.code == ErrorCode::Error
-                    || error
-                        .rule
-                        .as_ref()
-                        .is_some_and(|r| r.id == "approval.not-pending") =>
+                    || error.rule.as_ref().is_some_and(|r| {
+                        r.id == "approval.not-pending" || r.id == LIKE_ONE_SINCE
+                    }) =>
             {
                 Err(error)
             }
@@ -4537,14 +4595,15 @@ impl Gate {
 
     /// The live rules, each in words (M4, task 4).
     async fn rules(&self) -> Result<Value, ErrorBody> {
+        // each rule's own event, by its id: joined, every event of the shop up to the newest rule would be read
         let judged: Value = sqlx::query_scalar(
             "select coalesce(jsonb_agg(jsonb_build_object('code', x.code, 'layer', x.layer, 'effect', x.effect, \
                     'applies_to', x.applies_to, 'roles', x.roles, 'fact', x.condition ->> 'fact', \
                     'currency', x.condition ->> 'currency', 'over', x.condition ->> 'over', 'unit', u.code, \
                     'valid_from', x.valid_from, 'valid_to', x.valid_to, 'kind', x.kind, \
-                    'condition', x.condition ->> 'text', 'sentence', v.inputs ->> 'words') order by x.code), '[]') \
+                    'condition', x.condition ->> 'text', 'sentence', (select v.inputs ->> 'words' from kernel.event v \
+                                   where v.business_id = x.business_id and v.id = x.created_event_id)) order by x.code), '[]') \
                from control.rule x left join foundation.org_unit u on u.business_id = x.business_id and u.id = x.org_unit_id \
-               left join kernel.event v on v.business_id = x.business_id and v.id = x.created_event_id \
               where x.business_id = $1::uuid and x.retired_event_id is null",
         )
         .bind(&self.business)

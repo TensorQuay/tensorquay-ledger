@@ -1,0 +1,42 @@
+# evidence: asked-twice-breaks-1-4 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/asked-twice-mutations.sh the way back is not named the request closes when its page was old the answer to who asks says nothing a key decides what their own agent proposed the list says nothing a request says nothing the page says nothing the form does not carry what the page shows
+# when: 2026-12-29T21:31:11Z
+# commit: 82bd693f8 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/asked-twice-mutations.sh: 8 break(s), 0 with tests that saw them last time
+CAUGHT   the way back is not named: 1 test(s) fail (asked every test)
+           one_sale_under_two_keys_is_told_to_both
+CAUGHT   the request closes when its page was old: 4 test(s) fail (asked every test)
+           a_page_shown_again_decides_whatever_came_since
+           a_page_that_does_not_say_what_was_booked_since_approves_nothing
+           a_paper_the_asker_may_not_see_ends_the_press_too
+           of_two_presses_at_once_the_second_is_shown_the_first
+CAUGHT   the answer to who asks says nothing: 1 test(s) fail (asked every test)
+           one_sale_under_two_keys_is_told_to_both
+CAUGHT   a key decides what their own agent proposed: 1 test(s) fail (asked every test)
+           what_their_own_agent_proposed_is_decided_on_the_page
+CAUGHT   the list says nothing: 2 test(s) fail (asked every test)
+           another_s_request_is_named_to_who_finds_it
+           one_sale_under_two_keys_is_told_to_both
+CAUGHT   a request says nothing: 10 test(s) fail (asked every test)
+           a_day_is_the_shop_s
+           a_delivery_at_another_cost_is_like_it_for_every_reader
+           a_paper_is_named_to_who_may_read_it
+           an_order_rejected_before_says_so
+           an_owner_s_own_no_is_told
+           another_s_request_is_named_to_who_finds_it
+           one_booked_without_a_question_is_named_by_its_paper
+           one_sale_under_two_keys_is_told_to_both
+           the_sum_alone_is_not_like_it
+           what_waits_since_yesterday_counts_and_what_was_rejected_then_does_not
+CAUGHT   the page says nothing: 1 test(s) fail (asked every test)
+           a_page_that_does_not_say_what_was_booked_since_approves_nothing
+CAUGHT   the form does not carry what the page shows: 3 test(s) fail (asked every test)
+           a_page_shown_again_decides_whatever_came_since
+           a_page_that_does_not_say_what_was_booked_since_approves_nothing
+           a_paper_the_asker_may_not_see_ends_the_press_too
+restored: the tests pass again on the code as it is
+breaks: 8 caught (0 by the tests of last time, 8 by every test), 0 missed or not run
+# ----
+# exit code: 1

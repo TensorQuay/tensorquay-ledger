@@ -1,0 +1,38 @@
+# evidence: asked-twice-breaks-1-3 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/asked-twice-mutations.sh the paper of an approved request is told to who may not read it the page is judged by what the asker sees what the page did not show is booked a page that shows it approves nothing either a page shown again is sent back again the page shown again forgets that it was two hundred are named one by one what waits still is lost among the many a file looks for each of its rows one that waits ends the press
+# when: 2026-12-29T21:25:52Z
+# commit: 82bd693f8 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/asked-twice-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   the paper of an approved request is told to who may not read it: 1 test(s) fail (asked every test)
+           a_paper_is_named_to_who_may_read_it
+CAUGHT   the page is judged by what the asker sees: 1 test(s) fail (asked every test)
+           a_paper_the_asker_may_not_see_ends_the_press_too
+CAUGHT   what the page did not show is booked: 4 test(s) fail (asked every test)
+           a_page_shown_again_decides_whatever_came_since
+           a_page_that_does_not_say_what_was_booked_since_approves_nothing
+           a_paper_the_asker_may_not_see_ends_the_press_too
+           of_two_presses_at_once_the_second_is_shown_the_first
+CAUGHT   a page that shows it approves nothing either: 2 test(s) fail (asked every test)
+           a_page_that_does_not_say_what_was_booked_since_approves_nothing
+           a_paper_the_asker_may_not_see_ends_the_press_too
+CAUGHT   a page shown again is sent back again: 1 test(s) fail (asked every test)
+           a_page_shown_again_decides_whatever_came_since
+CAUGHT   the page shown again forgets that it was: 3 test(s) fail (asked every test)
+           a_page_shown_again_decides_whatever_came_since
+           a_page_that_does_not_say_what_was_booked_since_approves_nothing
+           a_paper_the_asker_may_not_see_ends_the_press_too
+CAUGHT   two hundred are named one by one: 1 test(s) fail (asked every test)
+           alike::tests::many_booked_are_one_line
+CAUGHT   what waits still is lost among the many: 1 test(s) fail (asked every test)
+           alike::tests::many_booked_are_one_line
+CAUGHT   a file looks for each of its rows: 1 test(s) fail (asked every test)
+           an_order_rejected_before_says_so
+CAUGHT   one that waits ends the press: 2 test(s) fail (asked every test)
+           a_page_that_does_not_say_what_was_booked_since_approves_nothing
+           of_two_presses_at_once_the_second_is_shown_the_first
+restored: the tests pass again on the code as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

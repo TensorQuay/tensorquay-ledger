@@ -1627,6 +1627,18 @@ async fn an_old_shop_is_not_read_through_for_one_command() {
             .fetch_one(&s.db.owner)
             .await
             .unwrap();
+    // one sale of yesterday waits: what is like it is looked for among yesterday's papers, and not among all there are (GAT-035)
+    let asks = json!({"code": "asks.sale", "applies_to": "command:sale.record", "effect": "approval", "condition": "true", "roles": ["staff"]});
+    ok(&g, "owner", "rule.set", asks, "asks").await;
+    let yesterday: String = sqlx::query_scalar(
+        "select ((now() at time zone 'Asia/Singapore')::date - 1)::text || 'T09:00:00+08:00'",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    let mut dated = sold("50.00", cash("50.00"));
+    dated["effective_at"] = json!(yesterday);
+    let (_, waits) = held(&g, "sam", "sale.record", dated, "waits").await;
     let mut read = Vec::new();
     let mut before = rows_of_big_tables(&s.db, &app).await;
     assert!(
@@ -1692,6 +1704,8 @@ async fn an_old_shop_is_not_read_through_for_one_command() {
             "report.run",
             json!({"code": "stock-on-hand", "period": soon}),
         ),
+        ("waiting", "approval.list", json!({})),
+        ("waits", "approval.get", json!({"request": waits})),
         ("due", "", json!({})),
     ] {
         for value in inputs.as_object_mut().unwrap().values_mut() {
@@ -1706,7 +1720,7 @@ async fn an_old_shop_is_not_read_through_for_one_command() {
         if command.is_empty() {
             assert_eq!(g.expire_due().await.unwrap(), 0);
         } else if command.ends_with(".get")
-            || ["business.describe", "report.run"].contains(&command)
+            || ["business.describe", "report.run", "approval.list"].contains(&command)
         {
             let reply = g
                 .read_as(&who("owner"), command, inputs.as_object().unwrap())

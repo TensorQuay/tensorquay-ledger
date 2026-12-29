@@ -1,0 +1,38 @@
+# evidence: asked-twice-older-2-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/alone-mutations.sh somebody alone reads that rules hold them the agent is told that nobody may approve the person is named beside those who could a person alone still waits for nobody the word of a person counts beside a manager too the word of an agent counts as that of its person the event does not say that nobody was asked the person is not told of the rule an effect this program does not know gives way as well
+# when: 2026-12-29T21:44:13Z
+# commit: dab66f38f clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/alone-mutations.sh: 9 break(s), 9 with tests that saw them last time
+CAUGHT   somebody alone reads that rules hold them: 1 test(s) fail (asked the tests of last time)
+           the_list_and_the_description_say_it
+CAUGHT   the agent is told that nobody may approve: 3 test(s) fail (asked the tests of last time)
+           the_owner_decides_what_their_own_agent_asks
+           who_is_alone_decides_on_the_page
+           who_may_approve_nothing_is_not_asked
+CAUGHT   the person is named beside those who could: 2 test(s) fail (asked the tests of last time)
+           an_agent_of_a_manager_waits_for_the_owner
+           as_soon_as_there_is_somebody_it_is_theirs
+CAUGHT   a person alone still waits for nobody: 2 test(s) fail (asked the tests of last time)
+           a_person_s_own_word_counts_where_there_is_nobody_else
+           who_may_approve_nothing_is_not_asked
+CAUGHT   the word of a person counts beside a manager too: 3 test(s) fail (asked the tests of last time)
+           a_person_s_own_word_counts_where_there_is_nobody_else
+           nobody_below_the_owner_is_ever_alone
+           the_owner_s_own_waits_only_for_who_could
+CAUGHT   the word of an agent counts as that of its person: 3 test(s) fail (asked the tests of last time)
+           an_agent_whose_role_has_gone_records_nothing
+           as_soon_as_there_is_somebody_it_is_theirs
+           who_is_alone_decides_on_the_page
+CAUGHT   the event does not say that nobody was asked: 1 test(s) fail (asked the tests of last time)
+           a_person_s_own_word_counts_where_there_is_nobody_else
+CAUGHT   the person is not told of the rule: 2 test(s) fail (asked the tests of last time)
+           a_person_s_own_word_counts_where_there_is_nobody_else
+           who_may_approve_nothing_is_not_asked
+CAUGHT   an effect this program does not know gives way as well: 1 test(s) fail (asked the tests of last time)
+           rules::tests::every_rule_that_holds_is_named_and_an_unknown_effect_holds
+restored: the tests pass again on the code as it is
+breaks: 9 caught (9 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1
