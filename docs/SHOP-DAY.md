@@ -7,7 +7,8 @@ You have an installed Ledger ([Install on one machine](OPERATING.md#install-on-o
 [README](../README.md#trying-it). `tql` talks to it. `ledgerd` is for the person who runs the machine: on an install,
 write `scripts/ledgerd --name <your install>` for it.
 
-- **Every answer is JSON,** and says what was booked. `--dry-run` at the end of any command shows it and books nothing.
+- **Every answer says what was booked:** on your screen as a table, to a program as JSON (`--output json` for you too). `--dry-run` at the end of any
+  command shows it and books nothing.
 - **`--key`** is a name you choose for this one thing you do. Sent twice, by a shaky hand or a lost connection, it is done once.
 - **Nothing is erased.** What was typed wrong is reversed by a second entry, and both stay to be seen.
 
@@ -62,7 +63,7 @@ tql setting set --code sales.method.card --value CARD-CLEARING --key set-3
 tql setting set --code tax.registered --value false --valid-from 2026-12-14 --key set-4
 ```
 
-**You are registered for GST?** Give the number and the day instead, and a tax code on each line you sell: [Singapore's pack](OPERATING.md#packs).
+**You are registered for GST?** Give the number and the day instead, and `tax_code=SR` on each line you sell: [Singapore's pack](OPERATING.md#packs).
 Install `packs/country/sg-papers-1.0.toml` as well, and give your address (`tax.business_address`): your receipts and invoices then show both, as the
 tax authority asks.
 
@@ -87,7 +88,8 @@ tql role grant --actor mei --role staff --units BUGIS --key people-2
 tql credential issue --actor mei --label "Mei's till" --key people-3
 ```
 
-The key is shown once. Mei puts it on her own machine; you don't need it again.
+The key is shown once; you don't need it again. At this machine Mei puts it in a file only she can read, and names that file in `LEDGER_CREDENTIAL_FILE`. From
+a machine of her own she reaches the ledger only [over https](OPERATING.md#over-https-for-the-shops-other-machines): set that up first.
 
 ## A delivery comes
 
@@ -106,8 +108,10 @@ the line: you get the GST back ([more](OPERATING.md#gst-on-what-you-buy)).
 
 ```sh
 tql sale record --location LOC-BUGIS --line sku=COURT-38,quantity=1,unit_price=109.00 --payment method=cash,amount=109.00 --key sale-1
-tql sale record --location LOC-BUGIS --line sku=COURT-39,quantity=1,unit_price=109.00,discount=10.00 --line sku=TOTE,quantity=1,unit_price=99.00 --payment method=cash,amount=198.00 --key sale-2
+tql sale record --location LOC-BUGIS --line sku=COURT-39,quantity=1,unit_price=109.00,discount=10.00 --line sku=TOTE,quantity=1,unit_price=99.00 --payment method=card,amount=198.00 --key sale-2
 ```
+
+The first paid in cash, the second by card. PayNow is `method=paynow`.
 
 The answer's `document` is the receipt's number, here `S-000001` and `S-000002`. As a page to print or send:
 
@@ -119,10 +123,10 @@ The money and the goods must agree: a payment one dollar short, or a pair that i
 
 ## Something comes back
 
-Money back for the bag of the second sale, and the bag on the shelf again:
+Money back on the card for the bag of the second sale, and the bag on the shelf again:
 
 ```sh
-tql refund record --of S-000002 --line sku=TOTE,quantity=1 --restock true --payment method=cash,amount=99.00 --reason "Changed her mind" --key back-1
+tql refund record --of S-000002 --line sku=TOTE,quantity=1 --restock true --payment method=card,amount=99.00 --reason "Changed her mind" --key back-1
 ```
 
 A size changed for another, at the same price:
@@ -153,6 +157,20 @@ tql approval list
 ```
 tql approval approve --request <its number>
 ```
+
+## Money that isn't a sale
+
+Three things the till doesn't see. Each is an entry of its own, in cents: what comes in, and the same with a minus where it goes out.
+
+```sh
+tql journal post --kind money --line account=BANK,amount_minor=10000,currency=SGD --line account=CASH,amount_minor=-10000,currency=SGD --key to-the-bank-1
+tql journal post --kind money --line account=BANK,amount_minor=9702,currency=SGD --line account=FEES,amount_minor=198,currency=SGD --line account=CARD-CLEARING,amount_minor=-9900,currency=SGD --key cards-1
+tql journal post --kind money --line account=RECEIVED-NOT-BILLED,amount_minor=66000,currency=SGD,party=ORCHARD --line account=BANK,amount_minor=-66000,currency=SGD --key supplier-paid-1
+```
+
+- **You take cash to the bank:** S$100.00 leave the drawer.
+- **The card money arrives:** S$99.00 less the S$1.98 the card company keeps. `CARD-CLEARING` is what is still on its way; PayNow has `PAYNOW-CLEARING`.
+- **You pay the supplier:** S$660.00, all of the delivery above. What you still owe each supplier stands in `tql balance list`.
 
 ## Once a month: count the shelf
 

@@ -1889,6 +1889,33 @@ fn the_guides_name_the_pack() {
     }
 }
 
+/// Where a shop's owner got stuck on the guides: money that moves without a sale, the code of a line, the GST in a platform's fees, the
+/// key on a machine of one's own. The walk runs the commands; what stands beside them is asked here.
+#[test]
+fn the_guides_say_what_an_owner_meets() {
+    let page = |name: &str| std::fs::read_to_string(repository(name)).unwrap();
+    // at a terminal it is a table
+    for name in ["README.md", "docs/SHOP-DAY.md"] {
+        assert!(!page(name).contains("Every answer is JSON"), "{name}");
+    }
+    has(
+        &page("docs/SHOP-DAY.md"),
+        &[
+            "`tax_code=SR` on each line you sell",
+            "[over https](OPERATING.md#over-https-for-the-shops-other-machines)",
+            "PayNow is `method=paynow`",
+            "--line account=RECEIVED-NOT-BILLED,amount_minor=66000,currency=SGD,party=ORCHARD",
+        ],
+    );
+    has(
+        &page("docs/SHOP-ONLINE.md"),
+        &[
+            "tql setting set --code sales.fee_tax_code --value TX",
+            "`export_tax_code:ZR;`",
+        ],
+    );
+}
+
 /// Not a check but papers to look at, on the fonts an install takes: into the folder of `LEDGER_PAPERS_TO`, with the fonts
 /// of `LEDGER_PAPERS_FONTS`. `cargo test -p ledgerd --test papers -- --ignored`, both set.
 #[tokio::test]

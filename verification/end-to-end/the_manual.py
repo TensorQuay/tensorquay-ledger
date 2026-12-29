@@ -57,11 +57,14 @@ def as_the_page_has_it(shop, tag, page, count, files, want, then=None):
 
 
 def a_shops_first_day(shop, sums):
-    """The counter. By hand, in cents: 200.00 in the drawer, sold 109.00 and 198.00, the bag back, 9.90 typed for 99.00 and taken
-    back; the invoice of two pairs to the bank. Nobody is registered for GST, so all of it is sales."""
-    as_the_page_has_it(shop, "5", "docs/SHOP-DAY.md", 35, "", {
-        "CASH": 20000 + 10900 + 19800 - 9900 + 990 - 990 + 9900,
-        "BANK": 300000 + 21800,
+    """The counter. By hand, in cents: 200.00 in the drawer, sold 109.00 in cash and 198.00 by card, the bag back on the card, 9.90 typed
+    for 99.00 and taken back; the invoice of two pairs to the bank, 100.00 of the drawer too, the card money less 1.98, the supplier paid. Nobody is registered for GST, so all of it is sales."""
+    as_the_page_has_it(shop, "5", "docs/SHOP-DAY.md", 38, "", {
+        "CASH": 20000 + 10900 + 990 - 990 + 9900 - 10000,
+        "BANK": 300000 + 21800 + 10000 + 9702 - 66000,
+        "CARD-CLEARING": 0,
+        "FEES": 198,
+        "RECEIVED-NOT-BILLED": 0,
         "SALES": -(10900 + 19800 - 9900 + 21800 + 9900),
         "GST-OUTPUT": 0,
     })

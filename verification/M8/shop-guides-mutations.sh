@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# What the guides for a shop's first days say beside their commands (milestone M8), tested: each line below takes one of it out, on purpose. Every break must make at least one of the tests named in run_tests fail. The files are restored after each.
+#
+# Run from the root of the repository, with the development database up and nothing unstaged in the files it changes:
+#   verification/M8/shop-guides-mutations.sh
+# or only the breaks whose description matches a pattern:
+#   ONLY="fee" verification/M8/shop-guides-mutations.sh
+# It exits 1 when every break was caught (the tests failed, as they must), and 2 when a break went unnoticed.
+set -u
+root="$(git rev-parse --show-toplevel)"; cd "$root"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+[ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
+R=README.md
+D=docs/SHOP-DAY.md
+O=docs/SHOP-ONLINE.md
+files="$R $D $O"
+for f in $files; do
+  if ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then echo "$f is not known to git: stage it first" >&2; exit 64; fi
+  if ! git diff --quiet -- "$f"; then echo "unstaged changes in $f: stage or commit them first" >&2; exit 64; fi
+done
+restore() { git checkout -q -- $files; }
+trap restore EXIT
+run_tests() {
+  if ! scripts/capped cargo test -q -p ledgerd --test papers --no-run >/dev/null 2>&1; then echo "NOBUILD"; return; fi
+  scripts/capped cargo test -p ledgerd --test papers the_guides --no-fail-fast 2>&1 | sed -nE 's/^test (.*) \.\.\. FAILED$/FAIL \1/p; /^error: could not compile/p'
+}
+
+missed=0; caught=0
+once() { # the text is in the file exactly once (it may span lines)
+  [ "$(FROM="$2" perl -0ne 'print scalar(() = /\Q$ENV{FROM}\E/g)' "$1")" = 1 ]
+}
+# description, file, the text as it is, the text broken; and for a break in two places, the second text as it is and
+# broken
+breaks() {
+  local what="$1" src="$2" from="$3" to="$4" from2="${5-}" to2="${6-}" out failed
+  # ONLY=<pattern>: run only the breaks whose description matches it (grep -E)
+  if [ -n "${ONLY-}" ] && ! printf '%s\n' "$what" | grep -qE -- "$ONLY"; then return; fi
+  if ! once "$src" "$from" || { [ -n "$from2" ] && ! once "$src" "$from2"; }; then
+    echo "NOT RUN  $what (the text to break is not there exactly once)"; missed=$((missed+1)); return
+  fi
+  FROM="$from" TO="$to" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
+  [ -n "$from2" ] && FROM="$from2" TO="$to2" perl -0pi -e 's/\Q$ENV{FROM}\E/$ENV{TO}/' "$src"
+  if git diff --quiet -- "$src"; then echo "NOT RUN  $what (the break changed nothing)"; missed=$((missed+1)); return; fi
+  out="$(run_tests)"
+  restore
+  # a break that does not build proves nothing
+  if grep -qE '^(NOBUILD|error: could not compile)' <<<"$out"; then echo "NOT RUN  $what (the broken code does not build)"; missed=$((missed+1)); return; fi
+  failed="$(printf '%s\n' "$out" | grep -E '^FAIL ' | sed -E 's/^FAIL +//' | sort -u)"
+  if [ -n "$failed" ]; then
+    caught=$((caught+1)); echo "CAUGHT   $what: $(printf '%s\n' "$failed" | wc -l) test(s) fail"; printf '%s\n' "$failed" | sed 's/^/           /'
+  else
+    missed=$((missed+1)); echo "MISSED   $what: no test fails"
+  fi
+}
+
+breaks 'the readme says every answer is JSON' $R \
+  'An answer is a table on your screen and JSON to a program.' \
+  'Every answer is JSON.'
+breaks 'the code of a line is not named' $D \
+  '`tax_code=SR` on each line you sell' \
+  'a tax code on each line you sell'
+breaks 'another machine without https' $D \
+  '[over https](OPERATING.md#over-https-for-the-shops-other-machines)' \
+  'as you do'
+breaks 'PayNow is not on the page' $D \
+  'PayNow is `method=paynow`.' \
+  ''
+breaks 'the supplier is paid, and it says not which' $D \
+  'amount_minor=66000,currency=SGD,party=ORCHARD' \
+  'amount_minor=66000,currency=SGD'
+breaks 'the GST in the fees is not spoken of' $O \
+  '--code sales.fee_tax_code --value TX' \
+  '--code sales.fee_account --value FEES'
+breaks 'goods sent abroad have no code' $O \
+  ', and `export_tax_code:ZR;` if it sends goods abroad' \
+  ''
+
+
+if run_tests | grep -qE '^(FAIL |NOBUILD|error: could not compile)'; then echo "NOT RESTORED: the tests fail on the code as it is"; exit 3; fi
+echo "restored: the tests pass again on the code as it is"
+echo "breaks: $caught caught, $missed missed or not run"
+[ $((caught+missed)) -gt 0 ] || { echo "no break matches: nothing is proved"; exit 2; }
+[ "$missed" -eq 0 ] && exit 1 || exit 2
