@@ -275,15 +275,30 @@ through_proxy "$(sed 's|^https://[^/]*||' "$folder/owner-enrol.url")" > "$work/e
 check "the owner's enrolment link opens through the proxy, with the app's link" \
   bash -c "head -1 $work/enrol.answer | grep -q ' 200 ' && grep -q 'otpauth://totp/' $work/enrol.answer"
 
+# the Agent (M8, task T14c): the door to it, tried on this install; and what a removal and a new install do with it
+export -f install; export business name port bin hport fonts_given
+said="$(AGENT_DOOR_AGAIN=install scripts/tests/agent_door_test.sh "$name" "$work/agent" 2>&1)"; code=$?
+printf '%s\n' "$said" | grep -E '^(ok  |FAIL) ' | sed 's/^/     /'
+if [ $code = 0 ]; then ok "the door to the Agent passes its own cases"
+else no "the door to the Agent passes its own cases: $(printf '%s\n' "$said" | grep '^FAIL' | head -3)"; fi
+check "the Agent is set up for this install" scripts/tests/agent_door_test.sh "$name" "$work/agent-kept" --keep
+
 # removed, and installed again over the kept record
 existed=no; running "$service" && running "$db" && existed=yes
-scripts/install --remove "$name" > "$work/remove.out" 2>&1
+scripts/install --remove "$name" > "$work/refused.out" 2>&1; code=$?
+[ $code = 1 ] && running "$service" && grep -q "scripts/agent-plugin --name $name --remove" "$work/refused.out" &&
+  ok "with an Agent set up it isn't removed, and says what comes first" || no "with an Agent set up it isn't removed, and says what comes first ($code)"
+scripts/install --remove "$name" --leave-the-agent > "$work/remove.out" 2>&1
 [ $existed = yes ] && gone && ok "removed: no container and no network of it" \
   || no "removed: no container and no network of it (it existed: $existed)"
 check "removed: the record's volume is kept" docker volume inspect "$volume"
 check "removed: the folder is kept" test -s "$folder/owner.credential"
 check "removed: the proxy's authority is kept" docker volume inspect "$tls_volume"
+check "removed: no door to the Agent and no network for it" \
+  bash -c "! docker container inspect $service-agent && ! docker network inspect $service-agent"
 install > "$work/third.out" 2>&1
+grep -q "the Agent isn't connected as it should be" "$work/third.out" && ok "installed again, it says that the Agent isn't connected" \
+  || no "installed again, it says that the Agent isn't connected: $(tail -3 "$work/third.out")"
 [ -n "$before_event" ] && [ "$(status_field last_event 2>/dev/null)" = "$before_event" ] && ok "installed again, it serves the same record" \
   || no "installed again, it serves the same record: $(tail -2 "$work/third.out")"
 
@@ -305,7 +320,7 @@ scripts/restore --remove "$restored" >/dev/null 2>&1
 
 # removed with the record
 existed=no; running "$service" && docker volume inspect "$volume" >/dev/null 2>&1 && existed=yes
-scripts/install --remove "$name" --delete-the-record > "$work/purge.out" 2>&1
+scripts/install --remove "$name" --delete-the-record --leave-the-agent > "$work/purge.out" 2>&1
 [ $existed = yes ] && gone && ok "removed with the record: no container and no network" \
   || no "removed with the record: no container and no network (it existed: $existed)"
 check "removed with the record: no volume" bash -c "[ $existed = yes ] && ! docker volume inspect $volume"

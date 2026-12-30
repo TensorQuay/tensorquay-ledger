@@ -1,0 +1,39 @@
+# evidence: agent-plugin-breaks-1-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/agent-plugin-mutations.sh a token others can read is used the token goes to another machine in clear a member's token is taken the gateway is restarted without a word nobody waits for the gateway the Agent's file is not put back the gateway is not started again with its old file the network and the door stay after a failure the Agent's own check is not asked the file is changed without a copy
+# when: 2026-12-29T23:28:23Z
+# commit: 7bb24f5ee clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/agent-plugin-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   a token others can read is used: 1 test(s) fail (asked every test)
+           test_a_token_others_can_read_is_not_used
+CAUGHT   the token goes to another machine in clear: 1 test(s) fail (asked every test)
+           test_the_token_goes_to_one_address_only
+CAUGHT   a member's token is taken: 1 test(s) fail (asked every test)
+           test_a_token_that_is_refused_changes_nothing
+CAUGHT   the gateway is restarted without a word: 2 test(s) fail (asked every test)
+           test_remove_takes_its_own_and_nothing_else
+           test_without_the_word_nothing_is_written
+CAUGHT   nobody waits for the gateway: 2 test(s) fail (asked every test)
+           test_a_gateway_that_does_not_come_back_gets_its_file_back
+           test_a_gateway_that_stays_away_is_said
+CAUGHT   the Agent's file is not put back: 4 test(s) fail (asked every test)
+           test_a_gateway_that_does_not_come_back_gets_its_file_back
+           test_a_gateway_that_stays_away_is_said
+           test_a_run_that_is_stopped_puts_the_file_back
+           test_what_the_agents_own_check_refuses_restarts_nothing
+CAUGHT   the gateway is not started again with its old file: 2 test(s) fail (asked every test)
+           test_a_gateway_that_does_not_come_back_gets_its_file_back
+           test_a_run_that_is_stopped_puts_the_file_back
+CAUGHT   the network and the door stay after a failure: 3 test(s) fail (asked every test)
+           test_a_gateway_that_does_not_come_back_gets_its_file_back
+           test_a_run_that_is_stopped_puts_the_file_back
+           test_what_the_agents_own_check_refuses_restarts_nothing
+CAUGHT   the Agent's own check is not asked: 1 test(s) fail (asked every test)
+           test_what_the_agents_own_check_refuses_restarts_nothing
+CAUGHT   the file is changed without a copy: 1 test(s) fail (asked every test)
+           test_a_gateway_that_does_not_come_back_gets_its_file_back
+restored: the tests pass again on the program as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

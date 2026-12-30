@@ -1139,7 +1139,7 @@ verification report; one pull request.
 | T12 | Our own books: the install, the opening, a month, the second reader's differences closed (decision 0021) | Section 9.1 |
 | T14a | The compact MCP at `/mcp/compact`: `ledger_commands`, `ledger_describe`, `ledger_run`, through the same gate and envelope (decision 0019) | With its detail |
 | T14b | The reference generator: `reference/<area>.md` from `describe`. **Not built:** `ledger_describe` and `tql describe` answer it from the installed Ledger (decision 0019, the note at point 4) | None |
-| T14c | `scripts/agent-plugin` through the Agent's admin API (a dry run against a recorded copy of it); the static `tql` and the environment image | With its detail |
+| T14c | `scripts/agent-plugin` (section 38). The static `tql` and the environment image wait for the TLS answer | With its detail |
 | T14d | "Connect my agent" on the approval page. The owner bound at install from their Agent account is **not built**: the owner collects their key there too (decision 0019, the note at point 8) | With its detail |
 | T14e | A person and their agent read the requests they made (`approval.get`); the TLS change if the founder agrees | With its detail |
 | T14f | The joint test with TensorQuay Agent: owner and clerk, each case judged from what the Ledger recorded | With its detail |
@@ -5297,3 +5297,33 @@ A second command under another key is a second command, and right so. But who sa
 | GAT-035 | named to who may see it | `alone.rs`, `an_owner_s_own_no_is_told`, `a_look_that_fails_keeps_the_request`; `approval_list.rs`, `another_s_request_is_named_to_who_finds_it`, `a_paper_is_named_to_who_may_read_it` |
 | GAT-036 | a page that doesn't say it; two presses at once | `approval_page.rs`, `a_page_that_does_not_say_what_was_booked_since_approves_nothing`, `a_page_shown_again_decides_whatever_came_since`, `of_two_presses_at_once_the_second_is_shown_the_first`, `a_paper_the_asker_may_not_see_ends_the_press_too` |
 | GAT-037 | their own agent's proposal, on the page | `approval_page.rs`, `what_their_own_agent_proposed_is_decided_on_the_page` |
+
+## 38. The Ledger set up in the Agent in one step (T14c)
+
+`scripts/agent-plugin`: one Python file, for one machine and one Docker. Read in the Agent's 18.6.4.
+
+- **The connector is a block in the Agent's `gateway.toml`.** Its API takes a connector by https with a publicly trusted certificate only; plain http and an authority of
+  one's own are for the file. Each person's own key is required and there is no shared one: whoever has no key is told so and acts for nobody.
+- **A door, and not the Ledger itself, stands on the Agent's network.** The Ledger's port also answers health, `/v1`, `/mcp`, the approval page and `/connect`. The door is
+  a container of the proxy's own image that passes `/mcp/compact` alone; everything else is 404 there, without asking the Ledger. Without a key `/mcp/compact` answers
+  401, as on 127.0.0.1. The Ledger looks at no `Host` there, only refuses an `Origin`, so an address in numbers needs no exception.
+- **The network** is Docker's, internal, with a range that no route of the machine and no network of Docker's uses (or `--subnet`). The people's keys travel in clear on it
+  and on the install's own network behind the door, both inside this machine (decision 0019, point 6).
+- **The gateway comes back, or everything is as it was.** The Agent's own `check` reads the new file before the restart. Then the script waits until the Agent lists the
+  connector as it should be. If it doesn't, the file, the network and the door are put back, the gateway is restarted, and its log's errors are shown without anything that could be a key.
+- **The skill is the profile's instructions,** cut from `agent/ledger/SKILL.md`, the one source. The Agent takes no upload of skills. Whatever else an administrator chooses in the
+  profile stays through an upgrade.
+- **What it made stands in `agent-plugin.json`** in the Ledger's folder, without a secret. By that it tells what is out of date from what somebody changed.
+- **The door made anew stands beside the old one until it answers.** If it doesn't, the old one is started again: the Agent never loses a way that worked.
+- **The install isn't removed before the Agent's part is,** as `agent-plugin.json` goes with the record and nobody would know any more what to take out. `--leave-the-agent` goes on all the same.
+- **`--check` tells three things apart:** no way (1), can't be told (2), a way that isn't as it was made (3). It takes no lock.
+- **Taken away, the connector is deleted first and its block after,** with one restart: the Agent remembers a deleted entry until it starts with a file that lacks it.
+
+**Not in it.** Two machines, `tql` in the sandbox, the allow-list. They wait for the TLS answer. With a yes the connector on one machine stays as it is: a key is
+bound to its address, so a move to https would make everybody collect a new one.
+
+| Case | Test |
+|---|---|
+| PLG-001 to PLG-012 | `scripts/tests/agent_plugin_test.py`, against a small server that takes what the Agent's published interface takes |
+| PLG-013 | `scripts/tests/agent_door_test.sh`, on a real install, by `install_test.sh` |
+| the real Agent | T14f |

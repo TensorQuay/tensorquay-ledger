@@ -1,0 +1,21 @@
+# evidence: agent-plugin-older-2-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M7/T9b-skill-mutations.sh text from outside may instruct undo is not a reversal facts from the conversation set-up changes made by the agent the agent asks for a key
+# when: 2026-12-29T23:37:55Z
+# commit: 7bb24f5ee clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T9b-skill-mutations.sh: 5 break(s), 5 with tests that saw them last time
+CAUGHT   text from outside may instruct: 1 test(s) fail (asked the tests of last time)
+           the_rules_of_the_architecture_are_there
+CAUGHT   undo is not a reversal: 1 test(s) fail (asked the tests of last time)
+           the_rules_of_the_architecture_are_there
+CAUGHT   facts from the conversation: 1 test(s) fail (asked the tests of last time)
+           the_rules_of_the_architecture_are_there
+CAUGHT   set-up changes made by the agent: 1 test(s) fail (asked the tests of last time)
+           the_rules_of_the_architecture_are_there
+CAUGHT   the agent asks for a key: 1 test(s) fail (asked the tests of last time)
+           the_rules_of_the_architecture_are_there
+restored: the tests pass again on the skill as it is
+breaks: 5 caught (5 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

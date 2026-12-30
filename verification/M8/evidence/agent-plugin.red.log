@@ -1,0 +1,480 @@
+# evidence: agent-plugin (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/tests/agent_plugin_test.py || r=1; exit $r
+# when: 2026-12-29T22:22:58Z
+# commit: 7bb24f5ee with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+FAIL test_a_block_changed_by_hand_is_named_and_left
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 582, in test_a_block_changed_by_hand_is_named_and_left
+         self.run_it("--restart")
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_connector_deleted_by_hand_comes_back_only_when_asked
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 592, in test_a_connector_deleted_by_hand_comes_back_only_when_asked
+         self.run_it("--restart")
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_connector_of_somebody_else_is_left_alone
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 499, in test_a_connector_of_somebody_else_is_left_alone
+         self.assertIn("did not make", self.run_it("--restart", code=1))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_gateway_that_does_not_come_back_gets_its_file_back
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 408, in test_a_gateway_that_does_not_come_back_gets_its_file_back
+         said = self.run_it("--restart", code=1)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_gateway_that_stays_away_is_said
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 440, in test_a_gateway_that_stays_away_is_said
+         self.assertIn("does not answer yet", self.run_it("--restart", code=1, wait="1"))
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_ledger_without_https_is_stopped_first
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 513, in test_a_ledger_without_https_is_stopped_first
+         self.assertIn("/connect", self.run_it("--restart", code=1))
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_log_without_its_keys_and_with_its_paths
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 713, in test_a_log_without_its_keys_and_with_its_paths
+         clean = runpy.run_path(os.path.join(ROOT, "scripts", "agent-plugin"), run_name="read")["clean"]
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "<frozen runpy>", line 285, in run_path
+       File "<frozen runpy>", line 254, in _get_code_from_file
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_new_door_that_does_not_open_leaves_the_old_one
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 541, in test_a_new_door_that_does_not_open_leaves_the_old_one
+         self.run_it("--restart")
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_range_can_be_named
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 454, in test_a_range_can_be_named
+         self.assertIn("in use", self.run_it("--restart", "--subnet", "192.168.1.8/29", code=1))
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_range_in_use_is_left_alone
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 447, in test_a_range_in_use_is_left_alone
+         self.run_it("--restart")
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_run_that_is_stopped_puts_the_file_back
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 427, in test_a_run_that_is_stopped_puts_the_file_back
+         run = self.start("--restart", wait="20")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_second_run_writes_nothing
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 392, in test_a_second_run_writes_nothing
+         self.run_it("--restart")
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_shared_key_on_it_is_said_and_taken_off
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 573, in test_a_shared_key_on_it_is_said_and_taken_off
+         self.run_it("--restart")
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_token_others_can_read_is_not_used
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 480, in test_a_token_others_can_read_is_not_used
+         self.assertIn("others can read", self.run_it("--restart", code=1))
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_token_that_is_refused_changes_nothing
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 471, in test_a_token_that_is_refused_changes_nothing
+         said = self.run_it("--restart", code=1)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_a_tool_server_of_the_same_name_is_seen
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 508, in test_a_tool_server_of_the_same_name_is_seen
+         self.assertIn("did not make", self.run_it("--restart", code=1))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_an_install_is_not_removed_before_its_agent_is
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 660, in test_an_install_is_not_removed_before_its_agent_is
+         self.run_it("--restart")
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_an_older_agent_is_left_alone
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 494, in test_an_older_agent_is_left_alone
+         self.assertIn(f"has no {route}", self.run_it("--restart", code=1))
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_an_upgrade_puts_right_what_is_out_of_date
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 519, in test_an_upgrade_puts_right_what_is_out_of_date
+         self.run_it("--restart")
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_check_tells_parted_from_unknown_and_from_changed
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 616, in test_check_tells_parted_from_unknown_and_from_changed
+         self.run_it("--restart")
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_check_writes_nothing
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 603, in test_check_writes_nothing
+         self.assertIn("not set up", self.run_it("--check", code=1))
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_remove_takes_its_own_and_nothing_else
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 681, in test_remove_takes_its_own_and_nothing_else
+         self.run_it("--restart")
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_remove_works_beside_a_ledger_that_is_gone
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 652, in test_remove_works_beside_a_ledger_that_is_gone
+         self.run_it("--restart")
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_routes_nobody_can_read_ask_for_a_range
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 462, in test_routes_nobody_can_read_ask_for_a_range
+         self.assertIn("--subnet", self.run_it("--restart", code=1))
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_the_first_run_sets_everything_up
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 363, in test_the_first_run_sets_everything_up
+         said = self.run_it("--restart")
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_the_skill_fits_and_begins_with_the_connectors_tools
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 705, in test_the_skill_fits_and_begins_with_the_connectors_tools
+         self.run_it("--restart")
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_the_token_goes_to_one_address_only
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 485, in test_the_token_goes_to_one_address_only
+         self.assertIn("sends elsewhere", self.run_it("--restart", code=1))
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_two_ledgers_in_one_agent
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 695, in test_two_ledgers_in_one_agent
+         self.run_it("--restart")
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_what_the_agents_own_check_refuses_restarts_nothing
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 421, in test_what_the_agents_own_check_refuses_restarts_nothing
+         self.assertIn("own check refuses", self.run_it("--restart", code=1))
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_what_was_changed_by_hand_is_named_and_left
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 563, in test_what_was_changed_by_hand_is_named_and_left
+         self.run_it("--restart")
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+FAIL test_without_the_word_nothing_is_written
+     Traceback (most recent call last):
+       File "./scripts/tests/agent_plugin_test.py", line 399, in test_without_the_word_nothing_is_written
+         said = self.run_it(code=1)
+                ^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 323, in run_it
+         done = self.start(*words, **more)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "./scripts/tests/agent_plugin_test.py", line 320, in start
+         return subprocess.Popen(given, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+       File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+         self._execute_child(args, executable, preexec_fn, close_fds,
+       File "/usr/lib/python3.12/subprocess.py", line 1955, in _execute_child
+         raise child_exception_type(errno_num, err_msg, err_filename)
+     FileNotFoundError: [Errno 2] No such file or directory: './scripts/agent-plugin'
+agent plugin: 0 passed, 31 failed
+# ----
+# exit code: 1

@@ -1,0 +1,35 @@
+# evidence: agent-plugin-breaks-1-4 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/agent-plugin-mutations.sh an older Agent is not told from a fault an install goes and leaves the Agent with a connector that leads nowhere nobody can remove a Ledger whose Agent is gone a Ledger that is gone keeps its connector in the Agent the old door goes before the new one opens the old door comes back with the new one's file a time limit of their own is a broken way a broken way is a change by hand a connector that is switched off counts as a way a check that knows nothing says that the way is broken
+# when: 2026-12-29T23:35:03Z
+# commit: 7bb24f5ee clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/agent-plugin-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   an older Agent is not told from a fault: 1 test(s) fail (asked every test)
+           test_an_older_agent_is_left_alone
+CAUGHT   an install goes and leaves the Agent with a connector that leads nowhere: 1 test(s) fail (asked every test)
+           test_an_install_is_not_removed_before_its_agent_is
+CAUGHT   nobody can remove a Ledger whose Agent is gone: 1 test(s) fail (asked every test)
+           test_an_install_is_not_removed_before_its_agent_is
+CAUGHT   a Ledger that is gone keeps its connector in the Agent: 1 test(s) fail (asked every test)
+           test_remove_works_beside_a_ledger_that_is_gone
+CAUGHT   the old door goes before the new one opens: 2 test(s) fail (asked every test)
+           test_a_new_door_that_does_not_open_leaves_the_old_one
+           test_an_upgrade_puts_right_what_is_out_of_date
+CAUGHT   the old door comes back with the new one's file: 1 test(s) fail (asked every test)
+           test_a_new_door_that_does_not_open_leaves_the_old_one
+CAUGHT   a time limit of their own is a broken way: 1 test(s) fail (asked every test)
+           test_check_tells_parted_from_unknown_and_from_changed
+CAUGHT   a broken way is a change by hand: 4 test(s) fail (asked every test)
+           test_a_shared_key_on_it_is_said_and_taken_off
+           test_an_upgrade_puts_right_what_is_out_of_date
+           test_check_tells_parted_from_unknown_and_from_changed
+           test_check_writes_nothing
+CAUGHT   a connector that is switched off counts as a way: 1 test(s) fail (asked every test)
+           test_check_tells_parted_from_unknown_and_from_changed
+CAUGHT   a check that knows nothing says that the way is broken: 1 test(s) fail (asked every test)
+           test_check_tells_parted_from_unknown_and_from_changed
+restored: the tests pass again on the program as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

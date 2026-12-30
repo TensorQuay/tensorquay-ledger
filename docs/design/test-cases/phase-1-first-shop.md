@@ -218,6 +218,24 @@ Every page's answer is also checked silently:
 - `Content-Security-Policy` with no frames;
 - `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 
+### The Agent's plugin (M8, task T14c)
+
+| Id | Case | Given | When | Then | T |
+|---|---|---|---|---|---|
+| PLG-001 | The Ledger is set up in the Agent by one command | A Ledger with https and an Agent on one machine | `scripts/agent-plugin --restart` | An internal network, a door, the connector with a required key per person and no shared one, the shared profile with the skill; one restart; the shop's own lines in the file stay | P |
+| PLG-002 | Run again it changes nothing | The same | Again | "nothing to change"; no write, no restart | P |
+| PLG-003 | No restart without a word | Nobody at the terminal, no `--restart` | Run | It says how many tasks work and what is lost; nothing was written | N |
+| PLG-004 | The gateway comes back, or everything is as it was | A gateway that refuses the block; its own check refuses it; the run is stopped; it stays away | Run | The file, the network and the door as before, the gateway up again, its log without keys; the copy named | N |
+| PLG-005 | The network's range is nobody else's | Routes and Docker networks that overlap ours; `--subnet`; no routes to read | Run | A free one is taken and noted; one in use is refused | B |
+| PLG-006 | The token is safe | A member's, a wrong one, a file others can read, a redirect, plain http to another machine | Run | Refused, nothing changed; the token is in no word, file or argument, and goes to one address | S |
+| PLG-007 | What isn't ours is left alone | A connector or a tool server of our name; an older Agent; a Ledger without https | Run | Stopped before the first write, saying why | N |
+| PLG-008 | An upgrade is put right | The skill of an earlier Ledger; both containers made anew | `--check`, then run | Each named, then mended without a restart; the model an administrator chose stays; a new door that doesn't open leaves the old one | P |
+| PLG-009 | What was changed by hand is named and left | The profile's text, the block, the connector deleted, a shared key put on it | Run; then `--overwrite` | Left and named; then ours again | N |
+| PLG-010 | `--check` writes nothing | In order; and with the gateway off the network | `--check`, with and without a token | It says what isn't in order; no write; 1 no way, 2 can't be told, 3 changed by hand | P |
+| PLG-011 | `--remove` takes its own and nothing else | Another connector and profile beside ours | `--remove`, then set up again | Ours gone, theirs there; the second set-up works; it works without the ledger; `scripts/install --remove` waits for it | P |
+| PLG-012 | Two Ledgers in one Agent | `main` and `two` | Both set up, one removed | Two connectors, two doors; the other stays in order | P |
+| PLG-013 | The door passes one path | A real install | Each path of the Ledger asked from the Agent's side, without a key | 401 at `/mcp/compact`, 404 at every other; the Ledger's own port out of reach | S |
+
 ## 9. Set-up: the company profile and the guided set-up (P1-08, F-IN-2, F-IN-3, F-IN-5, M7 tasks 7a and 7b)
 
 **The company profile (task 7a; written down here with task 7b, from `verification/M7/T7a-profile.md`):**

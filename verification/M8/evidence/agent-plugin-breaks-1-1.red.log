@@ -1,0 +1,99 @@
+# evidence: agent-plugin-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/agent-plugin-mutations.sh the connector has a shared key a call without a key is let through every tool of the Ledger is offered every new task gets the connector a shared key that somebody put on it goes by the token is in what the program says the token is kept the log is shown with what could be a key a path in the log is taken for a key a key with a stroke in it is shown
+# when: 2026-12-29T23:24:50Z
+# commit: 7bb24f5ee clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/agent-plugin-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   the connector has a shared key: 18 test(s) fail (asked every test)
+           test_a_block_changed_by_hand_is_named_and_left
+           test_a_connector_deleted_by_hand_comes_back_only_when_asked
+           test_a_connector_of_somebody_else_is_left_alone
+           test_a_new_door_that_does_not_open_leaves_the_old_one
+           test_a_range_can_be_named
+           test_a_range_in_use_is_left_alone
+           test_a_second_run_writes_nothing
+           test_a_shared_key_on_it_is_said_and_taken_off
+           test_an_install_is_not_removed_before_its_agent_is
+           test_an_upgrade_puts_right_what_is_out_of_date
+           test_check_tells_parted_from_unknown_and_from_changed
+           test_check_writes_nothing
+           test_remove_takes_its_own_and_nothing_else
+           test_remove_works_beside_a_ledger_that_is_gone
+           test_the_first_run_sets_everything_up
+           test_the_skill_fits_and_begins_with_the_connectors_tools
+           test_two_ledgers_in_one_agent
+           test_what_was_changed_by_hand_is_named_and_left
+CAUGHT   a call without a key is let through: 18 test(s) fail (asked every test)
+           test_a_block_changed_by_hand_is_named_and_left
+           test_a_connector_deleted_by_hand_comes_back_only_when_asked
+           test_a_connector_of_somebody_else_is_left_alone
+           test_a_new_door_that_does_not_open_leaves_the_old_one
+           test_a_range_can_be_named
+           test_a_range_in_use_is_left_alone
+           test_a_second_run_writes_nothing
+           test_a_shared_key_on_it_is_said_and_taken_off
+           test_an_install_is_not_removed_before_its_agent_is
+           test_an_upgrade_puts_right_what_is_out_of_date
+           test_check_tells_parted_from_unknown_and_from_changed
+           test_check_writes_nothing
+           test_remove_takes_its_own_and_nothing_else
+           test_remove_works_beside_a_ledger_that_is_gone
+           test_the_first_run_sets_everything_up
+           test_the_skill_fits_and_begins_with_the_connectors_tools
+           test_two_ledgers_in_one_agent
+           test_what_was_changed_by_hand_is_named_and_left
+CAUGHT   every tool of the Ledger is offered: 18 test(s) fail (asked every test)
+           test_a_block_changed_by_hand_is_named_and_left
+           test_a_connector_deleted_by_hand_comes_back_only_when_asked
+           test_a_connector_of_somebody_else_is_left_alone
+           test_a_new_door_that_does_not_open_leaves_the_old_one
+           test_a_range_can_be_named
+           test_a_range_in_use_is_left_alone
+           test_a_second_run_writes_nothing
+           test_a_shared_key_on_it_is_said_and_taken_off
+           test_an_install_is_not_removed_before_its_agent_is
+           test_an_upgrade_puts_right_what_is_out_of_date
+           test_check_tells_parted_from_unknown_and_from_changed
+           test_check_writes_nothing
+           test_remove_takes_its_own_and_nothing_else
+           test_remove_works_beside_a_ledger_that_is_gone
+           test_the_first_run_sets_everything_up
+           test_the_skill_fits_and_begins_with_the_connectors_tools
+           test_two_ledgers_in_one_agent
+           test_what_was_changed_by_hand_is_named_and_left
+CAUGHT   every new task gets the connector: 1 test(s) fail (asked every test)
+           test_the_first_run_sets_everything_up
+CAUGHT   a shared key that somebody put on it goes by: 1 test(s) fail (asked every test)
+           test_a_shared_key_on_it_is_said_and_taken_off
+CAUGHT   the token is in what the program says: 1 test(s) fail (asked every test)
+           test_a_token_that_is_refused_changes_nothing
+CAUGHT   the token is kept: 16 test(s) fail (asked every test)
+           test_a_block_changed_by_hand_is_named_and_left
+           test_a_connector_deleted_by_hand_comes_back_only_when_asked
+           test_a_connector_of_somebody_else_is_left_alone
+           test_a_new_door_that_does_not_open_leaves_the_old_one
+           test_a_range_can_be_named
+           test_a_range_in_use_is_left_alone
+           test_a_second_run_writes_nothing
+           test_a_shared_key_on_it_is_said_and_taken_off
+           test_an_upgrade_puts_right_what_is_out_of_date
+           test_check_tells_parted_from_unknown_and_from_changed
+           test_check_writes_nothing
+           test_remove_takes_its_own_and_nothing_else
+           test_the_first_run_sets_everything_up
+           test_the_skill_fits_and_begins_with_the_connectors_tools
+           test_two_ledgers_in_one_agent
+           test_what_was_changed_by_hand_is_named_and_left
+CAUGHT   the log is shown with what could be a key: 3 test(s) fail (asked every test)
+           test_a_gateway_that_does_not_come_back_gets_its_file_back
+           test_a_gateway_that_stays_away_is_said
+           test_a_run_that_is_stopped_puts_the_file_back
+CAUGHT   a path in the log is taken for a key: 1 test(s) fail (asked every test)
+           test_a_log_without_its_keys_and_with_its_paths
+CAUGHT   a key with a stroke in it is shown: 1 test(s) fail (asked every test)
+           test_a_log_without_its_keys_and_with_its_paths
+restored: the tests pass again on the program as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

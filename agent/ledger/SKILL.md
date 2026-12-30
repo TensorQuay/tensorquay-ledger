@@ -5,12 +5,14 @@ description: Work with the business's TensorQuay Ledger through tql - look up st
 
 # TensorQuay Ledger
 
-The Ledger is the business's record: stock, money, customers, and who did what. You work for one person: you can do no
-more than they can, and every change names you both.
+The Ledger is the business's record: stock, money and customers. You work for one person and can do no
+more.
 
 ## Where you are
 
-- `tql` is in your sandbox and `LEDGER_URL` is already set.
+- With the tools `ledger_commands`, `ledger_describe` and `ledger_run`, use those: `tql sale record --location X --key K` is
+  `ledger_run` with name `sale.record`, inputs `{"location": "X"}`, `key`. For an exit code, read `error.code`.
+- Else `tql` is in your sandbox and `LEDGER_URL` is set.
 - Your key is added on the way out. Never ask anyone for a key, and never print the environment.
 
 ## Start here
@@ -45,9 +47,9 @@ After a failure, send it again with the same key: nothing is made twice.
 Never put a name or phone number in a key or reason.
 
 **The day.** Today is what `business describe` says, never your own idea of it. Give `--effective-at` only when the
-person named another day; without it, an entry is for now. An entry for another day waits for your person.
+person named another day. An entry for another day waits for your person.
 
-**A sale** is one command when the business has its sales set up: you may use `sale.record`, and there are ways to pay. It moves goods, money and tax together, at the price the person gives. If you don't have the
+**A sale** is one command when the business has its sales set up: you may use `sale.record`, and there are ways to pay. Record it at the price the person gives. If you don't have the
 price or the way it was paid, ask.
 
 ```
@@ -117,7 +119,7 @@ who decides: say so in your answer.
 
 ## A new business
 
-When the owner asks for one, ask its questions one at a time, checking each answer:
+When the owner asks for one, ask its questions one by one:
 
 ```
 tql setup questions
@@ -125,7 +127,7 @@ tql setup answer --question currency --line SGD
 tql setup --answers <file> --dry-run
 ```
 
-`setup answer` gives back the answers so far, as a file's text: send it with the next answer (`--answers`). Write the
+`setup answer` gives back the answers so far: send them with the next answer (`--answers`). Write the
 last to a file and show the owner the dry run. The set-up itself is the owner's: never run it without `--dry-run`.
 
 ## Never
