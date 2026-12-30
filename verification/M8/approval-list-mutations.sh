@@ -146,7 +146,7 @@ breaks 'the page shows one that waits to anyone who finds it' $G \
   'Some(_) => true,'
 breaks 'one past its time is hidden from its approver on the page' $W \
   'return Ok(None);' \
-  'return Ok(Some(false));'
+  'return Ok(Some(May::No));'
 breaks 'who decided it does not see it afterwards' $G \
   '["proposed_by", "on_behalf_of", "decided_by"]' \
   '["proposed_by", "on_behalf_of"]'

@@ -1,0 +1,17 @@
+# evidence: broken-sql-older-2-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T9b-files-mutations.sh the two figures added up what an earlier file said and the payout are added up what this file says and the payout are added up
+# when: 2026-12-30T04:02:00Z
+# commit: 50d19d4a5 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T9b-files-mutations.sh: 3 break(s), 1 with tests that saw them last time
+again    the two figures added up: with every test
+CAUGHT   what an earlier file said and the payout are added up: 1 test(s) fail (asked every test)
+           a_refund_the_books_don_t_have
+CAUGHT   what this file says and the payout are added up: 1 test(s) fail (asked every test)
+           a_refund_that_the_payout_said_first
+CAUGHT   the two figures added up: 1 test(s) fail (asked every test)
+           a_part_given_back_is_asked_about
+breaks: 3 caught (0 by the tests of last time, 3 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -59,7 +59,7 @@ breaks "a kind whose hour cannot be read does not say why" $J \
 
 # the setting, in the service
 breaks "the service runs every kind whatever it is told" $S \
-  "            for (kind, run) in worker.gate.run_due_jobs(&jobs, &name).await {" "            for (kind, run) in worker.gate.run_due_jobs(&JobKind::ALL, &name).await {"
+  "            for (kind, run) in worker.gate.run_due_jobs(&jobs, &name).await {" "            for (kind, run) in worker.gate.run_due_jobs(&worker.gate.job_kinds(), &name).await {"
 breaks "without the setting the service runs no job" $S \
   "        return Ok(kinds.to_vec());" "        return Ok(Vec::new());"
 breaks "a word that is no kind is passed over" $S \

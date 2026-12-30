@@ -1,0 +1,48 @@
+# evidence: broken-sql-breaks-1-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/broken-sql-mutations.sh a text that PostgreSQL refuses goes by what a broken text makes stays the texts are read as one, and an open quote swallows the next the modules are left out only the first place of a break is read every text is tried after the last migration a migration that is itself refused is passed over a text that is not there counts as tried its database stays nobody is told how to get a database
+# when: 2026-12-30T03:54:16Z
+# commit: 50d19d4a5 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/broken-sql-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   a text that PostgreSQL refuses goes by: 6 test(s) fail (asked every test)
+           BLD-032 a break of two places is read with both
+           BLD-032 a module's migrations are read too
+           BLD-032 a quote left open ends with its own text
+           BLD-032 and an earlier one before those after it
+           BLD-032 one that it refuses is named, with its list, its break and why
+           BLD-032 only that one of three
+CAUGHT   what a broken text makes stays: 6 test(s) fail (asked every test)
+           BLD-032 a broken text that PostgreSQL takes is accepted
+           BLD-032 a later migration is tried after those before it
+           BLD-032 a migration that is itself refused is said, and nothing passes
+           BLD-032 a quote left open ends with its own text
+           BLD-032 only that one of three
+           BLD-032 what a broken text makes is taken back
+CAUGHT   the texts are read as one, and an open quote swallows the next: 1 test(s) fail (asked every test)
+           BLD-032 a quote left open ends with its own text
+CAUGHT   the modules are left out: 1 test(s) fail (asked every test)
+           BLD-032 a module's migrations are read too
+CAUGHT   only the first place of a break is read: 1 test(s) fail (asked every test)
+           BLD-032 a break of two places is read with both
+CAUGHT   every text is tried after the last migration: 8 test(s) fail (asked every test)
+           BLD-032 a break of two places is read with both
+           BLD-032 a broken text that PostgreSQL takes is accepted
+           BLD-032 a later migration is tried after those before it
+           BLD-032 a quote left open ends with its own text
+           BLD-032 and an earlier one before those after it
+           BLD-032 one that it refuses is named, with its list, its break and why
+           BLD-032 only that one of three
+           BLD-032 what a broken text makes is taken back
+CAUGHT   a migration that is itself refused is passed over: 1 test(s) fail (asked every test)
+           BLD-032 a migration that is itself refused is said, and nothing passes
+CAUGHT   a text that is not there counts as tried: 1 test(s) fail (asked every test)
+           BLD-032 a text that isn't there is the anchors' to name
+CAUGHT   its database stays: 1 test(s) fail (asked every test)
+           BLD-032 it leaves no database behind
+CAUGHT   nobody is told how to get a database: 1 test(s) fail (asked every test)
+           BLD-032 without a database it fails
+restored: the tests pass again on the tool as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

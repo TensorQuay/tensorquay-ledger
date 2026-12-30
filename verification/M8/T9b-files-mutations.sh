@@ -127,7 +127,15 @@ breaks 'the platform'\''s word dropped' $BF \
   '            null, (given'
 breaks 'the two figures added up' $M \
   '    select greatest(coalesce(refunded, 0), coalesce((select o.refunded_minor from mod_sales.platform_order o, b' \
-  '    select (coalesce(refunded, 0) + coalesce((select o.refunded_minor from mod_sales.platform_order o, b'
+  '    select greatest(coalesce(refunded, 0) + coalesce((select o.refunded_minor from mod_sales.platform_order o, b'
+breaks 'what an earlier file said and the payout are added up' $M \
+  'where o.business_id = b.id and o.document_id = sale), 0),' \
+  'where o.business_id = b.id and o.document_id = sale), 0) +'
+breaks 'what this file says and the payout are added up' $M \
+  '    select greatest(coalesce(refunded, 0), coalesce((select o.refunded_minor from mod_sales.platform_order o, b' \
+  '    select greatest(coalesce((select o.refunded_minor from mod_sales.platform_order o, b' \
+  '                    coalesce((select -pg_catalog.sum(t.amount_minor) from mod_sales.payout_transaction t, b, kernel.document p' \
+  '                    coalesce(refunded, 0) + coalesce((select -pg_catalog.sum(t.amount_minor) from mod_sales.payout_transaction t, b, kernel.document p'
 breaks 'an even exchange is money given back' $M \
   '    select coalesce(pg_catalog.sum(greatest(r.total_minor - coalesce(' \
   '    select coalesce(pg_catalog.sum(greatest(r.total_minor - 0 * coalesce('

@@ -33,6 +33,7 @@ echo "== tools";      scripts/tests/tools_test.sh
 echo "== agent plugin"; scripts/tests/agent_plugin_test.py
 echo "== test dates"; scripts/check-test-dates
 echo "== break anchors"; scripts/check-break-anchors
+echo "== broken SQL"; scripts/check-broken-sql
 echo "== packs";      scripts/check-packs
 echo "== secrets";    scripts/scan-secrets --tree
 echo "== evidence";   scripts/audit-evidence

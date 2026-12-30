@@ -214,6 +214,9 @@ The token is an administrator's, from the Agent under Settings, API tokens. Make
 (`chmod 600`), and delete it afterwards: the command can't. Without `--token-file` you are asked for it. The ledger needs its https address
 (`--https`, "Over https"), as people make their keys there.
 
+**Not tried with a real Agent yet.** We tried it against a stand-in that takes what the Agent's published interface takes (18.6.4). If something
+goes wrong it puts things back as they were; try it first where nobody works, and tell us what you see.
+
 - **What it makes:** a small network with one door, through which the Agent reaches the ledger's `/mcp/compact` and nothing else of it; the
   connector, with a key per person and no shared one; and the profile "Bookkeeper" for everybody, with the ledger's skill in it.
 - **The Agent's gateway is restarted once,** at your word: `--restart`, or `yes` when it asks. Answers in progress are lost and have to be asked for

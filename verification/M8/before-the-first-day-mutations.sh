@@ -64,7 +64,7 @@ breaks 'an order goes by the first shelf of all' $O \
   '"place": mapping.fixed.get("location").map(|place| place.trim())'
 breaks 'a shelf is found only by its code as it is written' $M \
   'pg_catalog.upper(a.code) = pg_catalog.upper(place)))' \
-  'a.code = place)))'
+  'a.code = place))'
 breaks 'the day of Greenwich, not the shop'\''s: orders' $M \
   'select distinct x.word, (x.word::timestamptz at time zone zone)::date as day' \
   'select distinct x.word, (x.word::timestamptz at time zone '\''UTC'\'')::date as day'
