@@ -2226,9 +2226,15 @@ async fn a_part_given_back_is_asked_about() {
     brought(&s, &order("#2", "2", &[], &[]), fixed(), "b").await;
     assert_eq!(asked(&s).await, 1);
     let both = [order("#1", "1", &part, &[]), order("#2", "2", &part, &[])].concat();
-    let (_, done) = brought(&s, &both, fixed(), "c").await;
+    let (seen, done) = brought(&s, &both, fixed(), "c").await;
     assert_eq!(done["counts"], json!({"skipped": 2}), "{done}");
     assert_eq!(asked(&s).await, 2, "the first is not asked about again");
+    // the books kept what the first file said, and this one says it again: it is the same money
+    let says = seen["rows"][0]["asks"].as_str().unwrap();
+    assert!(
+        says.contains("30.00 was given back, the books have 0.00"),
+        "{says}"
+    );
     // recorded by hand: the next file finds it in the books
     let two = [("Lineitem quantity", "2"), ("Lineitem price", "54.50")];
     brought(&s, &order("#3", "3", &two, &[]), fixed(), "d").await;
@@ -2244,6 +2250,11 @@ async fn a_part_given_back_is_asked_about() {
     let later = [&two[..], &[("Refunded Amount", "54.50")][..]].concat();
     brought(&s, &order("#3", "3", &later, &[]), fixed(), "e").await;
     assert_eq!(asked(&s).await, 2, "the books have it");
+    // and in the export after that it stands once more
+    let next = [order("#3", "3", &later, &[]), order("#5", "5", &[], &[])].concat();
+    let (seen, _) = brought(&s, &next, fixed(), "e-next").await;
+    assert!(seen["rows"][0]["asks"].is_null(), "not twice: {seen}");
+    assert_eq!(asked(&s).await, 2, "nor is anybody asked");
     // a file that can't say it is refused, unless somebody says that there is none
     let rows = order("#4", "4", &[], &[]);
     let batch = uploaded(&s, "orders", &HEADS, &rows, "f").await;
@@ -2975,6 +2986,24 @@ async fn till_sales_of_two_shops_are_two_files() {
     )
     .await;
     assert_eq!(sales(&s).await, 3);
+}
+
+/// The payout says it first, and the next orders file says the same refund: looked at, it is the same money, and asked about as that.
+#[tokio::test]
+async fn a_refund_that_the_payout_said_first() {
+    let s = shop().await;
+    brought(&s, &order("#1", "1", &[], &[]), fixed(), "a").await;
+    let payout = json!({"reference": "P1", "paid_on": "2026-01-10", "source": "web", "net": "-60.00",
+        "transactions": [{"kind": "refund", "order": "#1", "amount": "-60.00", "fee": "0.00"}]});
+    ok(&s.g, "owner", "payout.record", payout, "p").await;
+    let part = order("#1", "1", &[("Refunded Amount", "60.00")], &[]);
+    let (seen, _) = brought(&s, &part, fixed(), "b").await;
+    let says = seen["rows"][0]["asks"].as_str().unwrap();
+    assert!(
+        says.contains("60.00 was given back, the books have 0.00") && !says.contains("120.00"),
+        "{says}"
+    );
+    assert_eq!(asked(&s).await, 1, "one question");
 }
 
 /// The orders file and the payout say the same refund: one question, with the larger of the two figures and never their sum.

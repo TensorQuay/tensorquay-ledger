@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Check that PostgreSQL takes every broken text of every break on a migration (case BLD-032).
+
+A break script (verification/<milestone>/<task>-mutations.sh) breaks one line on purpose, and a test must fail. Broken Rust that does not
+build is told apart, and counts as not run. Broken SQL is not: a migration that PostgreSQL refuses makes every test fail, the break
+counts as caught, and nothing was proved (M8: three breaks had stood so, one of them on what a platform gave back).
+
+So each broken text is given to PostgreSQL here. The migrations are laid in their order in a database of their own; before each one goes
+in, each of its broken texts is tried in a transaction that is taken back. No program is built and no test runs.
+
+What it does not see:
+- A text that is taken, and fails when its function is called. PostgreSQL reads a function's body for its form, not for the tables and
+  columns it names.
+- A text that is taken at its own place and makes a later migration fail. All 1,345 were tried so once, by hand, on 30 December 2026:
+  none did.
+
+  scripts/check-broken-sql [SCRIPT...]
+
+With no script, every verification/*/*-mutations.sh is read, by the reader of scripts/check-break-anchors. A break whose text is not there
+exactly once is that check's to name, and is passed over. It needs the development database (scripts/dev-db up)."""
+import glob
+import importlib.machinery
+import importlib.util
+import io
+import os
+import re
+import secrets
+import shlex
+import subprocess
+import sys
+import tarfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.dont_write_bytecode = True
+loader = importlib.machinery.SourceFileLoader("break_anchors", os.path.join(HERE, "check-break-anchors"))
+anchors = importlib.util.module_from_spec(importlib.util.spec_from_loader("break_anchors", loader))
+loader.exec_module(anchors)
+
+# what sqlx makes before the first migration; one of them reads it
+BEFORE = """create table public._sqlx_migrations (version bigint primary key, description text not null, installed_on timestamptz not null default now(),
+  success boolean not null, checksum bytea not null, execution_time bigint not null);"""
+
+
+def broken_of(script, root):
+    """Each break of a script on a migration: (description, file, the whole broken text)."""
+    with open(script, encoding="utf-8") as file:
+        text = file.read()
+    file_at, texts = anchors.places_of(text)
+    variables, found = {}, []
+    for line in anchors.logical_lines(text):
+        assignment = anchors.ASSIGNMENT.match(line)
+        if assignment and "$(" not in assignment.group(2):
+            variables[assignment.group(1)] = anchors.expand(assignment.group(2).strip("\"'"), variables)
+            continue
+        if not line.startswith("breaks "):
+            continue
+        try:
+            words = shlex.split(anchors.bash_dollars(line))
+        except ValueError:
+            continue
+        if file_at is not None and len(words) <= file_at:
+            continue
+        path = variables.get("src") if file_at is None else anchors.expand(words[file_at], variables)
+        if not path or not path.endswith(".sql") or not os.path.isfile(os.path.join(root, path)):
+            continue
+        with open(os.path.join(root, path), encoding="utf-8") as file:
+            whole = file.read()
+        for at in texts:
+            if at + 1 < len(words) and words[at]:
+                if whole.count(words[at]) != 1:
+                    break
+                whole = whole.replace(words[at], words[at + 1])
+        else:
+            found.append((words[1], os.path.normpath(path), whole))
+    return found
+
+
+def in_order(root):
+    """The migrations as a new database gets them: the core's, then each module's."""
+    return [
+        os.path.relpath(path, root)
+        for folder in ["migrations", *sorted(glob.glob("crates/ledger-mod-*/migrations", root_dir=root))]
+        for path in sorted(glob.glob(os.path.join(root, folder, "*.sql")))
+    ]
+
+
+class Database:
+    """A database of our own on the development server, gone at the end."""
+
+    def __init__(self):
+        self.server = os.environ.get("LEDGER_DEV_DB_NAME", "ledger-dev-db")
+        self.name = "ledger_texts_" + secrets.token_hex(4)
+        self.folder = f"/tmp/{self.name}"
+
+    def inside(self, *words, **more):
+        return subprocess.run(["docker", "exec", "-i", self.server, *words], capture_output=True, **more)
+
+    def __enter__(self):
+        made = self.inside("createdb", "-U", "postgres", "-O", "ledger_owner", self.name)
+        if made.returncode:
+            sys.exit(f"broken SQL: no database to try it in (scripts/dev-db up): {made.stderr.decode(errors='replace').strip()[:200]}")
+        return self
+
+    def __exit__(self, *_):
+        self.inside("dropdb", "-U", "postgres", "--force", "--if-exists", self.name)
+        self.inside("rm", "-rf", self.folder)
+
+    def say(self, files, words):
+        """Runs psql's own words over these files, in the container. What it says of each number that it was told to say."""
+        packed = io.BytesIO()
+        with tarfile.open(fileobj=packed, mode="w") as tar:
+            for name, text in files.items():
+                data = text.encode()
+                entry = tarfile.TarInfo(f"{self.name}/{name}")
+                entry.size, entry.mode = len(data), 0o644
+                tar.addfile(entry, io.BytesIO(data))
+        laid = self.inside("tar", "-x", "-C", "/tmp", input=packed.getvalue())
+        if laid.returncode:
+            sys.exit(f"broken SQL: the texts could not be laid: {laid.stderr.decode(errors='replace')[:200]}")
+        done = self.inside("psql", "-X", "-q", "-U", "postgres", "-d", self.name, input=words.encode())
+        said, number = {}, None
+        for line in done.stderr.decode(errors="replace").split("\n"):
+            if line.startswith("@@ "):
+                number = int(line[3:])
+                said[number] = None
+            elif number is not None and said[number] is None and re.search(r"\b(?:ERROR|FATAL|PANIC): ", line):
+                said[number] = re.sub(r"^.*?\b(ERROR|FATAL|PANIC): +", "", line)
+        if done.returncode or not said:
+            sys.exit(f"broken SQL: psql ended with {done.returncode}: {done.stderr.decode(errors='replace')[-300:]}")
+        return said
+
+
+def main(arguments):
+    if arguments and arguments[0].startswith("-"):
+        print("usage: scripts/check-broken-sql [SCRIPT...]", file=sys.stderr)
+        return 64
+    root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
+    scripts = arguments or sorted(glob.glob(os.path.join(root, "verification", "*", "*-mutations.sh")))
+    texts = [(os.path.relpath(os.path.abspath(script), root), *one) for script in scripts for one in broken_of(script, root)]
+    order = in_order(root)
+    # each text is a file of its own, read by itself: a quote it leaves open ends with it
+    files, words, what = {}, [BEFORE.replace("create table", "set role ledger_owner; create table") + " reset role;"], []
+    for path in order:
+        for script, description, of, text in texts:
+            if of == path:
+                what.append((script, description, path))
+                files[f"{len(what)}.sql"] = text
+                words.append(f"\\warn @@ {len(what)}\nbegin; set local role ledger_owner;\n\\i /tmp/@/{len(what)}.sql\n;rollback;")
+        what.append((None, None, path))
+        with open(os.path.join(root, path), encoding="utf-8") as file:
+            files[f"{len(what)}.sql"] = file.read()
+        words.append(f"\\warn @@ {len(what)}\nbegin; set local role ledger_owner;\n\\i /tmp/@/{len(what)}.sql\n;commit;")
+    if not order:
+        print("broken SQL: 0 texts, there is no migration")
+        return 0
+    with Database() as database:
+        said = database.say(files, "\n".join(words).replace("/tmp/@/", database.folder + "/") + "\n")
+    refused = 0
+    for number, (script, description, path) in enumerate(what, 1):
+        if number not in said:
+            sys.exit(f"broken SQL: nothing was said of number {number}, {path}")
+        if said[number] is None:
+            continue
+        if script is None:
+            sys.exit(f"broken SQL: {path} itself is refused, so nothing behind it was tried: {said[number]}")
+        refused += 1
+        print(f"{script}: '{description}': PostgreSQL refuses its broken text in {path}, so every test fails and nothing is proved: {said[number]}")
+    tried = len(what) - len(order)
+    if refused:
+        print(f"broken SQL: {tried} texts, {refused} refused", file=sys.stderr)
+        return 1
+    print(f"broken SQL: {tried} texts, PostgreSQL takes each")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

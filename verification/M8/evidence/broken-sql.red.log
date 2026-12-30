@@ -1,0 +1,22 @@
+# evidence: broken-sql (red)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/tests/broken_sql_test.sh || r=1; exit $r
+# when: 2026-12-30T03:53:30Z
+# commit: 50d19d4a5 with uncommitted changes
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+FAIL BLD-032 a broken text that PostgreSQL takes is accepted (exit 127: scripts/tests/broken_sql_test.sh: line 33: ./scripts/check-broken-sql: No such file or directory )
+FAIL BLD-032 one that it refuses is named, with its list, its break and why (exit 127: scripts/tests/broken_sql_test.sh: line 33: ./scripts/check-broken-sql: No such file or directory )
+FAIL BLD-032 only that one of three (exit 127: scripts/tests/broken_sql_test.sh: line 33: ./scripts/check-broken-sql: No such file or directory )
+FAIL BLD-032 a quote left open ends with its own text (exit 127: scripts/tests/broken_sql_test.sh: line 33: ./scripts/check-broken-sql: No such file or directory )
+FAIL BLD-032 a break of two places is read with both (exit 127: scripts/tests/broken_sql_test.sh: line 33: ./scripts/check-broken-sql: No such file or directory )
+FAIL BLD-032 what a broken text makes is taken back (exit 127: scripts/tests/broken_sql_test.sh: line 33: ./scripts/check-broken-sql: No such file or directory )
+FAIL BLD-032 a later migration is tried after those before it (exit 127: scripts/tests/broken_sql_test.sh: line 33: ./scripts/check-broken-sql: No such file or directory )
+FAIL BLD-032 and an earlier one before those after it (exit 127: scripts/tests/broken_sql_test.sh: line 33: ./scripts/check-broken-sql: No such file or directory )
+FAIL BLD-032 a module's migrations are read too (exit 127: scripts/tests/broken_sql_test.sh: line 33: ./scripts/check-broken-sql: No such file or directory )
+FAIL BLD-032 a text that isn't there is the anchors' to name (exit 127: scripts/tests/broken_sql_test.sh: line 33: ./scripts/check-broken-sql: No such file or directory )
+FAIL BLD-032 a migration that is itself refused is said, and nothing passes (exit 127: scripts/tests/broken_sql_test.sh: line 33: ./scripts/check-broken-sql: No such file or directory )
+FAIL BLD-032 without a database it fails (it says: scripts/tests/broken_sql_test.sh: line 66: ./scripts/check-broken-sql: No such file or directory)
+ok   BLD-032 it leaves no database behind
+1 passed, 12 failed
+# ----
+# exit code: 1

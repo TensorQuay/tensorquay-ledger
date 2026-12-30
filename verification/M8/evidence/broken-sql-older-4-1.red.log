@@ -1,0 +1,15 @@
+# evidence: broken-sql-older-4-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/before-the-first-day-mutations.sh a shelf is found only by its code as it is written
+# when: 2026-12-30T04:04:30Z
+# commit: 50d19d4a5 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/before-the-first-day-mutations.sh: 1 break(s), 1 with tests that saw them last time
+again    a shelf is found only by its code as it is written: with every test
+restored: the tests pass again on the code as it is
+CAUGHT   a shelf is found only by its code as it is written: 1 test(s) fail (asked every test)
+           each_shelf_has_its_first_day
+restored: the tests pass again on the code as it is
+breaks: 1 caught (0 by the tests of last time, 1 by every test), 0 missed or not run
+# ----
+# exit code: 1

@@ -70,7 +70,7 @@ breaks "a removed pack begins again" $U \
 breaks "an object leaves a pack that is not being removed" $R \
   "  if not found or held.state not in ('removing', 'upgrading') then" "  if not found then"
 breaks "an object the pack never made leaves it" $R \
-  "    perform kernel.invalid(pg_catalog.format('pack %s made no %s %s that is still its own'," "    perform pg_catalog.format('pack %s made no %s %s that is still its own',"
+  "    perform kernel.invalid(pg_catalog.format('pack %s made no %s %s that is still its own'," "    perform pg_catalog.length(pg_catalog.format('pack %s made no %s %s that is still its own',"
 breaks "the installer's door retires a business rule" $R \
   "  if held = 'business' then" "  if false then"
 breaks "an account with entry lines counts as unused" $L0079 \

@@ -18,7 +18,7 @@ done
 restore() { git checkout -q -- $files; }
 trap restore EXIT
 run_tests() {
-  scripts/capped cargo test -p ledger-gate --test actors --test dimensions --test handlers --test parties --test redact_merge --test registry_version --test roles --test scope --no-fail-fast 2>&1
+  scripts/capped cargo test -p ledger-gate --test actors --test dimensions --test handlers --test imports --test parties --test redact_merge --test registry_version --test roles --test scope --no-fail-fast 2>&1
 }
 
 
@@ -58,7 +58,7 @@ breaks "hold.post voids the hold" $H/journal.rs \
 breaks "the event keeps every input, personal ones too" $H/mod.rs \
   '        self.keep = keep;' '        let _ = keep;'
 breaks "a command's own check of the request is skipped" $H/mod.rs \
-  '        (self.check)(request)' '        { let _ = request; Ok(()) }'
+  '        (self.check)(request)' '        { let _ = request; Ok::<(), String>(()) }'
 # M8, after fix-reach-2: asked before the command runs too, by the same lookup: the break is in it
 breaks "the tree's commands land only where the kernel wrote" $H/mod.rs \
   '    let codes: Vec<String> = ["unit", "under"]' '    let codes: Vec<String> = ["none", "none"]'

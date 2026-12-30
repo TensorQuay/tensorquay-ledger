@@ -16,6 +16,7 @@
 #   BLD-029  a break script builds the test programs it runs, no others (scripts/check-break-anchors)
 #   BLD-030  a pack that is in main never changes (scripts/check-packs, by packs_test.sh)
 #   BLD-031  a break on a pack changes a version that its tests read (scripts/check-break-anchors, by read_packs_test.sh)
+#   BLD-032  PostgreSQL takes every broken text of a break on a migration (scripts/check-broken-sql, by broken_sql_test.sh)
 #   BLD-027  a break is run again by the tests that saw it last time, and by every test before it is called missed
 # The database tests start and stop a container of their own, under another name and port than the developer's.
 set -u
@@ -23,6 +24,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 # A commit hands its own repository and index to its hooks: what is made below must not write into them (BLD-028).
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX
 [ -f "$root/.dev/local.env" ] && . "$root/.dev/local.env"
+developers="${LEDGER_DEV_DB_NAME:-ledger-dev-db}"   # the database tests below put their own container's name in its place
 pass=0; fail=0
 ok() { echo "ok   $1"; pass=$((pass + 1)); }
 no() { echo "FAIL $1"; fail=$((fail + 1)); }
@@ -625,6 +627,7 @@ if [ "$made" -gt 0 ] && [ "$left" = 0 ]; then ok "BLD-026 nor when they are stop
 expect_accepted "BLD-027 the run of breaks caught before passes its own cases" "$root/scripts/tests/break_again_test.sh"
 expect_accepted "BLD-030 the look at the packs passes its own cases" "$root/scripts/tests/packs_test.sh"
 expect_accepted "BLD-031 the look at the packs that breaks change passes its own cases" "$root/scripts/tests/read_packs_test.sh"
+expect_accepted "BLD-032 the look at the SQL that breaks write passes its own cases" env LEDGER_DEV_DB_NAME="$developers" "$root/scripts/tests/broken_sql_test.sh"
 
 echo "tool tests: $pass passed, $fail failed"
 [ $fail -eq 0 ]

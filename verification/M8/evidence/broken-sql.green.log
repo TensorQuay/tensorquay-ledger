@@ -1,0 +1,209 @@
+# evidence: broken-sql (green)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/tests/broken_sql_test.sh || r=1; scripts/tests/tools_test.sh || r=1; scripts/check-broken-sql || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test orders || r=1; exit $r
+# when: 2026-12-30T03:56:26Z
+# commit: 50d19d4a5 clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   BLD-032 a broken text that PostgreSQL takes is accepted
+ok   BLD-032 one that it refuses is named, with its list, its break and why
+ok   BLD-032 only that one of three
+ok   BLD-032 a quote left open ends with its own text
+ok   BLD-032 a break of two places is read with both
+ok   BLD-032 what a broken text makes is taken back
+ok   BLD-032 a later migration is tried after those before it
+ok   BLD-032 and an earlier one before those after it
+ok   BLD-032 a module's migrations are read too
+ok   BLD-032 a text that isn't there is the anchors' to name
+ok   BLD-032 a migration that is itself refused is said, and nothing passes
+ok   BLD-032 without a database it fails, and says how to get one
+ok   BLD-032 it leaves no database behind
+13 passed, 0 failed
+ok   DEP-001 the workspace as it is has only edges the design allows
+ok   DEP-001 the crates of the design, wired as the design says, pass
+ok   DEP-001 the command line may not use the kernel
+ok   DEP-001 the simulator may use nothing of the workspace
+ok   DEP-001 a module may not use another module
+ok   DEP-001 nothing depends upward
+ok   DEP-001 a dependency of the tests counts too
+ok   DEP-001 the service may not use the simulator
+ok   DEP-001 the service may not use the command line
+ok   DEP-001 a crate the design does not know is refused
+ok   DEP-001 the shared services may not use the service itself
+ok   DEP-001 every edge that is not allowed is named, not only the first
+ok   BLD-017 the packages the build may use carry licences the project accepts
+ok   BLD-017 the accepted licences, and expressions of them, pass
+ok   BLD-017 OR passes when one side is accepted
+ok   BLD-017 a licence the project does not accept is named
+ok   BLD-017 AND fails when one side is not accepted
+ok   BLD-017 OR fails when neither side is accepted
+ok   BLD-017 the root certificates' data licence is taken for that package
+ok   BLD-017 that data licence is not taken for any other package
+ok   BLD-017 a package with only a licence file is named for a person to read
+ok   BLD-017 every package not accepted is named, not only the first
+ok   BLD-017 a graph that cannot be read fails, and says so
+ok   the tests' fonts are the ones make-test-fonts wrote (their digests)
+ok   two test fonts and a collection, each under 50 KB, with the OFL and their copyright notices beside them
+ok   each face of each test font is renamed (Ledger Test ...), as the OFL asks of a modified font
+ok   the test collection holds a Japanese face first, then a Simplified Chinese one, as Noto's does
+ok   free-port: a port from 20000, below the range of outgoing connections (32768), every time
+ok   free-port: a port that is listening is never given
+ok   free-port: an empty range is named
+ok   stop-test-services: an orphaned test service is stopped
+ok   stop-test-services: a service without the mark is left alone
+ok   stop-test-services: a test service whose test is still running is left alone
+ok   stop-test-services: it says how many it stopped
+ok   stop-test-services: an orphan whose binary was rebuilt since is stopped too
+ok   dev-db: status says so when nothing runs
+ok   dev-db: up starts the database
+ok   dev-db: the settings file is readable by its owner only
+ok   dev-db: the settings file names the host, the port and the three roles
+ok   dev-db: each password is long, and none is shown
+ok   dev-db: each role has its own password
+ok   dev-db: it listens on this machine only
+ok   dev-db: from this machine, every role is asked for its password
+ok   dev-db: the owner and the service role sign in with their passwords
+ok   dev-db: the service role has no special rights
+ok   dev-db: the ledger's own database is there, and its owner's
+ok   dev-db: the database is PostgreSQL 18
+ok   dev-db: it takes enough connections for tests that run side by side
+ok   dev-db: its shared memory holds many test databases
+ok   dev-db: a wrong password is refused
+ok   dev-db: up a second time changes nothing
+ok   dev-db: status says it runs
+ok   dev-db: down stops it
+ok   dev-db: after down nothing runs
+ok   dev-db: down keeps the settings, so the next up uses the same passwords
+ok   dev-db: an unknown word is refused with the usage
+ok   BLD-021 the README's first steps run as they are printed
+ok   dev-db: git ignores the settings file
+ok   restore: from a fresh clone it makes .dev, its owner's only, and goes on to the server
+ok   backup: the file, its SHA-256 and the part being written are their owner's only
+ok   backup: stopped half-way it leaves no part behind, and nobody else could read it
+ok   every script that writes into .dev makes the folder
+ok   BLD-012 every break of every script finds its text once, in the repository as it is
+ok   BLD-012 the older form of a break, without a file, reads the script's src
+ok   BLD-012 files named by variables, a folder and a break over three lines are read
+ok   BLD-012 a break whose text is gone is named
+ok   BLD-012 a break whose text is on two lines is named
+ok   BLD-012 every stale break is named, not only the first
+ok   BLD-012 a break of two places is accepted when both are there once
+ok   BLD-012 a break whose second place is gone is named
+ok   BLD-012 the tests a break names after its texts are not read as a text
+ok   BLD-013 a break on a function a later migration replaces is named, with both files
+ok   BLD-013 a break on the definition in force is accepted
+ok   BLD-013 a break on a line outside any function is accepted
+ok   BLD-016 a break on a view a later migration replaces is named, with both files
+ok   BLD-016 a break on the view in force is accepted
+ok   BLD-016 a break after a view's end, and one on a view never replaced, are accepted
+ok   BLD-023 a break on what a later migration drops is named, with both files (trigger)
+ok   BLD-023 a break on what a later migration drops is named, with both files (index)
+ok   BLD-023 a break on what a later migration drops is named, with both files (column)
+ok   BLD-023 a break on what a later migration drops is named, with both files (constraint)
+ok   BLD-023 a break on what is in force is accepted (anew)
+ok   BLD-023 a break on what is in force is accepted (other-table)
+ok   BLD-023 a break on what is in force is accepted (switched)
+ok   BLD-023 a break on what is in force is accepted (other-column)
+ok   BLD-023 a break on what is in force is accepted (spoken-of)
+ok   BLD-024 a break behind #[cfg(test)] is named (import)
+ok   BLD-024 a break behind #[cfg(test)] is named (helper)
+ok   BLD-024 a break behind #[cfg(test)] is named (module)
+ok   BLD-024 a break on the program is accepted (before)
+ok   BLD-024 a break on the program is accepted (between)
+ok   BLD-024 a break on the program is accepted (method)
+ok   BLD-024 a break on the program is accepted (after)
+ok   BLD-020 a break script with the whole rule is accepted
+ok   BLD-029 a break script that builds more than it runs is named (every-test)
+ok   BLD-029 a break script that builds more than it runs is named (whole-crate)
+ok   BLD-029 a break script that builds more than it runs is named (words-only)
+ok   BLD-029 a break script that builds more than it runs is named (by-default)
+ok   BLD-029 a break script that builds more than it runs is named (no-crate)
+ok   BLD-029 a break script that builds more than it runs is named (all-crates)
+ok   BLD-029 a break script that builds more than it runs is named (a-star)
+ok   BLD-029 a break script that builds more than it runs is named (with-equals)
+ok   BLD-029 a break script that names its test programs is accepted (named)
+ok   BLD-029 a break script that names its test programs is accepted (default-named)
+ok   BLD-020 a break script without the rule is named
+ok   BLD-020 one that says it and does not count it is named
+ok   BLD-020 one that writes a failed build as a failed test is named
+ok   BLD-020 a build nobody looks at is named
+ok   BLD-020 an install whose release nobody looks at is named
+ok   BLD-020 a last look that takes code that does not build for restored is named
+ok   BLD-020 a break script that builds nothing needs no such rule
+ok   BLD-022 the check for days still to come passes its own cases
+ok   BLD-026 the guard tests leave nothing in the temporary folder
+ok   BLD-026 nor when they are stopped half-way
+ok   BLD-027 the run of breaks caught before passes its own cases
+ok   BLD-030 the look at the packs passes its own cases
+ok   BLD-031 the look at the packs that breaks change passes its own cases
+ok   BLD-032 the look at the SQL that breaks write passes its own cases
+tool tests: 118 passed, 0 failed
+broken SQL: 1345 texts, PostgreSQL takes each
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 2.00s
+     Running tests/orders.rs (target/debug/build/ledgerd/8f1c21078ba28e40/out/orders-8f1c21078ba28e40)
+
+running 59 tests
+test a_file_ended_asks_nobody ... ok
+test a_changed_order_is_asked_about_once ... ok
+test a_file_over_the_day_of_the_registration ... ok
+test a_file_partly_applied_is_applied_again ... ok
+test a_file_warns_as_a_sale_by_hand_does ... ok
+test a_group_split_across_the_file ... ok
+test a_line_finds_its_article_by_id_by_sku_and_by_words ... ok
+test a_known_order_is_found_without_reading_the_others ... ok
+test a_line_not_taxable_needs_its_own_code ... ok
+test a_mapping_refused ... ok
+test a_mapping_says_what_was_sold ... ok
+test a_name_nobody_wrote_and_a_name_twice ... ok
+test a_page_booked_under_its_old_key_says_that_its_record_is_old ... ok
+test a_part_given_back_is_asked_about ... ok
+test a_payout_and_a_delivery_again ... ok
+test a_refund_that_the_payout_said_first ... ok
+test a_refund_the_books_don_t_have ... ok
+test a_reversed_order_stays_out_until_it_is_asked_for ... ok
+test a_source_is_one_word ... ok
+test a_tax_typed_too_low_waits ... ok
+test a_wrong_answer_is_put_right ... ok
+test an_agent_replaces_no_answer_alone ... ok
+test an_agent_s_daily_file_waits_for_a_person ... ok
+test an_answer_by_its_letters ... ok
+test an_answer_put_right_asks_nobody_again ... ok
+test an_id_is_one_order_s ... ok
+test an_order_not_sold_yet_is_skipped ... ok
+test an_order_of_another_shop_is_not_read_out ... ok
+test an_order_of_nothing ... ok
+test an_order_refused_for_want_of_goods_is_tried_again ... ok
+test an_order_s_key_names_its_kind ... ok
+test an_order_sent_abroad ... ok
+test an_order_whose_request_ended_is_asked_again_or_says_who_said_no ... ok
+test an_order_without_tax_adds_up_too ... ok
+test cancelled_before_it_came_in ... ok
+test an_unknown_article_is_asked_once_and_answered_once ... ok
+test cancelled_is_not_given_back ... ok
+test how_many_are_asked_is_no_secret ... ok
+test imp_015_an_order_of_three_rows ... ok
+test imp_016_the_same_file_twice_then_an_overlap ... ok
+test imp_018_a_fault_on_row_2 ... ok
+test imp_017_cancelled_before_shipping_and_after ... ok
+test nothing_of_the_buyers_stays ... ok
+test one_sku_for_all_sizes_stays_so ... ok
+test one_sku_for_three_sizes_is_no_article_s ... ok
+test one_sku_is_one_article_whatever_its_words ... ok
+test sgp_008_the_platform_s_tax_is_booked ... ok
+test orders_of_a_business_that_isnt_registered_name_no_code ... ok
+test shipping_is_a_line_of_its_own_and_goes_back_whole ... ok
+test shipping_is_no_way_round_the_goods ... ok
+test the_buyers_in_a_file_are_personal ... ok
+test sim_022_an_order_that_does_not_add_up_is_asked_about_once ... ok
+test the_day_it_was_paid ... ok
+test the_name_finds_the_order ... ok
+test the_source_typed_differently ... ok
+test the_tax_is_in_the_total_or_the_file_is_refused ... ok
+test till_sales_of_two_shops_are_two_files ... ok
+test two_products_of_one_name_are_two ... ok
+test what_the_file_can_t_say_is_a_fault ... ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 61.42s
+
+# ----
+# exit code: 0
