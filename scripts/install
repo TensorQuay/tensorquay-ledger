@@ -5,7 +5,7 @@
 #   scripts/install --business NAME --time-zone ZONE [--name NAME] [--port PORT] [--bin FOLDER]
 #                   [--https HOST [--https-address ADDRESS] [--https-port PORT]]
 #   scripts/install --from-backup FILE [--page-key FILE | --stolen] [--name NAME] [--port PORT] [...]
-#   scripts/install --remove NAME [--delete-the-record]
+#   scripts/install --remove NAME [--delete-the-record] [--leave-the-agent]
 #
 # --from-backup brings a shop back from its backup (scripts/backup): the file is checked against its SHA-256, restored
 # beside what is there, brought up to this version, and its chain and balances verified; only then does it take the
@@ -33,11 +33,11 @@ usage() {
   echo "usage: scripts/install --business NAME --time-zone ZONE [--name NAME] [--port PORT] [--bin FOLDER]" >&2
   echo "                        [--https HOST [--https-address ADDRESS] [--https-port PORT]] [--fonts FOLDER]" >&2
   echo "       scripts/install --from-backup FILE [--page-key FILE | --stolen] [--name NAME] [--port PORT] [--https ...]" >&2
-  echo "       scripts/install --remove NAME [--delete-the-record]" >&2
+  echo "       scripts/install --remove NAME [--delete-the-record] [--leave-the-agent]" >&2
   exit 64
 }
 
-business=""; zone=""; name="main"; port=7460; bin="$HOME/.local/bin"; remove=""; delete=no
+business=""; zone=""; name="main"; port=7460; bin="$HOME/.local/bin"; remove=""; delete=no; leave=no
 backup=""; page_key=""; page_is_new=no; stolen=no
 https=""; https_address="127.0.0.1"; https_port=7443; fonts_from=""
 while [ $# -gt 0 ]; do
@@ -49,6 +49,7 @@ while [ $# -gt 0 ]; do
     --bin) bin="${2:-}"; shift 2 || usage ;;
     --remove) remove="${2:-}"; shift 2 || usage ;;
     --delete-the-record) delete=yes; shift ;;
+    --leave-the-agent) leave=yes; shift ;;
     --from-backup) backup="${2:-}"; [ -n "$backup" ] || usage; shift 2 || usage ;;
     --page-key) page_key="${2:-}"; [ -n "$page_key" ] || usage; shift 2 || usage ;;
     --stolen) stolen=yes; shift ;;
@@ -71,7 +72,17 @@ docker info >/dev/null 2>&1 || stop 1 "Docker does not answer. Is it running, an
 # --- remove -------------------------------------------------------------------------------------------------------
 if [ -n "$remove" ]; then
   [ -z "$business$zone$backup$page_key" ] && [ $stolen = no ] || usage
+  # what the Agent has of it is taken out first: afterwards nothing here knows any more what that was
+  [ $leave = yes ] || [ ! -f "$folder/agent-plugin.json" ] ||
+    stop 1 "the Agent still works with this Ledger. First: scripts/agent-plugin --name $name --remove
+install: it takes the connector and the profile Bookkeeper out of the Agent. Is the Agent gone, or do they stay there? Then add --leave-the-agent. Nothing was removed"
   docker rm -f "$service" "$db" "$service-init" "$tls" >/dev/null 2>&1
+  # the door to the Agent (scripts/agent-plugin), and its network: the Agent's gateway is taken off it, not stopped
+  for one in $(docker network inspect -f '{{range $id, $c := .Containers}}{{$id}} {{end}}' "$service-agent" 2>/dev/null); do
+    docker network disconnect -f "$service-agent" "$one" >/dev/null 2>&1
+  done
+  docker rm -f "$service-agent" "$service-agent-before" >/dev/null 2>&1
+  docker network rm "$service-agent" >/dev/null 2>&1
   docker network rm "$network" >/dev/null 2>&1
   docker image rm "$own_image" >/dev/null 2>&1
   docker image rm "$next_image" >/dev/null 2>&1
@@ -85,7 +96,7 @@ if [ -n "$remove" ]; then
   fi
   exit 0
 fi
-[ "$delete" = no ] || usage
+[ "$delete$leave" = nono ] || usage
 if [ -n "$backup" ]; then
   # the business and its time zone are in the backup
   [ -z "$business$zone" ] || stop 64 "--from-backup brings the business and its time zone: leave --business and --time-zone out"
@@ -444,6 +455,11 @@ sys.exit(0 if any(r.get('actor') == 'owner' for r in rows) else 1)" 2>/dev/null;
   [ -s "$folder/owner-enrol.url" ] &&
     say "  the owner's enrolment link for the approval page, for 24 hours: $folder/owner-enrol.url"
   say "  the approval page: https://$https:$https_port/approve/<request>, from the link an agent gives"
+fi
+if [ -f "$folder/agent-plugin.json" ]; then
+  # an upgrade makes the proxy's image anew, and the Agent's own makes its gateway anew: neither is seen from the other side
+  in_agent="$(LEDGER_HOME="$home" scripts/agent-plugin --name "$name" --check 2>&1)" ||
+    { say "  the Agent isn't connected as it should be:"; printf '%s\n' "$in_agent" | sed 's/^agent-plugin: /install:     /'; }
 fi
 say "  its settings, passwords and the owner's credential: $folder"
 say "  tql: $bin/tql, with: set -a; . $folder/tql.env; set +a"

@@ -1,0 +1,31 @@
+# evidence: agent-plugin-older-2-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M7/T9b-skill-mutations.sh the front matter has no description the skill passes its budget a command renamed a flag that is not an input an example that does not work on the shop an exit code's meaning swapped an exit code left out no dry run before a change a new key when it commits the agent may approve
+# when: 2026-12-29T23:37:50Z
+# commit: 7bb24f5ee clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T9b-skill-mutations.sh: 10 break(s), 10 with tests that saw them last time
+CAUGHT   the front matter has no description: 1 test(s) fail (asked the tests of last time)
+           the_skill_has_its_front_matter_and_fits_its_budget
+CAUGHT   the skill passes its budget: 1 test(s) fail (asked the tests of last time)
+           the_skill_has_its_front_matter_and_fits_its_budget
+CAUGHT   a command renamed: 1 test(s) fail (asked the tests of last time)
+           every_example_is_answered_by_the_service
+CAUGHT   a flag that is not an input: 1 test(s) fail (asked the tests of last time)
+           every_example_is_answered_by_the_service
+CAUGHT   an example that does not work on the shop: 1 test(s) fail (asked the tests of last time)
+           every_example_is_answered_by_the_service
+CAUGHT   an exit code's meaning swapped: 1 test(s) fail (asked the tests of last time)
+           the_exit_codes_it_names_are_the_services
+CAUGHT   an exit code left out: 1 test(s) fail (asked the tests of last time)
+           the_exit_codes_it_names_are_the_services
+CAUGHT   no dry run before a change: 1 test(s) fail (asked the tests of last time)
+           the_rules_of_the_architecture_are_there
+CAUGHT   a new key when it commits: 1 test(s) fail (asked the tests of last time)
+           the_rules_of_the_architecture_are_there
+CAUGHT   the agent may approve: 1 test(s) fail (asked the tests of last time)
+           the_rules_of_the_architecture_are_there
+restored: the tests pass again on the skill as it is
+breaks: 10 caught (10 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

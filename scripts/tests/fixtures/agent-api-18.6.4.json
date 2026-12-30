@@ -1,0 +1,422 @@
+{
+ "from": "TensorQuay Agent v18.6.4, crates/tqa-gateway/openapi.json, cut to what scripts/agent-plugin asks",
+ "paths": {
+  "/api/v1/admin/connectors": {
+   "get": {
+    "answers": [
+     "200",
+     "401",
+     "403",
+     "503"
+    ],
+    "body": null,
+    "params": []
+   }
+  },
+  "/api/v1/admin/connectors/{name}": {
+   "delete": {
+    "answers": [
+     "204",
+     "400",
+     "401",
+     "403",
+     "404",
+     "409",
+     "422",
+     "503"
+    ],
+    "body": null,
+    "params": [
+     "name",
+     "version",
+     "Idempotency-Key"
+    ]
+   },
+   "put": {
+    "answers": [
+     "200",
+     "201",
+     "400",
+     "401",
+     "403",
+     "409",
+     "422",
+     "503"
+    ],
+    "body": {
+     "$ref": "#/components/schemas/AdminConnectorWrite"
+    },
+    "params": [
+     "name",
+     "Idempotency-Key"
+    ]
+   }
+  },
+  "/api/v1/auth/me": {
+   "get": {
+    "answers": [
+     "200",
+     "400",
+     "401",
+     "403",
+     "404",
+     "409",
+     "413",
+     "429",
+     "503",
+     "504"
+    ],
+    "body": null,
+    "params": []
+   }
+  },
+  "/api/v1/profiles": {
+   "get": {
+    "answers": [
+     "200",
+     "401",
+     "503"
+    ],
+    "body": null,
+    "params": []
+   },
+   "post": {
+    "answers": [
+     "201",
+     "400",
+     "401",
+     "403",
+     "409",
+     "422",
+     "503"
+    ],
+    "body": {
+     "$ref": "#/components/schemas/ProfileWrite"
+    },
+    "params": [
+     "Idempotency-Key"
+    ]
+   }
+  },
+  "/api/v1/profiles/{id}": {
+   "delete": {
+    "answers": [
+     "204",
+     "401",
+     "403",
+     "404",
+     "409",
+     "503"
+    ],
+    "body": null,
+    "params": [
+     "id",
+     "version"
+    ]
+   },
+   "put": {
+    "answers": [
+     "200",
+     "400",
+     "401",
+     "403",
+     "404",
+     "409",
+     "422",
+     "503"
+    ],
+    "body": {
+     "$ref": "#/components/schemas/ProfileWrite"
+    },
+    "params": [
+     "id",
+     "Idempotency-Key"
+    ]
+   }
+  }
+ },
+ "schemas": {
+  "AdminConnectorWrite": {
+   "additionalProperties": false,
+   "properties": {
+    "auth": {
+     "additionalProperties": false,
+     "properties": {
+      "header": {
+       "maxLength": 64,
+       "type": "string"
+      },
+      "required": {
+       "default": false,
+       "type": "boolean"
+      },
+      "scheme": {
+       "default": "none",
+       "enum": [
+        "none",
+        "bearer",
+        "header"
+       ],
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "call_timeout_seconds": {
+     "default": 60,
+     "maximum": 600,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "display_name": {
+     "maxLength": 80,
+     "minLength": 1,
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "enabled_by_default": {
+     "default": false,
+     "type": "boolean"
+    },
+    "secret_ref": {
+     "pattern": "^secrets/[A-Za-z0-9_-]{1,120}$",
+     "type": "string"
+    },
+    "tools": {
+     "additionalProperties": false,
+     "maxProperties": 1,
+     "minProperties": 1,
+     "properties": {
+      "allow": {
+       "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "type": "string"
+       },
+       "maxItems": 256,
+       "minItems": 1,
+       "type": "array",
+       "uniqueItems": true
+      },
+      "deny": {
+       "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "type": "string"
+       },
+       "maxItems": 256,
+       "minItems": 1,
+       "type": "array",
+       "uniqueItems": true
+      }
+     },
+     "type": "object"
+    },
+    "url": {
+     "format": "uri",
+     "maxLength": 2048,
+     "type": "string"
+    },
+    "version": {
+     "minimum": 1,
+     "type": [
+      "integer",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "url"
+   ],
+   "type": "object"
+  },
+  "ProfileWrite": {
+   "additionalProperties": false,
+   "properties": {
+    "busy_policy": {
+     "enum": [
+      "wait",
+      "refuse",
+      null
+     ],
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "connectors": {
+     "items": {
+      "maxLength": 64,
+      "minLength": 1,
+      "type": "string"
+     },
+     "maxItems": 64,
+     "type": "array",
+     "uniqueItems": true
+    },
+    "decision_engine": {
+     "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "description": {
+     "maxLength": 512,
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "display_name": {
+     "maxLength": 64,
+     "minLength": 1,
+     "type": "string"
+    },
+    "instructions": {
+     "maxLength": 16384,
+     "minLength": 1,
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "limits": {
+     "additionalProperties": false,
+     "properties": {
+      "max_output_tokens": {
+       "maximum": 16777216,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "max_steps": {
+       "maximum": 500,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "tool_result_bytes": {
+       "maximum": 262144,
+       "minimum": 1024,
+       "type": "integer"
+      },
+      "wall_clock_secs": {
+       "maximum": 86400,
+       "minimum": 1,
+       "type": "integer"
+      }
+     },
+     "type": "object"
+    },
+    "mcp_servers": {
+     "items": {
+      "maxLength": 64,
+      "minLength": 1,
+      "type": "string"
+     },
+     "maxItems": 8,
+     "type": "array",
+     "uniqueItems": true
+    },
+    "model_route": {
+     "maxLength": 128,
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "name": {
+     "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+     "type": "string"
+    },
+    "reasoning_level": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "maxLength": 64,
+       "minLength": 1,
+       "type": "string"
+      }
+     ]
+    },
+    "shared": {
+     "type": "boolean"
+    },
+    "skills": {
+     "oneOf": [
+      {
+       "enum": [
+        "all",
+        "none"
+       ],
+       "type": "string"
+      },
+      {
+       "items": {
+        "pattern": "^[a-z0-9-]{1,64}$",
+        "type": "string"
+       },
+       "maxItems": 64,
+       "minItems": 1,
+       "type": "array",
+       "uniqueItems": true
+      }
+     ]
+    },
+    "template": {
+     "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "tools": {
+     "items": {
+      "enum": [
+       "read_file",
+       "write_file",
+       "edit_file",
+       "glob",
+       "grep",
+       "read_notes",
+       "write_notes",
+       "shell",
+       "skill",
+       "fetch_url",
+       "computer",
+       "channel_post",
+       "channel_read",
+       "channel_wait",
+       "task_claim",
+       "list_tasks",
+       "send_to_task"
+      ],
+      "type": "string"
+     },
+     "maxItems": 64,
+     "type": [
+      "array",
+      "null"
+     ],
+     "uniqueItems": true
+    },
+    "version": {
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "name",
+    "display_name"
+   ],
+   "type": "object"
+  }
+ }
+}

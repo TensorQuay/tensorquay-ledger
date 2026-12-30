@@ -166,6 +166,8 @@ credential. It never has more access than its person, its changes name both, and
    request on the way out, so the agent's own run never sees it. An administrator allows that address in the agent's
    settings. The address must be https: install the ledger with `--https` ("Over https", above), and have the
    gateway trust the install's `tls-root.crt`.
+   **TensorQuay Agent on the ledger's own machine** needs neither this step nor steps 3, 5 and 6 by hand:
+   [one command](#the-agent-on-the-same-machine) does it for everybody, and each person makes their own key.
 5. **Or as a connector,** where your assistant's settings ask for a web address and a key (an MCP server, in their
    words). Use this instead of step 4. The address is your ledger's own https address with `/mcp/compact` behind it, such
    as `https://ledger.example.com/mcp/compact`; the key is the credential of step 3. The assistant must be able to reach
@@ -177,8 +179,8 @@ credential. It never has more access than its person, its changes name both, and
      role, connect it anew; with `/mcp/compact` you needn't.
    - A connector set up before with `/mcp` goes on working. It is worth changing to `/mcp/compact`.
 6. **Give it the Ledger skill,** `agent/ledger/SKILL.md`, shipped beside `tql`: how to work with the ledger (look
-   first, a dry run before every change, what each answer means, never approve). Add it to the agent's skills, or
-   paste it into a task's instructions.
+   first, a dry run before every change, what each answer means, never approve). Add it to the agent's skills, in a
+   folder named `tensorquay-ledger`, or paste it into a task's instructions.
 7. **Taking it back:** `tql credential revoke --credential <credential_id>` stops that key at once;
    `tql actor disable --actor mei-agent` stops the agent and every key it has. Its history stays. `tql credential
    list` shows the keys that work, whose they are and the hour each was last used. A role that manages access at one
@@ -199,6 +201,41 @@ What holds then:
   cost that was typed.
 - **With step 4, a key that reaches the ledger without the gateway** is only the stand-in the agent's run holds, and the
   ledger refuses it. With step 5 there is no gateway: the connector holds the real key.
+
+### The Agent on the same machine
+
+TensorQuay Agent (18.6 or newer) and the ledger on one machine, under the same user and the same Docker:
+
+```
+scripts/agent-plugin --agent https://agent.example.com --agent-dir <the Agent's installation folder> --token-file <file>
+```
+
+The token is an administrator's, from the Agent under Settings, API tokens. Make it for one day, keep it in a file only you can read
+(`chmod 600`), and delete it afterwards: the command can't. Without `--token-file` you are asked for it. The ledger needs its https address
+(`--https`, "Over https"), as people make their keys there.
+
+- **What it makes:** a small network with one door, through which the Agent reaches the ledger's `/mcp/compact` and nothing else of it; the
+  connector, with a key per person and no shared one; and the profile "Bookkeeper" for everybody, with the ledger's skill in it.
+- **The Agent's gateway is restarted once,** at your word: `--restart`, or `yes` when it asks. Answers in progress are lost and have to be asked for
+  again; it says how many tasks work at that moment. If the gateway doesn't come back with the connector, its file is put back as it was, and it
+  is restarted once more. The copy of the file stays beside it (`gateway.toml.before-ledger-...`).
+  If the power goes while the file is written, it may be cut short: put the newest copy in its place by hand, `cp gateway.toml.before-ledger-... gateway.toml`,
+  and restart the gateway.
+- **Then each person, once:** open `/connect` at the ledger's address and make a key; in the Agent, under Settings, Keys, Keys for connectors, paste
+  it at TensorQuay Ledger. Steps 1 and 2 above come first: the person's agent, and its role.
+- **After an upgrade** of the ledger or the Agent, run it again. It puts right what is out of date and says what that was.
+  `scripts/agent-plugin --check` only looks. `scripts/install` looks too, and says so when the Agent isn't connected.
+  For a program that asks, `--check` ends with 0 when all is in order, 1 when the Agent can't reach the ledger, 2 when that can't be told, and 3 when it can but
+  something isn't as the command made it.
+- **What you changed by hand stays,** and is named: the profile's text, or the block in the Agent's `gateway.toml`. `--overwrite` puts ours back. The model
+  and the tools you chose in the profile are yours, and always stay.
+- **Addresses:** it takes a range that neither this machine nor Docker uses. A network further away it can't see: if yours has the same addresses, name
+  another range with `--subnet 10.44.0.0/29`.
+- **Taking it away:** `scripts/agent-plugin --remove`, and before you remove the ledger itself: `scripts/install --remove` stops while the Agent is set up, and goes on
+  with `--leave-the-agent` where the Agent is gone too. The ledger need not run for it. The keys people saved in the Agent go with the
+  connector; in the ledger they work until you end them (step 7).
+
+`tql` in the Agent's sandbox, and an Agent on another machine, aren't set up by it.
 
 ### What your agent may do
 

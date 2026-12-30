@@ -1,0 +1,61 @@
+# evidence: agent-plugin-breaks-1-3 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/agent-plugin-mutations.sh the network is open to the outside a range of the machine's routes is taken a range of Docker's is taken a second run writes the profile again a change by hand is overwritten what an administrator chose in the profile is lost somebody else's connector is taken for ours a check puts things right a removal takes the block first, and the Agent forgets nothing the skill comes with its front matter
+# when: 2026-12-29T23:31:42Z
+# commit: 7bb24f5ee clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/agent-plugin-mutations.sh: 10 break(s), 0 with tests that saw them last time
+CAUGHT   the network is open to the outside: 11 test(s) fail (asked every test)
+           test_a_block_changed_by_hand_is_named_and_left
+           test_a_connector_deleted_by_hand_comes_back_only_when_asked
+           test_a_new_door_that_does_not_open_leaves_the_old_one
+           test_a_second_run_writes_nothing
+           test_a_shared_key_on_it_is_said_and_taken_off
+           test_an_upgrade_puts_right_what_is_out_of_date
+           test_check_tells_parted_from_unknown_and_from_changed
+           test_check_writes_nothing
+           test_the_first_run_sets_everything_up
+           test_two_ledgers_in_one_agent
+           test_what_was_changed_by_hand_is_named_and_left
+CAUGHT   a range of the machine's routes is taken: 2 test(s) fail (asked every test)
+           test_a_range_can_be_named
+           test_a_range_in_use_is_left_alone
+CAUGHT   a range of Docker's is taken: 2 test(s) fail (asked every test)
+           test_a_range_in_use_is_left_alone
+           test_two_ledgers_in_one_agent
+CAUGHT   a second run writes the profile again: 5 test(s) fail (asked every test)
+           test_a_connector_deleted_by_hand_comes_back_only_when_asked
+           test_a_second_run_writes_nothing
+           test_an_upgrade_puts_right_what_is_out_of_date
+           test_check_writes_nothing
+           test_two_ledgers_in_one_agent
+CAUGHT   a change by hand is overwritten: 4 test(s) fail (asked every test)
+           test_a_block_changed_by_hand_is_named_and_left
+           test_a_connector_deleted_by_hand_comes_back_only_when_asked
+           test_a_shared_key_on_it_is_said_and_taken_off
+           test_what_was_changed_by_hand_is_named_and_left
+CAUGHT   what an administrator chose in the profile is lost: 1 test(s) fail (asked every test)
+           test_an_upgrade_puts_right_what_is_out_of_date
+CAUGHT   somebody else's connector is taken for ours: 2 test(s) fail (asked every test)
+           test_a_connector_of_somebody_else_is_left_alone
+           test_a_tool_server_of_the_same_name_is_seen
+CAUGHT   a check puts things right: 5 test(s) fail (asked every test)
+           test_a_connector_deleted_by_hand_comes_back_only_when_asked
+           test_an_upgrade_puts_right_what_is_out_of_date
+           test_check_tells_parted_from_unknown_and_from_changed
+           test_check_writes_nothing
+           test_two_ledgers_in_one_agent
+CAUGHT   a removal takes the block first, and the Agent forgets nothing: 4 test(s) fail (asked every test)
+           test_a_shared_key_on_it_is_said_and_taken_off
+           test_remove_takes_its_own_and_nothing_else
+           test_remove_works_beside_a_ledger_that_is_gone
+           test_two_ledgers_in_one_agent
+CAUGHT   the skill comes with its front matter: 4 test(s) fail (asked every test)
+           test_an_upgrade_puts_right_what_is_out_of_date
+           test_the_first_run_sets_everything_up
+           test_the_skill_fits_and_begins_with_the_connectors_tools
+           test_what_was_changed_by_hand_is_named_and_left
+restored: the tests pass again on the program as it is
+breaks: 10 caught (0 by the tests of last time, 10 by every test), 0 missed or not run
+# ----
+# exit code: 1

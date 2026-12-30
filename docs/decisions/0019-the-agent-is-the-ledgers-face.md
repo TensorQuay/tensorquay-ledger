@@ -49,6 +49,11 @@ What TensorQuay Agent has, read in its 18.5.0 code and confirmed by its team on 
    - the Ledger's address on the allow-list.
 
    The skill folder is copied by hand, the one manual step, until the Agent's API takes skills.
+
+   **As built (note of 28 December 2026, read in the Agent's 18.6.4).** Its API makes no connector that is plain http or
+   has an authority of its own, so ours is a marked block in its `gateway.toml`, and its gateway is restarted once. The
+   skill is the profile's instructions, so nothing is copied by hand. The environment with `tql` and the allow-list wait
+   for point 6: until then `tql` in a sandbox can't connect. The design: `../design/m8-shop-track.md`, section 38.
 3. **Tools on demand: MCP gains a compact form.** `/mcp/compact` offers three tools that mirror `tql`:
    - `ledger_commands`: the names, with one line each;
    - `ledger_describe`: one command's inputs, example, rules and errors;

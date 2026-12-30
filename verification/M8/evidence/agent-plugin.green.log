@@ -1,0 +1,126 @@
+# evidence: agent-plugin (green)
+# command: bash -c scripts/capped cargo build -q -p tql -p ledger-sim -p ledgerd || exit 1; r=0; scripts/tests/agent_plugin_test.py || r=1; scripts/capped cargo test --no-fail-fast -p ledgerd --test agent_skill --test notes_commands --test agent_runner || r=1; exit $r
+# when: 2026-12-29T23:37:25Z
+# commit: 7bb24f5ee clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+ok   test_a_block_changed_by_hand_is_named_and_left
+ok   test_a_connector_deleted_by_hand_comes_back_only_when_asked
+ok   test_a_connector_of_somebody_else_is_left_alone
+ok   test_a_gateway_that_does_not_come_back_gets_its_file_back
+ok   test_a_gateway_that_stays_away_is_said
+ok   test_a_ledger_without_https_is_stopped_first
+ok   test_a_log_without_its_keys_and_with_its_paths
+ok   test_a_new_door_that_does_not_open_leaves_the_old_one
+ok   test_a_range_can_be_named
+ok   test_a_range_in_use_is_left_alone
+ok   test_a_run_that_is_stopped_puts_the_file_back
+ok   test_a_second_run_writes_nothing
+ok   test_a_shared_key_on_it_is_said_and_taken_off
+ok   test_a_token_others_can_read_is_not_used
+ok   test_a_token_that_is_refused_changes_nothing
+ok   test_a_tool_server_of_the_same_name_is_seen
+ok   test_an_install_is_not_removed_before_its_agent_is
+ok   test_an_older_agent_is_left_alone
+ok   test_an_upgrade_puts_right_what_is_out_of_date
+ok   test_check_tells_parted_from_unknown_and_from_changed
+ok   test_check_writes_nothing
+ok   test_remove_takes_its_own_and_nothing_else
+ok   test_remove_works_beside_a_ledger_that_is_gone
+ok   test_routes_nobody_can_read_ask_for_a_range
+ok   test_the_first_run_sets_everything_up
+ok   test_the_skill_fits_and_begins_with_the_connectors_tools
+ok   test_the_token_goes_to_one_address_only
+ok   test_two_ledgers_in_one_agent
+ok   test_what_the_agents_own_check_refuses_restarts_nothing
+ok   test_what_was_changed_by_hand_is_named_and_left
+ok   test_without_the_word_nothing_is_written
+agent plugin: 31 passed, 0 failed
+   Compiling crossbeam-utils v0.8.23
+   Compiling thiserror v2.0.21
+   Compiling md-5 v0.11.0
+   Compiling ledger-kernel v0.1.0 (./crates/ledger-kernel)
+   Compiling block-padding v0.4.2
+   Compiling crossbeam-queue v0.3.14
+   Compiling rustversion v1.0.23
+   Compiling sqlx-core v0.9.1
+   Compiling crossbeam-epoch v0.9.21
+   Compiling inout v0.2.6
+   Compiling crossbeam-deque v0.8.8
+   Compiling cipher v0.5.2
+   Compiling rayon-core v1.13.0
+   Compiling encoding_rs v0.8.44
+   Compiling time-core v0.1.9
+   Compiling alloc-no-stdlib v2.0.4
+   Compiling deranged v0.5.9
+   Compiling sqlx-postgres v0.9.1
+   Compiling num-conv v0.2.2
+   Compiling powerfmt v0.2.1
+   Compiling time v0.3.55
+   Compiling alloc-stdlib v0.2.4
+   Compiling cpubits v0.1.1
+   Compiling core_detect v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling multiversion_no_op v1.0.0
+   Compiling iana-time-zone v0.1.65
+   Compiling chrono v0.4.46
+   Compiling sqlx v0.9.1
+   Compiling ledger-control v0.1.0 (./crates/ledger-control)
+   Compiling aes v0.9.4
+   Compiling ledger-gate v0.1.0 (./crates/ledger-gate)
+   Compiling rayon v1.12.0
+   Compiling brotli-decompressor v5.0.3
+   Compiling yasna v0.5.2
+   Compiling cbc v0.2.1
+   Compiling ecb v0.2.1
+   Compiling pem v3.0.6
+   Compiling nom v8.0.0
+   Compiling ledger-mod-sales v0.1.0 (./crates/ledger-mod-sales)
+   Compiling ledger-services v0.1.0 (./crates/ledger-services)
+   Compiling ledger-mod-customers v0.1.0 (./crates/ledger-mod-customers)
+   Compiling ledger-mod-stock v0.1.0 (./crates/ledger-mod-stock)
+   Compiling rangemap v1.9.0
+   Compiling weezl v0.2.1
+   Compiling lopdf v0.48.0
+   Compiling ureq v3.5.2
+   Compiling rcgen v0.13.2
+   Compiling ledgerd v0.1.0 (./crates/ledgerd)
+    Finished `test` profile [unoptimized] target(s) in 15.85s
+     Running tests/agent_runner.rs (target/debug/build/ledgerd/0827df514eeae500/out/agent_runner-0827df514eeae500)
+
+running 12 tests
+test a_model_plays_a_task_over_mcp_and_holds_every_check ... ok
+test a_file_over_mcp_is_kept_for_the_person_and_its_bytes_never_reach_the_model ... ok
+test a_model_plays_a_task_through_tql_and_holds_every_check ... ok
+test scored_runs ... ignored, runs a real model: by hand, with LEDGER_SCORED_PLAYERS
+test a_try_whose_runner_kept_nothing_has_no_counts_of_another_try ... ok
+test the_agents_credential_is_never_in_the_kept_run ... ok
+test the_runner_keeps_a_file_only_under_its_own_name_never_over_one_and_only_as_its_digest ... ok
+test the_models_key_goes_as_bearer_and_nowhere_else ... ok
+test the_scores_are_counted_as_the_runs_say ... ok
+test the_twelfth_reply_is_the_last_however_many_tools_it_calls ... ok
+test the_twelfth_tool_call_is_the_last ... ok
+test the_scored_runs_count_a_stand_in_model ... ok
+
+test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.23s
+
+     Running tests/agent_skill.rs (target/debug/build/ledgerd/e1c79bf9c2924ac3/out/agent_skill-e1c79bf9c2924ac3)
+
+running 5 tests
+test the_exit_codes_it_names_are_the_services ... ok
+test the_rules_of_the_architecture_are_there ... ok
+test the_skill_has_its_front_matter_and_fits_its_budget ... ok
+test the_skill_starts_with_business_describe ... ok
+test every_example_is_answered_by_the_service ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.25s
+
+     Running tests/notes_commands.rs (target/debug/build/ledgerd/03879c9e6a16ca68/out/notes_commands-03879c9e6a16ca68)
+
+running 1 test
+test every_command_of_the_notes_is_there_with_its_options ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+# ----
+# exit code: 0

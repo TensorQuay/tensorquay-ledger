@@ -1,0 +1,13 @@
+# evidence: agent-plugin-breaks-1-5 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/agent-plugin-mutations.sh who looks waits for who sets up
+# when: 2026-12-29T23:35:43Z
+# commit: 7bb24f5ee clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/agent-plugin-mutations.sh: 1 break(s), 0 with tests that saw them last time
+CAUGHT   who looks waits for who sets up: 1 test(s) fail (asked every test)
+           test_check_tells_parted_from_unknown_and_from_changed
+restored: the tests pass again on the program as it is
+breaks: 1 caught (0 by the tests of last time, 1 by every test), 0 missed or not run
+# ----
+# exit code: 1

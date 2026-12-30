@@ -1,0 +1,837 @@
+#!/usr/bin/env python3
+"""One command sets the Ledger up in TensorQuay Agent, on one machine (M8, task T14c; docs/OPERATING.md, "The Agent on
+the same machine"; decision 0019, point 2).
+
+  scripts/agent-plugin --agent ADDRESS --agent-dir FOLDER [--name NAME] [--token-file FILE] [--restart] [--overwrite]
+                       [--subnet RANGE] [--connector NAME]
+  scripts/agent-plugin --check [--name NAME] [--token-file FILE]
+  scripts/agent-plugin --remove [--name NAME] [--token-file FILE] [--restart] [--overwrite]
+
+It makes four things: a network of its own, with a door in it that lets the Agent's gateway reach /mcp/compact and nothing
+else of the Ledger; the connector, a marked block in the Agent's gateway.toml, with a key per person and no shared one; and
+the profile "Bookkeeper", whose instructions are the Ledger's skill. It makes no key: each person collects their own.
+
+The gateway reads its file at a start only, so it is restarted, and only at your word: --restart, or "yes" when asked. If it
+doesn't come back with the connector, everything is put back as it was. Run again, it changes nothing and says so. What was
+changed by hand is named and left, unless --overwrite.
+
+--token-file is a personal API token of an administrator of the Agent, in a file only you can read; without it you are asked.
+It is sent to ADDRESS alone, and is in no message and no file of this program. --check without it looks at this machine only.
+Exit 0: in order. 1: something is not, and it says what. 64: it was called wrongly. --check tells more: 1 when the Agent can't reach the
+Ledger, 2 when that can't be told (Docker doesn't answer), 3 when it can, but something isn't as this program made it.
+"""
+import argparse
+import contextlib
+import datetime
+import fcntl
+import getpass
+import hashlib
+import http.client
+import ipaddress
+import json
+import os
+import re
+import signal
+import ssl
+import stat
+import subprocess
+import sys
+import time
+import tomllib
+import urllib.parse
+import uuid
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOME = os.environ.get("LEDGER_HOME") or os.path.expanduser("~/.ledger")
+TOOLS = ["ledger_commands", "ledger_describe", "ledger_run"]
+PORT = 7461
+MOST = 16 * 1024  # what the Agent takes as a profile's instructions
+WAIT = float(os.environ.get("AGENT_PLUGIN_WAIT", "180"))  # seconds a gateway may take to come back
+RANGES = ["10.203.117.0/29", "10.87.214.0/29", "10.149.66.0/29", "172.30.253.0/29", "192.168.213.0/29"]
+CONNECTORS, PROFILES = "/api/v1/admin/connectors", "/api/v1/profiles"
+
+
+class Stop(Exception):
+    """It can't go on, and why, in words for a person."""
+
+    def __init__(self, said, code=1):
+        super().__init__(said)
+        self.code = code
+
+
+class Parted(Stop):
+    """It can't go on, as the way from the Agent to the Ledger is broken: a check knows the answer all the same."""
+
+
+def say(said):
+    print(f"agent-plugin: {said}", flush=True)
+
+
+def digest(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+# --- Docker -----------------------------------------------------------------------------------------------------------
+
+
+def docker(*words, may_fail=False):
+    try:
+        done = subprocess.run(["docker", *words], capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as problem:
+        raise Stop("Docker does not answer. Is it running, and is DOCKER_HOST set?") from problem
+    if done.returncode and not may_fail:
+        raise Stop(f"docker {words[0]} failed: {clean(done.stderr)[-300:]}")
+    return done
+
+
+def inspect(kind, name):
+    done = docker(kind, "inspect", name, may_fail=True)
+    return json.loads(done.stdout)[0] if done.returncode == 0 else None
+
+
+def clean(text):
+    """A log's or a server's words without anything that could be a key."""
+    text = re.sub(r"(?i)(bearer\s+)\S+", r"\1...", text)
+    # a long path is no key, and it is often what says where the fault is
+    kept = lambda run: run[0] if run[0].startswith("/") and run[0].count("/") > 2 else "..."
+    return re.sub(r"[A-Za-z0-9_+/=-]{32,}", kept, text).strip()
+
+
+# --- the Agent's interface --------------------------------------------------------------------------------------------
+
+
+class Agent:
+    """The Agent, asked as its administrator. No redirect is followed and no proxy used: the token goes to this address."""
+
+    def __init__(self, address, token):
+        parts = urllib.parse.urlsplit(address)
+        try:
+            port = parts.port
+        except ValueError:
+            port = -1
+        if parts.scheme not in ("http", "https") or not parts.hostname or parts.username or parts.path.strip("/") or parts.query or port == -1:
+            raise Stop("--agent is the address people open the Agent at, such as https://agent.example.com, and nothing after it", 64)
+        if parts.scheme == "http" and parts.hostname not in ("127.0.0.1", "localhost", "::1"):
+            raise Stop("--agent is plain http and not this machine: the token would travel in clear. Give the https address", 64)
+        self.address, self.parts, self.token = address.rstrip("/"), parts, token
+
+    def ask(self, method, path, body=None):
+        """The status and the answer. A failure to answer is an OSError."""
+        kind = http.client.HTTPConnection
+        more = {}
+        if self.parts.scheme == "https":
+            kind, more = http.client.HTTPSConnection, {"context": ssl.create_default_context()}
+        line = kind(self.parts.hostname, self.parts.port, timeout=20, **more)
+        headers = {"Authorization": f"Bearer {self.token}", "Accept": "application/json"}
+        if method != "GET":
+            headers["Idempotency-Key"] = str(uuid.uuid4())
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        try:
+            line.request(method, path, json.dumps(body) if body is not None else None, headers)
+            answer = line.getresponse()
+            text = answer.read(8 * 1024 * 1024)
+        except http.client.HTTPException as problem:
+            raise OSError("no HTTP answer") from problem
+        finally:
+            line.close()
+        try:
+            return answer.status, json.loads(text) if text else {}
+        except ValueError:
+            return answer.status, {}
+
+    def need(self, method, path, body=None):
+        try:
+            status, said = self.ask(method, path, body)
+        except OSError as problem:
+            raise Stop(f"the Agent does not answer at {self.address}: {clean(str(problem))}") from problem
+        if 200 <= status < 300:
+            return said
+        error = said.get("error") if isinstance(said, dict) else None
+        code = clean(str((error or {}).get("code", "")))
+        if 300 <= status < 400:
+            raise Stop(f"{self.address} sends elsewhere: give the address people end at. The token was not sent on")
+        if status == 401:
+            raise Stop("the Agent refused the token: it is wrong, has expired or was revoked")
+        if status == 403:
+            raise Stop("the Agent refused: the token must be an administrator's")
+        if status in (404, 405) and method == "GET":
+            raise Stop(f"this Agent has no {path}: it is older than 18.6, or not TensorQuay Agent. Nothing was changed")
+        raise Stop(f"the Agent refused {method} {path.split('?')[0]}: {status} {code}".rstrip())
+
+    def running(self):
+        """How many tasks work on a step now, where it tells."""
+        with contextlib.suppress(OSError):
+            _, said = self.ask("GET", "/readyz?detail=1")
+            if isinstance(said, dict) and isinstance(said.get("runs_active"), int):
+                return said["runs_active"]
+        return None
+
+
+def token_of(options):
+    if options.token_file:
+        try:
+            with open(options.token_file, encoding="utf-8") as file:
+                about = os.fstat(file.fileno())
+                if about.st_uid != os.getuid() or stat.S_IMODE(about.st_mode) & 0o077:
+                    raise Stop(f"others can read {options.token_file}: chmod 600 it, and make a new token, as this one was open")
+                token = file.read(4096).strip()
+        except (OSError, UnicodeDecodeError) as problem:
+            raise Stop(f"the token's file {options.token_file} cannot be read") from problem
+    elif sys.stdin.isatty():
+        token = getpass.getpass("The Agent's API token (an administrator's; it is not shown): ").strip()
+    else:
+        raise Stop("give the token by --token-file: nobody is here to type it", 64)
+    if not re.fullmatch(r"tqa_pat_[A-Za-z0-9_-]{43}", token):
+        raise Stop("that is not a personal API token of the Agent (Settings, API tokens): it begins with tqa_pat_")
+    return token
+
+
+# --- the set-up -------------------------------------------------------------------------------------------------------
+
+
+class Plugin:
+    def __init__(self, options):
+        self.options = options
+        name = self.name = options.name
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,30}", name):
+            raise Stop(f"the name {name} is not lower-case letters, digits and -, up to 31", 64)
+        self.folder = os.path.join(HOME, name)
+        self.service, self.inner = f"ledger-{name}", f"ledger-{name}"
+        self.network = self.door = f"ledger-{name}-agent"
+        self.old_door = f"{self.door}-before"
+        self.note_file = os.path.join(self.folder, "agent-plugin.json")
+        self.note = self.read_note()
+        self.connector = options.connector or self.note.get("connector") or ("ledger" if name == "main" else "ledger_" + name.replace("-", "_"))
+        if not re.fullmatch(r"[a-z](?:[a-z0-9]|_(?!_|$)){0,15}", self.connector):
+            raise Stop(f"the Agent takes no connector named {self.connector} (16 letters, digits and single _): name it with --connector", 64)
+        if self.note.get("connector", self.connector) != self.connector:
+            raise Stop(f"it is set up as {self.note['connector']}: --remove first, then set it up as {self.connector}")
+        self.profile = "ledger-bookkeeper" + ("" if name == "main" else f"-{name}")
+        self.marks = (f'# >>> TensorQuay Ledger "{name}": made by scripts/agent-plugin, change nothing down to its end', f'# <<< TensorQuay Ledger "{name}"')
+        self.agent, self.gateway, self.changed = None, None, False
+
+    # what it made, without a secret
+    def read_note(self):
+        try:
+            with open(self.note_file, encoding="utf-8") as file:
+                return json.load(file)
+        except FileNotFoundError:
+            return {}
+        except (OSError, ValueError) as problem:
+            raise Stop(f"{self.note_file} cannot be read: it says what was made in the Agent") from problem
+
+    def keep(self, **more):
+        self.note.update(more)
+        beside = self.note_file + ".new"
+        with open(os.open(beside, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as file:
+            json.dump(self.note, file, indent=2, sort_keys=True)
+        os.replace(beside, self.note_file)
+
+    def did(self, said):
+        self.changed = True
+        say(said)
+
+    # --- what there is
+
+    def find_ledger(self):
+        if not os.path.isdir(self.folder):
+            raise Stop(f"there is no Ledger {self.name} on this machine ({self.folder}): scripts/install makes one")
+        ledger, proxy = inspect("container", self.service), inspect("container", f"{self.service}-tls")
+        if not ledger:
+            raise Stop(f"the Ledger {self.name} does not run: scripts/install --name {self.name} ... starts it")
+        public = next((one.split("=", 1)[1] for one in ledger["Config"].get("Env") or [] if one.startswith("LEDGER_PUBLIC_URL=")), "")
+        if not public or not proxy:
+            raise Stop("this Ledger has no https address, so nobody could collect a key at /connect: run scripts/install with --https first")
+        self.public, self.image, self.user = public.rstrip("/"), proxy["Image"], proxy["Config"].get("User") or "0:0"
+
+    def find_gateway(self):
+        folder = self.options.agent_dir or self.note.get("agent_dir")
+        if not folder:
+            raise Stop("--agent-dir is the Agent's installation folder, the one with its gateway.toml", 64)
+        self.agent_dir = os.path.realpath(folder)
+        self.toml = os.path.join(self.agent_dir, "gateway.toml")
+        self.read_toml()
+        found = []
+        for one in docker("ps", "-a", "-q", "--filter", "label=com.docker.compose.service=gateway").stdout.split():
+            about = inspect("container", one)
+            for mount in (about or {}).get("Mounts") or []:
+                if mount.get("Source") and os.path.realpath(mount["Source"]) == self.toml:
+                    found.append((about, mount["Destination"]))
+        if len(found) != 1:
+            raise Parted(f"{len(found) or 'no'} gateway of this Docker reads {self.toml}: the Agent and the Ledger must run on one machine, under the same user")
+        self.gateway, self.inside = found[0]
+
+    def read_toml(self):
+        try:
+            with open(self.toml, encoding="utf-8", newline="") as file:
+                self.text = file.read()
+            self.parsed = tomllib.loads(self.text)
+        except (OSError, UnicodeDecodeError) as problem:
+            raise Stop(f"{self.toml} cannot be read") from problem
+        except tomllib.TOMLDecodeError as problem:
+            raise Stop(f"{self.toml} is not valid as it stands: mend it first. Nothing was changed") from problem
+
+    def block(self):
+        """Our block as it stands in the file, or None."""
+        first, last = self.text.find(self.marks[0]), self.text.find(self.marks[1])
+        if first < 0 and last < 0:
+            return None
+        if first < 0 or last < first or self.text.count(self.marks[0]) != 1 or self.text.count(self.marks[1]) != 1:
+            raise Stop(f"the marks of our block in {self.toml} are not one pair any more: put them right by hand first")
+        return self.text[first : last + len(self.marks[1])]
+
+    def without_block(self):
+        block = self.block()
+        return self.text if block is None else self.text.replace(block + "\n", "", 1).replace(block, "", 1)
+
+    def addresses(self, network):
+        """The door's address and the gateway's, by the network's range."""
+        hosts = list(ipaddress.ip_network(network["IPAM"]["Config"][0]["Subnet"]).hosts())
+        return str(hosts[1]), str(hosts[2])
+
+    def wanted_block(self, door):
+        shown = "TensorQuay Ledger" + ("" if self.name == "main" else f" ({self.name})")
+        lines = [
+            self.marks[0],
+            "[[connectors]]",
+            f'name = "{self.connector}"',
+            f'display_name = "{shown}"',
+            f'url = "http://{door}:{PORT}/mcp/compact"',
+            "insecure_http = true  # on a network of this machine's own, with nobody else in it",
+            'auth = { scheme = "bearer", required = true }  # each person their own key: no secret_ref, ever',
+            f"tools = {{ allow = {json.dumps(TOOLS)} }}",
+            "call_timeout_seconds = 60",
+            "enabled = true",
+            "enabled_by_default = false",
+            self.marks[1],
+        ]
+        return "\n".join(lines)
+
+    def skill(self):
+        with open(os.path.join(ROOT, "agent", "ledger", "SKILL.md"), encoding="utf-8") as file:
+            text = file.read()
+        body = re.sub(r"\A---\n.*?\n---\n", "", text, count=1, flags=re.S).strip()
+        if not body or len(body.encode()) > MOST:
+            raise Stop(f"agent/ledger/SKILL.md is {len(body.encode())} bytes: the Agent takes 1 to {MOST}")
+        return body
+
+    def caddyfile(self):
+        return "\n".join(
+            [
+                "{",
+                "\tadmin off",
+                "\tauto_https off",
+                "\tpersist_config off",
+                "}",
+                f"http://:{PORT} {{",
+                "\t@door path /mcp/compact",
+                "\thandle @door {",
+                "\t\trewrite * /mcp/compact",
+                f"\t\treverse_proxy {self.service}:7460",
+                "\t}",
+                "\thandle {",
+                "\t\trespond 404",
+                "\t}",
+                "}",
+                "",
+            ]
+        )
+
+    def door_sign(self):
+        return digest(f"{self.image}\n{self.user}\n{self.caddyfile()}")
+
+    def connected(self):
+        return self.network in ((self.gateway or {}).get("NetworkSettings") or {}).get("Networks", {})
+
+    def look(self):
+        """What isn't in order on this machine: a list of (part, what about it). Parts: network, door, gateway, block."""
+        found = []
+        network, door = inspect("network", self.network), inspect("container", self.door)
+        if network and (network.get("Labels") or {}).get("ledger.agent") != self.name:
+            raise Stop(f"a network {self.network} is there that this program did not make: take it away or rename it first")
+        if network and not network.get("Internal"):
+            raise Parted(f"the network {self.network} is open to the outside: --remove, then set it up again")
+        if not network:
+            found.append(("network", "is not there"))
+        if not door:
+            found.append(("door", "is not there"))
+        elif not door["State"].get("Running"):
+            found.append(("door", "does not run"))
+        elif (door["Config"].get("Labels") or {}).get("ledger.door") != self.door_sign():
+            found.append(("door", "is out of date"))
+        if not self.connected():
+            found.append(("gateway", "is not on the Ledger's network"))
+        self.at = self.addresses(network) if network else (None, None)
+        block = self.block()
+        if block is None:
+            found.append(("block", "was deleted by hand" if self.note.get("block") else "is not there"))
+        elif not network or block != self.wanted_block(self.at[0]):
+            ours = digest(block) == self.note.get("block")
+            found.append(("block", "is out of date" if ours else "was changed by hand"))
+        return found
+
+    def parts_them(self, part, said):
+        """Whether the Agent can't reach the Ledger by this. A door of an earlier version still opens, and a longer time limit in the block hurts nobody."""
+        if part == "door":
+            return said != "is out of date"
+        if part == "block":
+            with contextlib.suppress(tomllib.TOMLDecodeError, KeyError, IndexError):
+                (entry,) = tomllib.loads(self.block() or "")["connectors"]
+                return entry.get("url") != f"http://{self.at[0]}:{PORT}/mcp/compact" or not entry.get("enabled")
+            return True
+        return part != "profile"
+
+    def named_elsewhere(self):
+        """Another connector or tool server of our name in the Agent's file."""
+        rest = tomllib.loads(self.without_block())
+        servers = (rest.get("mcp") or {}).get("servers") or []
+        return any(one.get("name") == self.connector for one in [*(rest.get("connectors") or []), *servers] if isinstance(one, dict))
+
+    def live(self):
+        found = self.agent.need("GET", CONNECTORS).get("items") or []
+        return next((one for one in found if one.get("name") == self.connector), None)
+
+    def live_right(self, live):
+        return bool(
+            live
+            and live.get("url") == f"http://{self.at[0]}:{PORT}/mcp/compact"
+            and live.get("enabled")
+            and (live.get("auth") or {}).get("scheme") == "bearer"
+            and (live.get("auth") or {}).get("required") is True
+            and not live.get("secret_ref")
+            and sorted((live.get("tools") or {}).get("allow") or []) == sorted(TOOLS)
+        )
+
+    def live_profile(self):
+        found = self.agent.need("GET", PROFILES).get("items") or []
+        return next((one for one in found if one.get("shared") and one.get("name") == self.profile), None)
+
+    def look_there(self):
+        """The same in the Agent: (part, what about it), after look()."""
+        found = []
+        self.conn, self.prof = self.live(), self.live_profile()
+        ours = self.block() is not None or "block" in self.note
+        if self.named_elsewhere() or (self.conn and not ours):
+            raise Stop(f"the Agent has a connector or a tool server {self.connector} already, which this program did not make. Nothing was changed: --connector gives ours another name")
+        if not self.conn:
+            found.append(("connector", "was deleted by hand" if self.note.get("loaded") else "is not loaded"))
+        elif self.conn.get("secret_ref"):
+            found.append(("connector", "has a shared key: whoever has no key of their own acts by it (changed by hand)"))
+        elif not self.live_right(self.conn):
+            found.append(("connector", "was changed by hand" if self.block() == self.wanted_block(self.at[0] or "") and self.note.get("loaded") else "is out of date"))
+        if not self.prof:
+            found.append(("profile", "was deleted by hand" if self.note.get("profile") else "is not there"))
+        elif self.prof.get("instructions") != self.skill() or self.connector not in (self.prof.get("connectors") or []):
+            known = digest(self.prof.get("instructions") or "") == self.note.get("instructions")
+            if not self.note.get("profile"):
+                raise Stop(f"the Agent has a shared profile {self.profile} already, which this program did not make. Nothing was changed")
+            if known and self.connector in (self.prof.get("connectors") or []):
+                found.append(("profile", "has the skill of an earlier Ledger"))
+            else:
+                found.append(("profile", "was changed by hand"))
+        return found
+
+    # --- what it does
+
+    def may_restart(self, why):
+        """The word for a restart, asked before anything is written."""
+        count = self.agent.running()
+        lost = "Answers in progress are lost and have to be asked for again"
+        if count is not None:
+            lost += f": {count} task{' works' if count == 1 else 's work'} on a step now"
+        say(f"the Agent's gateway must be restarted {why}. {lost}")
+        if self.options.restart:
+            return
+        if sys.stdin.isatty() and input('agent-plugin: restart it? Type "yes": ').strip().lower() == "yes":
+            return
+        raise Stop("nothing was changed. Run it again with --restart when it suits")
+
+    def free_range(self):
+        """A range that neither this machine's routes nor Docker's networks use."""
+        try:
+            said = subprocess.run(["ip", "-4", "-o", "route", "show", "table", "all"], capture_output=True, text=True, timeout=20, check=True).stdout
+        except (OSError, subprocess.SubprocessError):
+            said = ""
+        if not said.strip() and not self.options.subnet:
+            raise Stop("this machine's routes cannot be read (ip route): give a range nobody uses with --subnet, such as 10.203.117.0/29")
+        used = []
+        for line in said.splitlines():
+            for word in line.split()[:2]:
+                with contextlib.suppress(ValueError):
+                    used.append(ipaddress.ip_network(word, strict=False))
+        for one in docker("network", "ls", "-q").stdout.split():
+            for config in ((inspect("network", one) or {}).get("IPAM") or {}).get("Config") or []:
+                with contextlib.suppress(ValueError, KeyError):
+                    used.append(ipaddress.ip_network(config["Subnet"], strict=False))
+        used = [one for one in used if one.version == 4 and one.prefixlen]
+        free = lambda one: not any(one.overlaps(other) for other in used)
+        if self.options.subnet:
+            try:
+                asked = ipaddress.ip_network(self.options.subnet)
+            except ValueError as problem:
+                raise Stop("--subnet is a range such as 10.203.117.0/29", 64) from problem
+            if asked.version != 4 or not asked.is_private or not 16 <= asked.prefixlen <= 29:
+                raise Stop("--subnet is a private range of 8 addresses or more, such as 10.203.117.0/29", 64)
+            if not free(asked):
+                raise Stop(f"{asked} is in use on this machine or in Docker: choose another. Nothing was changed")
+            return asked
+        for one in map(ipaddress.ip_network, RANGES):
+            if free(one):
+                return one
+        raise Stop("every range this program knows is in use here: give one nobody uses with --subnet")
+
+    def make_ground(self, parts):
+        """The network, the door and the gateway's place in it. What was made is undone if a later step fails."""
+        if "network" in parts:
+            subnet = self.free_range()
+            first = str(next(subnet.hosts()))
+            docker("network", "create", "--internal", "--subnet", str(subnet), "--gateway", first, "--label", f"ledger.agent={self.name}", self.network)
+            self.undo.append(self.drop_network)
+            self.keep(subnet=str(subnet), network=self.network)
+            self.did(f"made the network {self.network} ({subnet}), closed to the outside")
+        self.at = self.addresses(inspect("network", self.network))
+        if "network" in parts or "door" in parts:
+            self.make_door()
+        if "gateway" in parts or "network" in parts:
+            docker("network", "connect", "--ip", self.at[1], self.network, self.gateway["Id"])
+            self.undo.append(self.leave_network)
+            self.did("the Agent's gateway is on the Ledger's network")
+
+    def make_door(self):
+        config = os.path.join(self.folder, "agent-door.Caddyfile")
+        there = inspect("container", self.door)
+        if not there and inspect("container", self.old_door):
+            # a run that was cut off while it made the door anew
+            docker("rename", self.old_door, self.door)
+            there = inspect("container", self.door)
+        if there and (there["Config"].get("Labels") or {}).get("ledger.door") == self.door_sign():
+            docker("start", self.door)
+            self.await_door()
+        else:
+            before = None
+            if there:
+                with contextlib.suppress(FileNotFoundError), open(config, encoding="utf-8") as file:
+                    before = file.read()
+                docker("rm", "-f", self.old_door, may_fail=True)
+                docker("rename", self.door, self.old_door)
+                docker("stop", self.old_door)
+            try:
+                self.new_door(config, self.caddyfile())
+            except BaseException as problem:
+                docker("rm", "-f", self.door, may_fail=True)
+                if not there:
+                    raise
+                if before is not None:
+                    self.write_config(config, before)
+                docker("rename", self.old_door, self.door, may_fail=True)
+                back = docker("start", self.door, may_fail=True).returncode == 0
+                raise Stop(f"{problem or 'it was stopped'}\nThe door of before {'is back' if back else 'does not start either'}") from problem
+            if not there:
+                self.undo.append(lambda: docker("rm", "-f", self.door, may_fail=True))
+        docker("rm", "-f", self.old_door, may_fail=True)
+        self.did(f"{'made the door anew' if there else 'made the door'}: only /mcp/compact of the Ledger, at {self.at[0]}")
+
+    def write_config(self, config, text):
+        with open(os.open(config, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as file:
+            file.write(text)
+
+    def new_door(self, config, text):
+        self.write_config(config, text)
+        hard = ["--user", self.user, "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pull", "never", "--read-only", "--tmpfs", "/data"]
+        docker("create", "--name", self.door, *hard, "--restart", "unless-stopped", "--network", self.network, "--ip", self.at[0],
+               "-v", f"{config}:/etc/caddy/Caddyfile:ro", "--label", f"ledger.door={self.door_sign()}", self.image)
+        docker("network", "connect", self.inner, self.door)
+        docker("start", self.door)
+        self.await_door()
+
+    def await_door(self):
+        # without a key the Ledger itself says 401 there: the way is whole
+        until = time.monotonic() + min(WAIT, 30)
+        while True:
+            said = docker("exec", self.door, "wget", "-q", "-O", "/dev/null", "--post-data", "", f"http://127.0.0.1:{PORT}/mcp/compact", may_fail=True)
+            if "401" in said.stderr:
+                break
+            if time.monotonic() > until:
+                raise Stop(f"the Ledger does not answer through its door: {clean(said.stderr)[-200:]}")
+            time.sleep(0.5)
+
+    def leave_network(self):
+        docker("network", "disconnect", "-f", self.network, self.gateway["Id"], may_fail=True)
+
+    def drop_network(self):
+        docker("network", "rm", self.network, may_fail=True)
+
+    def write_toml(self, text):
+        """In place: the file keeps its owner and mode, and stays the one the container has mounted."""
+        try:
+            tomllib.loads(text)
+        except tomllib.TOMLDecodeError as problem:
+            raise Stop(f"{self.toml} would not be valid with our block. Nothing was changed there") from problem
+        with open(self.toml, "r+", encoding="utf-8", newline="") as file:
+            file.write(text)
+            file.truncate()
+            file.flush()
+            os.fsync(file.fileno())
+        self.read_toml()
+
+    def checked(self):
+        """What the Agent's own check says of its file: None when it is content."""
+        done = docker("exec", self.gateway["Id"], "/tqa-gateway", "check", self.inside, may_fail=True)
+        return None if done.returncode == 0 else clean(done.stderr + done.stdout)[-300:] or "no reason given"
+
+    def back(self, ready):
+        """Whether the gateway comes back in time, with what is asked of it."""
+        until = time.monotonic() + WAIT
+        while time.monotonic() < until:
+            with contextlib.suppress(Stop):
+                if ready():
+                    return True
+            time.sleep(min(1.0, WAIT / 20))
+        return False
+
+    def restart_with(self, text, ready, what):
+        """The Agent's file changed and the gateway restarted; or, if it isn't `ready` in time, both as they were."""
+        if not os.access(self.toml, os.W_OK):
+            raise Stop(f"{self.toml} cannot be written by this user")
+        before, fault = self.text, self.checked()
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        copy = f"{self.toml}.before-ledger-{stamp}"
+        with open(os.open(copy, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8", newline="") as file:
+            file.write(before)
+        say(f"kept a copy of the Agent's file: {copy}")
+        restarted, came = False, False
+        since = str(int(time.time()))
+        try:
+            self.write_toml(text)
+            problem = self.checked()
+            if problem and not fault:
+                raise Stop(f"the Agent's own check refuses {what}: {problem}")
+            restarted = True
+            docker("restart", self.gateway["Id"])
+            came = self.back(ready)
+            if not came:
+                raise Stop(f"the gateway did not come back with {what} within {WAIT:.0f} seconds")
+        except BaseException as problem:
+            if came:
+                raise
+            told = str(problem) if isinstance(problem, Stop) else "it was stopped"
+            if restarted:
+                lines = [clean(one) for one in docker("logs", "--since", since, "--tail", "200", self.gateway["Id"], may_fail=True).stderr.splitlines()]
+                bad = [one for one in lines if re.search(r"ERROR|WARN|error|refused|invalid", one)][-5:]
+                told += "".join(f"\n  its log: {one[:300]}" for one in bad)
+            self.write_toml(before)
+            if restarted:
+                docker("restart", self.gateway["Id"], may_fail=True)
+                if not self.back(lambda: self.agent.need("GET", "/api/v1/auth/me")):
+                    raise Stop(f"{told}\nIts file is as it was, but the gateway does not answer yet: look at docker logs {self.gateway['Name'].strip('/')}") from problem
+            raise Stop(f"{told}\nThe Agent's file is as it was{', and its gateway answers again' if restarted else ''}") from problem
+
+    def with_block(self):
+        rest = self.without_block()
+        if rest and not rest.endswith("\n"):
+            rest += "\n"
+        return rest + self.wanted_block(self.at[0]) + "\n"
+
+    def set_up(self):
+        overwrite = self.options.overwrite
+        parts = dict(self.look())
+        there = dict(self.look_there())
+        if self.options.subnet and "network" not in parts and self.options.subnet != self.note.get("subnet"):
+            raise Stop(f"the network has the range {self.note.get('subnet')}: --remove first, then set it up with --subnet. Everybody collects a new key then")
+        left = []
+        hand = lambda said: "by hand" in said and not overwrite
+        if hand(parts.get("block", "")):
+            left.append(f"our block in {self.toml} {parts.pop('block')}")
+            there.pop("connector", None)
+        elif hand(there.get("connector", "")):
+            left.append(f"the connector {self.connector} {there.pop('connector')}")
+        if hand(there.get("profile", "")):
+            left.append(f"the profile {self.profile} {there.pop('profile')}")
+        anew = "by hand" in there.get("connector", "") or "by hand" in parts.get("block", "")
+        restart = "block" in parts or "connector" in there
+        if restart:
+            self.may_restart("to read the connector")
+        self.undo = []
+        try:
+            self.make_ground(parts)
+            if restart:
+                if anew:
+                    # the Agent remembers an entry somebody changed or deleted, as long as the same one stands in its file
+                    self.take_connector()
+                block = self.wanted_block(self.at[0])
+                self.restart_with(self.with_block(), lambda: self.live_right(self.live()), "the connector")
+                self.keep(block=digest(block), loaded=True, connector=self.connector, agent=self.agent.address, agent_dir=self.agent_dir)
+                self.did(f"the Agent has the connector {self.connector}: a key per person, no shared one")
+        except BaseException:
+            for step in reversed(self.undo):
+                with contextlib.suppress(Stop):
+                    step()
+            if self.undo and "block" not in self.note:
+                with contextlib.suppress(FileNotFoundError):
+                    os.remove(self.note_file)
+            raise
+        if "block" not in self.note and self.block() == self.wanted_block(self.at[0]):
+            self.keep(block=digest(self.block()), loaded=True, connector=self.connector, agent=self.agent.address, agent_dir=self.agent_dir)
+        if "profile" in there:
+            self.write_profile()
+        elif self.prof and "profile" not in self.note:
+            self.keep(profile=self.prof["id"], instructions=digest(self.prof["instructions"]))
+        for one in left:
+            say(f"left as it is: {one}. --overwrite puts ours in its place")
+        if not self.changed and not left:
+            say("nothing to change: the Ledger is set up in the Agent")
+        self.last_words()
+        return 1 if left else 0
+
+    def write_profile(self):
+        """Our text and our connector; whatever else an administrator chose in it stays, such as the model."""
+        text = self.skill()
+        if self.prof:
+            body = {k: v for k, v in self.prof.items() if k not in ("id", "shared", "updated_at", "usable", "unusable_field")}
+            body["instructions"] = text
+            body["connectors"] = [*[one for one in self.prof.get("connectors") or [] if one != self.connector], self.connector]
+            made = self.agent.need("PUT", f"{PROFILES}/{self.prof['id']}", body)
+            self.did("the profile Bookkeeper has this Ledger's skill now")
+        else:
+            made = self.agent.need("POST", PROFILES, {
+                "name": self.profile,
+                "display_name": "Bookkeeper" + ("" if self.name == "main" else f" ({self.name})"),
+                "description": "Works with the business's TensorQuay Ledger: stock, sales, customers, money and reports.",
+                "instructions": text,
+                "connectors": [self.connector],
+                "shared": True,
+            })
+            self.did("the Agent has the profile Bookkeeper, for everybody")
+        self.keep(profile=made["id"], instructions=digest(text))
+
+    def last_words(self):
+        say(f"each person, once: open {self.public}/connect and make a key for their agent; then in the Agent, under Settings, Keys,")
+        say("  Keys for connectors, paste it at TensorQuay Ledger. A task of theirs with the profile Bookkeeper then works in the Ledger")
+        say(f"delete the token you gave now ({self.agent.address}, Settings, API tokens): it can do whatever its administrator can")
+
+    def take_connector(self):
+        """The connector out of the Agent and then out of its file, in this order: the Agent remembers a deleted entry until it starts
+        with a file that lacks it, and would skip ours at the next set-up."""
+        live = self.live()
+        if live:
+            self.agent.need("DELETE", f"{CONNECTORS}/{self.connector}?version={live['version']}")
+            self.did(f"took the connector {self.connector} out of the Agent, with the keys people had saved for it")
+        if self.block() is not None:
+            self.restart_with(self.without_block(), lambda: self.agent.need("GET", "/api/v1/auth/me"), "its file without our block")
+            self.did("took our block out of the Agent's file")
+        self.note.pop("block", None)
+        self.keep(loaded=False)
+
+    def remove(self):
+        if not self.note and self.block() is None:
+            say("nothing to remove: this program made nothing here")
+            return 0
+        prof, block = self.live_profile(), self.block()
+        left = []
+        if block is not None and digest(block) != self.note.get("block") and not self.options.overwrite:
+            raise Stop(f"our block in {self.toml} was changed by hand. --overwrite takes it away all the same. Nothing was changed")
+        if block is not None:
+            self.may_restart("to forget the connector")
+        if prof and prof.get("id") == self.note.get("profile"):
+            if digest(prof.get("instructions") or "") == self.note.get("instructions") or self.options.overwrite:
+                self.agent.need("DELETE", f"{PROFILES}/{prof['id']}?version={prof['version']}")
+                self.did("took the profile Bookkeeper away")
+            else:
+                left.append(f"the profile {self.profile} was changed by hand")
+        if "block" in self.note or block is not None:
+            self.take_connector()
+        if self.connected():
+            self.leave_network()
+        for one in (self.door, self.old_door):
+            docker("rm", "-f", one, may_fail=True)
+        network = inspect("network", self.network)
+        if network and (network.get("Labels") or {}).get("ledger.agent") == self.name:
+            docker("network", "rm", self.network)
+            self.did("took the door and the network away")
+        for file in (self.note_file, os.path.join(self.folder, "agent-door.Caddyfile")):
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(file)
+        for one in left:
+            say(f"left as it is: {one}")
+        say("the keys people made at /connect still open the Ledger: tql credential list shows them, tql credential revoke ends one")
+        return 1 if left else 0
+
+    def check(self):
+        if not self.note:
+            say(f"the Ledger {self.name} is not set up in an Agent")
+            return 1
+        found = self.look()
+        if self.agent:
+            found += self.look_there()
+        for part, said in found:
+            say(f"the {part} {said}")
+        if not self.agent:
+            say("this machine only: the Agent itself was not asked (--token-file)")
+        if found:
+            say(f"put it right: scripts/agent-plugin --name {self.name} --agent {self.note.get('agent')} --agent-dir {self.note.get('agent_dir')}")
+            return 1 if any(self.parts_them(*one) for one in found) else 3
+        say("in order")
+        return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="scripts/agent-plugin", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--agent")
+    parser.add_argument("--agent-dir")
+    parser.add_argument("--name", default="main")
+    parser.add_argument("--token-file")
+    parser.add_argument("--connector")
+    parser.add_argument("--subnet")
+    parser.add_argument("--restart", action="store_true")
+    parser.add_argument("--overwrite", action="store_true")
+    what = parser.add_mutually_exclusive_group()
+    what.add_argument("--check", action="store_true")
+    what.add_argument("--remove", action="store_true")
+    try:
+        options = parser.parse_args()
+    except SystemExit as ended:
+        return 64 if ended.code else 0
+
+    def stopped(*_):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, stopped)
+    try:
+        plugin = Plugin(options)
+        if options.remove and os.path.isdir(plugin.folder):
+            pass  # a Ledger that doesn't run, or never will again, must not keep its connector in the Agent
+        else:
+            plugin.find_ledger()
+        if not options.check:
+            try:
+                # let go when the program ends; who only looks keeps nobody waiting
+                fcntl.flock(os.open(plugin.folder, os.O_RDONLY), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as problem:
+                raise Stop("it runs already for this Ledger") from problem
+        plugin.note = plugin.read_note()
+        if options.check and not plugin.note:
+            return plugin.check()
+        plugin.find_gateway()
+        address = options.agent or plugin.note.get("agent")
+        if not (options.check and not options.token_file):
+            if not address:
+                raise Stop("--agent is the address people open the Agent at", 64)
+            plugin.agent = Agent(address, None)
+            plugin.agent.token = token_of(options)
+            if plugin.agent.need("GET", "/api/v1/auth/me").get("role") != "admin":
+                raise Stop("the token is not an administrator's. Nothing was changed")
+        if options.check:
+            return plugin.check()
+        return plugin.remove() if options.remove else plugin.set_up()
+    except Stop as problem:
+        print(f"agent-plugin: {problem}", file=sys.stderr)
+        cannot_tell = options.check and problem.code == 1 and not isinstance(problem, Parted)
+        return 2 if cannot_tell else problem.code
+    except KeyboardInterrupt:
+        print("agent-plugin: stopped", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

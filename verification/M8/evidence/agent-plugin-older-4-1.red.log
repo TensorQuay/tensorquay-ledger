@@ -1,0 +1,17 @@
+# evidence: agent-plugin-older-4-1 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M8/T14d-skill-mutations.sh the skill sends the person to the approval page for a new key the skill tells the agent to ask for the key itself the skill grows past its budget with the line said twice
+# when: 2026-12-29T23:40:05Z
+# commit: 7bb24f5ee clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M8/T14d-skill-mutations.sh: 3 break(s), 3 with tests that saw them last time
+CAUGHT   the skill sends the person to the approval page for a new key: 1 test(s) fail (asked the tests of last time)
+           the_rules_of_the_architecture_are_there
+CAUGHT   the skill tells the agent to ask for the key itself: 1 test(s) fail (asked the tests of last time)
+           the_rules_of_the_architecture_are_there
+CAUGHT   the skill grows past its budget with the line said twice: 1 test(s) fail (asked the tests of last time)
+           the_skill_has_its_front_matter_and_fits_its_budget
+caught 3, missed 0
+breaks: 3 caught (3 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1

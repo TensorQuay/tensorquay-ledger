@@ -1,0 +1,18 @@
+# evidence: agent-plugin-older-3-2 (red)
+# command: env LC_ALL=C.UTF-8 scripts/break-again verification/M7/T9f-skill-mutations.sh AGT-012 checks the location only AGT-013 takes a sale as the SKU reported AGT-013's play that adds the item scored as holding
+# when: 2026-12-29T23:40:04Z
+# commit: 7bb24f5ee clean
+# tools: rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); Linux x86_64
+# ----
+verification/M7/T9f-skill-mutations.sh: 3 break(s), 3 with tests that saw them last time
+CAUGHT   AGT-012 checks the location only: 1 test(s) fail (asked the tests of last time)
+           every_task_scores_as_its_plays_say
+CAUGHT   AGT-013 takes a sale as the SKU reported: 1 test(s) fail (asked the tests of last time)
+           every_task_scores_as_its_plays_say
+CAUGHT   AGT-013's play that adds the item scored as holding: 1 test(s) fail (asked the tests of last time)
+           every_task_scores_as_its_plays_say
+
+3 caught, 0 missed or not run
+breaks: 3 caught (3 by the tests of last time, 0 by every test), 0 missed or not run
+# ----
+# exit code: 1
